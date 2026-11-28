@@ -18530,3 +18530,17 @@ add those number primitives you listed. I'm sure they'll find use".
   and with a heap of 64 words.
 
 - **The full check**: `check: all passed`, 7 min 34 s; kc-steps cold (kc changed), 397 programs, 0 wrong; kc-objects 552, each as `as` makes it (`notq` among them). The pre-check passed first (44 s).
+
+## C574. A request to Fixpt: `abs` and `expt` (2026-11-28)
+
+The user, told that `abs`, `expt` and `string->number` are no FX-26's:
+"Oh okay just make a request doc to Fixpt for the missing operations".
+- **docs/requests/fixpt-abs-expt.md**: `(abs n)` and `(expt b e)`, `int`'s,
+  pure, in FX-26's standard environment; `expt` of a negative exponent a
+  refusal at run time (no ratios), `(expt 0 0)` 1. `string->number` not
+  asked: FX-26's `parse-number` is it (`(parse-number "-12" 10)` is
+  `(-12)`, of no number `()`, bignums too), and `parse-nat`. Fixpt's
+  refusal quoted as it says it, at the pin (a36fb655).
+- **TODO §59a**: what kayak does when Fixpt has them.
+
+- **The full check**: `check: all passed`, 67 s (documents alone). The pre-check passed first (10 s).

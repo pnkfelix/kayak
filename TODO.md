@@ -2579,6 +2579,15 @@ Fixpt's `layout.rs` and `value.rs`, every crate's constants from it).
   once; (3) symbol names as `utf8` last (the checker throughout). And
   apart from the format, the growth policy's factor of three.
 
+## 59a. `abs` and `expt`, asked of Fixpt (C574)
+
+`docs/requests/fixpt-abs-expt.md`: two `int` primitives FX-26 lacks
+(Fixpt's Scheme runtime has them; `string->number` is `parse-number`
+already). When Fixpt has them and the pin moves: each in
+`kayak_heap::num` (`abs` the sign cleared, `expt` by squaring), kayak-rt's
+and kcrt's; kc's `abs` of a fixnum in line, `expt` kcrt's (as C573's
+bits).
+
 ## 57. ~~kc: one macro's template expanded in two loaded files (C557)~~ (folded into §51, C569)
 
 Not reachable yet: neither kc nor the engine expands a loaded file's
