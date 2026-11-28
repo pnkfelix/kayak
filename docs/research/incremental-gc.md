@@ -149,6 +149,39 @@ at termination, under `KAYAK_GC_VERIFY`, every object the roots reach
 marked. gc-stress (C555) gains a mode of a slice at every allocation and
 a cycle always on, for the corpus, kc's code and the processes programs.
 
+## Evacuation: remembered set summarization (decided 2026-11-28)
+
+The user, asked how evacuation should find the pointers into what it
+moves ("Have you read my thesis?"; then, of a summary of it, "I think
+you've captured the salient points"): as F. S. Klock II's thesis, *Scalable
+Garbage Collection via Remembered Set Summarization and Refinement*
+(Northeastern, 2011; Larceny's regional collector, with W. D. Clinger).
+Its ideas, as they fit kayak's heap:
+- **Regions** are pages (32 KB); a cycle evacuates a bounded few.
+- **Refinement and liveness** are the snapshot marker's (C581, C582): each
+  cycle counts each snapshot page's live bytes, and what it marks is what
+  a summary keeps.
+- **Summarization**: a page's incoming pointers are not kept for every
+  page at all times, but summarized for the pages chosen to be evacuated:
+  candidates chosen at a cycle's finish (sparse, nothing pinning them),
+  their summaries built as the next cycle runs (each field the marker
+  scans that points into a candidate, each slot the barrier sees given
+  one, each field of what a minor promotes, which covers a new object's
+  initializing stores), evacuated at that cycle's finish.
+- **Popular pages**: a candidate whose summary passes a bound is dropped,
+  its evacuation deferred: neither a summary's space nor a pause grows
+  without bound.
+- **What differs from Larceny's**: ambiguous roots pin a page, so the
+  evacuation's pause rescans the stacks (and the kept blocks' words, which
+  no barrier sees) and leaves what they reach; exact roots (native frames,
+  cells) are patched with the summaries.
+The pause is bounded by the candidates' live bytes and their summaries,
+not by the heap. Three commits: (5a) liveness counted and candidates
+chosen, nothing moved, measured; (5b) summaries built, checked against a
+full scan under `KAYAK_GC_VERIFY`; (5c) evacuation at the finish, each
+summary's slot patched (one in a dead object, or overwritten since,
+dropped; one in an object that moved itself followed to its copy).
+
 ## The order, each a commit with its tests
 
 1. **Pauses measured and the nursery capped** (B): the minors' pauses

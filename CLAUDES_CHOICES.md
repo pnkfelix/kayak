@@ -18856,3 +18856,31 @@ C581: "Go for it".
   allows one more with incremental majors (0 in 12 after).
 
 - **The full check**: `check: all passed`, 7 min 34 s (its second run; the first failed, above). The pre-check passed first (115 s).
+
+## C583. Evacuation by remembered set summarization: liveness and candidates (2026-11-28)
+
+Step 6's fifth commit, its first part (docs/research/incremental-gc.md,
+"Evacuation: remembered set summarization"). Offered three ways for
+evacuation to find the pointers into what it moves (a whole scan at its
+pause; remembered sets of candidates chosen ahead; none yet), the user
+asked "Have you read my thesis?" (F. S. Klock II, *Scalable Garbage
+Collection via Remembered Set Summarization and Refinement*, Northeastern,
+2011, Larceny's regional collector); summarized from what I knew of it,
+not read now: "I think you've captured the salient points". So:
+candidates (sparse pages) chosen at a cycle's finish, their summaries built
+as the next runs (the marker, the barrier, minors' promotions), popular
+ones dropped, evacuated at its finish; pages ambiguous roots or kept blocks
+reach pinned, as kayak's heap has them. Three parts: (5a, here) liveness
+and candidates, nothing moved; (5b) summaries, checked by a full scan;
+(5c) evacuation.
+- **Now** (crates/kayak-heap/src/collect.rs): a cycle's sweep counts each
+  kept snapshot page's live bytes (each marked allocation's extent); a page
+  under a quarter live is a candidate of the next cycle's (`CANDIDATES`,
+  the thread's); `KAYAK_GC_STATS` reports them.
+- **Measured** (kfx compiling itself, incremental majors): 2400 candidate
+  pages over its 3 cycles (79 MB of pages), 3.7 MB live on them: most of
+  what non-moving majors keep (341 MB peak, 246 copying) evacuation would
+  give back. The finish's longest pause 28 to 45 ms, the count's cost (its
+  sweep, which a lazy one would spread).
+
+- **The full check**: `check: all passed`, 7 min 34 s. The pre-check passed first (118 s).

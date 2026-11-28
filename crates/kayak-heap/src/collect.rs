@@ -1407,6 +1407,18 @@ pub(crate) fn abandon_cycle() {
 
 thread_local!(static CYCLE: CycleSlot = const { CycleSlot(std::cell::RefCell::new(None)) });
 
+std::thread_local! {
+    /// The pages the last cycle found sparse (under a quarter live), and
+    /// their live bytes: the next cycle's candidates for evacuation (C583;
+    /// docs/research/incremental-gc.md, remembered set summarization).
+    static CANDIDATES: std::cell::RefCell<Vec<(&'static space::Chunk, usize, usize)>> =
+        const { std::cell::RefCell::new(Vec::new()) };
+}
+
+/// The candidates chosen, and their live bytes, over every cycle.
+static STATS_CANDIDATES: AtomicU64 = AtomicU64::new(0);
+static STATS_CANDIDATE_BYTES: AtomicU64 = AtomicU64::new(0);
+
 /// Cycles, slices, and the longest slice's and finish's pauses, for the
 /// report.
 static CYCLES: AtomicU64 = AtomicU64::new(0);
@@ -1644,6 +1656,7 @@ fn cycle_finish() {
     host().reported(report.into_iter().collect(), roots.reach_from, false);
     space::free_large(|a| others.contains(&a) || !large_at_start.contains(&a));
     let mut swept: Vec<(&'static space::Chunk, usize)> = Vec::new();
+    let mut sparse: Vec<(&'static space::Chunk, usize, usize)> = Vec::new();
     let unsettled = space::unsettled();
     for (c, p) in space::my_pages() {
         let k = space::page_key(c, p);
@@ -1657,8 +1670,14 @@ fn cycle_finish() {
             swept.push((c, p));
             continue;
         }
+        // Its live bytes counted as it is swept (C583, evacuation's
+        // liveness): a page sparse enough a candidate of the next cycle's.
+        let mut live_bytes = 0usize;
         c.each_start(p, |a| {
             if c.is_marked(a) {
+                let mut end = a;
+                each_object(&view, a, |o| end = end.max(o.end));
+                live_bytes += end - a;
                 return;
             }
             each_object(&view, a, |o| {
@@ -1673,6 +1692,17 @@ fn cycle_finish() {
             });
         });
         c.clear_marks(p);
+        if live_bytes * 4 < space::PAGE_BYTES {
+            sparse.push((c, p, live_bytes));
+        }
+    }
+    let candidates = sparse.len();
+    let moved_bytes: usize = sparse.iter().map(|&(_, _, b)| b).sum();
+    CANDIDATES.with(|k| *k.borrow_mut() = sparse);
+    if stats_on() {
+        let r = Ordering::Relaxed;
+        STATS_CANDIDATES.fetch_add(candidates as u64, r);
+        STATS_CANDIDATE_BYTES.fetch_add(moved_bytes as u64, r);
     }
     LAST.set(Last {
         reached: marked + others.len(),
@@ -1758,6 +1788,13 @@ fn report_cycles() {
             SLICES.load(Ordering::Relaxed),
             SLICE_MAX_NS.load(Ordering::Relaxed) as f64 / 1e6,
             EDGE_MAX_NS.load(Ordering::Relaxed) as f64 / 1e6
+        );
+        let k = STATS_CANDIDATES.load(Ordering::Relaxed);
+        eprintln!(
+            "kayak-gc: evacuation's candidates: {} pages under a quarter live ({:.1} MB of pages), {:.1} MB live on them to move",
+            k,
+            (k as usize * space::PAGE_BYTES) as f64 / 1e6,
+            STATS_CANDIDATE_BYTES.load(Ordering::Relaxed) as f64 / 1e6
         );
     }
 }
