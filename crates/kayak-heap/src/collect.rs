@@ -1318,17 +1318,23 @@ pub fn incremental() -> bool {
     *V.get_or_init(|| std::env::var("KAYAK_GC_MAJOR").is_ok_and(|v| v == "incremental"))
 }
 
-/// The objects a slice marks at most: `KAYAK_GC_SLICE`, else 8192 (more than
-/// a page's worth of the smallest objects, so that marking outruns
-/// allocation; pacing by the heap left is the design's fourth step).
+/// The objects a slice marks at the least: `KAYAK_GC_SLICE`, else 1024.
+/// Past it, pacing (C582): what is left to mark, over the pages the
+/// program may still take before the cycle must end, for each page taken
+/// since the last slice (Baker's), so that marking ends as the room does.
 fn slice_budget() -> usize {
     static N: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
     *N.get_or_init(|| {
         std::env::var("KAYAK_GC_SLICE")
             .ok()
             .and_then(|v| v.parse().ok())
-            .unwrap_or(8192)
+            .unwrap_or(1024)
     })
+}
+
+std::thread_local! {
+    /// What the thread's last cycle marked: the next's estimate of its work.
+    static LAST_MARKED: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }
 
 /// A cycle under way: its roots and its snapshot's pages and large objects
@@ -1342,6 +1348,13 @@ struct Cycle {
     large_at_start: Set<usize>,
     m: Mark<'static>,
     slices: u64,
+    /// Pacing (C582): the work it estimates (objects to mark), the pages
+    /// the program may take before it must end, and the thread's count of
+    /// pages taken at its start and at its last slice.
+    estimate: usize,
+    allowance: u64,
+    taken_at_start: u64,
+    taken_at_slice: u64,
 }
 
 /// The thread's cycle, if one is under way. A thread that ends with one
@@ -1498,6 +1511,16 @@ fn cycle_begin_from(saved: &[usize; 12], from: usize) {
     }
     m.moving = true;
     space::set_marking(true);
+    // Its work, estimated: what the last cycle marked, else a page's worth
+    // of small objects for each of the snapshot's pages; its room, half the
+    // snapshot's pages (at least 64), which the program may take as it
+    // marks: the heap grows by half at the most before the cycle ends.
+    let pages = mine.len();
+    let estimate = match LAST_MARKED.get() {
+        0 => pages * (space::PAGE_BYTES / 32),
+        n => n,
+    };
+    let taken = space::taken();
     CYCLE.with(|c| {
         *c.0.borrow_mut() = Some(Cycle {
             roots,
@@ -1507,6 +1530,10 @@ fn cycle_begin_from(saved: &[usize; 12], from: usize) {
             large_at_start,
             m,
             slices: 0,
+            estimate,
+            allowance: (pages as u64 / 2).max(64),
+            taken_at_start: taken,
+            taken_at_slice: taken,
         })
     });
     space::end_slice();
@@ -1525,12 +1552,26 @@ pub fn cycle_slice() {
         let mut c = c.0.borrow_mut();
         let Some(cy) = c.as_mut() else { return false };
         cy.slices += 1;
+        // Paced: what is left, over the room left, for each page taken
+        // since; the room gone, finished now.
+        let taken = space::taken();
+        let used = taken - cy.taken_at_start;
+        if used >= cy.allowance {
+            return true;
+        }
+        if cy.m.marked > cy.estimate {
+            cy.estimate = 2 * cy.m.marked;
+        }
+        let left = (cy.estimate - cy.m.marked) as u64;
+        let since = (taken - cy.taken_at_slice).max(1);
+        cy.taken_at_slice = taken;
+        let paced = (left * since).div_ceil(cy.allowance - used) as usize;
         let m = &mut cy.m;
         m.view = View::new();
         for w in space::take_overwritten() {
             m.field(w, Way::Own);
         }
-        let mut budget = slice_budget();
+        let mut budget = slice_budget().max(paced);
         while budget > 0 {
             if let Some((a, way, whose)) = m.work.pop() {
                 m.scan(a, way, whose);
@@ -1591,6 +1632,7 @@ fn cycle_finish() {
         }
     }
     space::set_marking(false);
+    LAST_MARKED.set(m.marked.max(1));
     let Mark {
         view,
         marked,
@@ -1658,6 +1700,43 @@ fn cycle_finish() {
         drop(Box::from_raw(std::ptr::from_ref(snapshot).cast_mut()));
         drop(Box::from_raw(std::ptr::from_ref(none).cast_mut()));
     }
+}
+
+/// While the thread waits (the scheduler's `timers_wait`, about to sleep,
+/// C582): its cycle's marking, as much as till `until` on the clock of
+/// `now` (none: a slice's budget), but never its finish, which runs a minor
+/// collection (objects move), left to the next refill. Marking moves
+/// nothing, so a wait inside a runtime's routine may mark.
+pub fn cycle_idle(now: &dyn Fn() -> i64, until: Option<i64>) {
+    if !cycling() {
+        return;
+    }
+    space::begin_slice();
+    CYCLE.with(|c| {
+        let mut c = c.0.borrow_mut();
+        let Some(cy) = c.as_mut() else { return };
+        let m = &mut cy.m;
+        m.view = View::new();
+        loop {
+            for w in space::take_overwritten() {
+                m.field(w, Way::Own);
+            }
+            let mut budget = slice_budget();
+            while budget > 0 {
+                if let Some((a, way, whose)) = m.work.pop() {
+                    m.scan(a, way, whose);
+                    budget -= 1;
+                } else if !m.drain_kept_one() {
+                    break;
+                }
+            }
+            let done = m.work.is_empty() && m.kept_work.is_empty();
+            if done || until.is_none_or(|t| now() >= t) {
+                break;
+            }
+        }
+    });
+    space::end_slice();
 }
 
 /// This thread's cycle, if one is under way, finished now (a collection

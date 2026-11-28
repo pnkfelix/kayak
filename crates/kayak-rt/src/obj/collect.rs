@@ -261,10 +261,18 @@ mod tests {
         }
         super::collect();
         // What is left: the string held, and perhaps one more a stale word
-        // pins.
+        // pins; with incremental majors (C582) one more again, as another
+        // thread's cycle tells what it reaches of this one's by its
+        // snapshot's words, stale ones too, which this thread then keeps
+        // (kept a cycle longer: never too little, which would be unsafe).
+        let pins = if kayak_heap::collect::incremental() {
+            3
+        } else {
+            2
+        };
         assert!(
             // Its object's bytes: four a code point (C533).
-            crate::obj::space::my_large_bytes() <= 2 * (8 * crate::string_words(big.len()) + 64),
+            crate::obj::space::my_large_bytes() <= pins * (8 * crate::string_words(big.len()) + 64),
             "{} bytes of large objects",
             crate::obj::space::my_large_bytes()
         );

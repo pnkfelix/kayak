@@ -18820,3 +18820,39 @@ pointer a store overwrites while marking).
   under stress with incremental majors too.
 
 - **The full check**: `check: all passed`, 7 min 35 s; `gc-stress-marking` (both modes) passed. The pre-check passed first (69 s).
+
+## C582. Incremental majors paced, by allocation and by idleness (2026-11-28)
+
+Step 6's fourth commit (docs/research/incremental-gc.md). The user, after
+C581: "Go for it".
+- **By allocation** (Baker's): a cycle estimates its work (what the last
+  marked, else a page's worth of small objects for each of the snapshot's
+  pages) and allows the program half the snapshot's pages (at least 64)
+  before it must end; each slice marks what is left over the room left,
+  for each page taken since the last (the thread's count, `space::taken`,
+  which no collection resets), at least `KAYAK_GC_SLICE` (now 1024); the
+  room gone, the cycle finished in its pause; an estimate passed doubled.
+- **By idleness**: `kayak_heap::sched`'s `timers_wait`, about to sleep,
+  gives the thread's cycle the wait (`cycle_idle`, marking till the
+  earliest timer, or a slice's worth), never its finish, which runs a
+  minor collection (objects move) and is left to the next refill:
+  marking moves nothing, so a wait inside a runtime's routine may mark.
+- **Measured** (kfx compiling itself, its output the same): 2169 slices,
+  the longest 0.18 ms (0.93 unpaced), the longest start or finish 28 ms,
+  peak memory 275 MB (341 unpaced: cycles end within their room). gc-stress
+  whole and kayak-rt's tests under stress with the verifier pass with it;
+  kc-steps cold and warm (397, 0 wrong). One kc-steps run (cold, after the
+  regen) counted 396 in process and 384 warm with 0 wrong and 8 bodies
+  fewer, not again in three runs, cold and warm: kc-steps' known flakes
+  (TODO), not explained.
+- **Found by the full check's first run** (`gc-stress-marking`, kayak-rt's
+  tests under stress with incremental majors; 2 in 12 locally, in the
+  whole suite only, never alone in 25 under any major):
+  `large_objects_not_reached_freed` found three of its large strings left
+  where it allows two (the one held, one a stale word pins). Another
+  thread's cycle tells what it reaches of this one's from its snapshot's
+  words, stale ones too, and this thread keeps what is told whole: kept a
+  cycle longer, never too little (too little would be unsafe). The test
+  allows one more with incremental majors (0 in 12 after).
+
+- **The full check**: `check: all passed`, 7 min 34 s (its second run; the first failed, above). The pre-check passed first (115 s).

@@ -140,6 +140,9 @@ struct Bump {
     /// cycle's next slice shades.
     marking: Cell<bool>,
     overwritten: RefCell<Vec<u64>>,
+    /// Pages the thread has taken, ever (large objects' too): what paces a
+    /// cycle's marking (C582).
+    taken: Cell<u64>,
 }
 
 thread_local! {
@@ -164,6 +167,7 @@ thread_local! {
             received_large: RefCell::new(Vec::new()),
             marking: Cell::new(false),
             overwritten: RefCell::new(Vec::new()),
+            taken: Cell::new(0),
         }
     };
     /// Touched as the thread takes its first page or large object, so that
@@ -598,6 +602,7 @@ fn take_page(b: &Bump) {
     chunk.set_young(page, true);
     b.pages.borrow_mut().push((chunk, page));
     b.since.set(b.since.get() + 1);
+    b.taken.set(b.taken.get() + 1);
     b.chunk.set(Some(chunk));
     b.at.set(start);
     // SAFETY: as above; its end, one past its last word.
@@ -704,6 +709,7 @@ fn large(b: &Bump, w: usize) -> *mut u64 {
     note_me(b);
     b.since.set(b.since.get() + pages_of(w));
     b.large_pages.set(b.large_pages.get() + pages_of(w));
+    b.taken.set(b.taken.get() + pages_of(w) as u64);
     let mut large = LARGE.lock().unwrap_or_else(|e| e.into_inner());
     let i = large.partition_point(|&(q, _, _)| q < p.addr());
     large.insert(i, (p.addr(), w, b.me.get()));
@@ -1187,6 +1193,11 @@ pub fn set_marking_if_alive(on: bool) {
 
 pub fn is_marking() -> bool {
     BUMP.with(|b| b.marking.get())
+}
+
+/// The pages the thread has taken, ever (`Bump::taken`).
+pub fn taken() -> u64 {
+    BUMP.with(|b| b.taken.get())
 }
 
 /// The words the barrier logged as overwritten while marking, taken.

@@ -178,6 +178,11 @@ a cycle always on, for the corpus, kc's code and the processes programs.
   and unsettled at the start, and those taken since, are not the
   snapshot's: live by its rule. A thread that ends mid-cycle gives it up
   before its pages are handed over.
+- C582: pacing, by allocation (each page taken buys what is left to mark
+  over the room left, the room half the snapshot's pages; the room gone,
+  the cycle finished) and by idleness (the scheduler's waits mark, never
+  finishing). Left for later: the finish's sweep, its longest pause (28 ms
+  in kfx), lazy.
 
 ## What was asked, and decided
 

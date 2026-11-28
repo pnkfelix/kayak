@@ -1113,6 +1113,9 @@ fn timers_wait(h: &mut dyn Host, sleep: bool) -> Result<u64, String> {
         return Ok(falsity());
     }
     if sleep {
+        // The wait first given to this thread's collection (C582): a cycle
+        // under way marks till the earliest timer (or a slice's worth).
+        crate::collect::cycle_idle(&|| h.now(), earliest);
         if processes {
             h.process_wait(earliest.unwrap_or(-1), input);
         } else if input || !outs.is_empty() {
