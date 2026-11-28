@@ -18884,3 +18884,34 @@ and candidates, nothing moved; (5b) summaries, checked by a full scan;
   sweep, which a lazy one would spread).
 
 - **The full check**: `check: all passed`, 7 min 34 s. The pre-check passed first (118 s).
+
+## C584. Evacuation's summaries, checked (2026-11-28)
+
+Step 6's fifth commit, its second part (5b; docs/research/incremental-gc.md):
+the last cycle's candidates still the snapshot's pages are summarized as
+the next cycle runs (crates/kayak-heap/src/collect.rs, `Summary`, the
+thread's): for each, the slots that may point into it.
+- **Where slots come from**: each field the marker scans (`Mark::scan`)
+  or follows pinning whole (`follow`), from the cycle's roots on; each
+  minor collection's noted slots (its store buffer, to which the barrier
+  sends every pointer stored into an old object, not only young ones) and
+  the fields of what it copies or scans (a new object's initializing
+  stores, which pass no barrier, are of an object that is dead or a minor
+  moves, and a finish runs one first). A slot noted is its address then:
+  a field of an object a minor moved since is the copy's, noted by it.
+- **Popular pages** (the thesis's): a summary past `KAYAK_GC_POPULAR`
+  slots (4096) drops its page, not evacuated this time.
+- **The verifier** (`KAYAK_GC_VERIFY`): at the finish, every field of a
+  live object (marked on a snapshot page; any on a page taken since) that
+  points into a candidate is in its summary, else a panic. It found two
+  gaps as built: the start's roots and shared objects drained before
+  summarizing began (moved ahead of them), and objects pinned whole,
+  whose fields `follow` reads, not `scan` (summarized there too). With
+  them: kayak-rt's tests under stress, 4 in 4, and kfx compiling itself.
+- **Nothing moves yet**; the summaries are counted and let go. kfx: 263
+  pages summarized over its cycles, 32559 slots, 2 popular. For 5c: a
+  candidate a pinned object is on (reached whole, or by an ambiguous
+  root) must not move; the evacuation's pause must find those.
+- gc-stress whole and kc-steps (397, 0 wrong) pass with incremental majors.
+
+- **The full check**: `check: all passed`, 7 min 35 s. The pre-check passed first (94 s).

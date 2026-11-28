@@ -249,6 +249,7 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
         copies: Vec::new(),
         moved_words: 0,
         snapshot: None,
+        summarizing: summarizing(),
     };
     // The pins, every one before anything moves (Bartlett's): first what
     // every thread may read, and what another may take as this one runs
@@ -365,6 +366,9 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
         if new != w {
             // SAFETY: as above, the slot written, by this thread alone.
             unsafe { space::word_mut(&m.view, slot).write(new) };
+        }
+        if m.summarizing {
+            summarize(&m.view, slot, new);
         }
     }
     // The exact roots (C542: native code's frames and cells), each taken
@@ -832,6 +836,9 @@ struct Mark<'v> {
     /// (made since, or promoted since by a minor collection), neither
     /// marked nor followed (and a young one may move as a minor runs).
     snapshot: Option<&'v Set<(usize, usize)>>,
+    /// Whether each field it scans, and each slot noted, is told to the
+    /// cycle's summaries (C584: a cycle under way with candidates).
+    summarizing: bool,
 }
 
 /// How an allocation's words are followed.
@@ -1036,8 +1043,13 @@ impl Mark<'_> {
         let mut found_kept = std::mem::take(&mut self.found_kept);
         let view = &self.view;
         let kept = self.kept;
+        let summarizing = self.summarizing;
         each_object(view, a, |o| {
-            for &f in o.fields {
+            for f in o.fields {
+                if summarizing {
+                    summarize(view, std::ptr::from_ref(f).addr(), *f);
+                }
+                let f = *f;
                 if let Some(t) = target(view, f) {
                     found.push(t);
                 } else if f & 7 == 0
@@ -1104,6 +1116,9 @@ impl Mark<'_> {
                 // SAFETY: a field of a reached allocation this thread may
                 // write.
                 unsafe { space::word_mut(&self.view, slot).write(new) };
+            }
+            if self.summarizing {
+                summarize(&self.view, slot, new);
             }
         }
         fields.clear();
@@ -1415,6 +1430,108 @@ std::thread_local! {
         const { std::cell::RefCell::new(Vec::new()) };
 }
 
+/// A cycle's summaries (C584; the user's thesis's remembered set
+/// summarization): for each candidate page, the slots that may point into
+/// it, found as the cycle runs (the marker's fields, each minor's noted
+/// slots and the fields of what it copies or scans, which the store buffer
+/// and promotion bring every store of the cycle's to). A candidate whose
+/// summary passes `popular_bound` is popular: dropped, not evacuated.
+struct Summary {
+    cands: Set<(usize, usize)>,
+    slots: std::collections::HashMap<(usize, usize), Vec<usize>>,
+    popular: usize,
+}
+
+std::thread_local! {
+    static SUMMARY: std::cell::RefCell<Option<Summary>> = const { std::cell::RefCell::new(None) };
+}
+
+/// A summary's most slots before its page is popular: `KAYAK_GC_POPULAR`,
+/// else 4096.
+fn popular_bound() -> usize {
+    static N: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *N.get_or_init(|| {
+        std::env::var("KAYAK_GC_POPULAR")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(4096)
+    })
+}
+
+/// Whether a cycle under way summarizes (a minor collection's to ask).
+fn summarizing() -> bool {
+    SUMMARY.with(|s| s.borrow().is_some())
+}
+
+/// Slot `slot`, holding `w`: noted in its target's summary if that is a
+/// candidate's page; a summary grown past its bound, its page dropped.
+fn summarize(view: &View, slot: usize, w: u64) {
+    let t = match w & TAG_MASK {
+        TAG_PAIR => (w & !TAG_MASK) as usize,
+        TAG_OBJECT => ((w & !TAG_MASK) as usize).wrapping_sub(8),
+        _ => return,
+    };
+    let Some((c, p)) = view.page_of(t) else {
+        return;
+    };
+    let k = space::page_key(c, p);
+    SUMMARY.with(|s| {
+        let mut s = s.borrow_mut();
+        let Some(sm) = s.as_mut() else { return };
+        if !sm.cands.contains(&k) {
+            return;
+        }
+        let v = sm.slots.entry(k).or_default();
+        v.push(slot);
+        if v.len() > popular_bound() {
+            sm.cands.remove(&k);
+            sm.slots.remove(&k);
+            sm.popular += 1;
+        }
+    });
+}
+
+/// The verifier's (C584): every field of a live object of this thread's
+/// (marked on a snapshot page; any on a page taken since, each of which a
+/// minor copied or scanned) that points into a candidate's page is in its
+/// summary.
+#[cold]
+#[inline(never)]
+fn verify_summaries(view: &View, sm: &Summary, snapshot: &Set<(usize, usize)>) {
+    let have: Set<usize> = sm.slots.values().flatten().copied().collect();
+    for (c, p) in space::my_pages() {
+        let in_snapshot = snapshot.contains(&space::page_key(c, p));
+        c.each_start(p, |a| {
+            if in_snapshot && !c.is_marked(a) {
+                return;
+            }
+            each_object(view, a, |o| {
+                for f in o.fields {
+                    let w = *f;
+                    let t = match w & TAG_MASK {
+                        TAG_PAIR => (w & !TAG_MASK) as usize,
+                        TAG_OBJECT => ((w & !TAG_MASK) as usize).wrapping_sub(8),
+                        _ => continue,
+                    };
+                    let Some((tc, tp)) = view.page_of(t) else { continue };
+                    let slot = std::ptr::from_ref(f).addr();
+                    if sm.cands.contains(&space::page_key(tc, tp)) && !have.contains(&slot) {
+                        panic!(
+                            "kayak: a summary missed a slot: {slot:#x} (of the object at {a:#x}) points to {t:#x}, a candidate's page ({:?})",
+                            space::page_key(tc, tp)
+                        );
+                    }
+                }
+            });
+        });
+    }
+}
+
+/// The summaries' counts, over every cycle.
+static STATS_SUMMARIZED: AtomicU64 = AtomicU64::new(0);
+static STATS_SUMMARY_SLOTS: AtomicU64 = AtomicU64::new(0);
+static STATS_POPULAR: AtomicU64 = AtomicU64::new(0);
+
 /// The candidates chosen, and their live bytes, over every cycle.
 static STATS_CANDIDATES: AtomicU64 = AtomicU64::new(0);
 static STATS_CANDIDATE_BYTES: AtomicU64 = AtomicU64::new(0);
@@ -1498,7 +1615,27 @@ fn cycle_begin_from(saved: &[usize; 12], from: usize) {
         copies: Vec::new(),
         moved_words: 0,
         snapshot: Some(snapshot),
+        summarizing: false,
     };
+    // The last cycle's candidates still the snapshot's, summarized as this
+    // one runs (C584): the marker's fields from its roots on, and each
+    // minor's.
+    let cands: Set<(usize, usize)> = CANDIDATES
+        .with(|k| std::mem::take(&mut *k.borrow_mut()))
+        .into_iter()
+        .map(|(c, p, _)| space::page_key(c, p))
+        .filter(|k| snapshot.contains(k))
+        .collect();
+    if !cands.is_empty() {
+        SUMMARY.with(|s| {
+            *s.borrow_mut() = Some(Summary {
+                cands,
+                slots: std::collections::HashMap::new(),
+                popular: 0,
+            })
+        });
+    }
+    m.summarizing = summarizing();
     for &w in &roots.constants {
         m.ambiguous(w, Way::Whole);
     }
@@ -1645,6 +1782,19 @@ fn cycle_finish() {
     }
     space::set_marking(false);
     LAST_MARKED.set(m.marked.max(1));
+    // The summaries (C584): checked against a whole scan under the verifier,
+    // counted, then let go (evacuation, which will use them, the next part).
+    if let Some(sm) = SUMMARY.with(|s| s.borrow_mut().take()) {
+        if space::verifying() {
+            verify_summaries(&m.view, &sm, snapshot);
+        }
+        if stats_on() {
+            let r = Ordering::Relaxed;
+            STATS_SUMMARIZED.fetch_add(sm.cands.len() as u64, r);
+            STATS_SUMMARY_SLOTS.fetch_add(sm.slots.values().map(|v| v.len() as u64).sum(), r);
+            STATS_POPULAR.fetch_add(sm.popular as u64, r);
+        }
+    }
     let Mark {
         view,
         marked,
@@ -1795,6 +1945,12 @@ fn report_cycles() {
             k,
             (k as usize * space::PAGE_BYTES) as f64 / 1e6,
             STATS_CANDIDATE_BYTES.load(Ordering::Relaxed) as f64 / 1e6
+        );
+        eprintln!(
+            "kayak-gc: summaries: {} pages summarized, {} slots, {} popular dropped",
+            STATS_SUMMARIZED.load(Ordering::Relaxed),
+            STATS_SUMMARY_SLOTS.load(Ordering::Relaxed),
+            STATS_POPULAR.load(Ordering::Relaxed)
         );
     }
 }

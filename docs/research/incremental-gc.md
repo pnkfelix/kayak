@@ -216,6 +216,14 @@ dropped; one in an object that moved itself followed to its copy).
   the cycle finished) and by idleness (the scheduler's waits mark, never
   finishing). Left for later: the finish's sweep, its longest pause (28 ms
   in kfx), lazy.
+- C583: evacuation's liveness (each kept snapshot page's live bytes, at
+  the sweep) and candidates (pages under a quarter live).
+- C584: the candidates' summaries, built as the next cycle runs: each
+  field the marker scans or follows (pinned objects' too), from its roots
+  on, and each minor's noted slots (the barrier's store buffer: every
+  pointer stored into an old object) and the fields of what it copies;
+  checked against a whole scan under `KAYAK_GC_VERIFY`. A page a pinned
+  object is on is a candidate still; 5c must leave such pages.
 
 ## What was asked, and decided
 
