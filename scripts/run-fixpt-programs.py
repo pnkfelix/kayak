@@ -1,6 +1,6 @@
 """Fixpt's FX-26 programs that kfx accepts, run both ways (PLAN.md, K1).
 
-usage: python3 -I scripts/run-fixpt-programs.py [--list] [--bless | --bless-drop]
+usage: python3 -I scripts/run-fixpt-programs.py [--list] [--quick | --bless | --bless-drop]
 
 Each of Fixpt's programs (as kept in tests/fx26/programs, C132) that kfx accepts
 is compiled with `kfx --toplevel`, whose `kfx_toplevel` writes the values
@@ -9,6 +9,14 @@ runner, in target/fixpt-programs, and each is run there and by Fixpt,
 with a time limit; the values are compared, line by line. A procedure is
 written as its machine made it, by Fixpt, so any `#<...>` naming a
 closure matches any procedure. Exits 1 if any program's values differ.
+
+Each program's time on the engine is kept (target/fixpt-programs-times.tsv,
+C571), by each run of those it ran. With --quick (the pre-check's), the
+engine skips those a run before found slower than QUICK_SKIP seconds (a few benchmarks, the spinners that
+run past the limit: most of its time); the rest are run as ever, and a
+skipped one is not counted lost. The programs' Rust is built in a target
+directory of its own (target/fixpt-programs-target), each file written
+only when it changes, so that what has not changed is not built again.
 """
 
 import os
@@ -16,13 +24,59 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fixptcache  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RUNNER = os.path.join(ROOT, "target", "fixpt-programs")
+RUNNER_TARGET = os.path.join(ROOT, "target", "fixpt-programs-target")
+TIMES = os.path.join(ROOT, "target", "fixpt-programs-times.tsv")
+QUICK_SKIP = 2.0
+QUICK = "--quick" in sys.argv[1:]
+# Each program's engine time, this run's: path -> seconds.
+ENGINE_TIMES = {}
+
+
+def recorded_times():
+    """The engine times the last full run kept: path -> seconds."""
+    out = {}
+    if os.path.exists(TIMES):
+        for line in open(TIMES):
+            parts = line.rstrip("\n").split("\t")
+            if len(parts) == 2:
+                out[parts[1]] = float(parts[0])
+    return out
+
+
+def quick_skipped(paths):
+    """Of `paths`, those --quick skips: none, if not quick."""
+    if not QUICK:
+        return set()
+    was = recorded_times()
+    return {p for p in paths if was.get(p, 0.0) > QUICK_SKIP}
+
+
+def written(path, text):
+    """`text` written at `path` unless it is there already, so that cargo
+    sees no change where there is none."""
+    if os.path.exists(path):
+        with open(path) as g:
+            if g.read() == text:
+                return
+    with open(path, "w") as g:
+        g.write(text)
 LIMIT = 30
+STARTED = time.monotonic()
+
+
+def phase(name):
+    """How long since the last phase, to standard error: `time: N s NAME`."""
+    global STARTED
+    now = time.monotonic()
+    sys.stderr.write("time: %6.1f s  run-fixpt-programs: %s\n" % (now - STARTED, name))
+    STARTED = now
 
 
 def run(args, **kw):
@@ -248,7 +302,11 @@ def engine_runs(accepted, fixpt, listing, bless):
     if run(["cargo", "build", "--release", "--quiet", "-p", "kayak-fx26"], cwd=ROOT).returncode != 0:
         sys.exit("run-fixpt-programs: the engine does not build")
     agree, differ, cannot = [], [], []
-    ran = dict(zip([p for _, _, p in accepted], fixptcache.parallel(lambda p: timed(engine, p), [p for _, _, p in accepted])))
+    skipped = quick_skipped([p for _, _, p in accepted])
+    if skipped:
+        print("run-fixpt-programs: the engine: %d skipped (--quick, past %g s before)" % (len(skipped), QUICK_SKIP))
+    accepted = [a for a in accepted if a[2] not in skipped]
+    ran = dict(zip([p for _, _, p in accepted], fixptcache.parallel(lambda p: engine_timed(engine, p), [p for _, _, p in accepted])))
     for name, rel, path in accepted:
         with open(path) as g:
             text = g.read()
@@ -280,6 +338,8 @@ def engine_runs(accepted, fixpt, listing, bless):
     for rel, why in differ:
         print("ENGINE DIFFERS  %s: %s" % (rel, why))
     was = set(open(ENGINE_PASSING).read().split()) if os.path.exists(ENGINE_PASSING) else set()
+    # What --quick did not run is not lost.
+    was -= {os.path.relpath(p, fixptcache.PROGRAMS) for p in skipped}
     lost = sorted(was - set(agree))
     if bless and fixptcache.drop_refused(lost, "run-fixpt-programs"):
         return True
@@ -301,13 +361,25 @@ def timed(binary, *args):
         return None
 
 
+def engine_timed(engine, path):
+    """`timed` of the engine on `path`, its time kept (`ENGINE_TIMES`)."""
+    started = time.monotonic()
+    r = timed(engine, path)
+    ENGINE_TIMES[path] = time.monotonic() - started
+    return r
+
+
 def beyond_runs(refused, fixpt, listing):
     """The engine on Fixpt's programs that kfx refuses: FX-26 beyond KFX,
     what the engine is for (C58, C60). Counted, not yet failed: a program
     the engine's checker refuses is the checker's to grow."""
     engine = os.path.join(ROOT, "target", "release", "kayak-fx26")
     agree, differ, checker, cannot = [], [], [], []
-    ran = dict(zip([p for _, _, p in refused], fixptcache.parallel(lambda p: timed(engine, p), [p for _, _, p in refused])))
+    skipped = quick_skipped([p for _, _, p in refused])
+    if skipped:
+        print("run-fixpt-programs: beyond KFX, the engine: %d skipped (--quick, past %g s before)" % (len(skipped), QUICK_SKIP))
+    refused = [r for r in refused if r[2] not in skipped]
+    ran = dict(zip([p for _, _, p in refused], fixptcache.parallel(lambda p: engine_timed(engine, p), [p for _, _, p in refused])))
     for _, rel, path in refused:
         with open(path) as g:
             text = g.read()
@@ -347,14 +419,19 @@ def beyond_runs(refused, fixpt, listing):
 def main():
     listing = "--list" in sys.argv[1:]
     bless = fixptcache.blessing()
+    if QUICK and bless:
+        sys.exit("run-fixpt-programs: --quick blesses nothing; bless with every program run")
     fixpt = fixptcache.binary()
     programs_dir = fixptcache.PROGRAMS
     if run(["cargo", "build", "--release", "--quiet", "-p", "kfx"], cwd=ROOT).returncode != 0:
         sys.exit("run-fixpt-programs: kfx does not build")
     kfx = os.path.join(ROOT, "target", "release", "kfx")
+    phase("kfx built")
 
-    shutil.rmtree(RUNNER, ignore_errors=True)
-    os.makedirs(os.path.join(RUNNER, "src"))
+    # Kept from run to run (C571), its build in a target of its own: each
+    # file written only if it changed, those of programs gone removed.
+    os.makedirs(os.path.join(RUNNER, "src"), exist_ok=True)
+    shutil.rmtree(os.path.join(RUNNER, "target"), ignore_errors=True)
     accepted, refused = [], []
     paths = []
     for d, _, fs in sorted(os.walk(programs_dir)):
@@ -368,31 +445,36 @@ def main():
             refused.append(("", os.path.relpath(path, programs_dir), path))
             continue
         name = "p%d" % len(accepted)
-        with open(os.path.join(RUNNER, "src", name + ".rs"), "w") as g:
-            g.write(r.stdout)
+        written(os.path.join(RUNNER, "src", name + ".rs"), r.stdout)
         accepted.append((name, os.path.relpath(path, programs_dir), path))
+    kept = {"main.rs"} | {n + ".rs" for n, _, _ in accepted}
+    for f in os.listdir(os.path.join(RUNNER, "src")):
+        if f not in kept:
+            os.remove(os.path.join(RUNNER, "src", f))
+    phase("each program compiled by kfx")
     prefetch(fixpt, paths)
+    phase("Fixpt's answers (cached)")
 
-    with open(os.path.join(RUNNER, "Cargo.toml"), "w") as g:
-        g.write('[package]\nname = "fixpt-programs"\nversion = "0.1.0"\nedition = "2024"\n\n'
-                '[dependencies]\nkayak-rt = { path = "%s" }\n\n[workspace]\n'
-                % os.path.join(ROOT, "crates", "kayak-rt"))
-    with open(os.path.join(RUNNER, "src", "main.rs"), "w") as g:
-        for name, rel, _ in accepted:
-            g.write("#[allow(warnings, clippy::all)]\nmod %s; // %s\n" % (name, rel))
-        g.write("\nfn main() {\n    let which = std::env::args().nth(1).unwrap();\n    let f: fn() -> kayak_rt::Str = match which.as_str() {\n")
-        for name, _, _ in accepted:
-            g.write('        "%s" => %s::kfx_toplevel,\n' % (name, name))
-        g.write('        _ => panic!("no program {which}"),\n    };\n'
+    written(os.path.join(RUNNER, "Cargo.toml"),
+            '[package]\nname = "fixpt-programs"\nversion = "0.1.0"\nedition = "2024"\n\n'
+            '[dependencies]\nkayak-rt = { path = "%s" }\n\n[workspace]\n'
+            % os.path.join(ROOT, "crates", "kayak-rt"))
+    main_rs = "".join("#[allow(warnings, clippy::all)]\nmod %s; // %s\n" % (name, rel) for name, rel, _ in accepted)
+    main_rs += "\nfn main() {\n    let which = std::env::args().nth(1).unwrap();\n    let f: fn() -> kayak_rt::Str = match which.as_str() {\n"
+    main_rs += "".join('        "%s" => %s::kfx_toplevel,\n' % (name, name) for name, _, _ in accepted)
+    main_rs += ('        _ => panic!("no program {which}"),\n    };\n'
                 '    print!("{}", kayak_rt::with_big_stack(f));\n}\n')
-    built = run(["cargo", "build", "--release", "--quiet"], cwd=RUNNER)
+    written(os.path.join(RUNNER, "src", "main.rs"), main_rs)
+    built = run(["cargo", "build", "--release", "--quiet"], cwd=RUNNER, env=dict(os.environ, CARGO_TARGET_DIR=RUNNER_TARGET))
     if built.returncode != 0:
         sys.stderr.write(built.stderr[-4000:])
         sys.exit("run-fixpt-programs: the programs' Rust does not build")
-    runner = os.path.join(RUNNER, "target", "release", "fixpt-programs")
+    runner = os.path.join(RUNNER_TARGET, "release", "fixpt-programs")
+    phase("the programs' Rust built")
 
     agree, differ, skipped = 0, [], []
     rust_ran = dict(zip([n for n, _, _ in accepted], fixptcache.parallel(lambda n: timed(runner, n), [n for n, _, _ in accepted])))
+    phase("the programs' Rust run")
     for name, rel, path in accepted:
         with open(path) as g:
             text = g.read()
@@ -438,9 +520,15 @@ def main():
     print("run-fixpt-programs: %d of Fixpt's programs kfx accepts; %d agree, %d differ, %d skipped"
           % (len(accepted), agree, len(differ), len(skipped)))
     engine_failed = engine_runs(accepted, fixpt, listing, bless)
+    phase("the engine on them")
     # Kayak's own FX-26 programs (tests/fx26-kayak) too, which no other
     # check runs on the engine (C296).
     beyond_runs(refused + [("", rel, path) for rel, path in fixptcache.kayak_programs()], fixpt, listing)
+    phase("the engine beyond KFX")
+    # Each program's time kept, those this run skipped as they were.
+    times = dict(recorded_times(), **ENGINE_TIMES)
+    with open(TIMES, "w") as g:
+        g.write("".join("%.2f\t%s\n" % (t, p) for p, t in sorted(times.items())))
     sys.exit(1 if differ or engine_failed else 0)
 
 

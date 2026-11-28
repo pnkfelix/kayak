@@ -18424,3 +18424,43 @@ task" (`docs/research/one-runtime.md`; step 4's strings C536, writers C543).
   C570, 27.2 s with it, 18.9 s now; `bench/helpers.fx` 24.7, 26.6, 18.3.
 
 - **The full check**: `check: all passed`, 7 min 34 s (the second run; the first failed, above); kc-steps warm, 0 wrong. The pre-check passed first (3 min 09 s).
+
+## C571. The pre-check in under a minute (2026-11-28)
+
+The user: "I think I want to make pre-check faster. Eg I don't think we
+need GC stress tests then. And I bet we could run a subset of the fixpt
+parity tests ... I'd like to get it down to like 30 to 60 seconds"; and
+"we should see how much we save by not deleting the cargo build dir".
+- **Where its 3 minutes went** (`scripts/timed`'s means): gc-stress 64 s,
+  Fixpt's programs 78 s, the `rust-repl` build 35 s (37 s after a
+  runtime edit; it builds the engine with one hand-written file more, the
+  legacy REPL's), clippy 22 s, the `unsafe-par` build 9 s. The full check
+  runs each of them but the two feature clippies (kayak-rt with
+  `heap-stats`, with `unsafe-par`, 1.5 s each).
+- **Fixpt's programs, by phase** (run-fixpt-programs.py now says each,
+  `time: N s run-fixpt-programs: PHASE`): kfx 3 s, Fixpt's answers 1 s
+  (cached), the programs' Rust built 6.7 s, run 0.2 s, the engine on the
+  234 kfx accepts 19.3 s, beyond KFX 31.3 s. The engine's 204 seconds of
+  work over 1,425 programs are 160 in eleven: the spinners
+  (`preempt/spinner.fx`, `spinner-cellular.fx`, past the 30 s limit),
+  `bench/` (loop, helpers, closures, lists-region, lists, fib: 4 to 19
+  s), `native/crossing-overflow.fx`, `quiet-boxes.fx`, `deep.fx`; each
+  phase waits on its slowest.
+- **Now**: run-fixpt-programs.py keeps each program's engine time
+  (target/fixpt-programs-times.tsv, each run those it ran); `--quick`
+  skips those slower than 2 s before (8 of the 234, 3 beyond), a skipped
+  one not counted lost from tests/engine-fixpt-passing; `--quick` blesses
+  nothing. The programs' Rust kept from run to run, built in
+  target/fixpt-programs-target, each file written only when it changes
+  (it was deleted, its build too, each run): 6.7 s to 0 when nothing
+  changed. scripts/pre-check.sh: fmt, identity, the three clippies, Fixpt's
+  programs `--quick`; gc-stress and the two builds the full check's alone.
+- **Measured**: the pre-check 9 s with nothing built anew; 114 s after a
+  touch of kayak-rt with no regen (kfx, the engine and the programs'
+  Rust rebuilt, 85 s of it); after a runtime edit and the regen that
+  builds them, about 40 to 50 s (clippy's 25 s, the programs' Rust
+  again). `--quick` alone 9 s; a full run 55 s.
+- `scripts/timed`'s history of `pre-check` reset on this machine (its
+  mean was the old script's).
+
+- **The full check**: `check: all passed`, 107 s. The pre-check passed first (10 s).
