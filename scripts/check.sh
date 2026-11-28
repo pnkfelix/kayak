@@ -147,7 +147,13 @@ repl() {
 job repl repl
 # The corpus again with `par`'s shared branches at once (C102, C195): the
 # one run of kayak-sync's `unsafe`.
-job unsafe-par step cargo nextest run --release -p kfx-corpus --features kayak-rt/unsafe-par --target-dir target/unsafe-par --hide-progress-bar --status-level fail
+# With incremental majors too, kayak-rt's tests (C587: a cycle given up
+# beside a shared `par`).
+unsafe_par() {
+    step cargo nextest run --release -p kfx-corpus --features kayak-rt/unsafe-par --target-dir target/unsafe-par --hide-progress-bar --status-level fail
+    step env KAYAK_GC_MAJOR=incremental KAYAK_GC_VERIFY=1 cargo nextest run --release -p kayak-rt --lib --features unsafe-par --target-dir target/unsafe-par --hide-progress-bar --status-level fail
+}
+job unsafe-par unsafe_par
 # Fixpt's own programs (tests/fx26/programs) and its answers to them
 # (tests/fixpt-answers), kept in kayak (C132): with a clone at the pin, each
 # is checked to be the pin's, and an answer of another pin's asked again.

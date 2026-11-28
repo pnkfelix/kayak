@@ -1435,9 +1435,23 @@ pub(crate) fn abandon_cycle() {
     let _ = CYCLE.try_with(|c| {
         if let Some(cy) = c.0.borrow_mut().take() {
             discard(cy);
+            ABANDONED.fetch_add(1, Ordering::Relaxed);
         }
     });
+    // Its summaries, and the barrier's log, which a next cycle would shade
+    // (words of objects freed since).
+    let _ = SUMMARY.try_with(|s| s.borrow_mut().take());
     space::set_marking_if_alive(false);
+    space::clear_overwritten_if_alive();
+}
+
+/// Cycles given up (a thread ending mid-cycle; one beside which another
+/// thread writes, C587), over every thread.
+static ABANDONED: AtomicU64 = AtomicU64::new(0);
+
+/// The cycles given up so far.
+pub fn abandoned_cycles() -> u64 {
+    ABANDONED.load(Ordering::Relaxed)
 }
 
 thread_local!(static CYCLE: CycleSlot = const { CycleSlot(std::cell::RefCell::new(None)) });
@@ -1864,6 +1878,7 @@ fn cycle_begin_from(saved: &[usize; 12], from: usize) {
     // their objects unmarked): live by the snapshot's rule, else one
     // settled as the cycle runs would be swept, nothing on it marked
     // (found by `a_message_wrapped_and_sent_back_kept`, its list cut).
+    // Their objects scanned all the same, below (C587).
     let unsettled = space::unsettled();
     let mine: Vec<_> = space::my_pages()
         .into_iter()
@@ -1945,6 +1960,15 @@ fn cycle_begin_from(saved: &[usize; 12], from: usize) {
         // runs, read by this thread alone.
         let w = unsafe { std::ptr::with_exposed_provenance::<u64>(slot).read() };
         m.field(w, Way::Own);
+    }
+    // The unsettled pages' objects, live by the snapshot's rule, each
+    // scanned (C587): they were the thread's at the snapshot, and may be the
+    // one way to what it marks (a `par` branch's value adopted, its cells'
+    // tails the maker's), and hold slots its summaries need.
+    for (c, p) in space::my_pages() {
+        if unsettled.contains(&space::page_key(c, p)) {
+            c.each_start(p, |a| m.work.push((a, Way::Own, Whose::Mine)));
+        }
     }
     m.moving = true;
     space::set_marking(true);

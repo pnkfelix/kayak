@@ -95,6 +95,35 @@ mod tests {
         assert_eq!(sum(std::hint::black_box(kept)), 1000 * (n - 1) * n / 2);
     }
 
+    #[cfg(feature = "unsafe-par")]
+    #[test]
+    fn a_cycle_given_up_beside_a_shared_par() {
+        // A `par` whose branches share what is written runs one on another
+        // thread, writing through its own barrier: the maker's cycle under
+        // way is given up first (C587), and the list both write kept whole.
+        if !kayak_heap::collect::incremental() {
+            return;
+        }
+        let r = heap_new(list(3000));
+        let r = std::hint::black_box(r);
+        kayak_heap::collect::cycle_begin();
+        let began = kayak_heap::collect::cycling();
+        let given_up = kayak_heap::collect::abandoned_cycles();
+        let ((), ()) = crate::process::par2_shared(
+            || {
+                let _ = std::hint::black_box(list(2000));
+            },
+            || r.set(before(1000, r.get())),
+        );
+        assert!(!kayak_heap::collect::cycling());
+        assert!(!began || kayak_heap::collect::abandoned_cycles() > given_up);
+        for _ in 0..2 {
+            kayak_heap::collect::cycle_begin();
+            kayak_heap::collect::cycle_complete();
+        }
+        assert_eq!(sum(r.get()), 1000 * 2999 * 3000 / 2 + 999 * 1000 / 2);
+    }
+
     #[test]
     fn what_the_stack_holds_kept_the_rest_freed() {
         // Garbage first, then what is kept: a list held by the stack, its

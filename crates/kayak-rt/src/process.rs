@@ -836,14 +836,28 @@ pub fn par2_shared<A, B>(f: impl FnOnce() -> A, g: impl FnOnce() -> B) -> (A, B)
         // The branch's marks are its maker's, as FX-26's continuation has them.
         let marks = crate::marks::snapshot();
         let _beside = crate::obj::space::Concurrent::new();
+        // The branch's pages handed to the maker as it ends and adopted at
+        // the join (C587), as a plain `par`'s are: what the maker's objects
+        // hold of the branch's is the maker's then, not an orphan's that
+        // any thread's collection may adopt (and its own then follow not).
+        let parcel = std::sync::Mutex::new(None);
         let (a, b) = kayak_sync::par2_unchecked(
             move || caught(f),
-            move || {
+            || {
                 crate::marks::install(marks);
-                branch(program, group, g)
+                let r = branch(program, group, g);
+                *parcel.lock().unwrap_or_else(|e| e.into_inner()) =
+                    Some(crate::obj::space::hand_over());
+                r
             },
             |a, join| {
-                let (a, b) = joined(a, join);
+                let (a, b) = joined(a, || {
+                    let r = join();
+                    if let Some(p) = parcel.lock().unwrap_or_else(|e| e.into_inner()).take() {
+                        crate::obj::space::adopt(p);
+                    }
+                    r
+                });
                 (Ok(a), b)
             },
         );

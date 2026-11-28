@@ -18960,7 +18960,10 @@ slots, not by the heap.
 - **Left open**, recorded in the design: a `par` branch's store into its
   maker's heap goes to the branch's barrier, which neither the maker's
   cycle's log nor its summaries see; C581's snapshot has the same gap.
-  Safe while a maker waiting finishes no cycle; unchecked.
+  Safe while a maker waiting finishes no cycle; unchecked. (Wrong, as the
+  user's question showed: see C587. A plain `par`'s branches write none of
+  the maker's objects; a shared one's do, and a cycle spans the join
+  whether or not the maker finishes one as it waits.)
 - Incremental majors stay behind `KAYAK_GC_MAJOR=incremental`; whether to
   make them the default is the user's to decide (asked after C582,
   unanswered).
@@ -18988,3 +18991,51 @@ bounded by `KAYAK_GC_POPULAR`.
   no candidates, are too few to show what evacuation gives back.
 
 - **The full check**: `check: all passed`, 8 min 25 s. The pre-check passed first (118 s).
+
+## C587. Incremental cycles and other threads: a shared `par`, adopted pages (2026-11-28)
+
+The user, of C585's "safe as long as a thread waiting on its branches
+never finishes a cycle": "why would we believe the hypothesis ...? Is that
+because that thread is itself blocked in every way?" Read, it was wrong:
+- **A plain `par`** (`process::par2`): its maker is blocked in a thread
+  join, but what makes it safe is that its branches write none of its
+  objects: each holds only what may cross (`Send`, checked by rustc), and
+  another live thread's objects are only read (C512). Their pages are
+  handed to the maker and adopted at the join (`adopt`: old, received),
+  their fields read by the next minor, the summaries' too.
+- **A shared `par`** (`par2_shared` under `unsafe-par`): the maker runs one
+  branch, another thread the other, writing what they share through its
+  own barrier, whose log and store buffer the maker's cycle never sees;
+  and a cycle under way spans the join whether or not one finishes as the
+  maker waits. The user, offered giving the cycle up there: "Yes make that
+  change". So `space::Concurrent::new` gives up the thread's cycle under
+  way (`abandon_cycle`, which now also drops its summaries and empties the
+  barrier's log, words a next cycle would otherwise shade); none begins or
+  runs beside, collections being off while concurrent (C102).
+- **Found by the new test** (`a_cycle_given_up_beside_a_shared_par`, a box
+  of the maker's given a list whose cells the other branch made, ending in
+  the maker's list), failing only in the whole suite, threads beside:
+  (1) the shared branch's pages were left an orphan's at its end, any
+  thread's collection's to adopt (and the maker's then follows them not),
+  where a plain `par`'s are handed over: now handed to the maker (a slot
+  the scoped thread fills, as `par2_unchecked`'s value is the branch's
+  own) and adopted at the join. Under copying majors this showed nothing
+  (0 in 8): a collection adopts orphans first, and the maker's came soon.
+  (2) A cycle's start left its unsettled pages (adopted, on probation) out
+  of the snapshot, neither marked nor followed (C581's second fix), though
+  they were the thread's at the snapshot and may be the one way to what it
+  marks: here the maker's list, reached only through the adopted cells,
+  swept (the sum the new cells' alone). The verifier's "a summary missed a
+  slot" in `a_par_branch_collects_beside_its_maker` was the same: nothing
+  scanned those pages. Now a cycle's start scans each of their objects
+  (still out of the snapshot, so never swept).
+- **Tested**: kayak-rt's tests with `unsafe-par` and incremental majors,
+  the verifier on, 6 in 6 stressed and 6 in 6 not; the default build's
+  stressed 6 in 6; kfx compiling itself verified, its output the same;
+  gc-stress whole (5 min 41 s, against 2 min 49 s at C584: the start's
+  scan of unsettled pages under stress's adoption, or the machine; the
+  check's times to tell); kc-steps (397, 0 wrong).
+- **The check**: its `unsafe-par` job also runs kayak-rt's tests with
+  incremental majors and the verifier.
+
+- **The full check**: `check: all passed`, 8 min 27 s; `gc-stress-marking`'s incremental kayak-rt run 4 min 26 s (98 s with `mark` beside it; 89 s at C581): the slowdown is that run's. The pre-check passed first (95 s).

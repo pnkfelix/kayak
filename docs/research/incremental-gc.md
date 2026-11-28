@@ -231,10 +231,20 @@ dropped; one in an object that moved itself followed to its copy).
   summary's slot of a live holder taken as a field is (copied once,
   forwarded), the exact roots, the copies scanned; the pages given back.
   Checked under the verifier: no live field nor exact root left pointing
-  into a page evacuated. Left open: a `par` branch's store into its
-  maker's heap is the branch's barrier's, not seen by the maker's cycle
-  (its snapshot's log nor its summaries); safe while a maker waiting runs
-  no cycle's finish, but unchecked.
+  into a page evacuated.
+- C587: other threads. A plain `par`'s branches write none of the maker's
+  objects (they hold only what may cross, `Send`; another live thread's
+  objects are never written, C512), and the maker waits in a join; their
+  pages adopted at the join are scanned by the next minor. A `par` whose
+  branches share what is written (`unsafe-par`) runs one on another
+  thread, writing through its own barrier, which the maker's cycle never
+  sees: so taking `Concurrent` gives up the thread's cycle under way, and
+  none runs beside (collections are off while concurrent). Its branch's
+  pages are now handed to the maker and adopted at the join, as a plain
+  `par`'s are (they were left as an orphan's, any thread's to adopt). And
+  a cycle's start scans every object on its unsettled pages: out of the
+  snapshot (never swept), but the thread's at it, and perhaps the one way
+  to what it marks.
 
 ## What was asked, and decided
 

@@ -1191,6 +1191,11 @@ pub fn set_marking_if_alive(on: bool) {
     let _ = BUMP.try_with(|b| b.marking.set(on));
 }
 
+/// The barrier's log emptied, where the thread's state may be gone.
+pub fn clear_overwritten_if_alive() {
+    let _ = BUMP.try_with(|b| b.overwritten.borrow_mut().clear());
+}
+
 pub fn is_marking() -> bool {
     BUMP.with(|b| b.marking.get())
 }
@@ -1672,6 +1677,12 @@ impl Concurrent {
     // Its `new` has an effect (a hold taken, the pool read): no `Default`.
     #[allow(clippy::new_without_default)]
     pub fn new() -> Concurrent {
+        // This thread's incremental cycle under way, given up first (C587):
+        // the thread beside it writes this one's objects through its own
+        // barrier, whose log and store buffer this cycle never sees (its
+        // snapshot, its summaries); none collects as they run, and a cycle
+        // begun after the join sees what they wrote.
+        crate::collect::abandon_cycle();
         CONCURRENT.fetch_add(1, Ordering::AcqRel);
         Concurrent(())
     }
