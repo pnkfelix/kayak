@@ -18464,3 +18464,47 @@ parity tests ... I'd like to get it down to like 30 to 60 seconds"; and
   mean was the old script's).
 
 - **The full check**: `check: all passed`, 107 s. The pre-check passed first (10 s).
+
+## C572. kc's integers past a fixnum, bignums over kayak-heap's arithmetic (2026-11-28)
+
+The user: "Let's move to finishing runtime work on ints and hashing etc"
+(one-runtime step 4, after C570 moved the arithmetic to `kayak_heap::num`).
+- **Before**: kc's `int` was a fixnum alone: `+`, `-`, `*` failed past one
+  ("kc: not yet: an integer past a fixnum"), a literal past one was
+  refused, and its operations read no tag (a bignum would have been added
+  as a pointer).
+- **Fixpt's object, one maker**: `kayak_heap::num::bignum_words` (and
+  `bignum_header`, `of_suffix`, `bignum_count`): kind 6, frozen, no fields,
+  the suffix `[negative?, count, limbs…]`. Fixpt's runtime writes the sign
+  and the count fixnums (`write_bignum`, `Value::fixnum`); kayak-rt wrote
+  them raw, a format gap, now Fixpt's (`Int::bignum`, `view`).
+- **kc's code** (x64.kfx): each `int` operation's fixnum path behind a
+  guard of both tags (`x64-int-guarded`: `or`, `testq $7`); a bignum, or
+  an overflow (`jo`), or a quotient by -1, out of the line to
+  `kc_int_op` (an `x64-heap-routine`, three arguments) and back. A
+  comparison is kcrt's `compare` (-1, 0, 1) compared with 0, the same
+  condition. `int?` a fixnum or a bignum (`kc_is_kind`); `int->i64` a
+  fixnum itself, a bignum's low 64 bits, failing past a fixnum (kc's
+  `i64` is one as yet). A literal past a fixnum (a `num` past 61 bits or
+  a `big`) is l0's `(bigint "DIGITS")`, its object in `.rodata` (its limbs
+  computed in KFX, kc's own `int`), the Rust back end's `int_text`.
+- **kc's `i64`**: its arithmetic l0's own primitives now (`i64+`, `i64-`,
+  `i64*`, `i64-quotient`, `i64-remainder`), the fixnum's failing as
+  before ("kc: not yet: an i64 past a fixnum"), so that an `i64` never
+  becomes a bignum where KFX's wraps; its comparisons the `int`'s. The Rust
+  back end maps them to the `int`'s, its `i64` an `Int`.
+- **kcrt-core**: `int_wide` (a fixnum's or a bignum's `Wide`), `int_made`
+  (a fixnum if it fits, else a bignum in the block's heap), `kcrt_int_op`
+  (`INT_OPS`), `int->string` and the printer of a bignum. In process its
+  answer may be 0 (`(- n n)`, fixnum 0's word): found by the test, the
+  run ended silently, status 0. Now `here_int_op` answers `Answered`, its
+  failure in `%rdx`, as `%sched`'s (`x64-may-fail-in-rdx`). And kc's
+  assembler has no `xorl`: `movl $0`.
+- **Test**: tests/kc/numbers/bignums.fx, Fixpt's answer, built, in
+  process and with a heap of 64 words (bignums made in a loop,
+  collected); kc-steps 396 programs, 0 wrong. Fixpt refuses a bignum
+  quoted in a list ("cannot be quoted in a list or vector yet"): left out.
+- **Not yet**: `equal?` and hashing of bignums (kc has neither
+  primitive); a bignum in a transformer's datum (kc/phase1-read.kfx).
+
+- **The full check**: `check: all passed`, 7 min 36 s; kc-steps cold (kc changed), 396 programs, 0 wrong. The pre-check passed first (45 s).

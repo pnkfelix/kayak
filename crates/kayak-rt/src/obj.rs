@@ -463,9 +463,11 @@ impl Int {
     pub(crate) fn bignum(negative: bool, limbs: &[u64]) -> Int {
         let n = limbs.len();
         let ws = words(3 + n);
-        ws[0] = layout::header(KIND_BIGNUM, 0, 8 * (2 + n), true, true);
-        ws[1] = negative as u64;
-        ws[2] = n as u64;
+        // Fixpt's object (`kayak_heap::num`, C572): its sign and count
+        // fixnums, as every value a heap object holds is a Fixpt word.
+        ws[0] = kayak_heap::num::bignum_header(n);
+        ws[1] = (negative as u64) << 3;
+        ws[2] = (n as u64) << 3;
         ws[3..].copy_from_slice(limbs);
         crate::stats::note::<BigAt>(8 * (3 + n));
         #[cfg(feature = "heap-stats")]
@@ -485,7 +487,7 @@ impl Int {
             // SAFETY: a bignum's suffix, made by `bignum` (its count the
             // second word), kept for the run and never written again.
             IntView::Big(BigAt(unsafe {
-                std::slice::from_raw_parts(p, 2 + *p.add(1) as usize)
+                std::slice::from_raw_parts(p, 2 + kayak_heap::num::bignum_count(*p.add(1)))
             }))
         }
     }
@@ -508,6 +510,7 @@ impl Int {
     }
 }
 
+#[cfg(test)]
 const KIND_BIGNUM: u8 = kayak_layout::kind("bignum");
 
 /// An object a census notes and nothing in it to trace (a bignum's).

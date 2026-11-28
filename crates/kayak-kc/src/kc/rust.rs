@@ -160,9 +160,22 @@ pub mod kc_rust {
         kayak_rt::as_proc(kc_l0::gproc_arity)
     }
 
-    #[inline]
+    // A primitive's kayak-rt function: an `i64`'s arithmetic (C572, l0's
+    // own since then) the `int`'s, which kayak-rt's `Int` an `i64` is here.
     pub fn rust_primitive(n: Str) -> Str {
-        mangle(n)
+        mangle(if string_eq_p(n, str_lit!("i64+")) {
+            str_lit!("+")
+        } else if string_eq_p(n, str_lit!("i64-")) {
+            str_lit!("-")
+        } else if string_eq_p(n, str_lit!("i64*")) {
+            str_lit!("*")
+        } else if string_eq_p(n, str_lit!("i64-quotient")) {
+            str_lit!("quotient")
+        } else if string_eq_p(n, str_lit!("i64-remainder")) {
+            str_lit!("remainder")
+        } else {
+            n
+        })
     }
 
     // A variable's Rust name, of a `(var K NAME)` or a binding `(K NAME E)`:
@@ -318,73 +331,80 @@ pub mod kc_rust {
     }
 
     /// A term as a Rust expression of kayak-rt's.
-    pub fn rust_of(t: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
-        let (h, n) = (term_head().call(t), term_number().call(t));
-        if string_eq_p(h, str_lit!("var")) {
-            rust_variable(t)
-        } else if string_eq_p(h, str_lit!("gvar")) {
-            string_append(rust_global_name(item_name().call(t)), str_lit!("()"))
-        } else if string_eq_p(h, str_lit!("call")) {
-            string_list_append(kayak_rt::heap_cons(rust_proc_name(call_name().call(t)), kayak_rt::heap_cons(str_lit!("("), kayak_rt::heap_cons(rust_args(call_args().call(t)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))))
-        } else if string_eq_p(h, str_lit!("if")) {
-            let ps = if_parts().call(t);
-            string_list_append(kayak_rt::heap_cons(str_lit!("if "), kayak_rt::heap_cons(rust_of(car(ps)), kayak_rt::heap_cons(str_lit!(" { "), kayak_rt::heap_cons(rust_of(second(ps)), kayak_rt::heap_cons(str_lit!(" } else { "), kayak_rt::heap_cons(rust_of(third(ps)), kayak_rt::heap_cons(str_lit!(" }"), kayak_rt::nil()))))))))
-        } else if string_eq_p(h, str_lit!("let")) {
-            string_list_append(append(kayak_rt::heap_cons(str_lit!("{ "), kayak_rt::nil()), append(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), b: kayak_rt::data::DataAt<'static, Sexp>| {
-                string_list_append(kayak_rt::heap_cons(str_lit!("let "), kayak_rt::heap_cons(rust_variable(b), kayak_rt::heap_cons(str_lit!(" = "), kayak_rt::heap_cons(rust_of(third(items(b))), kayak_rt::heap_cons(str_lit!("; "), kayak_rt::nil()))))))
-            })), let_bindings().call(t)), kayak_rt::heap_cons(rust_of(let_body().call(t)), kayak_rt::heap_cons(str_lit!(" }"), kayak_rt::nil())))))
-        } else if string_eq_p(h, str_lit!("seq")) {
-            string_list_append(append(kayak_rt::heap_cons(str_lit!("{ "), kayak_rt::nil()), append(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), e: kayak_rt::data::DataAt<'static, Sexp>| {
-                string_list_append(kayak_rt::heap_cons(str_lit!("let _ = "), kayak_rt::heap_cons(rust_of(e), kayak_rt::heap_cons(str_lit!("; "), kayak_rt::nil()))))
-            })), rust_but_last(seq_terms().call(t))), kayak_rt::heap_cons(rust_of(car(reverse(seq_terms().call(t)))), kayak_rt::heap_cons(str_lit!(" }"), kayak_rt::nil())))))
-        } else if (string_eq_p(h, str_lit!("prim")) && string_eq_p(prim_name().call(t), str_lit!("cons"))) {
-            string_list_append(kayak_rt::heap_cons(str_lit!("heap_cons("), kayak_rt::heap_cons(rust_args(prim_args().call(t)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))
-        } else if (string_eq_p(h, str_lit!("prim")) && string_eq_p(prim_name().call(t), str_lit!("pair?"))) {
-            string_list_append(kayak_rt::heap_cons(str_lit!("(!null_p("), kayak_rt::heap_cons(rust_of(car(prim_args().call(t))), kayak_rt::heap_cons(str_lit!("))"), kayak_rt::nil()))))
-        } else if (string_eq_p(h, str_lit!("prim")) && string_eq_p(prim_name().call(t), str_lit!("eq?"))) {
-            string_list_append(kayak_rt::heap_cons(str_lit!("("), kayak_rt::heap_cons(rust_of(car(prim_args().call(t))), kayak_rt::heap_cons(str_lit!(" == "), kayak_rt::heap_cons(rust_of(second(prim_args().call(t))), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))))
-        } else if string_eq_p(h, str_lit!("prim")) {
-            string_list_append(kayak_rt::heap_cons(rust_primitive(prim_name().call(t)), kayak_rt::heap_cons(str_lit!("("), kayak_rt::heap_cons(rust_args(prim_args().call(t)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))))
-        } else if string_eq_p(h, str_lit!("lambda")) {
-            let ps = lambda_params().call(t);
-            let env = string_list_append(kayak_rt::heap_cons(str_lit!("("), kayak_rt::heap_cons(string_list_append(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), v: kayak_rt::data::DataAt<'static, Sexp>| {
-                string_append(rust_variable(v), str_lit!(", "))
-            })), lambda_free().call(t))), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))));
-            string_list_append(kayak_rt::heap_cons(str_lit!("kayak_rt::closure"), kayak_rt::heap_cons(i64_to_string(size(ps)), kayak_rt::heap_cons(str_lit!("("), kayak_rt::heap_cons(env, kayak_rt::heap_cons(str_lit!(", |"), kayak_rt::heap_cons(env, kayak_rt::heap_cons(string_list_append(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), q: kayak_rt::data::DataAt<'static, Sexp>| {
-                string_append(str_lit!(", "), if i64_eq(size(items(q)), 3i64) {
-                    string_append(rust_variable(q), string_append(str_lit!(": "), rust_type(str_lit!(""), third(items(q)))))
+    pub fn rust_of(mut t: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
+        loop {
+            let (h, n) = (term_head().call(t), term_number().call(t));
+            if string_eq_p(h, str_lit!("var")) {
+                return rust_variable(t);
+            } else if string_eq_p(h, str_lit!("gvar")) {
+                return string_append(rust_global_name(item_name().call(t)), str_lit!("()"));
+            } else if string_eq_p(h, str_lit!("call")) {
+                return string_list_append(kayak_rt::heap_cons(rust_proc_name(call_name().call(t)), kayak_rt::heap_cons(str_lit!("("), kayak_rt::heap_cons(rust_args(call_args().call(t)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))));
+            } else if string_eq_p(h, str_lit!("if")) {
+                let ps = if_parts().call(t);
+                return string_list_append(kayak_rt::heap_cons(str_lit!("if "), kayak_rt::heap_cons(rust_of(car(ps)), kayak_rt::heap_cons(str_lit!(" { "), kayak_rt::heap_cons(rust_of(second(ps)), kayak_rt::heap_cons(str_lit!(" } else { "), kayak_rt::heap_cons(rust_of(third(ps)), kayak_rt::heap_cons(str_lit!(" }"), kayak_rt::nil()))))))));
+            } else if string_eq_p(h, str_lit!("let")) {
+                return string_list_append(append(kayak_rt::heap_cons(str_lit!("{ "), kayak_rt::nil()), append(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), b: kayak_rt::data::DataAt<'static, Sexp>| {
+                    string_list_append(kayak_rt::heap_cons(str_lit!("let "), kayak_rt::heap_cons(rust_variable(b), kayak_rt::heap_cons(str_lit!(" = "), kayak_rt::heap_cons(rust_of(third(items(b))), kayak_rt::heap_cons(str_lit!("; "), kayak_rt::nil()))))))
+                })), let_bindings().call(t)), kayak_rt::heap_cons(rust_of(let_body().call(t)), kayak_rt::heap_cons(str_lit!(" }"), kayak_rt::nil())))));
+            } else if string_eq_p(h, str_lit!("seq")) {
+                return string_list_append(append(kayak_rt::heap_cons(str_lit!("{ "), kayak_rt::nil()), append(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), e: kayak_rt::data::DataAt<'static, Sexp>| {
+                    string_list_append(kayak_rt::heap_cons(str_lit!("let _ = "), kayak_rt::heap_cons(rust_of(e), kayak_rt::heap_cons(str_lit!("; "), kayak_rt::nil()))))
+                })), rust_but_last(seq_terms().call(t))), kayak_rt::heap_cons(rust_of(car(reverse(seq_terms().call(t)))), kayak_rt::heap_cons(str_lit!(" }"), kayak_rt::nil())))));
+            } else if (string_eq_p(h, str_lit!("prim")) && string_eq_p(prim_name().call(t), str_lit!("cons"))) {
+                return string_list_append(kayak_rt::heap_cons(str_lit!("heap_cons("), kayak_rt::heap_cons(rust_args(prim_args().call(t)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))));
+            } else if (string_eq_p(h, str_lit!("prim")) && string_eq_p(prim_name().call(t), str_lit!("int->i64"))) {
+                t = car(prim_args().call(t));
+                continue;
+            } else if (string_eq_p(h, str_lit!("prim")) && string_eq_p(prim_name().call(t), str_lit!("pair?"))) {
+                return string_list_append(kayak_rt::heap_cons(str_lit!("(!null_p("), kayak_rt::heap_cons(rust_of(car(prim_args().call(t))), kayak_rt::heap_cons(str_lit!("))"), kayak_rt::nil()))));
+            } else if (string_eq_p(h, str_lit!("prim")) && string_eq_p(prim_name().call(t), str_lit!("eq?"))) {
+                return string_list_append(kayak_rt::heap_cons(str_lit!("("), kayak_rt::heap_cons(rust_of(car(prim_args().call(t))), kayak_rt::heap_cons(str_lit!(" == "), kayak_rt::heap_cons(rust_of(second(prim_args().call(t))), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))));
+            } else if string_eq_p(h, str_lit!("prim")) {
+                return string_list_append(kayak_rt::heap_cons(rust_primitive(prim_name().call(t)), kayak_rt::heap_cons(str_lit!("("), kayak_rt::heap_cons(rust_args(prim_args().call(t)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))));
+            } else if string_eq_p(h, str_lit!("lambda")) {
+                let ps = lambda_params().call(t);
+                let env = string_list_append(kayak_rt::heap_cons(str_lit!("("), kayak_rt::heap_cons(string_list_append(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), v: kayak_rt::data::DataAt<'static, Sexp>| {
+                    string_append(rust_variable(v), str_lit!(", "))
+                })), lambda_free().call(t))), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))));
+                return string_list_append(kayak_rt::heap_cons(str_lit!("kayak_rt::closure"), kayak_rt::heap_cons(i64_to_string(size(ps)), kayak_rt::heap_cons(str_lit!("("), kayak_rt::heap_cons(env, kayak_rt::heap_cons(str_lit!(", |"), kayak_rt::heap_cons(env, kayak_rt::heap_cons(string_list_append(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), q: kayak_rt::data::DataAt<'static, Sexp>| {
+                    string_append(str_lit!(", "), if i64_eq(size(items(q)), 3i64) {
+                        string_append(rust_variable(q), string_append(str_lit!(": "), rust_type(str_lit!(""), third(items(q)))))
+                    } else {
+                        rust_variable(q)
+                    })
+                })), ps)), kayak_rt::heap_cons(str_lit!("| "), kayak_rt::heap_cons(rust_of(item_body().call(t)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))))))))));
+            } else if string_eq_p(h, str_lit!("app")) {
+                return string_list_append(kayak_rt::heap_cons(str_lit!("("), kayak_rt::heap_cons(rust_of(app_fn().call(t)), kayak_rt::heap_cons(str_lit!(").call("), kayak_rt::heap_cons(rust_args(app_args().call(t)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))));
+            } else if string_eq_p(h, str_lit!("gproc")) {
+                let xs = rust_arg_names(0i64, gproc_arity().call(t));
+                return string_list_append(kayak_rt::heap_cons(str_lit!("kayak_rt::closure"), kayak_rt::heap_cons(i64_to_string(gproc_arity().call(t)), kayak_rt::heap_cons(str_lit!("((), |()"), kayak_rt::heap_cons(string_list_append(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: Str| {
+                    string_append(str_lit!(", "), x)
+                })), xs)), kayak_rt::heap_cons(str_lit!("| "), kayak_rt::heap_cons(rust_proc_name(item_name().call(t)), kayak_rt::heap_cons(str_lit!("("), kayak_rt::heap_cons(words_of_commas(xs), kayak_rt::heap_cons(str_lit!("))"), kayak_rt::nil()))))))))));
+            } else if string_eq_p(h, str_lit!("string")) {
+                return string_append(str_lit!("str_lit!("), string_append(rust_string(term_text().call(t)), str_lit!(")")));
+            } else if string_eq_p(h, str_lit!("symbol")) {
+                return string_append(str_lit!("kayak_rt::sym_lit!("), string_append(rust_string(term_text().call(t)), str_lit!(")")));
+            } else if string_eq_p(h, str_lit!("int")) {
+                return string_append(str_lit!("int_lit("), string_append(i64_to_string(n), str_lit!("i64)")));
+            } else if string_eq_p(h, str_lit!("bigint")) {
+                return string_append(str_lit!("kayak_rt::int_text(\""), string_append(term_text().call(t), str_lit!("\")")));
+            } else if string_eq_p(h, str_lit!("bool")) {
+                if i64_eq(n, 1i64) {
+                    return str_lit!("true");
                 } else {
-                    rust_variable(q)
-                })
-            })), ps)), kayak_rt::heap_cons(str_lit!("| "), kayak_rt::heap_cons(rust_of(item_body().call(t)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))))))))))
-        } else if string_eq_p(h, str_lit!("app")) {
-            string_list_append(kayak_rt::heap_cons(str_lit!("("), kayak_rt::heap_cons(rust_of(app_fn().call(t)), kayak_rt::heap_cons(str_lit!(").call("), kayak_rt::heap_cons(rust_args(app_args().call(t)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))))
-        } else if string_eq_p(h, str_lit!("gproc")) {
-            let xs = rust_arg_names(0i64, gproc_arity().call(t));
-            string_list_append(kayak_rt::heap_cons(str_lit!("kayak_rt::closure"), kayak_rt::heap_cons(i64_to_string(gproc_arity().call(t)), kayak_rt::heap_cons(str_lit!("((), |()"), kayak_rt::heap_cons(string_list_append(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: Str| {
-                string_append(str_lit!(", "), x)
-            })), xs)), kayak_rt::heap_cons(str_lit!("| "), kayak_rt::heap_cons(rust_proc_name(item_name().call(t)), kayak_rt::heap_cons(str_lit!("("), kayak_rt::heap_cons(words_of_commas(xs), kayak_rt::heap_cons(str_lit!("))"), kayak_rt::nil()))))))))))
-        } else if string_eq_p(h, str_lit!("string")) {
-            string_append(str_lit!("str_lit!("), string_append(rust_string(term_text().call(t)), str_lit!(")")))
-        } else if string_eq_p(h, str_lit!("symbol")) {
-            string_append(str_lit!("kayak_rt::sym_lit!("), string_append(rust_string(term_text().call(t)), str_lit!(")")))
-        } else if string_eq_p(h, str_lit!("int")) {
-            string_append(str_lit!("int_lit("), string_append(i64_to_string(n), str_lit!("i64)")))
-        } else if string_eq_p(h, str_lit!("bool")) {
-            if i64_eq(n, 1i64) {
-                str_lit!("true")
+                    return str_lit!("false");
+                }
+            } else if string_eq_p(h, str_lit!("char")) {
+                return string_append(str_lit!("'\\u{"), string_append(kc_hex().call(n, str_lit!("")), str_lit!("}'")));
+            } else if string_eq_p(h, str_lit!("unit")) {
+                return str_lit!("()");
+            } else if string_eq_p(h, str_lit!("nil")) {
+                return str_lit!("nil()");
             } else {
-                str_lit!("false")
+                error(string_append(str_lit!("kc: the Rust back end has no term "), h));
+                return str_lit!("");
             }
-        } else if string_eq_p(h, str_lit!("char")) {
-            string_append(str_lit!("'\\u{"), string_append(kc_hex().call(n, str_lit!("")), str_lit!("}'")))
-        } else if string_eq_p(h, str_lit!("unit")) {
-            str_lit!("()")
-        } else if string_eq_p(h, str_lit!("nil")) {
-            str_lit!("nil()")
-        } else {
-            error(string_append(str_lit!("kc: the Rust back end has no term "), h));
-            str_lit!("")
         }
     }
 

@@ -200,6 +200,45 @@
                           (cons (string-list-append (list bad ":\n    movl $" (i64->string what) ", %edi\n    call kc_fail\n")) fs)
                           px))))))
 
+      "An `int` operation's guard (C572): its operands, `%rax` and `%rcx`,
+       both fixnums (their tags' or 0) on to the fast path that follows; else,
+       and wherever the fast path jumps to the slow label (an overflow),
+       kcrt's `kc_int_op` of the operation `op` (kcrt-core's `INT_OPS`) and
+       the two, out of the line, then `after`, then back to the done label,
+       which the caller puts after its fast path. The code, the slow label
+       and the done label."
+      (define x64-int-guarded (subr kfx (x64-code i64 string) (tupleof x64-code string string))
+        (lambda (c op after)
+          (let* ((k (x64-fresh-label c)) (slow (x64-label c "big" k)) (done (x64-label c "bigd" k))
+                 (c (x64-labelled c))
+                 (c (x64-emit c "movq %rax, %rdx"))
+                 (c (x64-emit c "orq %rcx, %rdx"))
+                 (c (x64-emit c "testq $7, %rdx"))
+                 (c (x64-emit c (string-append "jnz " slow)))
+                 (c (tagcase c
+                      (x64-code (ls n slots fs px)
+                        (x64-code ls n slots
+                                  (cons (string-list-append (list slow ":\n    movl $" (i64->string (i64* 8 op)) ", %edi\n    movq %rax, %rsi\n    movq %rcx, %rdx\n    call kc_int_op\n"
+                                                                  after "    jmp " done "\n"))
+                                        fs)
+                                  px)))))
+            (tuple c slow done))))
+
+      "An `int`'s sum, difference or product (C572): `fast`'s lines make it
+       in `%rdx`, the operands kept; an overflow, or an operand a bignum, the
+       slow path's."
+      (define x64-int-arith (subr kfx (x64-code i64 (listof string acyclic)) x64-code)
+        (lambda (c op fast)
+          (let* ((g (x64-int-guarded c op ""))
+                 (c (x64-emits (extract g 1) fast))
+                 (c (x64-emit c (string-append "jo " (extract g 2))))
+                 (c (x64-emit c "movq %rdx, %rax")))
+            (x64-emit-label c (extract g 3)))))
+
+      (define-rec
+        (x64-emits (subr kfx (x64-code (listof string acyclic)) x64-code)
+          (lambda (c ls) (if (null? ls) c (x64-emits (x64-emit c (car ls)) (cdr ls))))))
+
       "The bloblet kind a predicate tests for (C448)."
       (define x64-kind-of (subr kfx (string) i64)
         (lambda (n)
@@ -381,6 +420,32 @@
               (append (list "    .section .rodata\n    .p2align 3\n    .quad " (i64->string (i64+ 14 (i64* (i64* 8 words) 4294967296))) "\n"
                             label ":\n    .quad " (i64->string n) "\n")
                       (append (x64-points cs nil) (list "    .text\n")))))))
+
+      "A bignum literal (C572), of its decimal digits (`-` first if it is
+       negative), as Fixpt's runtime makes one (kayak-heap's `bignum_words`):
+       a header of kind 6, frozen, no fields; its suffix the sign and the limb
+       count (fixnums), then the limbs, 64 bits each, the least first. In
+       `.rodata`, from `label`, its value `label` + 4 (its suffix, tag 4)."
+      (define-rec
+        (x64-digits-value (subr kfx ((listof char acyclic) int) int)
+          (lambda (cs acc)
+            (if (null? cs) acc (x64-digits-value (cdr cs) (+ (* acc 10) (i64->int (i64- (char->i64 (car cs)) 48))))))))
+      (define-rec
+        (x64-limbs (subr kfx (int (listof i64 acyclic)) (listof i64 acyclic))
+          (lambda (n acc)
+            (if (= n 0)
+                (reverse acc)
+                (x64-limbs (quotient n 18446744073709551616) (cons (int->i64 (remainder n 18446744073709551616)) acc))))))
+      (define x64-bignum-data (subr kfx (string string) string)
+        (lambda (label text)
+          (let* ((neg (has-prefix? text "-"))
+                 (limbs (x64-limbs (x64-digits-value (string-chars (if neg (after-prefix text "-") text)) 0) nil))
+                 (n (size limbs)))
+            (string-list-append
+              (append (list "    .section .rodata\n    .p2align 3\n    .quad " (i64->string (i64+ 12342 (i64* (i64* 8 (i64+ 2 n)) 4294967296))) "\n"
+                            label ":\n    .quad " (if neg "8" "0") "\n    .quad " (i64->string (i64* 8 n)) "\n")
+                      (append (map (lambda ((x i64)) (string-append "    .quad " (string-append (i64->string x) "\n"))) limbs)
+                              (list "    .text\n")))))))
 
       "A literal's data, out of the line with the failures' calls, and its
        label."
@@ -578,6 +643,11 @@
                      ;; Its data in `.rodata`; its value its suffix's address, tag 4.
                      (let* ((k (x64-fresh-label c)) (l (x64-label c "str" k)) (c (x64-labelled c))
                             (c (x64-data c (x64-string-data l (term-text t)))))
+                       (x64-emit c (string-append "leaq " (string-append l "+4(%rip), %rax")))))
+                    ;; A bignum (C572): its data in `.rodata`, as a string's.
+                    ((string=? h "bigint")
+                     (let* ((k (x64-fresh-label c)) (l (x64-label c "bign" k)) (c (x64-labelled c))
+                            (c (x64-data c (x64-bignum-data l (term-text t)))))
                        (x64-emit c (string-append "leaq " (string-append l "+4(%rip), %rax")))))
                     ((string=? h "symbol") (x64-emit-symbol c (term-text t)))
                     ;; Products, sums, `extract`, `tagcase` (C423).
@@ -966,7 +1036,27 @@
                   ;; What a datum is (C447): a fixnum, tag 0; a character, its low
                   ;; byte 67 (kind 8, tag 3); a boolean, 3 or 11; a procedure, a
                   ;; closure, the runtime's to say.
-                  ((string=? n "int?") (x64-boolean-if (x64-emit c "testq $7, %rax") "e"))
+                  ;; A fixnum, or a bignum (C572).
+                  ((string=? n "int?")
+                   (let* ((k (x64-fresh-label c)) (yes (x64-label c "isint" k)) (done (x64-label c "isintd" k))
+                          (c (x64-labelled c))
+                          (c (x64-emit c "testq $7, %rax"))
+                          (c (x64-emit c (string-append "je " yes)))
+                          (c (x64-emit (x64-emit (x64-emit c "movq %rax, %rdi") (string-append "movl $" (string-append (i64->string 6) ", %esi"))) "call kc_is_kind"))
+                          (c (x64-emit c (string-append "jmp " done)))
+                          (c (x64-emit-label c yes))
+                          (c (x64-emit c (string-append "movq $" (string-append (i64->string x64-word-true) ", %rax"))))
+                          (c (x64-emit-label c done)))
+                     c))
+                  ;; An `int`'s low 64 bits, kc's `i64` (a fixnum as yet): a fixnum
+                  ;; itself; a bignum's, kcrt's (C572), failing past a fixnum.
+                  ((string=? n "int->i64")
+                   (let* ((k (x64-fresh-label c)) (done (x64-label c "toi64" k))
+                          (c (x64-labelled c))
+                          (c (x64-emit c "testq $7, %rax"))
+                          (c (x64-emit c (string-append "je " done)))
+                          (c (x64-emits c (list "movl $72, %edi" "movq %rax, %rsi" "movl $0, %edx" "call kc_int_op"))))
+                     (x64-emit-label c done)))
                   ((string=? n "char?") (x64-boolean-if (x64-emit c "cmpb $67, %al") "e"))
                   ((string=? n "bool?") (x64-boolean-if (x64-emit (x64-emit (x64-emit c "movq %rax, %rdx") "andq $-9, %rdx") "cmpq $3, %rdx") "e"))
                   ((string=? n "procedure?") (x64-emit (x64-emit c "movq %rax, %rdi") "call kc_is_procedure"))
@@ -984,7 +1074,13 @@
              the primitive `n`'s value. A fixnum is its value times 8: a sum or a
              difference of two is the sum's, its overflow the 64-bit one; a
              product, one of them shifted back first."
-            (cond ((string-member? n x64-comparisons)
+            (cond ;; An `int`'s comparison (C572): of fixnums their words', else
+                  ;; kcrt's `compare` (-1, 0, 1) with 0, the same condition.
+                  ((string-member? n (list "=" "<" "<=" ">" ">="))
+                   (let* ((g (x64-int-guarded c 6 "    cmpq $0, %rax\n"))
+                          (c (x64-emit (extract g 1) "cmpq %rcx, %rax")))
+                     (x64-boolean-if (x64-emit-label c (extract g 3)) (x64-condition n))))
+                  ((string-member? n x64-comparisons)
                    (x64-boolean-if (x64-emit c "cmpq %rcx, %rax") (x64-condition n)))
                   ;; An abort to the tag's prompt (C458), never back.
                   ((or (string=? n "abort-current-continuation") (string=? n "escape"))
@@ -997,9 +1093,14 @@
                    (x64-emit (x64-emit (x64-emit (x64-emit c "movq %rax, %rdi") "movq %rcx, %rsi")
                                        (if (string=? n "call-with-oneshot-continuation") "movl $8, %edx" "movl $0, %edx"))
                              "call kc_capture"))
-                  ((string=? n "+") (x64-failing-if (x64-emit c "addq %rcx, %rax") "o" x64-fail-past-fixnum))
-                  ((string=? n "-") (x64-failing-if (x64-emit c "subq %rcx, %rax") "o" x64-fail-past-fixnum))
-                  ((string=? n "*") (x64-failing-if (x64-emit (x64-emit c "sarq $3, %rax") "imulq %rcx, %rax") "o" x64-fail-past-fixnum))
+                  ;; An `int`'s (C572): a bignum past a fixnum, kcrt's.
+                  ((string=? n "+") (x64-int-arith c 0 (list "movq %rax, %rdx" "addq %rcx, %rdx")))
+                  ((string=? n "-") (x64-int-arith c 1 (list "movq %rax, %rdx" "subq %rcx, %rdx")))
+                  ((string=? n "*") (x64-int-arith c 2 (list "movq %rax, %rdx" "sarq $3, %rdx" "imulq %rcx, %rdx")))
+                  ;; An `i64`'s, kc's a fixnum as yet (l0.kfx): past one, a failure.
+                  ((string=? n "i64+") (x64-failing-if (x64-emit c "addq %rcx, %rax") "o" x64-fail-past-fixnum))
+                  ((string=? n "i64-") (x64-failing-if (x64-emit c "subq %rcx, %rax") "o" x64-fail-past-fixnum))
+                  ((string=? n "i64*") (x64-failing-if (x64-emit (x64-emit c "sarq $3, %rax") "imulq %rcx, %rax") "o" x64-fail-past-fixnum))
                   ;; Two words from the heap, `%r12` its next free one and `%r13` its
                   ;; end; past it, the collector called, the car and cdr kept on
                   ;; the stack for it (C453).
@@ -1076,10 +1177,24 @@
                   ((string=? n "string-append") (x64-calling c "kc_string_append"))
                   ;; A quasiquote's `,@` (C447): the list copied onto the rest.
                   ((string=? n "append") (x64-calling c "kc_append"))
-                  ((string=? n "max") (x64-emit (x64-emit c "cmpq %rcx, %rax") "cmovl %rcx, %rax"))
-                  ((string=? n "min") (x64-emit (x64-emit c "cmpq %rcx, %rax") "cmovg %rcx, %rax"))
+                  ((or (string=? n "max") (string=? n "min"))
+                   (let* ((g (x64-int-guarded c (if (string=? n "max") 7 8) ""))
+                          (c (x64-emit (extract g 1) "cmpq %rcx, %rax"))
+                          (c (x64-emit c (if (string=? n "max") "cmovl %rcx, %rax" "cmovg %rcx, %rax"))))
+                     (x64-emit-label c (extract g 3))))
                   ((or (string=? n "quotient") (string=? n "remainder") (string=? n "modulo"))
-                   (let* ((c (x64-emit c "testq %rcx, %rcx"))
+                   ;; An `int`'s (C572): a bignum's, or a quotient by -1 (the least
+                   ;; fixnum's past one), kcrt's; else an `i64`'s, as below.
+                   (let* ((op (the i64 (cond ((string=? n "quotient") 3) ((string=? n "remainder") 4) (else 5))))
+                          (g (x64-int-guarded c op ""))
+                          (c (extract g 1))
+                          (c (if (string=? n "quotient")
+                                 (x64-emit (x64-emit c "cmpq $-8, %rcx") (string-append "je " (extract g 2)))
+                                 c)))
+                     (x64-emit-label (x64-emit-binary c (string-append "i64-" n)) (extract g 3))))
+                  ((or (string=? n "i64-quotient") (string=? n "i64-remainder") (string=? n "i64-modulo"))
+                   (let* ((n (after-prefix n "i64-"))
+                          (c (x64-emit c "testq %rcx, %rcx"))
                           (c (x64-failing-if c "e" x64-fail-division))
                           (c (x64-emit c "sarq $3, %rax"))
                           (c (x64-emit c "sarq $3, %rcx"))
@@ -1337,6 +1452,7 @@
                   (x64-heap-routine "kc_append" "kcrt_append" 2)
                   (x64-heap-routine "kc_reverse" "kcrt_reverse" 1)
                   (x64-heap-routine "kc_int_to_string" "kcrt_int_to_string" 1)
+                  (x64-heap-routine "kc_int_op" "kcrt_int_op" 3)
                   (x64-heap-routine "kc_utf8_to_string" "kcrt_utf8_to_string" 1)
                   (x64-heap-routine "kc_char_to_string" "kcrt_char_to_string" 1)
                   (x64-heap-routine "kc_f64_to_string" "kcrt_f64_to_string" 1)
@@ -1359,7 +1475,7 @@
             "kcrt_substring" "kc_symbol_to_string" "kc_is_string" "kc_is_symbol" "kc_is_procedure"
             "kc_is_kind" "kcrt_append" "kc_array_index_fail" "kc_make_array_fail" "kc_string_index_fail" "kc_collect"
             "kcrt_given" "kc_gc_reset" "kcrt_capture" "kcrt_resume_copy" "kcrt_current_marks" "kcrt_marks_of"
-            "kcrt_reverse" "kcrt_int_to_string"
+            "kcrt_reverse" "kcrt_int_to_string" "kcrt_int_op"
             "kcrt_char_to_string" "kc_char_whitespace" "kc_char_numeric" "kc_string_hash" "kc_symbol_hash"
             "kcrt_f64_to_string" "kcrt_list_to_vector" "kc_error" "kc_string_search"
             "kc_bytevector_length" "kcrt_bytevector_u8_ref" "kc_is_utf8" "kcrt_utf8_to_string"
@@ -1375,7 +1491,8 @@
       (define x64-may-fail strings (list "kcrt_string_append" "kcrt_substring" "kcrt_append" "kcrt_given" "kc_collect" "kcrt_capture" "kcrt_resume_copy" "kcrt_current_marks" "kcrt_marks_of" "kcrt_reverse" "kcrt_int_to_string"
                                          "kcrt_char_to_string" "kcrt_f64_to_string" "kcrt_list_to_vector" "kcrt_bytevector_u8_ref" "kcrt_utf8_to_string"))
 
-      (define x64-may-fail-in-rdx strings (list "kcrt_sched"))
+      ;; Of these a value may be 0, a fixnum's (`%sched`'s; an `int`'s, C572).
+      (define x64-may-fail-in-rdx strings (list "kcrt_sched" "kcrt_int_op"))
 
       (define-rec
         (x64-routine-stubs (subr kfx (strings i64 (listof string acyclic)) string)

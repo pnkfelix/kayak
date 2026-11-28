@@ -11,7 +11,44 @@
 //! the remainder has the dividend's sign; bitwise operations are on two's
 //! complement of any size.
 
+use kayak_layout as layout;
 use std::cmp::Ordering;
+
+/// A bignum's object, of `n` limbs, as Fixpt's runtime writes one
+/// (`fixpt-runtime`'s `write_bignum`): a header of kind 6, no fields, its
+/// suffix `[negative?, limb count, limbs…]`, the two first fixnums (C572;
+/// kayak-rt wrote them raw before), the limbs raw bits; frozen.
+#[inline]
+pub const fn bignum_header(n: usize) -> u64 {
+    layout::tag("header")
+        | layout::H_KIND.put(0, layout::kind("bignum") as u64)
+        | layout::H_FIELDS_FROZEN.put(0, 1)
+        | layout::H_SUFFIX_FROZEN.put(0, 1)
+        | layout::H_BYTES.put(0, 8 * (2 + n as u64))
+}
+
+/// The words of a bignum's object, header first; the value is its suffix's
+/// address (the second word's), tagged as an object.
+pub fn bignum_words(w: &Wide) -> Vec<u64> {
+    let limbs = w.limbs();
+    let mut ws = Vec::with_capacity(3 + limbs.len());
+    ws.push(bignum_header(limbs.len()));
+    ws.push((w.negative as u64) << 3);
+    ws.push((limbs.len() as u64) << 3);
+    ws.extend_from_slice(&limbs);
+    ws
+}
+
+/// A bignum's limb count, of its suffix's second word.
+#[inline]
+pub const fn bignum_count(count_word: u64) -> usize {
+    (count_word >> 3) as usize
+}
+
+/// The integer a bignum's suffix (`[negative?, count, limbs…]`) is.
+pub fn of_suffix(suffix: &[u64]) -> Wide {
+    Wide::of_limbs(suffix[0] != 0, &suffix[2..2 + bignum_count(suffix[1])])
+}
 
 /// A signed magnitude: base 2^32, least significant first, no zero at the
 /// top (`trimmed`); zero is the empty magnitude, never negative.
@@ -60,6 +97,12 @@ impl Wide {
         } else {
             None
         }
+    }
+
+    /// It as a fixnum's value, if it fits one's 61 bits.
+    pub fn to_fixnum(&self) -> Option<i64> {
+        self.to_i64()
+            .filter(|v| (layout::value::FIXNUM_MIN..=layout::value::FIXNUM_MAX).contains(v))
     }
 
     /// Its 64-bit limbs, the least first, as a bignum's suffix holds them.
@@ -438,5 +481,14 @@ mod tests {
         assert_eq!(w.decimal(), "-36893488147419103233");
         assert_eq!(Wide::of_i64(i64::MIN).to_i64(), Some(i64::MIN));
         assert_eq!(Wide::of_i64(0), Wide::of_limbs(true, &[0]));
+        // Fixpt's object: its sign and count fixnums, its limbs raw.
+        let ws = bignum_words(&w);
+        assert_eq!(layout::H_BYTES.get(ws[0]), 8 * 4);
+        assert_eq!(&ws[1..3], &[8, 16]);
+        assert_eq!(of_suffix(&ws[1..]), w);
+        assert_eq!(
+            Wide::of_i64(layout::value::FIXNUM_MAX + 1).to_fixnum(),
+            None
+        );
     }
 }

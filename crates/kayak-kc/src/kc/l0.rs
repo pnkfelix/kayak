@@ -45,7 +45,9 @@ use super::*;
 // primitive `append` (`,@`'s) nested, its last list shared, `(append)`
 // `nil`; an `i64` the `int` of its value, as Fixpt's is the exact integer
 // (a fixnum here: past one, kc fails, where Fixpt's wraps at 64 bits), so
-// `int->i64` and `i64->int` nothing and `i64+` ... the `int`'s.
+// `i64->int` nothing, `int->i64` nothing of a fixnum and a bignum's low 64
+// bits (C572), and `i64+` ... a fixnum's own, where the `int`'s past a
+// fixnum makes a bignum (C572, `(bigint "DIGITS")` a literal's).
 pub mod kc_l0 {
     use super::*;
 
@@ -122,12 +124,14 @@ pub mod kc_l0 {
         })
     }
 
-    // An `i64`'s operations (C462), as the `int`'s they are on fixnums.
+    // An `i64`'s operations (C462): its comparisons the `int`'s, which are
+    // its own on fixnums; its arithmetic its own (C572), a fixnum's, failing
+    // past one, where the `int`'s makes a bignum.
     #[inline]
     pub fn i64_as_int() -> List<Str> {
         static ONCE: std::sync::OnceLock<List<Str>> = std::sync::OnceLock::new();
         once(&ONCE, || {
-            kayak_rt::heap_cons(str_lit!("i64+"), kayak_rt::heap_cons(str_lit!("+"), kayak_rt::heap_cons(str_lit!("i64-"), kayak_rt::heap_cons(str_lit!("-"), kayak_rt::heap_cons(str_lit!("i64*"), kayak_rt::heap_cons(str_lit!("*"), kayak_rt::heap_cons(str_lit!("i64="), kayak_rt::heap_cons(str_lit!("="), kayak_rt::heap_cons(str_lit!("i64<"), kayak_rt::heap_cons(str_lit!("<"), kayak_rt::heap_cons(str_lit!("i64<="), kayak_rt::heap_cons(str_lit!("<="), kayak_rt::heap_cons(str_lit!("i64>"), kayak_rt::heap_cons(str_lit!(">"), kayak_rt::heap_cons(str_lit!("i64>="), kayak_rt::heap_cons(str_lit!(">="), kayak_rt::heap_cons(str_lit!("i64-quotient"), kayak_rt::heap_cons(str_lit!("quotient"), kayak_rt::heap_cons(str_lit!("i64-remainder"), kayak_rt::heap_cons(str_lit!("remainder"), kayak_rt::nil()))))))))))))))))))))
+            kayak_rt::heap_cons(str_lit!("i64+"), kayak_rt::heap_cons(str_lit!("i64+"), kayak_rt::heap_cons(str_lit!("i64-"), kayak_rt::heap_cons(str_lit!("i64-"), kayak_rt::heap_cons(str_lit!("i64*"), kayak_rt::heap_cons(str_lit!("i64*"), kayak_rt::heap_cons(str_lit!("i64="), kayak_rt::heap_cons(str_lit!("="), kayak_rt::heap_cons(str_lit!("i64<"), kayak_rt::heap_cons(str_lit!("<"), kayak_rt::heap_cons(str_lit!("i64<="), kayak_rt::heap_cons(str_lit!("<="), kayak_rt::heap_cons(str_lit!("i64>"), kayak_rt::heap_cons(str_lit!(">"), kayak_rt::heap_cons(str_lit!("i64>="), kayak_rt::heap_cons(str_lit!(">="), kayak_rt::heap_cons(str_lit!("i64-quotient"), kayak_rt::heap_cons(str_lit!("i64-quotient"), kayak_rt::heap_cons(str_lit!("i64-remainder"), kayak_rt::heap_cons(str_lit!("i64-remainder"), kayak_rt::nil()))))))))))))))))))))
         })
     }
 
@@ -152,6 +156,22 @@ pub mod kc_l0 {
         })
     }
 
+    // An integer's term: `(int K)` of a fixnum, else `(bigint K)` (C572), a
+    // bignum the back end makes of its digits.
+    pub fn l0_int_term(k: i64) -> Str {
+        if (i64_gt(k, 1152921504606846975i64) || i64_lt(k, -1152921504606846976i64)) {
+            l0_bigint_term(i64_to_string(k))
+        } else {
+            string_append(str_lit!("(int "), string_append(i64_to_string(k), str_lit!(")")))
+        }
+    }
+
+    // A bignum's term, of its decimal digits: `(bigint "DIGITS")`.
+    #[inline]
+    pub fn l0_bigint_term(t: Str) -> Str {
+        string_append(str_lit!("(bigint \""), string_append(t, str_lit!("\")")))
+    }
+
     #[inline]
     pub fn not_yet(path: Str, what: Str) -> Str {
         error(string_append(str_lit!("kc: "), string_append(path, string_append(str_lit!(": not yet: "), what))));
@@ -164,7 +184,10 @@ pub mod kc_l0 {
         let tagcase_ = d;
         if Sexp::__is_Num(tagcase_) {
             let (k, f, p,) = Sexp::__Num(tagcase_);
-            string_append(str_lit!("(int "), string_append(i64_to_string(k), str_lit!(")")))
+            l0_int_term(k)
+        } else if Sexp::__is_Big(tagcase_) {
+            let (t, f, p,) = Sexp::__Big(tagcase_);
+            l0_bigint_term(t)
         } else if Sexp::__is_Chr(tagcase_) {
             let (c, f, p,) = Sexp::__Chr(tagcase_);
             string_append(str_lit!("(char "), string_append(i64_to_string(char_to_i64(c)), str_lit!(")")))
@@ -734,11 +757,10 @@ pub mod kc_l0 {
             let tagcase_ = e;
             if Sexp::__is_Num(tagcase_) {
                 let (k, f, p,) = Sexp::__Num(tagcase_);
-                if (i64_gt(k, fixnum_max()) || i64_lt(k, i64_minus(0i64, i64_plus(fixnum_max(), 1i64)))) {
-                    return l0_made(not_yet(path, str_lit!("an integer past a fixnum")), next);
-                } else {
-                    return l0_made(string_append(str_lit!("(int "), string_append(i64_to_string(k), str_lit!(")"))), next);
-                }
+                return l0_made(l0_int_term(k), next);
+            } else if Sexp::__is_Big(tagcase_) {
+                let (t, f, p,) = Sexp::__Big(tagcase_);
+                return l0_made(l0_bigint_term(t), next);
             } else if Sexp::__is_Chr(tagcase_) {
                 let (c, f, p,) = Sexp::__Chr(tagcase_);
                 return l0_made(string_append(str_lit!("(char "), string_append(i64_to_string(char_to_i64(c)), str_lit!(")"))), next);
@@ -1059,9 +1081,15 @@ pub mod kc_l0 {
                             return l0_made(string_list_append(kayak_rt::heap_cons(str_lit!("(prim string-append "), kayak_rt::heap_cons(a, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(b, kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))))), n2);
                         } else { kayak_rt::data::no_variant() }
                     } else { kayak_rt::data::no_variant() }
-                } else if (i64_eq(size(xs), 2i64) && (string_eq_p(h, str_lit!("int->i64")) || string_eq_p(h, str_lit!("i64->int")))) {
+                } else if (i64_eq(size(xs), 2i64) && string_eq_p(h, str_lit!("i64->int"))) {
                     e = second(xs);
                     continue;
+                } else if (i64_eq(size(xs), 2i64) && string_eq_p(h, str_lit!("int->i64"))) {
+                    let tagcase_ = l0_of(path, scope, env, next, second(xs));
+                    if L0Made::__is_L0Made(tagcase_) {
+                        let (a, n1,) = L0Made::__L0Made(tagcase_);
+                        return l0_made(string_list_append(kayak_rt::heap_cons(str_lit!("(prim int->i64 "), kayak_rt::heap_cons(a, kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))), n1);
+                    } else { kayak_rt::data::no_variant() }
                 } else if (i64_eq(size(xs), 3i64) && not(string_eq_p(int_op_of(h, i64_as_int()), str_lit!("")))) {
                     let tagcase_ = l0_of(path, scope, env, next, second(xs));
                     if L0Made::__is_L0Made(tagcase_) {

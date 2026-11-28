@@ -50,6 +50,7 @@ const IMM_SHIFT: u32 = layout::TAG_BITS;
 const IMM_MASK: u64 = 0b1_1111;
 const IMM_PAYLOAD_SHIFT: u32 =
     (Value::char('\u{1}').raw() ^ Value::char('\0').raw()).trailing_zeros();
+use kayak_heap::num::Wide;
 use kayak_heap::write::{put_char, put_string};
 use layout::value::Value;
 /// An immediate's subtag, as Fixpt's `Value` makes its word.
@@ -594,10 +595,115 @@ pub extern "C" fn kcrt_reverse(args: *const u64, block: *mut u64) -> u64 {
     reversed(args, block).unwrap_or_else(|m| failed(&m))
 }
 
-/// `(int->string n)` (C462), Fixpt's `number->string` of a fixnum: its
-/// decimal digits, a `-` before a negative one's.
+/// `(int->string n)` (C462), Fixpt's `number->string`: its decimal
+/// digits, a `-` before a negative one's; a bignum's too (C572).
 fn int_string(args: *const u64, block: *mut u64) -> Result<u64, String> {
-    string_in(block, &((arg(args, 0) as i64) >> 3).to_string())
+    let text = int_wide(arg(args, 0))?.decimal();
+    string_in(block, &text)
+}
+
+// ------------------------------------------------- integers past a fixnum (C572)
+
+const KIND_BIGNUM: u64 = layout::kind("bignum") as u64;
+
+/// An `int`, a fixnum or Fixpt's bignum (its value its suffix's address,
+/// tag 4), as kayak-heap's arithmetic has one (`kayak_heap::num`, kayak-rt's
+/// too: one way to compute).
+fn int_wide(v: u64) -> Result<Wide, String> {
+    if v & TAG_MASK == TAG_FIXNUM {
+        return Ok(Wide::of_i64((v as i64) >> 3));
+    }
+    if v & TAG_MASK == TAG_BLOBLET && kind(v) == KIND_BIGNUM {
+        let p = v - TAG_BLOBLET;
+        let n = kayak_heap::num::bignum_count(word(p + 8));
+        let suffix: Vec<u64> = (0..2 + n as u64).map(|k| word(p + 8 * k)).collect();
+        return Ok(kayak_heap::num::of_suffix(&suffix));
+    }
+    Err(format!("kc: an integer expected, not {}", written(v)))
+}
+
+/// `w` as an `int` in kc's heap: a fixnum if it fits, else a bignum made
+/// in the block's heap.
+fn int_made(block: *mut u64, w: &Wide) -> Result<u64, String> {
+    if let Some(f) = w.to_fixnum() {
+        return Ok(fixnum(f));
+    }
+    let ws = kayak_heap::num::bignum_words(w);
+    let at = heap::words(block, ws.len() as u64)?;
+    for (k, &x) in ws.iter().enumerate() {
+        set(at + 8 * k as u64, x);
+    }
+    Ok(at + 8 + TAG_BLOBLET)
+}
+
+/// The operations kc's code calls past a fixnum (x64.kfx's `x64-int-op`),
+/// by number, as their fixnums' fast paths cannot: an operand a bignum, or
+/// a result past a fixnum.
+const INT_OPS: [&str; 10] = [
+    "+",
+    "-",
+    "*",
+    "quotient",
+    "remainder",
+    "modulo",
+    "compare",
+    "max",
+    "min",
+    "int->i64",
+];
+
+/// `(OP a b)` of ints, operation `OP` its number in `INT_OPS`: its value
+/// in kc's heap; `compare` -1, 0 or 1, so that kc's code compares it with 0
+/// as it would have `a` with `b`; `int->i64` (of `a`) kc's `i64`, a fixnum.
+fn int_op(args: *const u64, block: *mut u64) -> Result<u64, String> {
+    let op = arg(args, 0) >> 3;
+    let (a, b) = (int_wide(arg(args, 1))?, int_wide(arg(args, 2))?);
+    let divided = |a: &Wide, b: &Wide| a.divide(b).ok_or_else(|| "division by zero".to_string());
+    let r = match INT_OPS.get(op as usize).copied() {
+        Some("+") => a.add(&b),
+        Some("-") => a.sub(&b),
+        Some("*") => a.mul(&b),
+        Some("quotient") => divided(&a, &b)?.0,
+        Some("remainder") => divided(&a, &b)?.1,
+        Some("modulo") => {
+            let r = divided(&a, &b)?.1;
+            if r.sign() != 0 && r.sign() != b.sign() {
+                r.add(&b)
+            } else {
+                r
+            }
+        }
+        Some("compare") => return Ok(fixnum(a.compare(&b) as i64)),
+        Some("max") => {
+            return Ok(if a.compare(&b).is_lt() {
+                arg(args, 2)
+            } else {
+                arg(args, 1)
+            });
+        }
+        Some("min") => {
+            return Ok(if b.compare(&a).is_lt() {
+                arg(args, 2)
+            } else {
+                arg(args, 1)
+            });
+        }
+        Some("int->i64") => {
+            // kc's `i64` is a fixnum as yet (l0.kfx): one past it, not yet.
+            let v = a.wrapped_i64();
+            return Wide::of_i64(v)
+                .to_fixnum()
+                .map(fixnum)
+                .ok_or_else(|| "kc: not yet: an i64 past a fixnum".to_string());
+        }
+        _ => return Err(format!("kc: no integer operation {op}")),
+    };
+    int_made(block, &r)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kcrt_int_op(args: *const u64, block: *mut u64) -> u64 {
+    int_op(args, block).unwrap_or_else(|m| failed(&m))
 }
 
 #[unsafe(no_mangle)]
@@ -1164,6 +1270,18 @@ extern "C" fn here_int_to_string(args: *const u64, block: *mut u64) -> u64 {
     int_string(args, block).unwrap_or_else(failed_here)
 }
 
+/// Its value may be 0, a fixnum's (C572: `(- n n)`), so its failure is
+/// said apart, as `%sched`'s is.
+extern "C" fn here_int_op(args: *const u64, block: *mut u64) -> Answered {
+    match int_op(args, block) {
+        Ok(value) => Answered { value, failed: 0 },
+        Err(m) => Answered {
+            value: failed_here(m),
+            failed: 1,
+        },
+    }
+}
+
 extern "C" fn here_char_to_string(args: *const u64, block: *mut u64) -> u64 {
     char_string(args, block).unwrap_or_else(failed_here)
 }
@@ -1207,6 +1325,7 @@ pub fn routine(name: &str) -> u64 {
         "kcrt_append" => here_append as *const (),
         "kcrt_reverse" => here_reverse as *const (),
         "kcrt_int_to_string" => here_int_to_string as *const (),
+        "kcrt_int_op" => here_int_op as *const (),
         "kcrt_char_to_string" => here_char_to_string as *const (),
         "kc_char_whitespace" => kc_char_whitespace as *const (),
         "kc_char_numeric" => kc_char_numeric as *const (),
@@ -1265,6 +1384,8 @@ fn atom(v: u64) -> String {
                 out
             }
             KIND_SYMBOL => string_text(kc_symbol_to_string(v)),
+            // A bignum (C572), its decimal digits.
+            KIND_BIGNUM => int_wide(v).map_or_else(|m| m, |w| w.decimal()),
             KIND_CLOSURE => "#<procedure>".into(),
             // A ref, Fixpt's box, by what it holds (C424).
             KIND_BOX => format!("#<box {}>", written(word(v - TAG_BLOBLET - 16))),
@@ -1295,8 +1416,9 @@ pub fn fail_words(what: u64) -> &'static str {
         4 => "car or cdr of a non-pair",
         // kc's own: the collector's space past its most (C453).
         5 => "kc: the heap past its most (2^31 words)",
-        // kc's own, not Fixpt's: its integers are fixnums alone, as yet.
-        2 => "kc: not yet: an integer past a fixnum",
+        // kc's own, not Fixpt's: its `i64`s are fixnums alone, as yet
+        // (its `int`s past one bignums since C572).
+        2 => "kc: not yet: an i64 past a fixnum",
         3 => "division by zero",
         // kc's own: the checker finds every tag a sum may have its arm.
         7 => "kc: a sum no arm of its tagcase is for",

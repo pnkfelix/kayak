@@ -261,12 +261,19 @@ kayak-rt and kcrt-core alone, recorded at each step here.
   base 2^32 magnitude (`Wide`), no runtime's values; a runtime reads its
   bignum (Fixpt's kind 6, `[negative?, count, limbs…]`, kayak-rt's
   already) into one and makes its result a fixnum or a bignum again.
-  kayak-rt's `Int` keeps its fixnum fast paths. Next: kc's integers past a
-  fixnum (it refuses them now, "kc: not yet: an integer past a fixnum"):
-  its `int` operations' fixnum fast path, a bignum operand or an overflow
-  a kcrt-core routine over `num`, as Fixpt's native `int-add` does; its
-  literals past a fixnum; printing, `int->string`, `equal?` and hashing of
-  bignums.
+  kayak-rt's `Int` keeps its fixnum fast paths.
+- **Step 4, numbers: kc's bignums (C572)**: kc's `int` past a fixnum a
+  bignum, Fixpt's object, made by `kayak_heap::num` (`bignum_words`; its
+  sign and count fixnums, as Fixpt's are, kayak-rt's raw before). Each
+  `int` operation's fast path on fixnums, guarded by their tags (x64.kfx's
+  `x64-int-guarded`); a bignum operand or an overflow out of the line to
+  kcrt-core's `kcrt_int_op` (`+ - * quotient remainder modulo`, a
+  comparison, `max`, `min`, `int->i64`), over `num`, as Fixpt's native
+  `int-add` goes to its runtime. Literals past a fixnum `(bigint "D")`,
+  in `.rodata`; `int->string`, printing, `int?` of them. kc's `i64` stays
+  a fixnum, failing past one (its own primitives now, `i64+` ...). Not
+  yet: a bignum quoted in a list (Fixpt refuses it too); `equal?` and
+  hashing of them (kc has neither primitive).
 
 - **kc's tasks (C544)**: kc compiles FX-26's processes and `par` as Fixpt
   does: the forms made calls of the scheduler, `fx26:processes.fx`

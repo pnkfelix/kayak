@@ -40,7 +40,9 @@
  primitive `append` (`,@`'s) nested, its last list shared, `(append)`
  `nil`; an `i64` the `int` of its value, as Fixpt's is the exact integer
  (a fixnum here: past one, kc fails, where Fixpt's wraps at 64 bits), so
- `int->i64` and `i64->int` nothing and `i64+` ... the `int`'s."
+ `i64->int` nothing, `int->i64` nothing of a fixnum and a bignum's low 64
+ bits (C572), and `i64+` ... a fixnum's own, where the `int`'s past a
+ fixnum makes a bignum (C572, `(bigint \"DIGITS\")` a literal's)."
 
 (define kc-l0
   (module
@@ -100,10 +102,12 @@
         (list "lambda" "quote" "let" "let*" "begin" "the" "plambda" "proj" "letrec" "product" "tuple"
               "extract" "sum" "tagcase" "quasiquote" "typecase" "prompt" "if" "and" "or" "cond" "case"))
 
-      "An `i64`'s operations (C462), as the `int`'s they are on fixnums."
+      "An `i64`'s operations (C462): its comparisons the `int`'s, which are
+       its own on fixnums; its arithmetic its own (C572), a fixnum's, failing
+       past one, where the `int`'s makes a bignum."
       (define i64-as-int (listof string acyclic)
-        (list "i64+" "+" "i64-" "-" "i64*" "*" "i64=" "=" "i64<" "<" "i64<=" "<=" "i64>" ">" "i64>=" ">="
-              "i64-quotient" "quotient" "i64-remainder" "remainder"))
+        (list "i64+" "i64+" "i64-" "i64-" "i64*" "i64*" "i64=" "=" "i64<" "<" "i64<=" "<=" "i64>" ">" "i64>=" ">="
+              "i64-quotient" "i64-quotient" "i64-remainder" "i64-remainder"))
       (define-rec
         (int-op-of (subr kfx (string (listof string acyclic)) string)
           (lambda (n ops)
@@ -117,6 +121,18 @@
               ;; number, as Fixpt's runtime has them (kcrt-core's `sched.rs`).
               "%sched")))
 
+    "An integer's term: `(int K)` of a fixnum, else `(bigint K)` (C572), a
+     bignum the back end makes of its digits."
+    (define l0-int-term (subr kfx (i64) string)
+      (lambda (k)
+        (if (or (i64> k 1152921504606846975) (i64< k -1152921504606846976))
+            (l0-bigint-term (i64->string k))
+            (string-append "(int " (string-append (i64->string k) ")")))))
+
+    "A bignum's term, of its decimal digits: `(bigint \"DIGITS\")`."
+    (define l0-bigint-term (subr kfx (string) string)
+      (lambda (t) (string-append "(bigint \"" (string-append t "\")"))))
+
     (define not-yet (subr kfx (string string) string)
       (lambda (path what) (begin (error (string-append "kc: " (string-append path (string-append ": not yet: " what)))) "")))
 
@@ -127,7 +143,8 @@
           "A quoted datum's term (C447): a list's pairs made as `cons`es; an
            atom its constant's."
           (tagcase d
-            (num (k f p) (string-append "(int " (string-append (i64->string k) ")")))
+            (num (k f p) (l0-int-term k))
+            (big (t f p) (l0-bigint-term t))
             (chr (c f p) (string-append "(char " (string-append (i64->string (char->i64 c)) ")")))
             (str (s f p) (string-append "(string " (string-append (kc-datum d) ")")))
             (sym (n f p)
@@ -315,10 +332,9 @@
             "The term of `e`, an expression, its names bound as `env` says; the
              binders it makes numbered from `next`."
             (tagcase e
-              (num (k f p)
-                (if (or (i64> k fixnum-max) (i64< k (i64- 0 (i64+ fixnum-max 1))))
-                    (l0-made (not-yet path "an integer past a fixnum") next)
-                    (l0-made (string-append "(int " (string-append (i64->string k) ")")) next)))
+              ;; An integer past a fixnum (C572), a bignum: its text.
+              (num (k f p) (l0-made (l0-int-term k) next))
+              (big (t f p) (l0-made (l0-bigint-term t) next))
               (chr (c f p) (l0-made (string-append "(char " (string-append (i64->string (char->i64 c)) ")")) next))
               ;; A string, its text as the reader reads it back (C421).
               (str (t f p) (l0-made (string-append "(string " (string-append (kc-datum e) ")")) next))
@@ -481,8 +497,13 @@
                            (l0-made (a n1)
                              (tagcase (l0-of path scope env n1 (lst (cons (car xs) (cdr (cdr xs))) f l p))
                                (l0-made (b n2) (l0-made (string-list-append (list "(prim string-append " a " " b ")")) n2))))))
-                        ((and (i64= (size xs) 2) (or (string=? h "int->i64") (string=? h "i64->int")))
+                        ;; An `i64` a fixnum's (C462): one of a fixnum, nothing;
+                        ;; `int->i64` of a bignum (C572) its low 64 bits, kcrt's.
+                        ((and (i64= (size xs) 2) (string=? h "i64->int"))
                          (l0-of path scope env next (second xs)))
+                        ((and (i64= (size xs) 2) (string=? h "int->i64"))
+                         (tagcase (l0-of path scope env next (second xs))
+                           (l0-made (a n1) (l0-made (string-list-append (list "(prim int->i64 " a ")")) n1))))
                         ((and (i64= (size xs) 3) (not (string=? (int-op-of h i64-as-int) "")))
                          (tagcase (l0-of path scope env next (second xs))
                            (l0-made (a n1)

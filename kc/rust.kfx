@@ -23,7 +23,13 @@
       (import kc-l0 not-yet l0-item term-head item-kind item-name item-params item-body call-name call-args let-bindings let-body if-parts seq-terms prim-name prim-args term-number term-text lambda-params lambda-free app-fn app-args gproc-arity))
 
     (hide
-      (define rust-primitive (subr kfx (string) string) (lambda (n) (mangle n)))
+      "A primitive's kayak-rt function: an `i64`'s arithmetic (C572, l0's
+       own since then) the `int`'s, which kayak-rt's `Int` an `i64` is here."
+      (define rust-primitive (subr kfx (string) string)
+        (lambda (n)
+          (mangle (cond ((string=? n "i64+") "+") ((string=? n "i64-") "-") ((string=? n "i64*") "*")
+                        ((string=? n "i64-quotient") "quotient") ((string=? n "i64-remainder") "remainder")
+                        (else n)))))
 
       "A variable's Rust name, of a `(var K NAME)` or a binding `(K NAME E)`:
        its number, then its name as kfx spells it."
@@ -126,6 +132,8 @@
                   ;; kayak-rt's heap; `pair?` of a list, that it is not empty (C406).
                   ((and (string=? h "prim") (string=? (prim-name t) "cons"))
                    (string-list-append (list "heap_cons(" (rust-args (prim-args t)) ")")))
+                  ;; An `i64` an `Int` here (C572): `int->i64` nothing.
+                  ((and (string=? h "prim") (string=? (prim-name t) "int->i64")) (rust-of (car (prim-args t))))
                   ((and (string=? h "prim") (string=? (prim-name t) "pair?"))
                    (string-list-append (list "(!null_p(" (rust-of (car (prim-args t))) "))")))
                   ((and (string=? h "prim") (string=? (prim-name t) "eq?"))
@@ -160,6 +168,8 @@
             ((string=? h "string") (string-append "str_lit!(" (string-append (rust-string (term-text t)) ")")))
             ((string=? h "symbol") (string-append "kayak_rt::sym_lit!(" (string-append (rust-string (term-text t)) ")")))
             ((string=? h "int") (string-append "int_lit(" (string-append (i64->string n) "i64)")))
+            ;; Past a fixnum (C572): kayak-rt's of its digits.
+            ((string=? h "bigint") (string-append "kayak_rt::int_text(\"" (string-append (term-text t) "\")")))
                   ((string=? h "bool") (if (i64= n 1) "true" "false"))
                   ((string=? h "char") (string-append "'\\u{" (string-append (kc-hex n "") "}'")))
                   ((string=? h "unit") "()")
