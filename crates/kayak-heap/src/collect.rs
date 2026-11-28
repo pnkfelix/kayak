@@ -1443,7 +1443,7 @@ pub(crate) fn abandon_cycle() {
 thread_local!(static CYCLE: CycleSlot = const { CycleSlot(std::cell::RefCell::new(None)) });
 
 std::thread_local! {
-    /// The pages the last cycle found sparse (under a quarter live), and
+    /// The pages the last cycle found sparse (`sparse_percent`), and
     /// their live bytes: the next cycle's candidates for evacuation (C583;
     /// docs/research/incremental-gc.md, remembered set summarization).
     static CANDIDATES: std::cell::RefCell<Vec<(&'static space::Chunk, usize, usize)>> =
@@ -1548,6 +1548,20 @@ fn verify_summaries(view: &View, sm: &Summary, snapshot: &Set<(usize, usize)>) {
             });
         });
     }
+}
+
+/// `KAYAK_GC_SPARSE`: a page less live than this percentage is a
+/// candidate of the next cycle's (C586), else 50: wider than what one
+/// finish moves, since summarization waves popular pages off after they
+/// are chosen (the user's point); evacuation takes the sparsest first.
+fn sparse_percent() -> usize {
+    static N: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *N.get_or_init(|| {
+        std::env::var("KAYAK_GC_SPARSE")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(50)
+    })
 }
 
 /// `KAYAK_GC_EVACUATE`: the live bytes a cycle's finish moves at the most
@@ -2139,7 +2153,7 @@ fn cycle_finish_from(saved: &[usize; 12], from: usize) {
             });
         });
         c.clear_marks(p);
-        if live_bytes * 4 < space::PAGE_BYTES {
+        if live_bytes * 100 < space::PAGE_BYTES * sparse_percent() {
             sparse.push((c, p, live_bytes));
         }
     }
@@ -2240,8 +2254,9 @@ fn report_cycles() {
         );
         let k = STATS_CANDIDATES.load(Ordering::Relaxed);
         eprintln!(
-            "kayak-gc: evacuation's candidates: {} pages under a quarter live ({:.1} MB of pages), {:.1} MB live on them to move",
+            "kayak-gc: evacuation's candidates: {} pages under {}% live ({:.1} MB of pages), {:.1} MB live on them to move",
             k,
+            sparse_percent(),
             (k as usize * space::PAGE_BYTES) as f64 / 1e6,
             STATS_CANDIDATE_BYTES.load(Ordering::Relaxed) as f64 / 1e6
         );

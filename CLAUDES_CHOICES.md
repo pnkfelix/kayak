@@ -18966,3 +18966,25 @@ slots, not by the heap.
   unanswered).
 
 - **The full check**: `check: all passed`, 8 min 31 s. The pre-check passed first (116 s).
+
+## C586. Evacuation's candidates: pages under half live (2026-11-28)
+
+The user, after C585: "We might need to allow pages under 50% full to be
+part of the initial set of move candidates, given the potential for
+summarization-based wave-off (where if the summary set for region gets too
+large, it is considered not yet eligible for evacuation)". So a page less
+live than `KAYAK_GC_SPARSE` percent (50; was a quarter, fixed) is a
+candidate of the next cycle's. A finish still takes the sparsest first to
+its budget (`KAYAK_GC_EVACUATE`), so its pause does not grow with the set;
+the wider set is what stands in for pages waved off, and is moved where
+the budget has room. What grows is the summaries' space, each page's
+bounded by `KAYAK_GC_POPULAR`.
+- **Measured** (kfx compiling itself, incremental majors, its output the
+  same; 25% against 50%): candidates 1227 to 1508 pages (2.7 to 5.8 MB
+  live on them); summarized 262 to 311, their slots 32556 to 47177 (about
+  0.4 MB of slots at the most); popular, waved off, 2 to 4; evacuated 232
+  to 278 pages (0.9 to 1.3 MB moved), the longest evacuation 3.4 to 4.8
+  ms; peak memory the same (277 MB): kfx's three cycles, the first with
+  no candidates, are too few to show what evacuation gives back.
+
+- **The full check**: `check: all passed`, 8 min 25 s. The pre-check passed first (118 s).
