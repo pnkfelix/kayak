@@ -8,6 +8,7 @@
 //! type's text; what crosses crosses as `Native` words, Fixpt's layout.
 
 use crate::{Native, Str, fail};
+use kayak_layout as layout;
 
 /// One syscall: its host name, its type in canonical form, and what it
 /// does with its arguments, each a word of Fixpt's layout.
@@ -21,8 +22,153 @@ fn int(w: u64) -> i64 {
     i64::of_word(w)
 }
 
+/// The standard input, the clock and the processes beside the program, as
+/// kayak's shared `%sched` asks a guest's for them (C577; the cells
+/// machine's and the engine's tasks): kayak-rt's world's. Their reads and
+/// writes are FX-26's own primitives there, not the scheduler's.
+struct WorldIo;
+
+impl kayak_heap::sched::Io for WorldIo {
+    fn stdin_ready(&self) -> bool {
+        crate::world::stdin_ready_p()
+    }
+    fn read_byte(&self) -> i64 {
+        -1
+    }
+    fn write_some(&self, _fd: i32, _bytes: &[u8]) -> std::io::Result<usize> {
+        Err(std::io::Error::other("%sched: no writes of a guest's"))
+    }
+    fn write_all(&self, _fd: i32, _bytes: &[u8]) -> i64 {
+        -1
+    }
+    fn wait_any(&self, until: Option<i64>, input: bool, _outs: &[i32]) {
+        if input {
+            crate::world::stdin_wait(until.unwrap_or(-1));
+        } else if let Some(t) = until {
+            crate::world::sleep_until(t);
+        }
+    }
+    fn failed(&self, _e: &std::io::Error) -> i64 {
+        -1
+    }
+    fn detail(&self) -> String {
+        String::new()
+    }
+    fn taken(&self, _fd: i32, _text: &str) -> bool {
+        false
+    }
+    fn process_output_ready(&self, p: i64) -> Result<bool, String> {
+        Ok(crate::world::process_output_ready(p))
+    }
+    fn process_ended(&self, p: i64) -> Result<bool, String> {
+        Ok(crate::world::process_ended(p))
+    }
+    fn process_news(&self) -> Result<i64, String> {
+        Ok(crate::int_to_i64(crate::world::process_news()))
+    }
+    fn process_wait(&self, until: i64, input: bool) {
+        crate::world::process_wait(until, input);
+    }
+    fn now(&self) -> i64 {
+        crate::world::clock()
+    }
+}
+
+/// `kayak:sched-machine/1`'s question `what`, of the shared `%sched`'s
+/// state, for a guest machine's polls (the words it answers the guest's,
+/// `#f` for none). Of integers alone, as are the other `kayak:sched-…`
+/// syscalls: in a native call (`kayak:call-native/1`) a string crossing is
+/// made in the heap native code was given (kayak-jit's `HOST`), the guest's
+/// own, behind its back (C577: found by `made-code-x86_64/`).
+fn sched_machine(what: i64, arg: i64) -> i64 {
+    use kayak_heap::sched;
+    let none = layout::value::Value::FALSE.raw() as i64;
+    let or_none = |w: u64| if w == 0 { none } else { w as i64 };
+    let now = crate::world::clock();
+    match what {
+        0 => i64::from(sched::preempt_wanted(now)),
+        1 => sched::preempt_take() as i64,
+        2 => {
+            sched::quiet_enter();
+            0
+        }
+        3 => {
+            sched::quiet_leave();
+            0
+        }
+        4 => i64::from(sched::take_grace()),
+        5 => or_none(sched::tag()),
+        6 => or_none(sched::preempt()),
+        7 => i64::from(sched::wanted(now, arg != 0)),
+        _ => fail("kayak:sched-machine/1: no such question"),
+    }
+}
+
 /// The syscalls kayak-rt has.
 const SYSCALLS: &[Syscall] = &[
+    // The shared `%sched` (C577, `kayak_heap::sched`) for a guest machine of
+    // Fixpt's heap: an operation of its exchange (`kayak_heap::sched::X_OP`
+    // ...), 0 done, `n > 0` room of `n` words wanted, -1 failed; the
+    // failure's words; the state's words, out for its collector and back.
+    Syscall {
+        host: "kayak:sched-op/1",
+        canonical: "(poly ((r1 region)) (subr (maxeff (io sys) (read r1) (write r1)) ((flatarrayof i64 r1) (flatarrayof i64 r1)) int))",
+        run: |a| kayak_heap::sched::guest_op((a[0] & !7) as *mut u64, a[1] & !7, &WorldIo).word(),
+    },
+    // The last failure's words, its code points from `x[0]`, as many as
+    // the array has (`len`): how many there are.
+    Syscall {
+        host: "kayak:sched-failure/1",
+        canonical: "(poly ((r1 region)) (subr (maxeff (io sys) (write r1)) ((flatarrayof i64 r1) int) int))",
+        run: |a| {
+            let ps: Vec<u64> = kayak_heap::sched::guest_failure()
+                .chars()
+                .map(|c| c as u64)
+                .collect();
+            let len = usize::try_from(int(a[1])).unwrap_or(0);
+            kayak_jit::words_put((a[0] & !7) as usize, &ps[..ps.len().min(len)]);
+            (ps.len() as i64).word()
+        },
+    },
+    // The current task failed, its message's `n` code points from `x[0]`, the
+    // scheduler's prompt on the stack if `reach`: the tag to abort to, or `#f`.
+    Syscall {
+        host: "kayak:sched-task-failed/1",
+        canonical: "(poly ((r1 region)) (subr (maxeff (io sys) (read r1)) ((flatarrayof i64 r1) int int) int))",
+        run: |a| {
+            let n = usize::try_from(int(a[1])).unwrap_or(0);
+            let m: String = kayak_jit::words_at((a[0] & !7) as usize, n)
+                .into_iter()
+                .map(|p| char::from_u32(p as u32).unwrap_or('\u{fffd}'))
+                .collect();
+            let none = layout::value::Value::FALSE.raw() as i64;
+            kayak_heap::sched::task_failed(&m, |tag| (int(a[2]) != 0).then_some(tag))
+                .map_or(none, |t| t as i64)
+                .word()
+        },
+    },
+    Syscall {
+        host: "kayak:sched-roots/1",
+        canonical: "(poly ((r1 region)) (subr (maxeff (io sys) (write r1)) ((flatarrayof i64 r1) int) int))",
+        run: |a| {
+            let len = usize::try_from(int(a[1])).unwrap_or(0);
+            (kayak_heap::sched::guest_roots((a[0] & !7) as *mut u64, len) as i64).word()
+        },
+    },
+    Syscall {
+        host: "kayak:sched-roots-set/1",
+        canonical: "(poly ((r1 region)) (subr (maxeff (io sys) (read r1)) ((flatarrayof i64 r1) int) unit))",
+        run: |a| {
+            let n = usize::try_from(int(a[1])).unwrap_or(0);
+            kayak_heap::sched::guest_roots_set((a[0] & !7) as *const u64, n);
+            ().word()
+        },
+    },
+    Syscall {
+        host: "kayak:sched-machine/1",
+        canonical: "(subr (io sys) (int int) int)",
+        run: |a| sched_machine(int(a[0]), int(a[1])).word(),
+    },
     // An executable view of a flat array's range (kayak-jit's `exec_view`):
     // words `start` to `start + n` of the array, whole pages of a
     // reservation nothing has written there; the distance in bytes from

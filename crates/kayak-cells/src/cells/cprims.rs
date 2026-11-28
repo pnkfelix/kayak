@@ -4412,244 +4412,37 @@ pub fn io_op_x(op: i64, a: i64, b: i64, c: i64) -> i64 {
     }
 }
 
-/// `%fx26-sched`'s operation `n` on `a` and `b` (Fixpt's `sched::run_op`),
-/// each operand checked to be what the operation takes.
+// The scheduler's trampoline (Fixpt's `%preempt-trampoline`), made once
+// `preempt` is set (26): a word of the heap, forwarded by the collector
+// (machine.kfx).
+#[inline]
+pub fn trampoline_word() -> Ref<i64> {
+    kayak_rt::kept_constant!(ONCE: Ref<i64>);
+    once(&ONCE, || {
+        kayak_rt::heap_new(v_false())
+    })
+}
+
+/// `%fx26-sched`'s operation `n` on `a` and `b` (Fixpt's `sched::run_op`):
+/// kayak's shared `%sched`'s (C577, sched.kfx's `sched-run!`), each operand
+/// checked there; a failure trapped.
 pub fn sched_op_x(n: i64, a: i64, b: i64) -> i64 {
-    if ((i64_eq(n, 1i64) || i64_eq(n, 2i64) || i64_eq(n, 24i64) || i64_eq(n, 35i64) || i64_eq(n, 36i64) || i64_eq(n, 39i64) || i64_eq(n, 40i64)) && not((is_fixnum_p(a) && task_live_p(fix_val(a))))) {
-        fail_x(string_append(str_lit!("%fx26-sched: no such task (op "), string_append(i64_to_string(n), str_lit!(")"))))
-    } else if ((i64_eq(n, 7i64) || i64_eq(n, 8i64) || i64_eq(n, 9i64) || i64_eq(n, 17i64) || i64_eq(n, 23i64)) && not(is_kind_p(a, k_mailbox()))) {
-        expected_x(str_lit!("a mailbox"))
-    } else if ((i64_eq(n, 10i64) || i64_eq(n, 11i64) || i64_eq(n, 15i64) || i64_eq(n, 22i64) || i64_eq(n, 34i64)) && not(is_kind_p(a, k_icell()))) {
-        expected_x(str_lit!("an i-cell"))
-    } else if (i64_eq(n, 18i64) || i64_eq(n, 19i64)) {
-        if not(fixed_in_p(4i64, a)) {
-            expected_x(str_lit!("an i64"))
-        } else if i64_eq(n, 19i64) {
-            boolean(i64_gt_eq(clock(), int_to_i64(int_of(a))))
-        } else {
-            timer_add_x(int_to_i64(int_of(a)), b)
-        }
-    } else if i64_eq(n, 21i64) {
-        timers_wait_x(true)
-    } else if i64_eq(n, 30i64) {
-        timers_wait_x(false)
-    } else if i64_eq(n, 38i64) {
-        if str_p(a) {
-            task_failed_x(string_text(a), true)
-        } else {
-            expected_x(str_lit!("a string"))
-        }
-    } else if i64_eq(n, 31i64) {
-        let w = (sched_p() && wanted_x(true));
-        if w {
-            quiet_enter_x()
-        } else {
-            ()
-        };
-        boolean(w)
-    } else if i64_eq(n, 32i64) {
-        quiet_leave_x();
-        v_unit_word()
-    } else if i64_eq(n, 33i64) {
-        quiet_enter_x();
-        v_unit_word()
-    } else if i64_eq(n, 0i64) {
-        fix(task_new_x())
-    } else if i64_eq(n, 1i64) {
-        fix(task_switch_x(fix_val(a)))
-    } else if i64_eq(n, 2i64) {
-        if i64_eq(fix_val(a), 0i64) {
-            ()
-        } else {
-            task_end_x(fix_val(a));
-            forget_task_x(a)
-        };
-        v_unit_word()
-    } else if (i64_eq(n, 35i64) || i64_eq(n, 39i64)) {
-        let p = if i64_eq(n, 39i64) {
-            group_of(fix(get(task_now())))
-        } else {
-            v_false()
-        };
-        if i64_eq(p, v_false()) {
-            ()
-        } else {
-            sched_st_cons_x(s_parents(), cons_x(a, p))
-        };
-        sched_st_cons_x(s_groups(), cons_x(a, a));
-        sched_st_cons_x(s_monitors(), cons_x(a, b));
-        v_unit_word()
-    } else if i64_eq(n, 36i64) {
-        let g = group_of(fix(get(task_now())));
-        if i64_eq(g, v_false()) {
-            ()
-        } else {
-            sched_st_cons_x(s_groups(), cons_x(a, g))
-        };
-        v_unit_word()
-    } else if i64_eq(n, 37i64) {
-        let f = sched_st(s_failure());
-        if i64_eq(f, v_false()) {
-            ()
-        } else {
-            sched_st_set_x(s_failure(), v_false());
-            if i64_eq(get(task_now()), 0i64) {
-                ()
-            } else {
-                let t = get(task_now());
-                task_end_x(t);
-                forget_task_x(fix(t))
-            }
-        };
-        f
-    } else if i64_eq(n, 24i64) {
-        if i64_eq(fix_val(a), 0i64) {
-            ()
-        } else {
-            sched_st_cons_x(s_cancelled(), a)
-        };
-        v_unit_word()
-    } else if i64_eq(n, 25i64) {
-        boolean(cancelled_p(a))
-    } else if i64_eq(n, 3i64) {
-        fix(get(task_now()))
-    } else if i64_eq(n, 4i64) {
-        queue_push_x(a);
-        v_unit_word()
-    } else if i64_eq(n, 5i64) {
-        queue_pop_x()
-    } else if i64_eq(n, 26i64) {
-        sched_st_set_x(s_preempt(), a);
-        if i64_eq(sched_st(s_trampoline()), v_false()) {
-            sched_st_set_x(s_trampoline(), trampoline_x())
-        } else {
-            ()
-        };
-        v_unit_word()
-    } else if i64_eq(n, 43i64) {
-        boolean(stdin_ready_p())
-    } else if i64_eq(n, 44i64) {
-        sched_st_cons_x(s_stdin(), a);
-        v_unit_word()
-    } else if i64_eq(n, 45i64) {
-        sched_st_set_x(s_stdin(), without_x(sched_st(s_stdin()), 0i64, a));
-        v_unit_word()
-    } else if i64_eq(n, 46i64) {
-        boolean(process_output_ready_p(fix_val(a)))
-    } else if i64_eq(n, 47i64) {
-        sched_st_cons_x(s_output(), cons_x(a, b));
-        v_unit_word()
-    } else if i64_eq(n, 48i64) {
-        sched_st_set_x(s_output(), without_x(sched_st(s_output()), 2i64, a));
-        v_unit_word()
-    } else if i64_eq(n, 49i64) {
-        boolean(process_ended_p(fix_val(a)))
-    } else if i64_eq(n, 50i64) {
-        sched_st_cons_x(s_exit(), cons_x(a, b));
-        v_unit_word()
-    } else if i64_eq(n, 51i64) {
-        sched_st_set_x(s_exit(), without_x(sched_st(s_exit()), 2i64, a));
-        v_unit_word()
-    } else if i64_eq(n, 52i64) {
-        boolean(i64_gt_eq(int_to_i64(process_news()), 0i64))
-    } else if i64_eq(n, 53i64) {
-        sched_st_cons_x(s_news(), a);
-        v_unit_word()
-    } else if i64_eq(n, 54i64) {
-        sched_st_set_x(s_news(), without_x(sched_st(s_news()), 0i64, a));
-        v_unit_word()
-    } else if i64_eq(n, 55i64) {
-        int_value_x(i64_to_int(i64_plus(clock(), i64_star(if i64_lt(int_to_i64(int_of(a)), 0i64) {
-            0i64
-        } else {
-            int_to_i64(int_of(a))
-        }, 1000000i64))))
-    } else if i64_eq(n, 40i64) {
-        sched_st_cons_x(s_waiting(), cons_x(a, b));
-        v_unit_word()
-    } else if i64_eq(n, 41i64) {
-        sched_st_set_x(s_waiting(), without_x(sched_st(s_waiting()), 1i64, a));
-        v_unit_word()
-    } else if i64_eq(n, 42i64) {
-        reaped_x()
-    } else if i64_eq(n, 27i64) {
-        sched_st_cons_x(s_parked(), a);
-        v_unit_word()
-    } else if i64_eq(n, 28i64) {
-        pop_any_x()
-    } else if i64_eq(n, 29i64) {
-        let r = i64_plus(fix_val(sched_st(s_running())), if is_fixnum_p(a) {
-            fix_val(a)
-        } else {
-            the::<i64>(0i64)
-        });
-        sched_st_set_x(s_running(), fix(if i64_lt(r, 0i64) {
-            the::<i64>(0i64)
-        } else {
-            r
-        }));
-        v_unit_word()
-    } else if i64_eq(n, 6i64) {
-        make_mailbox_x()
-    } else if i64_eq(n, 7i64) {
-        mailbox_put_x(a, b)
-    } else if i64_eq(n, 17i64) {
-        boolean(mailbox_ready_p(a))
-    } else if i64_eq(n, 8i64) {
-        mailbox_take_x(a)
-    } else if i64_eq(n, 9i64) {
-        if mailbox_ready_p(a) {
-            queue_push_x(b)
-        } else {
-            slot_set_x(a, 4i64, b)
-        };
-        v_unit_word()
-    } else if i64_eq(n, 10i64) {
-        slot_of(a, 2i64)
-    } else if i64_eq(n, 15i64) {
-        slot_of(a, 3i64)
-    } else if i64_eq(n, 11i64) {
-        if i64_eq(slot_of(a, 2i64), v_false()) {
-            slot_set_x(a, 4i64, cons_x(b, slot_of(a, 4i64)))
-        } else {
-            queue_push_x(b)
-        };
-        v_unit_word()
-    } else if i64_eq(n, 22i64) {
-        slot_set_x(a, 4i64, without_x(slot_of(a, 4i64), 0i64, b));
-        v_unit_word()
-    } else if i64_eq(n, 23i64) {
-        if i64_eq(slot_of(a, 4i64), b) {
-            slot_set_x(a, 4i64, v_false())
-        } else {
-            ()
-        };
-        v_unit_word()
-    } else if i64_eq(n, 20i64) {
-        sched_st_set_x(s_timers(), without_x(sched_st(s_timers()), 2i64, a));
-        v_unit_word()
-    } else if i64_eq(n, 14i64) {
-        cell_put_x(a, b)
-    } else if i64_eq(n, 34i64) {
-        if i64_eq(slot_of(a, 2i64), v_false()) {
-            cell_put_x(a, b)
-        } else {
-            v_unit_word()
-        }
-    } else if i64_eq(n, 12i64) {
-        if i64_eq(sched_st(s_tag()), v_false()) {
+    let v = if i64_eq(n, 12i64) {
+        if i64_eq(sched_tag(), v_false()) {
             frozen2_x(k_sum(), symbol_x(str_lit!("none")), v_unit_word())
         } else {
-            frozen2_x(k_sum(), symbol_x(str_lit!("some")), sched_st(s_tag()))
+            frozen2_x(k_sum(), symbol_x(str_lit!("some")), sched_tag())
         }
-    } else if i64_eq(n, 13i64) {
-        sched_st_set_x(s_tag(), a);
-        v_unit_word()
-    } else if i64_eq(n, 16i64) {
-        set(regions(), i64_plus(get(regions()), 1i64));
-        fix(get(regions()))
     } else {
-        fail_x(str_lit!("%fx26-sched: no such operation"))
+        sched_run_x(n, a, b)
+    };
+    if not(string_eq_p(get(sched_failure()), str_lit!(""))) {
+        fail_x(get(sched_failure()))
+    } else if (i64_eq(n, 26i64) && i64_eq(get(trampoline_word()), v_false())) {
+        set(trampoline_word(), trampoline_x());
+        v
+    } else {
+        v
     }
 }
 
@@ -5952,7 +5745,7 @@ pub fn prim_apply_x(p: i64) -> i64 {
             expected_x(str_lit!("an operation's number"))
         }
     } else if i64_eq(op, o_icell_put()) {
-        cell_put_x(a, b)
+        sched_op_x(14i64, a, b)
     } else if i64_eq(op, o_preempt_done()) {
         quiet_leave_x();
         v_unit_word()

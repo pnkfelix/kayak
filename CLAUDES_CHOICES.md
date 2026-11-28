@@ -18609,3 +18609,73 @@ machine does what kc's said not yet of, or its own:
 - **Measured**: kc's behaviour unchanged; kc-steps 397 programs, 0 wrong.
 
 - **The full check**: `check: all passed`, 7 min 36 s; kc-steps warm (kc's identity unchanged: kcrt is not of it), 397 programs, 0 wrong. The pre-check passed first (45 s).
+
+## C577. The cells machine and the engine on kayak-heap's `%sched` (2026-11-28)
+
+Step 5's third commit (docs/research/one-runtime.md): the two machines'
+`%sched` the shared one's, by kayak-rt's syscalls; their own port gone.
+- **kayak-heap** (`sched`): a guest's host (`guest_op`), its operands,
+  room and answer in an exchange array of the guest's (`X_OP` ... `X_ANSWER`;
+  the operation's number a fixnum, as kc's); room the guest makes, an
+  operation that needs some answering how much, having changed nothing,
+  and asked again with it (the guest's collector runs at its safepoints
+  only, so nothing moves between); no barrier (its collector copies the
+  whole heap). The state's words out for a guest's collector and back
+  (`guest_roots`, `guest_roots_set`); the registration of them as kayak-
+  heap's exact roots now kc's host's, not `op`'s (in the engine's process
+  kayak-rt's collector would have taken the guest's words as its own).
+  The clock the host's (`Io::now`: kc `clock_ns`, a guest kayak-rt's
+  `world::clock`, whose deadlines its programs make). The machine's
+  questions public (`wanted`, `quiet_enter`, `quiet_leave`, `take_grace`,
+  `tag`, `preempt`).
+- **Found by the engine's runs**: its values are offsets into its heap's
+  array (its `vbase` 0), the cells machine's their words' addresses (its
+  `vbase` the array's, C139); the shared code read them as addresses and
+  crashed (`run/icells.fx`, `attempt/`, three of `processes/`). Now the
+  guest gives its array too (the syscall's second argument) and every read
+  and write of its heap is offset by the array's address less `vbase`,
+  0 for kc and the cells machine; the state's slots and the exchange are
+  read raw.
+- **kayak-rt** (`syscall.rs`): `kayak:sched-op/1`, `-failure/1`,
+  `-task-failed/1`, `-roots/1`, `-roots-set/1`, `-machine/1`, over
+  `WorldIo` (the world's stdin, clock and processes beside). No string
+  crosses them, a text its code points in a flat array: found by the full
+  check's first run (`made-code-x86_64/adapter-called.fx`,
+  `kept-across-collections.fx`, on Fixpt's listing: "`resume` was given a
+  value of the wrong kind"), the poll's `kayak:sched-machine/1` given `""`
+  each time. In a native call (`kayak:call-native/1`) kayak-jit makes a
+  string that crosses in the heap native code was given (its `HOST`), the
+  cells machine's own, behind its allocation, so the machine's objects
+  were written over. Bisected (C576's machine gives `41`), then the
+  collector's new step ruled out by taking it away, before the strings
+  were found. The tests' job had not run since C568 (its inputs unchanged);
+  C577's `cells/` edit ran it. The six syscalls in `lang/items.sexp`
+  (`scripts/lang-items.py --update`), which the check's `lang-items`
+  compares each declaration with.
+- **cells/sched.kfx** 700 lines to 198: the syscalls (optional, so Fixpt
+  accepts both units), `sched-run!` (the room retry; `REAP_ENTER` the
+  machine's regions; a failure in `sched-failure` for its caller to say
+  as its machine fails), `make-icell!` (kayak's 100), the machine's
+  questions (`preempt-wanted!`, `preempt-due!`, `quiet-enter!`,
+  `quiet-leave!`, `take-grace!`, `sched-tag`, `sched-preempt`, `sched?`,
+  `wanted!`, `task-failed!`), `sched-roots-forwarded!`; the slices, regions
+  and lists in the heap as before. Where the runtime has none of the
+  syscalls (Fixpt running tier 1), an operation fails "not available on
+  this runtime" (the user agreed). `TAG` (12) each caller's, a sum of its
+  machine's own symbols. The Fixpt drift mark moved to kayak-heap's
+  `sched.rs`, at the same revision. Its suffix refs' hooks named in full
+  (`suffix_ref_base`, `suffix_ref_owner`; the user asked whether "sref" is
+  kayak's: the concept is Fixpt's, `Value::suffix_ref`, the short name the
+  cells machine's KFX's).
+- **The callers**: cprims.kfx's `sched-op!` and vsched.kfx's (110 lines to
+  29) each `sched-run!`, their failures their machine's (`fail!`,
+  `sched-refused!`); the trampoline a machine global (`trampoline-word`),
+  forwarded; machine.kfx's and vheap.kfx's collectors forward the state's
+  words through the syscall (vheap's `collect!` now `(io sys)`, its one
+  caller `vm`'s); vm.kfx's `preempt` and tag `sched-preempt`, `sched-tag`.
+- **Measured**: Fixpt's programs on the engine as before (234 of 234;
+  beyond KFX 430 agree, the same one differs, 100 refused, 3 not run);
+  gc-stress (the processes and `par` programs a collection at every
+  allocation) and kc-steps (397, 0 wrong) pass.
+
+- **The full check**: `check: all passed`, 67 s (its third run: the first failed in the cells tests, above, the second in `lang-items` alone, every other job passing; the third ran `lang-items`). The pre-check passed first (39 s).

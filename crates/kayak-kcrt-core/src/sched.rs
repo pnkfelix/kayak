@@ -75,10 +75,18 @@ impl Host for Kc {
 /// `%sched`'s operation, its operands the stack words `args` (`n`, `a`,
 /// `b`), in kc's heap where it makes something.
 pub(crate) fn op(args: *const u64, block: *mut u64) -> Result<u64, String> {
+    kayak_heap::roots::runtime_slots(Some(sched::roots));
     sched::op(&mut Kc { args, block })
 }
 
-pub(crate) use sched::{clock_ns, preempt_done, reset, unit};
+pub(crate) use sched::{clock_ns, preempt_done, unit};
+
+/// A run's start: no task but the first, nothing queued; the state's
+/// values exact roots of this thread's heap.
+pub(crate) fn reset() {
+    sched::reset();
+    kayak_heap::roots::runtime_slots(Some(sched::roots));
+}
 
 /// Each write parked written (`kayak_heap::sched::drained`), by kc's stdio.
 pub(crate) fn drained(fd: Option<i32>) {
@@ -97,7 +105,7 @@ pub(crate) fn task_failed(message: &str, state: *const u64) -> Option<u64> {
 
 /// At a poll whose slice is spent (`kayak_heap::sched::preempt_due`).
 pub(crate) fn preempt_due(state: *const u64) -> u64 {
-    sched::preempt_due(&|tag| prompted(tag, state))
+    sched::preempt_due(clock_ns(), &|tag| prompted(tag, state))
 }
 
 /// The innermost record of a prompt of `tag` on kc's stack, if any: its

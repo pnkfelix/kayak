@@ -12,7 +12,8 @@
 //! the engine's next, by a syscall (`docs/research/one-runtime.md`, step
 //! 5). The state is Rust's, a thread's, each value it holds (a task's
 //! thunk, a waker, a handler, the prompt's tag) a word the collector takes
-//! as an exact root (`slots`, `crate::roots::runtime_slots`) and rewrites
+//! as an exact root (`roots`; kc's host registers them,
+//! `crate::roots::runtime_slots`; a guest's has them as words) and rewrites
 //! where its object moves. What is in the heap is Fixpt's: an I-cell (kind
 //! `icell`, its fields whether it is full, its value, its waiters) and a
 //! mailbox (kind `mailbox`, its messages oldest first then newest first,
@@ -22,6 +23,10 @@
 //! all it needs at once, before it changes any state, and reads its
 //! operands after, as the host has them then (a collection may have moved
 //! them); the state is never borrowed across that.
+
+// Ported from Fixpt (C544; one port since C577, the cells machine's and
+// the engine's too; scripts/fixpt-drift.py):
+// fixpt-source: crates/fixpt-runtime/src/sched.rs@6f7bd73
 
 use std::cell::RefCell;
 use std::collections::VecDeque;
@@ -78,6 +83,11 @@ pub trait Io {
         Err(NO_PROCESSES.to_string())
     }
     fn process_wait(&self, _until: i64, _input: bool) {}
+    /// The clock the program's deadlines are of, in nanoseconds
+    /// (`clock_ns`; kayak-rt's `world::clock` for a guest of it).
+    fn now(&self) -> i64 {
+        clock_ns()
+    }
 }
 
 const NO_PROCESSES: &str = "kc: not yet: a task that waits for a process";
@@ -114,22 +124,41 @@ pub trait Host: Io {
     fn preempt_set(&mut self) {}
     /// The address a suffix ref's owner is counted from, in words, where
     /// the runtime makes them (the cells machine's heap's base); none, kc.
-    fn sref_base(&self) -> Option<u64> {
+    fn suffix_ref_base(&self) -> Option<u64> {
         None
     }
 }
 
-#[allow(unsafe_code)]
+std::thread_local! {
+    /// What a host's value's address is from the memory it is in: 0 where
+    /// its values are their words' addresses (kc's, the cells machine's);
+    /// the heap's array's address less its values' base where they are
+    /// offsets into it (the engine's, its `vbase` 0). Set for a guest's
+    /// operation (`guest_op`), 0 else.
+    static OFFSET: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
+}
+
+/// The host's heap's word at `addr`, in its values' terms.
 fn word(addr: u64) -> u64 {
-    // SAFETY: an address the host's heap has an object's word at, which
-    // lives as long as the run (the host's values are its heap's words).
+    raw_word(addr.wrapping_add(OFFSET.get()))
+}
+
+fn set(addr: u64, w: u64) {
+    raw_set(addr.wrapping_add(OFFSET.get()), w)
+}
+
+#[allow(unsafe_code)]
+fn raw_word(addr: u64) -> u64 {
+    // SAFETY: an address the host's heap has an object's word at (or the
+    // state's own slot, or a guest's exchange), which lives as long as the
+    // run or the call.
     unsafe { *(addr as *const u64) }
 }
 
 #[allow(unsafe_code)]
-fn set(addr: u64, w: u64) {
-    // SAFETY: a word of the host's heap, its room's or an object's, live
-    // and writable for the run.
+fn raw_set(addr: u64, w: u64) {
+    // SAFETY: as `raw_word`: a word live and writable, the heap's, the
+    // state's slot or a guest's exchange.
     unsafe { *(addr as *mut u64) = w }
 }
 
@@ -403,11 +432,10 @@ impl Sched {
     /// Whether the current task would be preempted here (Fixpt's
     /// `wanted`): 0, no; 1, yes; 2, in a task, if the scheduler's prompt is
     /// on its stack, which the host looks for only then. Its grace taken.
-    fn wanted_how(&mut self) -> u8 {
+    fn wanted_how(&mut self, now: i64) -> u8 {
         if self.task_quiet() || self.take_grace() {
             0
         } else if self.current == 0 {
-            let now = clock_ns();
             let runnable = !self.queue.is_empty()
                 || !self.parked.is_empty()
                 || self.timers.iter().any(|&(t, _)| t <= now);
@@ -464,7 +492,31 @@ fn slots(f: &mut dyn FnMut(usize)) {
 /// `sched::reset`); the state's values roots of this thread's heap.
 pub fn reset() {
     SCHED.with(|s| *s.borrow_mut() = Sched::default());
-    crate::roots::runtime_slots(Some(slots));
+}
+
+/// Each word of the heap the state holds, by its slot's address: for a
+/// host whose collector takes them as exact roots (kc's registers them,
+/// `crate::roots::runtime_slots`). A guest's collector, which cannot take
+/// a Rust address, has them as words (`root_words`) and gives them back
+/// moved (`root_words_set`), in the same order, nothing run between.
+pub fn roots(f: &mut dyn FnMut(usize)) {
+    slots(f)
+}
+
+pub fn root_words() -> Vec<u64> {
+    let mut ws = Vec::new();
+    slots(&mut |a| ws.push(raw_word(a as u64)));
+    ws
+}
+
+pub fn root_words_set(ws: &[u64]) {
+    let mut k = 0;
+    slots(&mut |a| {
+        if let Some(&w) = ws.get(k) {
+            raw_set(a as u64, w);
+        }
+        k += 1;
+    });
 }
 
 fn with<R>(f: impl FnOnce(&mut Sched) -> R) -> R {
@@ -557,7 +609,6 @@ fn list_items(mut l: u64) -> Vec<u64> {
 /// `%sched`'s operation `n` on `a` and `b`, its operands the stack words
 /// `args` (`n`, `a`, `b`), in kc's heap where it makes something.
 pub fn op(h: &mut dyn Host) -> Result<u64, String> {
-    crate::roots::runtime_slots(Some(slots));
     let n = (h.operand(0) as i64) >> 3;
     let a = h.operand(1);
     let b = h.operand(2);
@@ -658,14 +709,14 @@ pub fn op(h: &mut dyn Host) -> Result<u64, String> {
         ),
         18 => {
             let t = i64_of(a)?.clamp(FIXNUM_MIN, FIXNUM_MAX);
-            if clock_ns() >= t {
+            if h.now() >= t {
                 with(|s| s.queue.push_back(b));
             } else {
                 with(|s| s.timers.push((t, b)));
             }
             unit()
         }
-        19 => boolean(clock_ns() >= i64_of(a)?),
+        19 => boolean(h.now() >= i64_of(a)?),
         20 => {
             with(|s| s.timers.retain(|&(_, w)| w != a));
             unit()
@@ -722,7 +773,8 @@ pub fn op(h: &mut dyn Host) -> Result<u64, String> {
         // its scheduler's prompt taken as on the stack (`wanted(true)`); the
         // task quiet then. kc's code is not preempted yet (`preempts`).
         31 => {
-            let w = h.preempts() && with(|s| s.wanted_how() != 0);
+            let now = h.now();
+            let w = h.preempts() && with(|s| s.wanted_how(now) != 0);
             if w {
                 with(|s| s.quiet_enter());
             }
@@ -884,12 +936,13 @@ pub fn op(h: &mut dyn Host) -> Result<u64, String> {
         // milliseconds from now.
         55 => {
             let ms = i64_of(a)?.max(0);
-            int_made(h, clock_ns().saturating_add(ms.saturating_mul(1_000_000)))?
+            let now = h.now();
+            int_made(h, now.saturating_add(ms.saturating_mul(1_000_000)))?
         }
-        CLOCK => fixnum(clock_ns()),
+        CLOCK => fixnum(h.now()),
         SLEEP_UNTIL => {
             let t = (a as i64) >> 3;
-            let now = clock_ns();
+            let now = h.now();
             if t > now {
                 std::thread::sleep(std::time::Duration::from_nanos((t - now) as u64));
             }
@@ -1064,7 +1117,7 @@ fn timers_wait(h: &mut dyn Host, sleep: bool) -> Result<u64, String> {
         } else if input || !outs.is_empty() {
             h.wait_any(earliest, input, &outs);
         } else if let Some(t) = earliest {
-            let now = clock_ns();
+            let now = h.now();
             if t > now {
                 std::thread::sleep(std::time::Duration::from_nanos((t - now) as u64));
             }
@@ -1091,7 +1144,7 @@ fn timers_wait(h: &mut dyn Host, sleep: bool) -> Result<u64, String> {
         processes_woken(h, true)?;
         processes_woken(h, false)?;
     }
-    let now = clock_ns();
+    let now = h.now();
     with(|s| {
         let (mut due, keep): (Vec<_>, Vec<_>) = s.timers.iter().partition(|&&(t, _)| t <= now);
         s.timers = keep;
@@ -1163,17 +1216,17 @@ fn shared(v: u64) -> bool {
 }
 
 /// A suffix ref's owner, the bloblet whose suffix it is in, where the host
-/// counts owners from `base` (`Host::sref_base`); none if it makes none.
-fn sref_owner(v: u64, base: Option<u64>) -> Option<u64> {
+/// counts owners from `base` (`Host::suffix_ref_base`); none if it makes none.
+fn suffix_ref_owner(v: u64, base: Option<u64>) -> Option<u64> {
     let base = base.filter(|_| v & TAG_MASK == layout::value::TAG_SUFFIX_REF)?;
     Some(base + 8 * Value::from_raw(v).owner() as u64 + TAG_BLOBLET)
 }
 
 /// The words of `v`'s copy, and of what it holds that is copied too, each
 /// object once (`seen`); a suffix ref's, its owner's (`base`, as
-/// `sref_owner`).
+/// `suffix_ref_owner`).
 fn copy_words(v: u64, base: Option<u64>, seen: &mut std::collections::HashSet<u64>) -> u64 {
-    if let Some(o) = sref_owner(v, base) {
+    if let Some(o) = suffix_ref_owner(v, base) {
         return copy_words(o, base, seen);
     }
     if shared(v) || !seen.insert(v) {
@@ -1216,7 +1269,7 @@ fn copied(
     r: &mut Room,
     done: &mut std::collections::HashMap<u64, u64>,
 ) -> u64 {
-    if let (Some(o), Some(b)) = (sref_owner(v, base), base) {
+    if let (Some(o), Some(b)) = (suffix_ref_owner(v, base), base) {
         let c = copied(o, base, r, done);
         return if c == o {
             v
@@ -1258,7 +1311,7 @@ fn copied(
 /// MAILBOX_PUT: the message copied, at the back; the receiver, if it
 /// waits, run.
 fn mailbox_put(h: &mut dyn Host) -> Result<u64, String> {
-    let base = h.sref_base();
+    let base = h.suffix_ref_base();
     let words = copy_words(h.operand(2), base, &mut std::collections::HashSet::new());
     let mut r = Room::get(h, words + 2)?;
     let (mb, msg) = (h.operand(1), h.operand(2));
@@ -1360,8 +1413,8 @@ pub fn task_failed<R>(message: &str, reach: impl FnOnce(u64) -> Option<R>) -> Op
 /// prompt is on its stack, which `preempt` captures up to. Marked quiet
 /// until `preempt_done`, so that the scheduler's own code is not
 /// preempted meanwhile, nor at the next slice's end.
-pub fn preempt_due(prompted: &dyn Fn(u64) -> Option<u64>) -> u64 {
-    let w = preempt_wanted();
+pub fn preempt_due(now: i64, prompted: &dyn Fn(u64) -> Option<u64>) -> u64 {
+    let w = preempt_wanted(now);
     let tag = with(|s| s.tag);
     if w == 1 || (w == 2 && prompted(tag).is_some()) {
         preempt_take()
@@ -1374,11 +1427,39 @@ pub fn preempt_due(prompted: &dyn Fn(u64) -> Option<u64>) -> u64 {
 /// scheduler's prompt itself (the cells machine's `preempt-wanted!`): 0, no
 /// preemption; 1, yes; 2, in a task, if the prompt is on its stack. 0 if
 /// no `preempt` is set.
-pub fn preempt_wanted() -> u8 {
+pub fn preempt_wanted(now: i64) -> u8 {
     SCHED.with(|s| match s.try_borrow_mut() {
-        Ok(mut s) if s.preempt != 0 => s.wanted_how(),
+        Ok(mut s) if s.preempt != 0 => s.wanted_how(now),
         _ => 0,
     })
+}
+
+/// Whether the current task would be preempted here, `reach` whether the
+/// scheduler's prompt is on its stack (Fixpt's `wanted`; the engine's at
+/// a poll, the cells machine's `wanted!`), its grace taken.
+pub fn wanted(now: i64, reach: bool) -> bool {
+    let w = with(|s| s.wanted_how(now));
+    w == 1 || (w == 2 && reach)
+}
+
+/// Into what may not be preempted; out of it (a grace begins out of the
+/// last); the grace taken, whether there was one.
+pub fn quiet_enter() {
+    with(|s| s.quiet_enter());
+}
+pub fn quiet_leave() {
+    with(|s| s.quiet_leave());
+}
+pub fn take_grace() -> bool {
+    with(|s| s.take_grace())
+}
+
+/// The scheduler's prompt tag, and its `preempt`: 0 before either is set.
+pub fn tag() -> u64 {
+    with(|s| s.tag)
+}
+pub fn preempt() -> u64 {
+    with(|s| s.preempt)
 }
 
 /// The scheduler's `preempt`, wanted (`preempt_wanted`), for the host to
@@ -1394,4 +1475,169 @@ pub fn preempt_take() -> u64 {
 /// after a slice of its own.
 pub fn preempt_done() {
     with(|s| s.quiet_leave());
+}
+
+// ------------------------------------------------- a guest's host (C577)
+
+/// A guest's operation (the cells machine's and the engine's, through
+/// kayak-rt's syscall `kayak:sched-op/1`): its operands, its room and its
+/// answer in an exchange of words `x`, an `i64` flat array of the guest's,
+/// as the syscall gives it:
+/// - `x[0]` the operation's number (a fixnum, as kc's), `x[1]` `a`, `x[2]` `b`;
+/// - `x[3]` the room's first word's address (0, none), `x[4]` its words;
+/// - `x[5]` its values' base (`vbase`): the address its heap's first word
+///   is to its values, suffix refs' owners counted from it too, which a
+///   collection moves (the heap's array itself the syscall's second
+///   argument, `guest_op`'s `mem`);
+/// - `x[6]`, `x[7]` the symbols `some` and `none` (`TAG`, 12);
+/// - `x[8]` the answer.
+///
+/// The guest's values are its heap's words at their addresses, Fixpt's,
+/// which no collection moves while an operation runs (its collector runs
+/// at its safepoints only). Room the guest makes: an operation that needs
+/// some fails asking for it ([`guest_op`]'s answer), having changed no
+/// state (each takes its room first), and is asked again with it.
+pub const X_OP: usize = 0;
+pub const X_A: usize = 1;
+pub const X_B: usize = 2;
+pub const X_ROOM: usize = 3;
+pub const X_ROOM_WORDS: usize = 4;
+pub const X_BASE: usize = 5;
+pub const X_SOME: usize = 6;
+pub const X_NONE: usize = 7;
+pub const X_ANSWER: usize = 8;
+/// The exchange's words.
+pub const X_WORDS: usize = 9;
+
+const NEED_ROOM: &str = "%sched: room asked of the guest";
+
+struct Guest<'a> {
+    x: *mut u64,
+    io: &'a dyn Io,
+    need: u64,
+}
+
+impl Guest<'_> {
+    fn get(&self, k: usize) -> u64 {
+        raw_word(self.x as u64 + 8 * k as u64)
+    }
+    fn put(&self, k: usize, w: u64) {
+        raw_set(self.x as u64 + 8 * k as u64, w)
+    }
+}
+
+impl Io for Guest<'_> {
+    fn stdin_ready(&self) -> bool {
+        self.io.stdin_ready()
+    }
+    fn read_byte(&self) -> i64 {
+        self.io.read_byte()
+    }
+    fn write_some(&self, fd: i32, bytes: &[u8]) -> std::io::Result<usize> {
+        self.io.write_some(fd, bytes)
+    }
+    fn write_all(&self, fd: i32, bytes: &[u8]) -> i64 {
+        self.io.write_all(fd, bytes)
+    }
+    fn wait_any(&self, until: Option<i64>, input: bool, outs: &[i32]) {
+        self.io.wait_any(until, input, outs)
+    }
+    fn failed(&self, e: &std::io::Error) -> i64 {
+        self.io.failed(e)
+    }
+    fn detail(&self) -> String {
+        self.io.detail()
+    }
+    fn taken(&self, fd: i32, text: &str) -> bool {
+        self.io.taken(fd, text)
+    }
+    fn process_output_ready(&self, p: i64) -> Result<bool, String> {
+        self.io.process_output_ready(p)
+    }
+    fn process_ended(&self, p: i64) -> Result<bool, String> {
+        self.io.process_ended(p)
+    }
+    fn process_news(&self) -> Result<i64, String> {
+        self.io.process_news()
+    }
+    fn process_wait(&self, until: i64, input: bool) {
+        self.io.process_wait(until, input)
+    }
+    fn now(&self) -> i64 {
+        self.io.now()
+    }
+}
+
+impl Host for Guest<'_> {
+    fn room(&mut self, words: u64) -> Result<u64, String> {
+        let at = self.get(X_ROOM);
+        if at != 0 && self.get(X_ROOM_WORDS) >= words {
+            self.put(X_ROOM, 0);
+            Ok(at)
+        } else {
+            self.need = words;
+            Err(NEED_ROOM.to_string())
+        }
+    }
+    fn operand(&self, k: u64) -> u64 {
+        self.get(k as usize)
+    }
+    /// The guest's collector copies its whole heap: no barrier.
+    fn remember(&self, _at: u64) {}
+    fn symbol(&self, name: &str) -> u64 {
+        self.get(if name == "some" { X_SOME } else { X_NONE })
+    }
+    fn suffix_ref_base(&self) -> Option<u64> {
+        Some(self.get(X_BASE))
+    }
+}
+
+std::thread_local! {
+    /// The last guest operation's failure, its words.
+    static GUEST_FAILURE: RefCell<String> = const { RefCell::new(String::new()) };
+}
+
+/// A guest's operation, of the exchange at `x` ([`X_OP`] ...): 0, done, its
+/// answer at `X_ANSWER`; `n > 0`, `n` words of room wanted, the guest to ask
+/// again with them at `X_ROOM`; -1, failed, its words [`guest_failure`]'s.
+/// `mem` the guest's heap's array, its first word's address: its values
+/// are taken as `X_BASE` and on, offsets from it.
+pub fn guest_op(x: *mut u64, mem: u64, io: &dyn Io) -> i64 {
+    let mut g = Guest { x, io, need: 0 };
+    OFFSET.set(mem.wrapping_sub(g.get(X_BASE)));
+    let r = op(&mut g);
+    OFFSET.set(0);
+    match r {
+        Ok(v) => {
+            g.put(X_ANSWER, v);
+            0
+        }
+        Err(_) if g.need > 0 => g.need as i64,
+        Err(m) => {
+            GUEST_FAILURE.with(|f| *f.borrow_mut() = m);
+            -1
+        }
+    }
+}
+
+/// The words the last guest operation failed with.
+pub fn guest_failure() -> String {
+    GUEST_FAILURE.with(|f| f.borrow().clone())
+}
+
+/// The state's words written at `x`, at most `len`: how many there are (a
+/// guest whose array is too short asks again with a longer one).
+pub fn guest_roots(x: *mut u64, len: usize) -> usize {
+    let ws = root_words();
+    for (k, &w) in ws.iter().take(len).enumerate() {
+        raw_set(x as u64 + 8 * k as u64, w);
+    }
+    ws.len()
+}
+
+/// The state's words, as a guest's collection moved them, read back from
+/// `x` (`n` of them, in `guest_roots`' order).
+pub fn guest_roots_set(x: *const u64, n: usize) {
+    let ws: Vec<u64> = (0..n).map(|k| raw_word(x as u64 + 8 * k as u64)).collect();
+    root_words_set(&ws);
 }

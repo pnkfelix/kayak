@@ -183,7 +183,9 @@
       (stack-forwarded! (get rs) 0 (get rsp))
       (set cur (forward! (get cur)))
       (set clo (forward! (get clo)))
-      (set sched-state (forward! (get sched-state)))
+      ;; The shared `%sched`'s state (C577), Rust's: its words forwarded.
+      (set trampoline-word (forward! (get trampoline-word)))
+      (sched-roots-forwarded!)
       (set pending-k (forward! (get pending-k)))
       (set pending-v (forward! (get pending-v)))
       (collect-end!)
@@ -839,7 +841,7 @@
      on the data stack."
     (begin
       (push-return!)
-      (set cur (sched-st s-trampoline)) (set kk f-cell0) (set fp (get dsp)) (set clo v-false)
+      (set cur (get trampoline-word)) (set kk f-cell0) (set fp (get dsp)) (set clo v-false)
       (push! f))))
 
 (define poll! (subr cm () bool)

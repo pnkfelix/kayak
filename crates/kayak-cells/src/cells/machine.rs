@@ -437,7 +437,8 @@ pub fn collect_x() -> () {
     stack_forwarded_x(get(rs()), 0i64, get(rsp()));
     set(cur(), forward_x(get(cur())));
     set(clo(), forward_x(get(clo())));
-    set(sched_state(), forward_x(get(sched_state())));
+    set(trampoline_word(), forward_x(get(trampoline_word())));
+    sched_roots_forwarded_x();
     set(pending_k(), forward_x(get(pending_k())));
     set(pending_v(), forward_x(get(pending_v())));
     collect_end_x();
@@ -1593,7 +1594,7 @@ pub fn poll_due_x() -> i64 {
 /// on the data stack.
 pub fn preempt_entered_x(f: i64) -> () {
     push_return_x();
-    set(cur(), sched_st(s_trampoline()));
+    set(cur(), get(trampoline_word()));
     set(kk(), f_cell0());
     set(fp(), get(dsp()));
     set(clo(), v_false());

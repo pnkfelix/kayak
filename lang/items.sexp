@@ -605,6 +605,12 @@
 (immediate sub-f32 9 fixpt)
 
 ;; Host operations (kayak-rt's syscall registry), their canonical types.
+(syscall "kayak:sched-op/1" "(poly ((r1 region)) (subr (maxeff (io sys) (read r1) (write r1)) ((flatarrayof i64 r1) (flatarrayof i64 r1)) int))" kayak)
+(syscall "kayak:sched-failure/1" "(poly ((r1 region)) (subr (maxeff (io sys) (write r1)) ((flatarrayof i64 r1) int) int))" kayak)
+(syscall "kayak:sched-task-failed/1" "(poly ((r1 region)) (subr (maxeff (io sys) (read r1)) ((flatarrayof i64 r1) int int) int))" kayak)
+(syscall "kayak:sched-roots/1" "(poly ((r1 region)) (subr (maxeff (io sys) (write r1)) ((flatarrayof i64 r1) int) int))" kayak)
+(syscall "kayak:sched-roots-set/1" "(poly ((r1 region)) (subr (maxeff (io sys) (read r1)) ((flatarrayof i64 r1) int) unit))" kayak)
+(syscall "kayak:sched-machine/1" "(subr (io sys) (int int) int)" kayak)
 (syscall "code:exec-view/1" "(poly ((r1 region)) (subr (maxeff (io sys) (write r1)) ((flatarrayof i64 r1) int int) int))" kayak)
 (syscall "code:page-words/1" "(subr (io sys) () int)" kayak)
 (syscall "code:flush/1" "(poly ((r1 region)) (subr (maxeff (io sys) (read r1)) ((flatarrayof i64 r1) int int) unit))" kayak)

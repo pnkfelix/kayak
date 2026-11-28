@@ -278,7 +278,7 @@
           #u
           (begin (flatarray-set-i64! rs i (forward! (flatarray-ref-i64 rs i))) (roots-forwarded! rs (i64+ i 1) n))))))
 
-(define collect! (subr calloc ((flatarrayof i64 @c) (flatarrayof i64 @c) (flatarrayof i64 @c) i64) unit)
+(define collect! (subr (maxeff calloc (io sys)) ((flatarrayof i64 @c) (flatarrayof i64 @c) (flatarrayof i64 @c) i64) unit)
   (lambda (roots globals consts need)
     (begin
       (collect-begin!)
@@ -287,7 +287,8 @@
       (roots-forwarded! consts 0 (flatarray-length-i64 consts))
       (roots-forwarded! (get symbol-objects) 0 (flatarray-length-i64 (get symbol-objects)))
       (roots-forwarded! (get keyword-objects) 0 (flatarray-length-i64 (get keyword-objects)))
-      (set sched-state (forward! (get sched-state)))
+      ;; The shared `%sched`'s state (C577), Rust's: its words forwarded.
+      (sched-roots-forwarded!)
       (collect-end!)
       (room! (i64+ need (i64-quotient need 2))))))
 
