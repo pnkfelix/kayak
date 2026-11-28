@@ -48,6 +48,53 @@ mod tests {
         s
     }
 
+    /// Ten lists made together, then promoted by a minor collection,
+    /// whose copy (breadth first) lays their cells side by side; the first
+    /// alone returned, the rest garbage: a tenth of their pages live (a
+    /// fifth, if a stale word keeps one more).
+    #[inline(never)]
+    fn one_of_ten(n: i64) -> List<Int> {
+        let mut ls = [nil(); 10];
+        for i in (0..n).rev() {
+            for l in &mut ls {
+                *l = heap_cons(i64_to_int(i * 1000), *l);
+            }
+        }
+        let ls = std::hint::black_box(ls);
+        super::collect_minor();
+        std::hint::black_box(ls)[0]
+    }
+
+    /// Stack words below the caller's frame overwritten: no stale word left
+    /// of a callee's to keep its garbage.
+    #[inline(never)]
+    fn scrub_stack() {
+        let words = std::hint::black_box([0u64; 4096]);
+        std::hint::black_box(&words);
+    }
+
+    #[test]
+    fn sparse_pages_evacuated_by_incremental_majors() {
+        // The pages the list kept is on a tenth live: a cycle finds them
+        // sparse, the next evacuates them (C585), the list whole.
+        if !kayak_heap::collect::incremental() {
+            return;
+        }
+        let n = 20_000;
+        let kept = std::hint::black_box(one_of_ten(n));
+        scrub_stack();
+        let before = kayak_heap::collect::evacuated_pages();
+        for _ in 0..2 {
+            kayak_heap::collect::cycle_begin();
+            kayak_heap::collect::cycle_complete();
+        }
+        assert!(
+            crate::obj::space::stressed() || kayak_heap::collect::evacuated_pages() > before,
+            "no page evacuated"
+        );
+        assert_eq!(sum(std::hint::black_box(kept)), 1000 * (n - 1) * n / 2);
+    }
+
     #[test]
     fn what_the_stack_holds_kept_the_rest_freed() {
         // Garbage first, then what is kept: a list held by the stack, its

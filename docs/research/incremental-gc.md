@@ -224,6 +224,17 @@ dropped; one in an object that moved itself followed to its copy).
   pointer stored into an old object) and the fields of what it copies;
   checked against a whole scan under `KAYAK_GC_VERIFY`. A page a pinned
   object is on is a candidate still; 5c must leave such pages.
+- C585: evacuation at the finish, its marks still set: candidates nothing
+  pins (the cycle's pins; each page an ambiguous word reaches now; what
+  the shared roots reach) nor a holder another thread may write, sparsest
+  first, to `KAYAK_GC_EVACUATE` live bytes (4 MB), made from-space; each
+  summary's slot of a live holder taken as a field is (copied once,
+  forwarded), the exact roots, the copies scanned; the pages given back.
+  Checked under the verifier: no live field nor exact root left pointing
+  into a page evacuated. Left open: a `par` branch's store into its
+  maker's heap is the branch's barrier's, not seen by the maker's cycle
+  (its snapshot's log nor its summaries); safe while a maker waiting runs
+  no cycle's finish, but unchecked.
 
 ## What was asked, and decided
 

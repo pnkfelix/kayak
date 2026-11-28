@@ -18915,3 +18915,54 @@ thread's): for each, the slots that may point into it.
 - gc-stress whole and kc-steps (397, 0 wrong) pass with incremental majors.
 
 - **The full check**: `check: all passed`, 7 min 35 s. The pre-check passed first (94 s).
+
+## C585. Evacuation at a cycle's finish (2026-11-28)
+
+Step 6's fifth commit, its last part (5c; docs/research/incremental-gc.md,
+"Evacuation: remembered set summarization"): with incremental majors, a
+cycle's finish moves the live objects of the last cycle's sparse pages and
+gives the pages back, its pause bounded by what moves and the summaries'
+slots, not by the heap.
+- **At the finish** (crates/kayak-heap/src/collect.rs, `evacuate`), after
+  the marking is drained, the marks still set: the roots taken again (the
+  registers spilled: `cycle_finish` now spills as `cycle_begin` does);
+  pinned, each page an ambiguous word reaches (the stack's, the owned
+  blocks', the kept objects', the thread locals'), what the shared roots
+  reach (walked whole; the constants are fragments, holding no thread's),
+  and the cycle's own pins. The candidates neither pinned nor popular nor
+  unsettled, sparsest first, to `KAYAK_GC_EVACUATE` live bytes (4 MB; 0,
+  none), a candidate with a live holder another thread may write (a live
+  thread's object, or one on an unsettled page) left; the rest made
+  from-space. Then each slot of their summaries whose holder is live
+  (marked on a snapshot page; any on a page taken since; a large object
+  reached or made since) and not itself in from-space, taken as a
+  collection's field is (`Mark::field`: its target copied once, a
+  forwarding word left), each exact root likewise, and the copies scanned
+  (Cheney's), with `Mark::evacuating` leaving whatever is not in
+  from-space as it is. What is marked there that no slot reaches is dead
+  by now: every pointer into those pages is a summary's or a pin's.
+  Their pages freed with the sweep's, which skips them.
+- **Summaries, one more source**: a minor's noted slot of an ended
+  thread's object (written by evacuation, as by a collection) is
+  summarized too.
+- **The verifier**: after it, no field of a live object of the thread's
+  nor an exact root points into a page evacuated.
+- **Tested**: a new kayak-rt test (`sparse_pages_evacuated_by_incremental_majors`,
+  under `gc-stress-marking`'s incremental run): ten lists laid side by
+  side by a minor's copy, nine let go, two cycles; the second evacuates
+  97 of 98 candidate pages (the list's head's pinned), the list whole.
+  (A first try with five lists left 40% live: a stale word kept a second
+  list.) kayak-rt's tests under stress with the verifier 6 in 6, and not
+  under stress 6 in 6; kfx compiling itself, its output the same (232
+  pages evacuated over its cycles, 0.9 MB moved, the longest evacuation
+  3.4 ms; its peak memory as before, 278 MB: three cycles, the first with
+  no candidates); gc-stress whole; kc-steps (397, 0 wrong).
+- **Left open**, recorded in the design: a `par` branch's store into its
+  maker's heap goes to the branch's barrier, which neither the maker's
+  cycle's log nor its summaries see; C581's snapshot has the same gap.
+  Safe while a maker waiting finishes no cycle; unchecked.
+- Incremental majors stay behind `KAYAK_GC_MAJOR=incremental`; whether to
+  make them the default is the user's to decide (asked after C582,
+  unanswered).
+
+- **The full check**: `check: all passed`, 8 min 31 s. The pre-check passed first (116 s).

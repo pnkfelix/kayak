@@ -250,6 +250,7 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
         moved_words: 0,
         snapshot: None,
         summarizing: summarizing(),
+        evacuating: false,
     };
     // The pins, every one before anything moves (Bartlett's): first what
     // every thread may read, and what another may take as this one runs
@@ -357,7 +358,17 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
         let Some(o) = m.view.object_of(slot) else {
             continue;
         };
-        if young(&m.view, &young_large, o) || m.view.whose_of(o) != Whose::Mine {
+        if young(&m.view, &young_large, o) {
+            continue;
+        }
+        if m.view.whose_of(o) != Whose::Mine {
+            // An ended thread's object a store wrote (C585): told to the
+            // summaries, as evacuation writes it too.
+            if m.summarizing && m.view.whose_of(o) == Whose::Dead {
+                // SAFETY: a word of an allocation of the space, read.
+                let w = unsafe { std::ptr::with_exposed_provenance::<u64>(slot).read() };
+                summarize(&m.view, slot, w);
+            }
             continue;
         }
         // SAFETY: a word of an allocation of this thread's, read.
@@ -839,6 +850,9 @@ struct Mark<'v> {
     /// Whether each field it scans, and each slot noted, is told to the
     /// cycle's summaries (C584: a cycle under way with candidates).
     summarizing: bool,
+    /// Whether it evacuates (C585): what is not in from-space is left as
+    /// it is, neither marked nor followed; only the copies are scanned.
+    evacuating: bool,
 }
 
 /// How an allocation's words are followed.
@@ -912,6 +926,9 @@ impl Mark<'_> {
     /// reached from this thread's own, and scanned if this thread's and
     /// not shared (a shared one's words every collection follows whole).
     fn kept_visit(&mut self, k: KeptAt, way: Way) {
+        if self.evacuating {
+            return;
+        }
         if way == Way::Own && !k.mine {
             self.report.insert(k.start);
         }
@@ -935,6 +952,9 @@ impl Mark<'_> {
     /// target there is copied, `field`).
     #[inline]
     fn visit(&mut self, a: usize, pin: bool, way: Way) {
+        if self.evacuating {
+            return;
+        }
         let (whose, large) = match self.view.page_of(a) {
             Some((c, p)) => {
                 let whose = self.view.whose_page(c, p);
@@ -1437,6 +1457,9 @@ std::thread_local! {
 /// and promotion bring every store of the cycle's to). A candidate whose
 /// summary passes `popular_bound` is popular: dropped, not evacuated.
 struct Summary {
+    /// The candidates, and each one's page and live bytes (the last
+    /// cycle's count).
+    pages: Vec<(&'static space::Chunk, usize, usize)>,
     cands: Set<(usize, usize)>,
     slots: std::collections::HashMap<(usize, usize), Vec<usize>>,
     popular: usize,
@@ -1527,6 +1550,252 @@ fn verify_summaries(view: &View, sm: &Summary, snapshot: &Set<(usize, usize)>) {
     }
 }
 
+/// `KAYAK_GC_EVACUATE`: the live bytes a cycle's finish moves at the most
+/// (C585), else 4 MB; 0, none (the summaries built and checked alone).
+fn evacuate_budget() -> usize {
+    static N: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *N.get_or_init(|| {
+        std::env::var("KAYAK_GC_EVACUATE")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(4 << 20)
+    })
+}
+
+fn evacuation() -> bool {
+    evacuate_budget() > 0
+}
+
+/// Evacuation (C585; the thesis's): at a cycle's finish, its marks still
+/// set, the candidates nothing pins (the cycle's pins; each page an
+/// ambiguous word reaches now, the stack's, the owned blocks', the kept
+/// objects'; what the shared roots reach) nor any holder another thread
+/// may write, sparsest first, to the budget, made from-space; each slot
+/// their summaries hold, of a live object outside them, taken as a field
+/// is (its target copied once, a forwarding word left), then the exact
+/// roots, then the copies scanned (Cheney's). What is marked on them that
+/// no slot reaches is dead by now (every pointer into them is a summary's
+/// or a pin's). Their pages, given back.
+fn evacuate(
+    m: &mut Mark<'_>,
+    sm: &Summary,
+    now: &Gathered,
+    snapshot: &Set<(usize, usize)>,
+    large_at_start: &Set<usize>,
+) -> Vec<(&'static space::Chunk, usize)> {
+    let t = std::time::Instant::now();
+    let mut pinned = m.pinned.clone();
+    for &w in &now.words {
+        m.word_pages(w, |_, k| {
+            pinned.insert(k);
+        });
+    }
+    {
+        let view = &m.view;
+        let mut seen: Set<usize> = Set::default();
+        let mut stack: Vec<usize> = Vec::new();
+        for &w in &now.shared {
+            stack.extend(view.object_of(w));
+            stack.extend(view.object_of((w & !7).wrapping_sub(8)));
+        }
+        while let Some(a) = stack.pop() {
+            if !seen.insert(a) || view.whose_of(a) != Whose::Mine {
+                continue;
+            }
+            if let Some((c, p)) = view.page_of(a) {
+                pinned.insert(space::page_key(c, p));
+            }
+            each_object(view, a, |o| {
+                for f in o.fields {
+                    stack.extend(target(view, *f));
+                }
+            });
+        }
+    }
+    let unsettled = space::unsettled();
+    // What it reached of large objects, apart as `m` copies (it reaches
+    // nothing more as it evacuates).
+    let others = std::mem::take(&mut m.others);
+    // A holder's liveness: marked on a snapshot page, else live by its rule
+    // (a page taken since; a large object reached, or made since).
+    let live = |view: &View, o: usize| -> bool {
+        match view.page_of(o) {
+            Some((c, p)) => !snapshot.contains(&space::page_key(c, p)) || c.is_marked(o),
+            None => !large_at_start.contains(&o) || others.contains(&o),
+        }
+    };
+    let mut order: Vec<_> = sm
+        .pages
+        .iter()
+        .copied()
+        .filter(|&(c, p, _)| {
+            let k = space::page_key(c, p);
+            sm.cands.contains(&k) && !pinned.contains(&k) && !unsettled.contains(&k)
+        })
+        .collect();
+    order.sort_by_key(|&(_, _, b)| b);
+    let mut chosen: Vec<(&'static space::Chunk, usize)> = Vec::new();
+    let mut bytes = 0;
+    let none: Vec<usize> = Vec::new();
+    for (c, p, b) in order {
+        if bytes + b > evacuate_budget() {
+            break;
+        }
+        let k = space::page_key(c, p);
+        // A holder another thread may write (a live one's; one on a page
+        // adopted and unsettled) keeps the page where it is.
+        let slots = sm.slots.get(&k).unwrap_or(&none);
+        let kept = slots.iter().any(|&slot| {
+            m.view.object_of(slot).is_some_and(|o| {
+                live(&m.view, o)
+                    && (m.view.whose_of(o) == Whose::Live
+                        || m.view
+                            .page_of(o)
+                            .is_some_and(|(c, p)| unsettled.contains(&space::page_key(c, p))))
+            })
+        });
+        if kept {
+            continue;
+        }
+        bytes += b;
+        chosen.push((c, p));
+    }
+    if verbose() {
+        eprintln!(
+            "kayak: evacuation: {} candidates, {} pinned, {} chosen ({bytes} bytes)",
+            sm.pages.len(),
+            sm.pages
+                .iter()
+                .filter(|&&(c, p, _)| pinned.contains(&space::page_key(c, p)))
+                .count(),
+            chosen.len()
+        );
+    }
+    if chosen.is_empty() {
+        m.others = others;
+        return chosen;
+    }
+    for &(c, p) in &chosen {
+        c.set_from(p, true);
+    }
+    m.summarizing = false;
+    m.evacuating = true;
+    m.moving = true;
+    m.view = View::new();
+    for &(c, p) in &chosen {
+        for &slot in sm.slots.get(&space::page_key(c, p)).unwrap_or(&none) {
+            let Some(o) = m.view.object_of(slot) else {
+                continue;
+            };
+            let in_from = m.view.page_of(o).is_some_and(|(c, _)| c.is_from(o));
+            if in_from || !live(&m.view, o) {
+                continue;
+            }
+            // SAFETY: a word of a live allocation, read.
+            let w = unsafe { std::ptr::with_exposed_provenance::<u64>(slot).read() };
+            let new = m.field(w, Way::Own);
+            if new != w {
+                // SAFETY: as above, the slot written, by this thread in its
+                // pause (or an ended thread's object, which runs no Rust).
+                unsafe { space::word_mut(&m.view, slot).write(new) };
+            }
+        }
+    }
+    for &slot in &now.exact {
+        // SAFETY: a slot off the heap the host gave, live while the pause
+        // runs, read and written by this thread alone.
+        let w = unsafe { std::ptr::with_exposed_provenance::<u64>(slot).read() };
+        let new = m.field(w, Way::Own);
+        if new != w {
+            // SAFETY: as above.
+            unsafe { std::ptr::with_exposed_provenance_mut::<u64>(slot).write(new) };
+        }
+    }
+    m.cheney();
+    m.evacuating = false;
+    m.others = others;
+    for &(c, p) in &chosen {
+        c.set_from(p, false);
+        c.clear_marks(p);
+    }
+    EVACUATED.fetch_add(chosen.len() as u64, Ordering::Relaxed);
+    if stats_on() {
+        let r = Ordering::Relaxed;
+        STATS_EVACUATED.fetch_add(chosen.len() as u64, r);
+        STATS_EVACUATED_WORDS.fetch_add(m.moved_words as u64, r);
+        EVACUATE_MAX_NS.fetch_max(t.elapsed().as_nanos() as u64, r);
+    }
+    m.moved_words = 0;
+    m.copies.clear();
+    chosen
+}
+
+/// The verifier's (C585): after evacuation, no field of a live object of
+/// this thread's, nor an exact root, points into a page evacuated.
+#[cold]
+#[inline(never)]
+fn verify_evacuated(
+    view: &View,
+    gone: &Set<(usize, usize)>,
+    snapshot: &Set<(usize, usize)>,
+    now: &Gathered,
+) {
+    let into = |w: u64| -> Option<usize> {
+        let t = match w & TAG_MASK {
+            TAG_PAIR => (w & !TAG_MASK) as usize,
+            TAG_OBJECT => ((w & !TAG_MASK) as usize).wrapping_sub(8),
+            _ => return None,
+        };
+        let (c, p) = view.page_of(t)?;
+        gone.contains(&space::page_key(c, p)).then_some(t)
+    };
+    for (c, p) in space::my_pages() {
+        let k = space::page_key(c, p);
+        if gone.contains(&k) {
+            continue;
+        }
+        let in_snapshot = snapshot.contains(&k);
+        c.each_start(p, |a| {
+            if in_snapshot && !c.is_marked(a) {
+                return;
+            }
+            each_object(view, a, |o| {
+                for f in o.fields {
+                    if let Some(t) = into(*f) {
+                        panic!(
+                            "kayak: evacuation left a field pointing at a page it freed: {:#x} (of the object at {a:#x}) to {t:#x}",
+                            std::ptr::from_ref(f).addr()
+                        );
+                    }
+                }
+            });
+        });
+    }
+    for &slot in &now.exact {
+        // SAFETY: a slot off the heap the host gave, live while the pause
+        // runs.
+        let w = unsafe { std::ptr::with_exposed_provenance::<u64>(slot).read() };
+        if let Some(t) = into(w) {
+            panic!(
+                "kayak: evacuation left an exact root at {slot:#x} pointing at a page it freed, to {t:#x}"
+            );
+        }
+    }
+}
+
+/// Evacuation's counts, over every cycle.
+static STATS_EVACUATED: AtomicU64 = AtomicU64::new(0);
+/// The pages evacuated, over every thread's cycles, counted always (a
+/// test's to read).
+static EVACUATED: AtomicU64 = AtomicU64::new(0);
+
+/// The pages evacuated so far, by every thread's cycles.
+pub fn evacuated_pages() -> u64 {
+    EVACUATED.load(Ordering::Relaxed)
+}
+static STATS_EVACUATED_WORDS: AtomicU64 = AtomicU64::new(0);
+static EVACUATE_MAX_NS: AtomicU64 = AtomicU64::new(0);
+
 /// The summaries' counts, over every cycle.
 static STATS_SUMMARIZED: AtomicU64 = AtomicU64::new(0);
 static STATS_SUMMARY_SLOTS: AtomicU64 = AtomicU64::new(0);
@@ -1616,19 +1885,24 @@ fn cycle_begin_from(saved: &[usize; 12], from: usize) {
         moved_words: 0,
         snapshot: Some(snapshot),
         summarizing: false,
+        evacuating: false,
     };
     // The last cycle's candidates still the snapshot's, summarized as this
     // one runs (C584): the marker's fields from its roots on, and each
     // minor's.
-    let cands: Set<(usize, usize)> = CANDIDATES
+    let pages: Vec<_> = CANDIDATES
         .with(|k| std::mem::take(&mut *k.borrow_mut()))
         .into_iter()
-        .map(|(c, p, _)| space::page_key(c, p))
-        .filter(|k| snapshot.contains(k))
+        .filter(|&(c, p, _)| snapshot.contains(&space::page_key(c, p)))
+        .collect();
+    let cands: Set<(usize, usize)> = pages
+        .iter()
+        .map(|&(c, p, _)| space::page_key(c, p))
         .collect();
     if !cands.is_empty() {
         SUMMARY.with(|s| {
             *s.borrow_mut() = Some(Summary {
+                pages,
                 cands,
                 slots: std::collections::HashMap::new(),
                 popular: 0,
@@ -1739,6 +2013,17 @@ pub fn cycle_slice() {
     }
 }
 
+/// `cycle_finish_from`, after a minor collection, its registers spilled
+/// for the evacuation's roots.
+fn cycle_finish() {
+    collect_minor();
+    let mut saved = [0usize; 12];
+    host().spill(&mut saved);
+    let saved = std::hint::black_box(saved);
+    cycle_finish_from(&saved, std::ptr::from_ref(&saved).addr());
+    std::hint::black_box(&saved);
+}
+
 /// The cycle's end, in a pause: a minor collection first (no young object
 /// left untraced to be made old unseen), then the barrier's last words
 /// shaded and what they reach marked, marking off, and the snapshot's pages
@@ -1747,8 +2032,7 @@ pub fn cycle_slice() {
 /// what this thread keeps that no word reached retired: a major
 /// collection's end.
 #[inline(never)]
-fn cycle_finish() {
-    collect_minor();
+fn cycle_finish_from(saved: &[usize; 12], from: usize) {
     let t = std::time::Instant::now();
     space::begin_collection();
     let Some(cy) = CYCLE.with(|c| c.0.borrow_mut().take()) else {
@@ -1783,7 +2067,9 @@ fn cycle_finish() {
     space::set_marking(false);
     LAST_MARKED.set(m.marked.max(1));
     // The summaries (C584): checked against a whole scan under the verifier,
-    // counted, then let go (evacuation, which will use them, the next part).
+    // counted, then used: the candidates nothing pins evacuated (C585).
+    let mut evacuated: Set<(usize, usize)> = Set::default();
+    let mut freed: Vec<(&'static space::Chunk, usize)> = Vec::new();
     if let Some(sm) = SUMMARY.with(|s| s.borrow_mut().take()) {
         if space::verifying() {
             verify_summaries(&m.view, &sm, snapshot);
@@ -1793,6 +2079,14 @@ fn cycle_finish() {
             STATS_SUMMARIZED.fetch_add(sm.cands.len() as u64, r);
             STATS_SUMMARY_SLOTS.fetch_add(sm.slots.values().map(|v| v.len() as u64).sum(), r);
             STATS_POPULAR.fetch_add(sm.popular as u64, r);
+        }
+        if evacuation() {
+            let now = host().roots(saved, from);
+            freed = evacuate(&mut m, &sm, &now, snapshot, &large_at_start);
+            evacuated = freed.iter().map(|&(c, p)| space::page_key(c, p)).collect();
+            if space::verifying() {
+                verify_evacuated(&m.view, &evacuated, snapshot, &now);
+            }
         }
     }
     let Mark {
@@ -1805,11 +2099,14 @@ fn cycle_finish() {
     } = m;
     host().reported(report.into_iter().collect(), roots.reach_from, false);
     space::free_large(|a| others.contains(&a) || !large_at_start.contains(&a));
-    let mut swept: Vec<(&'static space::Chunk, usize)> = Vec::new();
+    let mut swept: Vec<(&'static space::Chunk, usize)> = freed;
     let mut sparse: Vec<(&'static space::Chunk, usize, usize)> = Vec::new();
     let unsettled = space::unsettled();
     for (c, p) in space::my_pages() {
         let k = space::page_key(c, p);
+        if evacuated.contains(&k) {
+            continue;
+        }
         if !snapshot.contains(&k) || unsettled.contains(&k) {
             c.clear_marks(p);
             continue;
@@ -1862,9 +2159,11 @@ fn cycle_finish() {
     });
     if verbose() {
         eprintln!(
-            "kayak: cycle finished: {} marked, {} pages freed",
+            "kayak: cycle finished: {} marked, {} pages freed ({} evacuated), {} candidates for the next",
             marked,
-            swept.len()
+            swept.len(),
+            evacuated.len(),
+            candidates
         );
     }
     space::end_collection(&swept, false);
@@ -1951,6 +2250,12 @@ fn report_cycles() {
             STATS_SUMMARIZED.load(Ordering::Relaxed),
             STATS_SUMMARY_SLOTS.load(Ordering::Relaxed),
             STATS_POPULAR.load(Ordering::Relaxed)
+        );
+        eprintln!(
+            "kayak-gc: evacuated: {} pages, {:.1} MB moved, the longest evacuation {:.3} ms",
+            STATS_EVACUATED.load(Ordering::Relaxed),
+            (8 * STATS_EVACUATED_WORDS.load(Ordering::Relaxed)) as f64 / 1e6,
+            EVACUATE_MAX_NS.load(Ordering::Relaxed) as f64 / 1e6
         );
     }
 }
