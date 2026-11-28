@@ -483,10 +483,11 @@ fn refill(b: &Bump, w: usize) -> *mut u64 {
     if b.held.get() == 0 && enabled() {
         // A collection due: under stress, at every `stress`th allocation,
         // three in four minor (Fixpt's); else a minor one once the pages
-        // taken since the last fill the nursery, the heap past its least
-        // (below it, what a young heap holds is mostly what it keeps, which
-        // a minor one would only promote); a major one once the old pages
-        // are three times what the last major one kept.
+        // taken since the last fill the nursery, whatever the heap's size
+        // (C578: below its least it waited, the young pages growing to the
+        // least's 2048, and the first minors copied them all, kfx's longest
+        // 43 ms); a major one once the old pages are three times what the
+        // last major one kept, the heap past its least.
         let nursery = nursery();
         let (due, major) = if stress > 0 {
             b.ticks.set(b.ticks.get() + 1);
@@ -503,7 +504,7 @@ fn refill(b: &Bump, w: usize) -> *mut u64 {
                 total
             };
             let major = old >= b.due.get().max(min_due());
-            let minor = nursery > 0 && b.since.get() >= nursery && total >= min_due();
+            let minor = nursery > 0 && b.since.get() >= nursery;
             (major || minor, major)
         };
         // The collector's, once a runtime gave it its roots (C540).
@@ -1626,13 +1627,14 @@ fn poison() -> bool {
 }
 
 /// The nursery's pages: those taken since the last collection that make a
-/// minor one due (TODO §54 step 4b's (d)): `KAYAK_GC_NURSERY`, else 1024
-/// (32 MB; Fixpt's is 8 MB, 2^20 words: kfx making itself and kc building
-/// `expander-facts.fx` were faster at 32 when measured, the parked work of
-/// 2026-11-24); 0, no minor collections.
+/// minor one due (TODO §54 step 4b's (d)): `KAYAK_GC_NURSERY`, else 256
+/// (8 MB, Fixpt's, 2^20 words; since C578, 1024 before: a minor's pause is
+/// what survives it, so the smaller bounds kfx's, 27 minors of 10 to 100
+/// ms making itself to 15, at 12% more collection, its time and kc's
+/// building `expander-facts.fx` alike); 0, no minor collections.
 fn nursery() -> usize {
     static N: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
-    *N.get_or_init(|| env_number("KAYAK_GC_NURSERY").map_or(1024, |n| n as usize))
+    *N.get_or_init(|| env_number("KAYAK_GC_NURSERY").map_or(256, |n| n as usize))
 }
 
 /// Pages taken before a first collection, and at least between two:

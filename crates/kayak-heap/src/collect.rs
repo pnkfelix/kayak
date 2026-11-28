@@ -451,8 +451,8 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
         let (kn, kb) = host().kept_extent();
         let (_, pages, large) = space::extent();
         eprintln!(
-            "kayak: collected: {} reached, {} moved, {} pages pinned, {} freed; space {} pages, large {} B; kept {} objects, {} B",
-            l.reached, l.moved, l.pinned_pages, l.freed_pages, pages, large, kn, kb
+            "kayak: collected: {} reached, {} moved, {} pages pinned, {} freed; space {} pages, large {} B; kept {} objects, {} B; young pages at its start {}",
+            l.reached, l.moved, l.pinned_pages, l.freed_pages, pages, large, kn, kb, young_at_start
         );
     }
     space::end_collection(&from_pages, minor);
@@ -625,8 +625,9 @@ impl Timer {
         STATS.remembered.fetch_add(remembered as u64, r);
         if verbose() {
             eprintln!(
-                "kayak: pause {} us: {}",
+                "kayak: pause {} us ({}): {}",
                 total / 1000,
+                if minor { "minor" } else { "major" },
                 PHASES
                     .iter()
                     .zip(ns)

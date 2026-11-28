@@ -18679,3 +18679,36 @@ Step 5's third commit (docs/research/one-runtime.md): the two machines'
   allocation) and kc-steps (397, 0 wrong) pass.
 
 - **The full check**: `check: all passed`, 67 s (its third run: the first failed in the cells tests, above, the second in `lang-items` alone, every other job passing; the third ran `lang-items`). The pre-check passed first (39 s).
+
+## C578. Incremental collection designed; minors due at a full nursery, Fixpt's 8 MB (2026-11-28)
+
+The user: "Go to step 6" (one-runtime step 6, TODO §54 step 6:
+incremental collection, "its design to the user first").
+- **The design** (docs/research/incremental-gc.md): majors' marking made
+  incremental, then evacuation in bounded steps (the heap may move); the
+  minors kept stop-the-world and bounded by the nursery's size; pacing by
+  allocation and by the scheduler's idle waits; kc's barrier test in line.
+  No read barrier (kayak-rt's reads are Rust's, the layout Fixpt's).
+  Asked three things, the user chose: **now**, in this plan; the barrier
+  **snapshot at the beginning** (Yuasa, before each store; incremental
+  update, after, was proposed: it is the barrier we have); the minors
+  **capped**, as proposed. The order is six commits; this is the first.
+- **Measured** (`KAYAK_GC_STATS=1`, kfx compiling itself, 2.8 s): 69
+  collections, 743 ms, the longest 124 ms; 66 minor, 22 of them 10 to 100
+  ms; 3 major, 192 ms; 704 ms copying.
+- **Found** (`KAYAK_GC_VERBOSE=1`, now saying each pause's kind and each
+  collection's young pages at its start): a minor was due only once the
+  whole heap passed its least (2048 pages, `KAYAK_GC_PAGES`), so the young
+  pages grew to that; the long minors began with 700 to 1936 young pages
+  (the nursery 128 there), moving up to 615k objects. A smaller nursery
+  alone did not bound them (14 to 25 long minors at every size).
+- **Now** (crates/kayak-heap/src/space.rs): a minor due when the nursery
+  is full, whatever the heap's size; a major's least as before; the
+  nursery's default Fixpt's 8 MB (256 pages, was 1024). kfx: 275
+  collections, 857 ms (12% more), the longest 98 ms, 15 of 10 to 100 ms
+  (27 before at 1024), wall the same. kc building `expander-facts.fx`
+  cold: 5.25 s of collection to 4.84 at 1024, wall 26.1 s to 27.9, its
+  pauses alike (105 of 10 to 100 ms; 3 past 100, majors, the longest 589
+  ms). So the pauses that matter are the majors', the next steps'.
+
+- **The full check**: `check: all passed`, 7 min 33 s; kc-steps cold (kc changed), 397 programs, 0 wrong. The pre-check passed first (45 s).

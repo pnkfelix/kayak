@@ -1,0 +1,177 @@
+# Incremental collection: a design (one-runtime step 6; TODO §54 step 6)
+
+Status: decided 2026-11-28. The user, asked (§54 step 6: "Its design to
+the user first; whether in this plan or after, to ask"): **now**, as the
+plan's last step; the barrier **snapshot at the beginning** (Yuasa), not
+the incremental update first proposed; the minors **kept stop-the-world,
+the nursery capped**. The design below is as decided.
+
+## Where the collector is
+
+`kayak-heap`'s collector (C511–C541) is both runtimes': kayak-rt's
+(KFX compiled to Rust) and kc's native code's, in process and built.
+- **Per thread** (C512, C522): each thread collects its own pages as the
+  others run; what crosses threads is transmissible, copied into
+  fragments (C519), so no collection reads another thread's heap.
+- **Generational** (C516, C522): minor collections of the young pages,
+  majors of all; a post-store write barrier (`space::remember`, kc's
+  `kc_remember`, C538) records each slot outside the current page that is
+  given a heap pointer, a store buffer.
+- **Mostly-copying** (Bartlett, C511): the roots are ambiguous (Rust
+  stacks and registers, conservatively scanned); what one reaches pins
+  its page, nothing on a pinned page moves. The heap's fields are precise
+  (Fixpt's words, by their headers), and everything else reached is
+  copied, Cheney's queue (C523), a forwarding word left (Fixpt's tag 7).
+- **Every collection stops its thread** until it is done. A major comes
+  due at three times what the last kept.
+
+Measured now (2026-11-28, `KAYAK_GC_STATS=1`, kfx compiling itself, 2.8 s):
+69 collections, 743 ms, mean 10.8 ms, longest 124 ms; 66 minor (551 ms,
+22 of them 10 to 100 ms), 3 major (192 ms); 704 ms of it copying, 211k
+objects reached and 206k moved a collection. kc building `expander-facts.fx`
+(C523): 10.8 s of collection, its longest pause 0.79 s, 22 M objects reached.
+
+So the pauses are of both kinds: the majors' (whole old heap, proportional
+to what lives) and the minors' (proportional to what survives a nursery
+that grows with the heap). An incremental major alone bounds the first.
+
+## What constrains the design
+
+1. **No read barrier.** kayak-rt's code is Rust reading heap words
+   directly (`Cell::get`, slices), and kc's code reads fields in line. A
+   collector that needs every read checked (Baker 1978's incremental
+   copying, or Brooks' indirection) is out: the reads are everywhere and
+   the layout has no word for an indirection (Fixpt's, which every value
+   must keep: the memory "Fixpt's formats everywhere").
+2. **The write barrier exists, post-store**, at every heap store in both
+   runtimes (kayak-rt's `remember`, kc's `kc_remember` after `set` and
+   `array-set!`). A barrier that needs the value overwritten (a
+   snapshot's, Yuasa 1990) would move every store site to before the
+   store; one that needs the value stored (Dijkstra 1978's incremental
+   update) is the barrier we have, given one more duty.
+3. **Ambiguous roots pin.** Whatever a stack word may reach cannot move;
+   a moving step must know its pins before it moves anything (Bartlett).
+4. **The heap may move** (the memory "Shared heap may move"): never
+   assume a non-moving heap; a moving collector, kept incremental, is the
+   intent. So marking may be incremental and non-moving, but space must
+   be reclaimed by moving too, in bounded steps.
+5. **K8** (the memory "forward-thinking runtime"): incremental from the
+   start where the cost is alike; and parallel later (each thread's heap
+   its own already, so the design is per thread, no global pause).
+
+## The design proposed
+
+**A. Majors: incremental marking, then evacuation in bounded steps.**
+- *Start* (a short pause): the roots scanned (ambiguous: stacks,
+  registers, owned blocks, kept objects), what they reach shaded grey,
+  their pages pinned for this cycle. Marking is then *on*: a flag the
+  barrier and the allocator read (kc's in its state block).
+- *Marking* in slices, interleaved with the program (not concurrent: one
+  thread, its own heap): each slice takes grey objects off a mark stack
+  and marks what their fields reach, until a budget of work is spent.
+  Marks are the pages' mark bits (`Chunk::marks`, which exist).
+- *The barrier* (Yuasa's snapshot at the beginning, the user's choice):
+  before each store of a heap slot, while marking is on, the value about
+  to be overwritten, if a heap pointer, is shaded grey (logged, and
+  shaded at the next slice): whatever the snapshot reached stays marked.
+  One barrier before the store does both duties, this and the
+  generations' (the slot noted, as now: what is noted is checked when
+  used, by the slot's value then, so noting it before the store is as
+  good). Every store site moves to before the store: kayak-rt's
+  (`remember` after a `Cell::set`, and its runtime's own stores), kc's
+  (`kc_remember` after `set` and `array-set!`, x64.kfx), kayak-heap's
+  (`sched`'s `set_slot`, the fragments' copier).
+- *Allocation while marking*: new objects are live by the snapshot's
+  rule (allocated black): young ones are the nursery's, which a minor
+  collection traces from its roots as now; objects promoted by a minor
+  during a cycle are marked as they are copied.
+- *Termination* (a short pause): the barrier's log drained and its
+  objects marked, until no grey is left. No stack rescan: the snapshot's
+  roots were taken at the start, and what the program has loaded since
+  was reachable then or allocated since.
+- *Reclaiming*: pages with nothing marked freed at once; the rest swept
+  lazily, page by page, as the allocator takes them (Immix's lines or a
+  page's free runs: a choice for the first commit).
+- *Evacuation* (the heap may move): pages that are sparse, and not
+  pinned, chosen at termination; the stacks scanned once more before any
+  moves (they are not barriered, so what they reach now is pinned), and
+  their objects copied in later slices,
+  a bounded number of pages a slice, each page's incoming pointers found
+  through a per-page remembered set kept by the barrier while the page is
+  a candidate (G1's regions, Detlefs et al. 2004), or by a short
+  re-scan of the objects marked into it. Until evacuated, a page is used
+  as it is. This is the part that keeps the heap moving, incrementally.
+
+**B. Minors: kept stop-the-world, bounded by the nursery's size.**
+A minor's pause is what survives the nursery. Making minors incremental
+would need young objects' moves coordinated with the program (a read
+barrier, constraint 1). Found as step 1 was measured (C578): the nursery
+was fixed already (1024 pages, 32 MB), not growing with the heap as first
+written here; but no minor ran until the whole heap reached its least
+(2048 pages), so the young pages grew to that, and the first minors
+copied them all (kfx's longest, 43 ms, began with 1530 young pages). Now
+a minor is due when the nursery is full, at any size of heap, and the
+nursery is Fixpt's 8 MB: kfx's minors of 10 to 100 ms 27 to 15, at 12%
+more collection; kc building `expander-facts.fx` the same (105 such, its
+minors' survivors under 8 MB already), its 3 pauses past 100 ms majors
+(longest 589 ms). Bounding a minor further costs throughput (128 pages:
+5 such in kfx, at 50% more); the pauses that matter are the majors'.
+
+**C. Pacing.** Allocation-driven (Baker's): each page the thread takes
+while marking is on buys a slice of marking proportional to the heap
+still to mark over the room left before the next major would be due, so
+marking ends before the heap is full; and idle time: the scheduler's waits
+(`%sched`'s `timers_wait`, kayak-rt's processes blocking) run slices. A
+cycle begins where a major is due today.
+
+**D. kc's code.** Its barrier calls `kc_remember` out of line already
+(C538), after the store; it moves before the store, given the slot, and
+the flag test goes in line before the call, so a store costs a compare
+when marking is off. Its allocation (a bump in `%r12`) is
+unchanged; its refill (`kc_collect`) runs slices.
+
+**E. Verification and tests.** The collector's verifier (C516) extended:
+at termination, under `KAYAK_GC_VERIFY`, every object the roots reach
+marked. gc-stress (C555) gains a mode of a slice at every allocation and
+a cycle always on, for the corpus, kc's code and the processes programs.
+
+## The order, each a commit with its tests
+
+1. **Pauses measured and the nursery capped** (B): the minors' pauses
+   bounded first, cheapest, and measured before and after.
+2. **The barrier before the store**, everywhere (kayak-rt's, kc's,
+   kayak-heap's), the generations' duty only, no behaviour changed: every
+   site moved and tested before marking relies on it.
+3. **Marking incremental, majors non-moving** (A's marking, the
+   snapshot's shading, termination, sweep), copying majors still there
+   behind a switch, so each is compared with the other on the same runs.
+4. **Pacing** (C), and the idle slices.
+5. **Evacuation in bounded steps** (A's last part): the heap moving
+   again, incrementally; copying majors retired.
+6. **kc's in-line barrier test** (D), measured.
+
+## What was asked, and decided
+
+- **When**: now, in this plan (the user).
+- **The barrier**: snapshot at the beginning (Yuasa, before the store),
+  not the incremental update first proposed (Dijkstra, after it): no stack
+  rescan at termination, at the cost of moving every store site (step 2
+  above, a commit of its own) and reading each store's old value.
+- **The minors**: capped and kept stop-the-world, as proposed.
+
+## Sources
+
+- E. W. Dijkstra, L. Lamport et al., "On-the-fly garbage collection: an
+  exercise in cooperation", CACM 21(11), 1978 (incremental update).
+- T. Yuasa, "Real-time garbage collection on general-purpose machines",
+  JSS 11(3), 1990 (snapshot at the beginning).
+- H. G. Baker, "List processing in real time on a serial computer", CACM
+  21(4), 1978 (incremental copying, its read barrier; allocation pacing).
+- J. F. Bartlett, "Compacting garbage collection with ambiguous roots",
+  DEC WRL 88/2, 1988 (mostly-copying, the collector we have).
+- S. M. Blackburn and K. S. McKinley, "Immix: a mark-region garbage
+  collector with space efficiency, fast collection, and mutator
+  performance", PLDI 2008 (lines, opportunistic evacuation).
+- D. Detlefs, C. Flood, S. Heller, T. Printezis, "Garbage-first garbage
+  collection", ISMM 2004 (regions, remembered sets, evacuation in
+  bounded pauses).
