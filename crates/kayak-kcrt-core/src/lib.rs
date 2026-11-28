@@ -639,7 +639,7 @@ fn int_made(block: *mut u64, w: &Wide) -> Result<u64, String> {
 /// The operations kc's code calls past a fixnum (x64.kfx's `x64-int-op`),
 /// by number, as their fixnums' fast paths cannot: an operand a bignum, or
 /// a result past a fixnum.
-const INT_OPS: [&str; 10] = [
+const INT_OPS: [&str; 14] = [
     "+",
     "-",
     "*",
@@ -650,6 +650,10 @@ const INT_OPS: [&str; 10] = [
     "max",
     "min",
     "int->i64",
+    "bitwise-and",
+    "bitwise-ior",
+    "bitwise-xor",
+    "arithmetic-shift",
 ];
 
 /// `(OP a b)` of ints, operation `OP` its number in `INT_OPS`: its value
@@ -696,9 +700,37 @@ fn int_op(args: *const u64, block: *mut u64) -> Result<u64, String> {
                 .map(fixnum)
                 .ok_or_else(|| "kc: not yet: an i64 past a fixnum".to_string());
         }
+        // Two's complement of any size (C573), as kayak-rt's.
+        Some("bitwise-and") => a.bitwise(&b, |p, q| p & q),
+        Some("bitwise-ior") => a.bitwise(&b, |p, q| p | q),
+        Some("bitwise-xor") => a.bitwise(&b, |p, q| p ^ q),
+        Some("arithmetic-shift") => shifted(&a, &b)?,
         _ => return Err(format!("kc: no integer operation {op}")),
     };
     int_made(block, &r)
+}
+
+/// `(arithmetic-shift a k)`, as kayak-rt's (`int.rs`): left by a positive
+/// count, right (the floor) by a negative one; a count past 2^24 too large
+/// unless `a` is 0, and one past an `i64`, right, leaves the sign alone.
+fn shifted(a: &Wide, k: &Wide) -> Result<Wide, String> {
+    let too_large = || "arithmetic-shift: the count is too large".to_string();
+    if a.sign() == 0 {
+        return Ok(Wide::of_i64(0));
+    }
+    let k = match k.to_i64() {
+        Some(k) => k,
+        None if k.negative => return Ok(Wide::of_i64(if a.negative { -1 } else { 0 })),
+        None => return Err(too_large()),
+    };
+    if k > 1 << 24 {
+        return Err(too_large());
+    }
+    Ok(if k >= 0 {
+        a.shifted_left(k as usize)
+    } else {
+        a.shifted_right(k.unsigned_abs().min(1 << 32) as usize)
+    })
 }
 
 #[unsafe(no_mangle)]

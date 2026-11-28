@@ -346,6 +346,7 @@
               ((string=? m "imulq") (enc #t (list 15 175) (reg-number b) a 0))
               ((string=? m "idivq") (enc #t (list 247) 7 a 0))
               ((string=? m "negq") (enc #t (list 247) 3 a 0))
+              ((string=? m "notq") (enc #t (list 247) 2 a 0))
               ((string=? m "incq") (enc #t (list 255) 0 a 0))
               ((string=? m "decq") (enc #t (list 255) 1 a 0))
               ((string=? m "pushq") (list (p-bytes (onto (rex #f -1 -1 (reg-number a)) (list (i64+ 80 (i64-and (reg-number a) 7)))))))

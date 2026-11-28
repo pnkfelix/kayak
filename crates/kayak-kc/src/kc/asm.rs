@@ -1117,6 +1117,8 @@ pub mod kc_asm {
             enc(true, kayak_rt::heap_cons(247i64, kayak_rt::nil()), 7i64, a, 0i64)
         } else if string_eq_p(m, str_lit!("negq")) {
             enc(true, kayak_rt::heap_cons(247i64, kayak_rt::nil()), 3i64, a, 0i64)
+        } else if string_eq_p(m, str_lit!("notq")) {
+            enc(true, kayak_rt::heap_cons(247i64, kayak_rt::nil()), 2i64, a, 0i64)
         } else if string_eq_p(m, str_lit!("incq")) {
             enc(true, kayak_rt::heap_cons(255i64, kayak_rt::nil()), 0i64, a, 0i64)
         } else if string_eq_p(m, str_lit!("decq")) {

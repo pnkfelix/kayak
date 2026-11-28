@@ -1036,6 +1036,18 @@
                   ;; What a datum is (C447): a fixnum, tag 0; a character, its low
                   ;; byte 67 (kind 8, tag 3); a boolean, 3 or 11; a procedure, a
                   ;; closure, the runtime's to say.
+                  ;; `-1 - n`: of a fixnum, its word's complement, the tag's bits
+                  ;; cleared again (C573); of a bignum, -1 less it, kcrt's.
+                  ((string=? n "bitwise-not")
+                   (let* ((k (x64-fresh-label c)) (big (x64-label c "notbig" k)) (done (x64-label c "notd" k))
+                          (c (x64-labelled c))
+                          (c (x64-emit c "testq $7, %rax"))
+                          (c (x64-emit c (string-append "jne " big)))
+                          (c (x64-emits c (list "notq %rax" "xorq $7, %rax")))
+                          (c (x64-emit c (string-append "jmp " done)))
+                          (c (x64-emit-label c big))
+                          (c (x64-emits c (list "movl $8, %edi" "movq $-8, %rsi" "movq %rax, %rdx" "call kc_int_op"))))
+                     (x64-emit-label c done)))
                   ;; A fixnum, or a bignum (C572).
                   ((string=? n "int?")
                    (let* ((k (x64-fresh-label c)) (yes (x64-label c "isint" k)) (done (x64-label c "isintd" k))
@@ -1177,6 +1189,14 @@
                   ((string=? n "string-append") (x64-calling c "kc_string_append"))
                   ;; A quasiquote's `,@` (C447): the list copied onto the rest.
                   ((string=? n "append") (x64-calling c "kc_append"))
+                  ;; An `int`'s bits (C573): of two fixnums their words' own (the
+                  ;; tags 0); a bignum's, and every shift, kcrt's.
+                  ((or (string=? n "bitwise-and") (string=? n "bitwise-ior") (string=? n "bitwise-xor"))
+                   (let* ((g (x64-int-guarded c (the i64 (cond ((string=? n "bitwise-and") 10) ((string=? n "bitwise-ior") 11) (else 12))) ""))
+                          (c (x64-emit (extract g 1) (cond ((string=? n "bitwise-and") "andq %rcx, %rax") ((string=? n "bitwise-ior") "orq %rcx, %rax") (else "xorq %rcx, %rax")))))
+                     (x64-emit-label c (extract g 3))))
+                  ((string=? n "arithmetic-shift")
+                   (x64-emits c (list "movl $104, %edi" "movq %rax, %rsi" "movq %rcx, %rdx" "call kc_int_op")))
                   ((or (string=? n "max") (string=? n "min"))
                    (let* ((g (x64-int-guarded c (if (string=? n "max") 7 8) ""))
                           (c (x64-emit (extract g 1) "cmpq %rcx, %rax"))

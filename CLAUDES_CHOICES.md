@@ -18508,3 +18508,25 @@ The user: "Let's move to finishing runtime work on ints and hashing etc"
   primitive); a bignum in a transformer's datum (kc/phase1-read.kfx).
 
 - **The full check**: `check: all passed`, 7 min 36 s; kc-steps cold (kc changed), 396 programs, 0 wrong. The pre-check passed first (45 s).
+
+## C573. kc's `int` bits: `bitwise-and`, `-ior`, `-xor`, `-not`, `arithmetic-shift` (2026-11-28)
+
+The user, after C572 listed kc's missing number primitives: "Go ahead and
+add those number primitives you listed. I'm sure they'll find use".
+- **Which are FX-26's**: `bitwise-and`, `bitwise-ior`, `bitwise-xor`,
+  `bitwise-not`, `arithmetic-shift` (Fixpt's `standard.rs`, SRFI 151's
+  names). `abs`, `expt`, `string->number`, which C572's note listed, are
+  not: Fixpt refuses each, "unbound variable" (its Scheme runtime's
+  alone); not made.
+- **kc's code** (x64.kfx): and, or, xor of two fixnums their words' own
+  (the tags 0, no overflow), behind C572's guard; a bignum's kcrt's.
+  `bitwise-not` of a fixnum `notq`, the tag's bits cleared (`xorq $7`);
+  of a bignum `(- -1 n)`, kcrt's. `arithmetic-shift` always kcrt's.
+  kcrt-core's `INT_OPS` 10 to 13, over `num`'s `bitwise` and shifts, its
+  count's rules kayak-rt's (`shifted`). kc's assembler gains `notq`
+  (`f7 /2`). The Rust back end's are kayak-rt's by their names.
+- **Test**: tests/kc/numbers/bits.fx, Fixpt's answer (fixnums and
+  bignums, shifts past 64 bits, a count past an `i64`), built, in process
+  and with a heap of 64 words.
+
+- **The full check**: `check: all passed`, 7 min 34 s; kc-steps cold (kc changed), 397 programs, 0 wrong; kc-objects 552, each as `as` makes it (`notq` among them). The pre-check passed first (44 s).

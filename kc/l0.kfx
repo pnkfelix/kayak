@@ -53,7 +53,7 @@
       (define fixnum-max i64 1152921504606846975)
 
       (define unary-primitives (listof string acyclic)
-        (list "not" "null?" "zero?" "char->integer" "integer->char" "car" "cdr" "pair?"
+        (list "not" "null?" "zero?" "char->integer" "integer->char" "car" "cdr" "pair?" "bitwise-not"
               ;; Step 11 (C421).
               "string-length" "symbol->string" "string->symbol" "string?" "symbol?"
               ;; Step 11's arrays (C422).
@@ -79,6 +79,8 @@
 
       (define binary-primitives (listof string acyclic)
         (list "cons" "+" "-" "*" "quotient" "remainder" "modulo" "max" "min" "=" "<" "<=" ">" ">="
+              ;; An `int`'s bits, two's complement (C573), as FX-26's.
+              "bitwise-and" "bitwise-ior" "bitwise-xor" "arithmetic-shift"
               "char=?" "char<?" "char<=?" "char>?" "char>=?" "eq?"
               "string-ref" "string=?" "string<?" "string-append" "make-array" "array-ref" "set"
               ;; A transformer's (C447): symbols are interned, so one name one word.

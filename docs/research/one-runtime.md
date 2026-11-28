@@ -100,6 +100,7 @@ kayak-rt and kcrt-core alone, recorded at each step here.
 | 3, the space (C539) | + kayak-heap's `space` (1.6k lines, kayak-rt's `obj/space.rs` moved whole): pages, a thread's heap, start bits, the bump, the store buffer | ~19.5k | 1.5k |
 | 3, the collector (C540) | + kayak-heap's `collect` (marking, Cheney's copy, minor and major, the verifier), `frames`, `laid`, the kept index: kayak-rt gives its roots (`Host`) | ~18k | 1.5k |
 | 3, a built kc program (C541) | kc's heap code one copy, kcrt-core's `heap` (kayak-rt's `obj::kc_heap` moved); a built program's heap the shared one, its roots its own `Host`; kcrt's Cheney (`gc.rs`) gone; a stack's base, its spill and native code's cells, kayak-heap's | ~18k | 1.6k |
+| 4, numbers (C570, C572) | + kayak-heap's `num` (0.5k lines, kayak-rt's `int.rs` arithmetic moved): every bignum operation and Fixpt's bignum object, both runtimes'; kc's `int` past a fixnum a bignum | ~17.7k | 1.6k |
 
 ## Done
 
@@ -274,6 +275,19 @@ kayak-rt and kcrt-core alone, recorded at each step here.
   a fixnum, failing past one (its own primitives now, `i64+` ...). Not
   yet: a bignum quoted in a list (Fixpt refuses it too); `equal?` and
   hashing of them (kc has neither primitive).
+- **Step 4 done** (2026-11-28): strings and hashes (C536), the writers
+  (C543), numbers (C570, C572). FX-26's hashes are `string-hash` and
+  `symbol-name-hash` alone (Fixpt's `case` dispatches by them,
+  `%case-hash`; its hash tables are FX-26 over them), each one function of
+  `kayak_heap::text` since C536; `eqtable`, by identity, is kayak-rt's
+  alone, kc having none. Printing stays two printers (C543). Symbols:
+  kcrt interns (one object a name, `eq?` by address), kayak-rt makes one
+  each time (`eq?` by hash and name); no symbol crosses between them in
+  process today (a transformer's use crosses as text, `kc-give`, read and
+  interned by kcrt), so the difference is not seen; one interning table,
+  kayak-heap's, when values cross. kc's `bitwise-and`, `-ior`, `-xor`,
+  `-not` and `arithmetic-shift` since C573, over `num` (`abs`, `expt`,
+  `string->number` are no FX-26's: Fixpt's Scheme runtime's alone).
 
 - **kc's tasks (C544)**: kc compiles FX-26's processes and `par` as Fixpt
   does: the forms made calls of the scheduler, `fx26:processes.fx`

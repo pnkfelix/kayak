@@ -1699,6 +1699,18 @@ pub mod kc_x64 {
             x64_emit(x64_emit(c, str_lit!("movq %rax, %rdi")), str_lit!("call kc_is_string"))
         } else if string_eq_p(n, str_lit!("symbol?")) {
             x64_emit(x64_emit(c, str_lit!("movq %rax, %rdi")), str_lit!("call kc_is_symbol"))
+        } else if string_eq_p(n, str_lit!("bitwise-not")) {
+            let k = x64_fresh_label(c);
+            let big = x64_label(c, str_lit!("notbig"), k);
+            let done = x64_label(c, str_lit!("notd"), k);
+            let c = x64_labelled(c);
+            let c = x64_emit(c, str_lit!("testq $7, %rax"));
+            let c = x64_emit(c, string_append(str_lit!("jne "), big));
+            let c = x64_emits(c, kayak_rt::heap_cons(str_lit!("notq %rax"), kayak_rt::heap_cons(str_lit!("xorq $7, %rax"), kayak_rt::nil())));
+            let c = x64_emit(c, string_append(str_lit!("jmp "), done));
+            let c = x64_emit_label(c, big);
+            let c = x64_emits(c, kayak_rt::heap_cons(str_lit!("movl $8, %edi"), kayak_rt::heap_cons(str_lit!("movq $-8, %rsi"), kayak_rt::heap_cons(str_lit!("movq %rax, %rdx"), kayak_rt::heap_cons(str_lit!("call kc_int_op"), kayak_rt::nil())))));
+            x64_emit_label(c, done)
         } else if string_eq_p(n, str_lit!("int?")) {
             let k = x64_fresh_label(c);
             let yes = x64_label(c, str_lit!("isint"), k);
@@ -1853,6 +1865,24 @@ pub mod kc_x64 {
             x64_calling(c, str_lit!("kc_string_append"))
         } else if string_eq_p(n, str_lit!("append")) {
             x64_calling(c, str_lit!("kc_append"))
+        } else if (string_eq_p(n, str_lit!("bitwise-and")) || string_eq_p(n, str_lit!("bitwise-ior")) || string_eq_p(n, str_lit!("bitwise-xor"))) {
+            let g = x64_int_guarded(c, the::<i64>(if string_eq_p(n, str_lit!("bitwise-and")) {
+                10i64
+            } else if string_eq_p(n, str_lit!("bitwise-ior")) {
+                11i64
+            } else {
+                12i64
+            }), str_lit!(""));
+            let c = x64_emit(g.0, if string_eq_p(n, str_lit!("bitwise-and")) {
+                str_lit!("andq %rcx, %rax")
+            } else if string_eq_p(n, str_lit!("bitwise-ior")) {
+                str_lit!("orq %rcx, %rax")
+            } else {
+                str_lit!("xorq %rcx, %rax")
+            });
+            x64_emit_label(c, g.2)
+        } else if string_eq_p(n, str_lit!("arithmetic-shift")) {
+            x64_emits(c, kayak_rt::heap_cons(str_lit!("movl $104, %edi"), kayak_rt::heap_cons(str_lit!("movq %rax, %rsi"), kayak_rt::heap_cons(str_lit!("movq %rcx, %rdx"), kayak_rt::heap_cons(str_lit!("call kc_int_op"), kayak_rt::nil())))))
         } else if (string_eq_p(n, str_lit!("max")) || string_eq_p(n, str_lit!("min"))) {
             let g = x64_int_guarded(c, if string_eq_p(n, str_lit!("max")) {
                 7i64
