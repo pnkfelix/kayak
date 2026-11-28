@@ -790,9 +790,10 @@
       (define kc-program-forms (subr qe (db runner string) sexps)
         (lambda (d run path)
           (let ((x (db-get d run (key1 "expanded" path))))
-            (if (string=? x "")
-                (read-all (db-get d run (key1 "text" path)) path 1)
-                (map kc-unlocated (read-all x "expanded" 1)))))))
+            (cond ((string=? x "") (read-all (db-get d run (key1 "text" path)) path 1))
+                  ;; Refused (`kc-expansion-refusal`): no forms.
+                  ((has-prefix? x "(refused ") nil)
+                  (else (map kc-unlocated (read-all x "expanded" 1))))))))
 
     "The refusal an expansion came to (C445), or ``."
     (define kc-expansion-refusal (subr qe (db runner string) string)

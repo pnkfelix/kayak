@@ -1526,7 +1526,12 @@ Twobit-style optimizations in KFX.
   engine (`fx26/macros-driver.kfx`): 379 of Fixpt's programs beyond KFX
   agree (296 before), the engine refuses each macro program Fixpt does.
   Next: the driver's not-yets (a file's macros, `import-with-syntax`, in
-  a top-level `include`, which the engine has not either; `begin-for-syntax`,
+  a top-level `include`, which the engine has not either; refused
+  plainly since C569, "a loaded file's macros (`define-syntax`): not
+  yet", where they were read as calls; when made, each loaded file's
+  expansions numbered apart, as Fixpt's tags are of the file's key
+  (`m{F}m…`), or two files' uses of a third's template are one place,
+  C557's bug again: §57, folded in here; `begin-for-syntax`,
   procedural macros', with stage 5; a shape's definition done, C440, and
   `modnames` and `#:relied` with it: a `modnames` inside one not yet; the
   `#:relied` check's names all the body's symbols, stricter than Fixpt's); the REPL: done (C444), its front loading an instance of
@@ -2574,7 +2579,12 @@ Fixpt's `layout.rs` and `value.rs`, every crate's constants from it).
   once; (3) symbol names as `utf8` last (the checker throughout). And
   apart from the format, the growth policy's factor of three.
 
-## 57. kc: one macro's template expanded in two loaded files (C557)
+## 57. ~~kc: one macro's template expanded in two loaded files (C557)~~ (folded into §51, C569)
+
+Not reachable yet: neither kc nor the engine expands a loaded file's
+macros (§51's "a file's macros"), so no two loaded files expand one
+template. Kept with that item, as what it must do. As it was:
+
 
 C557 made each expansion of a template a place of its own (an expansion's
 number above 2^32 in its parts' positions; kc's renumbered across a

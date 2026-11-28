@@ -18359,3 +18359,36 @@ change?" A change of kayak-heap's (deepening kayak-rt, flagged).
   and 21 s).
 
 - **The full check**: `check: all passed`, 7 min 46 s; kc-steps cold (kc changed), 47 s, 0 wrong. The pre-check passed first (3 min 17 s).
+
+## C569. A loaded file's macros refused plainly; TODO §57 folded into §51 (2026-11-28)
+
+The user, asked to fix TODO §57 (two loaded files using a third's macro,
+each file's expansions numbered from 1, so their parts at the template
+one place: C557's bug again): "Oh yeah fix that"; then, told it is not
+reachable yet, to fold the two together.
+- **Found**: not reachable. Neither the engine's driver nor kc expands a
+  loaded file: a module file's `define-syntax`, `import-with-syntax` or
+  `begin-for-syntax` was spliced in and read as a call, "unbound
+  variable `define-syntax`", in the engine and in kc alike. Fixpt gives
+  `(3 4)` for each of: two loaded files using a third's `get1`
+  (`import-with-syntax` in each), a top-level `import-with-syntax`, a
+  loaded file using its own macro.
+- **Now** (kfx/check-defs.kfx, `loaded-macros-said`, `loaded-macros-refused`):
+  a module file loaded, of a place or not, with any of the three at its
+  top level or in a `hide`, is refused, "FILE:LINE: a loaded file's macros
+  (`define-syntax`): not yet". In kc (kc/expand.kfx, `kc-set-spliced!`)
+  as an expansion's refusal is, before the splice, so that it is the
+  `checked` query's value and not kfx's `error` (a panic in kc); and
+  `kc-program-forms` gives no forms of a refused expansion (it read the
+  `(refused ...)` as forms, which the existing refusal of an expansion
+  met as well).
+- **TODO**: §57 folded into §51's "a file's macros" item, as what it must
+  do: each loaded file's expansions numbered apart, as Fixpt's tags are
+  of the file's key (`m{F}m…`).
+- **Test**: by hand, the three programs above, the engine and kc each
+  refusing with the line; kc's tests (kc-steps) state answers, not
+  refusals. Fixpt's `import-with-syntax/` programs, beyond KFX in
+  run-fixpt-programs, are the checker's refusals as before, with this
+  line.
+
+- **The full check**: `check: all passed`, 7 min 47 s; kc-steps cold (kc changed), 0 wrong. The pre-check passed first (2 min 48 s).

@@ -1804,6 +1804,8 @@ pub mod kc_front {
         let x = db_get(d, run, key1(str_lit!("expanded"), path));
         if string_eq_p(x, str_lit!("")) {
             read_all(db_get(d, run, key1(str_lit!("text"), path)), path, 1i64)
+        } else if has_prefix_p(x, str_lit!("(refused ")) {
+            nil::<kayak_rt::data::DataAt<'static, Sexp>>()
         } else {
             map(kayak_rt::as_proc(kc_unlocated), read_all(x, str_lit!("expanded"), 1i64))
         }

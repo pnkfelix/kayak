@@ -7248,6 +7248,64 @@ pub fn place_made(name: Str, pn: Str, its: Sexps, foreign: Strings, file: Str, f
     kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("define-type"), f, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(face, f, p), kayak_rt::heap_cons(pb, kayak_rt::nil())), f, l, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("moduleof"), f, p), place_vals(its, effs, types, foreign)), f, l, p), kayak_rt::nil()))), f, l, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("define"), f, p), kayak_rt::heap_cons(sym(name, f, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("poly"), f, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(pb, kayak_rt::nil()), f, l, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("subr"), f, p), kayak_rt::heap_cons(made_eff, kayak_rt::heap_cons(lst(kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("place"), f, p), kayak_rt::heap_cons(sym(pn, f, p), kayak_rt::nil())), f, l, p), kayak_rt::nil()), f, l, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(face, f, p), kayak_rt::heap_cons(sym(pn, f, p), kayak_rt::nil())), f, l, p), kayak_rt::nil())))), f, l, p), kayak_rt::nil()))), f, l, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("lambda"), f, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(pn, f, p), kayak_rt::nil()), f, l, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("module"), f, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("%loaded"), f, p), kayak_rt::heap_cons(str(file, f, p), kayak_rt::heap_cons(sym(str_lit!("%instance"), f, p), kayak_rt::nil()))), f, l, p), its)), f, l, p), kayak_rt::nil()))), f, l, p), kayak_rt::nil())))), f, l, p), kayak_rt::nil()))
 }
 
+// A loaded file's macros (`define-syntax`, `import-with-syntax`,
+// `begin-for-syntax`, at its top level or in a `hide`), refused: neither
+// the engine's driver nor kc expands a loaded file yet, so they were read
+// as calls ("unbound variable `define-syntax`"). Its forms, if none.
+// (TODO §51: each file's expansions are numbered apart when they are, as
+// Fixpt's `m{F}m…` tags are, or two files' uses of a third's template are
+// one place, C557.)
+pub fn loaded_macro(mut fs: Sexps) -> List<kayak_rt::data::DataAt<'static, Sexp>> {
+    loop {
+        if null_p(fs) {
+            return nil::<kayak_rt::data::DataAt<'static, Sexp>>();
+        } else if (head_is_p(car(fs), str_lit!("define-syntax")) || head_is_p(car(fs), str_lit!("import-with-syntax")) || head_is_p(car(fs), str_lit!("begin-for-syntax"))) {
+            return kayak_rt::heap_cons(car(fs), kayak_rt::nil());
+        } else if head_is_p(car(fs), str_lit!("hide")) {
+            let r#in = loaded_macro(cdr(items(car(fs))));
+            if null_p(r#in) {
+                fs = cdr(fs);
+                continue;
+            } else {
+                return r#in;
+            }
+        } else {
+            fs = cdr(fs);
+            continue;
+        }
+    }
+}
+
+// What refuses the file `path`'s forms for its macros, `PATH:LINE: ...`;
+// else "".
+pub fn loaded_macros_said(forms: Sexps, path: Str) -> Str {
+    let m = loaded_macro(forms);
+    if null_p(m) {
+        str_lit!("")
+    } else {
+        string_append(path, string_append(str_lit!(":"), string_append(i64_to_string({
+            let tagcase_ = car(m);
+            if Sexp::__is_Lst(tagcase_) {
+                let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
+                l
+            } else {
+                let other = tagcase_;
+                0i64
+            }
+        }), string_append(str_lit!(": a loaded file's macros (`"), string_append(sym_name(car(items(car(m)))), str_lit!("`): not yet"))))))
+    }
+}
+
+pub fn loaded_macros_refused(forms: Sexps, path: Str) -> Sexps {
+    let m = loaded_macros_said(forms, path);
+    if string_eq_p(m, str_lit!("")) {
+        forms
+    } else {
+        error(string_append(str_lit!("kfx: "), m));
+        forms
+    }
+}
+
 /// `e`, each load in it the module its file is, shared.
 pub fn spliced(mut e: kayak_rt::data::DataAt<'static, Sexp>, mut dir: Str, mut loaded: Fileds, mut chain: Strings, mut known: Keyeds) -> kayak_rt::data::DataAt<'static, SplicedTo> {
     loop {
@@ -7433,14 +7491,14 @@ pub fn spliced(mut e: kayak_rt::data::DataAt<'static, Sexp>, mut dir: Str, mut l
                     } else if (i64_eq(size(args), 1i64) && not(string_eq_p(place_parameter(import_items(read_all(car(found), path, 1i64))), str_lit!("")))) {
                         // A file of a place (C442): its maker, defined, then called with the
                         // place given.
-                        let forms = import_items(read_all(car(found), path, 1i64));
+                        let forms = loaded_macros_refused(import_items(read_all(car(found), path, 1i64)), path);
                         let pn = place_parameter(forms);
                         let inner = spliced_each(run_items(cdr(forms)), directory_of(path), loaded, kayak_rt::heap_cons(path, chain), known, nil::<kayak_rt::data::DataAt<'static, Sexp>>(), nil::<kayak_rt::data::DataAt<'static, Sexp>>(), f, l, p);
                         let name = string_append(str_lit!("made--load--"), string_append(i64_to_string(size(spliced_known(inner))), string_append(str_lit!("--"), file_tag(f))));
                         let made = place_made(name, pn, items(spliced_form(inner)), type_names_in(spliced_defs(inner)), path, f, l, p);
                         return spliced_to(lst(kayak_rt::heap_cons(sym(name, f, p), kayak_rt::heap_cons(car(args), kayak_rt::nil())), f, l, p), onto(spliced_defs(inner), made), kayak_rt::heap_cons(keyed(string_append(str_lit!("%place "), path), name), spliced_known(inner)));
                     } else {
-                        let forms = import_items(read_all(car(found), path, 1i64));
+                        let forms = loaded_macros_refused(import_items(read_all(car(found), path, 1i64)), path);
                         let its = run_items(parameters_given(forms, args, path));
                         let inner = spliced_each(its, directory_of(path), loaded, kayak_rt::heap_cons(path, chain), known, nil::<kayak_rt::data::DataAt<'static, Sexp>>(), nil::<kayak_rt::data::DataAt<'static, Sexp>>(), f, l, p);
                         let name = string_append(str_lit!("made--load--"), string_append(i64_to_string(size(spliced_known(inner))), string_append(str_lit!("--"), file_tag(f))));

@@ -3622,6 +3622,38 @@
                             f l p))
                  f l p)))))
 
+"A loaded file's macros (`define-syntax`, `import-with-syntax`,
+ `begin-for-syntax`, at its top level or in a `hide`), refused: neither
+ the engine's driver nor kc expands a loaded file yet, so they were read
+ as calls (\"unbound variable `define-syntax`\"). Its forms, if none.
+ (TODO §51: each file's expansions are numbered apart when they are, as
+ Fixpt's `m{F}m…` tags are, or two files' uses of a third's template are
+ one place, C557.)"
+(define-rec
+  (loaded-macro (subr kfx (sexps) (listof sexp acyclic))
+    (lambda (fs)
+      (cond ((null? fs) nil)
+            ((or (head-is? (car fs) "define-syntax") (head-is? (car fs) "import-with-syntax") (head-is? (car fs) "begin-for-syntax"))
+             (list (car fs)))
+            ((head-is? (car fs) "hide")
+             (let ((in (loaded-macro (cdr (items (car fs)))))) (if (null? in) (loaded-macro (cdr fs)) in)))
+            (else (loaded-macro (cdr fs)))))))
+
+"What refuses the file `path`'s forms for its macros, `PATH:LINE: ...`;
+ else \"\"."
+(define loaded-macros-said (subr kfx (sexps string) string)
+  (lambda (forms path)
+    (let ((m (loaded-macro forms)))
+      (if (null? m)
+          ""
+          (string-append path (string-append ":" (string-append (i64->string (tagcase (car m) (lst (xs f l p) l) (else other 0)))
+                           (string-append ": a loaded file's macros (`" (string-append (sym-name (car (items (car m)))) "`): not yet")))))))))
+
+(define loaded-macros-refused (subr kfx (sexps string) sexps)
+  (lambda (forms path)
+    (let ((m (loaded-macros-said forms path)))
+      (if (string=? m "") forms (begin (error (string-append "kfx: " m)) forms)))))
+
 (define-rec
   (spliced (subr kfx (sexp string fileds strings keyeds) spliced-to)
     (lambda (e dir loaded chain known)
@@ -3696,7 +3728,7 @@
                               ((and (i64= (size args) 1) (not (string=? (place-parameter (import-items (read-all (car found) path 1))) "")))
                                "A file of a place (C442): its maker, defined, then called with the
                                 place given."
-                               (let* ((forms (import-items (read-all (car found) path 1)))
+                               (let* ((forms (loaded-macros-refused (import-items (read-all (car found) path 1)) path))
                                       (pn (place-parameter forms))
                                       (inner (spliced-each (run-items (cdr forms)) (directory-of path) loaded (cons path chain) known nil nil f l p))
                                       (name (string-append "made--load--" (string-append (i64->string (size (spliced-known inner))) (string-append "--" (file-tag f)))))
@@ -3705,7 +3737,7 @@
                                              (onto (spliced-defs inner) made)
                                              (cons (keyed (string-append "%place " path) name) (spliced-known inner)))))
                               (else
-                               (let* ((forms (import-items (read-all (car found) path 1)))
+                               (let* ((forms (loaded-macros-refused (import-items (read-all (car found) path 1)) path))
                                       (its (run-items (parameters-given forms args path)))
                                       (inner (spliced-each its (directory-of path) loaded (cons path chain) known nil nil f l p))
                                       (name (string-append "made--load--" (string-append (i64->string (size (spliced-known inner))) (string-append "--" (file-tag f)))))

@@ -33409,11 +33409,39 @@ pub mod kc_expand {
         } else {
             str_lit!("")
         }, 0i64);
-        if any_p(kayak_rt::as_proc(loads_p), xs) {
+        if not(any_p(kayak_rt::as_proc(loads_p), xs)) {
+            kc_load_forms_x().call(d, path, text, xs, expanded)
+        } else if not(string_eq_p(loaded_macros_of(loaded), str_lit!(""))) {
+            kc_load_forms_x().call(d, path, text, nil::<kayak_rt::data::DataAt<'static, Sexp>>(), string_append(str_lit!("(refused "), string_append(kc_datum().call(str(loaded_macros_of(loaded), str_lit!(""), 0i64)), str_lit!(")"))))
+        } else {
             let ys = with_loads(xs, path, loaded);
             kc_load_forms_x().call(d, path, text, ys, words_of(map(kayak_rt::as_proc(located), ys)))
-        } else {
-            kc_load_forms_x().call(d, path, text, xs, expanded)
+        }
+    }
+
+    // The first of the loaded files' macros, said (kfx's `loaded-macros-said`),
+    // or "".
+    pub fn loaded_macros_of(mut fs: Fileds) -> Str {
+        loop {
+            if null_p(fs) {
+                return str_lit!("");
+            } else {
+                let tagcase_ = car(fs);
+                if Filed::__is_Filed(tagcase_) {
+                    let (n, t,) = Filed::__Filed(tagcase_);
+                    let m = if built_in_path_p(n) {
+                        str_lit!("")
+                    } else {
+                        loaded_macros_said(import_items(read_all(t, n, 1i64)), n)
+                    };
+                    if string_eq_p(m, str_lit!("")) {
+                        fs = cdr(fs);
+                        continue;
+                    } else {
+                        return m;
+                    }
+                } else { kayak_rt::data::no_variant() }
+            }
         }
     }
 

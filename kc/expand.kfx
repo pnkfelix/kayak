@@ -597,10 +597,27 @@
             ;; As expanded, before the loads are spliced: what
             ;; `--expanded-located` writes, as the engine does.
             (db-set! d (key1 "unspliced" path) (if (any? loads? xs) (if (string=? expanded "") "%read" expanded) "") 0)
-            (if (any? loads? xs)
-                (let ((ys (with-loads xs path loaded)))
-                  (kc-load-forms! d path text ys (words-of (map located ys))))
-                (kc-load-forms! d path text xs expanded)))))))
+            (cond
+              ((not (any? loads? xs)) (kc-load-forms! d path text xs expanded))
+              ;; A loaded file's macros (C569), refused as an expansion is,
+              ;; not left to the splice's error.
+              ((not (string=? (loaded-macros-of loaded) ""))
+               (kc-load-forms! d path text nil (string-append "(refused " (string-append (kc-datum (str (loaded-macros-of loaded) "" 0)) ")"))))
+              (else
+               (let ((ys (with-loads xs path loaded)))
+                 (kc-load-forms! d path text ys (words-of (map located ys))))))))))
+
+      "The first of the loaded files' macros, said (kfx's `loaded-macros-said`),
+       or \"\"."
+      (define-rec
+        (loaded-macros-of (subr kfx (fileds) string)
+          (lambda (fs)
+            (if (null? fs)
+                ""
+                (tagcase (car fs)
+                  (filed (n t)
+                    (let ((m (if (built-in-path? n) "" (loaded-macros-said (import-items (read-all t n 1)) n))))
+                      (if (string=? m "") (loaded-macros-of (cdr fs)) m)))))))))
 
     "A part an expansion made has its expansion's number above
      `expansion-span` in its position (C557, fx26/macros-driver.kfx's
