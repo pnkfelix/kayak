@@ -38,6 +38,7 @@ const KIND_STRING: u64 = layout::kind("string") as u64;
 const KIND_BLOBLET: u64 = layout::kind("bloblet") as u64;
 const KIND_SUM: u64 = layout::kind("sum") as u64;
 const KIND_PRODUCT: u64 = layout::kind("product") as u64;
+const KIND_BIGNUM: u64 = layout::kind("bignum") as u64;
 
 /// What a runtime's standard input and output are to the scheduler: its
 /// readiness, its reads and writes, how long to wait for them, and a
@@ -62,7 +63,24 @@ pub trait Io {
     /// Text written to `fd` taken by the runtime itself, if it takes it
     /// (kc's in process: the standard output its values' too, in order).
     fn taken(&self, fd: i32, text: &str) -> bool;
+    /// Programs run beside this one (C298; Heist's F6), where the runtime
+    /// has them: whether process `p` has output to take; whether it has
+    /// ended, its output all read; whether any has news (its number, or
+    /// -1); and a wait until one has news, the input is ready (if
+    /// `input`) or the deadline (-1: none) comes.
+    fn process_output_ready(&self, _p: i64) -> Result<bool, String> {
+        Err(NO_PROCESSES.to_string())
+    }
+    fn process_ended(&self, _p: i64) -> Result<bool, String> {
+        Err(NO_PROCESSES.to_string())
+    }
+    fn process_news(&self) -> Result<i64, String> {
+        Err(NO_PROCESSES.to_string())
+    }
+    fn process_wait(&self, _until: i64, _input: bool) {}
 }
+
+const NO_PROCESSES: &str = "kc: not yet: a task that waits for a process";
 
 /// A runtime the operations run in: room in its heap, its operands, its
 /// barrier and its symbols.
@@ -76,6 +94,29 @@ pub trait Host: Io {
     fn remember(&self, at: u64);
     /// The symbol named `name`.
     fn symbol(&self, name: &str) -> u64;
+    /// Whether the runtime's code is preempted by its slices
+    /// (`PREEMPT_WANTED`, 31): kc's is not yet.
+    fn preempts(&self) -> bool {
+        true
+    }
+    /// Whether a task's failure is raised by FX-26 code (`TASK_FAILED`, 38),
+    /// and its group's prompt on the runtime's stack then: kc's, not yet.
+    fn raises_failures(&self) -> bool {
+        true
+    }
+    /// A region entered (`REAP_ENTER`, 16), its number as the runtime has
+    /// one; unit where a place is nothing at run time (kc's).
+    fn region_enter(&mut self) -> u64 {
+        unit()
+    }
+    /// The scheduler's `preempt` set (26): what the runtime makes once to
+    /// call it at a poll (the cells machine's trampoline).
+    fn preempt_set(&mut self) {}
+    /// The address a suffix ref's owner is counted from, in words, where
+    /// the runtime makes them (the cells machine's heap's base); none, kc.
+    fn sref_base(&self) -> Option<u64> {
+        None
+    }
 }
 
 #[allow(unsafe_code)]
@@ -191,6 +232,39 @@ struct Pending {
     cell: u64,
 }
 
+const FIXNUM_MAX: i64 = layout::value::FIXNUM_MAX;
+const FIXNUM_MIN: i64 = layout::value::FIXNUM_MIN;
+
+/// An `int` operand, a fixnum or a bignum, as an `i64`, or "expected an
+/// i64" past one.
+fn i64_of(v: u64) -> Result<i64, String> {
+    if v & TAG_MASK == 0 {
+        return Ok((v as i64) >> 3);
+    }
+    if is_kind(v, KIND_BIGNUM) {
+        let p = v - TAG_BLOBLET;
+        let n = crate::num::bignum_count(word(p + 8));
+        let suffix: Vec<u64> = (0..2 + n as u64).map(|k| word(p + 8 * k)).collect();
+        if let Some(x) = crate::num::of_suffix(&suffix).to_i64() {
+            return Ok(x);
+        }
+    }
+    Err("expected an i64".to_string())
+}
+
+/// `n` as an `int`: a fixnum, or past one a bignum in the host's heap.
+fn int_made(h: &mut dyn Host, n: i64) -> Result<u64, String> {
+    if (FIXNUM_MIN..=FIXNUM_MAX).contains(&n) {
+        return Ok(fixnum(n));
+    }
+    let ws = crate::num::bignum_words(&crate::num::Wide::of_i64(n));
+    let at = Room::get(h, ws.len() as u64)?.0;
+    for (k, &w) in ws.iter().enumerate() {
+        set(at + 8 * k as u64, w);
+    }
+    Ok(at + 8 + TAG_BLOBLET)
+}
+
 pub fn unit() -> u64 {
     Value::UNIT.raw()
 }
@@ -240,6 +314,12 @@ struct Sched {
     reads: VecDeque<u64>,
     /// Writes parked, oldest first, each descriptor's in order.
     writes: Vec<Pending>,
+    /// Wakers waiting for a process's output, and for its end, each
+    /// `(p, waker)`, newest first; and those waiting for any process's
+    /// news (C298).
+    output: Vec<(i64, u64)>,
+    exit: Vec<(i64, u64)>,
+    news: Vec<u64>,
 }
 
 impl Sched {
@@ -277,6 +357,12 @@ impl Sched {
         for p in &self.writes {
             f(std::ptr::from_ref(&p.cell).addr());
         }
+        for (_, w) in self.output.iter().chain(&self.exit) {
+            f(std::ptr::from_ref(w).addr());
+        }
+        for w in &self.news {
+            f(std::ptr::from_ref(w).addr());
+        }
     }
 
     fn task_live(&self, t: i64) -> bool {
@@ -312,6 +398,25 @@ impl Sched {
         let g = *q & 0x80 != 0;
         *q &= 0x7f;
         g
+    }
+
+    /// Whether the current task would be preempted here (Fixpt's
+    /// `wanted`): 0, no; 1, yes; 2, in a task, if the scheduler's prompt is
+    /// on its stack, which the host looks for only then. Its grace taken.
+    fn wanted_how(&mut self) -> u8 {
+        if self.task_quiet() || self.take_grace() {
+            0
+        } else if self.current == 0 {
+            let now = clock_ns();
+            let runnable = !self.queue.is_empty()
+                || !self.parked.is_empty()
+                || self.timers.iter().any(|&(t, _)| t <= now);
+            u8::from(runnable && self.running == 0)
+        } else if self.tag == 0 {
+            0
+        } else {
+            2
+        }
     }
 
     fn group_of(&self, t: i64) -> Option<i64> {
@@ -545,14 +650,14 @@ pub fn op(h: &mut dyn Host) -> Result<u64, String> {
         }
         14 => icell_put(h)?,
         15 => slot(a, ICELL_VALUE),
-        // REAP_ENTER: the task's place, which kc's code has none of at run
-        // time (a place is unit, `kc/front.kfx`'s `letrena`).
-        16 => unit(),
+        // REAP_ENTER: the task's place, as the host has one (kc's code has
+        // none at run time, a place unit, `kc/front.kfx`'s `letrena`).
+        16 => h.region_enter(),
         17 => boolean(
             slot(a, MB_FRONT) & TAG_MASK == TAG_PAIR || slot(a, MB_BACK) & TAG_MASK == TAG_PAIR,
         ),
         18 => {
-            let t = (a as i64) >> 3;
+            let t = i64_of(a)?.clamp(FIXNUM_MIN, FIXNUM_MAX);
             if clock_ns() >= t {
                 with(|s| s.queue.push_back(b));
             } else {
@@ -560,7 +665,7 @@ pub fn op(h: &mut dyn Host) -> Result<u64, String> {
             }
             unit()
         }
-        19 => boolean(clock_ns() >= (a as i64) >> 3),
+        19 => boolean(clock_ns() >= i64_of(a)?),
         20 => {
             with(|s| s.timers.retain(|&(_, w)| w != a));
             unit()
@@ -595,6 +700,7 @@ pub fn op(h: &mut dyn Host) -> Result<u64, String> {
         25 => boolean(with(|s| s.cancelled.contains(&task))),
         26 => {
             with(|s| s.preempt = a);
+            h.preempt_set();
             unit()
         }
         27 => {
@@ -612,8 +718,16 @@ pub fn op(h: &mut dyn Host) -> Result<u64, String> {
             unit()
         }
         30 => timers_wait(h, false)?,
-        // PREEMPT_WANTED: kc's code is not preempted yet.
-        31 => falsity(),
+        // PREEMPT_WANTED: whether the current task would be preempted here,
+        // its scheduler's prompt taken as on the stack (`wanted(true)`); the
+        // task quiet then. kc's code is not preempted yet (`preempts`).
+        31 => {
+            let w = h.preempts() && with(|s| s.wanted_how() != 0);
+            if w {
+                with(|s| s.quiet_enter());
+            }
+            boolean(w)
+        }
         32 => {
             with(|s| s.quiet_leave());
             unit()
@@ -668,7 +782,21 @@ pub fn op(h: &mut dyn Host) -> Result<u64, String> {
                 }
             }
         }
-        38 => return Err("kc: not yet: a task's failure caught by its group".to_string()),
+        // TASK_FAILED: the current task failed with message `a`, its prompt
+        // on the stack: the scheduler's tag to abort to, or `#f`.
+        38 => {
+            if !h.raises_failures() {
+                return Err("kc: not yet: a task's failure caught by its group".to_string());
+            }
+            if !is_kind(a, KIND_STRING) {
+                return Err("expected a string".to_string());
+            }
+            let m: String = string_points(a)
+                .iter()
+                .map(|&c| char::from_u32(c).unwrap_or('\u{fffd}'))
+                .collect();
+            task_failed(&m, Some).unwrap_or_else(falsity)
+        }
         40 => {
             with(|s| s.waiting.push((task, b)));
             unit()
@@ -723,10 +851,40 @@ pub fn op(h: &mut dyn Host) -> Result<u64, String> {
             let mut r = Room::get(h, crate::text::string_words(d.chars().count()) as u64)?;
             string_made(&mut r, &d)
         }
-        46..=54 => return Err("kc: not yet: a task that waits for a process".to_string()),
+        // A process's output ready, its end, any's news (C298, Heist's F6);
+        // a waker waiting for each, and taken back.
+        46 => boolean(h.process_output_ready(task)?),
+        47 => {
+            with(|s| s.output.insert(0, (task, b)));
+            unit()
+        }
+        48 => {
+            with(|s| s.output.retain(|&(_, w)| w != a));
+            unit()
+        }
+        49 => boolean(h.process_ended(task)?),
+        50 => {
+            with(|s| s.exit.insert(0, (task, b)));
+            unit()
+        }
+        51 => {
+            with(|s| s.exit.retain(|&(_, w)| w != a));
+            unit()
+        }
+        52 => boolean(h.process_news()? >= 0),
+        53 => {
+            with(|s| s.news.insert(0, a));
+            unit()
+        }
+        54 => {
+            with(|s| s.news.retain(|&w| w != a));
+            unit()
+        }
+        // `attempt-within`'s deadline (Fixpt's 3e026d63): the clock `a`
+        // milliseconds from now.
         55 => {
-            let ms = ((a as i64) >> 3).max(0);
-            fixnum(clock_ns().saturating_add(ms.saturating_mul(1_000_000)))
+            let ms = i64_of(a)?.max(0);
+            int_made(h, clock_ns().saturating_add(ms.saturating_mul(1_000_000)))?
         }
         CLOCK => fixnum(clock_ns()),
         SLEEP_UNTIL => {
@@ -886,20 +1044,24 @@ fn io_done(h: &mut dyn Host) -> Result<(), String> {
 /// input's wakers run if it is ready, and each timer due taken, its waker
 /// run (in the order of their times), and `#t` (Fixpt's `timers_wait`).
 fn timers_wait(h: &mut dyn Host, sleep: bool) -> Result<u64, String> {
-    let (earliest, input, outs) = with(|s| {
+    let (earliest, input, outs, news, processes) = with(|s| {
         let mut outs: Vec<i32> = s.writes.iter().map(|p| p.fd).collect();
         outs.dedup();
         (
             s.timers.iter().map(|&(t, _)| t).min(),
             !s.stdin_waiters.is_empty() || !s.reads.is_empty(),
             outs,
+            !s.news.is_empty(),
+            !s.news.is_empty() || !s.output.is_empty() || !s.exit.is_empty(),
         )
     });
-    if earliest.is_none() && !input && outs.is_empty() {
+    if earliest.is_none() && !input && outs.is_empty() && !processes {
         return Ok(falsity());
     }
     if sleep {
-        if input || !outs.is_empty() {
+        if processes {
+            h.process_wait(earliest.unwrap_or(-1), input);
+        } else if input || !outs.is_empty() {
             h.wait_any(earliest, input, &outs);
         } else if let Some(t) = earliest {
             let now = clock_ns();
@@ -917,6 +1079,18 @@ fn timers_wait(h: &mut dyn Host, sleep: bool) -> Result<u64, String> {
             }
         });
     }
+    if news && h.process_news()? >= 0 {
+        with(|s| {
+            let ws = std::mem::take(&mut s.news);
+            for w in ws.into_iter().rev() {
+                s.queue.push_back(w);
+            }
+        });
+    }
+    if processes {
+        processes_woken(h, true)?;
+        processes_woken(h, false)?;
+    }
     let now = clock_ns();
     with(|s| {
         let (mut due, keep): (Vec<_>, Vec<_>) = s.timers.iter().partition(|&&(t, _)| t <= now);
@@ -927,6 +1101,43 @@ fn timers_wait(h: &mut dyn Host, sleep: bool) -> Result<u64, String> {
         }
     });
     Ok(boolean(true))
+}
+
+/// The wakers waiting for a process's output (if `output`), or for its end,
+/// whose process is ready, run, oldest first; the rest kept, in order
+/// (Fixpt's `timers_wait`).
+fn processes_woken(h: &mut dyn Host, output: bool) -> Result<(), String> {
+    let ws = with(|s| {
+        if output {
+            s.output.clone()
+        } else {
+            s.exit.clone()
+        }
+    });
+    let mut kept = Vec::new();
+    let mut woken = Vec::new();
+    for &(p, w) in ws.iter().rev() {
+        let ready = if output {
+            h.process_output_ready(p)?
+        } else {
+            h.process_ended(p)?
+        };
+        if ready {
+            woken.push(w);
+        } else {
+            kept.push((p, w));
+        }
+    }
+    kept.reverse();
+    with(|s| {
+        if output {
+            s.output = kept;
+        } else {
+            s.exit = kept;
+        }
+        s.queue.extend(woken);
+    });
+    Ok(())
 }
 
 /// Whether a message shares `v` with its sender rather than copies it:
@@ -951,20 +1162,31 @@ fn shared(v: u64) -> bool {
     .contains(&k)
 }
 
+/// A suffix ref's owner, the bloblet whose suffix it is in, where the host
+/// counts owners from `base` (`Host::sref_base`); none if it makes none.
+fn sref_owner(v: u64, base: Option<u64>) -> Option<u64> {
+    let base = base.filter(|_| v & TAG_MASK == layout::value::TAG_SUFFIX_REF)?;
+    Some(base + 8 * Value::from_raw(v).owner() as u64 + TAG_BLOBLET)
+}
+
 /// The words of `v`'s copy, and of what it holds that is copied too, each
-/// object once (`seen`).
-fn copy_words(v: u64, seen: &mut std::collections::HashSet<u64>) -> u64 {
+/// object once (`seen`); a suffix ref's, its owner's (`base`, as
+/// `sref_owner`).
+fn copy_words(v: u64, base: Option<u64>, seen: &mut std::collections::HashSet<u64>) -> u64 {
+    if let Some(o) = sref_owner(v, base) {
+        return copy_words(o, base, seen);
+    }
     if shared(v) || !seen.insert(v) {
         return 0;
     }
     if v & TAG_MASK == TAG_PAIR {
         let (a, d) = pair(v);
-        return 2 + copy_words(a, seen) + copy_words(d, seen);
+        return 2 + copy_words(a, base, seen) + copy_words(d, base, seen);
     }
     let (h, o) = object_of(v);
     let mut n = (o.end - o.main) as u64 / 8;
     for k in 1..=o.traced as u64 {
-        n += copy_words(word(h + 8 * k), seen);
+        n += copy_words(word(h + 8 * k), base, seen);
     }
     n
 }
@@ -986,8 +1208,23 @@ fn object_of(v: u64) -> (u64, crate::Object) {
 }
 
 /// `v` copied into room `r`, what it holds that is not shared copied too,
-/// each object once (`done`).
-fn copied(v: u64, r: &mut Room, done: &mut std::collections::HashMap<u64, u64>) -> u64 {
+/// each object once (`done`); a suffix ref into its owner's copy, at the
+/// same offset (the cells machine's `copied-value`).
+fn copied(
+    v: u64,
+    base: Option<u64>,
+    r: &mut Room,
+    done: &mut std::collections::HashMap<u64, u64>,
+) -> u64 {
+    if let (Some(o), Some(b)) = (sref_owner(v, base), base) {
+        let c = copied(o, base, r, done);
+        return if c == o {
+            v
+        } else {
+            let owner = ((c - TAG_BLOBLET - b) / 8) as usize;
+            Value::suffix_ref(owner, Value::from_raw(v).offset()).map_or(v, |x| x.raw())
+        };
+    }
     if shared(v) {
         return v;
     }
@@ -998,7 +1235,7 @@ fn copied(v: u64, r: &mut Room, done: &mut std::collections::HashMap<u64, u64>) 
         let at = r.take(2);
         done.insert(v, at + TAG_PAIR);
         let (a, d) = pair(v);
-        let (a, d) = (copied(a, r, done), copied(d, r, done));
+        let (a, d) = (copied(a, base, r, done), copied(d, base, r, done));
         set(at, a);
         set(at + 8, d);
         return at + TAG_PAIR;
@@ -1012,7 +1249,7 @@ fn copied(v: u64, r: &mut Room, done: &mut std::collections::HashMap<u64, u64>) 
     let c = at + (v - h);
     done.insert(v, c);
     for k in 1..=o.traced as u64 {
-        let f = copied(word(h + 8 * k), r, done);
+        let f = copied(word(h + 8 * k), base, r, done);
         set(at + 8 * k, f);
     }
     c
@@ -1021,10 +1258,11 @@ fn copied(v: u64, r: &mut Room, done: &mut std::collections::HashMap<u64, u64>) 
 /// MAILBOX_PUT: the message copied, at the back; the receiver, if it
 /// waits, run.
 fn mailbox_put(h: &mut dyn Host) -> Result<u64, String> {
-    let words = copy_words(h.operand(2), &mut std::collections::HashSet::new());
+    let base = h.sref_base();
+    let words = copy_words(h.operand(2), base, &mut std::collections::HashSet::new());
     let mut r = Room::get(h, words + 2)?;
     let (mb, msg) = (h.operand(1), h.operand(2));
-    let msg = copied(msg, &mut r, &mut std::collections::HashMap::new());
+    let msg = copied(msg, base, &mut r, &mut std::collections::HashMap::new());
     with(|s| s.copied += words as i64);
     let back = r.cons(msg, slot(mb, MB_BACK));
     set_slot(h, mb, MB_BACK, back);
@@ -1069,7 +1307,10 @@ fn mailbox_take(h: &mut dyn Host) -> Result<u64, String> {
 /// prompt's record given back (its tag the scheduler's), for kc's code to
 /// abort to with unit, as a task that waits does. Else none, and the run
 /// fails.
-pub fn task_failed(message: &str, prompted: &dyn Fn(u64) -> Option<u64>) -> Option<u64> {
+/// `reach` is the host's search of its stack for the scheduler's prompt,
+/// of its tag: what it finds is what this gives back (kc's, the prompt's
+/// record; FX-26's `TASK_FAILED`, the tag).
+pub fn task_failed<R>(message: &str, reach: impl FnOnce(u64) -> Option<R>) -> Option<R> {
     SCHED.with(|s| {
         let mut s = s.try_borrow_mut().ok()?;
         let cur = s.current as i64;
@@ -1083,7 +1324,7 @@ pub fn task_failed(message: &str, prompted: &dyn Fn(u64) -> Option<u64>) -> Opti
             .rev()
             .find(|&&(t, _)| t == g)
             .map(|&(_, h)| h)?;
-        let at = prompted(s.tag)?;
+        let at = reach(s.tag)?;
         let mut groups = vec![g];
         loop {
             let before = groups.len();
@@ -1120,25 +1361,30 @@ pub fn task_failed(message: &str, prompted: &dyn Fn(u64) -> Option<u64>) -> Opti
 /// until `preempt_done`, so that the scheduler's own code is not
 /// preempted meanwhile, nor at the next slice's end.
 pub fn preempt_due(prompted: &dyn Fn(u64) -> Option<u64>) -> u64 {
-    SCHED.with(|s| {
-        let Ok(mut s) = s.try_borrow_mut() else {
-            return 0;
-        };
-        if s.preempt == 0 || s.task_quiet() || s.take_grace() {
-            return 0;
-        }
-        let wanted = if s.current == 0 {
-            let now = clock_ns();
-            let runnable = !s.queue.is_empty()
-                || !s.parked.is_empty()
-                || s.timers.iter().any(|&(t, _)| t <= now);
-            runnable && s.running == 0
-        } else {
-            s.tag != 0 && prompted(s.tag).is_some()
-        };
-        if !wanted {
-            return 0;
-        }
+    let w = preempt_wanted();
+    let tag = with(|s| s.tag);
+    if w == 1 || (w == 2 && prompted(tag).is_some()) {
+        preempt_take()
+    } else {
+        0
+    }
+}
+
+/// At a poll whose slice is spent, for a host that looks for the
+/// scheduler's prompt itself (the cells machine's `preempt-wanted!`): 0, no
+/// preemption; 1, yes; 2, in a task, if the prompt is on its stack. 0 if
+/// no `preempt` is set.
+pub fn preempt_wanted() -> u8 {
+    SCHED.with(|s| match s.try_borrow_mut() {
+        Ok(mut s) if s.preempt != 0 => s.wanted_how(),
+        _ => 0,
+    })
+}
+
+/// The scheduler's `preempt`, wanted (`preempt_wanted`), for the host to
+/// call at the poll, the task quiet until `preempt_done`.
+pub fn preempt_take() -> u64 {
+    with(|s| {
         s.quiet_enter();
         s.preempt
     })

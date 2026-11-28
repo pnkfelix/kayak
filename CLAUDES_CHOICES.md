@@ -18574,3 +18574,38 @@ docs/research/one-runtime.md, "Step 5".
   (`tests/kc/tasks`, every operation, built and in process).
 
 - **The full check**: `check: all passed`, 7 min 36 s; kc-steps cold (kc changed), 397 programs, 0 wrong. The pre-check passed first (45 s).
+
+## C576. kayak-heap's `%sched` the cells machine's too: its hooks, processes, preemption (2026-11-28)
+
+Step 5's second commit (docs/research/one-runtime.md): the shared
+`%sched` made what the cells machine's (`cells/sched.kfx`) does as well as
+kc's, so that C577 can switch the cells machine and the engine to it.
+Compared operation by operation, the two ports agree but where the cells
+machine does what kc's said not yet of, or its own:
+- **Host hooks** (`Host`, each with kc's as its default or kc's host's
+  own): `preempts` (`PREEMPT_WANTED`, 31, Fixpt's `wanted(true)`, the task
+  quiet if so; kc's `false`, as before), `raises_failures` (38,
+  `TASK_FAILED`, the scheduler's tag or `#f`; kc's `false`, its "not yet"),
+  `region_enter` (16; kc's unit, the cells machine a count),
+  `preempt_set` (26; the cells machine makes its trampoline), `sref_base`
+  (a suffix ref's owner counted from the heap's base, the cells machine's
+  `vbase`; kc makes none).
+- **Processes beside the program** (46 to 54, C298, Heist's F6): their
+  waiters in the state (`output`, `exit`, `news`, exact roots too), their
+  readiness and the wait `Io`'s (`process_output_ready`, `process_ended`,
+  `process_news`, `process_wait`; kc's "not yet" by default); `timers_wait`
+  waits for them as the cells machine's does, the wakers of those ready
+  run oldest first.
+- **`int` operands** (18, 19, 55): Fixpt's `int`, a bignum too, as an
+  `i64` ("expected an i64" past one); a timer's time kept to a fixnum's;
+  55's deadline an `int` again (a bignum past a fixnum).
+- **Preemption, one rule**: `Sched::wanted_how` (0, 1, or 2 if the
+  prompt's on the stack), `preempt_wanted` and `preempt_take` for a host
+  that looks for its prompt itself (the cells machine), `preempt_due`
+  kc's over them. `task_failed` generic over what the host's search of
+  its stack gives (kc's the prompt's record; 38's the tag).
+- **Copies**: a suffix ref copied into its owner's copy at its offset
+  (the cells machine's `copied-value`), where the host has a base.
+- **Measured**: kc's behaviour unchanged; kc-steps 397 programs, 0 wrong.
+
+- **The full check**: `check: all passed`, 7 min 36 s; kc-steps warm (kc's identity unchanged: kcrt is not of it), 397 programs, 0 wrong. The pre-check passed first (45 s).

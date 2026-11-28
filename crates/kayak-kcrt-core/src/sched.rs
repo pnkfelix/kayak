@@ -50,6 +50,14 @@ impl Io for Kc {
 }
 
 impl Host for Kc {
+    /// kc's code is not preempted by `PREEMPT_WANTED` yet (only at its
+    /// polls, `preempt_due`), nor raises a task's failure (38).
+    fn preempts(&self) -> bool {
+        false
+    }
+    fn raises_failures(&self) -> bool {
+        false
+    }
     fn room(&mut self, words: u64) -> Result<u64, String> {
         crate::heap::words(self.block, words)
     }
@@ -84,7 +92,7 @@ pub(crate) fn drained(fd: Option<i32>) {
 /// The current task failed (`kayak_heap::sched::task_failed`): the
 /// scheduler's prompt looked for on kc's stack.
 pub(crate) fn task_failed(message: &str, state: *const u64) -> Option<u64> {
-    sched::task_failed(message, &|tag| prompted(tag, state))
+    sched::task_failed(message, |tag| prompted(tag, state))
 }
 
 /// At a poll whose slice is spent (`kayak_heap::sched::preempt_due`).
