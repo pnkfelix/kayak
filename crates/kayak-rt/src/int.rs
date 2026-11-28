@@ -1,9 +1,10 @@
 //! `int`: FX-26's integer, which has no bound (`CLAUDES_CHOICES.md`, C15).
 //!
-//! A value that fits an `i64` is one; one that does not is a sign and a
-//! magnitude, base 2^32, least significant first, with no zero at the top,
-//! leaked as everything is. Every result that fits an `i64` is made one, so
-//! that each value has one representation and the common case stays cheap.
+//! A value that fits a fixnum is one; one that does not is Fixpt's bignum
+//! (kind 6: a sign and 64-bit limbs), its arithmetic kayak-heap's
+//! (`kayak_heap::num`, C570, kcrt-core's too). Every result that fits is
+//! made a fixnum, so that each value has one representation and the common
+//! case stays cheap.
 //!
 //! The operations mean what FX-26's mean: `quotient` truncates toward zero,
 //! `remainder` has the dividend's sign and `modulo` the divisor's; division
@@ -20,210 +21,23 @@ pub fn int_lit(n: i64) -> Int {
     Int::of_i64(n)
 }
 
-/// A signed magnitude, the form arithmetic past an `i64` is done in.
-struct Wide {
-    negative: bool,
-    magnitude: Vec<u32>,
-}
+// The arithmetic past a fixnum is kayak-heap's (`kayak_heap::num`, C570),
+// kcrt-core's too: here an `Int` read into its `Wide` and made of one.
+use kayak_heap::num::Wide;
 
 fn wide(n: Int) -> Wide {
     match n.view() {
-        IntView::Small(v) => {
-            let m = v.unsigned_abs();
-            let mut magnitude = vec![m as u32, (m >> 32) as u32];
-            trim(&mut magnitude);
-            Wide {
-                negative: v < 0,
-                magnitude,
-            }
-        }
-        IntView::Big(b) => Wide {
-            negative: b.negative(),
-            magnitude: b.magnitude(),
-        },
+        IntView::Small(v) => Wide::of_i64(v),
+        IntView::Big(b) => Wide::of_limbs(b.negative(), b.limbs()),
     }
 }
 
-fn trim(m: &mut Vec<u32>) {
-    while m.last() == Some(&0) {
-        m.pop();
-    }
-}
-
-/// A signed magnitude as an `Int`: a fixnum if it fits 61 bits (by
-/// `of_i64`), else a bignum.
+/// A `Wide` as an `Int`: a fixnum if it fits 61 bits (by `of_i64`), else a
+/// bignum.
 fn int(w: Wide) -> Int {
-    let mut magnitude = w.magnitude;
-    trim(&mut magnitude);
-    if magnitude.len() <= 2 {
-        let m = magnitude.first().copied().unwrap_or(0) as u64
-            | (magnitude.get(1).copied().unwrap_or(0) as u64) << 32;
-        if !w.negative && m <= i64::MAX as u64 {
-            return Int::of_i64(m as i64);
-        }
-        if w.negative && m <= 1u64 << 63 {
-            return Int::of_i64((m as i64).wrapping_neg());
-        }
-    }
-    let negative = w.negative && !magnitude.is_empty();
-    let limbs: Vec<u64> = magnitude
-        .chunks(2)
-        .map(|c| c[0] as u64 | (c.get(1).copied().unwrap_or(0) as u64) << 32)
-        .collect();
-    Int::bignum(negative, &limbs)
-}
-
-fn compare_magnitudes(a: &[u32], b: &[u32]) -> Ordering {
-    a.len()
-        .cmp(&b.len())
-        .then_with(|| a.iter().rev().cmp(b.iter().rev()))
-}
-
-fn add_magnitudes(a: &[u32], b: &[u32]) -> Vec<u32> {
-    let mut out = Vec::with_capacity(a.len().max(b.len()) + 1);
-    let mut carry = 0u64;
-    for i in 0..a.len().max(b.len()) {
-        let s =
-            a.get(i).copied().unwrap_or(0) as u64 + b.get(i).copied().unwrap_or(0) as u64 + carry;
-        out.push(s as u32);
-        carry = s >> 32;
-    }
-    if carry != 0 {
-        out.push(carry as u32);
-    }
-    out
-}
-
-/// `a - b`, for `a` at least `b`.
-fn sub_magnitudes(a: &[u32], b: &[u32]) -> Vec<u32> {
-    let mut out = Vec::with_capacity(a.len());
-    let mut borrow = 0i64;
-    for (i, &x) in a.iter().enumerate() {
-        let mut d = x as i64 - b.get(i).copied().unwrap_or(0) as i64 - borrow;
-        borrow = 0;
-        if d < 0 {
-            d += 1 << 32;
-            borrow = 1;
-        }
-        out.push(d as u32);
-    }
-    trim(&mut out);
-    out
-}
-
-fn mul_magnitudes(a: &[u32], b: &[u32]) -> Vec<u32> {
-    let mut out = vec![0u32; a.len() + b.len()];
-    for (i, &x) in a.iter().enumerate() {
-        let mut carry = 0u64;
-        for (j, &y) in b.iter().enumerate() {
-            let t = out[i + j] as u64 + x as u64 * y as u64 + carry;
-            out[i + j] = t as u32;
-            carry = t >> 32;
-        }
-        let mut k = i + b.len();
-        while carry != 0 {
-            let t = out[k] as u64 + carry;
-            out[k] = t as u32;
-            carry = t >> 32;
-            k += 1;
-        }
-    }
-    trim(&mut out);
-    out
-}
-
-/// Quotient and remainder of magnitudes, `b` not zero: long division, a
-/// bit at a time, which is slow for big divisors and simple to trust.
-fn divide_magnitudes(a: &[u32], b: &[u32]) -> (Vec<u32>, Vec<u32>) {
-    if b.len() == 1 {
-        let d = b[0] as u64;
-        let mut q = vec![0u32; a.len()];
-        let mut r = 0u64;
-        for i in (0..a.len()).rev() {
-            let cur = (r << 32) | a[i] as u64;
-            q[i] = (cur / d) as u32;
-            r = cur % d;
-        }
-        trim(&mut q);
-        let mut rem = vec![r as u32];
-        trim(&mut rem);
-        return (q, rem);
-    }
-    // A power of two (the engine's limbs are taken by 2^32): a shift and
-    // the bits below it.
-    if b[..b.len() - 1].iter().all(|x| *x == 0) && b[b.len() - 1].is_power_of_two() {
-        let k = (b.len() - 1) * 32 + b[b.len() - 1].trailing_zeros() as usize;
-        let mut q = shifted_right(a, k);
-        trim(&mut q);
-        let mut r: Vec<u32> = a.iter().take(k.div_ceil(32)).copied().collect();
-        if !k.is_multiple_of(32) && r.len() == k.div_ceil(32) {
-            let last = r.len() - 1;
-            r[last] &= (1u32 << (k % 32)) - 1;
-        }
-        trim(&mut r);
-        return (q, r);
-    }
-    let mut q = vec![0u32; a.len()];
-    let mut r: Vec<u32> = Vec::new();
-    for i in (0..a.len() * 32).rev() {
-        // r = r * 2 + bit i of a
-        let bit = (a[i / 32] >> (i % 32)) & 1;
-        let mut carry = bit;
-        for limb in r.iter_mut() {
-            let next = *limb >> 31;
-            *limb = (*limb << 1) | carry;
-            carry = next;
-        }
-        if carry != 0 {
-            r.push(carry);
-        }
-        if compare_magnitudes(&r, b) != Ordering::Less {
-            sub_in_place(&mut r, b);
-            q[i / 32] |= 1 << (i % 32);
-        }
-    }
-    trim(&mut q);
-    trim(&mut r);
-    (q, r)
-}
-
-/// `r - b`, into `r`, for `r >= b`, with no zero left at the top.
-fn sub_in_place(r: &mut Vec<u32>, b: &[u32]) {
-    let mut borrow = 0i64;
-    for (i, x) in r.iter_mut().enumerate() {
-        let d = *x as i64 - b.get(i).copied().unwrap_or(0) as i64 - borrow;
-        (*x, borrow) = if d < 0 {
-            ((d + (1 << 32)) as u32, 1)
-        } else {
-            (d as u32, 0)
-        };
-    }
-    trim(r);
-}
-
-fn add(a: Wide, b: Wide) -> Int {
-    if a.negative == b.negative {
-        return int(Wide {
-            negative: a.negative,
-            magnitude: add_magnitudes(&a.magnitude, &b.magnitude),
-        });
-    }
-    match compare_magnitudes(&a.magnitude, &b.magnitude) {
-        Ordering::Less => int(Wide {
-            negative: b.negative,
-            magnitude: sub_magnitudes(&b.magnitude, &a.magnitude),
-        }),
-        _ => int(Wide {
-            negative: a.negative,
-            magnitude: sub_magnitudes(&a.magnitude, &b.magnitude),
-        }),
-    }
-}
-
-fn negate(w: Wide) -> Wide {
-    Wide {
-        negative: !w.negative,
-        magnitude: w.magnitude,
+    match w.to_i64() {
+        Some(v) => Int::of_i64(v),
+        None => Int::bignum(w.negative, &w.limbs()),
     }
 }
 
@@ -234,7 +48,7 @@ pub fn _plus(a: Int, b: Int) -> Int {
     {
         return Int::of_i64(s);
     }
-    add(wide(a), wide(b))
+    added(a, b)
 }
 
 #[inline]
@@ -244,7 +58,7 @@ pub fn _minus(a: Int, b: Int) -> Int {
     {
         return Int::of_i64(s);
     }
-    add(wide(a), negate(wide(b)))
+    subtracted(a, b)
 }
 
 #[inline]
@@ -254,11 +68,7 @@ pub fn _star(a: Int, b: Int) -> Int {
     {
         return Int::of_i64(s);
     }
-    let (a, b) = (wide(a), wide(b));
-    int(Wide {
-        negative: a.negative != b.negative,
-        magnitude: mul_magnitudes(&a.magnitude, &b.magnitude),
-    })
+    multiplied(a, b)
 }
 
 /// Quotient, truncated toward zero, and remainder, of the dividend's sign.
@@ -273,21 +83,10 @@ fn divide(a: Int, b: Int, _name: &str) -> (Int, Int) {
             return (Int::of_i64(q), Int::of_i64(r));
         }
     }
-    let (a, b) = (wide(a), wide(b));
-    if b.magnitude.is_empty() {
-        crate::error(leak_string("division by zero".to_string()));
+    match wide(a).divide(&wide(b)) {
+        Some((q, r)) => (int(q), int(r)),
+        None => crate::error(leak_string("division by zero".to_string())),
     }
-    let (q, r) = divide_magnitudes(&a.magnitude, &b.magnitude);
-    (
-        int(Wide {
-            negative: a.negative != b.negative,
-            magnitude: q,
-        }),
-        int(Wide {
-            negative: a.negative,
-            magnitude: r,
-        }),
-    )
 }
 
 #[inline]
@@ -328,13 +127,7 @@ fn compare(a: Int, b: Int) -> Ordering {
     if let (Some(x), Some(y)) = (a.small(), b.small()) {
         return x.cmp(&y);
     }
-    let (a, b) = (wide(a), wide(b));
-    match (a.negative, b.negative) {
-        (false, true) => Ordering::Greater,
-        (true, false) => Ordering::Less,
-        (false, false) => compare_magnitudes(&a.magnitude, &b.magnitude),
-        (true, true) => compare_magnitudes(&b.magnitude, &a.magnitude),
-    }
+    compared(a, b)
 }
 
 #[inline]
@@ -365,41 +158,51 @@ pub fn _gt_eq(a: Int, b: Int) -> bool {
 pub fn int_to_string(n: Int) -> Str {
     match n.view() {
         IntView::Small(v) => leak_string(v.to_string()),
-        IntView::Big(b) => {
-            // Nine decimal digits at a time, least significant first.
-            let mut m = b.magnitude();
-            let mut chunks = Vec::new();
-            while !m.is_empty() {
-                let (q, r) = divide_magnitudes(&m, &[1_000_000_000]);
-                chunks.push(r.first().copied().unwrap_or(0));
-                m = q;
-            }
-            let mut s = String::new();
-            if b.negative() {
-                s.push('-');
-            }
-            s.push_str(&chunks.last().copied().unwrap_or(0).to_string());
-            for c in chunks.iter().rev().skip(1) {
-                s.push_str(&format!("{c:09}"));
-            }
-            leak_string(s)
-        }
+        IntView::Big(_) => leak_string(wide(n).decimal()),
     }
 }
 
 /// The low 64 bits, two's complement, as FX-26's `int->i64` wraps.
+#[inline]
 pub fn int_to_i64(n: Int) -> i64 {
-    match n.view() {
-        IntView::Small(v) => v,
-        IntView::Big(b) => {
-            let low = b.limbs().first().copied().unwrap_or(0);
-            if b.negative() {
-                low.wrapping_neg() as i64
-            } else {
-                low as i64
-            }
-        }
+    match n.small() {
+        Some(v) => v,
+        None => wrapped(n),
     }
+}
+
+// Each operation's bignum arm out of line and cold (C570), so that its
+// fixnum path stays small enough to inline: `int_to_i64`'s, a `Wide`
+// made in it, was not inlined, and the engine's `bench/loop.fx` 7% slower.
+
+#[cold]
+#[inline(never)]
+fn wrapped(n: Int) -> i64 {
+    wide(n).wrapped_i64()
+}
+
+#[cold]
+#[inline(never)]
+fn added(a: Int, b: Int) -> Int {
+    int(wide(a).add(&wide(b)))
+}
+
+#[cold]
+#[inline(never)]
+fn subtracted(a: Int, b: Int) -> Int {
+    int(wide(a).sub(&wide(b)))
+}
+
+#[cold]
+#[inline(never)]
+fn multiplied(a: Int, b: Int) -> Int {
+    int(wide(a).mul(&wide(b)))
+}
+
+#[cold]
+#[inline(never)]
+fn compared(a: Int, b: Int) -> Ordering {
+    wide(a).compare(&wide(b))
 }
 
 #[inline]
@@ -426,15 +229,7 @@ pub fn min(a: Int, b: Int) -> Int {
 /// it is negative.
 #[inline]
 pub fn int_text(s: &str) -> Int {
-    let (negative, digits) = match s.strip_prefix('-') {
-        Some(rest) => (true, rest),
-        None => (false, s),
-    };
-    let ten = int_lit(10);
-    let n = digits.bytes().fold(int_lit(0), |n, d| {
-        _plus(_star(n, ten), int_lit(i64::from(d - b'0')))
-    });
-    if negative { _minus(int_lit(0), n) } else { n }
+    int(Wide::of_decimal(s))
 }
 
 #[cfg(test)]
@@ -443,40 +238,6 @@ mod tests {
 
     fn show(n: Int) -> String {
         int_to_string(n).text().to_owned()
-    }
-
-    /// The bit at a time division, as it was before the fast paths.
-    fn divided_slowly(a: &[u32], b: &[u32]) -> (Vec<u32>, Vec<u32>) {
-        let mut q = vec![0u32; a.len()];
-        let mut r: Vec<u32> = Vec::new();
-        for i in (0..a.len() * 32).rev() {
-            r.insert(0, 0);
-            r = shifted_right(&r, 31);
-            trim(&mut r);
-            if (a[i / 32] >> (i % 32)) & 1 == 1 {
-                r = add_magnitudes(&r, &[1]);
-            }
-            if compare_magnitudes(&r, b) != Ordering::Less {
-                r = sub_magnitudes(&r, b);
-                q[i / 32] |= 1 << (i % 32);
-            }
-        }
-        trim(&mut q);
-        trim(&mut r);
-        (q, r)
-    }
-
-    #[test]
-    fn division_by_powers_of_two_and_by_many_limbs_as_by_bits() {
-        let a: Vec<u32> = (1..40u32).map(|i| i.wrapping_mul(2654435761)).collect();
-        let mut divisors: Vec<Vec<u32>> =
-            vec![vec![0, 1], vec![0, 0, 8], vec![1 << 31], vec![0, 1 << 31]];
-        divisors.push(vec![7, 9]);
-        divisors.push(vec![0xffff_ffff, 0xffff_ffff, 3]);
-        divisors.push(a[..20].to_vec());
-        for b in &divisors {
-            assert_eq!(divide_magnitudes(&a, b), divided_slowly(&a, b), "by {b:?}");
-        }
     }
 
     fn power(b: i64, e: u32) -> Int {
@@ -552,38 +313,6 @@ mod tests {
 
 // Bitwise operations, as FX-26's: on two's complement, of any size.
 
-/// `w`, two's complement, in `len` 32-bit words, the low first.
-fn twos(w: &Wide, len: usize) -> Vec<u32> {
-    let mut m = w.magnitude.clone();
-    m.resize(len, 0);
-    if w.negative {
-        let mut carry = 1u64;
-        for x in m.iter_mut() {
-            let v = (!*x) as u64 + carry;
-            *x = v as u32;
-            carry = v >> 32;
-        }
-    }
-    m
-}
-
-/// The integer whose two's complement `m` is, its top bit its sign.
-fn from_twos(mut m: Vec<u32>) -> Int {
-    let negative = m.last().is_some_and(|x| x >> 31 == 1);
-    if negative {
-        let mut carry = 1u64;
-        for x in m.iter_mut() {
-            let v = (!*x) as u64 + carry;
-            *x = v as u32;
-            carry = v >> 32;
-        }
-    }
-    int(Wide {
-        negative,
-        magnitude: m,
-    })
-}
-
 fn bitwise(a: Int, b: Int, f: impl Fn(u32, u32) -> u32) -> Int {
     if let (Some(x), Some(y)) = (a.small(), b.small()) {
         return Int::of_i64(
@@ -591,10 +320,7 @@ fn bitwise(a: Int, b: Int, f: impl Fn(u32, u32) -> u32) -> Int {
                 | ((f((x >> 32) as u32, (y >> 32) as u32) as i64) << 32),
         );
     }
-    let (x, y) = (wide(a), wide(b));
-    let len = x.magnitude.len().max(y.magnitude.len()) + 1;
-    let (tx, ty) = (twos(&x, len), twos(&y, len));
-    from_twos(tx.iter().zip(&ty).map(|(p, q)| f(*p, *q)).collect())
+    int(wide(a).bitwise(&wide(b), f))
 }
 
 pub fn bitwise_and(a: Int, b: Int) -> Int {
@@ -611,37 +337,6 @@ pub fn bitwise_xor(a: Int, b: Int) -> Int {
 
 pub fn bitwise_not(a: Int) -> Int {
     _minus(int_lit(-1), a)
-}
-
-fn shifted_left(m: &[u32], k: usize) -> Vec<u32> {
-    let (words, bits) = (k / 32, k % 32);
-    let mut out = vec![0u32; words];
-    let mut carry = 0u32;
-    for &x in m {
-        out.push(if bits == 0 { x } else { (x << bits) | carry });
-        carry = if bits == 0 { 0 } else { x >> (32 - bits) };
-    }
-    out.push(carry);
-    out
-}
-
-fn shifted_right(m: &[u32], k: usize) -> Vec<u32> {
-    let (words, bits) = (k / 32, k % 32);
-    if words >= m.len() {
-        return Vec::new();
-    }
-    let rest = &m[words..];
-    (0..rest.len())
-        .map(|i| {
-            let lo = rest[i] >> bits;
-            let hi = if bits == 0 {
-                0
-            } else {
-                rest.get(i + 1).map_or(0, |x| x << (32 - bits))
-            };
-            lo | hi
-        })
-        .collect()
 }
 
 /// Left by a positive count, right (the floor) by a negative one; a count
@@ -663,35 +358,11 @@ pub fn arithmetic_shift(a: Int, k: Int) -> Int {
     if k > 1 << 24 {
         crate::fail("arithmetic-shift: the count is too large")
     }
-    let w = wide(a);
     if k >= 0 {
-        return int(Wide {
-            negative: w.negative,
-            magnitude: shifted_left(&w.magnitude, k as usize),
-        });
+        int(wide(a).shifted_left(k as usize))
+    } else {
+        int(wide(a).shifted_right(k.unsigned_abs().min(1 << 32) as usize))
     }
-    let n = k.unsigned_abs().min(1 << 32) as usize;
-    if !w.negative {
-        return int(Wide {
-            negative: false,
-            magnitude: shifted_right(&w.magnitude, n),
-        });
-    }
-    // The floor of a negative: -((|a| - 1) >> n) - 1.
-    let less = wide(_minus(
-        int(Wide {
-            negative: false,
-            magnitude: w.magnitude,
-        }),
-        int_lit(1),
-    ));
-    _minus(
-        int_lit(-1),
-        int(Wide {
-            negative: false,
-            magnitude: shifted_right(&less.magnitude, n),
-        }),
-    )
 }
 
 #[cfg(test)]

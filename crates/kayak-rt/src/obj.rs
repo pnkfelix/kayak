@@ -428,20 +428,6 @@ impl BigAt {
         &self.0[2..]
     }
 
-    /// Its magnitude, base 2^32, least significant first, as `int.rs`
-    /// computes in.
-    pub fn magnitude(self) -> Vec<u32> {
-        let mut m: Vec<u32> = self
-            .limbs()
-            .iter()
-            .flat_map(|l| [*l as u32, (*l >> 32) as u32])
-            .collect();
-        while m.last() == Some(&0) {
-            m.pop();
-        }
-        m
-    }
-
     /// Its object's bytes: its header and its suffix.
     pub fn object_bytes(self) -> usize {
         8 * (1 + self.0.len())

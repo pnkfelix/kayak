@@ -255,6 +255,19 @@ kayak-rt and kcrt-core alone, recorded at each step here.
   printer over words and kayak-rt's over types stay two: they read
   values two ways, not one format twice.
 
+- **Step 4, numbers: the arithmetic (C570)**: kayak-rt's bignum
+  arithmetic (`int.rs`: add, subtract, multiply, divide, compare, decimal
+  text, bitwise, shifts) moved to `kayak_heap::num`, over a sign and a
+  base 2^32 magnitude (`Wide`), no runtime's values; a runtime reads its
+  bignum (Fixpt's kind 6, `[negative?, count, limbs…]`, kayak-rt's
+  already) into one and makes its result a fixnum or a bignum again.
+  kayak-rt's `Int` keeps its fixnum fast paths. Next: kc's integers past a
+  fixnum (it refuses them now, "kc: not yet: an integer past a fixnum"):
+  its `int` operations' fixnum fast path, a bignum operand or an overflow
+  a kcrt-core routine over `num`, as Fixpt's native `int-add` does; its
+  literals past a fixnum; printing, `int->string`, `equal?` and hashing of
+  bignums.
+
 - **kc's tasks (C544)**: kc compiles FX-26's processes and `par` as Fixpt
   does: the forms made calls of the scheduler, `fx26:processes.fx`
   (`%processes`, defined first in a program that uses them; the

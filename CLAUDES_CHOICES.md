@@ -18392,3 +18392,35 @@ reachable yet, to fold the two together.
   line.
 
 - **The full check**: `check: all passed`, 7 min 47 s; kc-steps cold (kc changed), 0 wrong. The pre-check passed first (2 min 48 s).
+
+## C570. kayak-rt's bignum arithmetic moved to kayak-heap (`num`) (2026-11-28)
+
+The user, choosing the next task: "one runtime step 4 is better for next
+task" (`docs/research/one-runtime.md`; step 4's strings C536, writers C543).
+- **What step 4 has left**, surveyed: numbers (kc has no bignums: `+`,
+  `-`, `*` fail past a fixnum, "kc: not yet: an integer past a fixnum",
+  where Fixpt and the engine give `(18446744073709551600 0
+  6148914691236517200)` of `(* 1152921504606846975 16)`; kayak-rt has the
+  arithmetic, `int.rs`, its bignum Fixpt's object already); symbols (kcrt
+  interns, `eq?` by address; kayak-rt makes one each time, `eq?` by hash
+  and name: to see whether a symbol crossing in process tells them
+  apart); printing stays two (C543).
+- **Now** (crates/kayak-heap/src/num.rs): the arithmetic over a sign and a
+  base 2^32 magnitude, `Wide` (`of_i64`, `of_limbs`, `to_i64`, `limbs`,
+  `add`, `sub`, `mul`, `divide`, `compare`, `decimal`, `of_decimal`,
+  `wrapped_i64`, `bitwise`, `shifted_left`, `shifted_right`), moved from
+  `int.rs` whole; kayak-rt's `int.rs` reads an `Int` into one (`wide`)
+  and makes one an `Int` (`int`), its fixnum fast paths as they were.
+  `BigAt::magnitude` gone (no use left). The division test moved with the
+  magnitudes; a test of limbs and back added.
+- **Serves both runtimes**: kc's bignums (next) call the same code.
+- **Found by the full check** (its first run failed: `bench/loop.fx` and
+  `bench/helpers.fx` past run-fixpt-programs' 30 s, "ENGINE NO LONGER
+  AGREES", the check's load on them): the engine 7% slower on them,
+  `int_to_i64` 15.6% of `bench/loop.fx`'s samples, no longer inlined (its
+  bignum arm made a `Wide`). Now each operation's bignum arm out of line
+  and cold (`wrapped`, `added`, `subtracted`, `multiplied`, `compared`),
+  `int_to_i64` `#[inline]` over `small()`: `bench/loop.fx` 25.4 s before
+  C570, 27.2 s with it, 18.9 s now; `bench/helpers.fx` 24.7, 26.6, 18.3.
+
+- **The full check**: `check: all passed`, 7 min 34 s (the second run; the first failed, above); kc-steps warm, 0 wrong. The pre-check passed first (3 min 09 s).

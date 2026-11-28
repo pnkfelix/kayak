@@ -24,6 +24,7 @@ pub mod collect;
 pub mod frames;
 #[allow(unsafe_code)]
 pub mod laid;
+pub mod num;
 pub mod roots;
 #[allow(unsafe_code)]
 pub mod space;
