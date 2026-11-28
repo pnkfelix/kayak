@@ -59,6 +59,20 @@ that grows with the heap). An incremental major alone bounds the first.
    start where the cost is alike; and parallel later (each thread's heap
    its own already, so the design is per thread, no global pause).
 
+## Per thread, as the heap is
+
+There is no shared heap that changes (TODO §54 step 4b's "Publishing,
+revised", C518, C519): a message, a spawn's environment, an I-cell's value
+cross in fragments, pages of no thread's that the receiver adopts as young
+pages of its own; constants and interned symbols are in an immortal area,
+made once, never written after nor collected; a `par` branch's pages are
+its maker's at the join, an ended thread's the next collecting thread's.
+So everything below is per thread, a cycle of each thread's heap, no
+global pause: the immortal area needs no marking, fragments are young
+once adopted (the minors' to trace), and what another thread may reach of
+this one's stays pinned whole, as now. A changing shared heap (step 4b's
+(e)) would want a collector of its own, when something needs one.
+
 ## The design proposed
 
 **A. Majors: incremental marking, then evacuation in bounded steps.**

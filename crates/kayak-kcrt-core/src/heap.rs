@@ -135,10 +135,11 @@ pub(crate) fn words(block: *mut u64, n: u64) -> Result<u64, String> {
     Ok(from as u64)
 }
 
-/// kc's code's barrier: a slot of a heap object written.
+/// kc's code's barrier: a slot of a heap object about to be given `new`
+/// (before the store, C579).
 #[inline]
-pub(crate) fn remember(slot: u64) {
-    space::remember_slot(slot as usize);
+pub(crate) fn before_store(slot: u64, new: u64) {
+    space::before_store_slot(slot as usize, new);
 }
 
 /// A run's start: what one before left lent given back.

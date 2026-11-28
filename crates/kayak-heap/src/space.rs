@@ -260,14 +260,14 @@ pub fn lent_back(from: usize, next: usize) {
     })
 }
 
-/// A slot's address stored into by native code (C538), through the write
-/// barrier (`remember`).
+/// A slot's address native code is about to store `new` into (C538;
+/// before the store since C579), through the write barrier (`before_store`).
 #[inline]
-pub fn remember_slot(slot: usize) {
-    // SAFETY: a slot of a heap object native code just stored a word into,
-    // a word, alive.
+pub fn before_store_slot(slot: usize, new: u64) {
+    // SAFETY: a slot of a heap object native code is storing a word into, a
+    // word, alive.
     let cell = unsafe { &*std::ptr::with_exposed_provenance::<Cell<u64>>(slot) };
-    remember(cell);
+    before_store(cell, &new);
 }
 
 /// `words(w)`, as a slice.
@@ -1105,13 +1105,21 @@ pub fn adopt_fragment(mut f: Fragment) {
     });
 }
 
-/// The write barrier (TODO §54 step 4's generations): the slot at
-/// `slot`, a word just stored, noted if it now holds a heap pointer (a
-/// pair's or an object's tag) and is not in the thread's current page,
-/// where only young objects are. What is noted is checked when used, so a
-/// slot of a stack, an arena or a kept block noted too costs a word.
+/// The write barrier, before each store into a heap slot (C579; its
+/// generations' duty since TODO §54 step 4, after the store till then):
+/// `new` the word about to be stored in `cell`.
+/// - **Generations**: the slot noted if `new` is a heap pointer (a pair's
+///   or an object's tag) and the slot is not in the thread's current page,
+///   where only young objects are. What is noted is checked when used, by
+///   the slot's word then, so noting it before the store is as good; a
+///   slot of a stack, an arena or a kept block noted too costs a word.
+/// - **Incremental marking** (docs/research/incremental-gc.md, the
+///   snapshot at the beginning, Yuasa's): while a cycle marks, the word
+///   about to be overwritten, if a heap pointer, shaded. No cycle marks
+///   yet (its commit is the next): the place is here, the store sites
+///   all before their stores.
 #[inline]
-pub fn remember<T: Copy>(cell: &Cell<T>) {
+pub fn before_store<T: Copy>(cell: &Cell<T>, new: &T) {
     const {
         assert!(
             std::mem::size_of::<T>() == 8,
@@ -1119,8 +1127,8 @@ pub fn remember<T: Copy>(cell: &Cell<T>) {
         )
     };
     let slot = cell.as_ptr().addr();
-    // SAFETY: the cell's one word, a `T` of 8 bytes, read as its bits.
-    let w = unsafe { cell.as_ptr().cast::<u64>().read() };
+    // SAFETY: the new value's one word, a `T` of 8 bytes, read as its bits.
+    let w = unsafe { std::ptr::from_ref(new).cast::<u64>().read() };
     let tag = w & 0b111;
     if tag != 0b001 && tag != 0b100 {
         return;

@@ -1244,16 +1244,18 @@ extern "C" fn here_string_append(args: *const u64, block: *mut u64) -> u64 {
 /// first space again, the collector's own spaces dropped (the run
 /// before's region, dropped whole, what this runtime made there with it,
 /// C455).
-/// kc's code's write barrier (C538): after each store of a value into a
-/// heap object (`set`, `array-set!`), the slot's address, the heap's
-/// barrier's (C541: a built program's heap has generations too).
+/// kc's code's write barrier (C538): before each store of a value into a
+/// heap object (`set`, `array-set!`; after it till C579), the slot's
+/// address and the value, the heap's barrier's (C541: a built program's
+/// heap has generations too; incremental marking's snapshot reads the
+/// value overwritten).
 #[unsafe(no_mangle)]
-pub extern "C" fn kc_remember(slot: u64) {
-    heap::remember(slot);
+pub extern "C" fn kc_remember(slot: u64, new: u64) {
+    heap::before_store(slot, new);
 }
 
-extern "C" fn here_remember(slot: u64) {
-    heap::remember(slot);
+extern "C" fn here_remember(slot: u64, new: u64) {
+    heap::before_store(slot, new);
 }
 
 extern "C" fn here_gc_reset() {

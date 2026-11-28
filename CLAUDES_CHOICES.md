@@ -18712,3 +18712,34 @@ incremental collection, "its design to the user first").
   ms). So the pauses that matter are the majors', the next steps'.
 
 - **The full check**: `check: all passed`, 7 min 33 s; kc-steps cold (kc changed), 397 programs, 0 wrong. The pre-check passed first (45 s).
+
+## C579. The write barrier before the store, everywhere (2026-11-28)
+
+Step 6's second commit (docs/research/incremental-gc.md): the barrier the
+user chose, the snapshot at the beginning (Yuasa's), reads the word a
+store overwrites, so every store site calls it before the store. Here its
+place alone, its generations' duty as before, no behaviour changed; the
+marking that uses it, the next commit. The user, asked after C578 whether
+the heap is still per thread with a separate shared one: per thread, and
+no shared heap that changes (fragments, adopted; an immortal area for
+constants and symbols), so the design is per thread too (its section
+"Per thread, as the heap is", added).
+- **kayak-heap** (`space`): `before_store(cell, &new)`, the word about to
+  be stored given, the slot noted for generations if it is a heap pointer
+  (noting before the store is as good: what is noted is checked when
+  used, by the slot's word then); `before_store_slot(slot, new)` for native
+  code; `remember` and `remember_slot` gone. `sched`'s `Host::before_store`
+  (was `remember`), `set_slot` calling it first.
+- **kayak-rt** (`trace.rs`'s `Slot`, every KFX reference's and array's
+  store): `set` calls it before the store; `note` (a cell filled raw) as
+  if written with what it holds.
+- **kcrt** (`kc_remember(slot, new)`, was `(slot)`; `heap::before_store`)
+  and **kc's code** (x64.kfx's `set` and `array-set!`): the call before the
+  store, the slot and the value in `%rdi` and `%rsi`, the registers the
+  store needs pushed across it (it never collects).
+- The kept Rust structures (a mailbox's queue, ...) need none: they are
+  roots, which the snapshot takes whole at a cycle's start.
+- **Measured**: gc-stress (kc's code verified, the barrier's verifier
+  every collection) and kc-steps (397, 0 wrong) pass.
+
+- **The full check**: `check: all passed`, 7 min 39 s; kc-steps cold (kc changed), 397, 0 wrong; kc-objects 552, each as `as` makes it. The pre-check passed first (40 s).

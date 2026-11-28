@@ -1371,18 +1371,20 @@ impl<T: Trace> Slot<T> {
     pub fn get(&self) -> T {
         self.0.get().get()
     }
-    /// Written, through the write barrier (`obj::space::remember`): an
-    /// old object's slot pointing to a young object is noted.
+    /// Written, through the write barrier before the store
+    /// (`obj::space::before_store`, C579): an old object's slot given a
+    /// young object noted; while a cycle marks, the word overwritten shaded.
     #[inline(always)]
     pub fn set(&self, v: T) {
-        self.0.set(Held::new(v));
-        crate::obj::space::remember(&self.0);
+        let h = Held::new(v);
+        crate::obj::space::before_store(&self.0, &h);
+        self.0.set(h);
     }
-    /// Noted by the write barrier, as if just written (a cell filled
-    /// raw after its object may have turned old).
+    /// Noted by the write barrier, as if written with what it holds (a cell
+    /// filled raw after its object may have turned old).
     #[inline]
     pub(crate) fn note(&self) {
-        crate::obj::space::remember(&self.0);
+        crate::obj::space::before_store(&self.0, &self.0.get());
     }
     /// What it holds, as stored (a knot's, to see it is untied).
     #[inline(always)]

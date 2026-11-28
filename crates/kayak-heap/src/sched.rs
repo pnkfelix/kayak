@@ -100,8 +100,9 @@ pub trait Host: Io {
     fn room(&mut self, words: u64) -> Result<u64, String>;
     /// Operand `k`: 0 the operation's number, 1 `a`, 2 `b`.
     fn operand(&self, k: u64) -> u64;
-    /// Slot `at` written with a value: the heap's barrier.
-    fn remember(&self, at: u64);
+    /// Slot `at` about to be given `new`: the heap's barrier, before the
+    /// store (C579).
+    fn before_store(&self, at: u64, new: u64);
     /// The symbol named `name`.
     fn symbol(&self, name: &str) -> u64;
     /// Whether the runtime's code is preempted by its slices
@@ -549,8 +550,8 @@ fn slot(v: u64, k: u64) -> u64 {
 /// Field `k` of `v` set, through the heap's barrier: `v` may be old.
 fn set_slot(h: &dyn Host, v: u64, k: u64, x: u64) {
     let a = slot_at(v, k);
+    h.before_store(a, x);
     set(a, x);
-    h.remember(a);
 }
 
 /// Room taken at once, made into objects from its start.
@@ -1583,7 +1584,7 @@ impl Host for Guest<'_> {
         self.get(k as usize)
     }
     /// The guest's collector copies its whole heap: no barrier.
-    fn remember(&self, _at: u64) {}
+    fn before_store(&self, _at: u64, _new: u64) {}
     fn symbol(&self, name: &str) -> u64 {
         self.get(if name == "some" { X_SOME } else { X_NONE })
     }

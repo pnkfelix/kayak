@@ -1241,7 +1241,7 @@ pub mod kc_x64 {
             let c = x64_emit(c, string_append(str_lit!("movq "), string_append(x64_slot(i64_plus(si, 1i64)), str_lit!(", %rcx"))));
             let c = x64_emit(c, string_append(str_lit!("movq "), string_append(x64_slot(i64_plus(si, 2i64)), str_lit!(", %rdx"))));
             let c = x64_array_index(c);
-            x64_emit(x64_emit(x64_emit(x64_emit(c, str_lit!("movq %rdx, -20(%rsi)")), str_lit!("leaq -20(%rsi), %rdi")), str_lit!("call kc_remember")), string_append(str_lit!("movq $"), string_append(i64_to_string(x64_constant_of(car(read_all(str_lit!("(unit)"), str_lit!("l0"), 1i64)))), str_lit!(", %rax"))))
+            x64_emit(x64_emits(c, kayak_rt::heap_cons(str_lit!("pushq %rdx"), kayak_rt::heap_cons(str_lit!("pushq %rsi"), kayak_rt::heap_cons(str_lit!("leaq -20(%rsi), %rdi"), kayak_rt::heap_cons(str_lit!("movq %rdx, %rsi"), kayak_rt::heap_cons(str_lit!("call kc_remember"), kayak_rt::heap_cons(str_lit!("popq %rsi"), kayak_rt::heap_cons(str_lit!("popq %rdx"), kayak_rt::heap_cons(str_lit!("movq %rdx, -20(%rsi)"), kayak_rt::nil()))))))))), string_append(str_lit!("movq $"), string_append(i64_to_string(x64_constant_of(car(read_all(str_lit!("(unit)"), str_lit!("l0"), 1i64)))), str_lit!(", %rax"))))
         } else if (string_eq_p(h, str_lit!("prim")) && string_eq_p(prim_name().call(t), str_lit!("with-mark"))) {
             let c = x64_emit_args(c, prim_args().call(t), si, env);
             let c = x64_moved_args(c, x64_arg_registers(), si, 3i64);
@@ -1856,7 +1856,7 @@ pub mod kc_x64 {
             let c = x64_emit(c, str_lit!("leaq 4(%rdx), %rax"));
             x64_emit(c, str_lit!("movq %rdx, %r12"))
         } else if string_eq_p(n, str_lit!("set")) {
-            x64_emit(x64_emit(x64_emit(x64_emit(c, str_lit!("movq %rcx, -20(%rax)")), str_lit!("leaq -20(%rax), %rdi")), str_lit!("call kc_remember")), str_lit!("movq $27, %rax"))
+            x64_emits(c, kayak_rt::heap_cons(str_lit!("pushq %rax"), kayak_rt::heap_cons(str_lit!("pushq %rcx"), kayak_rt::heap_cons(str_lit!("leaq -20(%rax), %rdi"), kayak_rt::heap_cons(str_lit!("movq %rcx, %rsi"), kayak_rt::heap_cons(str_lit!("call kc_remember"), kayak_rt::heap_cons(str_lit!("popq %rcx"), kayak_rt::heap_cons(str_lit!("popq %rax"), kayak_rt::heap_cons(str_lit!("movq %rcx, -20(%rax)"), kayak_rt::heap_cons(str_lit!("movq $27, %rax"), kayak_rt::nil()))))))))))
         } else if string_eq_p(n, str_lit!("string=?")) {
             x64_calling(c, str_lit!("kc_string_eq"))
         } else if string_eq_p(n, str_lit!("string<?")) {

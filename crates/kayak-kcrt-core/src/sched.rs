@@ -64,8 +64,8 @@ impl Host for Kc {
     fn operand(&self, k: u64) -> u64 {
         super::arg(self.args, k)
     }
-    fn remember(&self, at: u64) {
-        crate::heap::remember(at)
+    fn before_store(&self, at: u64, new: u64) {
+        crate::heap::before_store(at, new)
     }
     fn symbol(&self, name: &str) -> u64 {
         super::kc_intern(super::make_string(name))
