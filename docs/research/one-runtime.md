@@ -101,6 +101,7 @@ kayak-rt and kcrt-core alone, recorded at each step here.
 | 3, the collector (C540) | + kayak-heap's `collect` (marking, Cheney's copy, minor and major, the verifier), `frames`, `laid`, the kept index: kayak-rt gives its roots (`Host`) | ~18k | 1.5k |
 | 3, a built kc program (C541) | kc's heap code one copy, kcrt-core's `heap` (kayak-rt's `obj::kc_heap` moved); a built program's heap the shared one, its roots its own `Host`; kcrt's Cheney (`gc.rs`) gone; a stack's base, its spill and native code's cells, kayak-heap's | ~18k | 1.6k |
 | 4, numbers (C570, C572) | + kayak-heap's `num` (0.5k lines, kayak-rt's `int.rs` arithmetic moved): every bignum operation and Fixpt's bignum object, both runtimes'; kc's `int` past a fixnum a bignum | ~17.7k | 1.6k |
+| 5, `%sched` shared (C575) | + kayak-heap's `sched` (1.1k lines, kcrt-core's moved): `%sched`'s state and operations over a `Host` (room, operands, barrier, symbols) and an `Io`; kc its first host | ~17.7k | 0.6k |
 
 ## Done
 
@@ -303,6 +304,35 @@ kayak-rt and kcrt-core alone, recorded at each step here.
   give its answers built and in process (`tests/kc/tasks`). Not yet:
   `read-byte` in a `pselect`, a process's output, a product's fields by
   name.
+
+## Step 5: one `%sched` (C575 on; the user chose it, 2026-11-28)
+
+Fixpt's design keeps the scheduler FX-26 (`fx26:processes.fx`) and asks
+the runtime only for `%sched`'s state and operations; kayak had them
+twice, each a port of Fixpt's `sched.rs`: `cells/sched.kfx` (700 lines of
+KFX, the cells machine's and, by `fx26/vsched.kfx`, the engine's; its state
+a vector in the guest's heap) and kcrt-core's `sched.rs` (1,058 lines of
+Rust, kc's; its state Rust's, exact roots). kayak-rt's own processes (OS
+threads, or futures on `kayak-sched`) are KFX's compiled to Rust, parallel
+where Fixpt's are green threads: not this step's. The plan, in three
+commits:
+1. **Done, C575**: kcrt-core's moved to `kayak_heap::sched`, over a
+   `Host` (room in the heap, the operands as they are after it, the
+   barrier, symbols) and an `Io` (the standard input and output); kc's
+   prompts' chain a function its `task_failed` and `preempt_due` are
+   given. kc its one host, no behaviour changed.
+2. kayak-rt provides it to a guest heap by an optional syscall
+   (`define-optional-syscall`, as `kayak:call-native/1`), the guest's
+   values its heap's words at their addresses: an operation that needs
+   room says how much, the guest allocates and asks again (each takes its
+   room before it changes any state, so asking again is safe); the
+   state's words rewritten by the guest's collector through a second.
+3. The cells machine and the engine use it; `cells/sched.kfx` and most
+   of `fx26/vsched.kfx` gone. Where a runtime has no such syscall (Fixpt
+   running the cells machine), a program of processes fails, "not
+   available on this runtime" (the user agreed, 2026-11-28: nothing runs
+   the cells machine off kayak-rt). The Fixpt drift mark moves to
+   `kayak_heap::sched` then.
 
 ## Step 3's rest: kc's code in kayak-rt's heap, in process (done, C538)
 

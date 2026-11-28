@@ -18544,3 +18544,33 @@ The user, told that `abs`, `expt` and `string->number` are no FX-26's:
 - **TODO §59a**: what kayak does when Fixpt has them.
 
 - **The full check**: `check: all passed`, 67 s (documents alone). The pre-check passed first (10 s).
+
+## C575. `%sched` in kayak-heap, kc its first host (2026-11-28)
+
+The user: "Okay now shared scheduler then, yeah?"; then, offered (1) one
+Rust implementation over a host trait, the cells machine and the engine
+by a syscall, or (2) both ports kept and checked alike: "Okay we can do
+option 1"; and on the fallback, a program of processes failing where a
+runtime has no such syscall: "Sure, sounds good". The plan, three commits:
+docs/research/one-runtime.md, "Step 5".
+- **Found**: Fixpt's `%sched` twice, `cells/sched.kfx` (KFX, the cells
+  machine's and the engine's, C334) and kcrt-core's `sched.rs` (Rust,
+  kc's, C544), each ported from Fixpt's `sched.rs`, the second without a
+  drift mark. Both heaps are Fixpt's words at their addresses (the cells
+  heap's values `vbase + 8 index + tag`, C139), so one implementation can
+  read either; the hosts differ in how room is had and where the state's
+  roots are. The cells machine and the engine are checked by Fixpt
+  (`fixpt-accepts`), so they reach Rust only by an optional syscall, as
+  `kayak:call-native/1`.
+- **Now** (crates/kayak-heap/src/sched.rs): the state and every operation
+  moved whole, over `Host` (`room`, `operand`, `remember`, `symbol`) and
+  `Io` (`stdin_ready`, `read_byte`, `write_some`, `write_all`, `wait_any`,
+  `failed`, `detail`, `taken`); `task_failed` and `preempt_due` given the
+  host's search of its prompts (kc's chain at the state block's word
+  664). kcrt-core's `sched.rs` is kc's host of it (120 lines). The rule
+  the next host relies on, written in the module's head: each operation
+  takes its room before it changes any state.
+- **Measured**: no behaviour changed; kc-steps 397 programs, 0 wrong
+  (`tests/kc/tasks`, every operation, built and in process).
+
+- **The full check**: `check: all passed`, 7 min 36 s; kc-steps cold (kc changed), 397 programs, 0 wrong. The pre-check passed first (45 s).
