@@ -164,6 +164,21 @@ a cycle always on, for the corpus, kc's code and the processes programs.
    again, incrementally; copying majors retired.
 6. **kc's in-line barrier test** (D), measured.
 
+## Progress
+
+- C578: minors due at a full nursery, Fixpt's 8 MB.
+- C579: the barrier before every store.
+- C580: majors that mark in place, stop-the-world (`KAYAK_GC_MAJOR=mark`).
+- C581: incremental majors (`KAYAK_GC_MAJOR=incremental`): a cycle's
+  start (a minor first, so the snapshot is old pages alone; the roots, what
+  kept objects hold shaded), slices at each refill (the barrier's log, then
+  a budget of marking, `KAYAK_GC_SLICE`), its finish (a minor first, the
+  log drained, the snapshot's pages swept). One bitmap serves both kinds
+  of collection: a minor pins and marks young pages alone. Pages adopted
+  and unsettled at the start, and those taken since, are not the
+  snapshot's: live by its rule. A thread that ends mid-cycle gives it up
+  before its pages are handed over.
+
 ## What was asked, and decided
 
 - **When**: now, in this plan (the user).

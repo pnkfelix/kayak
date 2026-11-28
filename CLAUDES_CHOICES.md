@@ -18771,3 +18771,52 @@ there). Copying majors are the default still.
   kcrt-core change.
 
 - **The full check**: `check: all passed`, 7 min 33 s; its new job `gc-stress-marking` passed. The pre-check passed first (92 s).
+
+## C581. Incremental majors, behind a switch (2026-11-28)
+
+Step 6's third commit's second half (docs/research/incremental-gc.md):
+`KAYAK_GC_MAJOR=incremental` makes a major a cycle of the thread's heap,
+its marking spread over the program's work, the snapshot at the beginning
+(the user's choice; the barrier before each store, C579, logs each heap
+pointer a store overwrites while marking).
+- **Correction of C580's finding**: a minor pins only young pages
+  (`pin_page`) and marks only young ones (`visit` returns at an old page),
+  so it never clears an old page's marks: one bitmap serves a cycle and the
+  minors it lets run, a cycle's marks being on old pages alone.
+- **A cycle** (crates/kayak-heap/src/collect.rs, `Cycle`, its thread's):
+  *begun* (`cycle_begin`, at a refill where a major is due) by a minor
+  collection, so that the snapshot holds old pages alone, then in a pause
+  the roots taken as a major takes them, what each kept object of the
+  thread's holds shaded (a kept block's words change with no barrier: a
+  mailbox's message taken), marking on; *sliced* (`cycle_slice`, at each
+  refill while marking, minors as ever between) into the barrier's log
+  shaded, then a budget of marking (`KAYAK_GC_SLICE`, 8192 objects); and
+  *finished* once nothing is left, in a pause: a minor first, the log
+  drained and followed, marking off, the snapshot's pages swept (as C580's)
+  and its large objects not reached freed, what the thread keeps that no
+  word reached retired. An object on a page not the snapshot's (taken
+  since; adopted and unsettled at the start) is live by the snapshot's
+  rule, neither marked nor followed (`Mark::snapshot`). A slice keeps the
+  thread's current page (`space::begin_slice`). `collect()` finishes a
+  cycle under way first.
+- **Found and fixed under stress** (kayak-rt's tests, `KAYAK_GC_STRESS=7`,
+  failing in the whole suite only): (1) a thread ending mid-cycle cleared
+  its marks in its cycle's thread-local destructor, which may run after
+  its pages were handed over, racing with the adopter's marking; now its
+  `Ender` gives the cycle up first. Caught with `rr --chaos`, the slot
+  watched back to its writer, the store another test's thread made, its
+  page an orphan since. (2) A page adopted and unsettled at the start,
+  which marking leaves unmarked, swept once settled, a list cut
+  (`a_message_wrapped_and_sent_back_kept`): found by freeing nothing (it
+  passed) and clearing nothing (it failed); now no such page is the
+  snapshot's. (A first guess, the orphans adopted in a cycle's start,
+  was wrong; their adoption there removed anyway, collections' alone.)
+- **Measured** (kfx compiling itself, its output the same): a major's
+  pause 95 ms copying to 32 ms (a cycle's longest start or finish), 265
+  slices of at most 0.93 ms; the longest pause now a minor's, 16.5 ms;
+  peak memory 341 MB (pages partly live kept, till evacuation). gc-stress
+  whole and kc-steps (397, 0 wrong) pass with it.
+- **The check**: `gc-stress-marking` runs kayak-rt's tests and kc's code
+  under stress with incremental majors too.
+
+- **The full check**: `check: all passed`, 7 min 35 s; `gc-stress-marking` (both modes) passed. The pre-check passed first (69 s).

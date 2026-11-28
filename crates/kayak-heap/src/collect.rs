@@ -146,6 +146,9 @@ pub fn last() -> Last {
 /// stack read from there.
 #[inline(never)]
 pub fn collect() {
+    // A cycle under way finished first (C581): its marks are on the pages
+    // a whole collection would mark too.
+    cycle_complete();
     collect_as(false);
 }
 
@@ -245,6 +248,7 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
         checked: space::verifying(),
         copies: Vec::new(),
         moved_words: 0,
+        snapshot: None,
     };
     // The pins, every one before anything moves (Bartlett's): first what
     // every thread may read, and what another may take as this one runs
@@ -664,6 +668,7 @@ pub fn report_stats() {
     if !stats_on() {
         return;
     }
+    report_cycles();
     let r = Ordering::Relaxed;
     let n = COLLECTIONS.load(r);
     let ns: Vec<u64> = STATS.phase_ns.iter().map(|a| a.load(r)).collect();
@@ -822,6 +827,11 @@ struct Mark<'v> {
     /// Each copy's first word, in the order made: Cheney's queue.
     copies: Vec<usize>,
     moved_words: usize,
+    /// An incremental major cycle's (C581): the pages it began with, its
+    /// snapshot's; an object on any other is live by the snapshot's rule
+    /// (made since, or promoted since by a minor collection), neither
+    /// marked nor followed (and a young one may move as a minor runs).
+    snapshot: Option<&'v Set<(usize, usize)>>,
 }
 
 /// How an allocation's words are followed.
@@ -923,6 +933,12 @@ impl Mark<'_> {
                 let whose = self.view.whose_page(c, p);
                 if whose == Whose::Mine {
                     if self.minor && !c.is_young(p) {
+                        return;
+                    }
+                    if self
+                        .snapshot
+                        .is_some_and(|s| !s.contains(&space::page_key(c, p)))
+                    {
                         return;
                     }
                     if pin {
@@ -1284,5 +1300,385 @@ pub fn target_word(view: &View, w: u64) -> Option<usize> {
             (!o.pair && o.suffix == at).then_some(s)
         }
         _ => None,
+    }
+}
+
+// ------------------------------------------------------ incremental majors (C581)
+
+/// `KAYAK_GC_MAJOR=incremental` (C581; docs/research/incremental-gc.md): a
+/// major collection is a cycle of this thread's heap, its marking spread
+/// over the program's work in slices, the snapshot at the beginning's
+/// (Yuasa's): what the snapshot reached stays marked, by the roots taken at
+/// its start and the barrier's log of each heap pointer a store overwrites
+/// (`space::before_store`); what is made since is live by its rule. It moves
+/// nothing (as `KAYAK_GC_MAJOR=mark`'s): its sweep frees the snapshot's
+/// pages it marked nothing on.
+pub fn incremental() -> bool {
+    static V: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *V.get_or_init(|| std::env::var("KAYAK_GC_MAJOR").is_ok_and(|v| v == "incremental"))
+}
+
+/// The objects a slice marks at most: `KAYAK_GC_SLICE`, else 8192 (more than
+/// a page's worth of the smallest objects, so that marking outruns
+/// allocation; pacing by the heap left is the design's fourth step).
+fn slice_budget() -> usize {
+    static N: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *N.get_or_init(|| {
+        std::env::var("KAYAK_GC_SLICE")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(8192)
+    })
+}
+
+/// A cycle under way: its roots and its snapshot's pages and large objects
+/// (each leaked for the cycle, the marking borrowing them, given back at its
+/// end), and the marking's state, which lasts across slices.
+struct Cycle {
+    roots: &'static Gathered,
+    snapshot: &'static Set<(usize, usize)>,
+    snapshot_pages: Vec<(&'static space::Chunk, usize)>,
+    none: &'static Set<usize>,
+    large_at_start: Set<usize>,
+    m: Mark<'static>,
+    slices: u64,
+}
+
+/// The thread's cycle, if one is under way. A thread that ends with one
+/// clears its marks (its pages are the next collecting thread's, whose
+/// marking would take a marked object as reached) and gives back what it
+/// leaked.
+struct CycleSlot(std::cell::RefCell<Option<Cycle>>);
+
+impl Drop for CycleSlot {
+    fn drop(&mut self) {
+        if let Some(cy) = self.0.get_mut().take() {
+            discard(cy);
+        }
+    }
+}
+
+/// A cycle given up: its marks cleared, what it leaked given back.
+fn discard(cy: Cycle) {
+    for &(c, p) in &cy.snapshot_pages {
+        c.clear_marks(p);
+    }
+    let Cycle {
+        roots,
+        snapshot,
+        none,
+        m,
+        ..
+    } = cy;
+    drop(m);
+    // SAFETY: leaked at the cycle's start for its marking, which is
+    // dropped; nothing borrows them now.
+    unsafe {
+        drop(Box::from_raw(std::ptr::from_ref(roots).cast_mut()));
+        drop(Box::from_raw(std::ptr::from_ref(snapshot).cast_mut()));
+        drop(Box::from_raw(std::ptr::from_ref(none).cast_mut()));
+    }
+}
+
+/// The thread's cycle, if one is under way and its slot not yet dropped,
+/// given up (as the thread ends, before its pages are handed over;
+/// `space`'s `Ender`); a slot dropped already gave it up itself.
+pub(crate) fn abandon_cycle() {
+    let _ = CYCLE.try_with(|c| {
+        if let Some(cy) = c.0.borrow_mut().take() {
+            discard(cy);
+        }
+    });
+    space::set_marking_if_alive(false);
+}
+
+thread_local!(static CYCLE: CycleSlot = const { CycleSlot(std::cell::RefCell::new(None)) });
+
+/// Cycles, slices, and the longest slice's and finish's pauses, for the
+/// report.
+static CYCLES: AtomicU64 = AtomicU64::new(0);
+static SLICES: AtomicU64 = AtomicU64::new(0);
+static SLICE_MAX_NS: AtomicU64 = AtomicU64::new(0);
+static EDGE_MAX_NS: AtomicU64 = AtomicU64::new(0);
+
+/// Whether this thread's cycle is under way.
+pub fn cycling() -> bool {
+    CYCLE.with(|c| c.0.borrow().is_some())
+}
+
+/// A cycle begun: a minor collection first (so that no object is young in
+/// the snapshot, which then holds only old pages), then, in a pause, the
+/// roots taken as a major collection takes them, what every kept object of
+/// the thread's holds shaded (its words change with no barrier: a kept
+/// mailbox's taken message), and marking on.
+#[inline(never)]
+pub fn cycle_begin() {
+    if cycling() {
+        return;
+    }
+    collect_minor();
+    let mut saved = [0usize; 12];
+    host().spill(&mut saved);
+    let saved = std::hint::black_box(saved);
+    cycle_begin_from(&saved, std::ptr::from_ref(&saved).addr());
+    std::hint::black_box(&saved);
+}
+
+#[inline(never)]
+fn cycle_begin_from(saved: &[usize; 12], from: usize) {
+    let t = std::time::Instant::now();
+    space::begin_slice();
+    // No orphans adopted here (C581): an ended thread's pages are adopted by
+    // a collection, which takes their fields as noted slots (what they hold
+    // of their young objects no barrier of this thread's saw); adopted in a
+    // cycle's start, the next collection's verifier found an old object of
+    // theirs pointing to a young one unnoted (rr, a_message_wrapped_...).
+    let roots: &'static Gathered = Box::leak(Box::new(host().roots(saved, from)));
+    // The snapshot's pages: the thread's, but those adopted and unsettled
+    // (another thread's collection may still write them, so marking leaves
+    // their objects unmarked): live by the snapshot's rule, else one
+    // settled as the cycle runs would be swept, nothing on it marked
+    // (found by `a_message_wrapped_and_sent_back_kept`, its list cut).
+    let unsettled = space::unsettled();
+    let mine: Vec<_> = space::my_pages()
+        .into_iter()
+        .filter(|&(c, p)| !unsettled.contains(&space::page_key(c, p)))
+        .collect();
+    let snapshot: &'static Set<(usize, usize)> = Box::leak(Box::new(
+        mine.iter().map(|&(c, p)| space::page_key(c, p)).collect(),
+    ));
+    let none: &'static Set<usize> = Box::leak(Box::new(Set::default()));
+    let view = View::new();
+    let large_at_start: Set<usize> = view.my_large().collect();
+    let mut m = Mark {
+        view,
+        kept: &roots.kept,
+        kept_reached: Set::default(),
+        kept_whole: Set::default(),
+        kept_work: Vec::new(),
+        marked: 0,
+        others: Set::default(),
+        pinned: Set::default(),
+        work: Vec::new(),
+        whole: Set::default(),
+        noting: false,
+        report: Set::default(),
+        found: Vec::new(),
+        found_kept: Vec::new(),
+        fields: Vec::new(),
+        minor: false,
+        young_large: none,
+        moving: false,
+        checked: space::verifying(),
+        copies: Vec::new(),
+        moved_words: 0,
+        snapshot: Some(snapshot),
+    };
+    for &w in &roots.constants {
+        m.ambiguous(w, Way::Whole);
+    }
+    m.drain_whole();
+    m.noting = true;
+    for &w in &roots.shared {
+        m.ambiguous(w, Way::Whole);
+    }
+    m.drain_whole();
+    m.noting = false;
+    for &w in &roots.words {
+        m.ambiguous(w, Way::Own);
+    }
+    for k in roots.kept.mine_unshared() {
+        m.kept_visit(k, Way::Own);
+    }
+    for &slot in &roots.exact {
+        // SAFETY: a slot off the heap the host gave, live while the pause
+        // runs, read by this thread alone.
+        let w = unsafe { std::ptr::with_exposed_provenance::<u64>(slot).read() };
+        m.field(w, Way::Own);
+    }
+    m.moving = true;
+    space::set_marking(true);
+    CYCLE.with(|c| {
+        *c.0.borrow_mut() = Some(Cycle {
+            roots,
+            snapshot,
+            snapshot_pages: mine,
+            none,
+            large_at_start,
+            m,
+            slices: 0,
+        })
+    });
+    space::end_slice();
+    CYCLES.fetch_add(1, Ordering::Relaxed);
+    EDGE_MAX_NS.fetch_max(t.elapsed().as_nanos() as u64, Ordering::Relaxed);
+}
+
+/// A slice of this thread's cycle, if one is under way: the words the
+/// barrier logged shaded, then at most a budget of what is left to mark
+/// followed; once nothing is, the cycle finished.
+#[inline(never)]
+pub fn cycle_slice() {
+    let t = std::time::Instant::now();
+    space::begin_slice();
+    let done = CYCLE.with(|c| {
+        let mut c = c.0.borrow_mut();
+        let Some(cy) = c.as_mut() else { return false };
+        cy.slices += 1;
+        let m = &mut cy.m;
+        m.view = View::new();
+        for w in space::take_overwritten() {
+            m.field(w, Way::Own);
+        }
+        let mut budget = slice_budget();
+        while budget > 0 {
+            if let Some((a, way, whose)) = m.work.pop() {
+                m.scan(a, way, whose);
+                budget -= 1;
+            } else if !m.drain_kept_one() {
+                break;
+            }
+        }
+        m.work.is_empty() && m.kept_work.is_empty()
+    });
+    space::end_slice();
+    SLICES.fetch_add(1, Ordering::Relaxed);
+    SLICE_MAX_NS.fetch_max(t.elapsed().as_nanos() as u64, Ordering::Relaxed);
+    if done {
+        cycle_finish();
+    }
+}
+
+/// The cycle's end, in a pause: a minor collection first (no young object
+/// left untraced to be made old unseen), then the barrier's last words
+/// shaded and what they reach marked, marking off, and the snapshot's pages
+/// swept (as `KAYAK_GC_MAJOR=mark`'s: a page it marked nothing on freed,
+/// the rest's dead objects cleared), its large objects not reached freed,
+/// what this thread keeps that no word reached retired: a major
+/// collection's end.
+#[inline(never)]
+fn cycle_finish() {
+    collect_minor();
+    let t = std::time::Instant::now();
+    space::begin_collection();
+    let Some(cy) = CYCLE.with(|c| c.0.borrow_mut().take()) else {
+        space::end_collection(&[], true);
+        return;
+    };
+    let Cycle {
+        roots,
+        snapshot,
+        none,
+        large_at_start,
+        mut m,
+        ..
+    } = cy;
+    m.view = View::new();
+    loop {
+        let ws = space::take_overwritten();
+        if ws.is_empty() && m.work.is_empty() && m.kept_work.is_empty() {
+            break;
+        }
+        for w in ws {
+            m.field(w, Way::Own);
+        }
+        loop {
+            if let Some((a, way, whose)) = m.work.pop() {
+                m.scan(a, way, whose);
+            } else if !m.drain_kept_one() {
+                break;
+            }
+        }
+    }
+    space::set_marking(false);
+    let Mark {
+        view,
+        marked,
+        others,
+        report,
+        kept_reached,
+        ..
+    } = m;
+    host().reported(report.into_iter().collect(), roots.reach_from, false);
+    space::free_large(|a| others.contains(&a) || !large_at_start.contains(&a));
+    let mut swept: Vec<(&'static space::Chunk, usize)> = Vec::new();
+    let unsettled = space::unsettled();
+    for (c, p) in space::my_pages() {
+        let k = space::page_key(c, p);
+        if !snapshot.contains(&k) || unsettled.contains(&k) {
+            c.clear_marks(p);
+            continue;
+        }
+        let mut live = false;
+        c.each_start(p, |a| live |= c.is_marked(a));
+        if !live {
+            swept.push((c, p));
+            continue;
+        }
+        c.each_start(p, |a| {
+            if c.is_marked(a) {
+                return;
+            }
+            each_object(&view, a, |o| {
+                for f in o.fields {
+                    // SAFETY: a field of a dead object of this thread's
+                    // page, which no one reads but a stale word's
+                    // collection.
+                    unsafe {
+                        space::word_mut(&view, std::ptr::from_ref(f).addr()).write(0);
+                    }
+                }
+            });
+        });
+        c.clear_marks(p);
+    }
+    LAST.set(Last {
+        reached: marked + others.len(),
+        moved: 0,
+        pinned_pages: 0,
+        freed_pages: swept.len(),
+    });
+    if verbose() {
+        eprintln!(
+            "kayak: cycle finished: {} marked, {} pages freed",
+            marked,
+            swept.len()
+        );
+    }
+    space::end_collection(&swept, false);
+    host().retire(&|k| {
+        kept_reached.contains(&k) || roots.kept.find(k).is_none_or(|i| i.start != k || !i.mine)
+    });
+    COLLECTIONS.fetch_add(1, Ordering::Relaxed);
+    EDGE_MAX_NS.fetch_max(t.elapsed().as_nanos() as u64, Ordering::Relaxed);
+    // SAFETY: each leaked at the cycle's start for its marking, which is
+    // done; nothing borrows them now.
+    unsafe {
+        drop(Box::from_raw(std::ptr::from_ref(roots).cast_mut()));
+        drop(Box::from_raw(std::ptr::from_ref(snapshot).cast_mut()));
+        drop(Box::from_raw(std::ptr::from_ref(none).cast_mut()));
+    }
+}
+
+/// This thread's cycle, if one is under way, finished now (a collection
+/// asked for whole: `collect`).
+pub fn cycle_complete() {
+    while cycling() {
+        cycle_slice();
+    }
+}
+
+/// The cycles' report (`KAYAK_GC_STATS`): how many, their slices, the
+/// longest slice and the longest start or finish.
+fn report_cycles() {
+    let n = CYCLES.load(Ordering::Relaxed);
+    if n > 0 {
+        eprintln!(
+            "kayak-gc: {} incremental cycles, {} slices, the longest slice {:.3} ms, the longest start or finish {:.3} ms",
+            n,
+            SLICES.load(Ordering::Relaxed),
+            SLICE_MAX_NS.load(Ordering::Relaxed) as f64 / 1e6,
+            EDGE_MAX_NS.load(Ordering::Relaxed) as f64 / 1e6
+        );
     }
 }

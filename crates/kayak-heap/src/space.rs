@@ -134,6 +134,12 @@ struct Bump {
     /// verifier leaves them (`received`).
     received: RefCell<Vec<(&'static Chunk, usize)>>,
     received_large: RefCell<Vec<usize>>,
+    /// Whether an incremental major cycle marks (C581,
+    /// docs/research/incremental-gc.md): the barrier's snapshot then logs
+    /// each heap pointer a store overwrites (`overwritten`), which the
+    /// cycle's next slice shades.
+    marking: Cell<bool>,
+    overwritten: RefCell<Vec<u64>>,
 }
 
 thread_local! {
@@ -156,6 +162,8 @@ thread_local! {
             young_large: RefCell::new(Vec::new()),
             received: RefCell::new(Vec::new()),
             received_large: RefCell::new(Vec::new()),
+            marking: Cell::new(false),
+            overwritten: RefCell::new(Vec::new()),
         }
     };
     /// Touched as the thread takes its first page or large object, so that
@@ -168,6 +176,10 @@ struct Ender;
 
 impl Drop for Ender {
     fn drop(&mut self) {
+        // A cycle under way given up first (C581), its marks cleared before
+        // its pages are anyone else's: else the next collecting thread's
+        // marking would race with their clearing.
+        crate::collect::abandon_cycle();
         let p = hand_over();
         if !p.pages.is_empty() || p.large > 0 {
             ORPHANS.lock().unwrap_or_else(|e| e.into_inner()).push(p);
@@ -507,12 +519,23 @@ fn refill(b: &Bump, w: usize) -> *mut u64 {
             let minor = nursery > 0 && b.since.get() >= nursery;
             (major || minor, major)
         };
-        // The collector's, once a runtime gave it its roots (C540).
-        if due && concurrent() == 0 && crate::collect::hosted() {
-            if major {
-                crate::collect::collect()
-            } else {
-                crate::collect::collect_minor()
+        // The collector's, once a runtime gave it its roots (C540). While
+        // an incremental major cycle marks (C581), each refill a slice of
+        // it, and a major due none more; minors as ever.
+        if concurrent() == 0 && crate::collect::hosted() {
+            if b.marking.get() {
+                if due && !major {
+                    crate::collect::collect_minor()
+                }
+                crate::collect::cycle_slice()
+            } else if due {
+                if major && crate::collect::incremental() {
+                    crate::collect::cycle_begin()
+                } else if major {
+                    crate::collect::collect()
+                } else {
+                    crate::collect::collect_minor()
+                }
             }
         }
     }
@@ -1127,6 +1150,16 @@ pub fn before_store<T: Copy>(cell: &Cell<T>, new: &T) {
         )
     };
     let slot = cell.as_ptr().addr();
+    BUMP.with(|b| {
+        if b.marking.get() {
+            // SAFETY: the cell's one word, a `T` of 8 bytes, read as its
+            // bits: the word about to be overwritten.
+            let old = unsafe { cell.as_ptr().cast::<u64>().read() };
+            if matches!(old & 0b111, 0b001 | 0b100) {
+                b.overwritten.borrow_mut().push(old);
+            }
+        }
+    });
     // SAFETY: the new value's one word, a `T` of 8 bytes, read as its bits.
     let w = unsafe { std::ptr::from_ref(new).cast::<u64>().read() };
     let tag = w & 0b111;
@@ -1140,6 +1173,25 @@ pub fn before_store<T: Copy>(cell: &Cell<T>, new: &T) {
         }
         b.remembered.borrow_mut().push(slot);
     });
+}
+
+/// Whether the thread's incremental major cycle marks, set by the cycle.
+pub fn set_marking(on: bool) {
+    BUMP.with(|b| b.marking.set(on));
+}
+
+/// As `set_marking`, where the thread's state may be gone (it ends).
+pub fn set_marking_if_alive(on: bool) {
+    let _ = BUMP.try_with(|b| b.marking.set(on));
+}
+
+pub fn is_marking() -> bool {
+    BUMP.with(|b| b.marking.get())
+}
+
+/// The words the barrier logged as overwritten while marking, taken.
+pub fn take_overwritten() -> Vec<u64> {
+    BUMP.with(|b| std::mem::take(&mut *b.overwritten.borrow_mut()))
 }
 
 /// The number of the thread's last collection to begin (`Epochs`): one
@@ -1216,6 +1268,26 @@ pub fn begin_collection() {
         b.end.set(std::ptr::null_mut());
         b.limit.set(std::ptr::null_mut());
         b.chunk.set(None);
+    });
+}
+
+/// A slice of an incremental major cycle (C581): a collection's epoch and
+/// hold, nothing else, the thread's current page kept (a slice moves and
+/// frees nothing).
+#[inline]
+pub fn begin_slice() {
+    let n = Epochs::begin();
+    BUMP.with(|b| {
+        b.epoch.set(n);
+        b.held.set(b.held.get() + 1);
+    });
+}
+
+#[inline]
+pub fn end_slice() {
+    BUMP.with(|b| {
+        b.held.set(b.held.get() - 1);
+        Epochs::end(b.epoch.get());
     });
 }
 
