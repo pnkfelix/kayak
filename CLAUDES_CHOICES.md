@@ -18743,3 +18743,31 @@ constants and symbols), so the design is per thread too (its section
   every collection) and kc-steps (397, 0 wrong) pass.
 
 - **The full check**: `check: all passed`, 7 min 39 s; kc-steps cold (kc changed), 397, 0 wrong; kc-objects 552, each as `as` makes it. The pre-check passed first (40 s).
+
+## C580. Majors that move nothing, behind a switch (2026-11-28)
+
+Step 6's third commit's first half (docs/research/incremental-gc.md; the
+third step split in two, found reading the collector: (a) a major that
+marks in place, stop-the-world; (b) its marking made incremental). With
+`KAYAK_GC_MAJOR=mark` a major has no from-space: what it reaches is marked
+and scanned in place, as a pinned page's objects are (`visit`); after it,
+every page of the thread's swept, one it reached nothing on freed whole
+(`end_collection`'s pages), the rest kept, their dead objects' fields
+cleared (fixnum 0) as a pinned page's are (else a dead object would point
+into a page just freed, and a stale ambiguous word reaching it read
+there). Copying majors are the default still.
+- **Found for (b)**: a minor clears the marks of every page it pins, old
+  ones too, so a minor run while a major's marking is under way would
+  wipe its marks: the incremental marking needs bits of its own. And the
+  marking's state (`Mark`) borrows its roots for one call: a cycle's must
+  be owned, to last across slices.
+- **Measured** (kfx compiling itself, its output the same either way):
+  majors 221 ms copying to 280 ms marking (the sweep reads every page),
+  the longest pause 102 to 153 ms, peak memory 246 to 337 MB (pages partly
+  live kept whole, till evacuation, the fifth step). gc-stress whole with
+  `KAYAK_GC_MAJOR=mark` passes (2 min 37 s).
+- **The check**: a job `gc-stress-marking` (kayak-rt's tests and kc's
+  code, under stress, majors marking), when kayak-rt, kayak-heap or
+  kcrt-core change.
+
+- **The full check**: `check: all passed`, 7 min 33 s; its new job `gc-stress-marking` passed. The pre-check passed first (92 s).

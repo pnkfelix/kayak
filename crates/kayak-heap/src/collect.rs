@@ -319,13 +319,19 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
     }
 
     // From-space: this thread's pages that nothing pins, but those adopted
-    // that a collection on another thread may still write.
+    // that a collection on another thread may still write. A major one
+    // that moves nothing (`marking`, C580) has none: what it reaches is
+    // marked and scanned in place, and what it does not, swept below.
+    let in_place = !minor && marking();
     let from_pages: Vec<_> = mine
         .iter()
         .copied()
         .filter(|&(c, p)| {
             let k = space::page_key(c, p);
-            !m.pinned.contains(&k) && !unsettled.contains(&k) && (!minor || c.is_young(p))
+            !in_place
+                && !m.pinned.contains(&k)
+                && !unsettled.contains(&k)
+                && (!minor || c.is_young(p))
         })
         .collect();
     for &(c, p) in &from_pages {
@@ -401,14 +407,25 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
     // page adopted that another collection may still write.
     // Each mark cleared too, so that none is left for the next collection
     // to take as reached: made only on a page pinned, an unsettled one, or
-    // one of to-space (an object reached in place there).
+    // one of to-space (an object reached in place there). A major one that
+    // moves nothing sweeps every page so (C580): one with nothing marked
+    // freed whole, the rest kept, their dead objects cleared.
+    let mut swept: Vec<(&'static space::Chunk, usize)> = Vec::new();
     for &(c, p) in &mine {
         let k = space::page_key(c, p);
         if unsettled.contains(&k) {
             c.clear_marks(p);
         }
-        if unsettled.contains(&k) || !pinned.contains(&k) {
+        if unsettled.contains(&k) || !(pinned.contains(&k) || in_place) {
             continue;
+        }
+        if in_place {
+            let mut live = false;
+            c.each_start(p, |a| live |= c.is_marked(a));
+            if !live {
+                swept.push((c, p));
+                continue;
+            }
         }
         c.each_start(p, |a| {
             if c.is_marked(a) {
@@ -440,6 +457,7 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
     for &(c, p) in &from_pages {
         c.set_from(p, false);
     }
+    let from_pages = if in_place { swept } else { from_pages };
     LAST.set(Last {
         reached: marked + others.len() + moved,
         moved,
@@ -698,6 +716,16 @@ pub fn report_stats() {
         per(STATS.stack_words.load(r)),
         per(STATS.remembered.load(r)),
     );
+}
+
+/// `KAYAK_GC_MAJOR=mark` (C580; docs/research/incremental-gc.md's third
+/// step): a major collection moves nothing, marking what it reaches in
+/// place and freeing the pages it reached nothing on, as incremental
+/// marking's majors will (their evacuation, the heap moving again, a later
+/// step); else Cheney's copy, as before.
+fn marking() -> bool {
+    static V: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *V.get_or_init(|| std::env::var("KAYAK_GC_MAJOR").is_ok_and(|v| v == "mark"))
 }
 
 /// `KAYAK_GC_VERBOSE=1`: each collection said.

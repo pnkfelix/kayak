@@ -98,6 +98,10 @@ if [ -z "$quick" ]; then
         -- scripts/gc-stress.sh corpus
     engine_job gc-stress-compiler --path scripts/gc-stress.sh --path kfx --path boot --crate kfx --bin kfx \
         -- scripts/gc-stress.sh compiler
+    # Majors that move nothing (C580, `KAYAK_GC_MAJOR=mark`, incremental
+    # marking's), under the same stress: kayak-rt's tests and kc's code.
+    engine_job gc-stress-marking --path scripts/gc-stress.sh --crate kayak-rt --crate kayak-heap --crate kayak-kcrt-core \
+        -- sh -c 'KAYAK_GC_MAJOR=mark scripts/gc-stress.sh rt && KAYAK_GC_MAJOR=mark scripts/gc-stress.sh kc'
 fi
 rm -rf target/kayak-checks
 # The workspace's tests but kayak-checks', every time (a few seconds);
