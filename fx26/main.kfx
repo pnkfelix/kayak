@@ -173,7 +173,7 @@
           nil
           (let* ((forms (expanded (read-all (read-text (car paths)) (car paths) 1)))
                  (loaded (loads-expanded (loads-read (load-paths-all forms (directory-of (car paths))) nil))))
-            (onto (with-loads forms (car paths) loaded) (read-files-expanded (cdr paths))))))))
+            (onto (with-loads (includes-imported forms (directory-of (car paths)) loaded nil) (car paths) loaded) (read-files-expanded (cdr paths))))))))
 
 (define-rec
   (files-expanded (subr (maxeff driving expands) (strings) sexps)

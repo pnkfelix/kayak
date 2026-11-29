@@ -668,7 +668,7 @@
                ;; refusal, the program's, as an expansion's is.
                (let ((ls (loads-own-expanded d run loaded)))
                  (if (string=? (loads-refusal ls) "")
-                     (let ((ys (with-loads xs path ls)))
+                     (let ((ys (with-loads (includes-imported xs (directory-of path) ls nil) path ls)))
                        (kc-load-forms! d path text ys (words-of (map located ys))))
                      (kc-load-forms! d path text nil (string-append "(refused " (string-append (kc-datum (str (loads-refusal ls) "" 0)) ")")))))))))))
 

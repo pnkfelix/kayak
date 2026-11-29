@@ -4164,6 +4164,77 @@
      what reads a program but `with-loads`: the REPL's entries."
     (map (lambda ((f sexp)) (stage-expanded (labels-unkeyworded f))) (read-all text file line))))
 
+(define-rec
+  (load-named (subr kfx (string (listof (tupleof string string) acyclic)) string)
+    (lambda (n ls)
+      (cond ((null? ls) "") ((string=? (extract (car ls) 1) n) (extract (car ls) 2)) (else (load-named n (cdr ls)))))))
+"Include `f` as the `import` of what file forms `fs` give (`includes-imported`)."
+(define include-as-import (subr kfx (sexp sexps) sexp)
+  (lambda (f fs)
+    (tagcase f
+      (lst (xs fl l p)
+        (let* ((given (filter (lambda ((g sexp)) (not (or (head-is? g "hide") (head-is? g "module-parameters")))) fs))
+               (vals (concat (map item-value-names given)))
+               (types (concat (map item-type-names given)))
+               (effs (concat (map (lambda ((g sexp)) (if (and (head-is? g "define-effect") (i64>= (size (items g)) 2))
+                                                         (tagcase (second (items g)) (sym (n f2 p2) (the strings (list n))) (else other nil))
+                                                         nil))
+                                  given)))
+               (filt (if (i64= (size xs) 3) (third xs) (sym "" fl p)))
+               (only (head-is? filt "only"))
+               (except (head-is? filt "except"))
+               (named (if (or only except) (map sym-name (filter (lambda ((x sexp)) (tagcase x (sym (n f2 p2) #t) (else other #f))) (cdr (items filt)))) nil))
+               (kept (lambda ((n string)) (cond (only (string-member? n named)) (except (not (string-member? n named))) (else #t))))
+               (sy (lambda ((n string)) (sym n fl p)))
+               (vs (map sy (filter kept vals)))
+               (ts (map sy (filter kept types)))
+               (es (map sy (filter kept effs)))
+               ;; A filter's name the file does not give (hidden, or none):
+               ;; the `include` as written, refused, as Fixpt refuses it
+               ;; ("`n` is nothing `m` gives").
+               (given-all (onto vals (onto types effs))))
+          (if (any? (lambda ((n string)) (not (string-member? n given-all))) named)
+              f
+          (lst (cons (sym "import" fl p)
+                     (cons (second xs)
+                           (onto vs (onto (if (null? ts) nil (list (lst (cons (sym "type" fl p) ts) fl l p)))
+                                          (if (null? es) nil (list (lst (cons (sym "effect" fl p) es) fl l p)))))))
+               fl l p))))
+      (else other f))))
+
+"A program's top-level `(include m)` (C599; Fixpt's `docs/fx26.md`, Heist's
+ problem F: it defines here what the module gives, by name): of a name the
+ program defined before as `(define m (load-module \"path\"))`, the
+ `import` of what its file gives, not hidden, its values, types and
+ effects (`(import m v ... (type t ...) (effect e ...))`, which reading
+ expands, C119); `(include m (only n ...))` or `(except n ...)` of those
+ names. Any other `include` left, the checker's to refuse. The engine's
+ and kc's, which read FX-26 (`fx26/main.kfx`, kc/expand.kfx), before the
+ loads are spliced; not kfx's (`with-loads`), whose Rust a module's type
+ included so does not build yet: KFX refuses a top-level `include` still."
+(define-rec
+  (includes-imported (subr kfx (sexps string fileds (listof (tupleof string string) acyclic)) sexps)
+    (lambda (forms dir loaded loads)
+      (if (null? forms)
+          nil
+          (let* ((f (car forms)) (xs (tagcase f (lst (ys f2 l2 p2) ys) (else other nil))))
+            (cond
+              ;; `(define m (load-module "path"))`, noted.
+              ((and (head-is? f "define") (i64= (size xs) 3) (tagcase (second xs) (sym (n f2 p2) #t) (else other #f))
+                    (head-is? (third xs) "load-module") (i64= (size (items (third xs))) 2)
+                    (tagcase (second (items (third xs))) (str (s f2 p2) #t) (else other #f)))
+               (let ((path (tagcase (second (items (third xs))) (str (s f2 p2) (if (built-in-path? s) s (path-joined dir s))) (else other ""))))
+                 (cons f (includes-imported (cdr forms) dir loaded (cons (tuple (sym-name (second xs)) path) loads)))))
+              ((and (head-is? f "include") (or (i64= (size xs) 2) (i64= (size xs) 3))
+                    (tagcase (second xs) (sym (n f2 p2) #t) (else other #f))
+                    (not (string=? (load-named (sym-name (second xs)) loads) "")))
+               (let* ((path (load-named (sym-name (second xs)) loads))
+                      (found (concat (map (lambda ((x filed)) (tagcase x (filed (n t) (if (string=? n path) (the strings (list t)) nil)))) loaded))))
+                 (if (null? found)
+                     (cons f (includes-imported (cdr forms) dir loaded loads))
+                     (cons (include-as-import f (loaded-forms (car found) path))
+                           (includes-imported (cdr forms) dir loaded loads)))))
+              (else (cons f (includes-imported (cdr forms) dir loaded loads)))))))))
 "`with-loads`, of a unit's file (C444): the loads of the files before it,
  `known`, shared with it, as one program's are, so that two files loading
  one path make one module; the forms, and what is loaded after them."

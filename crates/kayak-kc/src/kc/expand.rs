@@ -33597,7 +33597,7 @@ pub mod kc_expand {
         } else {
             let ls = loads_own_expanded(d, run, loaded);
             if string_eq_p(loads_refusal(ls), str_lit!("")) {
-                let ys = with_loads(xs, path, ls);
+                let ys = with_loads(includes_imported(xs, directory_of(path), ls, nil::<Product_11_12<Str, Str>>()), path, ls);
                 kc_load_forms_x().call(d, path, text, ys, words_of(map(kayak_rt::as_proc(located), ys)))
             } else {
                 kc_load_forms_x().call(d, path, text, nil::<kayak_rt::data::DataAt<'static, Sexp>>(), string_append(str_lit!("(refused "), string_append(kc_datum().call(str(loads_refusal(ls), str_lit!(""), 0i64)), str_lit!(")"))))

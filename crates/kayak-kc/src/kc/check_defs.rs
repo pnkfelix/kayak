@@ -8237,6 +8237,193 @@ pub fn program_read(text: Str, file: Str, line: i64) -> Sexps {
     })), read_all(text, file, line))
 }
 
+pub fn load_named(mut n: Str, mut ls: List<Product_11_12<Str, Str>>) -> Str {
+    loop {
+        if null_p(ls) {
+            return str_lit!("");
+        } else if string_eq_p(car(ls).0, n) {
+            return car(ls).1;
+        } else {
+            ls = cdr(ls);
+            continue;
+        }
+    }
+}
+
+// Include `f` as the `import` of what file forms `fs` give (`includes-imported`).
+pub fn include_as_import(f: kayak_rt::data::DataAt<'static, Sexp>, fs: Sexps) -> kayak_rt::data::DataAt<'static, Sexp> {
+    let tagcase_ = f;
+    if Sexp::__is_Lst(tagcase_) {
+        let (xs, fl, l, p,) = Sexp::__Lst(tagcase_);
+        let given = filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), g: kayak_rt::data::DataAt<'static, Sexp>| {
+            not((head_is_p(g, str_lit!("hide")) || head_is_p(g, str_lit!("module-parameters"))))
+        })), fs);
+        let vals = concat(map(kayak_rt::as_proc(item_value_names), given));
+        let types = concat(map(kayak_rt::as_proc(item_type_names), given));
+        let effs = concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), g: kayak_rt::data::DataAt<'static, Sexp>| {
+            if (head_is_p(g, str_lit!("define-effect")) && i64_gt_eq(size(items(g)), 2i64)) {
+                let tagcase_ = second(items(g));
+                if Sexp::__is_Sym(tagcase_) {
+                    let (n, f2, p2,) = Sexp::__Sym(tagcase_);
+                    the::<Strings>(kayak_rt::heap_cons(n, kayak_rt::nil()))
+                } else {
+                    let other = tagcase_;
+                    nil::<Str>()
+                }
+            } else {
+                nil::<Str>()
+            }
+        })), given));
+        let filt = if i64_eq(size(xs), 3i64) {
+            third(xs)
+        } else {
+            sym(str_lit!(""), fl, p)
+        };
+        let only = head_is_p(filt, str_lit!("only"));
+        let except = head_is_p(filt, str_lit!("except"));
+        let named = if (only || except) {
+            map(kayak_rt::as_proc(sym_name), filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
+                let tagcase_ = x;
+                if Sexp::__is_Sym(tagcase_) {
+                    let (n, f2, p2,) = Sexp::__Sym(tagcase_);
+                    true
+                } else {
+                    let other = tagcase_;
+                    false
+                }
+            })), cdr(items(filt))))
+        } else {
+            nil::<Str>()
+        };
+        let kept = kayak_rt::closure1s((only, except, named,), |(only, except, named,), n: Str| {
+            if only {
+                string_member_p(n, named)
+            } else if except {
+                not(string_member_p(n, named))
+            } else {
+                true
+            }
+        });
+        let sy = kayak_rt::closure1s((fl, p,), |(fl, p,), n: Str| {
+            sym(n, fl, p)
+        });
+        let vs = map(sy, filter(kept, vals));
+        let ts = map(sy, filter(kept, types));
+        let es = map(sy, filter(kept, effs));
+        let given_all = onto(vals, onto(types, effs));
+        if any_p(kayak_rt::as_proc(kayak_rt::closure1s((given_all,), |(given_all,), n: Str| {
+            not(string_member_p(n, given_all))
+        })), named) {
+            f
+        } else {
+            lst(kayak_rt::heap_cons(sym(str_lit!("import"), fl, p), kayak_rt::heap_cons(second(xs), onto(vs, onto(if null_p(ts) {
+                nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+            } else {
+                kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("type"), fl, p), ts), fl, l, p), kayak_rt::nil())
+            }, if null_p(es) {
+                nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+            } else {
+                kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("effect"), fl, p), es), fl, l, p), kayak_rt::nil())
+            })))), fl, l, p)
+        }
+    } else {
+        let other = tagcase_;
+        f
+    }
+}
+
+// A program's top-level `(include m)` (C599; Fixpt's `docs/fx26.md`, Heist's
+// problem F: it defines here what the module gives, by name): of a name the
+// program defined before as `(define m (load-module "path"))`, the
+// `import` of what its file gives, not hidden, its values, types and
+// effects (`(import m v ... (type t ...) (effect e ...))`, which reading
+// expands, C119); `(include m (only n ...))` or `(except n ...)` of those
+// names. Any other `include` left, the checker's to refuse. The engine's
+// and kc's, which read FX-26 (`fx26/main.kfx`, kc/expand.kfx), before the
+// loads are spliced; not kfx's (`with-loads`), whose Rust a module's type
+// included so does not build yet: KFX refuses a top-level `include` still.
+pub fn includes_imported(forms: Sexps, dir: Str, loaded: Fileds, loads: List<Product_11_12<Str, Str>>) -> Sexps {
+    if null_p(forms) {
+        nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+    } else {
+        let f = car(forms);
+        let xs = {
+            let tagcase_ = f;
+            if Sexp::__is_Lst(tagcase_) {
+                let (ys, f2, l2, p2,) = Sexp::__Lst(tagcase_);
+                ys
+            } else {
+                let other = tagcase_;
+                nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+            }
+        };
+        if (head_is_p(f, str_lit!("define")) && i64_eq(size(xs), 3i64) && {
+            let tagcase_ = second(xs);
+            if Sexp::__is_Sym(tagcase_) {
+                let (n, f2, p2,) = Sexp::__Sym(tagcase_);
+                true
+            } else {
+                let other = tagcase_;
+                false
+            }
+        } && head_is_p(third(xs), str_lit!("load-module")) && i64_eq(size(items(third(xs))), 2i64) && {
+            let tagcase_ = second(items(third(xs)));
+            if Sexp::__is_Str(tagcase_) {
+                let (s, f2, p2,) = Sexp::__Str(tagcase_);
+                true
+            } else {
+                let other = tagcase_;
+                false
+            }
+        }) {
+            let path = {
+                let tagcase_ = second(items(third(xs)));
+                if Sexp::__is_Str(tagcase_) {
+                    let (s, f2, p2,) = Sexp::__Str(tagcase_);
+                    if built_in_path_p(s) {
+                        s
+                    } else {
+                        path_joined(dir, s)
+                    }
+                } else {
+                    let other = tagcase_;
+                    str_lit!("")
+                }
+            };
+            kayak_rt::heap_cons(f, includes_imported(cdr(forms), dir, loaded, kayak_rt::heap_cons(Product_11_12(sym_name(second(xs)), path), loads)))
+        } else if (head_is_p(f, str_lit!("include")) && (i64_eq(size(xs), 2i64) || i64_eq(size(xs), 3i64)) && {
+            let tagcase_ = second(xs);
+            if Sexp::__is_Sym(tagcase_) {
+                let (n, f2, p2,) = Sexp::__Sym(tagcase_);
+                true
+            } else {
+                let other = tagcase_;
+                false
+            }
+        } && not(string_eq_p(load_named(sym_name(second(xs)), loads), str_lit!("")))) {
+            let path = load_named(sym_name(second(xs)), loads);
+            let found = concat(map(kayak_rt::as_proc(kayak_rt::closure1s((path,), |(path,), x: kayak_rt::data::DataAt<'static, Filed>| {
+                let tagcase_ = x;
+                if Filed::__is_Filed(tagcase_) {
+                    let (n, t,) = Filed::__Filed(tagcase_);
+                    if string_eq_p(n, path) {
+                        the::<Strings>(kayak_rt::heap_cons(t, kayak_rt::nil()))
+                    } else {
+                        nil::<Str>()
+                    }
+                } else { kayak_rt::data::no_variant() }
+            })), loaded));
+            if null_p(found) {
+                kayak_rt::heap_cons(f, includes_imported(cdr(forms), dir, loaded, loads))
+            } else {
+                kayak_rt::heap_cons(include_as_import(f, loaded_forms(car(found), path)), includes_imported(cdr(forms), dir, loaded, loads))
+            }
+        } else {
+            kayak_rt::heap_cons(f, includes_imported(cdr(forms), dir, loaded, loads))
+        }
+    }
+}
+
 // `with-loads`, of a unit's file (C444): the loads of the files before it,
 // `known`, shared with it, as one program's are, so that two files loading
 // one path make one module; the forms, and what is loaded after them.

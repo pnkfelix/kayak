@@ -440,6 +440,8 @@ specs/wrong-requires.fx
 terminate/cwcc-escape.fx
 terminate/frozen-place-walk.fx
 terminate/poly-self-application-spin.fx
+top-include/include-except.fx
+top-include/include-only.fx
 tuples/tagcase-by-position.fx
 unions/latent-alias.fx
 unions/nil-or-pair.fx

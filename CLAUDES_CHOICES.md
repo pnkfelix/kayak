@@ -19342,3 +19342,36 @@ and, once right, kept (C594).
   "not yet"): the next commit's.
 
 - **The full check**: `check: all passed`, 6 min 09 s (its second run: the first failed kayak-runner's `jobs_run_in_parallel`, which asks two jobs to overlap and saw one, under load; nothing of this change). The pre-check passed first (11 s).
+
+## C599. A program's top-level `include` (2026-11-28)
+
+On the way to `import-with-syntax` (the user's "Do `import-with-syntax`
+next"): an import is the `include` of the rest of the file's names
+(Fixpt's `import-file-macros`), and a program's top-level `include` kayak
+did not have (C569's record: "kfx's checker refuses it, Fixpt accepts
+it"; `(define m (load-module ...)) (include m)`, "unbound variable
+`include`").
+- **Now** (kfx/check-defs.kfx, `includes-imported`): a top-level
+  `(include m)`, `m` defined before as `(define m (load-module "path"))`,
+  the `import` of what its file gives, not hidden, its values, types and
+  effects (`(import m v ... (type t ...) (effect e ...))`, which reading
+  expands, C119); `(include m (only n ...))` or `(except n ...)`, of those.
+  A filter naming what the file does not give left as written, refused,
+  as Fixpt refuses it (`top-include/include-only-not-given.fx`, which a
+  first try accepted, 41). Any other `include` (of an instance, a module
+  not loaded so) left to the checker to refuse.
+- **The engine's and kc's only** (fx26/main.kfx, kc/expand.kfx, before the
+  loads are spliced), not kfx's `with-loads`: kfx took it at first and
+  its Rust did not build (`include-except.fx`: a module's type `T` given
+  `cons`, no `ToValue`), so KFX refuses it still, as it may (C3).
+- **run-fixpt-programs**: an `include`'s lines Fixpt writes, one for each
+  value it defines, are what the other forms leave (`head_of`'s `None`), of
+  one alone; else none counted.
+- **Agree now** (kept): `top-include/include-only.fx`, `include-except.fx`
+  (42); 447 beyond KFX. Refused as Fixpt refuses: `include-hidden.fx`,
+  `include-only-left.fx`, `include-a-name.fx`, `include-not-module.fx`,
+  `include-type-before.fx`, `include-only-not-given.fx`. `include.fx` is
+  refused later, for an effect the checker has not (`touches`).
+- refused-fixpt-programs: kfx refuses every one of the 637 Fixpt refuses.
+
+- **The full check**: `check: all passed`, 7 min 54 s. The pre-check passed first (38 s).

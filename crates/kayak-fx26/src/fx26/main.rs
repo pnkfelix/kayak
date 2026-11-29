@@ -32143,7 +32143,7 @@ pub fn read_files_expanded(paths: Strings) -> Result<Sexps, Unwind> {
     } else {
         let forms = expanded(read_all(read_text(car(paths)), car(paths), 1i64))?;
         let loaded = loads_expanded(loads_read(load_paths_all(forms, directory_of(car(paths))), nil::<kayak_rt::data::DataAt<'static, Filed>>()))?;
-        Ok(onto(with_loads(forms, car(paths), loaded), read_files_expanded(cdr(paths))?))
+        Ok(onto(with_loads(includes_imported(forms, directory_of(car(paths)), loaded, nil::<Product_11_12<Str, Str>>()), car(paths), loaded), read_files_expanded(cdr(paths))?))
     }
 }
 

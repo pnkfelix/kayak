@@ -205,6 +205,11 @@ def head_of(form):
         # One line for each value it defines; `(type ...)` and `(effect ...)`
         # none (C119).
         return (head, len([x for x in xs[2:] if not x.startswith("(")]))
+    if head == "include":
+        # A top-level `include` (C599): a line for each value of its module
+        # it defines, which its text does not say: what the other forms
+        # leave (`fixpt_values_run`), of one alone.
+        return (head, None)
     return ("expression", 1)
 
 
@@ -277,7 +282,14 @@ def fixpt_values_run(binary, path, text, machine=None):
     # `define-type` names, C286), is no value.
     lines = [l for l in r.stdout.splitlines() if not l.startswith(";") and not re.match(r"^[^\s\"]+ = ", l)]
     values = []
-    for head, count in forms(written_as_expanded(path, text)):
+    fs = forms(written_as_expanded(path, text))
+    unknown = [f for f in fs if f[1] is None]
+    if len(unknown) == 1:
+        rest = len(lines) - sum(c for _, c in fs if c is not None)
+        fs = [(h, rest if c is None else c) for h, c in fs]
+    else:
+        fs = [(h, 0 if c is None else c) for h, c in fs]
+    for head, count in fs:
         taken, lines = lines[:count], lines[count:]
         if head in ("expression", '"'):
             for l in taken:
