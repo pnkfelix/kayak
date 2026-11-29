@@ -369,12 +369,26 @@ def engine_timed(engine, path):
     return r
 
 
-def beyond_runs(refused, fixpt, listing):
-    """The engine on Fixpt's programs that kfx refuses: FX-26 beyond KFX,
-    what the engine is for (C58, C60). Counted, not yet failed: a program
-    the engine's checker refuses is the checker's to grow."""
+BEYOND_PASSING = os.path.join(ROOT, "tests", "engine-beyond-passing")
+# Programs beyond KFX whose run by the engine differs from Fixpt's, known,
+# each with why; any other that differs fails (C594).
+BEYOND_KNOWN = {
+    "native/crossing-overflow.fx":
+        "Fixpt's run overflows its Rust stack 3 000 000 calls deep between its machines; "
+        "the engine's, on a stack of 1 GB (`with_big_stack`), does not (since C590 at least)",
+}
+
+
+def beyond_runs(refused, fixpt, listing, bless):
+    """The engine on Fixpt's programs that kfx refuses, and kayak's own
+    (tests/fx26-kayak): FX-26 beyond KFX, what the engine is for (C58,
+    C60). A program the engine's checker refuses, or it cannot run yet, is
+    counted; one that differs fails, but those known (`BEYOND_KNOWN`); one
+    in tests/engine-beyond-passing that no longer agrees fails (C594: till
+    then none was failed, so nothing kept what the engine got right)."""
     engine = os.path.join(ROOT, "target", "release", "kayak-fx26")
     agree, differ, checker, cannot = [], [], [], []
+    refused_all = refused
     skipped = quick_skipped([p for _, _, p in refused])
     if skipped:
         print("run-fixpt-programs: beyond KFX, the engine: %d skipped (--quick, past %g s before)" % (len(skipped), QUICK_SKIP))
@@ -410,10 +424,30 @@ def beyond_runs(refused, fixpt, listing):
             print("beyond, the checker refuses %s: %s" % (rel, why))
         for rel, why in cannot:
             print("beyond, the engine cannot yet %s: %s" % (rel, why))
+    known = [(rel, why) for rel, why in differ if rel in BEYOND_KNOWN]
+    differ = [(rel, why) for rel, why in differ if rel not in BEYOND_KNOWN]
+    for rel, why in known:
+        print("beyond, the engine differs, known: %s: %s" % (rel, BEYOND_KNOWN[rel]))
     for rel, why in differ:
         print("BEYOND, THE ENGINE DIFFERS  %s: %s" % (rel, why))
-    print("run-fixpt-programs: beyond KFX, the engine: %d agree, %d differ, %d its checker refuses, %d not run yet"
-          % (len(agree), len(differ), len(checker), len(cannot)))
+    for rel in sorted(set(BEYOND_KNOWN) - {r for r, _ in known} - {os.path.relpath(p, fixptcache.PROGRAMS) for p in skipped}):
+        print("beyond, known to differ, does not now: %s (take it out of BEYOND_KNOWN)" % rel)
+    was = set(open(BEYOND_PASSING).read().split()) if os.path.exists(BEYOND_PASSING) else set()
+    # What --quick did not run is not lost.
+    rel_of = {path: rel for _, rel, path in refused_all}
+    was -= {rel_of.get(p, "") for p in skipped}
+    lost = sorted(was - set(agree))
+    if bless and fixptcache.drop_refused(lost, "run-fixpt-programs"):
+        return True
+    if bless:
+        with open(BEYOND_PASSING, "w") as g:
+            g.write("".join(r + "\n" for r in sorted(agree)))
+        lost = []
+    for rel in lost:
+        print("BEYOND, THE ENGINE NO LONGER AGREES  %s" % rel)
+    print("run-fixpt-programs: beyond KFX, the engine: %d agree, %d differ (%d known), %d its checker refuses, %d not run yet"
+          % (len(agree), len(differ) + len(known), len(known), len(checker), len(cannot)))
+    return bool(differ or lost)
 
 
 def main():
@@ -523,13 +557,13 @@ def main():
     phase("the engine on them")
     # Kayak's own FX-26 programs (tests/fx26-kayak) too, which no other
     # check runs on the engine (C296).
-    beyond_runs(refused + [("", rel, path) for rel, path in fixptcache.kayak_programs()], fixpt, listing)
+    beyond_failed = beyond_runs(refused + [("", rel, path) for rel, path in fixptcache.kayak_programs()], fixpt, listing, bless)
     phase("the engine beyond KFX")
     # Each program's time kept, those this run skipped as they were.
     times = dict(recorded_times(), **ENGINE_TIMES)
     with open(TIMES, "w") as g:
         g.write("".join("%.2f\t%s\n" % (t, p) for p, t in sorted(times.items())))
-    sys.exit(1 if differ or engine_failed else 0)
+    sys.exit(1 if differ or engine_failed or beyond_failed else 0)
 
 
 main()

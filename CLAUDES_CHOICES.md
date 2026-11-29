@@ -19196,3 +19196,26 @@ TODO §51.
   first failed `macros-port`, the expander's files on disk an earlier try
   of the patch's, which `macros-port.py` wrote again; everything made from
   them made again). The pre-check passed first (33 s).
+
+## C594. The engine beyond KFX, guarded (2026-11-28)
+
+The user, offered it after C593 (run-fixpt-programs counted the engine's
+runs of Fixpt's programs beyond KFX and of kayak's own, tests/fx26-kayak,
+and failed none): "Let's take care of that guard first, it sounds like it
+is a big time gap".
+- **Kept** (scripts/run-fixpt-programs.py, `beyond_runs`), as the engine's
+  runs of what kfx accepts are (`tests/engine-fixpt-passing`): those that
+  agree with Fixpt in `tests/engine-beyond-passing` (`--bless`; one dropped
+  only with `--bless-drop`, C235), 432 now; one of them that no longer
+  agrees fails the run, as does any that differs, but those known
+  (`BEYOND_KNOWN`, each with why: `native/crossing-overflow.fx`, where
+  Fixpt's run overflows its Rust stack and the engine's, on 1 GB, does
+  not); a known one that agrees now is said, to be taken out. What
+  `--quick` skips is not lost. Refused by the checker, or not run yet, are
+  counted still, the checker's to grow.
+- Tried: a program the engine refuses put in the list fails the run ("NO
+  LONGER AGREES"), exit 1.
+- The bless also kept 24 more of what kfx accepts in
+  `tests/engine-fixpt-passing`: agreeing, not kept till now.
+
+- **The full check**: `check: all passed`, 5 min 52 s, its `fixpt-programs` run with the guard (432 kept). The pre-check passed first (10 s).

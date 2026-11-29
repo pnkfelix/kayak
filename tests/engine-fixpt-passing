@@ -1,3 +1,10 @@
+attempt/error.fx
+attempt/evaluator-after-failure.fx
+attempt/handler-io.fx
+attempt/many.fx
+attempt/nested.fx
+attempt/own-region.fx
+attempt/trap.fx
 bench/closures.fx
 bench/fib.fx
 bench/helpers.fx
@@ -15,6 +22,7 @@ bloblet/array-sum.fx
 bloblet/blobref-sees-bytes.fx
 bloblet/blobref.fx
 bloblet/bytes.fx
+bloblet/else-narrows.fx
 bloblet/expr.fx
 bloblet/flat-inlined.fx
 bloblet/flat-product.fx
@@ -29,6 +37,7 @@ datum/quasiquote.fx
 datum/quote.fx
 datum/union.fx
 generative/ids.fx
+generative/named-module.fx
 generative/region.fx
 generative/tree-walk.fx
 globals/inferred.fx
@@ -40,6 +49,7 @@ io/io-effects.fx
 io/io-files-clock.fx
 io/io-stdin.fx
 io/io-terminal.fx
+listof/append-nested-deep.fx
 made-code-arm64/typed-calls.fx
 made-code-x86_64/typed-calls.fx
 module-files/answer-types.fx
@@ -49,9 +59,12 @@ module-files/linked-sigs.fx
 module-files/mp-base.fx
 module-files/nests.fx
 module-files/option.fx
+module-files/own-macros-base.fx
+module-files/phase1-base.fx
 module-files/pure-part.fx
 module-files/stateful-nested.fx
 module-files/stateful.fx
+module-files/together-c.fx
 module-files/two-exps.fx
 modules/abs-list.fx
 modules/convention-read.fx
@@ -69,6 +82,7 @@ modules/extend-sees.fx
 modules/family-alias.fx
 modules/family-region-param.fx
 modules/forward.fx
+modules/generative-named.fx
 modules/hide-include-types.fx
 modules/hide-include.fx
 modules/hide-type-not-value.fx
@@ -140,8 +154,10 @@ processes/par.fx
 processes/pselect-deadlock.fx
 processes/pselect-key.fx
 processes/pselect-main-deadline.fx
+processes/wait-masked-spin.fx
 query/effects.fx
 query/shapes.fx
+recursive/constcov.fx
 recursive/types-in-any-order.fx
 redefine/local-fib.fx
 regions/place-is-a-region.fx
@@ -151,6 +167,7 @@ run/array-length.fx
 run/big-literals.fx
 run/bignums.fx
 run/boolean-tests.fx
+run/bytevector-frozen.fx
 run/bytevector-printed.fx
 run/callbacks.fx
 run/caller-place.fx
@@ -169,6 +186,7 @@ run/generative.fx
 run/icells.fx
 run/int-fast.fx
 run/keyword-datatype.fx
+run/keywords-printed.fx
 run/leaf-closures.fx
 run/letregion.fx
 run/lifted-loop.fx
@@ -178,6 +196,7 @@ run/map-specialized-inlines.fx
 run/map-specialized.fx
 run/modulo.fx
 run/operand-order.fx
+run/prompt-delimits.fx
 run/reap.fx
 run/recursion.fx
 run/reexport-inlined.fx
@@ -186,6 +205,8 @@ run/regions.fx
 run/shift-counts.fx
 run/sq.fx
 run/state.fx
+run/sum-join-args.fx
+run/sum-join.fx
 run/two-regions-one-place.fx
 run/unrolled-lists.fx
 run/versions.fx
@@ -197,6 +218,9 @@ terminate/datums.fx
 terminate/string-walk.fx
 terminate/swapped.fx
 terminate/up-to-free.fx
+tuples/tagcase-named-extract.fx
+tuples/tuple-eleven.fx
+tuples/tuple.fx
 unions/car-of-union.fx
 unions/false.fx
 unions/more-shapes.fx
