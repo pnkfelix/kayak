@@ -1,8 +1,8 @@
 #!/bin/sh
 # What is run before a full check (scripts/check-snapshot.sh), so that
 # what would fail it fails sooner and alone, in under a minute (C571; the
-# user: "I'd like to get it down to like 30 to 60 seconds"): formatting
-# and the compiler's identity, clippy of the workspace and of kayak-rt
+# user: "I'd like to get it down to like 30 to 60 seconds"): what the tree
+# generates of itself, where stale (scripts/gen.py, C596), clippy of the workspace and of kayak-rt
 # with each feature the check does not lint so, and Fixpt's programs but
 # the few slowest on the engine (`run-fixpt-programs.py --quick`). The
 # collector's stress, the `rust-repl` and `unsafe-par` builds and the
@@ -25,8 +25,9 @@ run() {
     shift
     scripts/timed --at-least 5 "$name" "$@" || failed="$failed $name"
 }
-cargo fmt --all || failed="$failed fmt"
-python3 -I scripts/compiler-identity.py | tail -1 || failed="$failed identity"
+# What the tree generates, made where stale, in order (C596, scripts/gen.py:
+# the expander's port, formatting, the identity, regen, lang items).
+scripts/timed --at-least 5 gen python3 -I scripts/gen.py || failed="$failed gen"
 run clippy-workspace cargo clippy --release --workspace --all-targets --quiet -- -D warnings
 run clippy-heap-stats cargo clippy --release -p kayak-rt --all-targets --features heap-stats --quiet -- -D warnings
 run clippy-unsafe-par cargo clippy --release -p kayak-rt --all-targets --features unsafe-par --quiet -- -D warnings

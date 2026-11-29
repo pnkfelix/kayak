@@ -2636,3 +2636,17 @@ characters, at each run; `kc build`'s objects are kept); the heap's first
 chunks zeroed twice (`alloc_zeroed` at 2 MB alignment, a `memset` over
 pages the kernel gave zeroed); kernel time under kc's run thread not yet
 attributed (`kptr_restrict`).
+
+## 60. What the tree generates, kayak's incremental database's (the user, 2026-11-28)
+
+The user, of the rules kept by hand (run the port after a KFX edit, then
+fmt, the identity, regen; C593's and C595's checks failed on one missed):
+"build scripts/gen.py now, but file a todo to have Kayak's incremental
+database handle this eventually". scripts/gen.py (C596) declares each step,
+what it reads and writes, and makes the stale in order, each stamped by a
+hash of its files. Eventually: each generated file a query of lib/db.kfx's
+database, as kc's passes are (C417), its inputs the files it reads, so that
+an edit makes again only what it changes, with early cutoff (a step whose
+output is as it was stops there: today a comment's edit runs regen's 95 s
+whole), and the order is the queries' own, not a list kept by hand. Then
+gen.py's steps are the queries' bodies, and the pre-check asks them.

@@ -19264,3 +19264,31 @@ was refused (C569, "a loaded file's macros: not yet").
   `datum-text`, a name it renames Fixpt's apart from, was written; the
   port written again, everything made from it again). The pre-check
   passed first (34 s).
+
+## C596. scripts/gen.py: what the tree generates, made in order (2026-11-28)
+
+The user, after two checks failed on a rule kept by hand (C593, C595: the
+expander's port run before a new name of kayak's it renames Fixpt's apart
+from), asked whether a build system (Bazel, Nix, our own) should encode
+them; offered a declared script, kayak's incremental database later: "build
+scripts/gen.py now, but file a todo to have Kayak's incremental database
+handle this eventually" (TODO §60).
+- **scripts/gen.py**: each step what it reads, what it writes, the command
+  that makes it and the one that checks it, in order: `macros-port`
+  (fx26/macros/ of Fixpt's sources at the pin and the files fx26.unit and
+  kc.unit list), `fmt`, `identity`, `regen` (`regen.sh --all`: boot/ and
+  the three crates' Rust, of kfx/, fx26/, cells/, kc/, lib/), `lang-items`.
+  The two whose check costs what making them does (3 s, 46-95 s) are
+  stamped (target/gen/stamps.json, a hash of what they read and write):
+  run only when it changed; the rest's checks are cheap, always run.
+  `gen.py` makes what is stale; `--check` writes nothing in the tree, says
+  each stale step, exit 1; `--list` the steps.
+- **The pre-check** runs it first, in place of its `cargo fmt` and
+  identity: about a second when all is current.
+- Not a step: `corpus.py --bless` (a bless accepts new answers, a
+  decision, not a file made of others): the check's `corpus` job says it.
+- Tried: a definition added to kfx/terminate.kfx: `--check` said
+  identity and regen stale, exit 1; the file put back, the stamps' hashes
+  were as recorded again (each step current, 4 s).
+
+- **The full check**: `check: all passed`, 5 min 57 s. The pre-check passed first (10 s, `gen` its first step).
