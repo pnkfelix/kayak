@@ -547,6 +547,24 @@ pub mod kc_x64 {
         }
     }
 
+    // The barrier before a store (C579) of the value in `v` into the slot at
+    // -20 from `o`: out of the line (`kc_remember`, given the slot, the value
+    // and the state block, both registers kept across its call, which never
+    // collects) only where it may matter (C590): its marking word's address
+    // not yet known (the state block's word 1216, which the call fills), a
+    // cycle marking (the word 1), or the value a heap pointer (a pair's
+    // tag, 001, or an object's, 100); else nothing, the store at once.
+    pub fn x64_barrier(c: kayak_rt::data::DataAt<'static, X64Code>, o: Str, v: Str) -> kayak_rt::data::DataAt<'static, X64Code> {
+        let k = x64_fresh_label(c);
+        let slow = x64_label(c, str_lit!("wb"), k);
+        let store = x64_label(c, str_lit!("wbs"), k);
+        let c = x64_labelled(c);
+        let c = x64_emits(c, kayak_rt::heap_cons(str_lit!("movq 1216(%r15), %r11"), kayak_rt::heap_cons(str_lit!("testq %r11, %r11"), kayak_rt::heap_cons(string_append(str_lit!("jz "), slow), kayak_rt::heap_cons(str_lit!("movq (%r11), %r11"), kayak_rt::heap_cons(str_lit!("testq %r11, %r11"), kayak_rt::heap_cons(string_append(str_lit!("jnz "), slow), kayak_rt::heap_cons(string_append(str_lit!("movq "), string_append(v, str_lit!(", %r11"))), kayak_rt::heap_cons(str_lit!("andq $7, %r11"), kayak_rt::heap_cons(str_lit!("cmpq $1, %r11"), kayak_rt::heap_cons(string_append(str_lit!("je "), slow), kayak_rt::heap_cons(str_lit!("cmpq $4, %r11"), kayak_rt::heap_cons(string_append(str_lit!("jne "), store), kayak_rt::nil())))))))))))));
+        let c = x64_emit_label(c, slow);
+        let c = x64_emits(c, kayak_rt::heap_cons(string_append(str_lit!("pushq "), v), kayak_rt::heap_cons(string_append(str_lit!("pushq "), o), kayak_rt::heap_cons(string_append(str_lit!("leaq -20("), string_append(o, str_lit!("), %rdi"))), kayak_rt::heap_cons(string_append(str_lit!("movq "), string_append(v, str_lit!(", %rsi"))), kayak_rt::heap_cons(str_lit!("movq %r15, %rdx"), kayak_rt::heap_cons(str_lit!("call kc_remember"), kayak_rt::heap_cons(string_append(str_lit!("popq "), o), kayak_rt::heap_cons(string_append(str_lit!("popq "), v), kayak_rt::nil())))))))));
+        x64_emit_label(c, store)
+    }
+
     // The bloblet kind a predicate tests for (C448).
     pub fn x64_kind_of(n: Str) -> i64 {
         if string_eq_p(n, str_lit!("array?")) {
@@ -648,7 +666,9 @@ pub mod kc_x64 {
     // globals' cells' run, the next word, a routine's stack
     // 744  the entry's stack pointer, for a failure (C452)
     // 752  arguments past the sixth, 58 words (C464)
-    // 152 words in all (kayak-jit's `state::WORDS_IN_STATE`, kcrt's
+    // 1216 the address of the thread's marking word (C590; kcrt-core's
+    // `know_marking`), 0 till the barrier's slow path first runs
+    // 153 words in all (kayak-jit's `state::WORDS_IN_STATE`, kcrt's
     // `STATE_WORDS`). The globals' cells stay the image's: a program's
     // definitions, made once, what FX-26's processes share.
     //
@@ -1241,7 +1261,7 @@ pub mod kc_x64 {
             let c = x64_emit(c, string_append(str_lit!("movq "), string_append(x64_slot(i64_plus(si, 1i64)), str_lit!(", %rcx"))));
             let c = x64_emit(c, string_append(str_lit!("movq "), string_append(x64_slot(i64_plus(si, 2i64)), str_lit!(", %rdx"))));
             let c = x64_array_index(c);
-            x64_emit(x64_emits(c, kayak_rt::heap_cons(str_lit!("pushq %rdx"), kayak_rt::heap_cons(str_lit!("pushq %rsi"), kayak_rt::heap_cons(str_lit!("leaq -20(%rsi), %rdi"), kayak_rt::heap_cons(str_lit!("movq %rdx, %rsi"), kayak_rt::heap_cons(str_lit!("call kc_remember"), kayak_rt::heap_cons(str_lit!("popq %rsi"), kayak_rt::heap_cons(str_lit!("popq %rdx"), kayak_rt::heap_cons(str_lit!("movq %rdx, -20(%rsi)"), kayak_rt::nil()))))))))), string_append(str_lit!("movq $"), string_append(i64_to_string(x64_constant_of(car(read_all(str_lit!("(unit)"), str_lit!("l0"), 1i64)))), str_lit!(", %rax"))))
+            x64_emit(x64_emit(x64_barrier(c, str_lit!("%rsi"), str_lit!("%rdx")), str_lit!("movq %rdx, -20(%rsi)")), string_append(str_lit!("movq $"), string_append(i64_to_string(x64_constant_of(car(read_all(str_lit!("(unit)"), str_lit!("l0"), 1i64)))), str_lit!(", %rax"))))
         } else if (string_eq_p(h, str_lit!("prim")) && string_eq_p(prim_name().call(t), str_lit!("with-mark"))) {
             let c = x64_emit_args(c, prim_args().call(t), si, env);
             let c = x64_moved_args(c, x64_arg_registers(), si, 3i64);
@@ -1856,7 +1876,7 @@ pub mod kc_x64 {
             let c = x64_emit(c, str_lit!("leaq 4(%rdx), %rax"));
             x64_emit(c, str_lit!("movq %rdx, %r12"))
         } else if string_eq_p(n, str_lit!("set")) {
-            x64_emits(c, kayak_rt::heap_cons(str_lit!("pushq %rax"), kayak_rt::heap_cons(str_lit!("pushq %rcx"), kayak_rt::heap_cons(str_lit!("leaq -20(%rax), %rdi"), kayak_rt::heap_cons(str_lit!("movq %rcx, %rsi"), kayak_rt::heap_cons(str_lit!("call kc_remember"), kayak_rt::heap_cons(str_lit!("popq %rcx"), kayak_rt::heap_cons(str_lit!("popq %rax"), kayak_rt::heap_cons(str_lit!("movq %rcx, -20(%rax)"), kayak_rt::heap_cons(str_lit!("movq $27, %rax"), kayak_rt::nil()))))))))))
+            x64_emits(x64_barrier(c, str_lit!("%rax"), str_lit!("%rcx")), kayak_rt::heap_cons(str_lit!("movq %rcx, -20(%rax)"), kayak_rt::heap_cons(str_lit!("movq $27, %rax"), kayak_rt::nil())))
         } else if string_eq_p(n, str_lit!("string=?")) {
             x64_calling(c, str_lit!("kc_string_eq"))
         } else if string_eq_p(n, str_lit!("string<?")) {

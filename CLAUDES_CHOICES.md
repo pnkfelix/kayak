@@ -19064,3 +19064,34 @@ under stress now (the default runs everywhere else, gc-stress's too), and
 its `unsafe-par` job's kayak-rt run is the default's with the verifier.
 
 - **The full check**: `check: all passed`, 7 min 35 s. The pre-check passed first (118 s).
+
+## C590. kc's barrier, tested inline (2026-11-28)
+
+Step 6's last commit (docs/research/incremental-gc.md). The user, told
+what the inline test would be: "Oh heck yeah". Since C579 each store of
+kc's code (`set`, `array-set!`) called `kc_remember`, its registers saved,
+and most calls did nothing: a word that is no heap pointer stored while no
+cycle marks needs no barrier (the generational one notes pointers alone,
+the snapshot's log only while marking).
+- **Inline** (kc/x64.kfx, `x64-barrier`): the call out of the line only
+  where it may matter: the address of the thread's marking word not yet
+  known, a cycle marking, or the value a heap pointer's (tag 001 or 100);
+  else the store at once. Eleven instructions, `%r11` their scratch, all
+  of kc's assembler's already (no `cmpb` of memory there, so the flag is
+  a word).
+- **The marking word** (kayak-heap's `space`): `Bump::marking_word`, 1 or
+  0, kept with `marking`; its address, the thread's for its life, in the
+  state block's new word 1216 (153 words now: kayak-jit's
+  `WORDS_IN_STATE`, kcrt's `STATE_WORDS`), filled by the barrier's slow
+  path the first time (`kc_remember` and `here_remember` take the state
+  block, `%r15`, as a third argument; `heap::know_marking`), so no maker
+  of a state block changed. Till then 0, which the test takes as "call".
+- **Measured** (a program built by kc, kc's binary at C589 against now):
+  200 million stores of fixnums into an array 1.53 to 1.02 s; 20 million
+  of a pointer (the slow path still) 0.15 to 0.16 s, the test's cost. A
+  first try filled the word at each slow call (0.24 s): now only while 0.
+- kc-steps (397, 0 wrong); kc's code under stress (`gc-stress.sh kc`,
+  verified; stress begins incremental cycles, so kc's stores run while
+  marking).
+
+- **The full check**: `check: all passed`, 7 min 41 s. The pre-check passed first (46 s).

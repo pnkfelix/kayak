@@ -139,6 +139,9 @@ struct Bump {
     /// each heap pointer a store overwrites (`overwritten`), which the
     /// cycle's next slice shades.
     marking: Cell<bool>,
+    /// `marking` as a word (1 or 0), which kc's code reads inline (C590:
+    /// its barrier's test, by the address `marking_word` gives).
+    marking_word: Cell<u64>,
     overwritten: RefCell<Vec<u64>>,
     /// Pages the thread has taken, ever (large objects' too): what paces a
     /// cycle's marking (C582).
@@ -166,6 +169,7 @@ thread_local! {
             received: RefCell::new(Vec::new()),
             received_large: RefCell::new(Vec::new()),
             marking: Cell::new(false),
+            marking_word: Cell::new(0),
             overwritten: RefCell::new(Vec::new()),
             taken: Cell::new(0),
         }
@@ -1183,12 +1187,25 @@ pub fn before_store<T: Copy>(cell: &Cell<T>, new: &T) {
 
 /// Whether the thread's incremental major cycle marks, set by the cycle.
 pub fn set_marking(on: bool) {
-    BUMP.with(|b| b.marking.set(on));
+    BUMP.with(|b| {
+        b.marking.set(on);
+        b.marking_word.set(u64::from(on));
+    });
 }
 
 /// As `set_marking`, where the thread's state may be gone (it ends).
 pub fn set_marking_if_alive(on: bool) {
-    let _ = BUMP.try_with(|b| b.marking.set(on));
+    let _ = BUMP.try_with(|b| {
+        b.marking.set(on);
+        b.marking_word.set(u64::from(on));
+    });
+}
+
+/// The address of the thread's `marking_word` (C590): a word, 1 while an
+/// incremental cycle marks, that kc's code reads before a store, the
+/// thread's for as long as it lives.
+pub fn marking_word() -> usize {
+    BUMP.with(|b| b.marking_word.as_ptr().addr())
 }
 
 /// The barrier's log emptied, where the thread's state may be gone.

@@ -239,6 +239,30 @@
         (x64-emits (subr kfx (x64-code (listof string acyclic)) x64-code)
           (lambda (c ls) (if (null? ls) c (x64-emits (x64-emit c (car ls)) (cdr ls))))))
 
+      "The barrier before a store (C579) of the value in `v` into the slot at
+       -20 from `o`: out of the line (`kc_remember`, given the slot, the value
+       and the state block, both registers kept across its call, which never
+       collects) only where it may matter (C590): its marking word's address
+       not yet known (the state block's word 1216, which the call fills), a
+       cycle marking (the word 1), or the value a heap pointer (a pair's
+       tag, 001, or an object's, 100); else nothing, the store at once."
+      (define x64-barrier (subr kfx (x64-code string string) x64-code)
+        (lambda (c o v)
+          (let* ((k (x64-fresh-label c)) (slow (x64-label c "wb" k)) (store (x64-label c "wbs" k))
+                 (c (x64-labelled c))
+                 (c (x64-emits c (list "movq 1216(%r15), %r11" "testq %r11, %r11" (string-append "jz " slow)
+                                       "movq (%r11), %r11" "testq %r11, %r11" (string-append "jnz " slow)
+                                       (string-append "movq " (string-append v ", %r11")) "andq $7, %r11"
+                                       "cmpq $1, %r11" (string-append "je " slow)
+                                       "cmpq $4, %r11" (string-append "jne " store))))
+                 (c (x64-emit-label c slow))
+                 (c (x64-emits c (list (string-append "pushq " v) (string-append "pushq " o)
+                                       (string-append "leaq -20(" (string-append o "), %rdi"))
+                                       (string-append "movq " (string-append v ", %rsi"))
+                                       "movq %r15, %rdx" "call kc_remember"
+                                       (string-append "popq " o) (string-append "popq " v)))))
+            (x64-emit-label c store))))
+
       "The bloblet kind a predicate tests for (C448)."
       (define x64-kind-of (subr kfx (string) i64)
         (lambda (n)
@@ -294,7 +318,9 @@
               globals' cells' run, the next word, a routine's stack
          744  the entry's stack pointer, for a failure (C452)
          752  arguments past the sixth, 58 words (C464)
-       152 words in all (kayak-jit's `state::WORDS_IN_STATE`, kcrt's
+         1216 the address of the thread's marking word (C590; kcrt-core's
+              `know_marking`), 0 till the barrier's slow path first runs
+       153 words in all (kayak-jit's `state::WORDS_IN_STATE`, kcrt's
        `STATE_WORDS`). The globals' cells stay the image's: a program's
        definitions, made once, what FX-26's processes share.
 
@@ -686,8 +712,7 @@
                        ;; marking's snapshot reads the word overwritten), the
                        ;; slot and the value given; both kept across its call,
                        ;; which never collects.
-                       (x64-emit (x64-emits c (list "pushq %rdx" "pushq %rsi" "leaq -20(%rsi), %rdi" "movq %rdx, %rsi" "call kc_remember"
-                                                    "popq %rsi" "popq %rdx" "movq %rdx, -20(%rsi)"))
+                       (x64-emit (x64-emit (x64-barrier c "%rsi" "%rdx") "movq %rdx, -20(%rsi)")
                                  (string-append "movq $" (string-append (i64->string (x64-constant-of (car (read-all "(unit)" "l0" 1)))) ", %rax")))))
                     ((and (string=? h "prim") (string=? (prim-name t) "with-mark"))
                      ;; A mark (C460): the key, the value and the thunk to `kc_with_mark`.
@@ -1191,8 +1216,7 @@
                   ;; The store's slot to the barrier (C538): kayak-rt's, in process.
                   ;; The barrier before the store (C579), as `array-set!`'s.
                   ((string=? n "set")
-                   (x64-emits c (list "pushq %rax" "pushq %rcx" "leaq -20(%rax), %rdi" "movq %rcx, %rsi" "call kc_remember"
-                                      "popq %rcx" "popq %rax" "movq %rcx, -20(%rax)" "movq $27, %rax")))
+                   (x64-emits (x64-barrier c "%rax" "%rcx") (list "movq %rcx, -20(%rax)" "movq $27, %rax")))
                   ((string=? n "string=?") (x64-calling c "kc_string_eq"))
                   ((string=? n "string<?") (x64-calling c "kc_string_lt"))
                   ((string=? n "string-append") (x64-calling c "kc_string_append"))

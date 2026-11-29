@@ -1248,14 +1248,17 @@ extern "C" fn here_string_append(args: *const u64, block: *mut u64) -> u64 {
 /// heap object (`set`, `array-set!`; after it till C579), the slot's
 /// address and the value, the heap's barrier's (C541: a built program's
 /// heap has generations too; incremental marking's snapshot reads the
-/// value overwritten).
+/// value overwritten). Its state block's word 1216 given the address of
+/// the thread's marking word (C590), which kc's code tests inline first.
 #[unsafe(no_mangle)]
-pub extern "C" fn kc_remember(slot: u64, new: u64) {
+pub extern "C" fn kc_remember(slot: u64, new: u64, state: *mut u64) {
     heap::before_store(slot, new);
+    heap::know_marking(state);
 }
 
-extern "C" fn here_remember(slot: u64, new: u64) {
+extern "C" fn here_remember(slot: u64, new: u64, state: *mut u64) {
     heap::before_store(slot, new);
+    heap::know_marking(state);
 }
 
 extern "C" fn here_gc_reset() {

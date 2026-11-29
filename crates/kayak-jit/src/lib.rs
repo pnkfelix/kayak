@@ -149,7 +149,7 @@ pub mod state {
     /// heap's next word, collector's block, entry's stack pointer, and its
     /// arguments past the sixth; one per run, never the image's.
     pub const KC_RUN: usize = 664;
-    pub const WORDS_IN_STATE: usize = 152;
+    pub const WORDS_IN_STATE: usize = 153;
     /// kc's run's words fit: 3, the collector's 7, the entry's stack
     /// pointer, and 58 arguments, from `KC_RUN`.
     const _: () = assert!(KC_RUN + 8 * (3 + 7 + 1 + 58) <= 8 * WORDS_IN_STATE);

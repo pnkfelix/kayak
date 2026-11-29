@@ -142,6 +142,21 @@ pub(crate) fn before_store(slot: u64, new: u64) {
     space::before_store_slot(slot as usize, new);
 }
 
+/// The state block's word 1216 (C590, kc/x64.kfx's layout): the address of
+/// this thread's marking word, which kc's code reads before a store; 0
+/// till the barrier's slow path first runs, which it then takes.
+#[inline]
+pub(crate) fn know_marking(state: *mut u64) {
+    // SAFETY: the state block kc's code runs on, `%r15`'s, of 153 words,
+    // read and written by this thread alone.
+    unsafe {
+        let w = state.add(1216 / 8);
+        if *w == 0 {
+            *w = space::marking_word() as u64;
+        }
+    }
+}
+
 /// A run's start: what one before left lent given back.
 pub(crate) fn reset() {
     done();

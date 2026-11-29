@@ -248,6 +248,9 @@ dropped; one in an object that moved itself followed to its copy).
 - C589: incremental majors the default (the user's choice);
   `KAYAK_GC_MAJOR=copy` the copying ones, `=mark` those that move nothing,
   both under stress in the check.
+- C590: kc's barrier tested inline: the call out only while a cycle marks
+  (the thread's marking word, its address in the state block's word 1216)
+  or for a heap pointer stored; 200 million fixnum stores 1.53 to 1.02 s.
 
 ## What was asked, and decided
 
