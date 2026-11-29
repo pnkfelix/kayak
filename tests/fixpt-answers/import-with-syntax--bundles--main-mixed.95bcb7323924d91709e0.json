@@ -1,0 +1,24 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"main-mixed.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"! <programs>/import-with-syntax/bundles/main-mixed.fx:4:43: argument 2 is a (moduleof (val m-frame (moduleof (val start env-b.m-base..t) (val %frame:e4fa5f6700d53dfc (moduleof (desc %ft:t env-b.m-base..t) (val next (subr pure (env-b.m-base..t) env-b.m-base..t))))))), where a (moduleof (val m-frame (moduleof (val start env.m-base..t) (val %frame:e4fa5f6700d53dfc (moduleof (desc %ft:t env.m-base..t) (val next (subr pure (env.m-base..t) env.m-base..t))))))) is expected",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+]
+}
+]
+}

@@ -472,7 +472,10 @@ def main():
         # Fixpt's diverge/ programs are meant to run for ever.
         if os.path.relpath(d, programs_dir).startswith("diverge"):
             continue
-        paths.extend(os.path.join(d, f) for f in sorted(fs) if f.endswith(".fx"))
+        # Of Fixpt's CLI's `import-with-syntax/` (C598), its `main*.fx`
+        # alone, as `fixptcache.programs` lists them: the rest are loaded.
+        nested = os.path.relpath(d, programs_dir).split(os.sep)[0] == "import-with-syntax"
+        paths.extend(os.path.join(d, f) for f in sorted(fs) if f.endswith(".fx") and not (nested and not f.startswith("main")))
     compiled = fixptcache.parallel(lambda path: run([kfx, "--toplevel", path], timeout=LIMIT), paths)
     for path, r in zip(paths, compiled):
         if r.returncode != 0:

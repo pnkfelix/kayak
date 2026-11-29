@@ -1,0 +1,24 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"main-marks-only.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"marks : (moduleof) ! (read (globals %shared:<programs>/import-with-syntax/marks.fx))",
+"7 : int ! pure",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+]
+}
+]
+}

@@ -1,0 +1,30 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"main-param.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"base : (moduleof (desc thing (productof (#:n int)))) ! (read (globals %shared:<programs>/import-with-syntax/param/base.fx))",
+"lib : (moduleof (val zero (select base thing)) (val %frame:bd7630f45c421e01 (moduleof (desc %ft:thing (productof (#:n int))) (val offset int)))) ! (read (globals %shared:input:<programs>/import-with-syntax/param/lib.fx base))",
+"user : (moduleof (val one (select base thing))) ! (read (globals %shared:input:<programs>/import-with-syntax/param/user-param.fx base lib))",
+"11 : int ! (read (globals user))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+]
+}
+]
+}

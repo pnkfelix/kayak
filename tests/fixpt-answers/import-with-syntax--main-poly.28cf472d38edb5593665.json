@@ -1,0 +1,26 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--machine",
+"fx-cells-rsinterp",
+"check",
+"--reps",
+"main-poly.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"poly 465852310303086d6f64756c656f660564657363730476616c7300000300000002000100020100000002000000",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+]
+}
+]
+}

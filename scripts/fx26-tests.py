@@ -29,9 +29,16 @@ OUT = os.path.join(ROOT, "tests", "fx26", "programs")
 FROM = "crates/fixpt-fx26/tests/programs"
 # Each tree kept: Fixpt's programs, and its CLI's stage programs (C304),
 # whose answers its tests say inline (`fixpt-cli/tests/stage.rs`).
+# And its CLI's `import-with-syntax` programs (C598; `fixpt-cli/tests/
+# import_with_syntax.rs`), kept within the programs as a directory of
+# their own, `import-with-syntax/`, so that the scripts that run Fixpt's
+# programs run their `main*.fx` (`fixptcache.programs`), the rest of it the
+# files they load.
+NESTED = "import-with-syntax"
 TREES = [
     (FROM, OUT),
     ("crates/fixpt-cli/tests/programs/stage", os.path.join(ROOT, "tests", "fx26", "stage")),
+    ("crates/fixpt-cli/tests/programs/import-with-syntax", os.path.join(OUT, NESTED)),
 ]
 
 
@@ -59,7 +66,10 @@ def theirs(c, FROM=FROM):
 
 def ours(OUT=OUT):
     files = {}
-    for d, _, fs in os.walk(OUT):
+    for d, ds, fs in os.walk(OUT):
+        # A tree kept within another is its own (`NESTED`).
+        if d == globals()["OUT"]:
+            ds[:] = [x for x in ds if x != NESTED]
         for f in fs:
             p = os.path.join(d, f)
             with open(p, "rb") as g:

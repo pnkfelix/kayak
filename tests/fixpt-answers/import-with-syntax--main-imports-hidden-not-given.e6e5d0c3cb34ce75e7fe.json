@@ -1,0 +1,26 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"main-imports-hidden-not-given.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"m : (moduleof (val lib (moduleof)) (val four int)) ! (read (globals %shared:<programs>/import-with-syntax/imports-hidden.fx))",
+"lib : (moduleof) ! (read (globals m))",
+"four : int ! (read (globals m))",
+""
+],
+"err": [
+"fixpt: <programs>/import-with-syntax/main-imports-hidden-not-given.fx:4:2: unbound variable `twice`",
+""
+],
+"by": [
+"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+]
+}
+]
+}

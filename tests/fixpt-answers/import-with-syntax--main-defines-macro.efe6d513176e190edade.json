@@ -1,0 +1,60 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"compile",
+"main-defines-macro.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"; the FX-26 compiler:",
+"! a `with` the checker did not see",
+"; the Rust compiler:",
+"",
+"word program (61 cells, cellular):",
+"     0: lit 10",
+"     2: lit 37",
+"     4: slot 0",
+"     6: prim %make-frozen 2",
+"     9: slot! 0",
+"    11: global! %shared:<programs>/import-with-syntax/defines-macro.fx",
+"    13: global %shared:<programs>/import-with-syntax/defines-macro.fx",
+"    15: global! defines",
+"    17: global defines",
+"    19: field 2",
+"    21: slot 0",
+"    23: slot! 0",
+"    25: global! limit",
+"    27: lit 3",
+"    29: global! limit",
+"    31: lit 50",
+"    33: global %shared:<programs>/import-with-syntax/defines-macro.fx",
+"    35: field 2",
+"    37: slot 1",
+"    39: slot! 1",
+"    41: swap",
+"    42: int-less",
+"    43: 0branch → 55",
+"    45: global %shared:<programs>/import-with-syntax/defines-macro.fx",
+"    47: field 2",
+"    49: slot 0",
+"    51: slot! 0",
+"    53: branch → 57",
+"    55: lit 50",
+"    57: global limit",
+"    59: int-add",
+"    60: exit",
+"; the compilers disagree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+]
+}
+]
+}

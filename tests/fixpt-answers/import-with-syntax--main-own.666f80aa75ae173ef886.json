@@ -1,0 +1,28 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"main-own.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"lib : (moduleof (val limit int) (val a int) (val b int) (val c int) (val %raw:m863952383m817771019.1 int) (val d int) (val clamped int) (val %frame:e4372d8b63819924 (moduleof (val secret int)))) ! (read (globals %shared:<programs>/import-with-syntax/own.fx))",
+"(3 10 8 8 10) : (listof int acyclic) ! (read (globals lib))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+]
+}
+]
+}

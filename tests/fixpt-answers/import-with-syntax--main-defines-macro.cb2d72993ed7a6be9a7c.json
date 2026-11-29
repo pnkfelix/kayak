@@ -1,0 +1,27 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"main-defines-macro.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"defines : (moduleof (val limit int)) ! (read (globals %shared:<programs>/import-with-syntax/defines-macro.fx))",
+"limit : int ! (read (globals defines))",
+"; `limit` redefined: every use sees the new one",
+"limit : int ! pure",
+"13 : int ! (read (globals %shared:<programs>/import-with-syntax/defines-macro.fx limit))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+]
+}
+]
+}

@@ -72,10 +72,14 @@ def kayak_programs():
 
 
 def programs():
-    """Fixpt's programs kept: each as DIR/NAME.fx, and its path."""
+    """Fixpt's programs kept: each as DIR/NAME.fx, and its path; of its
+    CLI's `import-with-syntax/` (C598), its `main*.fx` alone, the files its
+    tests run, the rest what they load."""
     out = []
     for d, _, fs in os.walk(PROGRAMS):
         for f in fs:
+            if os.path.relpath(d, PROGRAMS).split(os.sep)[0] == "import-with-syntax" and not f.startswith("main"):
+                continue
             if f.endswith(".fx"):
                 p = os.path.join(d, f)
                 out.append((os.path.relpath(p, PROGRAMS), p))

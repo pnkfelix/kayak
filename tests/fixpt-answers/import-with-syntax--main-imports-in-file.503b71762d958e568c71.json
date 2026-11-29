@@ -1,0 +1,29 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"main-imports-in-file.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define m : (moduleof (val limit int) (val lib (moduleof (val limit int))) (val g (subr (read (globals %shared:<programs>/import-with-syntax/lib.fx)) (int) int))) ! (read (globals %shared:<programs>/import-with-syntax/imports-in-file.fx))",
+"define limit : int ! (read (globals m))",
+"define lib : (moduleof (val limit int)) ! (read (globals m))",
+"define g : (subr (read (globals %shared:<programs>/import-with-syntax/lib.fx)) (int) int) ! (read (globals m))",
+"define limit : int ! pure",
+"(listof int acyclic) ! (read (globals %shared:<programs>/import-with-syntax/lib.fx m))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+]
+}
+]
+}

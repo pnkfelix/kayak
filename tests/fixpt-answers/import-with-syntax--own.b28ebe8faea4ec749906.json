@@ -1,0 +1,30 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"own.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"limit : int ! pure",
+"secret : int ! pure",
+"a : int ! (read (globals limit))",
+"b : int ! (read (globals limit))",
+"c : int ! (read (globals secret))",
+"%raw:817771019.1 : int ! pure",
+"d : int ! (read (globals %raw:817771019.1 limit))",
+"clamped : int ! (read (globals limit))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+]
+}
+]
+}

@@ -1,0 +1,26 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"rules.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define named : int ! pure",
+"define unnamed : int ! pure",
+"define shown : int ! pure",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+]
+}
+]
+}

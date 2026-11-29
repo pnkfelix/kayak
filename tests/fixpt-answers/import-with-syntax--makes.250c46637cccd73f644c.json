@@ -1,0 +1,24 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"makes.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"limit : int ! pure",
+"clamped : int ! (read (globals limit))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+]
+}
+]
+}

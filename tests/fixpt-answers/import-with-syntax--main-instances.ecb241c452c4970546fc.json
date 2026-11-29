@@ -1,0 +1,31 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"main-instances.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define a : (moduleof (desc tally int) (val count (ref int @globals)) (val tick (subr (maxeff (read @globals) (write @globals)) (int) int))) ! (maxeff (alloc @globals) (read (globals %shared:<programs>/import-with-syntax/counter.fx)))",
+"define b : (moduleof (desc tally int) (val count (ref int @globals)) (val tick (subr (maxeff (read @globals) (write @globals)) (int) int))) ! (maxeff (alloc @globals) (read (globals %shared:<programs>/import-with-syntax/counter.fx)))",
+"define count : (ref int @globals) ! (read (globals a))",
+"define tick : (subr (maxeff (read @globals) (write @globals)) (int) int) ! (read (globals a))",
+"int ! (maxeff (read (globals a)) (read @globals) (write @globals))",
+"int ! (maxeff (read (globals a)) (read @globals) (write @globals))",
+"int ! (maxeff (read (globals b)) (read @globals) (write @globals))",
+"(listof int acyclic) ! (maxeff (read (globals a b tick)) (read @globals) (write @globals))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+]
+}
+]
+}

@@ -1,0 +1,28 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"main-except-all.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"lib : (moduleof (val limit int)) ! (read (globals %shared:<programs>/import-with-syntax/lib.fx))",
+"2 : int ! (read (globals %shared:<programs>/import-with-syntax/lib.fx))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+]
+}
+]
+}

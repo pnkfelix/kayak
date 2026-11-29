@@ -1,0 +1,29 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--machine",
+"fx-cells-rsinterp",
+"check",
+"--reps",
+"main-makes-hidden.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"m 465852310707086d6f64756c656f660564657363730476616c73056c696d697407636c616d706564046261736503696e74000004000000020001000201000000020000040403000304040003050000010406",
+"limit 465852310202046261736503696e74000001000000010401",
+"clamped 465852310202046261736503696e74000001000000010401",
+""
+],
+"err": [
+"fixpt: <programs>/import-with-syntax/main-makes-hidden.fx:4:2: unbound variable `cap`",
+""
+],
+"by": [
+"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+]
+}
+]
+}

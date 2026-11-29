@@ -1,0 +1,31 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"own.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define limit : int ! pure",
+"define secret : int ! pure",
+"define a : int ! (read (globals limit))",
+"define b : int ! (read (globals limit))",
+"define c : int ! (read (globals secret))",
+"define %raw:817771019.1 : int ! pure",
+"define d : int ! (read (globals %raw:817771019.1 limit))",
+"define clamped : int ! (read (globals limit))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+]
+}
+]
+}

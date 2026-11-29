@@ -1,0 +1,25 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"user-shown.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"; <programs>/import-with-syntax/param/user-shown.fx, checked as a module file",
+"! <programs>/import-with-syntax/param/user-shown.fx:1:1: in `user-shown.fx`, 6:1: `m-lib` is a module parameter of this file, which no importer of it sees: import its macros in a `hide`, `(hide (import-with-syntax m-lib))`",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+]
+}
+]
+}

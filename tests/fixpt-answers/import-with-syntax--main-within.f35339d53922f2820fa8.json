@@ -1,0 +1,25 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"main-within.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"lib : (moduleof (val two int)) ! (read (globals %shared:<programs>/import-with-syntax/within.fx))",
+"two : int ! (read (globals lib))",
+"32 : int ! (read (globals lib))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+]
+}
+]
+}

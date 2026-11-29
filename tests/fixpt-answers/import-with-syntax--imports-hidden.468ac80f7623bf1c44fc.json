@@ -1,0 +1,24 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"imports-hidden.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"lib : (moduleof) ! (read (globals %shared:<programs>/import-with-syntax/macros-only.fx))",
+"four : int ! pure",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+]
+}
+]
+}

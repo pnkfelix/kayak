@@ -19321,3 +19321,24 @@ head, so that a macro defining a datatype binds no constructors.
   checker's refusals 90 (99).
 
 - **The full check**: `check: all passed`, 7 min 44 s. The pre-check passed first (38 s).
+
+## C598. Fixpt's `import-with-syntax` programs, kept (2026-11-28)
+
+The user, offered what is left of the macros: "Do `import-with-syntax`
+next". Fixpt tests it in its CLI's tests (`fixpt-cli/tests/programs/
+import-with-syntax/`, `import_with_syntax.rs`, 79 files), which kayak did
+not keep: no program kayak runs used it. First, then, those kept, as
+Fixpt's other programs are, so that what the engine makes of them is said
+and, once right, kept (C594).
+- **scripts/fx26-tests.py**: a third tree, the CLI's `import-with-syntax/`,
+  kept within tests/fx26/programs/ as `import-with-syntax/` (`NESTED`,
+  which the main tree's check leaves to its own); checked at the pin as the
+  others are.
+- **What runs it** (`fixptcache.programs`, run-fixpt-programs' own walk):
+  its `main*.fx` alone, the programs Fixpt's tests run; the rest the files
+  they load.
+- **Now**: 34 of them beyond KFX, `main-own.fx` agreeing (a file's own
+  macros, C595; kept), 33 refused by the checker (`import-with-syntax`,
+  "not yet"): the next commit's.
+
+- **The full check**: `check: all passed`, 6 min 09 s (its second run: the first failed kayak-runner's `jobs_run_in_parallel`, which asks two jobs to overlap and saw one, under load; nothing of this change). The pre-check passed first (11 s).

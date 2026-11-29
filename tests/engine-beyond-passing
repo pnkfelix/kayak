@@ -67,6 +67,7 @@ higher-kinds/okasaki-stack.fx
 higher-kinds/poly-global-read.fx
 higher-kinds/poly-over-constructor.fx
 higher-kinds/type-form-head.fx
+import-with-syntax/main-own.fx
 kayak/checker/let-cons-car.fx
 kayak/checker/let-cons-region.fx
 kayak/checker/module-place-effects.fx

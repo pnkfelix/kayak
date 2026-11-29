@@ -1,0 +1,25 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"base.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"; <programs>/import-with-syntax/bundles/base.fx, checked as a module file",
+"(subr pure () (moduleof (abs t type) (val zero t) (val next (subr pure (t) t)) (val value (subr pure (t) int)))) ! (read (globals %shared:<programs>/import-with-syntax/bundles/base.fx))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+]
+}
+]
+}

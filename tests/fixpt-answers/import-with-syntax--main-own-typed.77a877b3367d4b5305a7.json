@@ -1,0 +1,24 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"main-own-typed.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"! <programs>/import-with-syntax/main-own-typed.fx:1:13: in `own-typed.fx`, 2:69: `e`: a typed hole in a macro a file uses itself, not yet",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+]
+}
+]
+}

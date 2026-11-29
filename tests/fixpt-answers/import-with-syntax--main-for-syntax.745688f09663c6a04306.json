@@ -1,0 +1,61 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"compile",
+"main-for-syntax.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"; the FX-26 compiler:",
+"",
+"word program (29 cells, cellular):",
+"     0: lit 1",
+"     2: lit 37",
+"     4: slot 0",
+"     6: prim %make-frozen 2",
+"     9: slot! 0",
+"    11: global! %shared:<programs>/import-with-syntax/for-syntax.fx",
+"    13: global %shared:<programs>/import-with-syntax/for-syntax.fx",
+"    15: global! lib",
+"    17: lit 37",
+"    19: prim %make-frozen 1",
+"    22: drop",
+"    23: lit 40",
+"    25: lit 1004",
+"    27: int-add",
+"    28: exit",
+"; the Rust compiler:",
+"",
+"word program (33 cells, cellular):",
+"     0: lit 1",
+"     2: lit 37",
+"     4: slot 0",
+"     6: prim %make-frozen 2",
+"     9: slot! 0",
+"    11: global! %shared:<programs>/import-with-syntax/for-syntax.fx",
+"    13: global %shared:<programs>/import-with-syntax/for-syntax.fx",
+"    15: global! lib",
+"    17: global lib",
+"    19: field 2",
+"    21: slot 0",
+"    23: slot! 0",
+"    25: global! one",
+"    27: lit 40",
+"    29: lit 1004",
+"    31: int-add",
+"    32: exit",
+"; the compilers disagree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+]
+}
+]
+}

@@ -1,0 +1,24 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"main-shown.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"! <programs>/import-with-syntax/path/main-shown.fx:2:15: in `user-shown.fx`, 4:1: `env::m-lib` is of a module parameter of this file, which no importer of it sees: import its macros in a `hide`, `(hide (import-with-syntax env::m-lib))`",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+]
+}
+]
+}

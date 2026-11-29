@@ -1,0 +1,25 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"main-path.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"env : (moduleof (val m-base (moduleof (desc thing (productof (#:n int))))) (val m-lib (moduleof (val zero (productof (#:n int))) (val %frame:bd7630f45c421e01 (moduleof (desc %ft:thing (productof (#:n int))) (val offset int)))))) ! (read (globals %shared:<programs>/import-with-syntax/path/base.fx %shared:<programs>/import-with-syntax/path/env.fx %shared:input:<programs>/import-with-syntax/path/lib.fx))",
+"user : (moduleof (val one (productof (#:n int))) (val two (productof (#:n int)))) ! (read (globals %shared:input:<programs>/import-with-syntax/path/user-path.fx env))",
+"1115 : int ! (read (globals user))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+]
+}
+]
+}

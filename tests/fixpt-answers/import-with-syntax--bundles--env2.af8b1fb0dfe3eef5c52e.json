@@ -1,0 +1,25 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"env2.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"; <programs>/import-with-syntax/bundles/env2.fx, checked as a module file",
+"(subr (read (globals %shared:input:<programs>/import-with-syntax/bundles/frame.fx)) ((moduleof (val m-base (moduleof (abs t type) (val zero t) (val next (subr pure (t) t)) (val value (subr pure (t) int)))))) (moduleof (val m-frame (moduleof (val start (select (with $1 m-base) t)) (val %frame:e4fa5f6700d53dfc (moduleof (desc %ft:t (select (with $1 m-base) t)) (val next (subr pure (%ft:t) %ft:t)))))))) ! (read (globals %shared:input:<programs>/import-with-syntax/bundles/env2.fx))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+]
+}
+]
+}
