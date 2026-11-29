@@ -38,6 +38,12 @@ use super::*;
 //
 // macro-in PATH KEY NAME    the key of the `define-syntax` of NAME in scope
 // at form KEY, or ``
+// made PATH KEY             `((NAME MAKER KIND) ...)`, the newest first:
+// what the forms before KEY made but by a form
+// written to (a use's expansion, a `hide`'s): its
+// macros (KIND 2) and its globals (entries' kinds
+// 0, 1, 3), each by the form that made it (C592),
+// chained from the form before
 // global-in PATH KEY NAME   the key of the last form before KEY written to
 // define NAME, or ``
 // entry PATH KEY NAME       what form KEY's expansion says of NAME: its
@@ -55,10 +61,15 @@ use super::*;
 // so that their values, not the expansions, change when a form is put
 // before another.
 //
-// What a form's expansion kx-needs but no form written defines (a macro a use
-// makes, or a `hide` holds; a global a use defines, of a shape known, or a
-// macro's name), the driver finds after, in order, as the program's
-// expansion would meet it, and refuses: not yet, or as Fixpt does.
+// A macro a form made (a use's, a `hide`'s; C592) is found by `made`: its
+// maker is given the expansion as a definition is, replayed there with its
+// own counts, so that what it makes, its hygiene's names too, is as the
+// program's expansion made it. A global a use made, of a shape known, so
+// too: its entry the maker's expansion's.
+//
+// What a form's expansion needs but no form defines as kc gives (a macro's
+// name taken), the driver finds after, in order, as the program's expansion
+// would meet it, and refuses as Fixpt does.
 
 // An instance of the expander for each call (C442, C443): a form's
 // expansion (`drive-given`), each transformer's request it makes answered
@@ -32198,6 +32209,27 @@ pub mod kc_expand {
         last_before(d, run, path, keys_in(d, run, key2(str_lit!("syntax-at"), path, name)), wpos(d, run, path, key), str_lit!(""), -1i64)
     }
 
+    // `made PATH KEY` (C592): what the form before `key` made, if it is no
+    // form written to define (`#wN`): its expansion's entries, each `(NAME
+    // MAKER KIND)`; onto that form's own `made`.
+    pub fn q_made(d: Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, run: kayak_rt::Proc2<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, kayak_rt::data::DataAt<'static, Sexp>, Str>, path: Str, key: Str) -> Str {
+        let prev = last_before(d, run, path, keys_in(d, run, key1(str_lit!("wkeys"), path)), wpos(d, run, path, key), str_lit!(""), -1i64);
+        if string_eq_p(prev, str_lit!("")) {
+            str_lit!("()")
+        } else {
+            let before = items(car(read_all(db_get(d, run, key2(str_lit!("made"), path, prev)), str_lit!("made"), 1i64)));
+            let v = car(read_all(db_get(d, run, key2(str_lit!("expansion"), path, prev)), str_lit!("expansion"), 1i64));
+            let mine = if (has_prefix_p(prev, str_lit!("#w")) && sym_is_p(car(items(v)), str_lit!("ok"))) {
+                map(kayak_rt::as_proc(kayak_rt::closure1s((prev,), |(prev,), e: kayak_rt::data::DataAt<'static, Sexp>| {
+                    car(read_all(string_list_append(kayak_rt::heap_cons(str_lit!("("), kayak_rt::heap_cons(kc_datum().call(car(items(e))), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(kc_datum().call(str(prev, str_lit!(""), 0i64)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(kc_datum().call(second(items(e))), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))))))), str_lit!("made"), 1i64))
+                })), items(third(items(v))))
+            } else {
+                nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+            };
+            string_append(str_lit!("("), string_append(words_of(map(kc_datum(), onto(mine, before))), str_lit!(")")))
+        }
+    }
+
     // `global-in PATH KEY NAME`.
     #[inline]
     pub fn q_global_in(d: Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, run: kayak_rt::Proc2<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, kayak_rt::data::DataAt<'static, Sexp>, Str>, path: Str, key: Str, name: Str) -> Str {
@@ -32271,6 +32303,70 @@ pub mod kc_expand {
         kayak_rt::data::data_heap::<KxNeeds, 0>((f0, f1,))
     }
 
+    // The form whose definition of macro `n` is in scope at form `at`: the
+    // `define-syntax` written (`macro-in`) or the form that made it (`made`,
+    // C592), the newer; or ``.
+
+    // Of `made`'s `xs`, the newest maker of `n`, a macro (`macro?`) or a
+    // global; or ``.
+    pub fn made_by(mut n: Str, mut macro_p: bool, mut xs: Sexps) -> Str {
+        loop {
+            if null_p(xs) {
+                return str_lit!("");
+            } else if (sym_is_p(car(items(car(xs))), n) && {
+                let m = {
+                    let tagcase_ = third(items(car(xs)));
+                    if Sexp::__is_Num(tagcase_) {
+                        let (j, f, p,) = Sexp::__Num(tagcase_);
+                        i64_eq(j, 2i64)
+                    } else {
+                        let other = tagcase_;
+                        false
+                    }
+                };
+                if macro_p {
+                    m
+                } else {
+                    not(m)
+                }
+            }) {
+                let tagcase_ = second(items(car(xs)));
+                if Sexp::__is_Str(tagcase_) {
+                    let (t, f, p,) = Sexp::__Str(tagcase_);
+                    return t;
+                } else {
+                    let other = tagcase_;
+                    return str_lit!("");
+                }
+            } else {
+                xs = cdr(xs);
+                continue;
+            }
+        }
+    }
+
+    // The newer of form keys `w` (written) and `j` (made), or either.
+    pub fn newer(d: Db, run: Runner, path: Str, w: Str, j: Str) -> Str {
+        if string_eq_p(j, str_lit!("")) {
+            w
+        } else if string_eq_p(w, str_lit!("")) {
+            j
+        } else if i64_gt(wpos(d, run, path, j), wpos(d, run, path, w)) {
+            j
+        } else {
+            w
+        }
+    }
+
+    #[inline]
+    pub fn made_at(d: Db, run: Runner, path: Str, at: Str) -> Sexps {
+        items(car(read_all(db_get(d, run, key2(str_lit!("made"), path, at)), str_lit!("made"), 1i64)))
+    }
+
+    pub fn macro_at(d: Db, run: Runner, path: Str, at: Str, n: Str) -> Str {
+        newer(d, run, path, db_get(d, run, key3(str_lit!("macro-in"), path, at, n)), made_by(n, true, made_at(d, run, path, at)))
+    }
+
     pub fn needed(mut d: Db, mut run: Runner, mut path: Str, mut key: Str, mut todo: List<Product_11_12<Str, Str>>, mut asked: Strings, mut defs: Strings, mut names: Strings) -> kayak_rt::data::DataAt<'static, KxNeeds> {
         loop {
             if null_p(todo) {
@@ -32283,7 +32379,7 @@ pub mod kc_expand {
                     todo = cdr(todo);
                     continue;
                 } else {
-                    let (m, names) = (db_get(d, run, key3(str_lit!("macro-in"), path, at, n)), if string_member_p(n, names) {
+                    let (m, names) = (macro_at(d, run, path, at, n), if string_member_p(n, names) {
                         names
                     } else {
                         kayak_rt::heap_cons(n, names)
@@ -32363,13 +32459,14 @@ pub mod kc_expand {
         }
     }
 
-    // Of names `ns`, the entries each's global in scope at `key` gives.
+    // Of names `ns`, the entries each's global in scope at `key` gives: the
+    // form's written to define it, or one that made it (C592), the newer.
     pub fn entries_of(mut d: Db, mut run: Runner, mut path: Str, mut key: Str, mut ns: Strings) -> Sexps {
         loop {
             if null_p(ns) {
                 return nil::<kayak_rt::data::DataAt<'static, Sexp>>();
             } else {
-                let g = db_get(d, run, key3(str_lit!("global-in"), path, key, car(ns)));
+                let g = newer(d, run, path, db_get(d, run, key3(str_lit!("global-in"), path, key, car(ns))), made_by(car(ns), false, made_at(d, run, path, key)));
                 if string_eq_p(g, str_lit!("")) {
                     ns = cdr(ns);
                     continue;
@@ -33095,15 +33192,11 @@ pub mod kc_expand {
                 let tagcase_ = car(xs);
                 if KxDefd::__is_KxDefd(tagcase_) {
                     let (m, i, k, written, shaped,) = KxDefd::__KxDefd(tagcase_);
-                    if i64_eq(k, 2i64) {
-                        return string_list_append(kayak_rt::heap_cons(str_lit!("`"), kayak_rt::heap_cons(n, kayak_rt::heap_cons(str_lit!("` is a macro a form makes, not one a `define-syntax` written at the top level defines: not yet in kc, which expands a form at a time"), kayak_rt::nil()))));
-                    } else if written {
+                    if written {
                         xs = cdr(xs);
                         continue;
                     } else if (i64_eq(k, 3i64) && string_member_p(n, ms)) {
                         return string_list_append(kayak_rt::heap_cons(str_lit!("`"), kayak_rt::heap_cons(n, kayak_rt::heap_cons(str_lit!("` is defined already: a macro may not take its name"), kayak_rt::nil()))));
-                    } else if (shaped && i64_lt(k, 2i64)) {
-                        return string_list_append(kayak_rt::heap_cons(str_lit!("`"), kayak_rt::heap_cons(n, kayak_rt::heap_cons(str_lit!("` is defined by a use of a macro, its shape known: not yet in kc, which expands a form at a time"), kayak_rt::nil()))));
                     } else {
                         xs = cdr(xs);
                         continue;

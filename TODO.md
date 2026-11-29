@@ -1542,11 +1542,12 @@ Twobit-style optimizations in KFX.
   and start.kfx's `main`); each form's expansion cached, by the names it
   reads, folded into kc (the user, 2026-11-16): done, C445, kc's step 15
   (`kc/expand.kfx`, `scripts/kc-expanded.py`: 261 of Fixpt's 269 macro
-  programs as the engine expands them), but what no written definition
-  gives a later form: a macro a use makes, or a `hide` holds (6
-  programs); a global a use defines, its shape known (2): kc refuses
-  them, not yet (each wants a form's query to read what an earlier
-  form's expansion made, by name); two `define-syntax`es of one name
+  programs as the engine expands them), and what no written definition
+  gives a later form: done, C592 (a macro a use makes, or a `hide` holds;
+  a global a use defines, its shape known: `made`, each form's chained
+  from the one before, the maker replayed in the later form's instance;
+  kc-expanded 292 of 295, the rest a transformer's failure's words, a
+  path `m::x`, a `begin-for-syntax`'s load's directory); two `define-syntax`es of one name
   each given, untested beyond a trailmark's; procedural macros (stage 5):
   done, C446, each transformer's request (Fixpt's `%forms`, `%define`,
   `%apply`) answered by the engine's `--phase1` (prelude, phase-1 forms,

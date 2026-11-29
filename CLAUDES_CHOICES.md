@@ -19119,3 +19119,36 @@ that storing a fixnum, especially over another fixnum, is very fast".
   0.16 s as at C590. kc-steps (397, 0 wrong).
 
 - **The full check**: `check: all passed`, 2 min 21 s (jobs kept by their memo). The pre-check passed first (30 s).
+
+## C592. kc: what a use's expansion makes, for the forms after (2026-11-28)
+
+TODO §51; the user, offered kc's last macro programs first (a later form
+naming what an earlier form's expansion made, not a form written): "Go
+ahead". kc expands each form of a file with macros as a query of its own
+(C445), given the written `define-syntax`es it names; a macro a use made
+(a `syntax-rules` template's, a procedural transformer's, a `hide`'s) or a
+global a use defined, its shape known, it refused, not yet.
+- **`made PATH KEY`** (kc/expand.kfx, a new query): what the forms before
+  KEY made but by a form written to define it, `((NAME MAKER KIND) ...)`,
+  the newest first: the form just before's expansion's entries, if it is
+  no written definition (a `#wN` key), onto its own `made`. A chain, form
+  to form, each cut off where its value is as it was: an edit re-expands
+  past a form only what changes what it made.
+- **A macro made** (`needed`'s `macro-at`): of the written `define-syntax`
+  in scope and the form that made one, the newer; the maker then given the
+  expansion as a definition is, and the expander's instance replays it
+  (`drive-define-each`, with its own counts): so what it makes is as the
+  whole program's expansion made it, its hygiene's fresh names too.
+- **A global made** (`entries-of`): likewise the newer of the written
+  definer and the maker, its entry (shapes) the maker's expansion's.
+- The driver's two refusals ("a macro a form makes ... not yet", "defined
+  by a use of a macro, its shape known: not yet") taken out.
+- **kc-expanded**: 295 of Fixpt's macro programs, 292 agree (282 before);
+  the 3 left as known: a transformer's failure's words, a path `m::x`, a
+  `begin-for-syntax`'s load's directory. Built and run by kc, 8 of the 10
+  give Fixpt's answers; `defn-defines-macro-hygiene.fx` is refused for a
+  definition with no type (`(define count 100)`, beyond KFX), and
+  `cost/diamond-found-last.fx`, which Fixpt refuses, kc refuses at
+  `double` (KFX's checker) before Fixpt's reason.
+
+- **The full check**: `check: all passed`, 2 min 14 s (jobs whose inputs were as when they passed not run). The pre-check passed first (30 s); kc-steps before it, 397, 0 wrong.

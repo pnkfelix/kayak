@@ -30,24 +30,12 @@ ENGINE = os.path.join(ROOT, "target", "release", "kayak-fx26")
 KC = os.path.join(ROOT, "target", "release", "kc")
 PROGRAMS = os.path.join(ROOT, "..", "kayak-refs", "fixpt", "crates", "fixpt-fx26", "tests", "programs")
 
-MADE = "a later form names a macro a use makes, or a `hide` holds, not a `define-syntax` written at the top level: kc refuses, not yet"
-SHAPED = "a later form names a global a use of a macro defines, its shape known (a module's): kc refuses, not yet"
 PATHED = "a path `m::x` (Fixpt's TODO §296, at the pin since C474): kc's expansion a form at a time knows not `m`'s shape where the path's `with` asks it (`#:relied #f`), the engine's of the whole program does; kc refuses, not yet (TODO §54)"
 WORDS = "kc's own native code runs the transformer (C447) and says Fixpt's words, `car or cdr of a non-pair`; the engine says its own, `car of nil`"
 # Programs whose expansion by kc differs from the engine's, each with why.
 PHASE1_DIR = ("a `begin-for-syntax`'s load read from its file's directory (Fixpt 6851f807): "
               "kayak's phase-1 host reads it from the engine's, a gap (C525, TODO §54)")
 KNOWN = {
-    "macros/defn-defines-macro-ellipsis.fx": MADE,
-    "macros/defn-defines-macro-hygiene.fx": MADE,
-    "macros/defn-defines-macro-said.fx": MADE,
-    "macros/defn-defines-macro.fx": MADE,
-    "macros/defn-heads-scoped.fx": MADE,
-    "macros/top-level-hide.fx": MADE,
-    "procedural/contract-defn-macro.fx": MADE,
-    "procedural/defines-macro.fx": MADE,
-    "cost/diamond-found-last.fx": SHAPED,
-    "macros/desc-subr-named.fx": SHAPED,
     "procedural/transformer-fails.fx": WORDS,
     "modules/colons-macro.fx": PATHED,
     "procedural/for-syntax-load.fx": PHASE1_DIR,

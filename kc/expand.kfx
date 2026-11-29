@@ -33,6 +33,12 @@
 
    macro-in PATH KEY NAME    the key of the `define-syntax` of NAME in scope
                              at form KEY, or ``
+   made PATH KEY             `((NAME MAKER KIND) ...)`, the newest first:
+                             what the forms before KEY made but by a form
+                             written to (a use's expansion, a `hide`'s): its
+                             macros (KIND 2) and its globals (entries' kinds
+                             0, 1, 3), each by the form that made it (C592),
+                             chained from the form before
    global-in PATH KEY NAME   the key of the last form before KEY written to
                              define NAME, or ``
    entry PATH KEY NAME       what form KEY's expansion says of NAME: its
@@ -50,10 +56,15 @@
  so that their values, not the expansions, change when a form is put
  before another.
 
- What a form's expansion kx-needs but no form written defines (a macro a use
- makes, or a `hide` holds; a global a use defines, of a shape known, or a
- macro's name), the driver finds after, in order, as the program's
- expansion would meet it, and refuses: not yet, or as Fixpt does."
+ A macro a form made (a use's, a `hide`'s; C592) is found by `made`: its
+ maker is given the expansion as a definition is, replayed there with its
+ own counts, so that what it makes, its hygiene's names too, is as the
+ program's expansion made it. A global a use made, of a shape known, so
+ too: its entry the maker's expansion's.
+
+ What a form's expansion needs but no form defines as kc gives (a macro's
+ name taken), the driver finds after, in order, as the program's expansion
+ would meet it, and refuses as Fixpt does."
 
 "An instance of the expander for each call (C442, C443): a form's
  expansion (`drive-given`), each transformer's request it makes answered
@@ -196,6 +207,22 @@
       (lambda (d run path key name)
         (last-before d run path (keys-in d run (key2 "syntax-at" path name)) (wpos d run path key) "" -1)))
 
+    "`made PATH KEY` (C592): what the form before `key` made, if it is no
+     form written to define (`#wN`): its expansion's entries, each `(NAME
+     MAKER KIND)`; onto that form's own `made`."
+    (define q-made qbody
+      (lambda (d run path key)
+        (let ((prev (last-before d run path (keys-in d run (key1 "wkeys" path)) (wpos d run path key) "" -1)))
+          (if (string=? prev "")
+              "()"
+              (let* ((before (items (car (read-all (db-get d run (key2 "made" path prev)) "made" 1))))
+                     (v (car (read-all (db-get d run (key2 "expansion" path prev)) "expansion" 1)))
+                     (mine (if (and (has-prefix? prev "#w") (sym-is? (car (items v)) "ok"))
+                               (map (lambda ((e sexp)) (car (read-all (string-list-append (list "(" (kc-datum (car (items e))) " " (kc-datum (str prev "" 0)) " " (kc-datum (second (items e))) ")")) "made" 1)))
+                                    (items (third (items v))))
+                               nil)))
+                (string-append "(" (string-append (words-of (map kc-datum (onto mine before))) ")")))))))
+
     "`global-in PATH KEY NAME`."
     (define q-global-in xbody
       (lambda (d run path key name)
@@ -218,6 +245,31 @@
        each found, its own names, at it and at `key`. `asked` the pairs
        asked of, `defs` the keys found, `names` the names met."
       (define-datatype kx-needs (kx-needs strings strings))
+      "The form whose definition of macro `n` is in scope at form `at`: the
+       `define-syntax` written (`macro-in`) or the form that made it (`made`,
+       C592), the newer; or ``."
+      "Of `made`'s `xs`, the newest maker of `n`, a macro (`macro?`) or a
+       global; or ``."
+      (define-rec
+        (made-by (subr kfx (string bool sexps) string)
+          (lambda (n macro? xs)
+            (cond ((null? xs) "")
+                  ((and (sym-is? (car (items (car xs))) n)
+                        (let ((m (tagcase (third (items (car xs))) (num (j f p) (i64= j 2)) (else other #f)))) (if macro? m (not m))))
+                   (tagcase (second (items (car xs))) (str (t f p) t) (else other "")))
+                  (else (made-by n macro? (cdr xs)))))))
+      "The newer of form keys `w` (written) and `j` (made), or either."
+      (define newer (subr qe (db runner string string string) string)
+        (lambda (d run path w j)
+          (cond ((string=? j "") w)
+                ((string=? w "") j)
+                ((i64> (wpos d run path j) (wpos d run path w)) j)
+                (else w))))
+      (define made-at (subr qe (db runner string string) sexps)
+        (lambda (d run path at) (items (car (read-all (db-get d run (key2 "made" path at)) "made" 1)))))
+      (define macro-at (subr qe (db runner string string string) string)
+        (lambda (d run path at n)
+          (newer d run path (db-get d run (key3 "macro-in" path at n)) (made-by n #t (made-at d run path at)))))
       (define-rec
         (needed (subr qe (db runner string string (listof (tupleof string string) acyclic) strings strings strings) kx-needs)
           (lambda (d run path key todo asked defs names)
@@ -226,7 +278,7 @@
                 (let* ((at (extract (car todo) 1)) (n (extract (car todo) 2)) (ask (string-append at (string-append " " n))))
                   (if (string-member? ask asked)
                       (needed d run path key (cdr todo) asked defs names)
-                      (let ((m (db-get d run (key3 "macro-in" path at n)))
+                      (let ((m (macro-at d run path at n))
                             (names (if (string-member? n names) names (cons n names))))
                         (if (or (string=? m "") (string-member? m defs))
                             (needed d run path key (cdr todo) (cons ask asked) defs names)
@@ -267,13 +319,15 @@
                 (map (lambda ((x (tupleof string i64))) (extract x 1)) out)
                 (by-place d run path (cdr ks) (placed-in (car ks) (wpos d run path (car ks)) out))))))
 
-      "Of names `ns`, the entries each's global in scope at `key` gives."
+      "Of names `ns`, the entries each's global in scope at `key` gives: the
+       form's written to define it, or one that made it (C592), the newer."
       (define-rec
         (entries-of (subr qe (db runner string string strings) sexps)
           (lambda (d run path key ns)
             (if (null? ns)
                 nil
-                (let ((g (db-get d run (key3 "global-in" path key (car ns)))))
+                (let ((g (newer d run path (db-get d run (key3 "global-in" path key (car ns)))
+                                (made-by (car ns) #f (made-at d run path key)))))
                   (if (string=? g "")
                       (entries-of d run path key (cdr ns))
                       (onto (items (car (read-all (db-get d run (key3 "entry" path g (car ns))) "entry" 1)))
@@ -484,10 +538,8 @@
                 ""
                 (tagcase (car xs)
                   (kx-defd (m i k written shaped)
-                    (cond ((i64= k 2) (string-list-append (list "`" n "` is a macro a form makes, not one a `define-syntax` written at the top level defines: not yet in kc, which expands a form at a time")))
-                          (written (defd-why n (cdr xs) ms))
+                    (cond (written (defd-why n (cdr xs) ms))
                           ((and (i64= k 3) (string-member? n ms)) (string-list-append (list "`" n "` is defined already: a macro may not take its name")))
-                          ((and shaped (i64< k 2)) (string-list-append (list "`" n "` is defined by a use of a macro, its shape known: not yet in kc, which expands a form at a time")))
                           (else (defd-why n (cdr xs) ms)))))))))
       "Of names `ns`, a form's, the first a form before defined as kc does
        not give yet, or a macro may not take: why, or ``."
