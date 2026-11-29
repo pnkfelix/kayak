@@ -19588,3 +19588,28 @@ The user's "Go on with those": `path/main-framed`, `bundles/`.
   checkers' 1643 pass. Not yet: instances made again (refused), `frame/`,
   `main-instances`, `main-pairs`, `main-poly`; kc's.
 - **The full check**: `check: all passed`, 8 min 46 s. The pre-check passed first (40 s).
+
+## C605. A `plambda`'s binders as its type names them (2026-11-29)
+
+The user's "Take one of those" (`frame/`, `main-instances`, `main-pairs`,
+`main-poly`): `main-pairs`, a checker's gap, not a macro's.
+- **A `plambda` defined at a `poly` of other binders' names**
+  (kfx/check-defs.kfx, `plambda-as-typed`, in `check-procedure`):
+  `(define f (poly ((a type)) …) (plambda ((b type)) …))` refused, "no type
+  is named b", where Fixpt takes the two the same up to their names; an
+  imported macro's description renames its binder (`%a:N.M`) and so
+  always differs. Its `type` binders renamed the type's, in order, when
+  they are as many, the others the same but for their marks (`~e`), and
+  its body names none of the type's already; else as it was (refused).
+  kfx's Rust takes the type's binder (`tests/kfx/plambda-renamed.kfx`,
+  `fn f<A: …>`; the corpus's goldens else unchanged).
+- **A binder the expander renamed** (kfx/check.kfx, `tvar-marker?`): the
+  type variables in scope hold marks too, `%fun-ok`, `%muvar t`, which
+  every count and substitution skipped as any `%` name, a binder `%a:N.M`
+  among them ("a proj of f given the wrong number of arguments", then `int`
+  where `%a:N.M` was expected): a mark now a `%` name with a space or no
+  colon (`projected`, and the six other places).
+- **Agree now** (kept): `import-with-syntax/main-pairs.fx` 16,
+  `macros/desc-define-poly.fx`: 485 beyond KFX; the checkers' 1643 pass.
+  Not yet: `main-poly` (a global `poly`), `main-instances`, `frame/`.
+- **The full check**: `check: all passed`, 8 min 58 s. The pre-check passed first (39 s).

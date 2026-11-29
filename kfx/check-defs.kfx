@@ -762,10 +762,54 @@
           #u
           (begin (refuse v (string-append "a `plambda` body must be pure, and this one has " (show-effs es))) #u)))))
 
+(define-rec
+  (names-renamed (subr kfx (sexp strings strings) sexp)
+    (lambda (e from to)
+      "`e`, each name of `from` the one of `to` in its place, but in a quotation."
+      (tagcase e
+        (sym (n f p) (let ((i (string-index n from 0))) (if (i64< i 0) e (sym (sexp-nth-name to i) f p))))
+        (lst (xs f l p) (if (head-is? e "quote") e (lst (map (lambda ((x sexp)) (names-renamed x from to)) xs) f l p)))
+        (else other e))))
+  (sexp-nth-name (subr kfx (strings i64) string)
+    (lambda (xs i) (cond ((null? xs) "") ((i64<= i 0) (car xs)) (else (sexp-nth-name (cdr xs) (i64- i 1))))))
+  (name-mentioned? (subr kfx (sexp string) bool)
+    (lambda (e n)
+      (tagcase e
+        (sym (m f p) (string=? m n))
+        (lst (xs f l p) (any? (lambda ((x sexp)) (name-mentioned? x n)) xs))
+        (else other #f)))))
+
+"A `plambda` defined at a type `(poly ((a k) …) …)` of other binders' names,
+ `(plambda ((b k) …) body)`: its binders renamed the type's, as Fixpt takes
+ them, the same up to their names (C604; a template's binder renamed,
+ `import-with-syntax/main-pairs.fx`); as it is if they are as many as the
+ type's no more, or its body names one of the type's already."
+(define plambda-as-typed (subr kfx (sexp strings) sexp)
+  (lambda (defined tvars)
+    (if (not (and (head-is? defined "plambda") (i64= (size (items defined)) 3)))
+        defined
+        (let* ((bs (tagcase (second (items defined)) (lst (ys f l p) ys) (else other nil)))
+               (names (concat (map (lambda ((b sexp)) (tagcase b (lst (ys f l p) (if (null? ys) nil (tagcase (car ys) (sym (n f2 p2) (the strings (list n))) (else other nil)))) (else other nil))) bs)))
+               ;; Each binder `(b type)` and its type's binder a plain name;
+               ;; any other the same as its type's but for its mark (`~e`).
+               (typed (map (lambda ((b sexp)) (and (i64= (size (items b)) 2) (sym-is? (second (items b)) "type"))) bs))
+               (plain? (lambda ((t string)) (not (or (has-prefix? t "~") (has-prefix? t "^") (has-prefix? t "@") (has-prefix? t "%muvar")))))
+               (ok (and (i64= (size names) (size bs)) (i64= (size names) (size tvars))
+                        (all? (lambda ((x bool)) x)
+                              (map2 (lambda ((n string) (t string)) (or (string=? n t) (and (plain? t) (string-member? n names)))) names tvars))))
+               (from (if ok (concat (map2 (lambda ((n string) (t string)) (if (string=? n t) nil (the strings (list n)))) names tvars)) nil))
+               (to (if ok (concat (map2 (lambda ((n string) (t string)) (if (string=? n t) nil (the strings (list t)))) names tvars)) nil)))
+          (if (or (not ok) (null? from)
+                  (any? (lambda ((x bool)) (not x)) (map2 (lambda ((n string) (k bool)) (or k (not (string-member? n from)))) names typed))
+                  (any? (lambda ((t string)) (name-mentioned? defined t)) to))
+              defined
+              (names-renamed defined from to))))))
+
 (define check-procedure (subr kfx (cv sexp scheme) cv)
-  (lambda (v defined sc)
+  (lambda (v defined0 sc)
     "A procedure's lambda against its type; `v` already has its name."
-    (let ((lam (items (if (head-is? defined "plambda") (third (items defined)) defined)))
+    (let* ((defined (tagcase sc (scheme (tvars t) (plambda-as-typed defined0 tvars))))
+           (lam (items (if (head-is? defined "plambda") (third (items defined)) defined)))
           (v (with-binds v (list (bind "%toplambda" (scheme nil (ty-unit)) "yes")))))
       (tagcase sc
         (scheme (tvars t)

@@ -9649,7 +9649,7 @@ pub mod expressions {
     /// A region not solved yet is passed over, as Fixpt's is.
     pub fn distinct_held(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data::DataAt<'static, St>, binders: Strings, given: Tys, body: kayak_rt::data::DataAt<'static, Ty>) -> () {
         let bs = filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), b: Str| {
-            not(has_prefix_p(b, str_lit!("%")))
+            not(tvar_marker_p(b))
         })), binders);
         let marks = filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), b: Str| {
             has_prefix_p(b, str_lit!("%distinct "))
@@ -9900,13 +9900,13 @@ pub mod expressions {
                                         return res(parse_type(v, cv_tvars(v), car(read_all(pair_op_text(n, w.call(second(xs)), w.call(third(xs)), w.call(fourth(xs))), str_lit!(""), 1i64))), nil::<Str>(), kfx_restricted(v, s, string_append(str_lit!("a proj of "), string_append(n, str_lit!(" at a region and two types, FX-26's pairs, which KFX's lists are not (C200)")))));
                                     } else {
                                         if not(i64_eq(size(filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), b: Str| {
-                                            not(has_prefix_p(b, str_lit!("%")))
+                                            not(tvar_marker_p(b))
                                         })), tvars)), size(cdr(xs)))) {
                                             return match refuse(v, string_append(str_lit!("a proj of "), string_append(n, str_lit!(" given the wrong number of arguments")))) {};
                                         } else {
                                             bounds_kept(v, s, n, kayak_rt::as_proc(kayak_rt::closure1s((v, xs, tvars,), |(v, xs, tvars,), x: Str| {
                                                 projected(v, filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), b: Str| {
-                                                    not(has_prefix_p(b, str_lit!("%")))
+                                                    not(tvar_marker_p(b))
                                                 })), tvars), cdr(xs), ty_var(x))
                                             })));
                                             if any_p(kayak_rt::as_proc(kayak_rt::closure1s((), |(), b: Str| {
@@ -9919,13 +9919,13 @@ pub mod expressions {
                                                         ty_unit()
                                                     }
                                                 })), filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), b: Str| {
-                                                    not(has_prefix_p(b, str_lit!("%")))
+                                                    not(tvar_marker_p(b))
                                                 })), tvars), cdr(xs)), t)
                                             } else {
                                                 ()
                                             };
                                             return res(projected(v, filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), b: Str| {
-                                                not(has_prefix_p(b, str_lit!("%")))
+                                                not(tvar_marker_p(b))
                                             })), tvars), cdr(xs), t), session_effs(v, naming_effs(s, n, wher, t, cv_group(v))), {
                                                 let s = note_turbofish(if null_p({
                                                     let tagcase_ = car(xs);
@@ -9941,7 +9941,7 @@ pub mod expressions {
                                                 } else {
                                                     s
                                                 }, datum_file(car(xs)), datum_pos(car(xs)), proj_type_args(v, filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), b: Str| {
-                                                    not(has_prefix_p(b, str_lit!("%")))
+                                                    not(tvar_marker_p(b))
                                                 })), tvars), cdr(xs)));
                                                 let tagcase_ = car(xs);
                                                 if Sexp::__is_Sym(tagcase_) {
@@ -10027,7 +10027,7 @@ pub mod expressions {
     /// effects, functions, sizes or conventions, which Rust erases.
     pub fn proj_type_args(mut v: kayak_rt::data::DataAt<'static, Cv>, mut tvars: Strings, mut args: Sexps) -> Tys {
         loop {
-            if (null_p(tvars) || null_p(args) || has_prefix_p(car(tvars), str_lit!("%"))) {
+            if (null_p(tvars) || null_p(args) || tvar_marker_p(car(tvars))) {
                 return nil::<kayak_rt::data::DataAt<'static, Ty>>();
             } else if (char_eq_p(string_ref_i64(car(tvars), 0i64), '\'') || char_eq_p(string_ref_i64(car(tvars), 0i64), '~') || char_eq_p(string_ref_i64(car(tvars), 0i64), '^') || char_eq_p(string_ref_i64(car(tvars), 0i64), '#') || string_eq_p(binder_kind(car(tvars)), str_lit!("conv"))) {
                 (tvars, args) = (cdr(tvars), cdr(args));
@@ -10040,7 +10040,7 @@ pub mod expressions {
 
     pub fn projected(mut v: kayak_rt::data::DataAt<'static, Cv>, mut tvars: Strings, mut args: Sexps, mut t: kayak_rt::data::DataAt<'static, Ty>) -> kayak_rt::data::DataAt<'static, Ty> {
         loop {
-            if (null_p(tvars) || has_prefix_p(car(tvars), str_lit!("%"))) {
+            if (null_p(tvars) || tvar_marker_p(car(tvars))) {
                 if has_app_p(t) {
                     return reduced(t);
                 } else {
@@ -12472,7 +12472,7 @@ pub mod expressions {
                     has_prefix_p(b, str_lit!("%distinct "))
                 })), tvars) {
                     distinct_held(v, s, tvars, counted_metas(from, size(filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), b: Str| {
-                        not(has_prefix_p(b, str_lit!("%")))
+                        not(tvar_marker_p(b))
                     })), tvars))), u)
                 } else {
                     ()

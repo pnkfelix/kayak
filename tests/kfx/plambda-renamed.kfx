@@ -1,0 +1,5 @@
+"A plambda whose binders are named other than its type's (C604)."
+(define-effect kfx (maxeff (read @globals) spin))
+(define f (poly ((a type)) (subr pure (a bool) bool)) (plambda ((b type)) (lambda ((x b) (v bool)) v)))
+(define main (subr kfx () string)
+  (lambda () (if ((proj f i64) 3 #t) "yes" "no")))

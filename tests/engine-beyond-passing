@@ -86,6 +86,7 @@ import-with-syntax/main-marks-only.fx
 import-with-syntax/main-marks.fx
 import-with-syntax/main-only.fx
 import-with-syntax/main-own.fx
+import-with-syntax/main-pairs.fx
 import-with-syntax/main-procedural.fx
 import-with-syntax/main-types.fx
 import-with-syntax/main-via-er-module.fx
@@ -160,6 +161,7 @@ macros/defn-rec.fx
 macros/defn-recursive.fx
 macros/defn-scope.fx
 macros/defn-type-used-before.fx
+macros/desc-define-poly.fx
 macros/desc-dvar.fx
 macros/desc-family-qualified.fx
 macros/desc-globals-renamed.fx

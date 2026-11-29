@@ -886,6 +886,12 @@
       (cv (bs ds als es here group file line fs tv at ix mk)
         (cv (onto tbs bs) ds als (onto eds es) here group file line fs tv at (bix-adds ix (reverse tbs)) (marks-adds mk (reverse tbs)))))))
 
+"Whether `b`, among the type variables in scope, is a mark (`%fun-ok`,
+ `%muvar t`), not a binder: a binder the expander renamed is `%a:N.M`, a
+ `%` of its own, which a `poly` binds as any other (C604)."
+(define tvar-marker? (subr kfx (string) bool)
+  (lambda (b) (and (has-prefix? b "%") (or (has-char-in? b #\space) (not (has-char-in? b #\:))))))
+
 (define mtype? (subr kfx (ty) bool)
   (lambda (t) (tagcase t (ty-data (d args) (string=? d "%mtype")) (else other #f))))
 
@@ -6263,7 +6269,7 @@
   (region-binders (subr kfx (strings) strings)
     (lambda (tvars)
       "A scheme's region binders, in order, its binders' marks left out."
-      (cond ((or (null? tvars) (has-prefix? (car tvars) "%")) nil)
+      (cond ((or (null? tvars) (tvar-marker? (car tvars))) nil)
             ((char=? (string-ref-i64 (car tvars) 0) #\') (cons (car tvars) (region-binders (cdr tvars))))
             (else (region-binders (cdr tvars)))))))
 
@@ -6319,7 +6325,7 @@
     (lambda (s tvars t regions effects)
       "Each binder an inference variable; a region's and an effect's (C46)
        kept apart from a type's."
-      (if (or (null? tvars) (has-prefix? (car tvars) "%"))
+      (if (or (null? tvars) (tvar-marker? (car tvars)))
           ;; A binder's mark (`%distinct 'r`, C204), after the binders: no variable.
           (inst t s regions effects)
           (tagcase (fresh s)

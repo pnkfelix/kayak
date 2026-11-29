@@ -916,13 +916,163 @@ pub fn plambda_body_pure(v: kayak_rt::data::DataAt<'static, Cv>, body: kayak_rt:
     }
 }
 
+/// `e`, each name of `from` the one of `to` in its place, but in a quotation.
+pub fn names_renamed(e: kayak_rt::data::DataAt<'static, Sexp>, from: Strings, to: Strings) -> kayak_rt::data::DataAt<'static, Sexp> {
+    let tagcase_ = e;
+    if Sexp::__is_Sym(tagcase_) {
+        let (n, f, p,) = Sexp::__Sym(tagcase_);
+        let i = string_index(n, from, 0i64);
+        if i64_lt(i, 0i64) {
+            e
+        } else {
+            sym(sexp_nth_name(to, i), f, p)
+        }
+    } else if Sexp::__is_Lst(tagcase_) {
+        let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
+        if head_is_p(e, str_lit!("quote")) {
+            e
+        } else {
+            lst(map(kayak_rt::as_proc(kayak_rt::closure1s((from, to,), |(from, to,), x: kayak_rt::data::DataAt<'static, Sexp>| {
+                names_renamed(x, from, to)
+            })), xs), f, l, p)
+        }
+    } else {
+        let other = tagcase_;
+        e
+    }
+}
+
+pub fn sexp_nth_name(mut xs: Strings, mut i: i64) -> Str {
+    loop {
+        if null_p(xs) {
+            return str_lit!("");
+        } else if i64_lt_eq(i, 0i64) {
+            return car(xs);
+        } else {
+            (xs, i) = (cdr(xs), i64_minus(i, 1i64));
+            continue;
+        }
+    }
+}
+
+pub fn name_mentioned_p(e: kayak_rt::data::DataAt<'static, Sexp>, n: Str) -> bool {
+    let tagcase_ = e;
+    if Sexp::__is_Sym(tagcase_) {
+        let (m, f, p,) = Sexp::__Sym(tagcase_);
+        string_eq_p(m, n)
+    } else if Sexp::__is_Lst(tagcase_) {
+        let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
+        any_p(kayak_rt::as_proc(kayak_rt::closure1s((n,), |(n,), x: kayak_rt::data::DataAt<'static, Sexp>| {
+            name_mentioned_p(x, n)
+        })), xs)
+    } else {
+        let other = tagcase_;
+        false
+    }
+}
+
+// A `plambda` defined at a type `(poly ((a k) …) …)` of other binders' names,
+// `(plambda ((b k) …) body)`: its binders renamed the type's, as Fixpt takes
+// them, the same up to their names (C604; a template's binder renamed,
+// `import-with-syntax/main-pairs.fx`); as it is if they are as many as the
+// type's no more, or its body names one of the type's already.
+pub fn plambda_as_typed(defined: kayak_rt::data::DataAt<'static, Sexp>, tvars: Strings) -> kayak_rt::data::DataAt<'static, Sexp> {
+    if not((head_is_p(defined, str_lit!("plambda")) && i64_eq(size(items(defined)), 3i64))) {
+        defined
+    } else {
+        let bs = {
+            let tagcase_ = second(items(defined));
+            if Sexp::__is_Lst(tagcase_) {
+                let (ys, f, l, p,) = Sexp::__Lst(tagcase_);
+                ys
+            } else {
+                let other = tagcase_;
+                nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+            }
+        };
+        let names = concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), b: kayak_rt::data::DataAt<'static, Sexp>| {
+            let tagcase_ = b;
+            if Sexp::__is_Lst(tagcase_) {
+                let (ys, f, l, p,) = Sexp::__Lst(tagcase_);
+                if null_p(ys) {
+                    nil::<Str>()
+                } else {
+                    let tagcase_ = car(ys);
+                    if Sexp::__is_Sym(tagcase_) {
+                        let (n, f2, p2,) = Sexp::__Sym(tagcase_);
+                        the::<Strings>(kayak_rt::heap_cons(n, kayak_rt::nil()))
+                    } else {
+                        let other = tagcase_;
+                        nil::<Str>()
+                    }
+                }
+            } else {
+                let other = tagcase_;
+                nil::<Str>()
+            }
+        })), bs));
+        let typed = map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), b: kayak_rt::data::DataAt<'static, Sexp>| {
+            (i64_eq(size(items(b)), 2i64) && sym_is_p(second(items(b)), str_lit!("type")))
+        })), bs);
+        let plain_p = kayak_rt::closure1s((), |(), t: Str| {
+            not((has_prefix_p(t, str_lit!("~")) || has_prefix_p(t, str_lit!("^")) || has_prefix_p(t, str_lit!("@")) || has_prefix_p(t, str_lit!("%muvar"))))
+        });
+        let ok = (i64_eq(size(names), size(bs)) && i64_eq(size(names), size(tvars)) && all_p(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: bool| {
+            x
+        })), map2(kayak_rt::as_proc(kayak_rt::closure2s((names, plain_p,), |(names, plain_p,), n: Str, t: Str| {
+            (string_eq_p(n, t) || (plain_p.call(t) && string_member_p(n, names)))
+        })), names, tvars)));
+        let from = if ok {
+            concat(map2(kayak_rt::as_proc(kayak_rt::closure2s((), |(), n: Str, t: Str| {
+                if string_eq_p(n, t) {
+                    nil::<Str>()
+                } else {
+                    the::<Strings>(kayak_rt::heap_cons(n, kayak_rt::nil()))
+                }
+            })), names, tvars))
+        } else {
+            nil::<Str>()
+        };
+        let to = if ok {
+            concat(map2(kayak_rt::as_proc(kayak_rt::closure2s((), |(), n: Str, t: Str| {
+                if string_eq_p(n, t) {
+                    nil::<Str>()
+                } else {
+                    the::<Strings>(kayak_rt::heap_cons(t, kayak_rt::nil()))
+                }
+            })), names, tvars))
+        } else {
+            nil::<Str>()
+        };
+        if (not(ok) || null_p(from) || any_p(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: bool| {
+            not(x)
+        })), map2(kayak_rt::as_proc(kayak_rt::closure2s((from,), |(from,), n: Str, k: bool| {
+            (k || not(string_member_p(n, from)))
+        })), names, typed)) || any_p(kayak_rt::as_proc(kayak_rt::closure1s((defined,), |(defined,), t: Str| {
+            name_mentioned_p(defined, t)
+        })), to)) {
+            defined
+        } else {
+            names_renamed(defined, from, to)
+        }
+    }
+}
+
 /// A procedure's lambda against its type; `v` already has its name.
-pub fn check_procedure(v: kayak_rt::data::DataAt<'static, Cv>, defined: kayak_rt::data::DataAt<'static, Sexp>, sc: kayak_rt::data::DataAt<'static, Scheme>) -> kayak_rt::data::DataAt<'static, Cv> {
-    let (lam, v) = (items(if head_is_p(defined, str_lit!("plambda")) {
+pub fn check_procedure(v: kayak_rt::data::DataAt<'static, Cv>, defined0: kayak_rt::data::DataAt<'static, Sexp>, sc: kayak_rt::data::DataAt<'static, Scheme>) -> kayak_rt::data::DataAt<'static, Cv> {
+    let defined = {
+        let tagcase_ = sc;
+        if Scheme::__is_Scheme(tagcase_) {
+            let (tvars, t,) = Scheme::__Scheme(tagcase_);
+            plambda_as_typed(defined0, tvars)
+        } else { kayak_rt::data::no_variant() }
+    };
+    let lam = items(if head_is_p(defined, str_lit!("plambda")) {
         third(items(defined))
     } else {
         defined
-    }), with_binds(v, kayak_rt::heap_cons(bind(str_lit!("%toplambda"), scheme(nil::<Str>(), ty_unit()), str_lit!("yes")), kayak_rt::nil())));
+    });
+    let v = with_binds(v, kayak_rt::heap_cons(bind(str_lit!("%toplambda"), scheme(nil::<Str>(), ty_unit()), str_lit!("yes")), kayak_rt::nil()));
     let tagcase_ = sc;
     if Scheme::__is_Scheme(tagcase_) {
         let (tvars, t,) = Scheme::__Scheme(tagcase_);

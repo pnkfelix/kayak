@@ -4557,7 +4557,7 @@
            the binders. Two regions are apart if they differ and one is distinct
            (a `distinct` binder in scope, a `letregion`'s), or both are constants.
            A region not solved yet is passed over, as Fixpt's is."
-          (let* ((bs (filter (lambda ((b string)) (not (has-prefix? b "%"))) binders))
+          (let* ((bs (filter (lambda ((b string)) (not (tvar-marker? b))) binders))
                  (marks (filter (lambda ((b string)) (has-prefix? b "%distinct ")) binders))
                  (dset (concat (map (lambda ((t string)) (if (has-prefix? t "%distinct ") (the strings (list (after-prefix t "%distinct "))) nil)) (cv-tvars v))))
                  (dist? (lambda ((x string)) (or (string-member? x dset) (has-suffix? x "%d"))))
@@ -4689,17 +4689,17 @@
                                  nil
                                  (kfx-restricted v s (string-append "a proj of " (string-append n " at a region and two types, FX-26's pairs, which KFX's lists are not (C200)"))))))
                          (else
-                        (if (not (i64= (size (filter (lambda ((b string)) (not (has-prefix? b "%"))) tvars)) (size (cdr xs))))
+                        (if (not (i64= (size (filter (lambda ((b string)) (not (tvar-marker? b))) tvars)) (size (cdr xs))))
                             (refuse v (string-append "a proj of " (string-append n " given the wrong number of arguments")))
                             (begin
-                              (bounds-kept v s n (lambda ((x string)) (projected v (filter (lambda ((b string)) (not (has-prefix? b "%"))) tvars) (cdr xs) (ty-var x))))
+                              (bounds-kept v s n (lambda ((x string)) (projected v (filter (lambda ((b string)) (not (tvar-marker? b))) tvars) (cdr xs) (ty-var x))))
                               ;; Its `distinct` binders given regions apart (C204).
                               (if (any? (lambda ((b string)) (has-prefix? b "%distinct ")) tvars)
                                   (distinct-held v s tvars (map2 (lambda ((b string) (a sexp)) (if (has-prefix? b "'") (parse-region v (cv-tvars v) a) (ty-unit)))
-                                                                 (filter (lambda ((b string)) (not (has-prefix? b "%"))) tvars) (cdr xs))
+                                                                 (filter (lambda ((b string)) (not (tvar-marker? b))) tvars) (cdr xs))
                                                  t)
                                   #u)
-                              (res (projected v (filter (lambda ((b string)) (not (has-prefix? b "%"))) tvars) (cdr xs) t) (session-effs v (naming-effs s n wher t (cv-group v)))
+                              (res (projected v (filter (lambda ((b string)) (not (tvar-marker? b))) tvars) (cdr xs) t) (session-effs v (naming-effs s n wher t (cv-group v)))
                                    ;; Its type binders' arguments, for the emitter's turbofish:
                                    ;; rustc may have nothing else to infer them from, a sum
                                    ;; saying none of its payloads' types (C409).
@@ -4710,7 +4710,7 @@
                                             ;; At the procedure's name, where the emitter writes
                                             ;; it, in whatever wraps it (an async adapter).
                                             (datum-file (car xs)) (datum-pos (car xs))
-                                            (proj-type-args v (filter (lambda ((b string)) (not (has-prefix? b "%"))) tvars) (cdr xs)))))
+                                            (proj-type-args v (filter (lambda ((b string)) (not (tvar-marker? b))) tvars) (cdr xs)))))
                                    (tagcase (car xs)
                                      (sym (name at-file at-pos)
                                        "A global that may suspend, as a value: its future boxed, as a
@@ -4755,7 +4755,7 @@
         (lambda (v tvars args)
           "The types a proj gives its type binders, in order: not its regions,
            effects, functions, sizes or conventions, which Rust erases."
-          (cond ((or (null? tvars) (null? args) (has-prefix? (car tvars) "%")) nil)
+          (cond ((or (null? tvars) (null? args) (tvar-marker? (car tvars))) nil)
                 ((or (char=? (string-ref-i64 (car tvars) 0) #\') (char=? (string-ref-i64 (car tvars) 0) #\~)
                      (char=? (string-ref-i64 (car tvars) 0) #\^) (char=? (string-ref-i64 (car tvars) 0) #\#)
                      (string=? (binder-kind (car tvars)) "conv"))
@@ -4766,7 +4766,7 @@
         (lambda (v tvars args t)
           ;; A binder's mark (`%distinct 'r`, `%place 'p`, C349), after the
           ;; binders, as `instantiate-vars` reads them: no argument.
-          (if (or (null? tvars) (has-prefix? (car tvars) "%"))
+          (if (or (null? tvars) (tvar-marker? (car tvars)))
               (if (has-app? t) (reduced t) t)
               (projected v (cdr tvars) (cdr args)
                          (replace-var (car tvars)
@@ -5982,7 +5982,7 @@
                     (kinds-each v s tvars from)
                     ;; Its `distinct` binders given regions apart (C204).
                     (if (any? (lambda ((b string)) (has-prefix? b "%distinct ")) tvars)
-                        (distinct-held v s tvars (counted-metas from (size (filter (lambda ((b string)) (not (has-prefix? b "%"))) tvars))) u)
+                        (distinct-held v s tvars (counted-metas from (size (filter (lambda ((b string)) (not (tvar-marker? b))) tvars))) u)
                         #u)
                     r)))))))
 

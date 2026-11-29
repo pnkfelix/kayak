@@ -2791,6 +2791,14 @@ pub fn with_type_binds(v: kayak_rt::data::DataAt<'static, Cv>, tbs: Binds, eds: 
     } else { kayak_rt::data::no_variant() }
 }
 
+// Whether `b`, among the type variables in scope, is a mark (`%fun-ok`,
+// `%muvar t`), not a binder: a binder the expander renamed is `%a:N.M`, a
+// `%` of its own, which a `poly` binds as any other (C604).
+#[inline]
+pub fn tvar_marker_p(b: Str) -> bool {
+    (has_prefix_p(b, str_lit!("%")) && (has_char_in_p(b, ' ') || not(has_char_in_p(b, ':'))))
+}
+
 #[inline]
 pub fn mtype_p(t: kayak_rt::data::DataAt<'static, Ty>) -> bool {
     let tagcase_ = t;
@@ -15845,7 +15853,7 @@ pub fn finite_may_p(n: Str, t: kayak_rt::data::DataAt<'static, Ty>) -> bool {
 /// A scheme's region binders, in order, its binders' marks left out.
 pub fn region_binders(mut tvars: Strings) -> Strings {
     loop {
-        if (null_p(tvars) || has_prefix_p(car(tvars), str_lit!("%"))) {
+        if (null_p(tvars) || tvar_marker_p(car(tvars))) {
             return nil::<Str>();
         } else if char_eq_p(string_ref_i64(car(tvars), 0i64), '\'') {
             return kayak_rt::heap_cons(car(tvars), region_binders(cdr(tvars)));
@@ -16008,7 +16016,7 @@ pub fn instantiate(s: kayak_rt::data::DataAt<'static, St>, sc: kayak_rt::data::D
 /// Each binder an inference variable; a region's and an effect's (C46)
 /// kept apart from a type's.
 pub fn instantiate_vars(s: kayak_rt::data::DataAt<'static, St>, tvars: Strings, t: kayak_rt::data::DataAt<'static, Ty>, regions: List<i64>, effects: List<i64>) -> kayak_rt::data::DataAt<'static, Inst> {
-    if (null_p(tvars) || has_prefix_p(car(tvars), str_lit!("%"))) {
+    if (null_p(tvars) || tvar_marker_p(car(tvars))) {
         inst(t, s, regions, effects)
     } else {
         let tagcase_ = fresh(s);

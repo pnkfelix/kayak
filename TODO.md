@@ -1546,8 +1546,11 @@ Twobit-style optimizations in KFX.
   (`path/main-framed`, `bundles/main`); not yet: an instance of a file of
   module parameters made again with the same arguments, refused (C604)
   where Fixpt makes another of other abstract types (kayak's one module
-  per key; `bundles/main-mixed`, which Fixpt refuses for that), instances
-  (`main-instances`), `main-pairs`, `main-poly`, `frame/` (its module
+  per key; `bundles/main-mixed`, which Fixpt refuses for that);
+  `main-pairs`: done, C605 (a `plambda`'s binders the type's, a
+  renamed binder `%a:N` a binder); not yet: `main-poly` (a global named
+  `poly`, a keyword to kayak's checker), instances
+  (`main-instances`), `frame/` (its module
   `core`, a Rust crate's name), a type through a nested module
   definition, `(select (with m inner) t)` (its aliases named `inner..t`),
   and any in kc; a top-level module defined again, refused (C602) where
