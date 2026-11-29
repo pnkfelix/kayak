@@ -31736,12 +31736,27 @@ pub mod made__load__3__main {
         }
     }
 
-    pub fn drive_given_star<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad3MainFaceState<'mxp, Place_Mxp>, defs: List<kayak_rt::value::Value>, es: List<kayak_rt::value::Value>, target: kayak_rt::value::Value) -> Result<Product_11_12_13<List<kayak_rt::value::Value>, kayak_rt::value::Value, List<kayak_rt::value::Value>>, Unwind> {
+    #[inline]
+    pub fn drive_counted_syns(ds: List<Product_11_12<kayak_rt::data::DataAt<'static, Syn>, SeenKeys>>) -> SynsA {
+        if null_p(ds) {
+            nil::<kayak_rt::data::DataAt<'static, made__load__2__expander::Syn>>()
+        } else {
+            kayak_rt::heap_cons(car(ds).0, drive_counted_syns(cdr(ds)))
+        }
+    }
+
+    pub fn drive_given_star<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad3MainFaceState<'mxp, Place_Mxp>, defs: List<kayak_rt::value::Value>, es: List<kayak_rt::value::Value>, target: kayak_rt::value::Value, ls: List<kayak_rt::value::Value>) -> Result<Product_11_12_13<List<kayak_rt::value::Value>, kayak_rt::value::Value, List<kayak_rt::value::Value>>, Unwind> {
         set(maker_st.drive_files.get().unwrap(), nil::<Str>());
         set(maker_st.drive_met.get().unwrap(), nil::<Product_11_12<Int, Int>>());
         let ds = drive_given_defs(mxp, maker_st, defs);
         let s = drive_syn(mxp, maker_st, loc_nth(target, int_lit(0)));
         let ks = drive_seen_of(loc_nth(target, int_lit(1)));
+        if null_p(ls) {
+            ()
+        } else {
+            let fs = drive_loaded_of(mxp, maker_st, ls);
+            set(maker_st.drive_loaded.get().unwrap(), drive_loads_placed(fs, fs, cons(s, drive_counted_syns(ds))))
+        };
         drive_lines_x(mxp, maker_st);
         Ok(drive_alone_said(mxp, maker_st, ds, s, ks, es)?)
     }
@@ -31791,8 +31806,11 @@ pub mod made__load__3__main {
         Ok(mx_datum_list(drive_facts(mxp, maker_st, drive_syns(mxp, maker_st, loc_nodes(forms)))?))
     }
 
-    pub fn drive_given<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad3MainFaceState<'mxp, Place_Mxp>, defs: kayak_rt::value::Value, es: kayak_rt::value::Value, target: kayak_rt::value::Value) -> Result<Product_11_12_13<kayak_rt::value::Value, kayak_rt::value::Value, kayak_rt::value::Value>, Unwind> {
-        let r = drive_given_star(mxp, maker_st, loc_nodes(defs), loc_nodes(es), target)?;
+    pub fn drive_given<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad3MainFaceState<'mxp, Place_Mxp>, defs: kayak_rt::value::Value, es: kayak_rt::value::Value, target: kayak_rt::value::Value, ls: kayak_rt::value::Value, std: kayak_rt::value::Value) -> Result<Product_11_12_13<kayak_rt::value::Value, kayak_rt::value::Value, kayak_rt::value::Value>, Unwind> {
+        let r = {
+            standard_names_x(mxp, maker_st, drive_syms(loc_nodes(std)));
+            drive_given_star(mxp, maker_st, loc_nodes(defs), loc_nodes(es), target, loc_nodes(ls))?
+        };
         Ok(Product_11_12_13(mx_datum_list(r.0), r.1, mx_datum_list(r.2)))
     }
 
@@ -32281,8 +32299,8 @@ impl<'mxp, Place_Mxp: kayak_rt::Visit> MadeLoad3MainFace<'mxp, Place_Mxp> {
         made__load__3__main::drive_written_facts(self.0, self.1, forms)
     }
 
-    pub fn drive_given(self, defs: kayak_rt::value::Value, es: kayak_rt::value::Value, target: kayak_rt::value::Value) -> Result<Product_11_12_13<kayak_rt::value::Value, kayak_rt::value::Value, kayak_rt::value::Value>, Unwind> {
-        made__load__3__main::drive_given(self.0, self.1, defs, es, target)
+    pub fn drive_given(self, defs: kayak_rt::value::Value, es: kayak_rt::value::Value, target: kayak_rt::value::Value, ls: kayak_rt::value::Value, std: kayak_rt::value::Value) -> Result<Product_11_12_13<kayak_rt::value::Value, kayak_rt::value::Value, kayak_rt::value::Value>, Unwind> {
+        made__load__3__main::drive_given(self.0, self.1, defs, es, target, ls, std)
     }
 }
 
@@ -32335,169 +32353,12 @@ pub fn located_expanded(forms: Sexps) -> Result<List<Str>, Unwind> {
     }
 }
 
-// A loaded file's path as the program's load writes it (C599): from the
-// program's directory.
-pub fn written_path(n: Str, dir: Str) -> Str {
-    let d = string_append(dir, str_lit!("/"));
-    if (not(string_eq_p(dir, str_lit!(""))) && has_prefix_p(n, d)) {
-        after_prefix(n, d)
-    } else {
-        n
-    }
-}
-
-// The forms of each file module file `forms`' parameters included bring
-// (C602; Fixpt's `frame_text`): each `(m (load-moduleof "path" ...))` or
-// `(m (load-moduleof "path" ...) #:unqualified)`, its file read from
-// directory `dir`, for its frame (`framed-forms`).
-pub fn frame_param_paths(forms: Sexps, dir: Str) -> Strings {
-    if (null_p(forms) || not(head_is_p(car(forms), str_lit!("module-parameters"))) || null_p(cdr(items(car(forms))))) {
-        nil::<Str>()
-    } else {
-        concat(map(kayak_rt::as_proc(kayak_rt::closure1s((dir,), |(dir,), b: kayak_rt::data::DataAt<'static, Sexp>| {
-            let ys = {
-                let tagcase_ = b;
-                if Sexp::__is_Lst(tagcase_) {
-                    let (zs, f, l, p,) = Sexp::__Lst(tagcase_);
-                    zs
-                } else {
-                    let other = tagcase_;
-                    nil::<kayak_rt::data::DataAt<'static, Sexp>>()
-                }
-            };
-            if ((i64_eq(size(ys), 2i64) || (i64_eq(size(ys), 3i64) && sym_is_p(third(ys), str_lit!("#:unqualified")))) && head_is_p(second(ys), str_lit!("load-moduleof")) && i64_gt_eq(size(items(second(ys))), 2i64)) {
-                let tagcase_ = second(items(second(ys)));
-                if Sexp::__is_Str(tagcase_) {
-                    let (q, f, p,) = Sexp::__Str(tagcase_);
-                    if built_in_path_p(q) {
-                        nil::<Str>()
-                    } else {
-                        the::<Strings>(kayak_rt::heap_cons(path_joined(dir, q), kayak_rt::nil()))
-                    }
-                } else {
-                    let other = tagcase_;
-                    nil::<Str>()
-                }
-            } else {
-                nil::<Str>()
-            }
-        })), {
-            let tagcase_ = second(items(car(forms)));
-            if Sexp::__is_Lst(tagcase_) {
-                let (bs, f, l, p,) = Sexp::__Lst(tagcase_);
-                bs
-            } else {
-                let other = tagcase_;
-                nil::<kayak_rt::data::DataAt<'static, Sexp>>()
-            }
-        }))
-    }
-}
-
 #[inline]
 pub fn frame_read(ps: Strings) -> List<Sexps> {
     if null_p(ps) {
         nil::<List<kayak_rt::data::DataAt<'static, Sexp>>>()
     } else {
         kayak_rt::heap_cons(read_all(read_text(car(ps)), car(ps), 1i64), frame_read(cdr(ps)))
-    }
-}
-
-/// A path's names, `a::b::c`'s `a`, `b`, `c`.
-pub fn path_steps(mut cs: List<char>, mut w: List<char>) -> Strings {
-    loop {
-        if null_p(cs) {
-            return kayak_rt::heap_cons(list_to_string(reverse(w)), kayak_rt::nil());
-        } else if (char_eq_p(car(cs), ':') && not(null_p(cdr(cs))) && char_eq_p(car(cdr(cs)), ':')) {
-            return kayak_rt::heap_cons(list_to_string(reverse(w)), path_steps(cdr(cdr(cs)), nil::<char>()));
-        } else {
-            (cs, w) = (cdr(cs), kayak_rt::heap_cons(car(cs), w));
-            continue;
-        }
-    }
-}
-
-// Each hidden `(include m)` or `(include m::a …)` of a module parameter `m`
-// of a `load-moduleof` (C603; Fixpt's `frame_text`, `path_file`): the
-// parameter's file's path, from directory `dir`, and the path's names after
-// `m`.
-pub fn frame_include_paths(forms: Sexps, dir: Str) -> List<Product_11_12<Str, Strings>> {
-    if (null_p(forms) || not(head_is_p(car(forms), str_lit!("module-parameters"))) || null_p(cdr(items(car(forms))))) {
-        nil::<Product_11_12<Str, List<Str>>>()
-    } else {
-        let params = concat(map(kayak_rt::as_proc(kayak_rt::closure1s((dir,), |(dir,), b: kayak_rt::data::DataAt<'static, Sexp>| {
-            let ys = {
-                let tagcase_ = b;
-                if Sexp::__is_Lst(tagcase_) {
-                    let (zs, f, l, p,) = Sexp::__Lst(tagcase_);
-                    zs
-                } else {
-                    let other = tagcase_;
-                    nil::<kayak_rt::data::DataAt<'static, Sexp>>()
-                }
-            };
-            if (i64_gt_eq(size(ys), 2i64) && head_is_p(second(ys), str_lit!("load-moduleof")) && i64_gt_eq(size(items(second(ys))), 2i64)) {
-                let tagcase_ = car(ys);
-                if Sexp::__is_Sym(tagcase_) {
-                    let (m, f, p,) = Sexp::__Sym(tagcase_);
-                    let tagcase_ = second(items(second(ys)));
-                    if Sexp::__is_Str(tagcase_) {
-                        let (q, f2, p2,) = Sexp::__Str(tagcase_);
-                        if built_in_path_p(q) {
-                            nil::<Product_11_12<Str, Str>>()
-                        } else {
-                            the::<List<Product_11_12<Str, Str>>>(kayak_rt::heap_cons(Product_11_12(m, path_joined(dir, q)), kayak_rt::nil()))
-                        }
-                    } else {
-                        let other = tagcase_;
-                        nil::<Product_11_12<Str, Str>>()
-                    }
-                } else {
-                    let other = tagcase_;
-                    nil::<Product_11_12<Str, Str>>()
-                }
-            } else {
-                nil::<Product_11_12<Str, Str>>()
-            }
-        })), {
-            let tagcase_ = second(items(car(forms)));
-            if Sexp::__is_Lst(tagcase_) {
-                let (bs, f, l, p,) = Sexp::__Lst(tagcase_);
-                bs
-            } else {
-                let other = tagcase_;
-                nil::<kayak_rt::data::DataAt<'static, Sexp>>()
-            }
-        }));
-        let hidden = concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), f: kayak_rt::data::DataAt<'static, Sexp>| {
-            if head_is_p(f, str_lit!("hide")) {
-                cdr(items(f))
-            } else {
-                nil::<kayak_rt::data::DataAt<'static, Sexp>>()
-            }
-        })), forms));
-        concat(map(kayak_rt::as_proc(kayak_rt::closure1s((params,), |(params,), x: kayak_rt::data::DataAt<'static, Sexp>| {
-            if (head_is_p(x, str_lit!("include")) && i64_eq(size(items(x)), 2i64)) {
-                let tagcase_ = second(items(x));
-                if Sexp::__is_Sym(tagcase_) {
-                    let (n, f, p,) = Sexp::__Sym(tagcase_);
-                    let steps = path_steps(string_chars(n), nil::<char>());
-                    let found = filter(kayak_rt::as_proc(kayak_rt::closure1s((steps,), |(steps,), t: Product_11_12<Str, Str>| {
-                        string_eq_p(t.0, car(steps))
-                    })), params);
-                    if null_p(found) {
-                        nil::<Product_11_12<Str, List<Str>>>()
-                    } else {
-                        the::<List<Product_11_12<Str, Strings>>>(kayak_rt::heap_cons(Product_11_12(car(found).1, cdr(steps)), kayak_rt::nil()))
-                    }
-                } else {
-                    let other = tagcase_;
-                    nil::<Product_11_12<Str, List<Str>>>()
-                }
-            } else {
-                nil::<Product_11_12<Str, List<Str>>>()
-            }
-        })), hidden))
     }
 }
 
@@ -32584,33 +32445,6 @@ pub fn loads_given(mut fs: Fileds, mut dir: Str) -> kayak_rt::value::Value {
             } else { kayak_rt::data::no_variant() }
         }
     }
-}
-
-// The standard bindings' names (C599), as the checker has them
-// (`prim-binds`), but its processes' forms': what a file's macro may name as
-// the standard environment's.
-pub fn names_datum(mut bs: Binds) -> kayak_rt::value::Value {
-    loop {
-        if null_p(bs) {
-            return the::<kayak_rt::value::Value>(kayak_rt::value::Value::Nil);
-        } else {
-            let tagcase_ = car(bs);
-            if Bind::__is_Bind(tagcase_) {
-                let (n, sc, w,) = Bind::__Bind(tagcase_);
-                if has_prefix_p(n, str_lit!("%form ")) {
-                    bs = cdr(bs);
-                    continue;
-                } else {
-                    return the::<kayak_rt::value::Value>(kayak_rt::value::cons(the::<kayak_rt::value::Value>(kayak_rt::value::ToValue::to_value(string_to_symbol(n))), names_datum(cdr(bs))));
-                }
-            } else { kayak_rt::data::no_variant() }
-        }
-    }
-}
-
-pub fn standard_names_given() -> kayak_rt::value::Value {
-    let empty = cv(nil::<kayak_rt::data::DataAt<'static, Bind>>(), nil::<kayak_rt::data::DataAt<'static, Dt>>(), nil::<kayak_rt::data::DataAt<'static, Alias>>(), nil::<kayak_rt::data::DataAt<'static, Effdef>>(), str_lit!("a type"), nil::<Str>(), str_lit!("the program"), 0i64, nil::<kayak_rt::data::DataAt<'static, Fact>>(), nil::<Str>(), 0i64, bempty(), nil::<kayak_rt::data::DataAt<'static, Bind>>());
-    names_datum(prim_binds(empty))
 }
 
 // A program's forms, expanded with the files it loads given (C599), so that

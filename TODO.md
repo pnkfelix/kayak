@@ -1552,7 +1552,23 @@ Twobit-style optimizations in KFX.
   renamed binder `%a:N` a binder); `main-poly`, `frame/`: done, C607 (a
   global named by a type's keyword; a module named as a Rust crate, KFX's
   alone to refuse); every one of Fixpt's CLI's import programs now as
-  Fixpt's in the engine; instances
+  Fixpt's in the engine; in kc, a program's `import-with-syntax`: C608
+  (`docs/research/kc.md`, "A file's macros imported": the import a form
+  that makes macros, replayed where a use needs one, as C592's makers are;
+  what it reads of a file a query of its own, `file-macros FILE`, of the
+  file's text, an input of each file, `ltext FILE`, so that a body's edit
+  there expands nothing again; 33 of the CLI's 45 `main*.fx` as the
+  engine's; not yet in kc: a loaded file's own import (`kc-file-own` given
+  no loads: 7), a frame (a module in the file's module, and the path
+  `(with (with %shared:K %frame:H) n)` to it, 5 with `main-own.fx`'s
+  unframed), `list-length` (`main-pairs`); the engine's
+  `--expanded-located` reads no loaded file, so kc-expanded compares
+  none; kc's `build` of a program that defines again a global an `include`
+  gave (`main.fx`'s `limit`): two objects' `kcg_limit`, a link's failure,
+  where kc refuses a top-level one defined again ("not yet: a global")
+  and `kc run` gives the program's value: to refuse it so, or define it
+  again; a frame named by a digest of its file's text, as Fixpt's, so an
+  edit of a framed file expands its importers' uses again); instances
   (`main-instances`), `frame/` (its module
   `core`, a Rust crate's name), a type through a nested module
   definition, `(select (with m inner) t)` (its aliases named `inner..t`),

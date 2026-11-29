@@ -51,7 +51,8 @@
       (import kc-asm asm-object asm-image)
       (import kc-native native-run native-routines native-sealed native-call native-output native-freed (type run-image))
       (import kc-expand kc-load-file! kc-expanded-lines q-expansion q-macros-for q-macro-in q-made q-global-in q-entry
-              q-written q-wseen q-wpos q-wkeys q-syntax-at q-defines-at q-wnames q-wforsyntax)
+              q-written q-wseen q-wpos q-wkeys q-syntax-at q-defines-at q-wnames q-wforsyntax
+              q-lpaths q-ltext q-file-macros)
       (import kc-front q-expanded))
 
     (define-effect driving (maxeff qe (io args) (io stdin) (io fs-read) (io fs-write) (io stdout) (io stderr) (io exit) (io process) (io native) (io sys) (alloc @io) (read @io)))
@@ -502,6 +503,11 @@
                     ((string=? q "defines-at") (q-defines-at d kc-run a b))
                     ((string=? q "wnames") (q-wnames d kc-run a b))
                     ((string=? q "wforsyntax") (q-wforsyntax d kc-run a b))
+                    ;; A program's loaded files (C608), each's text an input,
+                    ;; and what an `import-with-syntax` reads of it.
+                    ((string=? q "lpaths") (q-lpaths d kc-run a b))
+                    ((string=? q "ltext") (q-ltext d kc-run a b))
+                    ((string=? q "file-macros") (q-file-macros d kc-run a b))
                     ;; A transformer's answer (C446), an input.
                     ;; A transformer's answer (C449): a query whose body runs it.
                     ((string=? q "phase1") (phase1-asked d kc-run a))

@@ -3978,6 +3978,84 @@
     (let ((ft (frame-text forms text brought)))
       (if (string=? ft "") forms (onto forms (read-all ft path 1))))))
 
+"The forms of each file module file `forms`' parameters included bring
+ (C602; Fixpt's `frame_text`): each `(m (load-moduleof \"path\" ...))` or
+ `(m (load-moduleof \"path\" ...) #:unqualified)`, its file read from
+ directory `dir`, for its frame (`framed-forms`)."
+(define frame-param-paths (subr kfx (sexps string) strings)
+  (lambda (forms dir)
+    (if (or (null? forms) (not (head-is? (car forms) "module-parameters")) (null? (cdr (items (car forms)))))
+        nil
+        (concat (map (lambda ((b sexp))
+                       (let ((ys (tagcase b (lst (zs f l p) zs) (else other nil))))
+                         (if (and (or (i64= (size ys) 2) (and (i64= (size ys) 3) (sym-is? (third ys) "#:unqualified")))
+                                  (head-is? (second ys) "load-moduleof") (i64>= (size (items (second ys))) 2))
+                             (tagcase (second (items (second ys)))
+                               (str (q f p) (if (built-in-path? q) nil (the strings (list (path-joined dir q)))))
+                               (else other nil))
+                             nil)))
+                     (tagcase (second (items (car forms))) (lst (bs f l p) bs) (else other nil)))))))
+(define-rec
+  (path-steps (subr kfx ((listof char acyclic) (listof char acyclic)) strings)
+    (lambda (cs w)
+      "A path's names, `a::b::c`'s `a`, `b`, `c`."
+      (cond ((null? cs) (list (list->string (reverse w))))
+            ((and (char=? (car cs) #\:) (not (null? (cdr cs))) (char=? (car (cdr cs)) #\:))
+             (cons (list->string (reverse w)) (path-steps (cdr (cdr cs)) nil)))
+            (else (path-steps (cdr cs) (cons (car cs) w)))))))
+"Each hidden `(include m)` or `(include m::a …)` of a module parameter `m`
+ of a `load-moduleof` (C603; Fixpt's `frame_text`, `path_file`): the
+ parameter's file's path, from directory `dir`, and the path's names after
+ `m`."
+(define frame-include-paths (subr kfx (sexps string) (listof (tupleof string strings) acyclic))
+  (lambda (forms dir)
+    (if (or (null? forms) (not (head-is? (car forms) "module-parameters")) (null? (cdr (items (car forms)))))
+        nil
+        (let* ((params (concat (map (lambda ((b sexp))
+                                          (let ((ys (tagcase b (lst (zs f l p) zs) (else other nil))))
+                                            (if (and (i64>= (size ys) 2) (head-is? (second ys) "load-moduleof") (i64>= (size (items (second ys))) 2))
+                                                (tagcase (car ys)
+                                                  (sym (m f p) (tagcase (second (items (second ys)))
+                                                                 (str (q f2 p2) (if (built-in-path? q) nil (the (listof (tupleof string string) acyclic) (list (tuple m (path-joined dir q))))))
+                                                                 (else other nil)))
+                                                  (else other nil))
+                                                nil)))
+                                        (tagcase (second (items (car forms))) (lst (bs f l p) bs) (else other nil)))))
+               (hidden (concat (map (lambda ((f sexp)) (if (head-is? f "hide") (cdr (items f)) nil)) forms))))
+          (concat (map (lambda ((x sexp))
+                         (if (and (head-is? x "include") (i64= (size (items x)) 2))
+                             (tagcase (second (items x))
+                               (sym (n f p)
+                                 (let* ((steps (path-steps (string-chars n) nil))
+                                        (found (filter (lambda ((t (tupleof string string))) (string=? (extract t 1) (car steps))) params)))
+                                   (if (null? found) nil (the (listof (tupleof string strings) acyclic) (list (tuple (extract (car found) 2) (cdr steps)))))))
+                               (else other nil))
+                             nil))
+                       hidden))))))
+"A loaded file's path as the program's load writes it (C599): from the
+ program's directory."
+(define written-path (subr kfx (string string) string)
+  (lambda (n dir)
+    (let ((d (string-append dir "/")))
+      (if (and (not (string=? dir "")) (has-prefix? n d)) (after-prefix n d) n))))
+"The standard bindings' names (C599), as the checker has them
+ (`prim-binds`), but its processes' forms': what a file's macro may name as
+ the standard environment's."
+(define-rec
+  (names-datum (subr kfx (binds) datum)
+    (lambda (bs)
+      (if (null? bs)
+          (the datum nil)
+          (tagcase (car bs)
+            (bind (n sc w)
+              (if (has-prefix? n "%form ")
+                  (names-datum (cdr bs))
+                  (the datum (cons (the datum (string->symbol n)) (names-datum (cdr bs)))))))))))
+(define standard-names-given (subr kfx () datum)
+  (lambda ()
+    (let ((empty (cv nil nil nil nil "a type" nil "the program" 0 nil nil 0 (bempty) nil)))
+      (names-datum (prim-binds empty)))))
+
 "A loaded file's macros (`define-syntax`, `import-with-syntax`,
  `begin-for-syntax`, at its top level or in a `hide`), refused: neither
  the engine's driver nor kc expands a loaded file yet, so they were read

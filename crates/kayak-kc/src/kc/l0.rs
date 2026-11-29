@@ -750,6 +750,31 @@ pub mod kc_l0 {
         }
     }
 
+    // `(with #%fx NAME)`'s name, the standard binding's, whatever is bound to
+    // it (C221, as an imported macro's template writes one, C608); `` of
+    // any other.
+    pub fn l0_standard(e: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
+        let tagcase_ = e;
+        if Sexp::__is_Lst(tagcase_) {
+            let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
+            if (i64_eq(size(xs), 3i64) && sym_is_p(car(xs), str_lit!("with")) && sym_is_p(second(xs), str_lit!("#%fx"))) {
+                let tagcase_ = third(xs);
+                if Sexp::__is_Sym(tagcase_) {
+                    let (n, f2, p2,) = Sexp::__Sym(tagcase_);
+                    n
+                } else {
+                    let other = tagcase_;
+                    str_lit!("")
+                }
+            } else {
+                str_lit!("")
+            }
+        } else {
+            let other = tagcase_;
+            str_lit!("")
+        }
+    }
+
     /// The term of `e`, an expression, its names bound as `env` says; the
     /// binders it makes numbered from `next`.
     pub fn l0_of(mut path: Str, mut scope: Sexps, mut env: List<kayak_rt::data::DataAt<'static, L0Bound>>, mut next: i64, mut e: kayak_rt::data::DataAt<'static, Sexp>) -> kayak_rt::data::DataAt<'static, L0Made> {
@@ -811,6 +836,22 @@ pub mod kc_l0 {
                     let n = l0_toplevel(car(xs));
                     if i64_gt_eq(l0_number_of(n, env), 0i64) {
                         return l0_made(not_yet(path, string_append(str_lit!("a global a local hides, "), n)), next);
+                    } else {
+                        e = lst(kayak_rt::heap_cons(sym(n, f, p), cdr(xs)), f, l, p);
+                        continue;
+                    }
+                } else if not(string_eq_p(l0_standard(e), str_lit!(""))) {
+                    let n = l0_standard(e);
+                    if (i64_gt_eq(l0_number_of(n, env), 0i64) || not(string_eq_p(l0_global_kind(n, scope), str_lit!("")))) {
+                        return l0_made(not_yet(path, string_append(str_lit!("a standard name the program's hides, "), n)), next);
+                    } else {
+                        e = sym(n, f, p);
+                        continue;
+                    }
+                } else if not(string_eq_p(l0_standard(car(xs)), str_lit!(""))) {
+                    let n = l0_standard(car(xs));
+                    if (i64_gt_eq(l0_number_of(n, env), 0i64) || not(string_eq_p(l0_global_kind(n, scope), str_lit!("")))) {
+                        return l0_made(not_yet(path, string_append(str_lit!("a standard name the program's hides, "), n)), next);
                     } else {
                         e = lst(kayak_rt::heap_cons(sym(n, f, p), cdr(xs)), f, l, p);
                         continue;

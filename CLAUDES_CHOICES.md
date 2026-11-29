@@ -19664,3 +19664,55 @@ The rest of `import-with-syntax`'s programs, after C606.
   the checkers' 1643 pass. Of Fixpt's CLI's import programs, none the
   engine differs from now; kc's, not yet.
 - **The full check**: `check: all passed`, 8 min 09 s. The pre-check passed first (40 s).
+
+## C608. A program's `import-with-syntax` in kc, incremental (2026-11-29)
+
+The user: "Let's figure out how to add this feature in a way that
+preserves incremental compilation". The design is in docs/research/kc.md,
+"A file's macros imported"; steps 1 and 2 of it here.
+- **The import is a form that makes macros** (C592's makers): its
+  expansion's entries name the macros it defines, `made` finds them, and
+  each use's instance replays it. `macros-for` adds the definition of the
+  import's module (its load, which the driver notes), and the instance is
+  given the loaded files and the standard names (fx26/macros-driver.kfx's
+  `drive-given`, now of `ls` and `std`; kc-expand's `kc-given`).
+- **One input per loaded file, `ltext FILE`**, and `lpaths PATH`, which
+  files those are. **`file-macros FILE`**, a query of the file's text: its
+  forms framed, as the engine's `loads-given` gives them, with each
+  definition of a value (not a load, nor a hidden global such as
+  `%frame:H`) cut to its name and `0`. That is what Fixpt's
+  `file-macros-of` reads (macros, phase 1's forms, imports, uses, loads,
+  the names shown). The cutoff: an edit of a body in the file, in place
+  or longer, reruns `file-macros` alone and no expansion; an edit of the
+  macro reruns the import and its two uses (scripts/kc-steps.py, "an
+  import"). Its forms keep their places, so an edit that moves a macro
+  expands its uses again; a framed file's frame is named by a digest of
+  its whole text (Fixpt's), so any edit of one does too.
+- **Shared, not copied**: `frame-param-paths`, `path-steps`,
+  `frame-include-paths`, `written-path` and `standard-names-given` moved
+  from fx26/main.kfx to kfx/check-defs.kfx, which kc compiles too; kc
+  reads a frame's parameter files through `ltext` (`kc-frame-params`).
+  kc's `kc-file-own` is given the standard names now, as the engine's is.
+- **A macro an expansion makes with an earlier global's name** is refused
+  after the form's expansion (`taken-why`), as the driver's `drive-taken`
+  refuses it in a whole program: neither the import nor a use that makes
+  a macro names it, so its instance had no such global. Without it kc
+  accepted `main-makes-global-before.fx`, which Fixpt refuses.
+- **kc's back end**: `(with m #:relied R E)` and `#:uses` as `(with m E)`
+  (kc/front.kfx, as fx26/cg.kfx's); `(with #%fx n)`, the standard `n`,
+  where neither a local nor a global hides it (kc/l0.kfx).
+- **In kc now**: 33 of Fixpt's CLI's 45 `import-with-syntax/main*.fx` as
+  the engine's (18 values, 15 refusals); tests/kc/loads/import.fx (2099)
+  and import-only.fx (`(10 12)`), Fixpt's too. Not yet (TODO §51): a
+  loaded file's own import (7), frames in kc's back end (4: a module
+  inside the file's module, and the path to it), `list-length`
+  (`main-pairs`). I framed loaded files on kc's checker side first, and
+  backed it out: kc cannot compile the frame, and `main-own.fx`, which
+  needs none, stopped working.
+- **Found by the check**: `kc build` of a program that defines again a
+  global an `include` gave (my first `import.fx`, `main.fx`'s top-level
+  `limit`) links two `kcg_limit`s and fails, where kc refuses a top-level
+  global defined again ("not yet: a global") and `kc run` gives the right
+  value. Not of this step (a plain `include` does it too): in TODO §51,
+  and the test's top-level `limit` dropped, its local one kept.
+- **The full check**: `check: all passed`, 87 s, its steps memoized from the runs before. The pre-check passed first (12 s). The run before it failed in `kayak-runner::jobs jobs_run_in_parallel` (1 job at once, not 2), a test this step touches not, while cargo waited on its lock: alone it passed 6 times of 6.

@@ -25,6 +25,11 @@ use super::*;
 // defines-at PATH NAME  the keys of the forms written to define NAME
 // wnames PATH           the names either is set of
 // wforsyntax PATH       the keys of the `begin-for-syntax`es (C446)
+// lpaths PATH           the files the program loads, and those they load,
+// each its path as read, in the order the engine's
+// driver is given them
+// ltext FILE            a loaded file's text, an input of each file, so
+// that an edit of one is of it alone
 //
 // The queries:
 //
@@ -48,6 +53,12 @@ use super::*;
 // define NAME, or ``
 // entry PATH KEY NAME       what form KEY's expansion says of NAME: its
 // shapes, and that it is a global
+// file-macros FILE          what an `import-with-syntax` of the file reads
+// of it (Fixpt's `file-macros-of`): its forms,
+// framed (`framed-forms`), but that a definition
+// of a value but a load is its name alone, so
+// that an edit of a body leaves it as it was
+// and expands no importer again (early cutoff)
 // expansion PATH KEY        form KEY expanded: `(ok (NODE ...) (ENTRY
 // ...))`, what it makes, located (`kc-unlocated`),
 // and what it defines; or `(refused FILE LINE
@@ -31582,12 +31593,27 @@ pub mod made__load__1__expand {
         }
     }
 
-    pub fn drive_given_star<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, defs: List<kayak_rt::value::Value>, es: List<kayak_rt::value::Value>, target: kayak_rt::value::Value) -> Result<Product_11_12_13<List<kayak_rt::value::Value>, kayak_rt::value::Value, List<kayak_rt::value::Value>>, Unwind> {
+    #[inline]
+    pub fn drive_counted_syns(ds: List<Product_11_12<kayak_rt::data::DataAt<'static, Syn>, SeenKeys>>) -> SynsA {
+        if null_p(ds) {
+            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+        } else {
+            kayak_rt::heap_cons(car(ds).0, drive_counted_syns(cdr(ds)))
+        }
+    }
+
+    pub fn drive_given_star<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, defs: List<kayak_rt::value::Value>, es: List<kayak_rt::value::Value>, target: kayak_rt::value::Value, ls: List<kayak_rt::value::Value>) -> Result<Product_11_12_13<List<kayak_rt::value::Value>, kayak_rt::value::Value, List<kayak_rt::value::Value>>, Unwind> {
         set(maker_st.drive_files.get().unwrap(), nil::<Str>());
         set(maker_st.drive_met.get().unwrap(), nil::<Product_11_12<Int, Int>>());
         let ds = drive_given_defs(mxp, maker_st, defs);
         let s = drive_syn(mxp, maker_st, loc_nth(target, int_lit(0)));
         let ks = drive_seen_of(loc_nth(target, int_lit(1)));
+        if null_p(ls) {
+            ()
+        } else {
+            let fs = drive_loaded_of(mxp, maker_st, ls);
+            set(maker_st.drive_loaded.get().unwrap(), drive_loads_placed(fs, fs, cons(s, drive_counted_syns(ds))))
+        };
         drive_lines_x(mxp, maker_st);
         Ok(drive_alone_said(mxp, maker_st, ds, s, ks, es)?)
     }
@@ -31637,8 +31663,11 @@ pub mod made__load__1__expand {
         Ok(mx_datum_list(drive_facts(mxp, maker_st, drive_syns(mxp, maker_st, loc_nodes(forms)))?))
     }
 
-    pub fn drive_given<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, defs: kayak_rt::value::Value, es: kayak_rt::value::Value, target: kayak_rt::value::Value) -> Result<Product_11_12_13<kayak_rt::value::Value, kayak_rt::value::Value, kayak_rt::value::Value>, Unwind> {
-        let r = drive_given_star(mxp, maker_st, loc_nodes(defs), loc_nodes(es), target)?;
+    pub fn drive_given<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, defs: kayak_rt::value::Value, es: kayak_rt::value::Value, target: kayak_rt::value::Value, ls: kayak_rt::value::Value, std: kayak_rt::value::Value) -> Result<Product_11_12_13<kayak_rt::value::Value, kayak_rt::value::Value, kayak_rt::value::Value>, Unwind> {
+        let r = {
+            standard_names_x(mxp, maker_st, drive_syms(loc_nodes(std)));
+            drive_given_star(mxp, maker_st, loc_nodes(defs), loc_nodes(es), target, loc_nodes(ls))?
+        };
         Ok(Product_11_12_13(mx_datum_list(r.0), r.1, mx_datum_list(r.2)))
     }
 
@@ -32127,8 +32156,8 @@ impl<'mxp, Place_Mxp: kayak_rt::Visit> MadeLoad1ExpandFace<'mxp, Place_Mxp> {
         made__load__1__expand::drive_written_facts(self.0, self.1, forms)
     }
 
-    pub fn drive_given(self, defs: kayak_rt::value::Value, es: kayak_rt::value::Value, target: kayak_rt::value::Value) -> Result<Product_11_12_13<kayak_rt::value::Value, kayak_rt::value::Value, kayak_rt::value::Value>, Unwind> {
-        made__load__1__expand::drive_given(self.0, self.1, defs, es, target)
+    pub fn drive_given(self, defs: kayak_rt::value::Value, es: kayak_rt::value::Value, target: kayak_rt::value::Value, ls: kayak_rt::value::Value, std: kayak_rt::value::Value) -> Result<Product_11_12_13<kayak_rt::value::Value, kayak_rt::value::Value, kayak_rt::value::Value>, Unwind> {
+        made__load__1__expand::drive_given(self.0, self.1, defs, es, target, ls, std)
     }
 }
 
@@ -32136,30 +32165,34 @@ pub fn made__load__1__expand<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_
     MadeLoad1ExpandFace(mxp, made__load__1__expand::maker_state(mxp))
 }
 
-pub fn kc_instance(facts_p: bool, defs: kayak_rt::value::Value, es: kayak_rt::value::Value, target: kayak_rt::value::Value, asker: kayak_rt::Proc1<'static, Str, Str>) -> Product_11_12_13<kayak_rt::value::Value, kayak_rt::value::Value, kayak_rt::value::Value> {
+pub fn kc_instance(facts_p: bool, defs: kayak_rt::value::Value, es: kayak_rt::value::Value, target: kayak_rt::value::Value, ls: kayak_rt::value::Value, asker: kayak_rt::Proc1<'static, Str, Str>) -> Product_11_12_13<kayak_rt::value::Value, kayak_rt::value::Value, kayak_rt::value::Value> {
     {
         struct Region_P<'p> { phantom_: std::marker::PhantomData<(&'p (),)> }
         impl<'p> Default for Region_P<'p> { fn default() -> Self { Region_P { phantom_: std::marker::PhantomData } } }
         impl<'p> kayak_rt::Visit for Region_P<'p> { fn visit<'a_>(&'a_ self, _: &mut kayak_rt::Tracer<'a_>) { } }
-        fn letrena__p<'p>(p: &'p Region_P<'p>, facts_p: bool, asker: kayak_rt::Proc1<'p, Str, Str>, defs: kayak_rt::value::Value, es: kayak_rt::value::Value, target: kayak_rt::value::Value) -> Result<Product_11_12_13<kayak_rt::value::Value, kayak_rt::value::Value, kayak_rt::value::Value>, Unwind> {
+        fn letrena__p<'p>(p: &'p Region_P<'p>, facts_p: bool, asker: kayak_rt::Proc1<'p, Str, Str>, defs: kayak_rt::value::Value, es: kayak_rt::value::Value, target: kayak_rt::value::Value, ls: kayak_rt::value::Value) -> Result<Product_11_12_13<kayak_rt::value::Value, kayak_rt::value::Value, kayak_rt::value::Value>, Unwind> {
             let x = made__load__1__expand(p);
             if facts_p {
                 Ok(Product_11_12_13(x.drive_written_facts(defs)?, the::<kayak_rt::value::Value>(kayak_rt::value::Value::Nil), the::<kayak_rt::value::Value>(kayak_rt::value::Value::Nil)))
             } else {
                 x.drive_asker_x(asker)?;
-                Ok(x.drive_given(defs, es, target)?)
+                Ok(x.drive_given(defs, es, target, ls, if kayak_rt::value::pair_p(ls) {
+                    standard_names_given()
+                } else {
+                    the::<kayak_rt::value::Value>(kayak_rt::value::Value::Nil)
+                })?)
             }
         }
         let p__arena = Region_P::default();
-        letrena__p(&p__arena, facts_p, asker, defs, es, target).unwrap_or_else(|u| unreachable_unwind(u))
+        letrena__p(&p__arena, facts_p, asker, defs, es, target, ls).unwrap_or_else(|u| unreachable_unwind(u))
     }
 }
 
 // A loaded file's own macros expanded (C595), its forms and its key: an
 // instance of the expander of its own, as Fixpt's parser expands a file's
 // (`drive-file-own`), given none of the files it loads (an
-// `import-with-syntax` in it, not yet in kc): what it makes, or why it is
-// refused.
+// `import-with-syntax` in it, not yet in kc), the standard names given:
+// what it makes, or why it is refused.
 pub fn kc_file_own(forms: kayak_rt::value::Value, key: Str, asker: kayak_rt::Proc1<'static, Str, Str>) -> Product_11_12<kayak_rt::value::Value, Str> {
     {
         struct Region_P<'p> { phantom_: std::marker::PhantomData<(&'p (),)> }
@@ -32168,21 +32201,24 @@ pub fn kc_file_own(forms: kayak_rt::value::Value, key: Str, asker: kayak_rt::Pro
         fn letrena__p<'p>(p: &'p Region_P<'p>, asker: kayak_rt::Proc1<'p, Str, Str>, forms: kayak_rt::value::Value, key: Str) -> Result<Product_11_12<kayak_rt::value::Value, Str>, Unwind> {
             let x = made__load__1__expand(p);
             x.drive_asker_x(asker)?;
-            Ok(x.drive_file_own(forms, key, the::<kayak_rt::value::Value>(kayak_rt::value::Value::Nil), the::<kayak_rt::value::Value>(kayak_rt::value::Value::Nil))?)
+            Ok(x.drive_file_own(forms, key, the::<kayak_rt::value::Value>(kayak_rt::value::Value::Nil), standard_names_given())?)
         }
         let p__arena = Region_P::default();
         letrena__p(&p__arena, asker, forms, key).unwrap_or_else(|u| unreachable_unwind(u))
     }
 }
 
+// A form's expansion given alone (`drive-given`), and, if an
+// `import-with-syntax` is among its forms, the files the program loads,
+// `ls`, each `(PATH KEY FORMS)`, as `file-macros` has them, and the
+// standard names.
 #[inline]
-pub fn kc_given(defs: kayak_rt::value::Value, es: kayak_rt::value::Value, target: kayak_rt::value::Value, asker: kayak_rt::Proc1<'static, Str, Str>) -> Product_11_12_13<kayak_rt::value::Value, kayak_rt::value::Value, kayak_rt::value::Value> {
-    kc_instance(false, defs, es, target, asker)
+pub fn kc_given(defs: kayak_rt::value::Value, es: kayak_rt::value::Value, target: kayak_rt::value::Value, ls: kayak_rt::value::Value, asker: kayak_rt::Proc1<'static, Str, Str>) -> Product_11_12_13<kayak_rt::value::Value, kayak_rt::value::Value, kayak_rt::value::Value> {
+    kc_instance(false, defs, es, target, ls, asker)
 }
 
-#[inline]
 pub fn kc_written_facts(forms: kayak_rt::value::Value) -> kayak_rt::value::Value {
-    kc_instance(true, forms, the::<kayak_rt::value::Value>(kayak_rt::value::Value::Nil), the::<kayak_rt::value::Value>(kayak_rt::value::Value::Nil), kayak_rt::closure1((), |(), r: Str| {
+    kc_instance(true, forms, the::<kayak_rt::value::Value>(kayak_rt::value::Value::Nil), the::<kayak_rt::value::Value>(kayak_rt::value::Value::Nil), the::<kayak_rt::value::Value>(kayak_rt::value::Value::Nil), kayak_rt::closure1((), |(), r: Str| {
         str_lit!("")
     })).0
 }
@@ -32228,6 +32264,16 @@ pub mod kc_expand {
         static ONCE: std::sync::OnceLock<Strings> = std::sync::OnceLock::new();
         once(&ONCE, || {
             kayak_rt::heap_cons(str_lit!("define-syntax"), kayak_rt::heap_cons(str_lit!("define-syntax-rec"), kayak_rt::heap_cons(str_lit!("begin-for-syntax"), kayak_rt::nil())))
+        })
+    }
+
+    // A program's forms are expanded if they name one of these: a macro's
+    // definition, phase 1's, or an import of a file's macros.
+    #[inline]
+    pub fn program_heads() -> Strings {
+        static ONCE: std::sync::OnceLock<Strings> = std::sync::OnceLock::new();
+        once(&ONCE, || {
+            kayak_rt::heap_cons(str_lit!("import-with-syntax"), macro_heads())
         })
     }
 
@@ -32485,6 +32531,16 @@ pub mod kc_expand {
         str_lit!("()")
     }
 
+    #[inline]
+    pub fn q_lpaths(d: Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, run: kayak_rt::Proc2<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, kayak_rt::data::DataAt<'static, Sexp>, Str>, a_path: Str, a_key: Str) -> Str {
+        str_lit!("()")
+    }
+
+    #[inline]
+    pub fn q_ltext(d: Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, run: kayak_rt::Proc2<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, kayak_rt::data::DataAt<'static, Sexp>, Str>, a_path: Str, a_key: Str) -> Str {
+        str_lit!("")
+    }
+
     // `phase1 REQUEST` the driver set none of (C446): no answer yet.
 
     // Of keys `ks`, the last whose position is before `at`, or ``.
@@ -32548,6 +32604,196 @@ pub mod kc_expand {
             })), items(third(items(v)))))), str_lit!(")")))
         } else {
             str_lit!("()")
+        }
+    }
+
+    #[inline]
+    pub fn load_heads() -> Strings {
+        static ONCE: std::sync::OnceLock<Strings> = std::sync::OnceLock::new();
+        once(&ONCE, || {
+            kayak_rt::heap_cons(str_lit!("load-module"), kayak_rt::heap_cons(str_lit!("load-moduleof"), kayak_rt::nil()))
+        })
+    }
+
+    // The names forms `fs` define as macros, at the top level or in a `hide`.
+    pub fn syntax_names_of(mut fs: Sexps, mut out: Strings) -> Strings {
+        loop {
+            if null_p(fs) {
+                return out;
+            } else if head_is_p(car(fs), str_lit!("hide")) {
+                (fs, out) = (cdr(fs), syntax_names_of(cdr(items(car(fs))), out));
+                continue;
+            } else if ((head_is_p(car(fs), str_lit!("define-syntax")) || head_is_p(car(fs), str_lit!("define-syntax-rec"))) && i64_gt_eq(size(items(car(fs))), 2i64)) {
+                (fs, out) = (cdr(fs), {
+                    let tagcase_ = second(items(car(fs)));
+                    if Sexp::__is_Sym(tagcase_) {
+                        let (n, f, p,) = Sexp::__Sym(tagcase_);
+                        kayak_rt::heap_cons(n, out)
+                    } else {
+                        let other = tagcase_;
+                        out
+                    }
+                });
+                continue;
+            } else {
+                fs = cdr(fs);
+                continue;
+            }
+        }
+    }
+
+    // A loaded file's form `f` as an `import-with-syntax` of the file reads
+    // it (Fixpt's `file-macros-of`: the macros, phase 1's forms, the
+    // imports and the uses it defines, each as written; the loads, which
+    // its paths and its loads' places are read of; of the rest, the names
+    // its module shows, `names-shown`): a `define` of a value but a load,
+    // or of a hidden global (`%frame:H`, `%shared:K`), its name and `0`,
+    // a `define-rec`'s bindings each its name and `0`, a `hide`'s forms
+    // each so. A form whose head is a macro the file defines, `ms`, as
+    // written.
+    pub fn form_reduced(f: kayak_rt::data::DataAt<'static, Sexp>, ms: Strings) -> kayak_rt::data::DataAt<'static, Sexp> {
+        let tagcase_ = f;
+        if Sexp::__is_Lst(tagcase_) {
+            let (xs, fl, l, p,) = Sexp::__Lst(tagcase_);
+            let h = if null_p(xs) {
+                str_lit!("")
+            } else {
+                let tagcase_ = car(xs);
+                if Sexp::__is_Sym(tagcase_) {
+                    let (n, f2, p2,) = Sexp::__Sym(tagcase_);
+                    n
+                } else {
+                    let other = tagcase_;
+                    str_lit!("")
+                }
+            };
+            if string_member_p(h, ms) {
+                f
+            } else if mentions_p(kayak_rt::heap_cons(f, kayak_rt::nil()), load_heads()) {
+                f
+            } else if string_eq_p(h, str_lit!("hide")) {
+                lst(kayak_rt::heap_cons(car(xs), map(kayak_rt::as_proc(kayak_rt::closure1s((ms,), |(ms,), x: kayak_rt::data::DataAt<'static, Sexp>| {
+                    form_reduced(x, ms)
+                })), cdr(xs))), fl, l, p)
+            } else if ((string_eq_p(h, str_lit!("define")) || string_eq_p(h, str_lit!("define*"))) && i64_gt_eq(size(xs), 3i64) && {
+                let tagcase_ = second(xs);
+                if Sexp::__is_Sym(tagcase_) {
+                    let (n, f2, p2,) = Sexp::__Sym(tagcase_);
+                    not(has_prefix_p(n, str_lit!("%")))
+                } else {
+                    let other = tagcase_;
+                    false
+                }
+            }) {
+                lst(kayak_rt::heap_cons(car(xs), kayak_rt::heap_cons(second(xs), kayak_rt::heap_cons(num(0i64, fl, p), kayak_rt::nil()))), fl, l, p)
+            } else if string_eq_p(h, str_lit!("define-rec")) {
+                lst(kayak_rt::heap_cons(car(xs), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), b: kayak_rt::data::DataAt<'static, Sexp>| {
+                    let tagcase_ = b;
+                    if Sexp::__is_Lst(tagcase_) {
+                        let (ys, f2, l2, p2,) = Sexp::__Lst(tagcase_);
+                        if null_p(ys) {
+                            b
+                        } else {
+                            lst(kayak_rt::heap_cons(car(ys), kayak_rt::heap_cons(num(0i64, f2, p2), kayak_rt::nil())), f2, l2, p2)
+                        }
+                    } else {
+                        let other = tagcase_;
+                        b
+                    }
+                })), cdr(xs))), fl, l, p)
+            } else {
+                f
+            }
+        } else {
+            let other = tagcase_;
+            f
+        }
+    }
+
+    // The file the path's names `steps` reach from the file at `path`, as
+    // fx26/main.kfx's `frame-path-file` finds it, of the files' `ltext`s.
+    pub fn frame_file_at(mut d: Db, mut run: Runner, mut path: Str, mut steps: Strings) -> Str {
+        loop {
+            if null_p(steps) {
+                return path;
+            } else {
+                let forms = read_all(db_get(d, run, key1(str_lit!("ltext"), path)), path, 1i64);
+                let defs = filter(kayak_rt::as_proc(kayak_rt::closure1s((steps,), |(steps,), f: kayak_rt::data::DataAt<'static, Sexp>| {
+                    (head_is_p(f, str_lit!("define")) && i64_eq(size(items(f)), 3i64) && sym_is_p(second(items(f)), car(steps)))
+                })), forms);
+                let ld = if null_p(defs) {
+                    nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+                } else {
+                    load_of(third(items(car(reverse(defs)))))
+                };
+                if null_p(ld) {
+                    return str_lit!("");
+                } else {
+                    let tagcase_ = car(ld);
+                    if Sexp::__is_Str(tagcase_) {
+                        let (q, f, p,) = Sexp::__Str(tagcase_);
+                        if built_in_path_p(q) {
+                            return str_lit!("");
+                        } else {
+                            (path, steps) = (path_joined(directory_of(path), q), cdr(steps));
+                            continue;
+                        }
+                    } else {
+                        let other = tagcase_;
+                        return str_lit!("");
+                    }
+                }
+            }
+        }
+    }
+
+    pub fn frame_files_at(mut d: Db, mut run: Runner, mut ps: List<Product_11_12<Str, Strings>>) -> Strings {
+        loop {
+            if null_p(ps) {
+                return nil::<Str>();
+            } else {
+                let f = frame_file_at(d, run, car(ps).0, car(ps).1);
+                if string_eq_p(f, str_lit!("")) {
+                    ps = cdr(ps);
+                    continue;
+                } else {
+                    return kayak_rt::heap_cons(f, frame_files_at(d, run, cdr(ps)));
+                }
+            }
+        }
+    }
+
+    pub fn texts_read(d: Db, run: Runner, ps: Strings) -> List<Sexps> {
+        if null_p(ps) {
+            nil::<List<kayak_rt::data::DataAt<'static, Sexp>>>()
+        } else {
+            kayak_rt::heap_cons(read_all(db_get(d, run, key1(str_lit!("ltext"), car(ps))), car(ps), 1i64), texts_read(d, run, cdr(ps)))
+        }
+    }
+
+    // What a module file's parameters bring its frame (fx26/main.kfx's
+    // `frame-params`), of the files' `ltext`s.
+    #[inline]
+    pub fn kc_frame_params(d: Db, run: Runner, forms: Sexps, dir: Str) -> List<Sexps> {
+        texts_read(d, run, onto(frame_param_paths(forms, dir), frame_files_at(d, run, frame_include_paths(forms, dir))))
+    }
+
+    // `file-macros FILE`: of its `ltext`, each of its forms, framed, as an
+    // `import-with-syntax` reads it (`form-reduced`), located; `` of a file
+    // not read. (A file with a frame names it by a digest of its text, as
+    // Fixpt's `frame_text` does, which its importers' expansions write: an
+    // edit of it anywhere expands again what uses its macros.)
+    pub fn q_file_macros(d: Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, run: kayak_rt::Proc2<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, kayak_rt::data::DataAt<'static, Sexp>, Str>, path: Str, a_key: Str) -> Str {
+        let t = db_get(d, run, key1(str_lit!("ltext"), path));
+        if string_eq_p(t, str_lit!("")) {
+            str_lit!("")
+        } else {
+            let forms = read_all(t, path, 1i64);
+            let framed = framed_forms(forms, t, path, kc_frame_params(d, run, forms, directory_of(path)));
+            let ms = syntax_names_of(framed, nil::<Str>());
+            words_of(map(kayak_rt::as_proc(kayak_rt::closure1s((ms,), |(ms,), f: kayak_rt::data::DataAt<'static, Sexp>| {
+                located(form_reduced(f, ms))
+            })), framed))
         }
     }
 
@@ -32792,16 +33038,103 @@ pub mod kc_expand {
         }
     }
 
+    // Of an `import-with-syntax` form, its module's root: `lib`'s, `env::m`'s
+    // `env`; or ``.
+    pub fn import_root(f: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
+        if (head_is_p(f, str_lit!("import-with-syntax")) && i64_gt_eq(size(items(f)), 2i64)) {
+            let tagcase_ = second(items(f));
+            if Sexp::__is_Sym(tagcase_) {
+                let (n, f2, p2,) = Sexp::__Sym(tagcase_);
+                car(path_steps(string_chars(n), nil::<char>()))
+            } else {
+                let other = tagcase_;
+                str_lit!("")
+            }
+        } else {
+            str_lit!("")
+        }
+    }
+
+    // Of forms `ks`, each an `import-with-syntax`'s, the form that defines its
+    // root before it (`global-in`), its load, onto `needs`: what the
+    // import's expansion reads of the program (`note-load-def!`).
+    pub fn loads_onto(mut d: Db, mut run: Runner, mut path: Str, mut ks: Strings, mut needs: kayak_rt::data::DataAt<'static, KxNeeds>) -> kayak_rt::data::DataAt<'static, KxNeeds> {
+        loop {
+            if null_p(ks) {
+                return needs;
+            } else {
+                let r = import_root(written_form(d, run, path, car(ks)));
+                if string_eq_p(r, str_lit!("")) {
+                    ks = cdr(ks);
+                    continue;
+                } else {
+                    let g = db_get(d, run, key3(str_lit!("global-in"), path, car(ks), r));
+                    let tagcase_ = needs;
+                    if KxNeeds::__is_KxNeeds(tagcase_) {
+                        let (defs, names,) = KxNeeds::__KxNeeds(tagcase_);
+                        (ks, needs) = (cdr(ks), kx_needs(if (string_eq_p(g, str_lit!("")) || string_member_p(g, defs)) {
+                            defs
+                        } else {
+                            kayak_rt::heap_cons(g, defs)
+                        }, if string_member_p(r, names) {
+                            names
+                        } else {
+                            kayak_rt::heap_cons(r, names)
+                        }));
+                        continue;
+                    } else { kayak_rt::data::no_variant() }
+                }
+            }
+        }
+    }
+
+    // Whether any of forms `ks` is an `import-with-syntax`.
+    pub fn any_import_p(mut d: Db, mut run: Runner, mut path: Str, mut ks: Strings) -> bool {
+        loop {
+            if null_p(ks) {
+                return false;
+            } else if head_is_p(written_form(d, run, path, car(ks)), str_lit!("import-with-syntax")) {
+                return true;
+            } else {
+                ks = cdr(ks);
+                continue;
+            }
+        }
+    }
+
+    // The files the program `path` loads (`lpaths`), each `(PATH KEY FORMS)`,
+    // its path and key as its load writes it, its forms its `file-macros`
+    // (fx26/main.kfx's `loads-given`, of what an import reads).
+    pub fn files_given(mut d: Db, mut run: Runner, mut ns: Strings, mut dir: Str) -> kayak_rt::value::Value {
+        loop {
+            if null_p(ns) {
+                return the::<kayak_rt::value::Value>(kayak_rt::value::Value::Nil);
+            } else if built_in_path_p(car(ns)) {
+                ns = cdr(ns);
+                continue;
+            } else {
+                let (w, forms) = (written_path(car(ns), dir), map(kc_unlocated(), read_all(db_get(d, run, key1(str_lit!("file-macros"), car(ns))), str_lit!("file-macros"), 1i64)));
+                return the::<kayak_rt::value::Value>(kayak_rt::value::cons(the::<kayak_rt::value::Value>(kayak_rt::value::cons(the::<kayak_rt::value::Value>(kayak_rt::value::ToValue::to_value(w)), the::<kayak_rt::value::Value>(kayak_rt::value::cons(the::<kayak_rt::value::Value>(kayak_rt::value::ToValue::to_value(w)), the::<kayak_rt::value::Value>(kayak_rt::value::cons(sexps_located(forms), the::<kayak_rt::value::Value>(kayak_rt::value::Value::Nil))))))), files_given(d, run, cdr(ns), dir)));
+            }
+        }
+    }
+
     // `macros-for PATH KEY`: `((DEF ...) (NAME ...))`, the definitions of the
     // macros form `key` needs, in the order they are written, and the names
     // it and they hold: a query of its own, so that its value, not the
-    // expansion, changes when a form is put before another.
+    // expansion, changes when a form is put before another. An
+    // `import-with-syntax`'s, its load's too (`loads-onto`).
     pub fn q_macros_for(d: Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, run: kayak_rt::Proc2<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, kayak_rt::data::DataAt<'static, Sexp>, Str>, path: Str, key: Str) -> Str {
         let tagcase_ = {
             let ns = symbols_of(written_form(d, run, path, key), nil::<Str>());
-            needed(d, run, path, key, map(kayak_rt::as_proc(kayak_rt::closure1s((key,), |(key,), x: Str| {
+            let found = needed(d, run, path, key, map(kayak_rt::as_proc(kayak_rt::closure1s((key,), |(key,), x: Str| {
                 Product_11_12(key, x)
-            })), ns), nil::<Str>(), for_syntax_onto(d, run, path, key, ns, nil::<Str>()), nil::<Str>())
+            })), ns), nil::<Str>(), for_syntax_onto(d, run, path, key, ns, nil::<Str>()), nil::<Str>());
+            let tagcase_ = found;
+            if KxNeeds::__is_KxNeeds(tagcase_) {
+                let (defs, names,) = KxNeeds::__KxNeeds(tagcase_);
+                loads_onto(d, run, path, kayak_rt::heap_cons(key, defs), found)
+            } else { kayak_rt::data::no_variant() }
         };
         if KxNeeds::__is_KxNeeds(tagcase_) {
             let (defs, names,) = KxNeeds::__KxNeeds(tagcase_);
@@ -32813,7 +33146,9 @@ pub mod kc_expand {
         } else { kayak_rt::data::no_variant() }
     }
 
-    // `expansion PATH KEY`.
+    // `expansion PATH KEY`: of a form that is or replays an
+    // `import-with-syntax`, the files the program loads given, each its
+    // `file-macros`.
     pub fn q_expansion(d: Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, run: kayak_rt::Proc2<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, kayak_rt::data::DataAt<'static, Sexp>, Str>, path: Str, key: Str) -> Str {
         let m = items(car(read_all(db_get(d, run, key2(str_lit!("macros-for"), path, key)), str_lit!("macros-for"), 1i64)));
         let strs = kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
@@ -32833,7 +33168,12 @@ pub mod kc_expand {
         let es = sexps_datum(entries_of(d, run, path, key, names));
         let target = given(d, run, path, key);
         let ds = given_each(d, run, path, defs);
-        let r = kc_given(ds, es, target, kayak_rt::closure1((d, run,), |(d, run,), request: Str| {
+        let ls = if any_import_p(d, run, path, kayak_rt::heap_cons(key, defs)) {
+            files_given(d, run, keys_in(d, run, key1(str_lit!("lpaths"), path)), directory_of(path))
+        } else {
+            the::<kayak_rt::value::Value>(kayak_rt::value::Value::Nil)
+        };
+        let r = kc_given(ds, es, target, ls, kayak_rt::closure1((d, run,), |(d, run,), request: Str| {
             db_get(d, run, key1(str_lit!("phase1"), request))
         }));
         if pair_p(r.1) {
@@ -33508,6 +33848,44 @@ pub mod kc_expand {
         }
     }
 
+    // Of the entries `es` of a form's expansion, the first macro it made (kind
+    // 2: an import's, a use's, C592) of a name a form before made a global
+    // (kind 3), why it is refused, as the driver's `drive-taken` refuses it
+    // where the program is expanded whole: the form names it not, so its
+    // instance was given no such global (C608); or ``.
+    pub fn taken_why(mut es: Sexps, mut ds: List<kayak_rt::data::DataAt<'static, KxDefd>>) -> Str {
+        loop {
+            if null_p(es) {
+                return str_lit!("");
+            } else {
+                let xs = items(car(es));
+                let n = sym_name(car(xs));
+                let k = {
+                    let tagcase_ = second(xs);
+                    if Sexp::__is_Num(tagcase_) {
+                        let (j, f, p,) = Sexp::__Num(tagcase_);
+                        j
+                    } else {
+                        let other = tagcase_;
+                        the::<i64>(0i64)
+                    }
+                };
+                if (i64_eq(k, 2i64) && any_p(kayak_rt::as_proc(kayak_rt::closure1s((n,), |(n,), x: kayak_rt::data::DataAt<'static, KxDefd>| {
+                    let tagcase_ = x;
+                    if KxDefd::__is_KxDefd(tagcase_) {
+                        let (m, i, k2, w, sh,) = KxDefd::__KxDefd(tagcase_);
+                        (string_eq_p(m, n) && i64_eq(k2, 3i64))
+                    } else { kayak_rt::data::no_variant() }
+                })), ds)) {
+                    return string_list_append(kayak_rt::heap_cons(str_lit!("`"), kayak_rt::heap_cons(n, kayak_rt::heap_cons(str_lit!("` is defined already: a macro may not take its name"), kayak_rt::nil()))));
+                } else {
+                    es = cdr(es);
+                    continue;
+                }
+            }
+        }
+    }
+
     // Of names `ns`, a form's, the first a form before defined as kc does
     // not give yet, or a macro may not take: why, or ``.
     pub fn unwritten_why(mut ns: Strings, mut ds: List<kayak_rt::data::DataAt<'static, KxDefd>>, mut ms: Strings) -> Str {
@@ -33712,6 +34090,8 @@ pub mod kc_expand {
                             } else {
                                 path
                             }, kayak_rt::heap_cons(str_lit!(":"), kayak_rt::heap_cons(i64_to_string(line), kayak_rt::heap_cons(str_lit!(": "), kayak_rt::heap_cons(m, kayak_rt::nil()))))))));
+                        } else if not(string_eq_p(taken_why(items(third(items(v))), ds), str_lit!(""))) {
+                            return expanded_refused(string_list_append(kayak_rt::heap_cons(str_lit!("kfx: "), kayak_rt::heap_cons(path, kayak_rt::heap_cons(str_lit!(":"), kayak_rt::heap_cons(i64_to_string(here), kayak_rt::heap_cons(str_lit!(": "), kayak_rt::heap_cons(taken_why(items(third(items(v))), ds), kayak_rt::nil()))))))));
                         } else {
                             (ks, fs, forms, i, ds, out) = (cdr(ks), cdr(fs), cdr(forms), i64_plus(i, 1i64), defined_onto(items(third(items(v))), names, i, ds), onto(reverse(map(kayak_rt::as_proc(kayak_rt::closure1s((path, ps,), |(path, ps,), x: kayak_rt::data::DataAt<'static, Sexp>| {
                                 moved(kc_unlocated().call(x), path, ps)
@@ -33763,7 +34143,37 @@ pub mod kc_expand {
         } else {
             let forms = read_all(text, path, 1i64);
             db_set_x(d, key1(str_lit!("loads"), path), kc_loads_text(loaded), 0i64);
+            ltexts_set_x(d, loaded);
+            db_set_x(d, key1(str_lit!("lpaths"), path), named_text(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Filed>| {
+                let tagcase_ = x;
+                if Filed::__is_Filed(tagcase_) {
+                    let (n, t,) = Filed::__Filed(tagcase_);
+                    n
+                } else { kayak_rt::data::no_variant() }
+            })), loaded)), 0i64);
             kc_forms_spliced_x(d, run, path, text, forms, loaded)
+        }
+    }
+
+    pub fn ltexts_set_x(mut d: Db, mut fs: Fileds) -> () {
+        loop {
+            if null_p(fs) {
+                return ();
+            } else {
+                {
+                    let tagcase_ = car(fs);
+                    if Filed::__is_Filed(tagcase_) {
+                        let (n, t,) = Filed::__Filed(tagcase_);
+                        if built_in_path_p(n) {
+                            ()
+                        } else {
+                            db_set_x(d, key1(str_lit!("ltext"), n), t, 0i64)
+                        }
+                    } else { kayak_rt::data::no_variant() }
+                };
+                fs = cdr(fs);
+                continue;
+            }
         }
     }
 
@@ -33956,7 +34366,7 @@ pub mod kc_expand {
     }
 
     pub fn kc_forms_spliced_x(d: Db, run: Runner, path: Str, text: Str, forms: Sexps, loaded: Fileds) -> () {
-        if not(mentions_p(forms, macro_heads())) {
+        if not(mentions_p(forms, program_heads())) {
             kc_set_spliced_x(d, run, path, text, forms, loaded, str_lit!(""))
         } else {
             let fs = facts_of(forms);

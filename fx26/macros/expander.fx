@@ -14802,14 +14802,21 @@
           (let ((d (car ds))) (cons (tuple (drive-syn (loc-nth d 0)) (drive-seen-of (loc-nth d 1))) (drive-given-defs (cdr ds))))))))
 "A form given alone, `(form counts)`, with definitions `defs`, each so, in
  the order they are defined, and entries `es`, the oldest first, as kc's
- `expansion` query gives them: what `drive-alone-said` says of it."
-(define drive-given* (->* ((listof datum acyclic) (listof datum acyclic) datum) (tupleof (listof datum acyclic) datum (listof datum acyclic)))
-  (lambda (defs es target)
+ `expansion` query gives them, and the files `ls` the program loads, each
+ `(PATH KEY FORMS)` as `drive-loading` is given them, which an
+ `import-with-syntax` reads (kc's `file-macros`): what `drive-alone-said`
+ says of it."
+(define-rec
+  (drive-counted-syns (->* (drive-counted) syns-a)
+    (lambda (ds) (if (null? ds) nil (cons (extract (car ds) 1) (drive-counted-syns (cdr ds)))))))
+(define drive-given* (->* ((listof datum acyclic) (listof datum acyclic) datum (listof datum acyclic)) (tupleof (listof datum acyclic) datum (listof datum acyclic)))
+  (lambda (defs es target ls)
     (begin
       (set drive-files nil)
       (set drive-met nil)
       (let* ((ds (drive-given-defs defs)) (s (drive-syn (loc-nth target 0))) (ks (drive-seen-of (loc-nth target 1))))
-        (begin (drive-lines!) (drive-alone-said ds s ks es))))))
+        (begin (if (null? ls) #u (let ((fs (drive-loaded-of ls))) (set drive-loaded (drive-loads-placed fs fs (cons s (drive-counted-syns ds))))))
+               (drive-lines!) (drive-alone-said ds s ks es))))))
 
 ;;; ------------------------------------------------------------ what an instance gives
 
@@ -14852,7 +14859,8 @@
 (define drive-written-facts (subr (maxeff (read @globals) spin (read mxp) (write mxp) (alloc mxp) (goto mxp) (read @globals) (io process)) (datum) datum)
   (lambda (forms)
     (begin (set drive-files nil) (set drive-met nil) (mx-datum-list (drive-facts (drive-syns (loc-nodes forms)))))))
-(define drive-given (subr (maxeff (read @globals) spin (read mxp) (write mxp) (alloc mxp) (goto mxp) (read @globals) (io process)) (datum datum datum) (tupleof datum datum datum))
-  (lambda (defs es target)
-    (let ((r (drive-given* (loc-nodes defs) (loc-nodes es) target)))
+(define drive-given (subr (maxeff (read @globals) spin (read mxp) (write mxp) (alloc mxp) (goto mxp) (read @globals) (io process)) (datum datum datum datum datum) (tupleof datum datum datum))
+  (lambda (defs es target ls std)
+    (let ((r (begin (standard-names! (drive-syms (loc-nodes std)))
+                    (drive-given* (loc-nodes defs) (loc-nodes es) target (loc-nodes ls)))))
       (tuple (mx-datum-list (extract r 1)) (extract r 2) (mx-datum-list (extract r 3))))))

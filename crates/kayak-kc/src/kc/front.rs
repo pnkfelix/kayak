@@ -825,6 +825,9 @@ pub mod kc_front {
                     return e;
                 } else if sym_is_p(car(xs), str_lit!("quote")) {
                     return e;
+                } else if (sym_is_p(car(xs), str_lit!("with")) && i64_gt_eq(size(xs), 4i64) && (sym_is_p(third(xs), str_lit!("#:relied")) || sym_is_p(third(xs), str_lit!("#:uses")))) {
+                    e = lst(kayak_rt::heap_cons(car(xs), kayak_rt::heap_cons(second(xs), cdr(cdr(cdr(cdr(xs)))))), f, l, p);
+                    continue;
                 } else if (sym_is_p(car(xs), str_lit!("with")) && i64_eq(size(xs), 3i64) && {
                     let tagcase_ = second(xs);
                     if Sexp::__is_Sym(tagcase_) {

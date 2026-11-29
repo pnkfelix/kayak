@@ -293,7 +293,44 @@ def expansions():
             wrong.append("expansions: %s: kc --check: %s" % (why, r.stderr.strip()))
         elif n != want:
             wrong.append("expansions: %s: ran %d expansions, %d macros-for and %d asm-items, not %d, %d and %d" % ((why,) + n + want))
+    # A program's `import-with-syntax` (C608): what it reads of the loaded
+    # file a query of its own, `file-macros` (the file's forms, but that a
+    # definition's body is its name alone), of the file's text alone, an
+    # input of its own (`ltext`). A body edited, in place or longer: that
+    # query again, its value the same, and no expansion; the macro edited:
+    # the import, and each use of it, and no other.
+    main = os.path.join(WORK, "imports.fx")
+    lib = os.path.join(WORK, "imports-lib.fx")
+    fresh(db)
+    open(main, "w").write(IMPORTS)
+    for (op, body), want, why in [((">", "2"), (5, 5, 1), "an import, cold"),
+                                  ((">", "2"), (0, 0, 0), "an import, the same"),
+                                  ((">", "3"), (0, 0, 1), "an import, a loaded body edited"),
+                                  ((">", "(+ 1 2)"), (0, 0, 1), "an import, a loaded body longer"),
+                                  ((">=", "(+ 1 2)"), (3, 0, 1), "an import, its macro edited")]:
+        open(lib, "w").write(IMPORTS_LIB % (op, body))
+        r = run([KC, "--db", db, "--stats", "--check", main])
+        got = bodies_ran(r.stderr) or []
+        n = (got.count("expansion"), got.count("macros-for"), got.count("file-macros"))
+        if r.returncode != 0:
+            wrong.append("expansions: %s: kc --check: %s" % (why, r.stderr.strip()))
+        elif n != want:
+            wrong.append("expansions: %s: ran %d expansions, %d macros-for and %d file-macros, not %d, %d and %d" % ((why,) + n + want))
     return wrong
+
+
+IMPORTS = """(define lib (load-module "imports-lib.fx"))
+(import-with-syntax lib)
+(define x int (clamp 30))
+(define y int (clamp 3))
+(+ x (+ y (scale 2)))
+"""
+
+IMPORTS_LIB = """(define limit int 10)
+(define-syntax clamp (macro (_ expr) expr)
+  (syntax-rules ((_ e) (let ((v e)) (if (%s v limit) limit v)))))
+(define scale (subr pure (int) int) (lambda (n) (* n %s)))
+"""
 
 
 PROCEDURAL = """(define-syntax twice

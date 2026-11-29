@@ -20,6 +20,11 @@
    defines-at PATH NAME  the keys of the forms written to define NAME
    wnames PATH           the names either is set of
    wforsyntax PATH       the keys of the `begin-for-syntax`es (C446)
+   lpaths PATH           the files the program loads, and those they load,
+                         each its path as read, in the order the engine's
+                         driver is given them
+   ltext FILE            a loaded file's text, an input of each file, so
+                         that an edit of one is of it alone
 
  The queries:
 
@@ -43,6 +48,12 @@
                              define NAME, or ``
    entry PATH KEY NAME       what form KEY's expansion says of NAME: its
                              shapes, and that it is a global
+   file-macros FILE          what an `import-with-syntax` of the file reads
+                             of it (Fixpt's `file-macros-of`): its forms,
+                             framed (`framed-forms`), but that a definition
+                             of a value but a load is its name alone, so
+                             that an edit of a body leaves it as it was
+                             and expands no importer again (early cutoff)
    expansion PATH KEY        form KEY expanded: `(ok (NODE ...) (ENTRY
                              ...))`, what it makes, located (`kc-unlocated`),
                              and what it defines; or `(refused FILE LINE
@@ -73,32 +84,36 @@
  first asked); and what is read of a file's written forms
  (`drive-written-facts`), which asks none. Top-level definitions, the
  load's maker made beside them, as the engine's `expanded` has it."
-(define kc-instance (subr qe (bool datum datum datum (subr qe (string) string)) (tupleof datum datum datum))
-  (lambda (facts? defs es target asker)
+(define kc-instance (subr qe (bool datum datum datum datum (subr qe (string) string)) (tupleof datum datum datum))
+  (lambda (facts? defs es target ls asker)
     (letrena p (let ((x ((proj (load-module "../fx26/macros/expander-kc.fx") p))))
                  (if facts?
                      (tuple (with x (drive-written-facts defs)) (the datum nil) (the datum nil))
                      (begin
                        (with x (drive-asker! asker))
-                       (with x (drive-given defs es target))))))))
+                       (with x (drive-given defs es target ls (if (pair? ls) (standard-names-given) (the datum nil))))))))))
 
 "A loaded file's own macros expanded (C595), its forms and its key: an
  instance of the expander of its own, as Fixpt's parser expands a file's
  (`drive-file-own`), given none of the files it loads (an
- `import-with-syntax` in it, not yet in kc): what it makes, or why it is
- refused."
+ `import-with-syntax` in it, not yet in kc), the standard names given:
+ what it makes, or why it is refused."
 (define kc-file-own (subr qe (datum string (subr qe (string) string)) (tupleof datum string))
   (lambda (forms key asker)
     (letrena p (let ((x ((proj (load-module "../fx26/macros/expander-kc.fx") p))))
                  (begin
                    (with x (drive-asker! asker))
-                   (with x (drive-file-own forms key (the datum nil) (the datum nil))))))))
+                   (with x (drive-file-own forms key (the datum nil) (standard-names-given))))))))
 
-(define kc-given (subr qe (datum datum datum (subr qe (string) string)) (tupleof datum datum datum))
-  (lambda (defs es target asker) (kc-instance #f defs es target asker)))
+"A form's expansion given alone (`drive-given`), and, if an
+ `import-with-syntax` is among its forms, the files the program loads,
+ `ls`, each `(PATH KEY FORMS)`, as `file-macros` has them, and the
+ standard names."
+(define kc-given (subr qe (datum datum datum datum (subr qe (string) string)) (tupleof datum datum datum))
+  (lambda (defs es target ls asker) (kc-instance #f defs es target ls asker)))
 
 (define kc-written-facts (subr qe (datum) datum)
-  (lambda (forms) (extract (kc-instance #t forms (the datum nil) (the datum nil) (lambda ((r string)) "")) 1)))
+  (lambda (forms) (extract (kc-instance #t forms (the datum nil) (the datum nil) (the datum nil) (lambda ((r string)) "")) 1)))
 
 (define kc-expand
   (module
@@ -111,6 +126,9 @@
         (lambda (q a b c) (lst (list (sym q "" 0) (str a "" 0) (str b "" 0) (str c "" 0)) "" 0 0)))
 
       (define macro-heads strings (list "define-syntax" "define-syntax-rec" "begin-for-syntax"))
+      "A program's forms are expanded if they name one of these: a macro's
+       definition, phase 1's, or an import of a file's macros."
+      (define program-heads strings (cons "import-with-syntax" macro-heads))
 
       (define-rec
         (mentions? (subr kfx (sexps strings) bool)
@@ -199,6 +217,8 @@
     (define q-defines-at qbody (lambda (d run a-path a-key) "()"))
     (define q-wnames qbody (lambda (d run a-path a-key) "()"))
     (define q-wforsyntax qbody (lambda (d run a-path a-key) "()"))
+    (define q-lpaths qbody (lambda (d run a-path a-key) "()"))
+    (define q-ltext qbody (lambda (d run a-path a-key) ""))
     "`phase1 REQUEST` the driver set none of (C446): no answer yet."
 
     ;;; ------------------------------------------------------------ scopes
@@ -248,6 +268,98 @@
           (if (sym-is? (car (items v)) "ok")
               (string-append "(" (string-append (words-of (map kc-datum (filter (lambda ((e sexp)) (sym-is? (car (items e)) name)) (items (third (items v)))))) ")"))
               "()"))))
+
+    ;;; ------------------------------------------------------------ a loaded file's macros
+    (hide
+      (define load-heads strings (list "load-module" "load-moduleof"))
+
+      "The names forms `fs` define as macros, at the top level or in a `hide`."
+      (define-rec
+        (syntax-names-of (subr kfx (sexps strings) strings)
+          (lambda (fs out)
+            (cond ((null? fs) out)
+                  ((head-is? (car fs) "hide") (syntax-names-of (cdr fs) (syntax-names-of (cdr (items (car fs))) out)))
+                  ((and (or (head-is? (car fs) "define-syntax") (head-is? (car fs) "define-syntax-rec")) (i64>= (size (items (car fs))) 2))
+                   (syntax-names-of (cdr fs) (tagcase (second (items (car fs))) (sym (n f p) (cons n out)) (else other out))))
+                  (else (syntax-names-of (cdr fs) out))))))
+
+      "A loaded file's form `f` as an `import-with-syntax` of the file reads
+       it (Fixpt's `file-macros-of`: the macros, phase 1's forms, the
+       imports and the uses it defines, each as written; the loads, which
+       its paths and its loads' places are read of; of the rest, the names
+       its module shows, `names-shown`): a `define` of a value but a load,
+       or of a hidden global (`%frame:H`, `%shared:K`), its name and `0`,
+       a `define-rec`'s bindings each its name and `0`, a `hide`'s forms
+       each so. A form whose head is a macro the file defines, `ms`, as
+       written."
+      (define-rec
+        (form-reduced (subr kfx (sexp strings) sexp)
+          (lambda (f ms)
+            (tagcase f
+              (lst (xs fl l p)
+                (let ((h (if (null? xs) "" (tagcase (car xs) (sym (n f2 p2) n) (else other "")))))
+                  (cond ((string-member? h ms) f)
+                        ((mentions? (list f) load-heads) f)
+                        ((string=? h "hide") (lst (cons (car xs) (map (lambda ((x sexp)) (form-reduced x ms)) (cdr xs))) fl l p))
+                        ((and (or (string=? h "define") (string=? h "define*")) (i64>= (size xs) 3)
+                              (tagcase (second xs) (sym (n f2 p2) (not (has-prefix? n "%"))) (else other #f)))
+                         (lst (list (car xs) (second xs) (num 0 fl p)) fl l p))
+                        ((string=? h "define-rec")
+                         (lst (cons (car xs) (map (lambda ((b sexp))
+                                                    (tagcase b
+                                                      (lst (ys f2 l2 p2) (if (null? ys) b (lst (list (car ys) (num 0 f2 p2)) f2 l2 p2)))
+                                                      (else other b)))
+                                                  (cdr xs)))
+                              fl l p))
+                        (else f))))
+              (else other f)))))
+
+      "The file the path's names `steps` reach from the file at `path`, as
+       fx26/main.kfx's `frame-path-file` finds it, of the files' `ltext`s."
+      (define-rec
+        (frame-file-at (subr qe (db runner string strings) string)
+          (lambda (d run path steps)
+            (if (null? steps)
+                path
+                (let* ((forms (read-all (db-get d run (key1 "ltext" path)) path 1))
+                       (defs (filter (lambda ((f sexp)) (and (head-is? f "define") (i64= (size (items f)) 3) (sym-is? (second (items f)) (car steps)))) forms))
+                       (ld (if (null? defs) nil (load-of (third (items (car (reverse defs))))))))
+                  (if (null? ld)
+                      ""
+                      (tagcase (car ld)
+                        (str (q f p) (if (built-in-path? q) "" (frame-file-at d run (path-joined (directory-of path) q) (cdr steps))))
+                        (else other ""))))))))
+      (define-rec
+        (frame-files-at (subr qe (db runner (listof (tupleof string strings) acyclic)) strings)
+          (lambda (d run ps)
+            (if (null? ps)
+                nil
+                (let ((f (frame-file-at d run (extract (car ps) 1) (extract (car ps) 2))))
+                  (if (string=? f "") (frame-files-at d run (cdr ps)) (cons f (frame-files-at d run (cdr ps)))))))))
+      (define-rec
+        (texts-read (subr qe (db runner strings) (listof sexps acyclic))
+          (lambda (d run ps)
+            (if (null? ps) nil (cons (read-all (db-get d run (key1 "ltext" (car ps))) (car ps) 1) (texts-read d run (cdr ps)))))))
+      "What a module file's parameters bring its frame (fx26/main.kfx's
+       `frame-params`), of the files' `ltext`s."
+      (define kc-frame-params (subr qe (db runner sexps string) (listof sexps acyclic))
+        (lambda (d run forms dir)
+          (texts-read d run (onto (frame-param-paths forms dir) (frame-files-at d run (frame-include-paths forms dir)))))))
+
+    "`file-macros FILE`: of its `ltext`, each of its forms, framed, as an
+     `import-with-syntax` reads it (`form-reduced`), located; `` of a file
+     not read. (A file with a frame names it by a digest of its text, as
+     Fixpt's `frame_text` does, which its importers' expansions write: an
+     edit of it anywhere expands again what uses its macros.)"
+    (define q-file-macros qbody
+      (lambda (d run path a-key)
+        (let ((t (db-get d run (key1 "ltext" path))))
+          (if (string=? t "")
+              ""
+              (let* ((forms (read-all t path 1))
+                     (framed (framed-forms forms t path (kc-frame-params d run forms (directory-of path))))
+                     (ms (syntax-names-of framed nil)))
+                (words-of (map (lambda ((f sexp)) (located (form-reduced f ms))) framed)))))))
 
     ;;; ------------------------------------------------------------ a form's expansion
     (hide
@@ -356,19 +468,69 @@
           (lambda (d run path ks)
             (if (null? ks) (the datum nil) (the datum (cons (given d run path (car ks)) (given-each d run path (cdr ks)))))))))
 
+    (hide
+      "Of an `import-with-syntax` form, its module's root: `lib`'s, `env::m`'s
+       `env`; or ``."
+      (define import-root (subr kfx (sexp) string)
+        (lambda (f)
+          (if (and (head-is? f "import-with-syntax") (i64>= (size (items f)) 2))
+              (tagcase (second (items f)) (sym (n f2 p2) (car (path-steps (string-chars n) nil))) (else other ""))
+              "")))
+      "Of forms `ks`, each an `import-with-syntax`'s, the form that defines its
+       root before it (`global-in`), its load, onto `needs`: what the
+       import's expansion reads of the program (`note-load-def!`)."
+      (define-rec
+        (loads-onto (subr qe (db runner string strings kx-needs) kx-needs)
+          (lambda (d run path ks needs)
+            (if (null? ks)
+                needs
+                (let ((r (import-root (written-form d run path (car ks)))))
+                  (if (string=? r "")
+                      (loads-onto d run path (cdr ks) needs)
+                      (let ((g (db-get d run (key3 "global-in" path (car ks) r))))
+                        (tagcase needs
+                          (kx-needs (defs names)
+                            (loads-onto d run path (cdr ks)
+                                        (kx-needs (if (or (string=? g "") (string-member? g defs)) defs (cons g defs))
+                                                  (if (string-member? r names) names (cons r names))))))))))))))
+      "Whether any of forms `ks` is an `import-with-syntax`."
+      (define-rec
+        (any-import? (subr qe (db runner string strings) bool)
+          (lambda (d run path ks)
+            (cond ((null? ks) #f)
+                  ((head-is? (written-form d run path (car ks)) "import-with-syntax") #t)
+                  (else (any-import? d run path (cdr ks)))))))
+      "The files the program `path` loads (`lpaths`), each `(PATH KEY FORMS)`,
+       its path and key as its load writes it, its forms its `file-macros`
+       (fx26/main.kfx's `loads-given`, of what an import reads)."
+      (define-rec
+        (files-given (subr qe (db runner strings string) datum)
+          (lambda (d run ns dir)
+            (cond ((null? ns) (the datum nil))
+                  ((built-in-path? (car ns)) (files-given d run (cdr ns) dir))
+                  (else
+                   (let ((w (written-path (car ns) dir))
+                         (forms (map kc-unlocated (read-all (db-get d run (key1 "file-macros" (car ns))) "file-macros" 1))))
+                     (the datum (cons (the datum (cons (the datum w) (the datum (cons (the datum w) (the datum (cons (sexps-located forms) (the datum nil)))))))
+                                      (files-given d run (cdr ns) dir)))))))))
+
     "`macros-for PATH KEY`: `((DEF ...) (NAME ...))`, the definitions of the
      macros form `key` needs, in the order they are written, and the names
      it and they hold: a query of its own, so that its value, not the
-     expansion, changes when a form is put before another."
+     expansion, changes when a form is put before another. An
+     `import-with-syntax`'s, its load's too (`loads-onto`)."
     (define q-macros-for qbody
       (lambda (d run path key)
-        (tagcase (let ((ns (symbols-of (written-form d run path key) nil)))
-                   (needed d run path key (map (lambda ((x string)) (tuple key x)) ns) nil (for-syntax-onto d run path key ns nil) nil))
+        (tagcase (let* ((ns (symbols-of (written-form d run path key) nil))
+                        (found (needed d run path key (map (lambda ((x string)) (tuple key x)) ns) nil (for-syntax-onto d run path key ns nil) nil)))
+                   (tagcase found (kx-needs (defs names) (loads-onto d run path (cons key defs) found))))
           (kx-needs (defs names)
             (string-list-append (list "((" (words-of (map (lambda ((k string)) (kc-datum (str k "" 0))) (by-place d run path defs nil))) ") ("
                                       (words-of (map (lambda ((n string)) (kc-datum (str n "" 0))) names)) "))"))))))
 
-    "`expansion PATH KEY`."
+    "`expansion PATH KEY`: of a form that is or replays an
+     `import-with-syntax`, the files the program loads given, each its
+     `file-macros`."
     (define q-expansion qbody
       (lambda (d run path key)
         (let* ((m (items (car (read-all (db-get d run (key2 "macros-for" path key)) "macros-for" 1))))
@@ -378,8 +540,11 @@
                (es (sexps-datum (entries-of d run path key names)))
                (target (given d run path key))
                (ds (given-each d run path defs))
+               (ls (if (any-import? d run path (cons key defs))
+                       (files-given d run (keys-in d run (key1 "lpaths" path)) (directory-of path))
+                       (the datum nil)))
                ;; A transformer's request answered by the `phase1` query (C449).
-               (r (kc-given ds es target (lambda ((request string)) (db-get d run (key1 "phase1" request))))))
+               (r (kc-given ds es target ls (lambda ((request string)) (db-get d run (key1 "phase1" request))))))
           (cond
             ((pair? (extract r 2))
               ;; `(file line message)`, said as a datum.
@@ -553,6 +718,20 @@
                     (cond (written (defd-why n (cdr xs) ms))
                           ((and (i64= k 3) (string-member? n ms)) (string-list-append (list "`" n "` is defined already: a macro may not take its name")))
                           (else (defd-why n (cdr xs) ms)))))))))
+      "Of the entries `es` of a form's expansion, the first macro it made (kind
+       2: an import's, a use's, C592) of a name a form before made a global
+       (kind 3), why it is refused, as the driver's `drive-taken` refuses it
+       where the program is expanded whole: the form names it not, so its
+       instance was given no such global (C608); or ``."
+      (define-rec
+        (taken-why (subr kfx (sexps (listof kx-defd acyclic)) string)
+          (lambda (es ds)
+            (if (null? es)
+                ""
+                (let* ((xs (items (car es))) (n (sym-name (car xs))) (k (tagcase (second xs) (num (j f p) j) (else other (the i64 0)))))
+                  (if (and (i64= k 2) (any? (lambda ((x kx-defd)) (tagcase x (kx-defd (m i k2 w sh) (and (string=? m n) (i64= k2 3))))) ds))
+                      (string-list-append (list "`" n "` is defined already: a macro may not take its name"))
+                      (taken-why (cdr es) ds)))))))
       "Of names `ns`, a form's, the first a form before defined as kc does
        not give yet, or a macro may not take: why, or ``."
       (define-rec
@@ -598,6 +777,8 @@
                                        (line (if (null? at) l (tagcase (car at) (kx-place (k l0 o) (i64+ l (i64- l0 1))))))
                                        (m (tagcase (third xs) (str (t f2 p2) t) (else other ""))))
                                   (expanded-refused (string-list-append (list "kfx: " (if (null? at) f path) ":" (i64->string line) ": " m)))))
+                              ((not (string=? (taken-why (items (third (items v))) ds) ""))
+                               (expanded-refused (string-list-append (list "kfx: " path ":" (i64->string here) ": " (taken-why (items (third (items v))) ds)))))
                               (else
                                 (expand-each d run path (cdr ks) (cdr fs) (cdr forms) ps (i64+ i 1)
                                              (defined-onto (items (third (items v))) names i ds)
@@ -633,9 +814,20 @@
             (let ((forms (read-all text path 1)))
               (begin
                 (db-set! d (key1 "loads" path) (kc-loads-text loaded) 0)
+                ;; Each loaded file's text an input of its own, and which
+                ;; they are, which an `import-with-syntax` reads.
+                (ltexts-set! d loaded)
+                (db-set! d (key1 "lpaths" path) (named-text (map (lambda ((x filed)) (tagcase x (filed (n t) n))) loaded)) 0)
                 (kc-forms-spliced! d run path text forms loaded))))))
 
     (hide
+      (define-rec
+        (ltexts-set! (subr qe (db fileds) unit)
+          (lambda (d fs)
+            (if (null? fs)
+                #u
+                (begin (tagcase (car fs) (filed (n t) (if (built-in-path? n) #u (db-set! d (key1 "ltext" n) t 0))))
+                       (ltexts-set! d (cdr fs)))))))
       "The files a program loads, as an input's text: each path and text."
       (define kc-loads-text (subr kfx (fileds) string)
         (lambda (loaded)
@@ -688,6 +880,11 @@
                     (let ((forms (if (built-in-path? n) nil (read-all t n 1))))
                       (if (not (mentions? forms macro-heads))
                           (cons (car fs) (loads-own-expanded d run (cdr fs)))
+                          ;; Not framed, as the engine's `loads-expanded` frames it
+                          ;; (C602): its frame a module in its module, which kc
+                          ;; flattens not yet, nor the path to it an imported
+                          ;; macro writes, `(with (with %shared:K %frame:H) n)`
+                          ;; (TODO §51); a use of one refused, `%frame:H` unbound.
                           (let ((r (kc-file-own (sexps-located forms) n (lambda ((request string)) (db-get d run (key1 "phase1" request))))))
                             (cons (if (string=? (extract r 2) "")
                                       (filed n (expanded-text (located-sexps (extract r 1))))
@@ -743,7 +940,7 @@
 
     (define kc-forms-spliced! (subr qe (db runner string string sexps fileds) unit)
       (lambda (d run path text forms loaded)
-              (if (not (mentions? forms macro-heads))
+              (if (not (mentions? forms program-heads))
                   (kc-set-spliced! d run path text forms loaded "")
                   (let* ((fs (facts-of forms))
                          (ks (keys-of fs 0 nil))

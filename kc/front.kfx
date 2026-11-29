@@ -373,6 +373,11 @@
               (lst (xs f l p)
                 (cond ((null? xs) e)
                       ((sym-is? (car xs) "quote") e)
+                      ;; What the expander read the module to give (C440,
+                      ;; `#:relied`, `#:uses`), the checker's alone: as
+                      ;; fx26/cg.kfx's, a `with` of the rest.
+                      ((and (sym-is? (car xs) "with") (i64>= (size xs) 4) (or (sym-is? (third xs) "#:relied") (sym-is? (third xs) "#:uses")))
+                       (withs-expanded (lst (cons (car xs) (cons (second xs) (cdr (cdr (cdr (cdr xs)))))) f l p) ms))
                       ((and (sym-is? (car xs) "with") (i64= (size xs) 3)
                             (tagcase (second xs) (sym (n f2 p2) (not (null? (module-of n ms)))) (else other #f)))
                        (tagcase (car (module-of (sym-name (second xs)) ms))
