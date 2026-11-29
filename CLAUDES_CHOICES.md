@@ -19448,3 +19448,58 @@ not yet: an import in a loaded file first, the largest of them.
   frames (`main-frame-*`, `param/`, `path/`, `bundles/`), `main-pairs`,
   `main-poly`; kc's.
 - **The full check**: `check: all passed`, 8 min 04 s. The pre-check passed first (38 s).
+
+## C602. A file's frame, paths, and a module defined again (2026-11-29)
+
+The user's "Go ahead", after C601 put macro frames next: a file's macro
+naming what the file hides (Fixpt's `TODO.md` §300).
+- **The frame** (kfx/check-defs.kfx, `frame-text`, `framed-forms`):
+  Fixpt's `Checker::frame_text`, a module file's last item,
+  `(define %frame:H (let ((%fr:n n) …) (module (define n %fr:n) …
+  (define-type %ft:t t) …)))`, of the values it hides that its macros'
+  definitions write (all, if one is procedural), the descriptions'
+  aliases (`desc_alias`), and what each module parameter included brings
+  (a `load-moduleof`'s file's shown values and descriptions, a
+  `moduleof`'s `val`s; the engine reads the files, `frame-params`). `H`
+  a digest of the file's text (`frame-digest`), as Fixpt's is. The engine
+  adds it to the files the expander is given (`loads-given`) and to the
+  file the checker reads (`loads-expanded`); the expander's `frame-of`
+  finds it, and an importer's expansion writes `(with (with %shared:KEY
+  %frame:H) n)`.
+- **Paths, in the checker**: `(with (with m a) x)`, refused since C474,
+  now the engine's (a module value's, as a variable's); KFX's not, its
+  restriction pass told (`kfx-restricted`). `(select (with m a) t)`, a
+  type a path's module gives (`path-mtype`, in `parse-type`'s group);
+  restrict.kfx refuses it in KFX. A path's abstract types are its base's
+  (`path-qualified`: `a..t` through `(with mid a)` is `mid.a..t`, as
+  Fixpt names it), so that two bases' are two types and none leaves a
+  local base's scope (`module-escape`, of `p.` now): the full check's
+  checkers found kayak accepting Fixpt's `modules/path-apart.fx`,
+  `path-escape.fx` and `path-not-binding.fx` without it, C474's reason
+  for refusing paths. A type through a nested module definition, not yet
+  (its aliases' names).
+- **Paths, in the engine** (fx26/main.kfx, `forms-pathed?`): a program or
+  file that writes `a::b` outside a quotation expanded, as Fixpt's parser
+  expands one (`paths-in?`), though it names no macro.
+- **A module defined at the top level again, refused** (kfx/check-defs.kfx,
+  `module-prep`), by `--check` too, whose reruns follow a global's uses,
+  not a module's items' (the full check's K1 found it accepting
+  `redefined-module-type.fx`): found by the
+  paths (`redefine/module-abstract-path.fx`: the engine gave 0, Fixpt 5),
+  but older. A top-level module is bound as `unit`, its items apart, so
+  nothing held the new one to the old's type: an item at another type
+  read wrongly (`flatarray: index out of range` where Fixpt refuses the
+  use, broken), an abstract type's old value taken for the new's (C601's
+  build too). Fixpt checks the uses again; kayak refuses: no program
+  agreeing before is lost. Kept: kayak's `modules/redefined-module-type.fx`
+  (Fixpt refuses) and `-abstract.fx` (Fixpt 5), so that the engine
+  accepting either again fails the runner.
+- **Tests**: kfx-stricter's `module-path-value.kfx`, `module-path-type.kfx`.
+- **Agree now** (kept): `main-frame-rules.fx` 42, `-shadow` 99, `-er` 5,
+  `-type` 6, `main-via-module.fx` and `-er-module` 7, `param/main-param.fx`
+  11, and `modules/colons.fx`: 476 beyond KFX. Of Fixpt's CLI's import
+  programs, 26 of 34 at the top and below agree, 21 both refuse. Not yet:
+  `path/`, `bundles/` (a frame's hidden `include` of a parameter's path,
+  a module's `include` of an instance's member), `frame/`,
+  `main-instances`, `main-pairs`, `main-poly`; kc's.
+- **The full check**: `check: all passed`, 8 min 05 s, the second run (the first, 6 min 00 s, failed in kayak-checks: K1, `redefined-module-type.fx` accepted by `--check`; then the checkers found the paths' abstract types). The pre-check passed first (37 s).

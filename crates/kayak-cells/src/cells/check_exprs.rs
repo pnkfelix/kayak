@@ -7298,15 +7298,24 @@ pub mod expressions {
                     // not KFX's. One an expression makes, a path `(with m a)` (Fixpt's
                     // TODO §291), refused (C474): its abstract types are its base's
                     // binding's, which kfx does not follow; as Fixpt refused it before.
-                    let tagcase_ = if string_eq_p(m, str_lit!("")) {
-                        match refuse(v, str_lit!("`with` opens a module named by a variable; a path to one, `(with (with m a) x)`, kayak's checker has not yet (C474)")) {};
+                    let tagcase_ = if not(string_eq_p(m, str_lit!(""))) {
                         synth(v, s, car(xs))
+                    } else if head_is_p(car(xs), str_lit!("with")) {
+                        synth(v, kfx_restricted(v, s, str_lit!("a path to a module, `(with (with m a) x)`, FX-26's, which KFX has not (C474)")), car(xs))
                     } else {
+                        match refuse(v, str_lit!("`with` opens a module named by a variable or a path to one, `(with (with m a) x)`")) {};
                         synth(v, s, car(xs))
                     };
                     if Res::__is_Res(tagcase_) {
                         let (t0, es, s,) = Res::__Res(tagcase_);
-                        let t = load_mtype(v, walk(s, t0));
+                        let t = {
+                            let t1 = load_mtype(v, walk(s, t0));
+                            if head_is_p(car(xs), str_lit!("with")) {
+                                path_qualified(car(xs), zonk(s, t1))
+                            } else {
+                                t1
+                            }
+                        };
                         if not(mtype_p(walk(s, t))) {
                             return match refuse(v, string_append(str_lit!("a with of no module: a "), show_ty(s, t))) {};
                         } else {

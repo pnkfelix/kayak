@@ -1008,7 +1008,8 @@
       "The first type `p..t` in `t` of a module `p` of `ps`, or \"\"."
       (tagcase t
         (ty-data (d args)
-          (if (and (null? args) (any? (lambda ((p string)) (has-prefix? d (string-append p ".."))) ps))
+          ;; `p..t`, or a path's from `p`, `p.a..t` (C602).
+          (if (and (null? args) (any? (lambda ((p string)) (has-prefix? d (string-append p "."))) ps))
               d
               (mentions-module-in args ps)))
         (ty-list (e r) (mentions-module-of? e ps))
@@ -1021,6 +1022,37 @@
   (mentions-module-in (subr kfx (tys strings) string)
     (lambda (ts ps)
       (if (null? ts) "" (let ((m (mentions-module-of? (car ts) ps))) (if (string=? m "") (mentions-module-in (cdr ts) ps) m))))))
+
+"A path's base, as its abstract types are named for it (C602; Fixpt's
+ `mid.a..t`): `(with m a)`'s `m`; `(with (with m a) b)`'s `m.a`."
+(define-rec
+  (path-base (subr kfx (sexp) string)
+    (lambda (p)
+      (let ((xs (tagcase p (lst (ys f l q) ys) (else other nil))))
+        (if (i64< (size xs) 3)
+            ""
+            (tagcase (second xs)
+              (sym (m f q) m)
+              (else other (let ((b (path-base (second xs))))
+                            (string-append b (string-append "." (tagcase (last (items (second xs))) (sym (n f q) n) (else other ""))))))))))))
+(define-rec
+  (path-qualified-from (subr kfx (string string ty) ty)
+    (lambda (base a t)
+      (let ((d (mentions-module-of? t (list a))))
+        (if (or (string=? d "") (not (has-prefix? d (string-append a ".."))))
+            t
+            (path-qualified-from base a (data-renamed (list d) (list (string-append base (string-append "." d))) t)))))))
+"Type `t` of path `p`'s item, `(with m a)`'s `a`'s: its abstract types,
+ named `a..t` for the item, named for the path's base, `m.a..t`, so that
+ two bases' are two types, as Fixpt's are (`modules/path-apart.fx`), and
+ none leaves a local base's scope (`module-escape`)."
+(define path-qualified (subr kfx (sexp ty) ty)
+  (lambda (p t)
+    (let* ((xs (tagcase p (lst (ys f l q) ys) (else other nil)))
+           (a (if (i64< (size xs) 3) "" (tagcase (last xs) (sym (n f q) n) (else other ""))))
+           (base (path-base p)))
+      (if (or (string=? a "") (string=? base "")) t (path-qualified-from base a t)))))
+
 
 (define bound-type (subr kfx (cv string) ty)
   (lambda (v n)
@@ -3234,6 +3266,24 @@
                                     ""))))))
               ""))
         (else other (shape-of m)))))
+  (path-mtype (subr kfx (cv sexp) ty)
+    (lambda (v p)
+      "The module type of path `p`, `(with m a)` (`#:uses`, `#:relied` notes
+       between), `m` a module defined at the top level or a path: its value
+       `a`'s (C602); else unit."
+      (let ((xs (tagcase p (lst (ys f l q) ys) (else other nil))))
+        (if (or (not (head-is? p "with")) (i64< (size xs) 3))
+            (ty-unit)
+            (let* ((a (name-of v (last xs)))
+                   (t (tagcase (second xs)
+                        (sym (m f q) (path-qualified p (as-mtype v (bound-type v (string-append m (string-append " " a))))))
+                        (else other
+                         (let ((base (path-mtype v (second xs))))
+                           (if (mtype? base)
+                               (let ((found (mtype-find base "%val" a)))
+                                 (if (null? found) (ty-unit) (tagcase (car found) (ty-data (d args) (path-qualified p (as-mtype v (car args)))) (else other (ty-unit)))))
+                               (ty-unit)))))))
+              t)))))
   (parse-type (subr kfx (cv strings sexp) ty)
     (lambda (v tvars t)
       "`tvars`: the type variables in scope."
@@ -3675,6 +3725,15 @@
                                     (bound-type v (sym-name (second xs)))
                                     (mtype-named (sym-name (second xs)) (as-mtype v (bound-type v (sym-name (second xs))))))
                                 (name-of v (third xs))))
+                ((and (sym-is? (car xs) "select") (i64= (size xs) 3) (head-is? (second xs) "with"))
+                 "A type a module a path names gives, `(select (with m a) t)` (C602):
+                  FX-26's, which a file's macro writes to reach a description its
+                  frame holds (Fixpt's `TODO.md` §300; restrict.kfx refuses it in
+                  KFX)."
+                 (let ((mt (path-mtype v (second xs))))
+                   (if (mtype? mt)
+                       (selected-type v (show-sexp (second xs)) mt (name-of v (third xs)))
+                       (refuse v (string-append "no module the path names gives a type " (show-sexp t))))))
                 ((and (sym-is? (car xs) "select") (i64= (size xs) 4))
                  "`(select r t m)`: a type module `m` selects from a value it makes,
                   `r` (C203): `r` where it is bound, inside `m`; else `m r`."

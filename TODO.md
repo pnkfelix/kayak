@@ -1536,10 +1536,17 @@ Twobit-style optimizations in KFX.
   `import-file-macros`, the driver given the files the program loads;
   16 of Fixpt's CLI's 34 import programs agree); one in a loaded file:
   done in the engine, C601 (Fixpt's `import-in-file`, the driver given the
-  file's loads, an entry at each load's place; 19 of the 34 agree); not
-  yet: of an instance or a path `a::b`, a macro's frame (a file's macro
-  naming its module parameters: `main-frame-*`, `param/`, `path/`,
-  `bundles/`), and any in kc; and in kc
+  file's loads, an entry at each load's place; 19 of the 34 agree); a
+  file's frame: done in the engine, C602 (Fixpt's `frame_text`, what its
+  macros name of what it hides and its parameters bring; paths `a::b` and
+  `(with (with m a) x)`, `(select (with m a) t)`); not yet: a frame's
+  hidden `include` of a parameter or a path from one, and a module's
+  `include` of an instance's member (`path/`, `bundles/`), instances
+  (`main-instances`), `main-pairs`, `main-poly`, `frame/` (its module
+  `core`, a Rust crate's name), a type through a nested module
+  definition, `(select (with m inner) t)` (its aliases named `inner..t`),
+  and any in kc; a top-level module defined again, refused (C602) where
+  Fixpt checks its uses again; and in kc
   a file whose expansion is a query of each form, as a program's are (a
   loaded file's is made whole, again when its text is not as it was); and
   when another file's are, each loaded file's

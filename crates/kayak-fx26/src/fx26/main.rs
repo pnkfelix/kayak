@@ -140,6 +140,45 @@ pub fn forms_mention_p(es: Sexps, heads: Strings) -> bool {
     })), es)
 }
 
+pub fn colons_at_p(mut n: Str, mut i: i64, mut end: i64) -> bool {
+    loop {
+        if i64_gt_eq(i64_plus(i, 1i64), end) {
+            return false;
+        } else if (char_eq_p(string_ref_i64(n, i), ':') && char_eq_p(string_ref_i64(n, i64_plus(i, 1i64)), ':')) {
+            return true;
+        } else {
+            i = i64_plus(i, 1i64);
+            continue;
+        }
+    }
+}
+
+// Whether name `n` is a path, `a::b`: a `::` after its first character
+// and before its last.
+pub fn path_symbol_p(n: Str) -> bool {
+    let k = string_length_i64(n);
+    (i64_gt(k, 3i64) && colons_at_p(substring(n, int_lit(1), i64_to_int(i64_minus(k, 1i64))), 0i64, i64_minus(k, 2i64)))
+}
+
+/// Whether any of `es` writes a path, `a::b` (C602; Fixpt's `paths-in?`),
+/// outside a quotation: which the expander writes as the `with`s it is,
+/// so that a program of one is expanded though it names no macro.
+pub fn forms_pathed_p(es: Sexps) -> bool {
+    any_p(kayak_rt::as_proc(kayak_rt::closure1s((), |(), e: kayak_rt::data::DataAt<'static, Sexp>| {
+        let tagcase_ = e;
+        if Sexp::__is_Sym(tagcase_) {
+            let (n, f, p,) = Sexp::__Sym(tagcase_);
+            (not(has_prefix_p(n, str_lit!("%"))) && not(has_prefix_p(n, str_lit!("#"))) && path_symbol_p(n))
+        } else if Sexp::__is_Lst(tagcase_) {
+            let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
+            (not(head_is_p(e, str_lit!("quote"))) && not(head_is_p(e, str_lit!("quasiquote"))) && forms_pathed_p(xs))
+        } else {
+            let other = tagcase_;
+            false
+        }
+    })), es)
+}
+
 #[inline]
 pub fn macro_heads() -> Strings {
     static ONCE: std::sync::OnceLock<Strings> = std::sync::OnceLock::new();
@@ -32272,7 +32311,7 @@ pub fn entry_expanded(forms: Sexps) -> Result<Product_11_12<kayak_rt::value::Val
 // that defines none, as it is. Refused, the refusal raised, as the
 // checker raises its own.
 pub fn expanded(forms: Sexps) -> Result<Sexps, Unwind> {
-    if forms_mention_p(forms, macro_heads()) {
+    if (forms_mention_p(forms, macro_heads()) || forms_pathed_p(forms)) {
         let r = entry_expanded(forms)?;
         if string_eq_p(r.1, str_lit!("")) {
             Ok(located_sexps(r.0))
@@ -32307,6 +32346,68 @@ pub fn written_path(n: Str, dir: Str) -> Str {
     }
 }
 
+// The forms of each file module file `forms`' parameters included bring
+// (C602; Fixpt's `frame_text`): each `(m (load-moduleof "path" ...))` or
+// `(m (load-moduleof "path" ...) #:unqualified)`, its file read from
+// directory `dir`, for its frame (`framed-forms`).
+pub fn frame_param_paths(forms: Sexps, dir: Str) -> Strings {
+    if (null_p(forms) || not(head_is_p(car(forms), str_lit!("module-parameters"))) || null_p(cdr(items(car(forms))))) {
+        nil::<Str>()
+    } else {
+        concat(map(kayak_rt::as_proc(kayak_rt::closure1s((dir,), |(dir,), b: kayak_rt::data::DataAt<'static, Sexp>| {
+            let ys = {
+                let tagcase_ = b;
+                if Sexp::__is_Lst(tagcase_) {
+                    let (zs, f, l, p,) = Sexp::__Lst(tagcase_);
+                    zs
+                } else {
+                    let other = tagcase_;
+                    nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+                }
+            };
+            if ((i64_eq(size(ys), 2i64) || (i64_eq(size(ys), 3i64) && sym_is_p(third(ys), str_lit!("#:unqualified")))) && head_is_p(second(ys), str_lit!("load-moduleof")) && i64_gt_eq(size(items(second(ys))), 2i64)) {
+                let tagcase_ = second(items(second(ys)));
+                if Sexp::__is_Str(tagcase_) {
+                    let (q, f, p,) = Sexp::__Str(tagcase_);
+                    if built_in_path_p(q) {
+                        nil::<Str>()
+                    } else {
+                        the::<Strings>(kayak_rt::heap_cons(path_joined(dir, q), kayak_rt::nil()))
+                    }
+                } else {
+                    let other = tagcase_;
+                    nil::<Str>()
+                }
+            } else {
+                nil::<Str>()
+            }
+        })), {
+            let tagcase_ = second(items(car(forms)));
+            if Sexp::__is_Lst(tagcase_) {
+                let (bs, f, l, p,) = Sexp::__Lst(tagcase_);
+                bs
+            } else {
+                let other = tagcase_;
+                nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+            }
+        }))
+    }
+}
+
+#[inline]
+pub fn frame_read(ps: Strings) -> List<Sexps> {
+    if null_p(ps) {
+        nil::<List<kayak_rt::data::DataAt<'static, Sexp>>>()
+    } else {
+        kayak_rt::heap_cons(read_all(read_text(car(ps)), car(ps), 1i64), frame_read(cdr(ps)))
+    }
+}
+
+#[inline]
+pub fn frame_params(forms: Sexps, dir: Str) -> List<Sexps> {
+    frame_read(frame_param_paths(forms, dir))
+}
+
 // The files a program loads, as the expander's driver is given them (C599,
 // `drive-loading`): each `(PATH KEY FORMS)`, its path and key as its load
 // writes it, its forms located.
@@ -32323,7 +32424,10 @@ pub fn loads_given(mut fs: Fileds, mut dir: Str) -> kayak_rt::value::Value {
                     continue;
                 } else {
                     let w = written_path(n, dir);
-                    return the::<kayak_rt::value::Value>(kayak_rt::value::cons(the::<kayak_rt::value::Value>(kayak_rt::value::cons(the::<kayak_rt::value::Value>(kayak_rt::value::ToValue::to_value(w)), the::<kayak_rt::value::Value>(kayak_rt::value::cons(the::<kayak_rt::value::Value>(kayak_rt::value::ToValue::to_value(w)), the::<kayak_rt::value::Value>(kayak_rt::value::cons(sexps_located(read_all(t, n, 1i64)), the::<kayak_rt::value::Value>(kayak_rt::value::Value::Nil))))))), loads_given(cdr(fs), dir)));
+                    return the::<kayak_rt::value::Value>(kayak_rt::value::cons(the::<kayak_rt::value::Value>(kayak_rt::value::cons(the::<kayak_rt::value::Value>(kayak_rt::value::ToValue::to_value(w)), the::<kayak_rt::value::Value>(kayak_rt::value::cons(the::<kayak_rt::value::Value>(kayak_rt::value::ToValue::to_value(w)), the::<kayak_rt::value::Value>(kayak_rt::value::cons(sexps_located({
+                        let fs = read_all(t, n, 1i64);
+                        framed_forms(fs, t, n, frame_params(fs, directory_of(n)))
+                    }), the::<kayak_rt::value::Value>(kayak_rt::value::Value::Nil))))))), loads_given(cdr(fs), dir)));
                 }
             } else { kayak_rt::data::no_variant() }
         }
@@ -32361,7 +32465,7 @@ pub fn standard_names_given() -> kayak_rt::value::Value {
 // its `import-with-syntax`es take their macros: the driver's
 // `drive-loading`, in an instance of the expander of its own.
 pub fn loading_expanded(forms: Sexps, path: Str) -> Result<Sexps, Unwind> {
-    if not(forms_mention_p(forms, macro_heads())) {
+    if not((forms_mention_p(forms, macro_heads()) || forms_pathed_p(forms))) {
         Ok(forms)
     } else {
         let given = loads_given(loads_read(load_paths_all(forms, directory_of(path)), nil::<kayak_rt::data::DataAt<'static, Filed>>()), directory_of(path));
@@ -32436,8 +32540,8 @@ pub fn loads_expanded(fs: Fileds) -> Result<Fileds, Unwind> {
             } else {
                 read_all(t, n, 1i64)
             };
-            Ok(kayak_rt::heap_cons(if forms_mention_p(forms, macro_heads()) {
-                filed(n, file_own_expanded(forms, n)?)
+            Ok(kayak_rt::heap_cons(if (forms_mention_p(forms, macro_heads()) || forms_pathed_p(forms)) {
+                filed(n, file_own_expanded(framed_forms(forms, t, n, frame_params(forms, directory_of(n))), n)?)
             } else {
                 car(fs)
             }, loads_expanded(cdr(fs))?))

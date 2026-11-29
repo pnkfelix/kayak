@@ -72,6 +72,10 @@ import-with-syntax/main-defn.fx
 import-with-syntax/main-except-all.fx
 import-with-syntax/main-except.fx
 import-with-syntax/main-for-syntax.fx
+import-with-syntax/main-frame-er.fx
+import-with-syntax/main-frame-rules.fx
+import-with-syntax/main-frame-shadow.fx
+import-with-syntax/main-frame-type.fx
 import-with-syntax/main-imports-hidden.fx
 import-with-syntax/main-imports-in-file.fx
 import-with-syntax/main-imports-only.fx
@@ -83,9 +87,12 @@ import-with-syntax/main-only.fx
 import-with-syntax/main-own.fx
 import-with-syntax/main-procedural.fx
 import-with-syntax/main-types.fx
+import-with-syntax/main-via-er-module.fx
 import-with-syntax/main-via-er.fx
+import-with-syntax/main-via-module.fx
 import-with-syntax/main-within.fx
 import-with-syntax/main.fx
+import-with-syntax/param/main-param.fx
 kayak/checker/let-cons-car.fx
 kayak/checker/let-cons-region.fx
 kayak/checker/module-place-effects.fx
@@ -240,6 +247,7 @@ module-files/maker.fx
 module-files/with-local-f.fx
 modules/closure-two-of-one-type.fx
 modules/colons-macro.fx
+modules/colons.fx
 modules/constructors-in-lambda.fx
 modules/define-star-as-value.fx
 modules/dependent-later.fx

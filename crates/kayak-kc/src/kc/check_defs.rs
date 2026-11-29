@@ -5567,6 +5567,21 @@ pub fn module_prep(v: kayak_rt::data::DataAt<'static, Cv>, form: kayak_rt::data:
     } else {
         v
     };
+    let written = module_written(form);
+    let v = {
+        let found = scope_bind(m, v);
+        if (not(null_p(found)) && {
+            let tagcase_ = car(found);
+            if Bind::__is_Bind(tagcase_) {
+                let (n, sc, wher,) = Bind::__Bind(tagcase_);
+                string_eq_p(wher, str_lit!("module"))
+            } else { kayak_rt::data::no_variant() }
+        } && null_p(scope_bind(str_lit!("%module"), v))) {
+            match refuse(v, string_append(m, str_lit!(" is defined again, a module, which kayak's checker holds to nothing of the old one's type: what used it could break"))) {}
+        } else {
+            v
+        }
+    };
     let made = {
         let tagcase_ = global(v, m, scheme(nil::<Str>(), ty_unit()));
         if Bind::__is_Bind(tagcase_) {
@@ -5574,7 +5589,6 @@ pub fn module_prep(v: kayak_rt::data::DataAt<'static, Cv>, form: kayak_rt::data:
             bind(n, sc, str_lit!("module"))
         } else { kayak_rt::data::no_variant() }
     };
-    let written = module_written(form);
     let loaded = (not(null_p(written)) && head_is_p(car(written), str_lit!("%loaded")));
     let outer = v;
     let v = if loaded {
@@ -7413,6 +7427,354 @@ pub fn expanded_mark() -> Str {
 #[inline]
 pub fn expanded_text(forms: Sexps) -> Str {
     string_append(expanded_mark(), string_list_append(show_located_onto(forms, kayak_rt::as_proc(located_node_text), nil::<Str>())))
+}
+
+// A module file's frame (C602; Fixpt's `Checker::frame_text`, its
+// `TODO.md` §300): what of the values and the descriptions the file hides
+// its macros may name, which an importer's expansion reaches through it,
+// `(with (with %shared:KEY %frame:H) n)`, a description by its alias there,
+// `%ft:t`: a value the file hides, of a `define`, `define*`, `define-rec`
+// or a `define-generative`'s `#:seal` and `#:unseal`, that a macro's
+// definition writes (any, if one is procedural), as `(%fr:n n)` bound and
+// `(define n %fr:n)` given; each description, as its alias's definition
+// (`frame-desc`); and what each module parameter included brings, of a
+// `load-moduleof` the values and descriptions its file shows, of a
+// `moduleof` its `val`s. Not yet: what a hidden `include` of a parameter
+// brings.
+pub fn frame_symbols(mut xs: Sexps, mut out: Strings) -> Strings {
+    loop {
+        if null_p(xs) {
+            return out;
+        } else {
+            (xs, out) = (cdr(xs), {
+                let tagcase_ = car(xs);
+                if Sexp::__is_Sym(tagcase_) {
+                    let (n, f, p,) = Sexp::__Sym(tagcase_);
+                    if string_member_p(n, out) {
+                        out
+                    } else {
+                        kayak_rt::heap_cons(n, out)
+                    }
+                } else if Sexp::__is_Lst(tagcase_) {
+                    let (ys, f, l, p,) = Sexp::__Lst(tagcase_);
+                    frame_symbols(ys, out)
+                } else {
+                    let other = tagcase_;
+                    out
+                }
+            });
+            continue;
+        }
+    }
+}
+
+/// Text `t`'s digest, its frame's name (Fixpt's `frame_name`, of its own
+/// digest: unique to the text, the same each time it is read).
+pub fn frame_digest(mut t: Str, mut i: i64, mut end: i64, mut h: i64) -> i64 {
+    loop {
+        if i64_gt_eq(i, end) {
+            return h;
+        } else {
+            (i, h) = (i64_plus(i, 1i64), i64_remainder(i64_plus(i64_star(h, 31i64), char_to_i64(string_ref_i64(t, i))), 1000000007i64));
+            continue;
+        }
+    }
+}
+
+#[inline]
+pub fn frame_syntax_p(x: kayak_rt::data::DataAt<'static, Sexp>) -> bool {
+    (head_is_p(x, str_lit!("define-syntax")) || head_is_p(x, str_lit!("define-syntax-rec")))
+}
+
+#[inline]
+pub fn frame_sym(x: kayak_rt::data::DataAt<'static, Sexp>) -> Strings {
+    let tagcase_ = x;
+    if Sexp::__is_Sym(tagcase_) {
+        let (n, f, p,) = Sexp::__Sym(tagcase_);
+        the::<Strings>(kayak_rt::heap_cons(n, kayak_rt::nil()))
+    } else {
+        let other = tagcase_;
+        nil::<Str>()
+    }
+}
+
+/// A `define-generative`'s names after `#:seal` and `#:unseal`.
+pub fn frame_sealed(mut xs: Sexps) -> Strings {
+    loop {
+        if (null_p(xs) || null_p(cdr(xs))) {
+            return nil::<Str>();
+        } else {
+            let k = {
+                let tagcase_ = car(xs);
+                if Sexp::__is_Sym(tagcase_) {
+                    let (n, f, p,) = Sexp::__Sym(tagcase_);
+                    (string_eq_p(n, str_lit!("#:seal")) || string_eq_p(n, str_lit!("#:unseal")))
+                } else {
+                    let other = tagcase_;
+                    false
+                }
+            };
+            if k {
+                return onto(frame_sym(second(xs)), frame_sealed(cdr(xs)));
+            } else {
+                xs = cdr(xs);
+                continue;
+            }
+        }
+    }
+}
+
+pub fn frame_bound(x: kayak_rt::data::DataAt<'static, Sexp>) -> Strings {
+    let xs = {
+        let tagcase_ = x;
+        if Sexp::__is_Lst(tagcase_) {
+            let (ys, f, l, p,) = Sexp::__Lst(tagcase_);
+            ys
+        } else {
+            let other = tagcase_;
+            nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+        }
+    };
+    if null_p(xs) {
+        nil::<Str>()
+    } else if ((head_is_p(x, str_lit!("define")) || head_is_p(x, str_lit!("define*"))) && not(null_p(cdr(xs)))) {
+        frame_sym(second(xs))
+    } else if head_is_p(x, str_lit!("define-rec")) {
+        concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), b: kayak_rt::data::DataAt<'static, Sexp>| {
+            let tagcase_ = b;
+            if Sexp::__is_Lst(tagcase_) {
+                let (ys, f, l, p,) = Sexp::__Lst(tagcase_);
+                if null_p(ys) {
+                    nil::<Str>()
+                } else {
+                    frame_sym(car(ys))
+                }
+            } else {
+                let other = tagcase_;
+                nil::<Str>()
+            }
+        })), cdr(xs)))
+    } else if head_is_p(x, str_lit!("define-generative")) {
+        frame_sealed(cdr(xs))
+    } else {
+        nil::<Str>()
+    }
+}
+
+pub fn frame_param_alias(d: Str, n: Str, ps: Sexps) -> List<Product_11_12<Str, Str>> {
+    let names = concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), p: kayak_rt::data::DataAt<'static, Sexp>| {
+        let tagcase_ = p;
+        if Sexp::__is_Lst(tagcase_) {
+            let (ys, f, l, q,) = Sexp::__Lst(tagcase_);
+            if null_p(ys) {
+                nil::<Str>()
+            } else {
+                frame_sym(car(ys))
+            }
+        } else {
+            let other = tagcase_;
+            nil::<Str>()
+        }
+    })), ps));
+    if not(i64_eq(size(names), size(ps))) {
+        nil::<Product_11_12<Str, Str>>()
+    } else {
+        kayak_rt::heap_cons(Product_11_12(n, string_append(str_lit!("("), string_append(d, string_append(str_lit!(" (%ft:"), string_append(n, string_append(str_lit!(" "), string_append(words_of(map(kayak_rt::as_proc(show_sexp), ps)), string_append(str_lit!(") ("), string_append(n, string_append(str_lit!(" "), string_append(words_of(names), str_lit!("))")))))))))))), kayak_rt::nil())
+    }
+}
+
+// The description `x` defines, with its alias's definition in a frame
+// (Fixpt's `desc_alias`): `(define-type %ft:t t)`, `(define-effect %ft:e
+// e)`; of a function of descriptions, `(define-type (%ft:f (p k) …) (f p
+// …))`.
+pub fn frame_desc(x: kayak_rt::data::DataAt<'static, Sexp>) -> List<Product_11_12<Str, Str>> {
+    let xs = {
+        let tagcase_ = x;
+        if Sexp::__is_Lst(tagcase_) {
+            let (ys, f, l, p,) = Sexp::__Lst(tagcase_);
+            ys
+        } else {
+            let other = tagcase_;
+            nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+        }
+    };
+    let d = if (head_is_p(x, str_lit!("define-type")) || head_is_p(x, str_lit!("define-generative"))) {
+        str_lit!("define-type")
+    } else if head_is_p(x, str_lit!("define-effect")) {
+        str_lit!("define-effect")
+    } else {
+        str_lit!("")
+    };
+    if (string_eq_p(d, str_lit!("")) || null_p(cdr(xs))) {
+        nil::<Product_11_12<Str, Str>>()
+    } else {
+        let tagcase_ = second(xs);
+        if Sexp::__is_Sym(tagcase_) {
+            let (n, f, p,) = Sexp::__Sym(tagcase_);
+            let dl = if (i64_gt_eq(size(xs), 3i64) && head_is_p(third(xs), str_lit!("dlambda")) && i64_gt_eq(size(items(third(xs))), 2i64)) {
+                let tagcase_ = second(items(third(xs)));
+                if Sexp::__is_Lst(tagcase_) {
+                    let (ys, f2, l2, p2,) = Sexp::__Lst(tagcase_);
+                    ys
+                } else {
+                    let other = tagcase_;
+                    nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+                }
+            } else {
+                nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+            };
+            if null_p(dl) {
+                kayak_rt::heap_cons(Product_11_12(n, string_append(str_lit!("("), string_append(d, string_append(str_lit!(" %ft:"), string_append(n, string_append(str_lit!(" "), string_append(n, str_lit!(")")))))))), kayak_rt::nil())
+            } else {
+                frame_param_alias(d, n, dl)
+            }
+        } else if Sexp::__is_Lst(tagcase_) {
+            let (ys, f, l, p,) = Sexp::__Lst(tagcase_);
+            if null_p(ys) {
+                nil::<Product_11_12<Str, Str>>()
+            } else {
+                let tagcase_ = car(ys);
+                if Sexp::__is_Sym(tagcase_) {
+                    let (n, f2, p2,) = Sexp::__Sym(tagcase_);
+                    frame_param_alias(d, n, cdr(ys))
+                } else {
+                    let other = tagcase_;
+                    nil::<Product_11_12<Str, Str>>()
+                }
+            }
+        } else {
+            let other = tagcase_;
+            nil::<Product_11_12<Str, Str>>()
+        }
+    }
+}
+
+pub fn frame_kept(mut ns: Strings, mut procedural: bool, mut written: Strings, mut out: Strings) -> Strings {
+    loop {
+        if null_p(ns) {
+            return reverse(out);
+        } else if (not(has_prefix_p(car(ns), str_lit!("%"))) && (procedural || string_member_p(car(ns), written)) && not(string_member_p(car(ns), out))) {
+            (ns, out) = (cdr(ns), kayak_rt::heap_cons(car(ns), out));
+            continue;
+        } else {
+            ns = cdr(ns);
+            continue;
+        }
+    }
+}
+
+pub fn frame_aliases(mut ds: List<Product_11_12<Str, Str>>, mut procedural: bool, mut written: Strings, mut seen: Strings) -> Strings {
+    loop {
+        if null_p(ds) {
+            return nil::<Str>();
+        } else if {
+            let n = car(ds).0;
+            (not(has_prefix_p(n, str_lit!("%"))) && (procedural || string_member_p(n, written)) && not(string_member_p(n, seen)))
+        } {
+            return kayak_rt::heap_cons(car(ds).1, frame_aliases(cdr(ds), procedural, written, kayak_rt::heap_cons(car(ds).0, seen)));
+        } else {
+            ds = cdr(ds);
+            continue;
+        }
+    }
+}
+
+// The forms of a file that it shows: neither hidden, its parameters, nor
+// phase 1's or a macro's.
+pub fn frame_shown(fs: Sexps) -> Sexps {
+    filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), f: kayak_rt::data::DataAt<'static, Sexp>| {
+        not((head_is_p(f, str_lit!("hide")) || head_is_p(f, str_lit!("module-parameters")) || frame_syntax_p(f) || head_is_p(f, str_lit!("begin-for-syntax"))))
+    })), fs)
+}
+
+// The `val`s a module parameter of a `moduleof` included brings.
+pub fn frame_moduleof_vals(forms: Sexps) -> Strings {
+    if (null_p(forms) || not(head_is_p(car(forms), str_lit!("module-parameters"))) || null_p(cdr(items(car(forms))))) {
+        nil::<Str>()
+    } else {
+        concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), b: kayak_rt::data::DataAt<'static, Sexp>| {
+            let ys = {
+                let tagcase_ = b;
+                if Sexp::__is_Lst(tagcase_) {
+                    let (zs, f, l, p,) = Sexp::__Lst(tagcase_);
+                    zs
+                } else {
+                    let other = tagcase_;
+                    nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+                }
+            };
+            if ((i64_eq(size(ys), 2i64) || (i64_eq(size(ys), 3i64) && sym_is_p(third(ys), str_lit!("#:unqualified")))) && head_is_p(second(ys), str_lit!("moduleof"))) {
+                concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), e: kayak_rt::data::DataAt<'static, Sexp>| {
+                    if (head_is_p(e, str_lit!("val")) && i64_gt_eq(size(items(e)), 2i64)) {
+                        frame_sym(second(items(e)))
+                    } else {
+                        nil::<Str>()
+                    }
+                })), cdr(items(second(ys)))))
+            } else {
+                nil::<Str>()
+            }
+        })), {
+            let tagcase_ = second(items(car(forms)));
+            if Sexp::__is_Lst(tagcase_) {
+                let (bs, f, l, p,) = Sexp::__Lst(tagcase_);
+                bs
+            } else {
+                let other = tagcase_;
+                nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+            }
+        }))
+    }
+}
+
+// Module file forms `forms`, of text `text`, the forms of each file its
+// module parameters included bring, `brought` (`frame-params` reads them):
+// its frame's definition, as text, or `""` if it has none.
+pub fn frame_text(forms: Sexps, text: Str, brought: List<Sexps>) -> Str {
+    let inner = concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), f: kayak_rt::data::DataAt<'static, Sexp>| {
+        if head_is_p(f, str_lit!("hide")) {
+            cdr(items(f))
+        } else {
+            the::<Sexps>(kayak_rt::heap_cons(f, kayak_rt::nil()))
+        }
+    })), forms));
+    let hidden = filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
+        not(frame_syntax_p(x))
+    })), concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), f: kayak_rt::data::DataAt<'static, Sexp>| {
+        if head_is_p(f, str_lit!("hide")) {
+            cdr(items(f))
+        } else {
+            nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+        }
+    })), forms)));
+    let syntaxes = filter(kayak_rt::as_proc(frame_syntax_p), inner);
+    let procedural = any_p(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
+        not(head_is_p(car(reverse(items(x))), str_lit!("syntax-rules")))
+    })), syntaxes);
+    let written = frame_symbols(syntaxes, nil::<Str>());
+    let shown = concat(map(kayak_rt::as_proc(frame_shown), brought));
+    let kept = frame_kept(onto(concat(map(kayak_rt::as_proc(frame_bound), hidden)), onto(concat(map(kayak_rt::as_proc(item_value_names), shown)), frame_moduleof_vals(forms))), procedural, written, nil::<Str>());
+    let aliases = frame_aliases(onto(concat(map(kayak_rt::as_proc(frame_desc), hidden)), concat(map(kayak_rt::as_proc(frame_desc), shown))), procedural, written, nil::<Str>());
+    if (null_p(syntaxes) || (null_p(kept) && null_p(aliases))) {
+        str_lit!("")
+    } else {
+        string_append(str_lit!("(define %frame:"), string_append(i64_to_string(frame_digest(text, 0i64, string_length_i64(text), 7i64)), string_append(str_lit!(" (let ("), string_append(words_of(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), n: Str| {
+            string_append(str_lit!("(%fr:"), string_append(n, string_append(str_lit!(" "), string_append(n, str_lit!(")")))))
+        })), kept)), string_append(str_lit!(") (module "), string_append(words_of(onto(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), n: Str| {
+            string_append(str_lit!("(define "), string_append(n, string_append(str_lit!(" %fr:"), string_append(n, str_lit!(")")))))
+        })), kept), aliases)), str_lit!(")))")))))))
+    }
+}
+
+// Module file `path`'s forms `forms`, of text `text`, its frame last if it
+// has one (C602, Fixpt's `framed`).
+pub fn framed_forms(forms: Sexps, text: Str, path: Str, brought: List<Sexps>) -> Sexps {
+    let ft = frame_text(forms, text, brought);
+    if string_eq_p(ft, str_lit!("")) {
+        forms
+    } else {
+        onto(forms, read_all(ft, path, 1i64))
+    }
 }
 
 // A loaded file's macros (`define-syntax`, `import-with-syntax`,

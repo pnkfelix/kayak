@@ -1,0 +1,24 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"redefined-module-type.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"! <kayak>-snapshot/tests/fx26-kayak/modules/redefined-module-type.fx:7:2: `use` is broken, since `mid` was redefined (argument 2 is a string, where a int is expected): define it again to use it",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+]
+}
+]
+}

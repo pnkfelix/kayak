@@ -74,6 +74,28 @@
                 (else other #f)))
             es))))
 
+(define-rec
+  (colons-at? (subr kfx (string i64 i64) bool)
+    (lambda (n i end)
+      (cond ((i64>= (i64+ i 1) end) #f)
+            ((and (char=? (string-ref-i64 n i) #\:) (char=? (string-ref-i64 n (i64+ i 1)) #\:)) #t)
+            (else (colons-at? n (i64+ i 1) end))))))
+"Whether name `n` is a path, `a::b`: a `::` after its first character
+ and before its last."
+(define path-symbol? (subr kfx (string) bool)
+  (lambda (n) (let ((k (string-length-i64 n))) (and (i64> k 3) (colons-at? (substring n 1 (i64->int (i64- k 1))) 0 (i64- k 2))))))
+(define-rec
+  (forms-pathed? (subr kfx (sexps) bool)
+    (lambda (es)
+      "Whether any of `es` writes a path, `a::b` (C602; Fixpt's `paths-in?`),
+       outside a quotation: which the expander writes as the `with`s it is,
+       so that a program of one is expanded though it names no macro."
+      (any? (lambda ((e sexp))
+              (tagcase e
+                (sym (n f p) (and (not (has-prefix? n "%")) (not (has-prefix? n "#")) (path-symbol? n)))
+                (lst (xs f l p) (and (not (head-is? e "quote")) (not (head-is? e "quasiquote")) (forms-pathed? xs)))
+                (else other #f)))
+            es))))
 (define macro-heads strings (list "define-syntax" "define-syntax-rec" "begin-for-syntax" "import-with-syntax"))
 
 "A procedural macro's transformer's request (C446: `%forms`, `%define`,
@@ -119,7 +141,7 @@
  checker raises its own."
 (define expanded (subr (maxeff driving expands) (sexps) sexps)
   (lambda (forms)
-    (if (forms-mention? forms macro-heads)
+    (if (or (forms-mention? forms macro-heads) (forms-pathed? forms))
         (let ((r (entry-expanded forms)))
           (if (string=? (extract r 2) "")
               (located-sexps (extract r 1))
@@ -143,11 +165,34 @@
     (let ((d (string-append dir "/")))
       (if (and (not (string=? dir "")) (has-prefix? n d)) (after-prefix n d) n))))
 
+"The forms of each file module file `forms`' parameters included bring
+ (C602; Fixpt's `frame_text`): each `(m (load-moduleof \"path\" ...))` or
+ `(m (load-moduleof \"path\" ...) #:unqualified)`, its file read from
+ directory `dir`, for its frame (`framed-forms`)."
+(define frame-param-paths (subr kfx (sexps string) strings)
+  (lambda (forms dir)
+    (if (or (null? forms) (not (head-is? (car forms) "module-parameters")) (null? (cdr (items (car forms)))))
+        nil
+        (concat (map (lambda ((b sexp))
+                       (let ((ys (tagcase b (lst (zs f l p) zs) (else other nil))))
+                         (if (and (or (i64= (size ys) 2) (and (i64= (size ys) 3) (sym-is? (third ys) "#:unqualified")))
+                                  (head-is? (second ys) "load-moduleof") (i64>= (size (items (second ys))) 2))
+                             (tagcase (second (items (second ys)))
+                               (str (q f p) (if (built-in-path? q) nil (the strings (list (path-joined dir q)))))
+                               (else other nil))
+                             nil)))
+                     (tagcase (second (items (car forms))) (lst (bs f l p) bs) (else other nil)))))))
+(define-rec
+  (frame-read (subr driving (strings) (listof sexps acyclic))
+    (lambda (ps) (if (null? ps) nil (cons (read-all (read-text (car ps)) (car ps) 1) (frame-read (cdr ps)))))))
+(define frame-params (subr driving (sexps string) (listof sexps acyclic))
+  (lambda (forms dir) (frame-read (frame-param-paths forms dir))))
+
 "The files a program loads, as the expander's driver is given them (C599,
  `drive-loading`): each `(PATH KEY FORMS)`, its path and key as its load
  writes it, its forms located."
 (define-rec
-  (loads-given (subr kfx (fileds string) datum)
+  (loads-given (subr driving (fileds string) datum)
     (lambda (fs dir)
       (if (null? fs)
           (the datum nil)
@@ -156,7 +201,7 @@
               (if (built-in-path? n)
                   (loads-given (cdr fs) dir)
                   (let ((w (written-path n dir)))
-                    (the datum (cons (the datum (cons (the datum w) (the datum (cons (the datum w) (the datum (cons (sexps-located (read-all t n 1)) (the datum nil)))))))
+                    (the datum (cons (the datum (cons (the datum w) (the datum (cons (the datum w) (the datum (cons (sexps-located (let ((fs (read-all t n 1))) (framed-forms fs t n (frame-params fs (directory-of n))))) (the datum nil)))))))
                                      (loads-given (cdr fs) dir)))))))))))
 
 "The standard bindings' names (C599), as the checker has them
@@ -182,7 +227,7 @@
  `drive-loading`, in an instance of the expander of its own."
 (define loading-expanded (subr (maxeff driving expands) (sexps string) sexps)
   (lambda (forms path)
-    (if (not (forms-mention? forms macro-heads))
+    (if (not (or (forms-mention? forms macro-heads) (forms-pathed? forms)))
         forms
         (let ((given (loads-given (loads-read (load-paths-all forms (directory-of path)) nil) (directory-of path))))
           (letrena p (let ((x ((proj (load-module "macros/expander.fx") p))))
@@ -225,7 +270,7 @@
           (tagcase (car fs)
             (filed (n t)
               (let ((forms (if (built-in-path? n) nil (read-all t n 1))))
-                (cons (if (forms-mention? forms macro-heads) (filed n (file-own-expanded forms n)) (car fs))
+                (cons (if (or (forms-mention? forms macro-heads) (forms-pathed? forms)) (filed n (file-own-expanded (framed-forms forms t n (frame-params forms (directory-of n))) n)) (car fs))
                       (loads-expanded (cdr fs))))))))))
 
 (define-rec

@@ -1,0 +1,28 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"redefined-module-abstract.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"mid : (moduleof (abs t type) (val zero t) (val value (subr pure (t) int))) ! pure",
+"one : mid..t ! (read (globals mid))",
+"use : (subr (read (globals mid one)) () int) ! pure",
+"; `mid` redefined; run again, as they use it: `one`, `use`",
+"mid : (moduleof (abs t type) (val zero t) (val value (subr pure (t) int))) ! pure",
+"5 : int ! (read (globals mid one use))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+]
+}
+]
+}

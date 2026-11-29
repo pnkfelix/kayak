@@ -103,6 +103,8 @@
                         KFX reads there, as names, not values."
                        (restricted (generative-core e) f l))
                       ((sym-is? (car xs) "list") (restricted-all (cdr xs) f l))
+                      ((and (sym-is? (car xs) "select") (i64= (size xs) 3) (head-is? (second xs) "with"))
+                       (restriction-refused f l "a type of a path to a module, `(select (with m a) t)`, FX-26's, which KFX has not (C602)"))
                       ((and (or (sym-is? (car xs) "poly") (sym-is? (car xs) "plambda")) (i64>= (size xs) 2)
                             (tagcase (second xs)
                               (lst (bs f2 l2 p2) (any? (lambda ((b sexp)) (tagcase b (lst (ys f3 l3 p3) (and (i64= (size ys) 2) (sym-is? (second ys) "conv"))) (else other #f))) bs))

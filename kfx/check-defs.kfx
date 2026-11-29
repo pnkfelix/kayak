@@ -2877,8 +2877,25 @@
              (v (if (string-member? (mangle m) (list "kayak_rt" "std" "core" "alloc"))
                     (refuse v (string-append "a module named as a Rust crate the program sees: " m))
                     v))
-             (made (tagcase (global v m (scheme nil (ty-unit))) (bind (n sc wher) (bind n sc "module"))))
              (written (module-written form))
+             ;; A module defined at the top level again (C602): refused, by a
+             ;; driver that checks again what uses it too (`--check`'s
+             ;; `lines-redefining`, which follows a global's uses, not a
+             ;; module's items'). Its items are bound apart, `m
+             ;; x`, the module itself a `unit`, so that nothing holds the new
+             ;; one to the old's type, as FX-26 holds a global's, and what used
+             ;; the old would read the new's at another type (Fixpt: "`use` is
+             ;; broken, since `mid` was redefined"); or, of its abstract types,
+             ;; named `m..t` again, take a value of the old one's for the new
+             ;; one's (`redefine/module-abstract-path.fx`). Fixpt checks the
+             ;; uses again; kayak refuses the program (TODO §51).
+             (v (let ((found (scope-bind m v)))
+                  (if (and (not (null? found))
+                           (tagcase (car found) (bind (n sc wher) (string=? wher "module")))
+                           (null? (scope-bind "%module" v)))
+                      (refuse v (string-append m " is defined again, a module, which kayak's checker holds to nothing of the old one's type: what used it could break"))
+                      v)))
+             (made (tagcase (global v m (scheme nil (ty-unit))) (bind (n sc wher) (bind n sc "module"))))
              (loaded (and (not (null? written)) (head-is? (car written) "%loaded")))
              (outer v)
              (v (if loaded (standard-scope v (map sym-name (cdr (cdr (items (car written)))))) v))
@@ -3699,6 +3716,146 @@
 "A loaded file's text as its expansion: its forms, each located."
 (define expanded-text (subr kfx (sexps) string)
   (lambda (forms) (string-append expanded-mark (string-list-append (show-located-onto forms located-node-text nil)))))
+
+"A module file's frame (C602; Fixpt's `Checker::frame_text`, its
+ `TODO.md` §300): what of the values and the descriptions the file hides
+ its macros may name, which an importer's expansion reaches through it,
+ `(with (with %shared:KEY %frame:H) n)`, a description by its alias there,
+ `%ft:t`: a value the file hides, of a `define`, `define*`, `define-rec`
+ or a `define-generative`'s `#:seal` and `#:unseal`, that a macro's
+ definition writes (any, if one is procedural), as `(%fr:n n)` bound and
+ `(define n %fr:n)` given; each description, as its alias's definition
+ (`frame-desc`); and what each module parameter included brings, of a
+ `load-moduleof` the values and descriptions its file shows, of a
+ `moduleof` its `val`s. Not yet: what a hidden `include` of a parameter
+ brings."
+(define-rec
+  (frame-symbols (subr kfx (sexps strings) strings)
+    (lambda (xs out)
+      (if (null? xs)
+          out
+          (frame-symbols (cdr xs)
+            (tagcase (car xs)
+              (sym (n f p) (if (string-member? n out) out (cons n out)))
+              (lst (ys f l p) (frame-symbols ys out))
+              (else other out)))))))
+(define-rec
+  (frame-digest (subr kfx (string i64 i64 i64) i64)
+    (lambda (t i end h)
+      "Text `t`'s digest, its frame's name (Fixpt's `frame_name`, of its own
+       digest: unique to the text, the same each time it is read)."
+      (if (i64>= i end)
+          h
+          (frame-digest t (i64+ i 1) end (i64-remainder (i64+ (i64* h 31) (char->i64 (string-ref-i64 t i))) 1000000007))))))
+(define frame-syntax? (subr kfx (sexp) bool)
+  (lambda (x) (or (head-is? x "define-syntax") (head-is? x "define-syntax-rec"))))
+(define frame-sym (subr kfx (sexp) strings)
+  (lambda (x) (tagcase x (sym (n f p) (the strings (list n))) (else other nil))))
+(define-rec
+  (frame-sealed (subr kfx (sexps) strings)
+    (lambda (xs)
+      "A `define-generative`'s names after `#:seal` and `#:unseal`."
+      (if (or (null? xs) (null? (cdr xs)))
+          nil
+          (let ((k (tagcase (car xs) (sym (n f p) (or (string=? n "#:seal") (string=? n "#:unseal"))) (else other #f))))
+            (if k (onto (frame-sym (second xs)) (frame-sealed (cdr xs))) (frame-sealed (cdr xs))))))))
+(define frame-bound (subr kfx (sexp) strings)
+  (lambda (x)
+    (let ((xs (tagcase x (lst (ys f l p) ys) (else other nil))))
+      (cond ((null? xs) nil)
+            ((and (or (head-is? x "define") (head-is? x "define*")) (not (null? (cdr xs)))) (frame-sym (second xs)))
+            ((head-is? x "define-rec")
+             (concat (map (lambda ((b sexp)) (tagcase b (lst (ys f l p) (if (null? ys) nil (frame-sym (car ys)))) (else other nil))) (cdr xs))))
+            ((head-is? x "define-generative") (frame-sealed (cdr xs)))
+            (else nil)))))
+(define frame-param-alias (subr kfx (string string sexps) (listof (tupleof string string) acyclic))
+  (lambda (d n ps)
+    (let ((names (concat (map (lambda ((p sexp)) (tagcase p (lst (ys f l q) (if (null? ys) nil (frame-sym (car ys)))) (else other nil))) ps))))
+      (if (not (i64= (size names) (size ps)))
+          nil
+          (list (tuple n (string-append "(" (string-append d (string-append " (%ft:" (string-append n (string-append " "
+                         (string-append (words-of (map show-sexp ps)) (string-append ") (" (string-append n (string-append " "
+                         (string-append (words-of names) "))"))))))))))))))))
+"The description `x` defines, with its alias's definition in a frame
+ (Fixpt's `desc_alias`): `(define-type %ft:t t)`, `(define-effect %ft:e
+ e)`; of a function of descriptions, `(define-type (%ft:f (p k) …) (f p
+ …))`."
+(define frame-desc (subr kfx (sexp) (listof (tupleof string string) acyclic))
+  (lambda (x)
+    (let* ((xs (tagcase x (lst (ys f l p) ys) (else other nil)))
+           (d (cond ((or (head-is? x "define-type") (head-is? x "define-generative")) "define-type")
+                    ((head-is? x "define-effect") "define-effect")
+                    (else ""))))
+      (if (or (string=? d "") (null? (cdr xs)))
+          nil
+          (tagcase (second xs)
+            (sym (n f p)
+              (let ((dl (if (and (i64>= (size xs) 3) (head-is? (third xs) "dlambda") (i64>= (size (items (third xs))) 2))
+                            (tagcase (second (items (third xs))) (lst (ys f2 l2 p2) ys) (else other nil))
+                            nil)))
+                (if (null? dl)
+                    (list (tuple n (string-append "(" (string-append d (string-append " %ft:" (string-append n (string-append " " (string-append n ")"))))))))
+                    (frame-param-alias d n dl))))
+            (lst (ys f l p) (if (null? ys) nil (tagcase (car ys) (sym (n f2 p2) (frame-param-alias d n (cdr ys))) (else other nil))))
+            (else other nil))))))
+(define-rec
+  (frame-kept (subr kfx (strings bool strings strings) strings)
+    (lambda (ns procedural written out)
+      (cond ((null? ns) (reverse out))
+            ((and (not (has-prefix? (car ns) "%")) (or procedural (string-member? (car ns) written)) (not (string-member? (car ns) out)))
+             (frame-kept (cdr ns) procedural written (cons (car ns) out)))
+            (else (frame-kept (cdr ns) procedural written out))))))
+(define-rec
+  (frame-aliases (subr kfx ((listof (tupleof string string) acyclic) bool strings strings) strings)
+    (lambda (ds procedural written seen)
+      (cond ((null? ds) nil)
+            ((let ((n (extract (car ds) 1))) (and (not (has-prefix? n "%")) (or procedural (string-member? n written)) (not (string-member? n seen))))
+             (cons (extract (car ds) 2) (frame-aliases (cdr ds) procedural written (cons (extract (car ds) 1) seen))))
+            (else (frame-aliases (cdr ds) procedural written seen))))))
+"The forms of a file that it shows: neither hidden, its parameters, nor
+ phase 1's or a macro's."
+(define frame-shown (subr kfx (sexps) sexps)
+  (lambda (fs)
+    (filter (lambda ((f sexp)) (not (or (head-is? f "hide") (head-is? f "module-parameters") (frame-syntax? f) (head-is? f "begin-for-syntax")))) fs)))
+"The `val`s a module parameter of a `moduleof` included brings."
+(define frame-moduleof-vals (subr kfx (sexps) strings)
+  (lambda (forms)
+    (if (or (null? forms) (not (head-is? (car forms) "module-parameters")) (null? (cdr (items (car forms)))))
+        nil
+        (concat (map (lambda ((b sexp))
+                       (let ((ys (tagcase b (lst (zs f l p) zs) (else other nil))))
+                         (if (and (or (i64= (size ys) 2) (and (i64= (size ys) 3) (sym-is? (third ys) "#:unqualified")))
+                                  (head-is? (second ys) "moduleof"))
+                             (concat (map (lambda ((e sexp)) (if (and (head-is? e "val") (i64>= (size (items e)) 2)) (frame-sym (second (items e))) nil))
+                                          (cdr (items (second ys)))))
+                             nil)))
+                     (tagcase (second (items (car forms))) (lst (bs f l p) bs) (else other nil)))))))
+"Module file forms `forms`, of text `text`, the forms of each file its
+ module parameters included bring, `brought` (`frame-params` reads them):
+ its frame's definition, as text, or `\"\"` if it has none."
+(define frame-text (subr kfx (sexps string (listof sexps acyclic)) string)
+  (lambda (forms text brought)
+    (let* ((inner (concat (map (lambda ((f sexp)) (if (head-is? f "hide") (cdr (items f)) (the sexps (list f)))) forms)))
+           (hidden (filter (lambda ((x sexp)) (not (frame-syntax? x))) (concat (map (lambda ((f sexp)) (if (head-is? f "hide") (cdr (items f)) nil)) forms))))
+           (syntaxes (filter frame-syntax? inner))
+           (procedural (any? (lambda ((x sexp)) (not (head-is? (car (reverse (items x))) "syntax-rules"))) syntaxes))
+           (written (frame-symbols syntaxes nil))
+           (shown (concat (map frame-shown brought)))
+           (kept (frame-kept (onto (concat (map frame-bound hidden)) (onto (concat (map item-value-names shown)) (frame-moduleof-vals forms)))
+                             procedural written nil))
+           (aliases (frame-aliases (onto (concat (map frame-desc hidden)) (concat (map frame-desc shown))) procedural written nil)))
+      (if (or (null? syntaxes) (and (null? kept) (null? aliases)))
+          ""
+          (string-append "(define %frame:" (string-append (i64->string (frame-digest text 0 (string-length-i64 text) 7))
+            (string-append " (let (" (string-append (words-of (map (lambda ((n string)) (string-append "(%fr:" (string-append n (string-append " " (string-append n ")"))))) kept))
+            (string-append ") (module " (string-append (words-of (onto (map (lambda ((n string)) (string-append "(define " (string-append n (string-append " %fr:" (string-append n ")"))))) kept) aliases))
+            ")))"))))))))))
+"Module file `path`'s forms `forms`, of text `text`, its frame last if it
+ has one (C602, Fixpt's `framed`)."
+(define framed-forms (subr kfx (sexps string string (listof sexps acyclic)) sexps)
+  (lambda (forms text path brought)
+    (let ((ft (frame-text forms text brought)))
+      (if (string=? ft "") forms (onto forms (read-all ft path 1))))))
 
 "A loaded file's macros (`define-syntax`, `import-with-syntax`,
  `begin-for-syntax`, at its top level or in a `hide`), refused: neither

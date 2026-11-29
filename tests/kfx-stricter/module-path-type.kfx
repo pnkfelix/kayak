@@ -1,0 +1,11 @@
+"A type of a module a path names, `(select (with m a) t)`: FX-26's, which
+ a file's macro writes to reach a description its frame holds (Fixpt's
+ TODO §300); KFX's not: it has no module value for one to reach (C24,
+ as here), and its restriction pass refuses the form too (C602,
+ restrict.kfx)."
+(define-effect kfx (maxeff (read @globals) spin))
+(define mk (subr kfx () (moduleof (abs t type) (val zero t)))
+  (lambda () (module (define-generative t int #:seal up #:unseal down) (define zero t (up 0)))))
+(define outer (module (define inner (mk))))
+(define main (subr kfx () string)
+  (lambda () (let ((z (the (select (with outer inner) t) (with (with outer inner) zero)))) "ok")))

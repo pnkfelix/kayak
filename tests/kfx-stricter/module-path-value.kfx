@@ -1,0 +1,7 @@
+"A value of a module a path names, `(with (with m a) x)`: FX-26's (Fixpt's
+ TODO §291), which a file's macro writes to reach its frame; KFX's not
+ (C602), a module value's, first-class modules' (C170)."
+(define-effect kfx (maxeff (read @globals) spin))
+(define outer (module (define inner (module (define x int 3)))))
+(define main (subr kfx () string)
+  (lambda () (int->string (with (with outer inner) x))))

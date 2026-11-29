@@ -214,6 +214,8 @@ pub mod restrictions {
                     continue;
                 } else if sym_is_p(car(xs), str_lit!("list")) {
                     return restricted_all(cdr(xs), f, l);
+                } else if (sym_is_p(car(xs), str_lit!("select")) && i64_eq(size(xs), 3i64) && head_is_p(second(xs), str_lit!("with"))) {
+                    return match restriction_refused(f, l, str_lit!("a type of a path to a module, `(select (with m a) t)`, FX-26's, which KFX has not (C602)")) {};
                 } else if ((sym_is_p(car(xs), str_lit!("poly")) || sym_is_p(car(xs), str_lit!("plambda"))) && i64_gt_eq(size(xs), 2i64) && {
                     let tagcase_ = second(xs);
                     if Sexp::__is_Lst(tagcase_) {

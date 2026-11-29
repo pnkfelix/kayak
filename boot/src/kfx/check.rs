@@ -3124,7 +3124,7 @@ pub fn mentions_module_of_p(mut t: kayak_rt::data::DataAt<'static, Ty>, mut ps: 
         if Ty::__is_TyData(tagcase_) {
             let (d, args,) = Ty::__TyData(tagcase_);
             if (null_p(args) && any_p(kayak_rt::as_proc(kayak_rt::closure1s((d,), |(d,), p: Str| {
-                has_prefix_p(d, string_append(p, str_lit!("..")))
+                has_prefix_p(d, string_append(p, str_lit!(".")))
             })), ps)) {
                 return d;
             } else {
@@ -3171,6 +3171,90 @@ pub fn mentions_module_in(mut ts: Tys, mut ps: Strings) -> Str {
                 return m;
             }
         }
+    }
+}
+
+// A path's base, as its abstract types are named for it (C602; Fixpt's
+// `mid.a..t`): `(with m a)`'s `m`; `(with (with m a) b)`'s `m.a`.
+pub fn path_base(p: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
+    let xs = {
+        let tagcase_ = p;
+        if Sexp::__is_Lst(tagcase_) {
+            let (ys, f, l, q,) = Sexp::__Lst(tagcase_);
+            ys
+        } else {
+            let other = tagcase_;
+            nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+        }
+    };
+    if i64_lt(size(xs), 3i64) {
+        str_lit!("")
+    } else {
+        let tagcase_ = second(xs);
+        if Sexp::__is_Sym(tagcase_) {
+            let (m, f, q,) = Sexp::__Sym(tagcase_);
+            m
+        } else {
+            let other = tagcase_;
+            let b = path_base(second(xs));
+            string_append(b, string_append(str_lit!("."), {
+                let tagcase_ = last(items(second(xs)));
+                if Sexp::__is_Sym(tagcase_) {
+                    let (n, f, q,) = Sexp::__Sym(tagcase_);
+                    n
+                } else {
+                    let other = tagcase_;
+                    str_lit!("")
+                }
+            }))
+        }
+    }
+}
+
+pub fn path_qualified_from(mut base: Str, mut a: Str, mut t: kayak_rt::data::DataAt<'static, Ty>) -> kayak_rt::data::DataAt<'static, Ty> {
+    loop {
+        let d = mentions_module_of_p(t, kayak_rt::heap_cons(a, kayak_rt::nil()));
+        if (string_eq_p(d, str_lit!("")) || not(has_prefix_p(d, string_append(a, str_lit!(".."))))) {
+            return t;
+        } else {
+            t = data_renamed(kayak_rt::heap_cons(d, kayak_rt::nil()), kayak_rt::heap_cons(string_append(base, string_append(str_lit!("."), d)), kayak_rt::nil()), t);
+            continue;
+        }
+    }
+}
+
+// Type `t` of path `p`'s item, `(with m a)`'s `a`'s: its abstract types,
+// named `a..t` for the item, named for the path's base, `m.a..t`, so that
+// two bases' are two types, as Fixpt's are (`modules/path-apart.fx`), and
+// none leaves a local base's scope (`module-escape`).
+pub fn path_qualified(p: kayak_rt::data::DataAt<'static, Sexp>, t: kayak_rt::data::DataAt<'static, Ty>) -> kayak_rt::data::DataAt<'static, Ty> {
+    let xs = {
+        let tagcase_ = p;
+        if Sexp::__is_Lst(tagcase_) {
+            let (ys, f, l, q,) = Sexp::__Lst(tagcase_);
+            ys
+        } else {
+            let other = tagcase_;
+            nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+        }
+    };
+    let a = if i64_lt(size(xs), 3i64) {
+        str_lit!("")
+    } else {
+        let tagcase_ = last(xs);
+        if Sexp::__is_Sym(tagcase_) {
+            let (n, f, q,) = Sexp::__Sym(tagcase_);
+            n
+        } else {
+            let other = tagcase_;
+            str_lit!("")
+        }
+    };
+    let base = path_base(p);
+    if (string_eq_p(a, str_lit!("")) || string_eq_p(base, str_lit!(""))) {
+        t
+    } else {
+        path_qualified_from(base, a, t)
     }
 }
 
@@ -8554,6 +8638,55 @@ pub fn mu_member_shape(v: kayak_rt::data::DataAt<'static, Cv>, tvars: Strings, m
     }
 }
 
+/// The module type of path `p`, `(with m a)` (`#:uses`, `#:relied` notes
+/// between), `m` a module defined at the top level or a path: its value
+/// `a`'s (C602); else unit.
+pub fn path_mtype(v: kayak_rt::data::DataAt<'static, Cv>, p: kayak_rt::data::DataAt<'static, Sexp>) -> kayak_rt::data::DataAt<'static, Ty> {
+    let xs = {
+        let tagcase_ = p;
+        if Sexp::__is_Lst(tagcase_) {
+            let (ys, f, l, q,) = Sexp::__Lst(tagcase_);
+            ys
+        } else {
+            let other = tagcase_;
+            nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+        }
+    };
+    if (not(head_is_p(p, str_lit!("with"))) || i64_lt(size(xs), 3i64)) {
+        ty_unit()
+    } else {
+        let a = name_of(v, last(xs));
+        let t = {
+            let tagcase_ = second(xs);
+            if Sexp::__is_Sym(tagcase_) {
+                let (m, f, q,) = Sexp::__Sym(tagcase_);
+                path_qualified(p, as_mtype(v, bound_type(v, string_append(m, string_append(str_lit!(" "), a)))))
+            } else {
+                let other = tagcase_;
+                let base = path_mtype(v, second(xs));
+                if mtype_p(base) {
+                    let found = mtype_find(base, str_lit!("%val"), a);
+                    if null_p(found) {
+                        ty_unit()
+                    } else {
+                        let tagcase_ = car(found);
+                        if Ty::__is_TyData(tagcase_) {
+                            let (d, args,) = Ty::__TyData(tagcase_);
+                            path_qualified(p, as_mtype(v, car(args)))
+                        } else {
+                            let other = tagcase_;
+                            ty_unit()
+                        }
+                    }
+                } else {
+                    ty_unit()
+                }
+            }
+        };
+        t
+    }
+}
+
 /// `tvars`: the type variables in scope.
 pub fn parse_type(mut v: kayak_rt::data::DataAt<'static, Cv>, mut tvars: Strings, mut t: kayak_rt::data::DataAt<'static, Sexp>) -> kayak_rt::data::DataAt<'static, Ty> {
     loop {
@@ -9457,6 +9590,17 @@ pub fn parse_type(mut v: kayak_rt::data::DataAt<'static, Cv>, mut tvars: Strings
                 } else {
                     mtype_named(sym_name(second(xs)), as_mtype(v, bound_type(v, sym_name(second(xs)))))
                 }, name_of(v, third(xs)));
+            } else if (sym_is_p(car(xs), str_lit!("select")) && i64_eq(size(xs), 3i64) && head_is_p(second(xs), str_lit!("with"))) {
+                // A type a module a path names gives, `(select (with m a) t)` (C602):
+                // FX-26's, which a file's macro writes to reach a description its
+                // frame holds (Fixpt's `TODO.md` §300; restrict.kfx refuses it in
+                // KFX).
+                let mt = path_mtype(v, second(xs));
+                if mtype_p(mt) {
+                    return selected_type(v, show_sexp(second(xs)), mt, name_of(v, third(xs)));
+                } else {
+                    return match refuse(v, string_append(str_lit!("no module the path names gives a type "), show_sexp(t))) {};
+                }
             } else if (sym_is_p(car(xs), str_lit!("select")) && i64_eq(size(xs), 4i64)) {
                 // `(select r t m)`: a type module `m` selects from a value it makes,
                 // `r` (C203): `r` where it is bound, inside `m`; else `m r`.
