@@ -84,13 +84,15 @@
 
 "A loaded file's own macros expanded (C595), its forms and its key: an
  instance of the expander of its own, as Fixpt's parser expands a file's
- (`drive-file-own`): what it makes, or why it is refused."
+ (`drive-file-own`), given none of the files it loads (an
+ `import-with-syntax` in it, not yet in kc): what it makes, or why it is
+ refused."
 (define kc-file-own (subr qe (datum string (subr qe (string) string)) (tupleof datum string))
   (lambda (forms key asker)
     (letrena p (let ((x ((proj (load-module "../fx26/macros/expander-kc.fx") p))))
                  (begin
                    (with x (drive-asker! asker))
-                   (with x (drive-file-own forms key)))))))
+                   (with x (drive-file-own forms key (the datum nil) (the datum nil))))))))
 
 (define kc-given (subr qe (datum datum datum (subr qe (string) string)) (tupleof datum datum datum))
   (lambda (defs es target asker) (kc-instance #f defs es target asker)))

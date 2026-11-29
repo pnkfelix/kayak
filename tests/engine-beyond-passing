@@ -72,6 +72,9 @@ import-with-syntax/main-defn.fx
 import-with-syntax/main-except-all.fx
 import-with-syntax/main-except.fx
 import-with-syntax/main-for-syntax.fx
+import-with-syntax/main-imports-hidden.fx
+import-with-syntax/main-imports-in-file.fx
+import-with-syntax/main-imports-only.fx
 import-with-syntax/main-macros-only.fx
 import-with-syntax/main-makes.fx
 import-with-syntax/main-marks-only.fx
@@ -98,6 +101,9 @@ kayak/datum/utf8-literals.fx
 kayak/heap/strings-and-bytes.fx
 kayak/io/pselect-processes.fx
 kayak/io/streams.fx
+kayak/macros/loaded-file-imports.fx
+kayak/macros/loaded-file-imports/lib.fx
+kayak/macros/loaded-file-imports/user.fx
 kayak/macros/loaded-file-macros-base.fx
 kayak/macros/loaded-file-macros.fx
 kayak/macros/loaded-file-own-macro.fx

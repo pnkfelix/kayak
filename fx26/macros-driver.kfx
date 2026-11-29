@@ -414,36 +414,31 @@
  its fresh names of its own prefix (`fresh-scope-begin!`, `file-prefix`
  of its key); each form as `drive-form` makes a program's, but that a
  module's items stay its items: `module-parameters` and a shape's
- definition as written, a `hide` kept, its forms within it."
+ definition as written, a `hide` kept, its forms within it. Its
+ `import-with-syntax` Fixpt's `import-in-file` (C601), of the file's loads
+ so far (`drive-own-loads`), its module parameters and whether in a
+ `hide`: the `include` of the hidden global its file's load is."
+(define drive-own-loads (ref file-loads @ms) (new nil))
+(define drive-own-params (ref file-loads @ms) (new nil))
+(define drive-own-hidden (ref bool @ms) (new #f))
 (define-rec
   (drive-own-form (->* (syn) syns-a)
     (lambda (s)
-      (cond ((string=? (drive-head s) "module-parameters") (list s))
-            ((shape-definition? s) (begin (drive-begun! s) (drive-taken (syntax-names s) s) (shape-defined! s) (list s)))
-            ((string=? (drive-head s) "hide")
-             (let ((items (proper-items s)))
-               (list (mk-list (cons (car items) (drive-own-forms (cdr items))) (syn-start s) (syn-end s)))))
-            (else (drive-form s)))))
+      (begin
+        (set drive-own-loads (file-load-noted s (get drive-own-loads)))
+        (cond ((string=? (drive-head s) "module-parameters") (begin (set drive-own-params (params-loaded s)) (list s)))
+              ((shape-definition? s) (begin (drive-begun! s) (drive-taken (syntax-names s) s) (shape-defined! s) (list s)))
+              ((imports-syntax? s)
+               (begin (drive-begun! s)
+                      (import-in-file pfail-at s (get drive-own-loads) (get drive-loaded) (get drive-own-params) (get drive-own-hidden))))
+              ((string=? (drive-head s) "hide")
+               (let* ((items (proper-items s))
+                      (inner (begin (set drive-own-hidden #t) (drive-own-forms (cdr items)))))
+                 (begin (set drive-own-hidden #f)
+                        (list (mk-list (cons (car items) inner) (syn-start s) (syn-end s))))))
+              (else (drive-form s))))))
   (drive-own-forms (->* (syns-a) syns-a)
     (lambda (xs) (if (null? xs) nil (let ((made (drive-own-form (car xs)))) (append made (drive-own-forms (cdr xs))))))))
-(define drive-file-own* (->* ((listof datum acyclic) string) (tupleof (listof datum acyclic) string))
-  (lambda (forms key)
-    (begin
-      (set drive-files nil)
-      (set drive-met nil)
-      (macros-at! 0)
-      (shapes-at! 0 nil)
-      (let* ((saved (file-scope-begin!))
-             (named (fresh-scope-begin! (file-prefix key #f)))
-             (xs (drive-syns forms))
-             (r (prompt parse-tag (begin (drive-lines!) (set drive-out (drive-own-forms xs)) (p-ok nil)) (lambda (r) r)))
-             (ended (begin (fresh-scope-end! named) (file-scope-end! saved))))
-        (tagcase r
-          (p-err (m a b)
-            (let ((w (drive-placed a)))
-              (tuple nil (string-append "kfx: " (string-append (extract w 1) (string-append ":" (string-append (int->string (i64->int (extract w 2))) (string-append ": " m))))))))
-          (p-ok (ts) (tuple (drive-locs (get drive-out)) "")))))))
-
 "The files the program loads (C599), as Fixpt's parser has them for its
  `import-with-syntax`es (`loaded-file`): each its forms as syntax, placed
  where the driver places its file (`drive-place`: its index met, a
@@ -460,9 +455,87 @@
             (cons (the loaded-file (product (1 -1) (2 base) (3 "") (4 (loc-string (loc-nth l 0))) (5 syns) (6 "")
                                             (7 (loc-string (loc-nth l 1))) (8 #f)))
                   (drive-loaded-of (cdr ls))))))))
+"Each load in `s` outside a quotation, `(load-module \"path\")` or
+ `(load-moduleof \"path\" …)`, as Fixpt's `load_modules_in` finds them:
+ its place and its path, onto `out`."
+(define-rec
+  (drive-load-forms (->* (syn (listof (tupleof int string) acyclic)) (listof (tupleof int string) acyclic))
+    (lambda (s out)
+      (let ((p (load-path s)) (h (drive-head s)) (xs (proper-items s)))
+        (cond ((not (null? p)) (cons (tuple (syn-start s) (car p)) out))
+              ((and (string=? h "load-moduleof") (>= (len xs) 2) (syn-string? (nth xs 1)))
+               (cons (tuple (syn-start s) (syn-string (nth xs 1))) out))
+              ((or (string=? h "quote") (string=? h "quasiquote")) out)
+              (else (drive-load-forms-each xs out))))))
+  (drive-load-forms-each (->* (syns-a (listof (tupleof int string) acyclic)) (listof (tupleof int string) acyclic))
+    (lambda (xs out) (if (null? xs) out (drive-load-forms-each (cdr xs) (drive-load-forms (car xs) out))))))
+"The directory of path `p`, with its `/`, or `\"\"`."
+(define drive-dir-at (->* (string int) string)
+  (lambda (p i)
+    (cond ((< i 0) "")
+          ((char=? (string-ref p i) #\/) (substring p 0 (+ i 1)))
+          (else (drive-dir-at p (- i 1))))))
+"Whether `p` begins with `q`."
+(define drive-prefix? (->* (string string) bool)
+  (lambda (p q) (and (>= (string-length p) (string-length q)) (string=? (substring p 0 (string-length q)) q))))
+"The file of path `p` of files `fs`, the first, in a list of one."
+(define drive-file-pathed (->* (string files) files)
+  (lambda (p fs)
+    (cond ((null? fs) nil)
+          ((string=? (extract (car fs) 4) p) (the files (list (car fs))))
+          (else (drive-file-pathed p (cdr fs))))))
+"Each load `ls` of a file in directory `dir`, of files `fs`: the file its
+ path from there names, at the load's place (C601, Fixpt's
+ `supply_loaded_in`, an entry each load), which an `import-with-syntax` in
+ a module file finds its file by (`mx-files-read-at`)."
+(define drive-loads-at (->* ((listof (tupleof int string) acyclic) string files files) files)
+  (lambda (ls dir fs out)
+    (if (null? ls)
+        out
+        (let* ((p (extract (car ls) 2))
+               (f (drive-file-pathed (if (or (drive-prefix? p "/") (drive-prefix? p "fx26:")) p (string-append dir p)) fs)))
+          (drive-loads-at (cdr ls) dir fs
+                          (if (null? f)
+                              out
+                              (let ((g (car f)))
+                                (cons (the loaded-file (product (1 (extract (car ls) 1)) (2 (extract g 2)) (3 (extract g 3)) (4 (extract g 4))
+                                                                (5 (extract g 5)) (6 (extract g 6)) (7 (extract g 7)) (8 (extract g 8))))
+                                      out))))))))
+"Files `fs` given, and an entry for each load in the forms `xs` read from
+ the program's directory and in each file's, from its own (`drive-loads-at`)."
+(define drive-loads-placed (->* (files files syns-a) files)
+  (lambda (gs fs xs)
+    (if (null? gs)
+        (drive-loads-at (drive-load-forms-each xs nil) "" fs fs)
+        (let ((g (car gs)))
+          (drive-loads-at (drive-load-forms-each (extract g 5) nil) (drive-dir-at (extract g 4) (- (string-length (extract g 4)) 1)) fs
+                          (drive-loads-placed (cdr gs) fs xs))))))
 (define-rec
   (drive-syms (->* ((listof datum acyclic)) mx-parser-types-names)
     (lambda (ds) (if (null? ds) nil (cons (let ((d (car ds))) (if (symbol? d) d (string->symbol "?"))) (drive-syms (cdr ds)))))))
+(define drive-file-own* (->* ((listof datum acyclic) string (listof datum acyclic)) (tupleof (listof datum acyclic) string))
+  (lambda (forms key ls)
+    (begin
+      (set drive-files nil)
+      (set drive-met nil)
+      (set loads nil)
+      (set drive-own-loads nil)
+      (set drive-own-params nil)
+      (set drive-own-hidden #f)
+      (macros-at! 0)
+      (shapes-at! 0 nil)
+      (let* ((saved (file-scope-begin!))
+             (named (fresh-scope-begin! (file-prefix key #f)))
+             (xs (drive-syns forms))
+             (given (let ((fs (drive-loaded-of ls))) (set drive-loaded (drive-loads-placed fs fs xs))))
+             (r (prompt parse-tag (begin (drive-lines!) (set drive-out (drive-own-forms xs)) (p-ok nil)) (lambda (r) r)))
+             (ended (begin (fresh-scope-end! named) (file-scope-end! saved))))
+        (tagcase r
+          (p-err (m a b)
+            (let ((w (drive-placed a)))
+              (tuple nil (string-append "kfx: " (string-append (extract w 1) (string-append ":" (string-append (int->string (i64->int (extract w 2))) (string-append ": " m))))))))
+          (p-ok (ts) (tuple (drive-locs (get drive-out)) "")))))))
+
 "A program's forms, expanded as Fixpt's parser expands them (C599), with
  the files it loads given (`drive-loaded-of`) and the standard bindings'
  names (`standard-names!`, which a file's macro may name): what it makes,
@@ -477,7 +550,7 @@
       (shapes-at! 0 nil)
       (standard-names! (drive-syms std))
       (let ((xs (drive-syns forms)))
-        (begin (set drive-loaded (drive-loaded-of ls))
+        (begin (let ((fs (drive-loaded-of ls))) (set drive-loaded (drive-loads-placed fs fs xs)))
                (drive-lines!)
                (drive-each-said xs nil))))))
 
@@ -735,10 +808,13 @@
     (let ((r (drive-loading* (loc-nodes forms) (loc-nodes ls) (loc-nodes std))))
       (tuple (mx-datum-list (extract r 1)) (extract r 2)))))
 "A loaded file's forms, its own macros expanded (C595, `drive-file-own*`),
- of its key: what it makes, or why it is refused."
-(define drive-file-own (subr (maxeff (read @globals) spin (read @ms) (write @ms) (alloc @ms) (goto @ms) mxe) (datum string) (tupleof datum string))
-  (lambda (forms key)
-    (let ((r (drive-file-own* (loc-nodes forms) key)))
+ of its key, the files it loads and the standard names given (C601, as
+ `drive-loading`'s, for its `import-with-syntax`es): what it makes, or why
+ it is refused."
+(define drive-file-own (subr (maxeff (read @globals) spin (read @ms) (write @ms) (alloc @ms) (goto @ms) mxe) (datum string datum datum) (tupleof datum string))
+  (lambda (forms key ls std)
+    (let ((r (begin (standard-names! (drive-syms (loc-nodes std)))
+                    (drive-file-own* (loc-nodes forms) key (loc-nodes ls)))))
       (tuple (mx-datum-list (extract r 1)) (extract r 2)))))
 (define drive-draft (subr (maxeff (read @globals) spin (read @ms) (write @ms) (alloc @ms) (goto @ms) mxe) (datum int) (tupleof datum string))
   (lambda (forms s)

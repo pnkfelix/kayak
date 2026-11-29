@@ -19410,3 +19410,41 @@ made the `include` an import is the rest of).
   an instance or a path, a macro's frame, `bundles/`; kc's import.
 
 - **The full check**: `check: all passed`, 8 min 04 s. The pre-check passed first (37 s).
+
+## C601. A loaded file's `import-with-syntax` (2026-11-29)
+
+The user's "Keep going", after C600 listed what of `import-with-syntax` is
+not yet: an import in a loaded file first, the largest of them.
+- **The driver** (fx26/macros-driver.kfx): `drive-file-own` given the
+  files the file loads and the standard names, as `drive-loading` is; in
+  `drive-own-form`, as Fixpt's `own-each`, the file's loads so far noted
+  (`file-load-noted`), its module parameters (`params-loaded`) and
+  whether in a `hide`; its `import-with-syntax` Fixpt's `import-in-file`,
+  the `include` of the hidden `%shared:KEY` its file's load is.
+- **Each load's entry** (`drive-loads-placed`): `import-in-file` finds a
+  load's file by the load form's place (`mx-files-read-at`), so, as
+  Fixpt's `supply_loaded_in` makes, an entry for each load in the forms
+  and in each file given (`load-module`, `load-moduleof`, outside a
+  quotation), its path from that file's directory. The program's own run
+  gets them too: its import of a file reads that file's import.
+- **The engine** (fx26/main.kfx, `file-own-expanded`): the file's loads
+  read from its directory and given; its expansion's `include`s then read
+  as imports of what those files give (`file-includes-imported`, their
+  own macros expanded first: with `loads-expanded`, one `define-rec`).
+- **`%shared:KEY`** (kfx/check-defs.kfx, `includes-imported-each`): in a
+  module file hidden, `(hide (define %shared:KEY LOAD))`, as Fixpt's is a
+  hidden global; its name noted as a load, so that an `include` of it is
+  read as an import; one named before any load of its path, which an
+  imported macro of a file a file loads writes, defined by a load of its
+  own before the form (`main-imports-in-file.fx`'s `(clamp 99)`); each
+  defined once; a `hide`'s forms looked into in a module file.
+- **kc** (kc/expand.kfx, `kc-file-own`): given no loads, as before: a
+  loaded file's import in kc not yet.
+- **Agree now** (kept): `main-imports-in-file.fx` (6 10 10),
+  `main-imports-hidden.fx` (4 12 0), `main-imports-only.fx`: 19 of Fixpt's
+  CLI's 34; and kayak's `macros/loaded-file-imports.fx`, the file and the
+  one it imports in a directory of their own: 468 beyond KFX. The 17
+  Fixpt refuses, refused still. Not yet (15): instances and paths, macro
+  frames (`main-frame-*`, `param/`, `path/`, `bundles/`), `main-pairs`,
+  `main-poly`; kc's.
+- **The full check**: `check: all passed`, 8 min 04 s. The pre-check passed first (38 s).

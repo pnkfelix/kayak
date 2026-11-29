@@ -193,20 +193,29 @@
                                (located-sexps (extract e 1))
                                (begin (error (extract e 2)) (the sexps nil)))))))))))
 
-"A loaded file's own macros expanded (C595) by an instance of the
- expander of its own, as Fixpt's parser expands a file's
- (`file-own-expanded`), of its path; refused, the refusal raised."
-(define file-own-expanded (subr (maxeff driving expands) (sexps string) string)
-  (lambda (forms path)
-    (letrena p (let ((x ((proj (load-module "macros/expander.fx") p))))
-                 (begin
-                   (with x (drive-asker! phase1-asked))
-                   (let ((e (with x (drive-file-own (sexps-located forms) path))))
-                     (if (string=? (extract e 2) "")
-                         (expanded-text (located-sexps (extract e 1)))
-                         (begin (error (extract e 2)) ""))))))))
-
 (define-rec
+  (file-own-expanded (subr (maxeff driving expands) (sexps string) string)
+    (lambda (forms path)
+      "A loaded file's own macros expanded (C595) by an instance of the
+       expander of its own, as Fixpt's parser expands a file's
+       (`file-own-expanded`), of its path, the files it loads given (C601),
+       as a program's are (`loading-expanded`), for its
+       `import-with-syntax`es, and its `include`s of what they give read
+       (`file-includes-imported`, of those files, their own expanded);
+       refused, the refusal raised."
+      (let* ((dir (directory-of path))
+             (paths (load-paths-all forms dir))
+             (given (loads-given (loads-read paths nil) dir)))
+        (letrena p (let ((x ((proj (load-module "macros/expander.fx") p))))
+                     (begin
+                       (with x (drive-asker! phase1-asked))
+                       (let ((e (with x (drive-file-own (sexps-located forms) path given (standard-names-given)))))
+                         (if (string=? (extract e 2) "")
+                             (let ((made (located-sexps (extract e 1))))
+                               (expanded-text (if (forms-mention? made (list "include"))
+                                                  (file-includes-imported made dir (loads-expanded (loads-read paths nil)))
+                                                  made)))
+                             (begin (error (extract e 2)) "")))))))))
   (loads-expanded (subr (maxeff driving expands) (fileds) fileds)
     (lambda (fs)
       "Each loaded file that defines a macro (C595), its own expanded, its
