@@ -115,6 +115,28 @@ PATCHES = {
          "(define parse-tag (prompt-tag presult presult (maxeff tree-builds (write rs) spin mxe) rp)"),
     ],
     "macros-shapes.fx": [
+        # A free name's alias, `(with #%toplevel n)` or `#%toplevel:n`, made
+        # of the expansion of the name it writes (C593): Fixpt's are of none,
+        # and kayak's checker notes its facts by a part's position, its
+        # expansion's number in it (C557), so that one use's `toplevel-plain`
+        # were another's where something binds the name (a list of the use's
+        # lambda's: 520, not 511, `modules/own-macros-params.fx`).
+        ("""  (lambda (fail base d free h s)
+    (let* ((ab (syn-span s)) (a (extract ab 1)) (b (extract ab 2))
+           (with-of (lambda ((m string))
+                      (mk-list (list (mk-symbol "with" a b) (module-named m a b)
+                                     (mk-symbol base a b))
+                               a b))))""",
+         """  (lambda (fail base d free h s)
+    (let* ((ab (syn-span s)) (a (extract ab 1)) (b (extract ab 2))
+           ;; The number alone held, not the syntax (C102).
+           (x (syn-expansion s))
+           (with-of (lambda ((m string))
+                      (list-at a b x
+                               (list (mk-symbol "with" a b) (module-named m a b) (mk-symbol base a b))
+                               nil))))"""),
+        ("""                (else (mk-symbol (string-append "#%toplevel:" base) a b))))""",
+         """                (else (atom (string->symbol (string-append "#%toplevel:" base)) a b x))))"""),
         # Syntax compared by identity, a shortcut that keeps a form as it
         # was where nothing in it changed: KFX has no `eq?` (C75), and the
         # form made again of the same parts is the same syntax.

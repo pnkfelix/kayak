@@ -13763,15 +13763,17 @@
 (define alias-written (->* (fails string bool int def-env syn) syn)
   (lambda (mx-fail base d free h s)
     (let* ((ab (syn-span s)) (a (extract ab 1)) (b (extract ab 2))
+           ;; The number alone held, not the syntax (C102).
+           (x (syn-expansion s))
            (with-of (lambda ((m string))
-                      (mk-list (list (mk-symbol "with" a b) (module-named m a b)
-                                     (mk-symbol base a b))
-                               a b))))
+                      (list-at a b x
+                               (list (mk-symbol "with" a b) (module-named m a b) (mk-symbol base a b))
+                               nil))))
       (case (extract h 1)
         ((0)
           (cond ((or (= free 0) (and (= free 3) (not d))) (with-of "#%toplevel"))
                 ((= free 2) (mk-symbol base a b))
-                (else (mk-symbol (string-append "#%toplevel:" base) a b))))
+                (else (atom (string->symbol (string-append "#%toplevel:" base)) a b x))))
         ((2) (mk-symbol base a b))
         (else
           (cond ((and (= free 0) (mx-syntax-name-in? (string->symbol base) (extract h 3)))

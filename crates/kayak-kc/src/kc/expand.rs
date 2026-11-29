@@ -29840,8 +29840,9 @@ pub mod made__load__1__expand {
         let ab = syn_span(s);
         let a = ab.0;
         let b = ab.1;
-        let with_of = kayak_rt::closure1s((base, a, b,), |(base, a, b,), m: Str| {
-            mk_list(kayak_rt::cons(mk_symbol(str_lit!("with"), a, b), kayak_rt::cons(module_named(m, a, b), kayak_rt::cons(mk_symbol(base, a, b), kayak_rt::nil()))), a, b)
+        let x = syn_expansion(s);
+        let with_of = kayak_rt::closure1s((base, a, b, x,), |(base, a, b, x,), m: Str| {
+            list_at(a, b, x, kayak_rt::cons(mk_symbol(str_lit!("with"), a, b), kayak_rt::cons(module_named(m, a, b), kayak_rt::cons(mk_symbol(base, a, b), kayak_rt::nil()))), nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
         });
         match h.0 {
             case_ if kayak_rt::_eq(case_, int_lit(0)) => {
@@ -29850,7 +29851,7 @@ pub mod made__load__1__expand {
                 } else if _eq(free, int_lit(2)) {
                     Ok(mk_symbol(base, a, b))
                 } else {
-                    Ok(mk_symbol(string_append(str_lit!("#%toplevel:"), base), a, b))
+                    Ok(atom(kayak_rt::value::ToValue::to_value(string_to_symbol(string_append(str_lit!("#%toplevel:"), base))), a, b, x))
                 }
             }
             case_ if kayak_rt::_eq(case_, int_lit(2)) => {

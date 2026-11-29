@@ -19152,3 +19152,47 @@ global a use defined, its shape known, it refused, not yet.
   `double` (KFX's checker) before Fixpt's reason.
 
 - **The full check**: `check: all passed`, 2 min 14 s (jobs whose inputs were as when they passed not run). The pre-check passed first (30 s); kc-steps before it, 397, 0 wrong.
+
+## C593. A template's free name's `with`, of its use's expansion (2026-11-28)
+
+The user, offered a loaded file's macros next (TODO §51's second item):
+"Go ahead". Not made, and why, kept in TODO §51: tried first by expanding
+a loaded file that defines a macro as the engine expands a program
+(an instance of the expander for it, its expansion given the checker as
+located text) and making `#%toplevel` in a loaded file the file's top
+level (a marker for each of its items; the engine's lowering from the
+module's frame out). That was wrong: Fixpt's `#%toplevel` in a loaded
+file is the program's ("`two` is not defined at the top level", of a
+file's own definition written so, with or without parameters), and
+Fixpt's parser expands a loaded file's own macros another way
+(`parser-top.fx`'s `file-own-expanded`: in the file's scope, a name a
+template leaves free the file's item, a capturing binder renamed), which
+kayak's port has not (the port takes only what the expander reaches). A
+file expanded as a program writes those names `(with #%toplevel x)`, so
+silently another binding where the program defines one: all of it taken
+out, the loaded file refused again as since C569, the way to make it in
+TODO §51.
+- **Kept, a bug it found** (scripts/macros-port.py, a patch of Fixpt's
+  `macros-shapes.fx`'s `alias-written`): the `(with #%toplevel n)` (and
+  `#%toplevel:n`) the expander writes of a template's free name was of
+  no expansion (number 0), so its position the template's alone, every
+  use's one place (C557's bug, again): the checker's `toplevel-plain` of
+  one use, where nothing binds `n`, was every use's, and a use inside a
+  binder `n` of its own read the binder. Now of the expansion of the name
+  it writes (`list-at` with its number, an `int` held, not the syntax,
+  C102). A program of one file: 520, now Fixpt's 511
+  (`tests/fx26-kayak/macros/toplevel-uses-apart.fx`).
+- `tests/fx26-kayak/macros/loaded-file-macros.fx`, Fixpt's
+  `modules/own-macros-params.fx` as kayak's own: refused now, the
+  target.
+- **Found on the way, not changed**: (1) kayak's own programs and Fixpt's
+  beyond KFX are counted by run-fixpt-programs, never failed, so no check
+  guards what the engine gets right of them; `native/crossing-overflow.fx`
+  differs so (Fixpt overflows its stack, the engine's 1 GB does not, since
+  C590 at least; the pre-check's `--quick` skips it). (2) kc compiles no
+  file of module parameters whose names it includes unqualified ("not
+  yet: a global, one"), macros or not.
+- **The full check**: `check: all passed`, 7 min 25 s (its second run: the
+  first failed `macros-port`, the expander's files on disk an earlier try
+  of the patch's, which `macros-port.py` wrote again; everything made from
+  them made again). The pre-check passed first (33 s).

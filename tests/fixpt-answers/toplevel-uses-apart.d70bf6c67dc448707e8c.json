@@ -1,0 +1,27 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"toplevel-uses-apart.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define one : int ! pure",
+"define g : (subr (read (globals one)) (int) int) ! pure",
+"define h : (subr (read (globals one)) (int) int) ! pure",
+"int ! (read (globals g h one))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+]
+}
+]
+}
