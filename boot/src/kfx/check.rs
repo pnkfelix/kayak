@@ -2444,6 +2444,8 @@ pub fn region_name(v: kayak_rt::data::DataAt<'static, Cv>, tvars: Strings, r: ka
     };
     if frozen_place_p(s) {
         s
+    } else if string_eq_p(s, str_lit!("%globals-region")) {
+        str_lit!("@globals")
     } else if string_eq_p(s, str_lit!("@globals")) {
         match refuse(v, str_lit!("globals are a region only in effects: (read @globals), (read (globals g))")) {}
     } else if char_eq_p(string_ref_i64(s, 0i64), '@') {

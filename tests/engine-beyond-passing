@@ -80,6 +80,7 @@ import-with-syntax/main-frame-type.fx
 import-with-syntax/main-imports-hidden.fx
 import-with-syntax/main-imports-in-file.fx
 import-with-syntax/main-imports-only.fx
+import-with-syntax/main-instances.fx
 import-with-syntax/main-macros-only.fx
 import-with-syntax/main-makes.fx
 import-with-syntax/main-marks-only.fx

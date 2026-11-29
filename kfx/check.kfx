@@ -718,6 +718,9 @@
                        (else (refuse v (string-append "a region KFX does not have: " (show-sexp r))))))
                (else other (refuse v (string-append "a region KFX does not have: " (show-sexp other)))))))
       (cond ((frozen-place? s) s)
+            ;; A module parameter's region given `@globals` (C606), as Fixpt
+            ;; binds it: the globals, not written so (`parameters-given`).
+            ((string=? s "%globals-region") "@globals")
             ((string=? s "@globals")
              (refuse v "globals are a region only in effects: (read @globals), (read (globals g))"))
             ((char=? (string-ref-i64 s 0) #\@) s)

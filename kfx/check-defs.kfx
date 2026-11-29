@@ -3332,7 +3332,7 @@
 "How many modules `known` names, its aliases not counted (C603), each
  shared module's number (`made--load--N`) as it was."
 (define note-key? (subr kfx (string) bool)
-  (lambda (k) (or (has-prefix? k "%alias ") (has-prefix? k "%valued "))))
+  (lambda (k) (or (has-prefix? k "%alias ") (has-prefix? k "%valued ") (has-prefix? k "%def "))))
 (define known-size (subr kfx (keyeds) i64)
   (lambda (ks) (size (filter (lambda ((k keyed)) (tagcase k (keyed (kk n) (not (note-key? kk))))) ks))))
 
@@ -3519,7 +3519,11 @@
                (mods (filter (lambda ((b sexp)) (not (kind-parameter? b))) params)))
           (if (not (i64= (size params) (size args)))
               (error (string-append "kfx: " (string-append path ": given other than its module parameters, as many as the file has")))
-              (let* ((kargs (sexps-first args (size kinds)))
+              (let* ((kargs (map (lambda ((a sexp))
+                                   ;; A region given `@globals` (C606): bound so, not
+                                   ;; written so, which FX-26 refuses in a type.
+                                   (if (sym-is? a "@globals") (tagcase a (sym (n f p) (sym "%globals-region" f p)) (else other a)) a))
+                                 (sexps-first args (size kinds))))
                      (margs (sexps-after args (size kinds)))
                      (its (substituted-all (substituted-all (cdr forms) kinds kargs) mods margs))
                      (included (concat (map2 (lambda ((b sexp) (m sexp))
@@ -4023,6 +4027,13 @@
 (define-rec
   (nth-string (subr kfx (strings i64) string)
     (lambda (xs i) (cond ((null? xs) "") ((i64<= i 0) (car xs)) (else (nth-string (cdr xs) (i64- i 1)))))))
+"Of module `name` made, its items `its`: each `(define d LOAD)`'s module,
+ `%def NAME d` (C606), by which a path through it is found, its own, not
+ another instance's of its file (`include-paths-resolved`)."
+(define defs-noted (subr kfx (string sexps) keyeds)
+  (lambda (name its)
+    (map (lambda ((k keyed)) (tagcase k (keyed (d n) (keyed (string-append "%def " (string-append name (string-append " " d))) n))))
+         (shared-names its))))
 (define-rec
   (keyed-of-name (subr kfx (string keyeds) string)
     (lambda (n ks)
@@ -4118,7 +4129,11 @@
                         (a (sym-name (last (items (second xs)))))
                         (key (keyed-of-name (shared-of m known) known))
                         (path (list->string (before-space (string-chars key))))
-                        (r (if (string=? key "") "" (path-module-name path key a loaded known))))
+                        ;; What that module's own `a` made, else by the key.
+                        (own (name-of-key (string-append "%def " (string-append (shared-of m known) (string-append " " a))) known))
+                        (r (cond ((not (string=? own "")) own)
+                                 ((string=? key "") "")
+                                 (else (path-module-name path key a loaded known)))))
                    (if (string=? r "") e (lst (cons (car xs) (cons (sym r f p) (cdr (cdr xs)))) f l p))))
                 (else (lst (map (lambda ((x sexp)) (include-paths-resolved x loaded known)) xs) f l p))))
         (else other e)))))
@@ -4186,20 +4201,23 @@
              (else
                 (let* ((path (tagcase (car load) (str (s f2 p2) (if (built-in-path? s) s (path-joined dir s))) (else other "")))
                        (args (cdr load))
-                       (key (string-append path (string-append " " (show-sexps args))))
-                       (had (concat (map (lambda ((k keyed)) (tagcase k (keyed (kk n) (if (string=? kk key) (the strings (list n)) nil)))) known)))
+                       (key0 (string-append path (string-append " " (show-sexps args))))
+                       (had0 (concat (map (lambda ((k keyed)) (tagcase k (keyed (kk n) (if (string=? kk key0) (the strings (list n)) nil)))) known)))
+                       ;; An instance of a file of module parameters made again,
+                       ;; as a value, with the same arguments (C606): another, as
+                       ;; Fixpt makes another each time its maker is called, its
+                       ;; abstract types and its state its own, by a key of its
+                       ;; own, `KEY #N`; the first keeps the key, which a
+                       ;; `load-moduleof` and a path find.
+                       (again (and (not (null? had0)) (instance-name? (car had0) known loaded)
+                                   (not (string=? (name-of-key (string-append "%valued " key0) known) ""))))
+                       (key (if again (string-append key0 (string-append " #" (i64->string (known-size known)))) key0))
+                       (had (if again (the strings nil) had0))
                        ;; A file of a place made before (C442): its maker, called again.
                        (made-place (concat (map (lambda ((k keyed)) (tagcase k (keyed (kk n) (if (string=? kk (string-append "%place " path)) (the strings (list n)) nil)))) known))))
                   (cond
                    ((and (not (null? made-place)) (i64= (size args) 1))
                     (spliced-to (lst (list (sym (car made-place) f p) (car args)) f l p) nil known))
-                   ;; An instance of a file of module parameters made again
-                   ;; with the same arguments (C603): Fixpt makes another, its
-                   ;; abstract types others (`bundles/main-mixed.fx`), which
-                   ;; kayak's one module per key would take for the first's.
-                   ((and (not (null? had)) (instance-name? (car had) known loaded) (not (string=? (name-of-key (string-append "%valued " key) known) "")))
-                    (error (string-append "kfx: " (string-append f (string-append ": an instance of " (string-append path
-                           ", made again with the same arguments: Fixpt makes another, of other abstract types, which kayak does not yet (TODO §51)"))))))
                    ((not (null? had))
                       (spliced-to (included-module (car had) f l p) nil (cons (keyed (string-append "%valued " key) (car had)) known)))
                    (else
@@ -4235,7 +4253,8 @@
                                                  f l p)))
                                  (spliced-to (included-module name f l p)
                                              (onto (spliced-defs inner) (list made))
-                                             (cons (keyed (string-append "%valued " key) name) (cons (keyed key name) (spliced-known inner)))))))))))))))
+                                             (onto (defs-noted name (items (spliced-form inner)))
+                                                   (cons (keyed (string-append "%valued " key) name) (cons (keyed key name) (spliced-known inner))))))))))))))))
         (else other (spliced-to e nil known)))))
   (spliced-each (subr kfx (sexps string fileds strings keyeds sexps sexps string i64 i64) spliced-to)
     (lambda (xs dir loaded chain known done defs f l p)
@@ -4641,6 +4660,14 @@
           (let* ((f (car forms)) (xs (tagcase f (lst (ys f2 l2 p2) ys) (else other nil))))
             (cond
               ;; `(define m (load-module "path"))`, noted.
+              ;; An instance's too, `((proj (load-module "path") k …) m …)`
+              ;; (C606: `main-instances.fx`'s `(include a (except))`).
+              ((and (head-is? f "define") (i64= (size xs) 3) (tagcase (second xs) (sym (n f2 p2) #t) (else other #f))
+                    (not (head-is? (third xs) "load-module"))
+                    (not (null? (load-of (third xs))))
+                    (tagcase (car (load-of (third xs))) (str (s f2 p2) #t) (else other #f)))
+               (let ((path (tagcase (car (load-of (third xs))) (str (s f2 p2) (if (built-in-path? s) s (path-joined dir s))) (else other ""))))
+                 (cons f (includes-imported-each (cdr forms) dir loaded (cons (tuple (sym-name (second xs)) path) loads) shared hidden))))
               ((and (head-is? f "define") (i64= (size xs) 3) (tagcase (second xs) (sym (n f2 p2) #t) (else other #f))
                     (head-is? (third xs) "load-module") (i64= (size (items (third xs))) 2)
                     (tagcase (second (items (third xs))) (str (s f2 p2) #t) (else other #f)))

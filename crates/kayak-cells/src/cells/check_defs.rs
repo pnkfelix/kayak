@@ -6707,7 +6707,7 @@ pub fn spliced_known(s: kayak_rt::data::DataAt<'static, SplicedTo>) -> Keyeds {
 // shared module's number (`made--load--N`) as it was.
 #[inline]
 pub fn note_key_p(k: Str) -> bool {
-    (has_prefix_p(k, str_lit!("%alias ")) || has_prefix_p(k, str_lit!("%valued ")))
+    (has_prefix_p(k, str_lit!("%alias ")) || has_prefix_p(k, str_lit!("%valued ")) || has_prefix_p(k, str_lit!("%def ")))
 }
 
 #[inline]
@@ -7114,7 +7114,20 @@ pub fn parameters_given(forms: Sexps, args: Sexps, path: Str) -> Sexps {
         if not(i64_eq(size(params), size(args))) {
             error(string_append(str_lit!("kfx: "), string_append(path, str_lit!(": given other than its module parameters, as many as the file has"))))
         } else {
-            let kargs = sexps_first(args, size(kinds));
+            let kargs = map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), a: kayak_rt::data::DataAt<'static, Sexp>| {
+                if sym_is_p(a, str_lit!("@globals")) {
+                    let tagcase_ = a;
+                    if Sexp::__is_Sym(tagcase_) {
+                        let (n, f, p,) = Sexp::__Sym(tagcase_);
+                        sym(str_lit!("%globals-region"), f, p)
+                    } else {
+                        let other = tagcase_;
+                        a
+                    }
+                } else {
+                    a
+                }
+            })), sexps_first(args, size(kinds)));
             let margs = sexps_after(args, size(kinds));
             let its = substituted_all(substituted_all(cdr(forms), kinds, kargs), mods, margs);
             let included = concat(map2(kayak_rt::as_proc(kayak_rt::closure2s((path,), |(path,), b: kayak_rt::data::DataAt<'static, Sexp>, m: kayak_rt::data::DataAt<'static, Sexp>| {
@@ -8175,6 +8188,19 @@ pub fn nth_string(mut xs: Strings, mut i: i64) -> Str {
     }
 }
 
+// Of module `name` made, its items `its`: each `(define d LOAD)`'s module,
+// `%def NAME d` (C606), by which a path through it is found, its own, not
+// another instance's of its file (`include-paths-resolved`).
+pub fn defs_noted(name: Str, its: Sexps) -> Keyeds {
+    map(kayak_rt::as_proc(kayak_rt::closure1s((name,), |(name,), k: kayak_rt::data::DataAt<'static, Keyed>| {
+        let tagcase_ = k;
+        if Keyed::__is_Keyed(tagcase_) {
+            let (d, n,) = Keyed::__Keyed(tagcase_);
+            keyed(string_append(str_lit!("%def "), string_append(name, string_append(str_lit!(" "), d))), n)
+        } else { kayak_rt::data::no_variant() }
+    })), shared_names(its))
+}
+
 /// The key `known` made module `n` of, or "".
 pub fn keyed_of_name(mut n: Str, mut ks: Keyeds) -> Str {
     loop {
@@ -8407,7 +8433,10 @@ pub fn include_paths_resolved(e: kayak_rt::data::DataAt<'static, Sexp>, loaded: 
             let a = sym_name(last(items(second(xs))));
             let key = keyed_of_name(shared_of(m, known), known);
             let path = list_to_string(before_space(string_chars(key)));
-            let r = if string_eq_p(key, str_lit!("")) {
+            let own = name_of_key(string_append(str_lit!("%def "), string_append(shared_of(m, known), string_append(str_lit!(" "), a))), known);
+            let r = if not(string_eq_p(own, str_lit!(""))) {
+                own
+            } else if string_eq_p(key, str_lit!("")) {
                 str_lit!("")
             } else {
                 path_module_name(path, key, a, loaded, known)
@@ -8593,18 +8622,29 @@ pub fn spliced(mut e: kayak_rt::data::DataAt<'static, Sexp>, mut dir: Str, mut l
                     }
                 };
                 let args = cdr(load);
-                let key = string_append(path, string_append(str_lit!(" "), show_sexps(args)));
-                let had = concat(map(kayak_rt::as_proc(kayak_rt::closure1s((key,), |(key,), k: kayak_rt::data::DataAt<'static, Keyed>| {
+                let key0 = string_append(path, string_append(str_lit!(" "), show_sexps(args)));
+                let had0 = concat(map(kayak_rt::as_proc(kayak_rt::closure1s((key0,), |(key0,), k: kayak_rt::data::DataAt<'static, Keyed>| {
                     let tagcase_ = k;
                     if Keyed::__is_Keyed(tagcase_) {
                         let (kk, n,) = Keyed::__Keyed(tagcase_);
-                        if string_eq_p(kk, key) {
+                        if string_eq_p(kk, key0) {
                             the::<Strings>(kayak_rt::heap_cons(n, kayak_rt::nil()))
                         } else {
                             nil::<Str>()
                         }
                     } else { kayak_rt::data::no_variant() }
                 })), known));
+                let again = (not(null_p(had0)) && instance_name_p(car(had0), known, loaded) && not(string_eq_p(name_of_key(string_append(str_lit!("%valued "), key0), known), str_lit!(""))));
+                let key = if again {
+                    string_append(key0, string_append(str_lit!(" #"), i64_to_string(known_size(known))))
+                } else {
+                    key0
+                };
+                let had = if again {
+                    the::<Strings>(nil::<Str>())
+                } else {
+                    had0
+                };
                 let made_place = concat(map(kayak_rt::as_proc(kayak_rt::closure1s((path,), |(path,), k: kayak_rt::data::DataAt<'static, Keyed>| {
                     let tagcase_ = k;
                     if Keyed::__is_Keyed(tagcase_) {
@@ -8618,8 +8658,6 @@ pub fn spliced(mut e: kayak_rt::data::DataAt<'static, Sexp>, mut dir: Str, mut l
                 })), known));
                 if (not(null_p(made_place)) && i64_eq(size(args), 1i64)) {
                     return spliced_to(lst(kayak_rt::heap_cons(sym(car(made_place), f, p), kayak_rt::heap_cons(car(args), kayak_rt::nil())), f, l, p), nil::<kayak_rt::data::DataAt<'static, Sexp>>(), known);
-                } else if (not(null_p(had)) && instance_name_p(car(had), known, loaded) && not(string_eq_p(name_of_key(string_append(str_lit!("%valued "), key), known), str_lit!("")))) {
-                    return error(string_append(str_lit!("kfx: "), string_append(f, string_append(str_lit!(": an instance of "), string_append(path, str_lit!(", made again with the same arguments: Fixpt makes another, of other abstract types, which kayak does not yet (TODO §51)"))))));
                 } else if not(null_p(had)) {
                     return spliced_to(included_module(car(had), f, l, p), nil::<kayak_rt::data::DataAt<'static, Sexp>>(), kayak_rt::heap_cons(keyed(string_append(str_lit!("%valued "), key), car(had)), known));
                 } else {
@@ -8678,7 +8716,7 @@ pub fn spliced(mut e: kayak_rt::data::DataAt<'static, Sexp>, mut dir: Str, mut l
                         } else {
                             kayak_rt::heap_cons(sym(str_lit!("%instance"), f, p), sees)
                         })), f, l, p), items(spliced_form(inner)))), f, l, p), kayak_rt::nil()))), f, l, p);
-                        return spliced_to(included_module(name, f, l, p), onto(spliced_defs(inner), kayak_rt::heap_cons(made, kayak_rt::nil())), kayak_rt::heap_cons(keyed(string_append(str_lit!("%valued "), key), name), kayak_rt::heap_cons(keyed(key, name), spliced_known(inner))));
+                        return spliced_to(included_module(name, f, l, p), onto(spliced_defs(inner), kayak_rt::heap_cons(made, kayak_rt::nil())), onto(defs_noted(name, items(spliced_form(inner))), kayak_rt::heap_cons(keyed(string_append(str_lit!("%valued "), key), name), kayak_rt::heap_cons(keyed(key, name), spliced_known(inner)))));
                     }
                 }
             }
@@ -9407,6 +9445,40 @@ pub fn includes_imported_each(forms: Sexps, dir: Str, loaded: Fileds, loads: Lis
             }
         };
         if (head_is_p(f, str_lit!("define")) && i64_eq(size(xs), 3i64) && {
+            let tagcase_ = second(xs);
+            if Sexp::__is_Sym(tagcase_) {
+                let (n, f2, p2,) = Sexp::__Sym(tagcase_);
+                true
+            } else {
+                let other = tagcase_;
+                false
+            }
+        } && not(head_is_p(third(xs), str_lit!("load-module"))) && not(null_p(load_of(third(xs)))) && {
+            let tagcase_ = car(load_of(third(xs)));
+            if Sexp::__is_Str(tagcase_) {
+                let (s, f2, p2,) = Sexp::__Str(tagcase_);
+                true
+            } else {
+                let other = tagcase_;
+                false
+            }
+        }) {
+            let path = {
+                let tagcase_ = car(load_of(third(xs)));
+                if Sexp::__is_Str(tagcase_) {
+                    let (s, f2, p2,) = Sexp::__Str(tagcase_);
+                    if built_in_path_p(s) {
+                        s
+                    } else {
+                        path_joined(dir, s)
+                    }
+                } else {
+                    let other = tagcase_;
+                    str_lit!("")
+                }
+            };
+            kayak_rt::heap_cons(f, includes_imported_each(cdr(forms), dir, loaded, kayak_rt::heap_cons(Product_11_12(sym_name(second(xs)), path), loads), shared, hidden))
+        } else if (head_is_p(f, str_lit!("define")) && i64_eq(size(xs), 3i64) && {
             let tagcase_ = second(xs);
             if Sexp::__is_Sym(tagcase_) {
                 let (n, f2, p2,) = Sexp::__Sym(tagcase_);

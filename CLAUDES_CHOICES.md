@@ -19613,3 +19613,32 @@ The user's "Take one of those" (`frame/`, `main-instances`, `main-pairs`,
   `macros/desc-define-poly.fx`: 485 beyond KFX; the checkers' 1643 pass.
   Not yet: `main-poly` (a global `poly`), `main-instances`, `frame/`.
 - **The full check**: `check: all passed`, 8 min 58 s. The pre-check passed first (39 s).
+
+## C606. An instance made again, its own (2026-11-29)
+
+The user's "Keep going": `import-with-syntax/main-instances.fx`, two
+instances of `counter.fx`, a file of a region parameter, each its macros.
+- **A region parameter given `@globals`** (kfx/check-defs.kfx,
+  `parameters-given`; kfx/check.kfx, `region-name`): substituted
+  `%globals-region`, the globals as a region bound, as Fixpt binds it;
+  `@globals` written in a type refused still, as Fixpt refuses it.
+- **An instance made again, as a value, with the same arguments**: no
+  longer refused (C604) but made again, as Fixpt calls its maker again,
+  by a key of its own, `KEY #N`: its state and its abstract types its own
+  (kayak's `modules/instance-twice.fx` now refused by its types, "a
+  made--load--1..t is expected here, and this is a made--load--0..t", as
+  Fixpt refuses it). The first keeps the key, which a `load-moduleof` and
+  a path from its file's key find.
+- **A module's own definitions noted** (`defs-noted`, `%def NAME d`): a
+  path through a module, `(include (with m a))`, takes that module's own
+  `a`, not the one the key from its file's definition finds, the first
+  instance's (`bundles/main-mixed.fx`: `env-b`'s `m-base` was taken for
+  `env`'s, and the program accepted, Fixpt refusing it; now refused, by
+  its types, as Fixpt's).
+- **A program's `include` of an instance** (`includes-imported-each`): an
+  instance's definition noted as a load's is, so that `(include a
+  (except))`, which an import of its macros writes, is read as an import.
+- **Agree now** (kept): `main-instances.fx` (206 12 5): 486 beyond KFX;
+  the checkers' 1643 pass; the corpus's goldens unchanged. Not yet:
+  `main-poly` (a global `poly`), `frame/` (a module `core`); kc's.
+- **The full check**: `check: all passed`, 8 min 08 s. The pre-check passed first (38 s).

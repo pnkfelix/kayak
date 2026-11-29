@@ -1543,10 +1543,11 @@ Twobit-style optimizations in KFX.
   module parameter's modules: done, C603 (`path/main-path.fx`,
   `main-top.fx`); a module's `include` of a path, `(hide (include
   env::m-base))`, and what it brings a frame: done, C604
-  (`path/main-framed`, `bundles/main`); not yet: an instance of a file of
-  module parameters made again with the same arguments, refused (C604)
-  where Fixpt makes another of other abstract types (kayak's one module
-  per key; `bundles/main-mixed`, which Fixpt refuses for that);
+  (`path/main-framed`, `bundles/main`); an instance of a file of module
+  parameters made again with the same arguments: done, C606 (another,
+  `KEY #N`, as Fixpt makes another; a module's own definitions noted,
+  `%def`; `main-instances`), a `load-moduleof` of it and a path from
+  its file's key the first's still;
   `main-pairs`: done, C605 (a `plambda`'s binders the type's, a
   renamed binder `%a:N` a binder); not yet: `main-poly` (a global named
   `poly`, a keyword to kayak's checker), instances
