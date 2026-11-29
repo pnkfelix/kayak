@@ -19052,3 +19052,15 @@ evacuation, only the list whole; so there it makes ten lists of 200, not
 incremental kayak-rt stress 4 s on a tree built.
 
 - **The full check**: `check: all passed`, 7 min 33 s; the incremental kayak-rt stress in it 4 s (4 min 26 s at C587). The pre-check passed first.
+
+## C589. Incremental majors, the default (2026-11-28)
+
+The user, after C588: "Incremental is new default." So a major collection
+is an incremental cycle (C581 to C587) unless `KAYAK_GC_MAJOR=copy` (the
+copying majors, till now the default) or `=mark` (C580's). `collect()`
+still finishes a cycle under way and then copies whole, as a collection
+asked for whole. The check's `gc-stress-marking` runs `mark` and `copy`
+under stress now (the default runs everywhere else, gc-stress's too), and
+its `unsafe-par` job's kayak-rt run is the default's with the verifier.
+
+- **The full check**: `check: all passed`, 7 min 35 s. The pre-check passed first (118 s).

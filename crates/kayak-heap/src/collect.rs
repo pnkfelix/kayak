@@ -1350,7 +1350,9 @@ pub fn target_word(view: &View, w: u64) -> Option<usize> {
 /// pages it marked nothing on.
 pub fn incremental() -> bool {
     static V: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *V.get_or_init(|| std::env::var("KAYAK_GC_MAJOR").is_ok_and(|v| v == "incremental"))
+    // The default since C589 (the user's choice): `KAYAK_GC_MAJOR=copy`,
+    // copying majors; `=mark`, stop-the-world ones that move nothing.
+    *V.get_or_init(|| std::env::var("KAYAK_GC_MAJOR").map_or(true, |v| v != "copy" && v != "mark"))
 }
 
 /// The objects a slice marks at the least: `KAYAK_GC_SLICE`, else 1024.

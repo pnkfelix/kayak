@@ -245,6 +245,9 @@ dropped; one in an object that moved itself followed to its copy).
   a cycle's start scans every object on its unsettled pages: out of the
   snapshot (never swept), but the thread's at it, and perhaps the one way
   to what it marks.
+- C589: incremental majors the default (the user's choice);
+  `KAYAK_GC_MAJOR=copy` the copying ones, `=mark` those that move nothing,
+  both under stress in the check.
 
 ## What was asked, and decided
 

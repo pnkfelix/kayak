@@ -98,11 +98,12 @@ if [ -z "$quick" ]; then
         -- scripts/gc-stress.sh corpus
     engine_job gc-stress-compiler --path scripts/gc-stress.sh --path kfx --path boot --crate kfx --bin kfx \
         -- scripts/gc-stress.sh compiler
-    # Majors that move nothing (C580, `KAYAK_GC_MAJOR=mark`), and those
-    # marking incrementally (C581, `=incremental`), under the same stress:
-    # kayak-rt's tests (the verifier's too) and kc's code.
+    # The majors not the default (incremental, C589): those that move
+    # nothing (C580, `KAYAK_GC_MAJOR=mark`) and the copying ones
+    # (`=copy`), under the same stress: kayak-rt's tests (the verifier's
+    # too) and kc's code.
     engine_job gc-stress-marking --path scripts/gc-stress.sh --crate kayak-rt --crate kayak-heap --crate kayak-kcrt-core \
-        -- sh -c 'for m in mark incremental; do KAYAK_GC_MAJOR=$m scripts/gc-stress.sh rt && KAYAK_GC_MAJOR=$m scripts/gc-stress.sh kc || exit 1; done'
+        -- sh -c 'for m in mark copy; do KAYAK_GC_MAJOR=$m scripts/gc-stress.sh rt && KAYAK_GC_MAJOR=$m scripts/gc-stress.sh kc || exit 1; done'
 fi
 rm -rf target/kayak-checks
 # The workspace's tests but kayak-checks', every time (a few seconds);
@@ -147,11 +148,11 @@ repl() {
 job repl repl
 # The corpus again with `par`'s shared branches at once (C102, C195): the
 # one run of kayak-sync's `unsafe`.
-# With incremental majors too, kayak-rt's tests (C587: a cycle given up
-# beside a shared `par`).
+# kayak-rt's tests too, the verifier on (C587: a cycle given up beside a
+# shared `par`).
 unsafe_par() {
     step cargo nextest run --release -p kfx-corpus --features kayak-rt/unsafe-par --target-dir target/unsafe-par --hide-progress-bar --status-level fail
-    step env KAYAK_GC_MAJOR=incremental KAYAK_GC_VERIFY=1 cargo nextest run --release -p kayak-rt --lib --features unsafe-par --target-dir target/unsafe-par --hide-progress-bar --status-level fail
+    step env KAYAK_GC_VERIFY=1 cargo nextest run --release -p kayak-rt --lib --features unsafe-par --target-dir target/unsafe-par --hide-progress-bar --status-level fail
 }
 job unsafe-par unsafe_par
 # Fixpt's own programs (tests/fx26/programs) and its answers to them
