@@ -7651,15 +7651,15 @@ pub mod made__load__1__expand {
         }
     }
 
-    pub fn path_steps<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, ks: SynsA) -> Result<Addr, Unwind> {
+    pub fn mx_types_path_steps<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, ks: SynsA) -> Result<Addr, Unwind> {
         if null_p(ks) {
             Ok(nil::<bool>())
         } else {
             let k = keyword_name(car(ks));
             if string_eq_p(k, str_lit!("a")) {
-                Ok(cons(true, path_steps(mxp, maker_st, mx_fail, cdr(ks))?))
+                Ok(cons(true, mx_types_path_steps(mxp, maker_st, mx_fail, cdr(ks))?))
             } else if string_eq_p(k, str_lit!("d")) {
-                Ok(cons(false, path_steps(mxp, maker_st, mx_fail, cdr(ks))?))
+                Ok(cons(false, mx_types_path_steps(mxp, maker_st, mx_fail, cdr(ks))?))
             } else {
                 match fail_at(mxp, maker_st, mx_fail, maker_st.path_usage.get().unwrap(), car(ks))? {};
                 Ok(the::<Addr>(nil::<bool>()))
@@ -7705,7 +7705,7 @@ pub mod made__load__1__expand {
             let ps = proper_items(a);
             (pair_p(ps) && syn_symbol_p(car(ps)) && string_eq_p(syn_name(car(ps)), str_lit!("path")))
         } {
-            Ok(path_steps(mxp, maker_st, mx_fail, cdr(proper_items(a)))?)
+            Ok(mx_types_path_steps(mxp, maker_st, mx_fail, cdr(proper_items(a)))?)
         } else if (_gt(string_length(name), int_lit(0)) && a_or_d_p(name, int_lit(0))) {
             Ok(mx_types_steps(name, int_lit(0), nil::<bool>()))
         } else {
@@ -30158,7 +30158,7 @@ pub mod made__load__1__expand {
         }
     }
 
-    pub fn aliases_noted<'mxp, Place_Mxp: kayak_rt::Visit>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, mut ls: MxEnvTypesLevels) -> () {
+    pub fn mx_shapes_aliases_noted<'mxp, Place_Mxp: kayak_rt::Visit>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, mut ls: MxEnvTypesLevels) -> () {
         loop {
             if null_p(ls) {
                 return ();
@@ -30187,7 +30187,7 @@ pub mod made__load__1__expand {
             if null_p(ex) {
                 Ok(())
             } else {
-                Ok(aliases_noted(mxp, maker_st, mx_shaper_exported(mxp, maker_st, mx_fail, ex, x)?))
+                Ok(mx_shapes_aliases_noted(mxp, maker_st, mx_shaper_exported(mxp, maker_st, mx_fail, ex, x)?))
             }
         } else {
             let y = tagcase_;

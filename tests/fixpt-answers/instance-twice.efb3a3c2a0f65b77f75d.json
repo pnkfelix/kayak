@@ -1,0 +1,29 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"instance-twice.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"a : (moduleof (abs t type) (val zero t) (val value (subr pure (t) int))) ! (read (globals %shared:<kayak>/tests/fx26-kayak/modules/instance-twice/base.fx))",
+"b : (moduleof (abs t type) (val zero t) (val value (subr pure (t) int))) ! (read (globals %shared:<kayak>/tests/fx26-kayak/modules/instance-twice/base.fx))",
+""
+],
+"err": [
+"fixpt: <kayak>/tests/fx26-kayak/modules/instance-twice.fx:7:17: argument 1 is a a..t, where a b..t is expected",
+""
+],
+"by": [
+"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+]
+}
+]
+}

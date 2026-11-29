@@ -2310,8 +2310,10 @@
 (define made-in-place? (subr kfx (string) bool)
   (lambda (n)
     "Whether module `n` is one made in place, defined before its user as
-     `made--P` (C90), not a `load-input`'s module bound by name (C116)."
-    (and (has-prefix? n "made--") (not (has-prefix? n "made--input--")))))
+     `made--P` (C90), not a `load-input`'s module bound by name (C116), nor
+     a load's shared module (C603: its types its own, Fixpt's
+     `env.m-base..t`, a hidden include of it hiding its names alone)."
+    (and (has-prefix? n "made--") (not (has-prefix? n "made--input--")) (not (has-prefix? n "made--load--")))))
 
 (define hidden-escapes (subr kfx (cv sexps) unit)
   (lambda (v forms)
@@ -3283,6 +3285,12 @@
 (define spliced-form (subr kfx (spliced-to) sexp) (lambda (s) (tagcase s (spliced-to (x d k) x))))
 (define spliced-defs (subr kfx (spliced-to) sexps) (lambda (s) (tagcase s (spliced-to (x d k) d))))
 (define spliced-known (subr kfx (spliced-to) keyeds) (lambda (s) (tagcase s (spliced-to (x d k) k))))
+"How many modules `known` names, its aliases not counted (C603), each
+ shared module's number (`made--load--N`) as it was."
+(define note-key? (subr kfx (string) bool)
+  (lambda (k) (or (has-prefix? k "%alias ") (has-prefix? k "%valued "))))
+(define known-size (subr kfx (keyeds) i64)
+  (lambda (ks) (size (filter (lambda ((k keyed)) (tagcase k (keyed (kk n) (not (note-key? kk))))) ks))))
 
 (define file-tag (subr kfx (string) string)
   (lambda (f)
@@ -3961,6 +3969,117 @@
         (loaded-macros-refused (import-items (read-all text path 1)) path))))
 
 (define-rec
+  (words-split (subr kfx ((listof char acyclic) (listof char acyclic) strings) strings)
+    (lambda (cs w acc)
+      (cond ((null? cs) (reverse (if (null? w) acc (cons (list->string (reverse w)) acc))))
+            ((char=? (car cs) #\space) (words-split (cdr cs) nil (if (null? w) acc (cons (list->string (reverse w)) acc))))
+            (else (words-split (cdr cs) (cons (car cs) w) acc))))))
+(define spaced-words-of (subr kfx (string) strings)
+  (lambda (t) (words-split (string-chars t) nil nil)))
+(define-rec
+  (nth-string (subr kfx (strings i64) string)
+    (lambda (xs i) (cond ((null? xs) "") ((i64<= i 0) (car xs)) (else (nth-string (cdr xs) (i64- i 1)))))))
+(define-rec
+  (keyed-of-name (subr kfx (string keyeds) string)
+    (lambda (n ks)
+      "The key `known` made module `n` of, or \"\"."
+      (cond ((null? ks) "")
+            ((tagcase (car ks) (keyed (k m) (and (string=? m n) (not (note-key? k))))) (tagcase (car ks) (keyed (k m) k)))
+            (else (keyed-of-name n (cdr ks)))))))
+(define-rec
+  (name-of-key (subr kfx (string keyeds) string)
+    (lambda (key ks)
+      (cond ((null? ks) "")
+            ((tagcase (car ks) (keyed (k m) (string=? k key))) (tagcase (car ks) (keyed (k m) m)))
+            (else (name-of-key key (cdr ks)))))))
+(define-rec
+  (before-space (subr kfx ((listof char acyclic)) (listof char acyclic))
+    (lambda (cs) (if (or (null? cs) (char=? (car cs) #\space)) nil (cons (car cs) (before-space (cdr cs)))))))
+(define before-space-chars (subr kfx ((listof char acyclic)) (listof char acyclic)) (lambda (cs) (before-space cs)))
+(define instance-name? (subr kfx (string keyeds fileds) bool)
+  (lambda (n known loaded)
+    "Whether shared module `n` is an instance's, of a file of module
+     parameters: its maker, made again for each instance (C213), which a
+     module including it is the value of, not it (C603)."
+    (let* ((key (keyed-of-name n known))
+           (path (list->string (before-space-chars (string-chars key))))
+           (found (concat (map (lambda ((x filed)) (tagcase x (filed (k text) (if (string=? k path) (the strings (list text)) nil)))) loaded)))
+           (forms (if (or (string=? key "") (null? found)) nil (loaded-forms (car found) path))))
+      (and (not (null? forms)) (head-is? (car forms) "module-parameters")))))
+(define plain-shared (subr kfx (keyeds keyeds fileds) keyeds)
+  (lambda (sh known loaded)
+    (filter (lambda ((k keyed)) (tagcase k (keyed (m n) (not (instance-name? n known loaded))))) sh)))
+"`known` with each name form `x` defines as a load's module, `(define m
+ (module (include made--load--N)))`, an alias of `N`, `%alias m` (C603),
+ by which a path from `m` is found (`include-paths-resolved`)."
+(define aliases-noted (subr kfx (sexp keyeds) keyeds)
+  (lambda (x known)
+    (onto (map (lambda ((k keyed)) (tagcase k (keyed (m n) (keyed (string-append "%alias " m) n)))) (shared-names (list x))) known)))
+(define-rec
+  (shared-of (subr kfx (string keyeds) string)
+    (lambda (m known)
+      "The shared module `m` is, itself if one, else by its alias, or \"\"."
+      (cond ((not (string=? (keyed-of-name m known) "")) m)
+            (else (name-of-key (string-append "%alias " m) known))))))
+
+(define-rec
+  (path-module-name (subr kfx (string string string fileds keyeds) string)
+    (lambda (path pkey n loaded known)
+      "The shared module the file at `path` names `n`, `(define n LOAD)` its
+       last definition of `n` a load or an instance of one, by the key it
+       was made of (C603), its arguments each such a name too; or \"\"."
+      (let* ((found (concat (map (lambda ((x filed)) (tagcase x (filed (k text) (if (string=? k path) (the strings (list text)) nil)))) loaded)))
+             (forms (if (null? found) nil (loaded-forms (car found) path)))
+             (defs (filter (lambda ((f sexp)) (and (head-is? f "define") (i64= (size (items f)) 3) (sym-is? (second (items f)) n))) forms))
+             ;; A module parameter of the file, what this instance of it was
+             ;; given, by its key, `PATH ARG …` (`parameters-given`).
+             (params (if (and (not (null? forms)) (head-is? (car forms) "module-parameters"))
+                         ;; Kinds' first, then modules', as its arguments are.
+                         (let ((bs (items (second (items (car forms))))))
+                           (concat (map (lambda ((b sexp)) (frame-sym (car (items b))))
+                                        (onto (filter kind-parameter? bs) (filter (lambda ((b sexp)) (not (kind-parameter? b))) bs)))))
+                         nil))
+             (given (cdr (spaced-words-of pkey)))
+             (as-param (string-index n params 0)))
+        (cond
+          ((and (null? defs) (i64>= as-param 0) (i64< as-param (size given))) (nth-string given as-param))
+          ((null? defs)
+            "")
+          (else
+            (let ((ld (load-of (third (items (car (reverse defs)))))))
+              (if (null? ld)
+                  ""
+                  (let* ((q (tagcase (car ld) (str (t f p) (if (built-in-path? t) t (path-joined (directory-of path) t))) (else other "")))
+                         (args (map (lambda ((a sexp))
+                                      (tagcase a
+                                        (sym (an f p) (let ((r (path-module-name path pkey an loaded known))) (if (or (string=? r "") (instance-name? r known loaded)) a (sym r f p))))
+                                        (else other a)))
+                                    (cdr ld))))
+                    (name-of-key (string-append q (string-append " " (show-sexps args))) known))))))))))
+(define-rec
+  (include-paths-resolved (subr kfx (sexp fileds keyeds) sexp)
+    (lambda (e loaded known)
+      "`e`, each `(include (with m a))` in it, of `m` a shared module made, the
+       `include` of the shared module `a` is in `m`'s file (C603;
+       `path/framed.fx`'s `(include env::m-base)`, `env` given its shared
+       module): a module defined at the top level includes a module by its
+       name."
+      (tagcase e
+        (lst (xs f l p)
+          (cond ((head-is? e "quote") e)
+                ((and (head-is? e "include") (i64>= (size xs) 2) (head-is? (second xs) "with") (i64>= (size (items (second xs))) 3)
+                      (tagcase (second (items (second xs))) (sym (m f2 p2) #t) (else other #f))
+                      (tagcase (last (items (second xs))) (sym (a f2 p2) #t) (else other #f)))
+                 (let* ((m (sym-name (second (items (second xs)))))
+                        (a (sym-name (last (items (second xs)))))
+                        (key (keyed-of-name (shared-of m known) known))
+                        (path (list->string (before-space (string-chars key))))
+                        (r (if (string=? key "") "" (path-module-name path key a loaded known))))
+                   (if (string=? r "") e (lst (cons (car xs) (cons (sym r f p) (cdr (cdr xs)))) f l p))))
+                (else (lst (map (lambda ((x sexp)) (include-paths-resolved x loaded known)) xs) f l p))))
+        (else other e)))))
+
+(define-rec
   (spliced (subr kfx (sexp string fileds strings keyeds) spliced-to)
     (lambda (e dir loaded chain known)
       "`e`, each load in it the module its file is, shared."
@@ -4002,7 +4121,15 @@
                                   (lst (list (sym "load-module" f p) (second xs)) f l p)
                                   (lst (list (lst (cons (sym "proj" f p) (cons (lst (list (sym "load-module" f p) (second xs)) f l p) (cdr (cdr xs)))) f l p))
                                        f l p)))
-                     (made (spliced as-load dir loaded chain known)))
+                     ;; Of an instance made before, that one (C603), not another.
+                     (ld (load-of as-load))
+                     (lkey (if (null? ld) "" (string-append (tagcase (car ld) (str (q f2 p2) (if (built-in-path? q) q (path-joined dir q))) (else other "")) (string-append " " (show-sexps (cdr ld))))))
+                     (had (name-of-key lkey known))
+                     (made (if (string=? had "")
+                               (tagcase (spliced as-load dir loaded chain known)
+                                 ;; A type's, not a value's: no `%valued` of it (C603).
+                                 (spliced-to (x d k) (spliced-to x d (filter (lambda ((e keyed)) (tagcase e (keyed (kk n) (not (string=? kk (string-append "%valued " lkey)))))) k))))
+                               (spliced-to (included-module had f l p) nil known))))
                 (tagcase made
                   (spliced-to (x d k)
                     (spliced-to (lst (list (sym "%module-made" f p) (included-name x)) f l p) d k)))))
@@ -4022,8 +4149,15 @@
                   (cond
                    ((and (not (null? made-place)) (i64= (size args) 1))
                     (spliced-to (lst (list (sym (car made-place) f p) (car args)) f l p) nil known))
+                   ;; An instance of a file of module parameters made again
+                   ;; with the same arguments (C603): Fixpt makes another, its
+                   ;; abstract types others (`bundles/main-mixed.fx`), which
+                   ;; kayak's one module per key would take for the first's.
+                   ((and (not (null? had)) (instance-name? (car had) known loaded) (not (string=? (name-of-key (string-append "%valued " key) known) "")))
+                    (error (string-append "kfx: " (string-append f (string-append ": an instance of " (string-append path
+                           ", made again with the same arguments: Fixpt makes another, of other abstract types, which kayak does not yet (TODO §51)"))))))
                    ((not (null? had))
-                      (spliced-to (included-module (car had) f l p) nil known))
+                      (spliced-to (included-module (car had) f l p) nil (cons (keyed (string-append "%valued " key) (car had)) known)))
                    (else
                       (let ((found (if (built-in-path? path)
                                        (if (string=? (built-in-text path) "") nil (the strings (list (built-in-text path))))
@@ -4037,7 +4171,7 @@
                                (let* ((forms (loaded-forms (car found) path))
                                       (pn (place-parameter forms))
                                       (inner (spliced-each (run-items (cdr forms)) (directory-of path) loaded (cons path chain) known nil nil f l p))
-                                      (name (string-append "made--load--" (string-append (i64->string (size (spliced-known inner))) (string-append "--" (file-tag f)))))
+                                      (name (string-append "made--load--" (string-append (i64->string (known-size (spliced-known inner))) (string-append "--" (file-tag f)))))
                                       (made (place-made name pn (items (spliced-form inner)) (type-names-in (spliced-defs inner)) path f l p)))
                                  (spliced-to (lst (list (sym name f p) (car args)) f l p)
                                              (onto (spliced-defs inner) made)
@@ -4046,8 +4180,8 @@
                                (let* ((forms (loaded-forms (car found) path))
                                       (its (run-items (parameters-given forms args path)))
                                       (inner (spliced-each its (directory-of path) loaded (cons path chain) known nil nil f l p))
-                                      (name (string-append "made--load--" (string-append (i64->string (size (spliced-known inner))) (string-append "--" (file-tag f)))))
-                                      (sees (onto (map (lambda ((k keyed)) (tagcase k (keyed (kk n) (sym n f p)))) (spliced-known inner))
+                                      (name (string-append "made--load--" (string-append (i64->string (known-size (spliced-known inner))) (string-append "--" (file-tag f)))))
+                                      (sees (onto (concat (map (lambda ((k keyed)) (tagcase k (keyed (kk n) (if (note-key? kk) nil (the sexps (list (sym n f p))))))) (spliced-known inner)))
                                                   (map (lambda ((m string)) (sym m f p)) (module-arguments forms args))))
                                       (made (lst (list (sym "define" f p) (sym name f p)
                                                        (lst (cons (sym "module" f p)
@@ -4057,7 +4191,7 @@
                                                  f l p)))
                                  (spliced-to (included-module name f l p)
                                              (onto (spliced-defs inner) (list made))
-                                             (cons (keyed key name) (spliced-known inner))))))))))))))
+                                             (cons (keyed (string-append "%valued " key) name) (cons (keyed key name) (spliced-known inner)))))))))))))))
         (else other (spliced-to e nil known)))))
   (spliced-each (subr kfx (sexps string fileds strings keyeds sexps sexps string i64 i64) spliced-to)
     (lambda (xs dir loaded chain known done defs f l p)
@@ -4071,9 +4205,9 @@
                           its0))
                  (shared (shared-names its)))
             (spliced-to (lst (if (null? shared) its (map (lambda ((x sexp)) (selects-renamed x shared)) its)) f l p) defs known))
-          (tagcase (spliced (let ((sh (shared-names (reverse done)))) (if (null? sh) (car xs) (instance-args-renamed (car xs) sh))) dir loaded chain known)
+          (tagcase (spliced (include-paths-resolved (let ((sh (plain-shared (shared-names (reverse done)) known loaded))) (if (null? sh) (car xs) (instance-args-renamed (car xs) sh))) loaded known) dir loaded chain known)
             (spliced-to (x more known2)
-              (spliced-each (cdr xs) dir loaded chain known2 (cons x done) (onto defs more) f l p)))))))
+              (spliced-each (cdr xs) dir loaded chain (aliases-noted x known2) (cons x done) (onto defs more) f l p)))))))
 
 "A module made where it is included or extended (C90): FX-26 makes it
  before the module's items, seeing none of them, so it is defined before
@@ -4237,19 +4371,21 @@
        list, `done` the forms so far, reversed."
       (if (null? forms)
           (spliced-to (lst (reverse done) "" 0 0) nil known)
-          (tagcase (spliced (car forms) dir loaded nil known)
+          (tagcase (spliced (include-paths-resolved (car forms) loaded known) dir loaded nil known)
             (spliced-to (x defs known2)
-              (spliced-tops-known (cdr forms) dir loaded known2 (cons x (onto (reverse defs) done)))))))))
+              (spliced-tops-known (cdr forms) dir loaded (aliases-noted x known2) (cons x (onto (reverse defs) done)))))))))
 
 (define-rec
-  (spliced-tops (subr kfx (sexps string fileds keyeds) sexps)
-    (lambda (forms dir loaded known)
+  (spliced-tops-in (subr kfx (sexps string fileds keyeds sexps) sexps)
+    (lambda (forms dir loaded known done)
       "The program's forms, each load shared, the modules each first makes
-       defined before it."
+       defined before it; `done` the forms so far, reversed."
       (if (null? forms)
           nil
-          (tagcase (spliced (car forms) dir loaded nil known)
-            (spliced-to (x defs known2) (onto defs (cons x (spliced-tops (cdr forms) dir loaded known2)))))))))
+          (tagcase (spliced (include-paths-resolved (car forms) loaded known) dir loaded nil known)
+            (spliced-to (x defs known2) (onto defs (cons x (spliced-tops-in (cdr forms) dir loaded (aliases-noted x known2) (cons x done))))))))))
+(define spliced-tops (subr kfx (sexps string fileds keyeds) sexps)
+  (lambda (forms dir loaded known) (spliced-tops-in forms dir loaded known nil)))
 
 "A module defined at the top level that KFX's modules cannot be (C171): one
  that includes a module made where it is (but a module written there,

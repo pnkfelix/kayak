@@ -1238,13 +1238,13 @@
 (define path-usage string
   (string-append "an address is `(path #:a #:d …)`, its steps from the root, `#:a` the car "
                  "and `#:d` the cdr"))
-(define path-steps (->* (fails syns-a) addr)
+(define mx-types-path-steps (->* (fails syns-a) addr)
   (lambda (mx-fail ks)
     (if (null? ks)
         nil
         (let ((k (keyword-name (car ks))))
-          (cond ((string=? k "a") (cons #t (path-steps mx-fail (cdr ks))))
-                ((string=? k "d") (cons #f (path-steps mx-fail (cdr ks))))
+          (cond ((string=? k "a") (cons #t (mx-types-path-steps mx-fail (cdr ks))))
+                ((string=? k "d") (cons #f (mx-types-path-steps mx-fail (cdr ks))))
                 (else (begin (fail-at mx-fail path-usage (car ks)) (the addr nil))))))))
 (define a-or-d? (->* (string int) bool)
   (lambda (s i)
@@ -1267,7 +1267,7 @@
         ;; `(path #:a #:d …)`: its steps from the root, first first.
         ((let ((ps (proper-items a))) (and (pair? ps) (syn-symbol? (car ps))
                                            (string=? (syn-name (car ps)) "path")))
-         (path-steps mx-fail (cdr (proper-items a))))
+         (mx-types-path-steps mx-fail (cdr (proper-items a))))
         ((and (> (string-length name) 0) (a-or-d? name 0)) (mx-types-steps name 0 nil))
         (else (begin (fail-at mx-fail path-usage a) (the addr nil)))))))
 (define read-rib (->* (fails syns-a) entries)
@@ -13945,20 +13945,20 @@
                 (else y #u)))
             (else y #u))
           (atms-aliases-noted (cdr as))))))
-(define aliases-noted (->* (mx-env-types-levels) unit)
+(define mx-shapes-aliases-noted (->* (mx-env-types-levels) unit)
   (lambda (ls)
     (if (null? ls)
         #u
         (begin
           (tagcase (car ls) (lv-rib (as) (atms-aliases-noted as)) (else y #u))
-          (aliases-noted (cdr ls))))))
+          (mx-shapes-aliases-noted (cdr ls))))))
 ;; The aliases form `x`'s definitions (its root `root`'s export) bind, noted.
 (define aliases-defined-in (->* (fails int syn) unit)
   (lambda (mx-fail root x)
     (tagcase (node-kids root)
       (k-form (f)
         (let ((ex (node-export f)))
-          (if (null? ex) #u (aliases-noted (mx-shaper-exported mx-fail ex x)))))
+          (if (null? ex) #u (mx-shapes-aliases-noted (mx-shaper-exported mx-fail ex x)))))
       (else y #u))))
 ;; `ws`, each its path outermost step first (`writings-from-top`).
 (define parts-from-top (->* (mx-shapes-parts) mx-shapes-parts)

@@ -72,6 +72,7 @@ modules/counter.fx
 modules/datatype-family.fx
 modules/datatype.fx
 modules/define-rec-global.fx
+modules/dependent-moduleof-param-path.fx
 modules/desc-match.fx
 modules/effect-desc.fx
 modules/effect-reexport.fx

@@ -19548,3 +19548,43 @@ The user's "Go ahead", after C602 put `path/` and `bundles/` next.
   `include` of a path and what it brings a frame (`path/main-framed`,
   `bundles/`); `frame/`, instances, `main-pairs`, `main-poly`; kc's.
 - **The full check**: `check: all passed`, 8 min 16 s, the second run (the first, 6 min 11 s, failed in async-check: `loaded-family.kfx`, `loaded-bloblet-family.kfx` refused, now `module-value-names`). The pre-check passed first (39 s).
+
+## C604. A module's `include` of a path, and an instance made twice (2026-11-29)
+
+The user's "Go on with those": `path/main-framed`, `bundles/`.
+- **`(include (with m a))` in a module defined at the top level**
+  (kfx/check-defs.kfx, `include-paths-resolved`): `path/framed.fx`'s
+  `(hide (include env::m-base))`, `env` a module parameter given a module:
+  the `include` of the shared module `m`'s file defines `a` as
+  (`path-module-name`: its key's path, the file's `(define a LOAD)`, the
+  load's key, its arguments so too, a module parameter's what the key
+  says it was given), found through an alias, `%alias m`, where `m` is a
+  module defined as a load's (`aliases-noted`, at the top level and in a
+  file), as kfx's module definitions include a module by its name.
+- **An instance's arguments renamed only to plain loads' modules**
+  (`plain-shared`, `instance-name?`): an instance's shared module is its
+  maker, made again for each instance (C213), so C603's renaming passed a
+  module parameter that maker where a module including it is the value
+  ("a call of no procedure"; no test had reached it).
+- **A frame of what a hidden `include` of a parameter brings**
+  (fx26/main.kfx, `frame-include-paths`, `frame-path-file`): `(include
+  m)` or `(include m::a …)` of a `load-moduleof` parameter, qualified or
+  not, the file the path's names reach through each file's definitions
+  read, its shown values and descriptions in the frame (Fixpt's
+  `path_file`).
+- **A hidden include of a load's shared module** (`made-in-place?`): its
+  abstract types its own, not hidden (`bundles/frame.fx`'s `start t`).
+- **An instance made again with the same arguments, refused** (`had`):
+  Fixpt makes another, of other abstract types; kayak's checker took the
+  two for one module, accepting what Fixpt refuses (kayak's
+  `modules/instance-twice.fx`, `bundles/main-mixed.fx`): older than C603.
+  A `load-moduleof` of it is no instance (`%valued KEY` noted of a value's,
+  the type's taken off), so `modules/restrict.fx` and
+  `load-moduleof-define-type.fx` keep agreeing. Notes in `known`
+  (`note-key?`) count as no module (`known-size`: each `made--load--N` as
+  it was) and are seen by none.
+- **Agree now** (kept): `path/main-framed.fx` 3, `bundles/main.fx` 23,
+  `modules/dependent-moduleof-param-path-direct.fx`: 483 beyond KFX; the
+  checkers' 1643 pass. Not yet: instances made again (refused), `frame/`,
+  `main-instances`, `main-pairs`, `main-poly`; kc's.
+- **The full check**: `check: all passed`, 8 min 46 s. The pre-check passed first (40 s).

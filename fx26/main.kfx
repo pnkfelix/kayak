@@ -185,8 +185,67 @@
 (define-rec
   (frame-read (subr driving (strings) (listof sexps acyclic))
     (lambda (ps) (if (null? ps) nil (cons (read-all (read-text (car ps)) (car ps) 1) (frame-read (cdr ps)))))))
+(define-rec
+  (path-steps (subr kfx ((listof char acyclic) (listof char acyclic)) strings)
+    (lambda (cs w)
+      "A path's names, `a::b::c`'s `a`, `b`, `c`."
+      (cond ((null? cs) (list (list->string (reverse w))))
+            ((and (char=? (car cs) #\:) (not (null? (cdr cs))) (char=? (car (cdr cs)) #\:))
+             (cons (list->string (reverse w)) (path-steps (cdr (cdr cs)) nil)))
+            (else (path-steps (cdr cs) (cons (car cs) w)))))))
+"Each hidden `(include m)` or `(include m::a …)` of a module parameter `m`
+ of a `load-moduleof` (C603; Fixpt's `frame_text`, `path_file`): the
+ parameter's file's path, from directory `dir`, and the path's names after
+ `m`."
+(define frame-include-paths (subr kfx (sexps string) (listof (tupleof string strings) acyclic))
+  (lambda (forms dir)
+    (if (or (null? forms) (not (head-is? (car forms) "module-parameters")) (null? (cdr (items (car forms)))))
+        nil
+        (let* ((params (concat (map (lambda ((b sexp))
+                                          (let ((ys (tagcase b (lst (zs f l p) zs) (else other nil))))
+                                            (if (and (i64>= (size ys) 2) (head-is? (second ys) "load-moduleof") (i64>= (size (items (second ys))) 2))
+                                                (tagcase (car ys)
+                                                  (sym (m f p) (tagcase (second (items (second ys)))
+                                                                 (str (q f2 p2) (if (built-in-path? q) nil (the (listof (tupleof string string) acyclic) (list (tuple m (path-joined dir q))))))
+                                                                 (else other nil)))
+                                                  (else other nil))
+                                                nil)))
+                                        (tagcase (second (items (car forms))) (lst (bs f l p) bs) (else other nil)))))
+               (hidden (concat (map (lambda ((f sexp)) (if (head-is? f "hide") (cdr (items f)) nil)) forms))))
+          (concat (map (lambda ((x sexp))
+                         (if (and (head-is? x "include") (i64= (size (items x)) 2))
+                             (tagcase (second (items x))
+                               (sym (n f p)
+                                 (let* ((steps (path-steps (string-chars n) nil))
+                                        (found (filter (lambda ((t (tupleof string string))) (string=? (extract t 1) (car steps))) params)))
+                                   (if (null? found) nil (the (listof (tupleof string strings) acyclic) (list (tuple (extract (car found) 2) (cdr steps)))))))
+                               (else other nil))
+                             nil))
+                       hidden))))))
+(define-rec
+  (frame-path-file (subr driving (string strings) string)
+    (lambda (path steps)
+      "The file the path's names `steps` reach from the file at `path`: each
+       a `define` there of a load or an instance of one, read from the file's
+       directory; or `\"\"`."
+      (if (null? steps)
+          path
+          (let* ((forms (read-all (read-text path) path 1))
+                 (defs (filter (lambda ((f sexp)) (and (head-is? f "define") (i64= (size (items f)) 3) (sym-is? (second (items f)) (car steps)))) forms))
+                 (ld (if (null? defs) nil (load-of (third (items (car (reverse defs))))))))
+            (if (null? ld)
+                ""
+                (tagcase (car ld)
+                  (str (q f p) (if (built-in-path? q) "" (frame-path-file (path-joined (directory-of path) q) (cdr steps))))
+                  (else other "")))))))
+  (frame-include-files (subr driving ((listof (tupleof string strings) acyclic)) strings)
+    (lambda (ps)
+      (if (null? ps)
+          nil
+          (let ((f (frame-path-file (extract (car ps) 1) (extract (car ps) 2))))
+            (if (string=? f "") (frame-include-files (cdr ps)) (cons f (frame-include-files (cdr ps)))))))))
 (define frame-params (subr driving (sexps string) (listof sexps acyclic))
-  (lambda (forms dir) (frame-read (frame-param-paths forms dir))))
+  (lambda (forms dir) (frame-read (onto (frame-param-paths forms dir) (frame-include-files (frame-include-paths forms dir))))))
 
 "The files a program loads, as the expander's driver is given them (C599,
  `drive-loading`): each `(PATH KEY FORMS)`, its path and key as its load

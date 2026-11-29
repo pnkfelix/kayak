@@ -8,6 +8,6 @@ use super::*;
 // as this compiler's, and takes none of another's. Not to be edited.
 #[inline]
 pub fn compiler_identity() -> Str {
-    str_lit!("b9041ce675357a57")
+    str_lit!("47d7f4a5890b45c1")
 }
 
