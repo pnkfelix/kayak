@@ -242,17 +242,27 @@
       "The barrier before a store (C579) of the value in `v` into the slot at
        -20 from `o`: out of the line (`kc_remember`, given the slot, the value
        and the state block, both registers kept across its call, which never
-       collects) only where it may matter (C590): its marking word's address
-       not yet known (the state block's word 1216, which the call fills), a
-       cycle marking (the word 1), or the value a heap pointer (a pair's
-       tag, 001, or an object's, 100); else nothing, the store at once."
+       collects) only where it may matter (C590, C591). First, a fixnum
+       stored over a fixnum (their words' or, its tag bits 0): nothing, in
+       any case, the store at once. Else: the value a heap pointer (a pair's
+       tag, 001, or an object's, 100), the call (the generational barrier's);
+       else only while a cycle marks (the thread's marking word, its address
+       the state block's word 1216, which the call fills; not yet known, the
+       call), and only for a heap pointer overwritten (the snapshot's)."
       (define x64-barrier (subr kfx (x64-code string string) x64-code)
         (lambda (c o v)
           (let* ((k (x64-fresh-label c)) (slow (x64-label c "wb" k)) (store (x64-label c "wbs" k))
+                 (old (string-append "-20(" (string-append o ")")))
                  (c (x64-labelled c))
-                 (c (x64-emits c (list "movq 1216(%r15), %r11" "testq %r11, %r11" (string-append "jz " slow)
-                                       "movq (%r11), %r11" "testq %r11, %r11" (string-append "jnz " slow)
+                 (c (x64-emits c (list (string-append "movq " (string-append v ", %r11"))
+                                       (string-append "orq " (string-append old ", %r11"))
+                                       "testq $7, %r11" (string-append "jz " store)
                                        (string-append "movq " (string-append v ", %r11")) "andq $7, %r11"
+                                       "cmpq $1, %r11" (string-append "je " slow)
+                                       "cmpq $4, %r11" (string-append "je " slow)
+                                       "movq 1216(%r15), %r11" "testq %r11, %r11" (string-append "jz " slow)
+                                       "movq (%r11), %r11" "testq %r11, %r11" (string-append "jz " store)
+                                       (string-append "movq " (string-append old ", %r11")) "andq $7, %r11"
                                        "cmpq $1, %r11" (string-append "je " slow)
                                        "cmpq $4, %r11" (string-append "jne " store))))
                  (c (x64-emit-label c slow))
@@ -493,18 +503,18 @@
         (lambda (c)
           (let* ((k (x64-fresh-label c)) (bad (x64-label c "fail" k))
                  (c (x64-labelled c))
-                 (c (x64-emit c "sarq $3, %rcx"))
+                 ;; The index's word against the length's as bytes (C591: a
+                 ;; fixnum's word is its value times 8, so no untagging): a
+                 ;; negative one, or a bignum's word, is past it unsigned.
                  (c (x64-emit c "movq -12(%rax), %rsi"))
-                 (c (x64-emit c "shrq $3, %rsi"))
-                 (c (x64-emit c "decq %rsi"))
+                 (c (x64-emit c "andq $-8, %rsi"))
+                 (c (x64-emit c "subq $8, %rsi"))
                  (c (x64-emit c "cmpq %rsi, %rcx"))
                  (c (x64-emit c (string-append "jae " bad)))
                  (c (tagcase c (x64-code (ls n slots fs px)
-                                 (x64-code ls n slots (cons (string-list-append (list bad ":\n    movq %rsi, %rdi\n    call kc_array_index_fail\n")) fs) px))))
-                 (c (x64-emit c "movq %rcx, %rsi"))
-                 (c (x64-emit c "shlq $3, %rsi"))
-                 (c (x64-emit c "negq %rsi")))
-            (x64-emit c "addq %rax, %rsi"))))
+                                 (x64-code ls n slots (cons (string-list-append (list bad ":\n    shrq $3, %rsi\n    movq %rsi, %rdi\n    call kc_array_index_fail\n")) fs) px))))
+                 (c (x64-emit c "movq %rax, %rsi")))
+            (x64-emit c "subq %rcx, %rsi"))))
 
       "A symbol named `name` in `%rax` (C421): interned by the runtime the
        first time it is met, and kept in a cell of its name's, common to every

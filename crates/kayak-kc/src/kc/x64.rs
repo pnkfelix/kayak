@@ -550,16 +550,20 @@ pub mod kc_x64 {
     // The barrier before a store (C579) of the value in `v` into the slot at
     // -20 from `o`: out of the line (`kc_remember`, given the slot, the value
     // and the state block, both registers kept across its call, which never
-    // collects) only where it may matter (C590): its marking word's address
-    // not yet known (the state block's word 1216, which the call fills), a
-    // cycle marking (the word 1), or the value a heap pointer (a pair's
-    // tag, 001, or an object's, 100); else nothing, the store at once.
+    // collects) only where it may matter (C590, C591). First, a fixnum
+    // stored over a fixnum (their words' or, its tag bits 0): nothing, in
+    // any case, the store at once. Else: the value a heap pointer (a pair's
+    // tag, 001, or an object's, 100), the call (the generational barrier's);
+    // else only while a cycle marks (the thread's marking word, its address
+    // the state block's word 1216, which the call fills; not yet known, the
+    // call), and only for a heap pointer overwritten (the snapshot's).
     pub fn x64_barrier(c: kayak_rt::data::DataAt<'static, X64Code>, o: Str, v: Str) -> kayak_rt::data::DataAt<'static, X64Code> {
         let k = x64_fresh_label(c);
         let slow = x64_label(c, str_lit!("wb"), k);
         let store = x64_label(c, str_lit!("wbs"), k);
+        let old = string_append(str_lit!("-20("), string_append(o, str_lit!(")")));
         let c = x64_labelled(c);
-        let c = x64_emits(c, kayak_rt::heap_cons(str_lit!("movq 1216(%r15), %r11"), kayak_rt::heap_cons(str_lit!("testq %r11, %r11"), kayak_rt::heap_cons(string_append(str_lit!("jz "), slow), kayak_rt::heap_cons(str_lit!("movq (%r11), %r11"), kayak_rt::heap_cons(str_lit!("testq %r11, %r11"), kayak_rt::heap_cons(string_append(str_lit!("jnz "), slow), kayak_rt::heap_cons(string_append(str_lit!("movq "), string_append(v, str_lit!(", %r11"))), kayak_rt::heap_cons(str_lit!("andq $7, %r11"), kayak_rt::heap_cons(str_lit!("cmpq $1, %r11"), kayak_rt::heap_cons(string_append(str_lit!("je "), slow), kayak_rt::heap_cons(str_lit!("cmpq $4, %r11"), kayak_rt::heap_cons(string_append(str_lit!("jne "), store), kayak_rt::nil())))))))))))));
+        let c = x64_emits(c, kayak_rt::heap_cons(string_append(str_lit!("movq "), string_append(v, str_lit!(", %r11"))), kayak_rt::heap_cons(string_append(str_lit!("orq "), string_append(old, str_lit!(", %r11"))), kayak_rt::heap_cons(str_lit!("testq $7, %r11"), kayak_rt::heap_cons(string_append(str_lit!("jz "), store), kayak_rt::heap_cons(string_append(str_lit!("movq "), string_append(v, str_lit!(", %r11"))), kayak_rt::heap_cons(str_lit!("andq $7, %r11"), kayak_rt::heap_cons(str_lit!("cmpq $1, %r11"), kayak_rt::heap_cons(string_append(str_lit!("je "), slow), kayak_rt::heap_cons(str_lit!("cmpq $4, %r11"), kayak_rt::heap_cons(string_append(str_lit!("je "), slow), kayak_rt::heap_cons(str_lit!("movq 1216(%r15), %r11"), kayak_rt::heap_cons(str_lit!("testq %r11, %r11"), kayak_rt::heap_cons(string_append(str_lit!("jz "), slow), kayak_rt::heap_cons(str_lit!("movq (%r11), %r11"), kayak_rt::heap_cons(str_lit!("testq %r11, %r11"), kayak_rt::heap_cons(string_append(str_lit!("jz "), store), kayak_rt::heap_cons(string_append(str_lit!("movq "), string_append(old, str_lit!(", %r11"))), kayak_rt::heap_cons(str_lit!("andq $7, %r11"), kayak_rt::heap_cons(str_lit!("cmpq $1, %r11"), kayak_rt::heap_cons(string_append(str_lit!("je "), slow), kayak_rt::heap_cons(str_lit!("cmpq $4, %r11"), kayak_rt::heap_cons(string_append(str_lit!("jne "), store), kayak_rt::nil())))))))))))))))))))))));
         let c = x64_emit_label(c, slow);
         let c = x64_emits(c, kayak_rt::heap_cons(string_append(str_lit!("pushq "), v), kayak_rt::heap_cons(string_append(str_lit!("pushq "), o), kayak_rt::heap_cons(string_append(str_lit!("leaq -20("), string_append(o, str_lit!("), %rdi"))), kayak_rt::heap_cons(string_append(str_lit!("movq "), string_append(v, str_lit!(", %rsi"))), kayak_rt::heap_cons(str_lit!("movq %r15, %rdx"), kayak_rt::heap_cons(str_lit!("call kc_remember"), kayak_rt::heap_cons(string_append(str_lit!("popq "), o), kayak_rt::heap_cons(string_append(str_lit!("popq "), v), kayak_rt::nil())))))))));
         x64_emit_label(c, store)
@@ -896,23 +900,20 @@ pub mod kc_x64 {
         let k = x64_fresh_label(c);
         let bad = x64_label(c, str_lit!("fail"), k);
         let c = x64_labelled(c);
-        let c = x64_emit(c, str_lit!("sarq $3, %rcx"));
         let c = x64_emit(c, str_lit!("movq -12(%rax), %rsi"));
-        let c = x64_emit(c, str_lit!("shrq $3, %rsi"));
-        let c = x64_emit(c, str_lit!("decq %rsi"));
+        let c = x64_emit(c, str_lit!("andq $-8, %rsi"));
+        let c = x64_emit(c, str_lit!("subq $8, %rsi"));
         let c = x64_emit(c, str_lit!("cmpq %rsi, %rcx"));
         let c = x64_emit(c, string_append(str_lit!("jae "), bad));
         let c = {
             let tagcase_ = c;
             if X64Code::__is_X64Code(tagcase_) {
                 let (ls, n, slots, fs, px,) = X64Code::__X64Code(tagcase_);
-                x64_code(ls, n, slots, kayak_rt::heap_cons(string_list_append(kayak_rt::heap_cons(bad, kayak_rt::heap_cons(str_lit!(":\n    movq %rsi, %rdi\n    call kc_array_index_fail\n"), kayak_rt::nil()))), fs), px)
+                x64_code(ls, n, slots, kayak_rt::heap_cons(string_list_append(kayak_rt::heap_cons(bad, kayak_rt::heap_cons(str_lit!(":\n    shrq $3, %rsi\n    movq %rsi, %rdi\n    call kc_array_index_fail\n"), kayak_rt::nil()))), fs), px)
             } else { kayak_rt::data::no_variant() }
         };
-        let c = x64_emit(c, str_lit!("movq %rcx, %rsi"));
-        let c = x64_emit(c, str_lit!("shlq $3, %rsi"));
-        let c = x64_emit(c, str_lit!("negq %rsi"));
-        x64_emit(c, str_lit!("addq %rax, %rsi"))
+        let c = x64_emit(c, str_lit!("movq %rax, %rsi"));
+        x64_emit(c, str_lit!("subq %rcx, %rsi"))
     }
 
     // A symbol named `name` in `%rax` (C421): interned by the runtime the

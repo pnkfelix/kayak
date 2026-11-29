@@ -19095,3 +19095,27 @@ the snapshot's log only while marking).
   marking).
 
 - **The full check**: `check: all passed`, 7 min 41 s. The pre-check passed first (46 s).
+
+## C591. A fixnum stored over a fixnum, at once (2026-11-28)
+
+The user, told a store now cost about 0.7 ns beyond its loop: "make sure
+that storing a fixnum, especially over another fixnum, is very fast".
+- **The barrier's first test** (kc/x64.kfx, `x64-barrier`): the new word
+  or'd with the old, its tag bits 0, both fixnums: neither barrier has
+  anything to do (the generational one notes pointers stored, the
+  snapshot's pointers overwritten), marking or not, so the store at once:
+  four instructions, no load of the marking word. Else as C590, with one
+  more case let through while marking: a word that is no heap pointer
+  over one that is none either.
+- **The index check** (`x64-array-index`): the index's word compared with
+  the length's as bytes (a fixnum's word is its value times 8), the slot's
+  address the array's less it: seven instructions, not ten (no untagging
+  and tagging again). A negative index or a bignum's word is past it
+  unsigned, as before: indices 3, -1 and 10^22 into an array of 3 fail
+  with its message ("length 3"), 2 stores.
+- **Measured** (200 million stores of fixnums over fixnums, built by kc;
+  the same loop with no store 0.86 s): 1.02 s at C590 to 0.94 s, the store
+  about 0.4 ns beyond the loop (3.3 ns at C589); 20 million pointer stores
+  0.16 s as at C590. kc-steps (397, 0 wrong).
+
+- **The full check**: `check: all passed`, 2 min 21 s (jobs kept by their memo). The pre-check passed first (30 s).
