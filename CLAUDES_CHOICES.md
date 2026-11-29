@@ -19642,3 +19642,25 @@ instances of `counter.fx`, a file of a region parameter, each its macros.
   the checkers' 1643 pass; the corpus's goldens unchanged. Not yet:
   `main-poly` (a global `poly`), `frame/` (a module `core`); kc's.
 - **The full check**: `check: all passed`, 8 min 08 s. The pre-check passed first (38 s).
+
+## C607. A global named by a type's keyword, and a module named `core` (2026-11-29)
+
+The rest of `import-with-syntax`'s programs, after C606.
+- **A module named as a Rust crate the program sees** (`core`, `std`,
+  `alloc`, `kayak_rt`): the checker refused it in `module-prep`, for the
+  engine too, which FX-26 has (`frame/main.fx`'s `core`); now the
+  restriction pass's, KFX's alone (kfx/restrict.kfx; kfx-stricter's
+  `module-named-core.kfx`).
+- **A value named by a keyword of a type's alone** (kfx/check-defs.kfx,
+  `type-keyword?`: `poly`, `subr`, `listof`, `pairof`, `productof`,
+  `sumof`, `moduleof`, `arrayof`, `dletrec`, `maxeff`): Fixpt's pin lets a
+  program define any keyword, its forms still forms (`(define if 3) (if #t
+  1 2)` 1); kayak lets these, which no expression's head is, so that no
+  form of its checker reads its name as a value (`main-poly.fx`'s
+  `(define poly (load-module "poly.fx"))`); the rest refused still, some
+  of its forms giving way to a binding of their head (`plambda`, `proj`).
+  The corpus's `global-poly.kfx` (7).
+- **Agree now** (kept): `frame/main.fx`, `main-poly.fx` 4: 488 beyond KFX;
+  the checkers' 1643 pass. Of Fixpt's CLI's import programs, none the
+  engine differs from now; kc's, not yet.
+- **The full check**: `check: all passed`, 8 min 09 s. The pre-check passed first (40 s).

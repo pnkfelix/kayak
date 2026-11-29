@@ -68,6 +68,7 @@ higher-kinds/poly-global-read.fx
 higher-kinds/poly-over-constructor.fx
 higher-kinds/type-form-head.fx
 import-with-syntax/bundles/main.fx
+import-with-syntax/frame/main.fx
 import-with-syntax/main-defines-macro.fx
 import-with-syntax/main-defn.fx
 import-with-syntax/main-except-all.fx
@@ -88,6 +89,7 @@ import-with-syntax/main-marks.fx
 import-with-syntax/main-only.fx
 import-with-syntax/main-own.fx
 import-with-syntax/main-pairs.fx
+import-with-syntax/main-poly.fx
 import-with-syntax/main-procedural.fx
 import-with-syntax/main-types.fx
 import-with-syntax/main-via-er-module.fx

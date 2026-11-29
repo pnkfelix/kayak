@@ -173,6 +173,11 @@ pub mod generative_named;
 
 #[allow(warnings, clippy::all)]
 #[rustfmt::skip]
+#[path = "../../../tests/kfx/global-poly.rs"]
+pub mod global_poly;
+
+#[allow(warnings, clippy::all)]
+#[rustfmt::skip]
 #[path = "../../../tests/kfx/hashes.rs"]
 pub mod hashes;
 
@@ -645,6 +650,7 @@ pub const PROGRAMS: &[(&str, Main)] = &[
     ("frozen-shared", frozen_shared::main),
     ("generative", generative::main),
     ("generative-named", generative_named::main),
+    ("global-poly", global_poly::main),
     ("hashes", hashes::main),
     ("imports", imports::main),
     ("input-nested", input_nested::main),

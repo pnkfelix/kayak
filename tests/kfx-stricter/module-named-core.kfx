@@ -1,0 +1,7 @@
+"A module named as a Rust crate the program sees, `core`: FX-26 has it
+ (Fixpt's `import-with-syntax/frame/main.fx`), KFX's Rust module could
+ not be (C606: refused by the restriction pass, the engine's taking it)."
+(define-effect kfx (maxeff (read @globals) spin))
+(define core (module (define x int 3)))
+(define main (subr kfx () string)
+  (lambda () (int->string (with core x))))

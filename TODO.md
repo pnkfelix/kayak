@@ -1549,8 +1549,10 @@ Twobit-style optimizations in KFX.
   `%def`; `main-instances`), a `load-moduleof` of it and a path from
   its file's key the first's still;
   `main-pairs`: done, C605 (a `plambda`'s binders the type's, a
-  renamed binder `%a:N` a binder); not yet: `main-poly` (a global named
-  `poly`, a keyword to kayak's checker), instances
+  renamed binder `%a:N` a binder); `main-poly`, `frame/`: done, C607 (a
+  global named by a type's keyword; a module named as a Rust crate, KFX's
+  alone to refuse); every one of Fixpt's CLI's import programs now as
+  Fixpt's in the engine; instances
   (`main-instances`), `frame/` (its module
   `core`, a Rust crate's name), a type through a nested module
   definition, `(select (with m inner) t)` (its aliases named `inner..t`),

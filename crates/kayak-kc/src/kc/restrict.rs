@@ -1135,6 +1135,29 @@ pub mod restrictions {
         })), forms);
         map(kayak_rt::as_proc(moduleof_restricted), forms);
         recursion_restricted(forms);
+        map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), f: kayak_rt::data::DataAt<'static, Sexp>| {
+            if (module_def_p(f) && {
+                let tagcase_ = second(items(f));
+                if Sexp::__is_Sym(tagcase_) {
+                    let (n, f2, p2,) = Sexp::__Sym(tagcase_);
+                    string_member_p(mangle(n), kayak_rt::heap_cons(str_lit!("kayak_rt"), kayak_rt::heap_cons(str_lit!("std"), kayak_rt::heap_cons(str_lit!("core"), kayak_rt::heap_cons(str_lit!("alloc"), kayak_rt::nil())))))
+                } else {
+                    let other = tagcase_;
+                    false
+                }
+            }) {
+                let tagcase_ = f;
+                if Sexp::__is_Lst(tagcase_) {
+                    let (xs, f2, l2, p2,) = Sexp::__Lst(tagcase_);
+                    match restriction_refused(f2, l2, string_append(str_lit!("a module named as a Rust crate the program sees: "), sym_name(second(xs)))) {}
+                } else {
+                    let other = tagcase_;
+                    ()
+                }
+            } else {
+                ()
+            }
+        })), forms);
         map(kayak_rt::as_proc(kayak_rt::closure1s((fts,), |(fts,), f: kayak_rt::data::DataAt<'static, Sexp>| {
             binders_restricted(fts, f)
         })), forms);

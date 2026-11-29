@@ -518,6 +518,14 @@
                      ;; Found once, not once a form (C361).
                      (fts (file-types forms)))
                  (begin (map (lambda ((f sexp)) (specs-restricted f types)) forms) (map moduleof-restricted forms) (recursion-restricted forms)
+                        ;; A module named as a Rust crate the program sees (C606: the
+                        ;; checker's refusal before, now KFX's alone; FX-26 has it,
+                        ;; `import-with-syntax/frame/main.fx`'s `core`).
+                        (map (lambda ((f sexp))
+                               (if (and (module-def? f) (tagcase (second (items f)) (sym (n f2 p2) (string-member? (mangle n) (list "kayak_rt" "std" "core" "alloc"))) (else other #f)))
+                                   (tagcase f (lst (xs f2 l2 p2) (restriction-refused f2 l2 (string-append "a module named as a Rust crate the program sees: " (sym-name (second xs))))) (else other #u))
+                                   #u))
+                             forms)
                         (map (lambda ((f sexp)) (binders-restricted fts f)) forms)
                         (map (lambda ((f sexp))
                                (if (and (head-is? f "define") (tagcase (second (items f)) (sym (n f2 p2) (has-prefix? n "%shared:input:")) (else other #f)))

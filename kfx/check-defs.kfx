@@ -476,6 +476,12 @@
                   (else other #f)))
               (else other #f))))))))
 
+"A keyword of a type's alone, never an expression's head, which a
+ program may define a value of, as Fixpt lets it (C606: `main-poly.fx`'s
+ global `poly`): no form of the checker's reads its name as a value."
+(define type-keyword? (subr kfx (string) bool)
+  (lambda (n) (string-member? n (list "poly" "subr" "listof" "pairof" "productof" "sumof" "moduleof" "arrayof" "dletrec" "maxeff"))))
+
 (define global (subr kfx (cv string scheme) bind)
   (lambda (v name sc0)
     "A global. FX-26 may define a name again, at the same type (C61), and
@@ -487,7 +493,7 @@
      names and kayak-rt's. A module's item may shadow a primitive or a
      global (C87), as FX-26's may, and as a Rust `mod`'s item shadows what
      it imports by a glob."
-    (cond ((and (form-keyword? name) (null? (scope-bind "%module" v)))
+    (cond ((and (form-keyword? name) (not (type-keyword? name)) (null? (scope-bind "%module" v)))
            (refuse v (string-append "a keyword names nothing: " name)))
           (else
            (let ((found (scope-bind name v))
@@ -2923,9 +2929,7 @@
     (let* ((xs (items form))
              (m (name-of v (second xs)))
              (v (at v m nil))
-             (v (if (string-member? (mangle m) (list "kayak_rt" "std" "core" "alloc"))
-                    (refuse v (string-append "a module named as a Rust crate the program sees: " m))
-                    v))
+             ;; A module named as a Rust crate: KFX's to refuse (restrict.kfx, C606).
              (written (module-written form))
              ;; A module defined at the top level again (C602): refused, by a
              ;; driver that checks again what uses it too (`--check`'s

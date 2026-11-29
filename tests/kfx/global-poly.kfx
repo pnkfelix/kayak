@@ -1,0 +1,8 @@
+"A value named by a type's keyword, `poly`, which FX-26 lets a program
+ define (C606: Fixpt's `import-with-syntax/main-poly.fx`), a type `poly`
+ still read as one."
+(define-effect kfx (maxeff (read @globals) spin))
+(define poly i64 3)
+(define f (poly ((a type)) (subr pure (a) a)) (plambda ((a type)) (lambda ((x a)) x)))
+(define main (subr kfx () string)
+  (lambda () (i64->string (i64+ poly ((proj f i64) 4)))))

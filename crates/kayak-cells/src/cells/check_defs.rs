@@ -402,6 +402,14 @@ pub fn narrower_effect_p(new: kayak_rt::data::DataAt<'static, Scheme>, old: kaya
     } else { kayak_rt::data::no_variant() }
 }
 
+// A keyword of a type's alone, never an expression's head, which a
+// program may define a value of, as Fixpt lets it (C606: `main-poly.fx`'s
+// global `poly`): no form of the checker's reads its name as a value.
+#[inline]
+pub fn type_keyword_p(n: Str) -> bool {
+    string_member_p(n, kayak_rt::heap_cons(str_lit!("poly"), kayak_rt::heap_cons(str_lit!("subr"), kayak_rt::heap_cons(str_lit!("listof"), kayak_rt::heap_cons(str_lit!("pairof"), kayak_rt::heap_cons(str_lit!("productof"), kayak_rt::heap_cons(str_lit!("sumof"), kayak_rt::heap_cons(str_lit!("moduleof"), kayak_rt::heap_cons(str_lit!("arrayof"), kayak_rt::heap_cons(str_lit!("dletrec"), kayak_rt::heap_cons(str_lit!("maxeff"), kayak_rt::nil())))))))))))
+}
+
 /// A global. FX-26 may define a name again, at the same type (C61), and
 /// what used it sees the new one; at another type its users would break,
 /// which FX-26 says at their use, and the checker here at the
@@ -412,7 +420,7 @@ pub fn narrower_effect_p(new: kayak_rt::data::DataAt<'static, Scheme>, old: kaya
 /// global (C87), as FX-26's may, and as a Rust `mod`'s item shadows what
 /// it imports by a glob.
 pub fn global(v: kayak_rt::data::DataAt<'static, Cv>, name: Str, sc0: kayak_rt::data::DataAt<'static, Scheme>) -> kayak_rt::data::DataAt<'static, Bind> {
-    if (form_keyword_p(name) && null_p(scope_bind(str_lit!("%module"), v))) {
+    if (form_keyword_p(name) && not(type_keyword_p(name)) && null_p(scope_bind(str_lit!("%module"), v))) {
         match refuse(v, string_append(str_lit!("a keyword names nothing: "), name)) {}
     } else {
         let (found, sc) = (scope_bind(name, v), {
@@ -5715,11 +5723,6 @@ pub fn module_prep(v: kayak_rt::data::DataAt<'static, Cv>, form: kayak_rt::data:
     let xs = items(form);
     let m = name_of(v, second(xs));
     let v = at(v, m, nil::<Str>());
-    let v = if string_member_p(mangle(m), kayak_rt::heap_cons(str_lit!("kayak_rt"), kayak_rt::heap_cons(str_lit!("std"), kayak_rt::heap_cons(str_lit!("core"), kayak_rt::heap_cons(str_lit!("alloc"), kayak_rt::nil()))))) {
-        match refuse(v, string_append(str_lit!("a module named as a Rust crate the program sees: "), m)) {}
-    } else {
-        v
-    };
     let written = module_written(form);
     let v = {
         let found = scope_bind(m, v);
