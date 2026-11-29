@@ -4213,8 +4213,8 @@
  loads are spliced; not kfx's (`with-loads`), whose Rust a module's type
  included so does not build yet: KFX refuses a top-level `include` still."
 (define-rec
-  (includes-imported (subr kfx (sexps string fileds (listof (tupleof string string) acyclic)) sexps)
-    (lambda (forms dir loaded loads)
+  (includes-imported-each (subr kfx (sexps string fileds (listof (tupleof string string) acyclic) strings) sexps)
+    (lambda (forms dir loaded loads shared)
       (if (null? forms)
           nil
           (let* ((f (car forms)) (xs (tagcase f (lst (ys f2 l2 p2) ys) (else other nil))))
@@ -4224,17 +4224,39 @@
                     (head-is? (third xs) "load-module") (i64= (size (items (third xs))) 2)
                     (tagcase (second (items (third xs))) (str (s f2 p2) #t) (else other #f)))
                (let ((path (tagcase (second (items (third xs))) (str (s f2 p2) (if (built-in-path? s) s (path-joined dir s))) (else other ""))))
-                 (cons f (includes-imported (cdr forms) dir loaded (cons (tuple (sym-name (second xs)) path) loads)))))
+                 (let ((key (tagcase (second (items (third xs))) (str (s f2 p2) s) (else other ""))))
+                   ;; The name Fixpt's macros of the file's write its module
+                   ;; by (C599, `file-macros-of`'s `%shared:KEY`), where an
+                   ;; import's expansion names it: another load of the path,
+                   ;; so the same module (`spliced`'s `known`).
+                   (cons f (if (string-member? (string-append "%shared:" key) shared)
+                               (cons (tagcase f (lst (ys fl2 ll2 pp2) (lst (list (sym "define" fl2 pp2) (sym (string-append "%shared:" key) fl2 pp2) (third xs)) fl2 ll2 pp2)) (else other f))
+                                     (includes-imported-each (cdr forms) dir loaded (cons (tuple (sym-name (second xs)) path) loads) shared))
+                               (includes-imported-each (cdr forms) dir loaded (cons (tuple (sym-name (second xs)) path) loads) shared))))))
               ((and (head-is? f "include") (or (i64= (size xs) 2) (i64= (size xs) 3))
                     (tagcase (second xs) (sym (n f2 p2) #t) (else other #f))
                     (not (string=? (load-named (sym-name (second xs)) loads) "")))
                (let* ((path (load-named (sym-name (second xs)) loads))
                       (found (concat (map (lambda ((x filed)) (tagcase x (filed (n t) (if (string=? n path) (the strings (list t)) nil)))) loaded))))
                  (if (null? found)
-                     (cons f (includes-imported (cdr forms) dir loaded loads))
+                     (cons f (includes-imported-each (cdr forms) dir loaded loads shared))
                      (cons (include-as-import f (loaded-forms (car found) path))
-                           (includes-imported (cdr forms) dir loaded loads)))))
-              (else (cons f (includes-imported (cdr forms) dir loaded loads)))))))))
+                           (includes-imported-each (cdr forms) dir loaded loads shared)))))
+              (else (cons f (includes-imported-each (cdr forms) dir loaded loads shared)))))))))
+"The names `%shared:...` forms `xs` mention (C599)."
+(define-rec
+  (shared-mentioned (subr kfx (sexps strings) strings)
+    (lambda (xs out)
+      (if (null? xs)
+          out
+          (shared-mentioned (cdr xs)
+            (tagcase (car xs)
+              (sym (n f p) (if (and (has-prefix? n "%shared:") (not (string-member? n out))) (cons n out) out))
+              (lst (ys f l p) (shared-mentioned ys out))
+              (else other out)))))))
+(define includes-imported (subr kfx (sexps string fileds (listof (tupleof string string) acyclic)) sexps)
+  (lambda (forms dir loaded loads)
+    (includes-imported-each forms dir loaded loads (shared-mentioned forms nil))))
 "`with-loads`, of a unit's file (C444): the loads of the files before it,
  `known`, shared with it, as one program's are, so that two files loading
  one path make one module; the forms, and what is loaded after them."

@@ -19375,3 +19375,38 @@ it"; `(define m (load-module ...)) (include m)`, "unbound variable
 - refused-fixpt-programs: kfx refuses every one of the 637 Fixpt refuses.
 
 - **The full check**: `check: all passed`, 7 min 54 s. The pre-check passed first (38 s).
+
+## C600. A program's `import-with-syntax` (2026-11-29)
+
+The user's "Do `import-with-syntax` next" (C598 kept Fixpt's tests, C599
+made the `include` an import is the rest of).
+- **The driver** (fx26/macros-driver.kfx, `drive-loading`): a program's
+  forms expanded with the files it loads given, as Fixpt's parser has them
+  (`loaded-file`: each its forms as syntax at its file's place, its path as
+  its load writes it, its key), and the standard bindings' names
+  (`standard-names!`, of the checker's `prim-binds`), which a file's macro
+  may name. In `drive-form`: each expanded form's load definition noted
+  (`note-load-def!`, as Fixpt's `expanded-tops`); an `import-with-syntax`
+  Fixpt's `import-file-macros`: the file's macros defined as it means
+  them (its own environment, its items written `(with %shared:KEY n)`),
+  then the `include` of the rest.
+- **The engine** (fx26/main.kfx, `loading-expanded`): a program that
+  imports a file's macros expanded so, its loads read from it as written
+  first; `--expanded` the same. `import-with-syntax` among `macro-heads`.
+- **`%shared:KEY`** (kfx/check-defs.kfx, `includes-imported`): where an
+  expansion names it, a load's module's name as Fixpt's macros of a file
+  write it: another load of the path after the program's, so the same
+  module.
+- **The checker**: `(with m #:relied #f n)`, what an imported macro's
+  `with` of its file's module says (nothing read of it), held to nothing.
+- **run-fixpt-programs**: a program that imports a file's macros read as
+  the engine expands it, as one that defines a macro is; an import's
+  lines, as an `include`'s (C599).
+- **Agree now** (kept): 15 of Fixpt's CLI's import programs (`main.fx`,
+  2099; `main-defn.fx`, `main-types.fx`, `main-only.fx`, `main-except.fx`,
+  `main-procedural.fx`, `main-within.fx`, ...), 16 of its 34 with
+  `main-own.fx`; 462 beyond KFX. The 17 Fixpt refuses, the engine
+  refuses. Not yet (18): an import in a loaded file (`import-in-file`), of
+  an instance or a path, a macro's frame, `bundles/`; kc's import.
+
+- **The full check**: `check: all passed`, 8 min 04 s. The pre-check passed first (37 s).

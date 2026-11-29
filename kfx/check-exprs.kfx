@@ -3452,7 +3452,12 @@
                   or a value."
                  (let* ((m (tagcase (car xs) (sym (n f p) n) (else other "")))
                         (t (with-module-type v s m))
-                        (why (if (mtype? t) (relied-wrong t (third xs) (cdr (cdr (cdr xs))) (string-append "`" (string-append m "`"))) "")))
+                        ;; `#:relied #f` (C599: an imported macro's `with` of its
+                        ;; file's module, `%shared:KEY`): nothing read of it, so
+                        ;; nothing to hold it to.
+                        (why (if (and (mtype? t) (tagcase (third xs) (lst (ys f2 l2 p2) #t) (else other #f)))
+                                 (relied-wrong t (third xs) (cdr (cdr (cdr xs))) (string-append "`" (string-append m "`")))
+                                 "")))
                    (if (string=? why "")
                        (body-form v s "with" (cons (car xs) (cdr (cdr (cdr xs)))) expected)
                        (refuse v why))))

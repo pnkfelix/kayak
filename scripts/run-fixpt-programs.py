@@ -205,7 +205,7 @@ def head_of(form):
         # One line for each value it defines; `(type ...)` and `(effect ...)`
         # none (C119).
         return (head, len([x for x in xs[2:] if not x.startswith("(")]))
-    if head == "include":
+    if head in ("include", "import-with-syntax"):
         # A top-level `include` (C599): a line for each value of its module
         # it defines, which its text does not say: what the other forms
         # leave (`fixpt_values_run`), of one alone.
@@ -257,7 +257,9 @@ def written_as_expanded(path, text):
     (`kayak-fx26 --expanded`, C431): the forms whose values Fixpt writes are
     its expansion's (a use of a macro that makes definitions writes a line
     for each); else, or if it cannot, the text as it is."""
-    if "define-syntax" not in text:
+    # A program that imports a file's macros too (C599): its imports' uses
+    # make definitions, and each import an `include` (`head_of`).
+    if "define-syntax" not in text and "import-with-syntax" not in text:
         return text
     engine = os.path.join(ROOT, "target", "release", "kayak-fx26")
     r = run([engine, "--expanded", path], cwd=os.path.dirname(path))

@@ -8342,7 +8342,7 @@ pub fn include_as_import(f: kayak_rt::data::DataAt<'static, Sexp>, fs: Sexps) ->
 // and kc's, which read FX-26 (`fx26/main.kfx`, kc/expand.kfx), before the
 // loads are spliced; not kfx's (`with-loads`), whose Rust a module's type
 // included so does not build yet: KFX refuses a top-level `include` still.
-pub fn includes_imported(forms: Sexps, dir: Str, loaded: Fileds, loads: List<Product_11_12<Str, Str>>) -> Sexps {
+pub fn includes_imported_each(forms: Sexps, dir: Str, loaded: Fileds, loads: List<Product_11_12<Str, Str>>, shared: Strings) -> Sexps {
     if null_p(forms) {
         nil::<kayak_rt::data::DataAt<'static, Sexp>>()
     } else {
@@ -8390,7 +8390,30 @@ pub fn includes_imported(forms: Sexps, dir: Str, loaded: Fileds, loads: List<Pro
                     str_lit!("")
                 }
             };
-            kayak_rt::heap_cons(f, includes_imported(cdr(forms), dir, loaded, kayak_rt::heap_cons(Product_11_12(sym_name(second(xs)), path), loads)))
+            let key = {
+                let tagcase_ = second(items(third(xs)));
+                if Sexp::__is_Str(tagcase_) {
+                    let (s, f2, p2,) = Sexp::__Str(tagcase_);
+                    s
+                } else {
+                    let other = tagcase_;
+                    str_lit!("")
+                }
+            };
+            kayak_rt::heap_cons(f, if string_member_p(string_append(str_lit!("%shared:"), key), shared) {
+                kayak_rt::heap_cons({
+                    let tagcase_ = f;
+                    if Sexp::__is_Lst(tagcase_) {
+                        let (ys, fl2, ll2, pp2,) = Sexp::__Lst(tagcase_);
+                        lst(kayak_rt::heap_cons(sym(str_lit!("define"), fl2, pp2), kayak_rt::heap_cons(sym(string_append(str_lit!("%shared:"), key), fl2, pp2), kayak_rt::heap_cons(third(xs), kayak_rt::nil()))), fl2, ll2, pp2)
+                    } else {
+                        let other = tagcase_;
+                        f
+                    }
+                }, includes_imported_each(cdr(forms), dir, loaded, kayak_rt::heap_cons(Product_11_12(sym_name(second(xs)), path), loads), shared))
+            } else {
+                includes_imported_each(cdr(forms), dir, loaded, kayak_rt::heap_cons(Product_11_12(sym_name(second(xs)), path), loads), shared)
+            })
         } else if (head_is_p(f, str_lit!("include")) && (i64_eq(size(xs), 2i64) || i64_eq(size(xs), 3i64)) && {
             let tagcase_ = second(xs);
             if Sexp::__is_Sym(tagcase_) {
@@ -8414,14 +8437,47 @@ pub fn includes_imported(forms: Sexps, dir: Str, loaded: Fileds, loads: List<Pro
                 } else { kayak_rt::data::no_variant() }
             })), loaded));
             if null_p(found) {
-                kayak_rt::heap_cons(f, includes_imported(cdr(forms), dir, loaded, loads))
+                kayak_rt::heap_cons(f, includes_imported_each(cdr(forms), dir, loaded, loads, shared))
             } else {
-                kayak_rt::heap_cons(include_as_import(f, loaded_forms(car(found), path)), includes_imported(cdr(forms), dir, loaded, loads))
+                kayak_rt::heap_cons(include_as_import(f, loaded_forms(car(found), path)), includes_imported_each(cdr(forms), dir, loaded, loads, shared))
             }
         } else {
-            kayak_rt::heap_cons(f, includes_imported(cdr(forms), dir, loaded, loads))
+            kayak_rt::heap_cons(f, includes_imported_each(cdr(forms), dir, loaded, loads, shared))
         }
     }
+}
+
+// The names `%shared:...` forms `xs` mention (C599).
+pub fn shared_mentioned(mut xs: Sexps, mut out: Strings) -> Strings {
+    loop {
+        if null_p(xs) {
+            return out;
+        } else {
+            (xs, out) = (cdr(xs), {
+                let tagcase_ = car(xs);
+                if Sexp::__is_Sym(tagcase_) {
+                    let (n, f, p,) = Sexp::__Sym(tagcase_);
+                    if (has_prefix_p(n, str_lit!("%shared:")) && not(string_member_p(n, out))) {
+                        kayak_rt::heap_cons(n, out)
+                    } else {
+                        out
+                    }
+                } else if Sexp::__is_Lst(tagcase_) {
+                    let (ys, f, l, p,) = Sexp::__Lst(tagcase_);
+                    shared_mentioned(ys, out)
+                } else {
+                    let other = tagcase_;
+                    out
+                }
+            });
+            continue;
+        }
+    }
+}
+
+#[inline]
+pub fn includes_imported(forms: Sexps, dir: Str, loaded: Fileds, loads: List<Product_11_12<Str, Str>>) -> Sexps {
+    includes_imported_each(forms, dir, loaded, loads, shared_mentioned(forms, nil::<Str>()))
 }
 
 // `with-loads`, of a unit's file (C444): the loads of the files before it,

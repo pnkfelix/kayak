@@ -14040,6 +14040,9 @@
 ;;; ------------------------------------------------------------ places
 
 (define drive-files (ref (listof string acyclic) mxp) (new nil))
+"The files the program loads (C599, `drive-loaded-of`), for its
+ `import-with-syntax`es."
+(define drive-loaded (ref files mxp) (new nil))
 "Each list's position and line, as met, the last first; then, sorted,
  the positions and the lines."
 (define drive-met (ref (listof (tupleof int int) acyclic) mxp) (new nil))
@@ -14332,13 +14335,25 @@
             ;; (C446): checked and run in their namespace, as the host
             ;; answers `%forms`; nothing of the program's.
             ((for-syntax? s) (begin (for-syntax! pfail-at s "") nil))
-            ((imports-syntax? s) (drive-not-yet s "a file's macros, `import-with-syntax`"))
+            ;; A file's macros, and the `include` of the rest (C599): Fixpt's
+            ;; parser's (`top-made`), of the files the program loads given
+            ;; (`drive-loaded`) and its loads so far (`note-load-def!`); each
+            ;; macro it defines held to the globals.
+            ((imports-syntax? s)
+             (let ((inc (import-file-macros pfail-at s (get drive-loaded))))
+               (begin (drive-taken (imported-names) s)
+                      (if (null? inc) nil (drive-form (car inc))))))
             ;; A `hide`: its forms', as if written there, a program exporting
             ;; nothing to hide them from (`tops-made`).
             ((string=? (drive-head s) "hide") (drive-forms (cdr (proper-items s))))
             (else
              (let* ((xs (expand-top pfail-at s)) (ms (made-syntax-taken!)) (ws (drive-written-each xs)))
-               (begin (drive-taken ms s) (drive-guard ws) (append ws (drive-checks ms)))))))))
+               (begin (drive-loads-noted xs) (drive-taken ms s) (drive-guard ws) (append ws (drive-checks ms)))))))))
+  (drive-loads-noted (->* (syns-a) unit)
+    (lambda (xs)
+      "Each form's load definition, `(define name (load-module \"path\"))`, noted
+       (C599, Fixpt's `expanded-tops`), which `import-with-syntax` reads."
+      (if (null? xs) #u (begin (note-load-def! (car xs)) (drive-loads-noted (cdr xs))))))
   (drive-forms (->* (syns-a) syns-a)
     (lambda (xs) (if (null? xs) nil (let ((made (drive-form (car xs)))) (append made (drive-forms (cdr xs))))))))
 
@@ -14449,6 +14464,43 @@
             (let ((w (drive-placed a)))
               (tuple nil (string-append "kfx: " (string-append (extract w 1) (string-append ":" (string-append (int->string (i64->int (extract w 2))) (string-append ": " m))))))))
           (p-ok (ts) (tuple (drive-locs (get drive-out)) "")))))))
+
+"The files the program loads (C599), as Fixpt's parser has them for its
+ `import-with-syntax`es (`loaded-file`): each its forms as syntax, placed
+ where the driver places its file (`drive-place`: its index met, a
+ `load-base` apart), its path as its load writes it, and its key; given
+ each as `(PATH KEY FORMS)`, its forms located."
+(define-rec
+  (drive-loaded-of (->* ((listof datum acyclic)) files)
+    (lambda (ls)
+      (if (null? ls)
+          nil
+          (let* ((l (car ls))
+                 (syns (drive-syns (loc-nodes (loc-nth l 2))))
+                 (base (if (null? syns) 0 (* (quotient (syn-start (car syns)) load-base) load-base))))
+            (cons (the loaded-file (product (1 -1) (2 base) (3 "") (4 (loc-string (loc-nth l 0))) (5 syns) (6 "")
+                                            (7 (loc-string (loc-nth l 1))) (8 #f)))
+                  (drive-loaded-of (cdr ls))))))))
+(define-rec
+  (drive-syms (->* ((listof datum acyclic)) mx-parser-types-names)
+    (lambda (ds) (if (null? ds) nil (cons (let ((d (car ds))) (if (symbol? d) d (string->symbol "?"))) (drive-syms (cdr ds)))))))
+"A program's forms, expanded as Fixpt's parser expands them (C599), with
+ the files it loads given (`drive-loaded-of`) and the standard bindings'
+ names (`standard-names!`, which a file's macro may name): what it makes,
+ or why it is refused."
+(define drive-loading* (->* ((listof datum acyclic) (listof datum acyclic) (listof datum acyclic)) (tupleof (listof datum acyclic) string))
+  (lambda (forms ls std)
+    (begin
+      (set drive-files nil)
+      (set drive-met nil)
+      (set loads nil)
+      (macros-at! 0)
+      (shapes-at! 0 nil)
+      (standard-names! (drive-syms std))
+      (let ((xs (drive-syns forms)))
+        (begin (set drive-loaded (drive-loaded-of ls))
+               (drive-lines!)
+               (drive-each-said xs nil))))))
 
 "A draft's, `,type`'s or a hint's forms, expanded from state `s`, which
  they leave as it was."
@@ -14697,6 +14749,12 @@
   (lambda (forms s)
     (let ((r (drive-entry* (loc-nodes forms) s)))
       (tuple (mx-datum-list (extract r 1)) (extract r 2) (extract r 3)))))
+"A program's forms, the files it loads, and the standard names (C599,
+ `drive-loading*`): what it makes, or why it is refused."
+(define drive-loading (subr (maxeff (read @globals) spin (read mxp) (write mxp) (alloc mxp) (goto mxp) (read @globals) (io process)) (datum datum datum) (tupleof datum string))
+  (lambda (forms ls std)
+    (let ((r (drive-loading* (loc-nodes forms) (loc-nodes ls) (loc-nodes std))))
+      (tuple (mx-datum-list (extract r 1)) (extract r 2)))))
 "A loaded file's forms, its own macros expanded (C595, `drive-file-own*`),
  of its key: what it makes, or why it is refused."
 (define drive-file-own (subr (maxeff (read @globals) spin (read mxp) (write mxp) (alloc mxp) (goto mxp) (read @globals) (io process)) (datum string) (tupleof datum string))

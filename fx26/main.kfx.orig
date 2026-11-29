@@ -1,0 +1,405 @@
+"main.kfx: the engine's driver (C58).
+
+   kayak-fx26 FILE ...          the files, one program, checked, lowered
+                                and run; each top-level expression's value
+                                written on a line, as `fixpt eval` writes it;
+   kayak-fx26 --main FILE ...   the same, then `(main)`, whose value, a
+                                string, is written as it is;
+   kayak-fx26 --run FILE ... -- ARG ...
+                                the files, then `(main)`, as `fixpt run`
+                                runs them: its arguments the ARGs, its
+                                result's low byte the status.
+
+ The checker is the compiler's (kfx/check*.kfx): what it accepts, the
+ engine runs, for now."
+
+"The expander's (C431): Fixpt's regions, made kayak's, and its failure's control,
+ which a prompt at a region of the top level does not mask (Fixpt's rule)."
+(define-effect expands (maxeff (read @ms) (write @ms) (alloc @ms) (read @me) (write @me) (alloc @me)
+                               (read @mm) (write @mm) (alloc @mm) (read @mc) (write @mc) (alloc @mc)
+                               (read @mp) (write @mp) (alloc @mp) (goto @mp)))
+(define-effect driving (maxeff eng gen (io args) (io fs-read) (io stdout) (io stderr) (io exit) (io process) (alloc @io) (read @io)))
+
+(define fail-with (subr (maxeff (io stderr) (io exit)) (string int) void)
+  (lambda (message status)
+    (begin (write-err (string-append "kayak-fx26: " (string-append message "\n"))) (exit status))))
+
+(define read-text (subr (maxeff (read @globals) spin (io fs-read) (io stderr) (io exit) (alloc @io) (read @io)) (string) string)
+  (lambda (path)
+    (tagcase (the (sumof (data (bytevectorof @io)) (failed io-error)) (read-file path))
+      (data b (tagcase (bytes->utf8 b) (text s-utf8 (utf8->string s-utf8)) (bad k (fail-with (string-append path ": not UTF-8") 1))))
+      (failed e (fail-with (string-append "cannot read " (string-append path (string-append ": " (extract e detail)))) 1)))))
+
+"A failure as the engine says it (C273): the checker's and reader's, which
+ they share with kfx, say `kfx: ` first; the engine says its own."
+(define engine-said (subr kfx (string) string)
+  (lambda (m) (if (has-prefix? m "kfx: ") (after-prefix m "kfx: ") m)))
+
+(define say (subr (io stdout) (string) unit)
+  (lambda (s) (tagcase (write-out s) (done u #u) (failed e #u))))
+"Each of `ss` written, in turn (C266)."
+(define-rec
+  (say-each (subr (maxeff (io stdout) (read @globals) spin) (strings) unit) (lambda (ss) (if (null? ss) #u (begin (say (car ss)) (say-each (cdr ss)))))))
+
+(define-rec
+  (loads-read (subr driving (strings fileds) fileds)
+    (lambda (todo done)
+      "The files a program loads, and those they load, each read once (C88)."
+      (cond ((null? todo) done)
+            ((any? (lambda ((s filed)) (tagcase s (filed (n t) (string=? n (car todo))))) done) (loads-read (cdr todo) done))
+            (else
+             (let ((text (read-text (car todo))))
+               (loads-read (onto (load-paths-all (read-all text (car todo) 1) (directory-of (car todo))) (cdr todo))
+                           (cons (filed (car todo) text) done))))))))
+
+(define-rec
+  (read-files (subr driving (strings) sexps)
+    (lambda (paths)
+      "The files, their loads spliced in as modules (C88)."
+      (if (null? paths)
+          nil
+          (let* ((forms (read-all (read-text (car paths)) (car paths) 1))
+                 (loaded (loads-read (load-paths-all forms (directory-of (car paths))) nil)))
+            (onto (with-loads forms (car paths) loaded) (read-files (cdr paths))))))))
+
+(define-rec
+  (forms-mention? (subr kfx (sexps strings) bool)
+    (lambda (es heads)
+      "Whether any of `es` is, or holds, a list headed by one of `heads`."
+      (any? (lambda ((e sexp))
+              (tagcase e
+                (lst (xs f l p)
+                  (or (and (not (null? xs)) (tagcase (car xs) (sym (n f2 p2) (string-member? n heads)) (else other #f)))
+                      (forms-mention? xs heads)))
+                (else other #f)))
+            es))))
+
+(define macro-heads strings (list "define-syntax" "define-syntax-rec" "begin-for-syntax"))
+
+"A procedural macro's transformer's request (C446: `%forms`, `%define`,
+ `%apply`, Fixpt's `procedural::asked`), answered by this program run
+ again (`--phase1`, `phase1-answer`): a process of its own, its heap and
+ machine apart from the program's, which a transformer's run would
+ otherwise share. Its answer, `=` and what it gave, or `!` and why."
+(define phase1-asked (subr (maxeff (io process) (read @globals) spin) (string) string)
+  (lambda (request)
+    ;; Its command line a constant (C449), so that a process holding the
+    ;; asker (the REPL's front) holds nothing of `@io`.
+    (tagcase (process-start (the (listof string acyclic) (list "/proc/self/exe" "--phase1" request)) "")
+      (started p
+        (let* ((how (process-exit p)) (out (process-output p))
+               (n (string-length out))
+               (said (if (and (> n 0) (char=? (string-ref out (- n 1)) #\newline)) (substring out 0 (- n 1)) out)))
+          (tagcase how
+            (exited c (if (and (= c 0) (> (string-length said) 0)) said (string-append "!the transformers' run: " said)))
+            (signalled g "!the transformers' run was signalled")
+            (unknown u "!the transformers' run ended, how is not known"))))
+      (failed e (string-append "!the transformers' run: " (extract e detail))))))
+
+"A program's forms expanded as a REPL's first entry (`drive-entry`, from
+ no state): its forms, and why it is refused, or ``. Each request of a
+ procedural macro's transformer answered as it is asked (C449): the
+ instance's asker this program run again (`phase1-asked`), the expansion
+ going on with its answer, as Fixpt's does."
+(define entry-expanded (subr (maxeff driving expands) (sexps) (tupleof datum string))
+  (lambda (forms)
+    ;; An instance of the expander for the program, its state its own,
+    ;; made in a place of its own (C437): a file of a place, loaded
+    ;; (C443), given the forms as located datums (`macros-bridge.kfx`); its
+    ;; asker this program run again (C449).
+    (letrena p (let ((x ((proj (load-module "macros/expander.fx") p))))
+                 (begin
+                   (with x (drive-asker! phase1-asked))
+                   (let ((e (with x (drive-entry (sexps-located forms) 0))))
+                     (tuple (extract e 1) (extract e 2))))))))
+
+"A program's forms, expanded, if it defines a macro, as Fixpt's parser
+ expands them (C431: Fixpt's expander, `fx26/macros/expander.kfx`); one
+ that defines none, as it is. Refused, the refusal raised, as the
+ checker raises its own."
+(define expanded (subr (maxeff driving expands) (sexps) sexps)
+  (lambda (forms)
+    (if (forms-mention? forms macro-heads)
+        (let ((r (entry-expanded forms)))
+          (if (string=? (extract r 2) "")
+              (located-sexps (extract r 1))
+              (begin (error (extract r 2)) (the sexps nil))))
+        forms)))
+
+"A program's expansion as located text, a node a line (C445); a refusal,
+ its message, a line."
+(define located-expanded (subr (maxeff driving expands) (sexps) (listof string acyclic))
+  (lambda (forms)
+    (let ((r (entry-expanded forms)))
+      (if (string=? (extract r 2) "")
+          ;; As the reader's data, which keep no atom's line, so that kc's,
+          ;; read back, write the same (`kc --expanded-located`).
+          (located-lines (sexps-located (located-sexps (extract r 1))))
+          (list (string-append (extract r 2) "\n"))))))
+"A loaded file's own macros expanded (C595) by an instance of the
+ expander of its own, as Fixpt's parser expands a file's
+ (`file-own-expanded`), of its path; refused, the refusal raised."
+(define file-own-expanded (subr (maxeff driving expands) (sexps string) string)
+  (lambda (forms path)
+    (letrena p (let ((x ((proj (load-module "macros/expander.fx") p))))
+                 (begin
+                   (with x (drive-asker! phase1-asked))
+                   (let ((e (with x (drive-file-own (sexps-located forms) path))))
+                     (if (string=? (extract e 2) "")
+                         (expanded-text (located-sexps (extract e 1)))
+                         (begin (error (extract e 2)) ""))))))))
+
+(define-rec
+  (loads-expanded (subr (maxeff driving expands) (fileds) fileds)
+    (lambda (fs)
+      "Each loaded file that defines a macro (C595), its own expanded, its
+       text then its expansion, which the checker reads (`loaded-forms`)."
+      (if (null? fs)
+          nil
+          (tagcase (car fs)
+            (filed (n t)
+              (let ((forms (if (built-in-path? n) nil (read-all t n 1))))
+                (cons (if (forms-mention? forms macro-heads) (filed n (file-own-expanded forms n)) (car fs))
+                      (loads-expanded (cdr fs))))))))))
+
+(define-rec
+  (read-files-expanded (subr (maxeff driving expands) (strings) sexps)
+    (lambda (paths)
+      "`read-files`, each file's forms expanded as read (C431), before what
+       kayak's reading makes of them (`with-loads`: imports, `tupleof`,
+       keywords' labels), as Fixpt's expander sees a program before its
+       parser does."
+      (if (null? paths)
+          nil
+          (let* ((forms (expanded (read-all (read-text (car paths)) (car paths) 1)))
+                 (loaded (loads-expanded (loads-read (load-paths-all forms (directory-of (car paths))) nil))))
+            (onto (with-loads (includes-imported forms (directory-of (car paths)) loaded nil) (car paths) loaded) (read-files-expanded (cdr paths))))))))
+
+(define-rec
+  (files-expanded (subr (maxeff driving expands) (strings) sexps)
+    (lambda (paths)
+      "Each file's forms, expanded, as written then (`--expanded`)."
+      (if (null? paths)
+          nil
+          (onto (expanded (read-all (read-text (car paths)) (car paths) 1)) (files-expanded (cdr paths)))))))
+
+(define with-processes (subr kfx (sexps) sexps)
+  (lambda (forms)
+    "A program of processes, `%processes` defined first, the scheduler's
+     module file built in (C219): what its forms are made calls of, as
+     Fixpt's parser makes them (`process-expanded`)."
+    (if (forms-mention? forms process-heads)
+        (onto (with-loads (read-all "(define %processes (load-module \"fx26:processes.fx\"))" "<scheduler>" 1) "<scheduler>" nil) forms)
+        forms)))
+
+(define-rec
+  (before-dashes (subr kfx (strings) strings)
+    (lambda (xs) (if (or (null? xs) (string=? (car xs) "--")) nil (cons (car xs) (before-dashes (cdr xs)))))))
+
+(define-rec
+  (after-dashes (subr kfx (strings) strings)
+    (lambda (xs) (cond ((null? xs) nil) ((string=? (car xs) "--") (cdr xs)) (else (after-dashes (cdr xs)))))))
+
+"The program loaded: the heap made, its globals and their names, the
+ IR's tables, then each top-level form run in turn on the machine over
+ words (vm.kfx, C64)."
+(define-effect running (maxeff driving vm))
+
+(define-rec
+  (names-array! (subr running ((arrayof string @c) strings i64) unit)
+    (lambda (a ns i) (if (null? ns) #u (begin (array-set! a (i64->int i) (car ns)) (names-array! a (cdr ns) (i64+ i 1)))))))
+
+(define-rec
+  (number-tops! (subr running ((listof top acyclic)) (listof i64 acyclic))
+    (lambda (tops)
+      "Each top-level form's node: a definition's or an expression's
+       (positive: an expression's, written), none for the rest (-1)."
+      (if (null? tops)
+          nil
+          (let ((n (tagcase (car tops)
+                     (top-define (x) (i64- 0 (i64+ (number! x) 2)))
+                     (top-expr (x) (number! x))
+                     (top-none () (the i64 -1)))))
+            (cons n (number-tops! (cdr tops))))))))
+
+"A failure the engine said (C110), the program's: `kayak-fx26 FILE` ends
+ as Fixpt's run does, its message written, and status 70; then its
+ backtrace (TODO §29), which Fixpt has not."
+(define failure-raised! (subr running () unit)
+  (lambda ()
+    (if (get engine-failed)
+        (begin (write-err (string-append "kayak-fx26: " (string-append (failure-traced! "  ") "\n"))) (exit 70) #u)
+        #u)))
+
+(define-rec
+  (run-tops (subr running ((listof i64 acyclic) bool) unit)
+    (lambda (ns quiet)
+      (if (null? ns)
+          #u
+          (let ((n (car ns)))
+            (begin
+              (cond ((i64= n -1) #u)
+                    ((i64< n 0) (begin (run 0 (i64- (i64- 0 n) 2) 0 w-nil 0 0 0) (failure-raised!)))
+                    (else (let ((w (run 0 n 0 w-nil 0 0 0))) (begin (failure-raised!) (if quiet #u (say (string-append (show-word w) "\n")))))))
+              (run-tops (cdr ns) quiet)))))))
+
+(define load! (subr running (strings) unit)
+  (lambda (gs)
+    (begin
+      (heap-start! 1048576)
+      (set machine-globals gs)
+      (set globals (make-flatarray-i64 (size gs) w-unbound))
+      (let ((names (the (arrayof string @c) (make-array (i64->int (i64+ (size gs) 1)) ""))))
+        (begin (names-array! names gs 0) (set global-name-table names)))
+      (set io-error-labels (label-ids! (list "kind" "detail")))
+      (set size-labels (label-ids! (list "rows" "columns")))
+      (set info-labels (label-ids! (list "kind" "size" "modified" "mode")))
+      (set stage-failure-labels (label-ids! (list "kind" "message" "start" "end")))
+      (set redefinition-labels (label-ids! (list "name" "old" "new" "users")))
+      (if (and (i64= op-make-tag (list-position "make-continuation-prompt-tag" prim-list 0))
+               (i64= op-abort (list-position "abort-current-continuation" prim-list 0))
+               (i64= op-capture (list-position "call-with-composable-continuation" prim-list 0))
+               (i64= op-capture-once (list-position "call-with-oneshot-continuation" prim-list 0))
+               (i64= op-cwcc (list-position "cwcc" prim-list 0))
+               (i64= op-suspend (list-position "abort-with-continuation" prim-list 0))
+               (i64= op-apply (list-position "apply" prim-list 0)))
+          #u
+          (error "the engine: the control primitives' numbers are not their places in prim-list")))))
+
+(define usage string
+  "usage: kayak-fx26 [repl]                       the REPL (,help in it for more)
+       kayak-fx26 FILE ...                     the files, one program, checked
+                                               and run, each top-level
+                                               expression's value written
+       kayak-fx26 --main FILE ...              the same, then (main), its
+                                               string written
+       kayak-fx26 --run FILE ... [-- ARG ...]  the files, then (main) given the
+                                               ARGs, its low byte the status
+       kayak-fx26 --cells FILE ...             the program's cellular words,
+                                               as `fixpt compile` lists its
+       kayak-fx26 --cells-run FILE ...         the same, (main) last, for
+                                               `kayak-cells --main`
+       kayak-fx26 --expanded FILE ...          the program as the expander
+                                               made it, a form a line
+       kayak-fx26 --keys FILE                  a REPL session from a script of
+                                               keys (tests/repl/)
+       kayak-fx26 --help                       this
+
+The REPL's history is kept in ~/.kayak_fx26_history. Built with the
+rust-repl feature, the REPL is C103's, in Rust's threads: there,
+KAYAK_SPEC_DEBUG set, it writes each refusal of checking as you type to
+stderr; KAYAK_TIMING set, each turn of its loop that took more than 5 ms,
+and where the time went.
+")
+
+"A refusal's message, its place in the phase-1 program, which no one
+ wrote, taken off."
+(define phase1-why (subr kfx (string) string)
+  (lambda (m) (phase1-unplaced (engine-said m))))
+(define-rec
+  (phase1-run (subr running ((listof i64 acyclic) string) string)
+    (lambda (ns last)
+      (cond ((null? ns) last)
+            ((i64= (car ns) -1) (phase1-run (cdr ns) last))
+            ((i64< (car ns) 0)
+             (begin (run 0 (i64- (i64- 0 (car ns)) 2) 0 w-nil 0 0 0)
+                    (if (get engine-failed) (string-append "!" (failure-taken!)) (phase1-run (cdr ns) last))))
+            (else
+             (let ((w (run 0 (car ns) 0 w-nil 0 0 0)))
+               (if (get engine-failed) (string-append "!" (failure-taken!)) (phase1-run (cdr ns) (string-append "=" (show-word w))))))))))
+"A procedural macro's transformer's request answered (C446; Fixpt's
+ `procedural::asked`, `phase1.rs`): its phase-1 namespace a program of
+ its own, Fixpt's prelude (`phase1-prelude`) and the `begin-for-syntax`
+ forms in force, in the standard environment alone; the transformer, of
+ `%define` and `%apply`, defined at its style's type, Fixpt's
+ `procedural::helpers` around it; and, of `%apply`, called on the use's
+ datum, as `phase1::call_transformer` calls it. Checked and run as any
+ program: `=` and the call's value as `write` writes it (`#u`, of the
+ others), or `!` and why its check refused it or its run failed."
+(define phase1-answer (subr running (string) string)
+  (lambda (request)
+    (let ((text (phase1-program request)))
+      (if (string=? text "")
+          "!a malformed transformer request"
+          (tagcase (attempt (the (sumof (ok (tupleof sexps verdict)) (refused string))
+                                 (let ((forms (with-loads (read-all text "%phase1" 1) "%phase1" nil)))
+                                   (sum ok (tuple forms (check-program-as forms #f)))))
+                            (lambda ((m string)) (the (sumof (ok (tupleof sexps verdict)) (refused string)) (sum refused m))))
+            (refused m (string-append "!" (phase1-why m)))
+            (ok fc
+              (let* ((forms (extract fc 1))
+                     (gs (onto (global-names forms) (onto (module-entries forms) (with-entries (verdict-facts (extract fc 2)))))))
+                (begin
+                  (load! gs)
+                  (let ((ns (number-tops! (lower-tops forms gs))))
+                    (if (get engine-failed)
+                        (string-append "!" (failure-taken!))
+                        (phase1-run ns "=#u")))))))))))
+
+"The engine run on files (`kayak-fx26 FILE ...`), as `main` (start.kfx) runs
+ it for whatever is not the REPL."
+(define engine-main (subr (maxeff running expands) () int)
+  (lambda ()
+    (let* ((all (the strings (args)))
+           ;; `--syscalls`: the program a runtime's own, which may declare
+           ;; syscalls (C224), as Fixpt's flag says.
+           (sys (and (not (null? all)) (string=? (car all) "--syscalls")))
+           (as (if sys (cdr all) all))
+           (running (and (not (null? as)) (string=? (car as) "--run")))
+           (with-main (or running (and (not (null? as)) (string=? (car as) "--main"))))
+           (paths (before-dashes (if with-main (cdr as) as))))
+      (cond
+        ((and (not (null? as)) (or (string=? (car as) "--help") (string=? (car as) "-h")))
+         (begin (say usage) 0))
+        ;; A procedural macro's transformer's request answered (C446), for
+        ;; an expansion's, this program's own or kc's.
+        ((and (string=? (car as) "--phase1") (not (null? (cdr as))))
+         (begin (say (string-append (phase1-answer (car (cdr as))) "\n")) 0))
+        ((null? paths)
+         (begin (write-err usage) (exit 2) 2))
+        ;; The program as the expander made it (C431), each top-level form
+        ;; a line, read by nothing but what asks (scripts/run-fixpt-programs.py
+        ;; counts the values a program's forms give by them).
+        ((string=? (car as) "--expanded")
+         (begin (say-each (map (lambda ((f sexp)) (string-append (show-sexp f) "\n")) (files-expanded (cdr as)))) 0))
+        ;; The program's expansion, its places with it (C445), for comparing
+        ;; kc's, a form at a time, with it (scripts/kc-expanded.py): one file.
+        ((and (string=? (car as) "--expanded-located") (not (null? (cdr as))))
+         (begin (say-each (located-expanded (read-all (read-text (car (cdr as))) (car (cdr as)) 1))) 0))
+        ;; The program's cellular words, as Fixpt lists its (C133).
+        ((or (string=? (car as) "--cells") (string=? (car as) "--cells-run"))
+         "`--cells-run`: the words with `(main)` after the program's forms, if it
+          has a `main`, for `kayak-cells --main` to run as `fixpt run` runs it,
+          its value the exit status (C337)."
+         (let* ((read (with-processes (read-files-expanded (cdr as))))
+                (forms (if (and (string=? (car as) "--cells-run") (string-member? "main" (global-names read)))
+                           (onto read (list (sx (list (sy "main")))))
+                           read))
+                (checked (check-program-as forms sys)))
+           (tagcase checked
+             (verdict (found fs) (begin (compile-cells forms fs) (say-each (cells-listing)) 0)))))
+        (else
+          (let* ((forms (with-processes (read-files-expanded paths)))
+                 (checked (check-program-as forms sys))
+                 (gs (onto (global-names forms) (onto (module-entries forms) (with-entries (verdict-facts checked))))))
+            (begin
+              (load! gs)
+              (let ((ns (number-tops! (lower-tops forms gs))))
+                (begin
+                  (failure-raised!)
+                  (run-tops ns with-main)
+                  (if with-main
+                      (let ((i (position-of "main" gs 0)))
+                        (cond ((and (i64< i 0) running)
+                               ;; `--run` of a program with no `main`: its top-level forms
+                               ;; run, as Fixpt's `run` runs them (C315).
+                               0)
+                              ((i64< i 0) (begin (fail-with "no main" 1) 1))
+                              (else
+                            (begin
+                              (set program-args (after-dashes as))
+                              (let ((w (run 2 0 0 w-nil 0 (flatarray-ref-i64 (get globals) i) w-nil)))
+                                (cond ((get engine-failed) (begin (failure-raised!) 0)) ((is-obj? w ob-string) (begin (say (word-string w)) 0))
+                                      ((and running (fixnum? w)) (begin (exit (i64->int (i64-and (fixnum-value w) 255))) 0))
+                                      (else (begin (say (show-word w)) 0))))))))
+                      0))))))))))

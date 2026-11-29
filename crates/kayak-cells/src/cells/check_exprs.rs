@@ -7195,7 +7195,16 @@ pub mod expressions {
                     }
                 };
                 let t = with_module_type(v, s, m);
-                let why = if mtype_p(t) {
+                let why = if (mtype_p(t) && {
+                    let tagcase_ = third(xs);
+                    if Sexp::__is_Lst(tagcase_) {
+                        let (ys, f2, l2, p2,) = Sexp::__Lst(tagcase_);
+                        true
+                    } else {
+                        let other = tagcase_;
+                        false
+                    }
+                }) {
                     relied_wrong(t, third(xs), cdr(cdr(cdr(xs))), string_append(str_lit!("`"), string_append(m, str_lit!("`"))))
                 } else {
                     str_lit!("")

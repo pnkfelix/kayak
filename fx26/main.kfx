@@ -74,7 +74,7 @@
                 (else other #f)))
             es))))
 
-(define macro-heads strings (list "define-syntax" "define-syntax-rec" "begin-for-syntax"))
+(define macro-heads strings (list "define-syntax" "define-syntax-rec" "begin-for-syntax" "import-with-syntax"))
 
 "A procedural macro's transformer's request (C446: `%forms`, `%define`,
  `%apply`, Fixpt's `procedural::asked`), answered by this program run
@@ -136,6 +136,63 @@
           ;; read back, write the same (`kc --expanded-located`).
           (located-lines (sexps-located (located-sexps (extract r 1))))
           (list (string-append (extract r 2) "\n"))))))
+"A loaded file's path as the program's load writes it (C599): from the
+ program's directory."
+(define written-path (subr kfx (string string) string)
+  (lambda (n dir)
+    (let ((d (string-append dir "/")))
+      (if (and (not (string=? dir "")) (has-prefix? n d)) (after-prefix n d) n))))
+
+"The files a program loads, as the expander's driver is given them (C599,
+ `drive-loading`): each `(PATH KEY FORMS)`, its path and key as its load
+ writes it, its forms located."
+(define-rec
+  (loads-given (subr kfx (fileds string) datum)
+    (lambda (fs dir)
+      (if (null? fs)
+          (the datum nil)
+          (tagcase (car fs)
+            (filed (n t)
+              (if (built-in-path? n)
+                  (loads-given (cdr fs) dir)
+                  (let ((w (written-path n dir)))
+                    (the datum (cons (the datum (cons (the datum w) (the datum (cons (the datum w) (the datum (cons (sexps-located (read-all t n 1)) (the datum nil)))))))
+                                     (loads-given (cdr fs) dir)))))))))))
+
+"The standard bindings' names (C599), as the checker has them
+ (`prim-binds`), but its processes' forms': what a file's macro may name as
+ the standard environment's."
+(define-rec
+  (names-datum (subr kfx (binds) datum)
+    (lambda (bs)
+      (if (null? bs)
+          (the datum nil)
+          (tagcase (car bs)
+            (bind (n sc w)
+              (if (has-prefix? n "%form ")
+                  (names-datum (cdr bs))
+                  (the datum (cons (the datum (string->symbol n)) (names-datum (cdr bs)))))))))))
+(define standard-names-given (subr kfx () datum)
+  (lambda ()
+    (let ((empty (cv nil nil nil nil "a type" nil "the program" 0 nil nil 0 (bempty) nil)))
+      (names-datum (prim-binds empty)))))
+
+"A program's forms, expanded with the files it loads given (C599), so that
+ its `import-with-syntax`es take their macros: the driver's
+ `drive-loading`, in an instance of the expander of its own."
+(define loading-expanded (subr (maxeff driving expands) (sexps string) sexps)
+  (lambda (forms path)
+    (if (not (forms-mention? forms macro-heads))
+        forms
+        (let ((given (loads-given (loads-read (load-paths-all forms (directory-of path)) nil) (directory-of path))))
+          (letrena p (let ((x ((proj (load-module "macros/expander.fx") p))))
+                       (begin
+                         (with x (drive-asker! phase1-asked))
+                         (let ((e (with x (drive-loading (sexps-located forms) given (standard-names-given)))))
+                           (if (string=? (extract e 2) "")
+                               (located-sexps (extract e 1))
+                               (begin (error (extract e 2)) (the sexps nil)))))))))))
+
 "A loaded file's own macros expanded (C595) by an instance of the
  expander of its own, as Fixpt's parser expands a file's
  (`file-own-expanded`), of its path; refused, the refusal raised."
@@ -171,7 +228,7 @@
        parser does."
       (if (null? paths)
           nil
-          (let* ((forms (expanded (read-all (read-text (car paths)) (car paths) 1)))
+          (let* ((forms (loading-expanded (read-all (read-text (car paths)) (car paths) 1) (car paths)))
                  (loaded (loads-expanded (loads-read (load-paths-all forms (directory-of (car paths))) nil))))
             (onto (with-loads (includes-imported forms (directory-of (car paths)) loaded nil) (car paths) loaded) (read-files-expanded (cdr paths))))))))
 
@@ -181,7 +238,7 @@
       "Each file's forms, expanded, as written then (`--expanded`)."
       (if (null? paths)
           nil
-          (onto (expanded (read-all (read-text (car paths)) (car paths) 1)) (files-expanded (cdr paths)))))))
+          (onto (loading-expanded (read-all (read-text (car paths)) (car paths) 1) (car paths)) (files-expanded (cdr paths)))))))
 
 (define with-processes (subr kfx (sexps) sexps)
   (lambda (forms)

@@ -5227,6 +5227,7 @@ pub mod made__load__1__expand {
         pub shapes_by_state: std::cell::Cell<Option<RefAt<'mxp, List<ShapesState>>>>,
         pub aliases_defined: std::cell::Cell<Option<RefAt<'mxp, List<Product_11_12<Symbol, bool>>>>>,
         pub drive_files: std::cell::Cell<Option<RefAt<'mxp, List<Str>>>>,
+        pub drive_loaded: std::cell::Cell<Option<RefAt<'mxp, Files>>>,
         pub drive_met: std::cell::Cell<Option<RefAt<'mxp, List<Product_11_12<Int, Int>>>>>,
         pub drive_at: std::cell::Cell<Option<RefAt<'mxp, Array<i64>>>>,
         pub drive_line: std::cell::Cell<Option<RefAt<'mxp, Array<i64>>>>,
@@ -5750,6 +5751,9 @@ pub mod made__load__1__expand {
                 kayak_rt::Trace::trace(v, t);
             }
             if let Some(v) = self.drive_files.get() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.drive_loaded.get() {
                 kayak_rt::Trace::trace(v, t);
             }
             if let Some(v) = self.drive_met.get() {
@@ -30785,29 +30789,53 @@ pub mod made__load__1__expand {
         set(maker_st.checking.get().unwrap(), false)
     }
 
-    pub fn drive_form<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, s: kayak_rt::data::DataAt<'static, Syn>) -> Result<SynsA, Unwind> {
-        drive_begun_x(mxp, maker_st, s);
-        if shape_definition_p(s) {
-            drive_taken(mxp, maker_st, syntax_names(mxp, maker_st, s)?, s)?;
-            shape_defined_x(mxp, maker_st, s)?;
-            Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
-        } else if defines_syntax_p(s) {
-            drive_taken(mxp, maker_st, syntax_names(mxp, maker_st, s)?, s)?;
-            Ok(drive_checks(mxp, maker_st, define_macro(mxp, maker_st, kayak_rt::closure3((mxp, maker_st,), |(mxp, maker_st,), a0, a1, a2| pfail_at(mxp, maker_st, a0, a1, a2)), s, nil::<Product_11_12_13_14_15_16_17_18<Symbol, List<Symbol>, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, List<Symbol>, Symbol, List<Symbol>, List<Symbol>>>())?)?)
-        } else if for_syntax_p(s) {
-            for_syntax_x(mxp, maker_st, kayak_rt::closure3((mxp, maker_st,), |(mxp, maker_st,), a0, a1, a2| pfail_at(mxp, maker_st, a0, a1, a2)), s, str_lit!(""))?;
-            Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
-        } else if imports_syntax_p(s) {
-            Ok(drive_not_yet(mxp, maker_st, s, str_lit!("a file's macros, `import-with-syntax`"))?)
-        } else if string_eq_p(drive_head(s), str_lit!("hide")) {
-            Ok(drive_forms(mxp, maker_st, cdr(proper_items(s)))?)
-        } else {
-            let xs = expand_top(mxp, maker_st, kayak_rt::closure3((mxp, maker_st,), |(mxp, maker_st,), a0, a1, a2| pfail_at(mxp, maker_st, a0, a1, a2)), s)?;
-            let ms = made_syntax_taken_x(mxp, maker_st);
-            let ws = drive_written_each(mxp, maker_st, xs)?;
-            drive_taken(mxp, maker_st, ms, s)?;
-            drive_guard(mxp, maker_st, ws)?;
-            Ok(append(ws, drive_checks(mxp, maker_st, ms)?))
+    pub fn drive_form<'mxp, Place_Mxp: kayak_rt::Visit>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, mut s: kayak_rt::data::DataAt<'static, Syn>) -> Result<SynsA, Unwind> {
+        loop {
+            drive_begun_x(mxp, maker_st, s);
+            if shape_definition_p(s) {
+                drive_taken(mxp, maker_st, syntax_names(mxp, maker_st, s)?, s)?;
+                shape_defined_x(mxp, maker_st, s)?;
+                return Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>());
+            } else if defines_syntax_p(s) {
+                drive_taken(mxp, maker_st, syntax_names(mxp, maker_st, s)?, s)?;
+                return Ok(drive_checks(mxp, maker_st, define_macro(mxp, maker_st, kayak_rt::closure3((mxp, maker_st,), |(mxp, maker_st,), a0, a1, a2| pfail_at(mxp, maker_st, a0, a1, a2)), s, nil::<Product_11_12_13_14_15_16_17_18<Symbol, List<Symbol>, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, List<Symbol>, Symbol, List<Symbol>, List<Symbol>>>())?)?);
+            } else if for_syntax_p(s) {
+                for_syntax_x(mxp, maker_st, kayak_rt::closure3((mxp, maker_st,), |(mxp, maker_st,), a0, a1, a2| pfail_at(mxp, maker_st, a0, a1, a2)), s, str_lit!(""))?;
+                return Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>());
+            } else if imports_syntax_p(s) {
+                let inc = import_file_macros(mxp, maker_st, kayak_rt::closure3((mxp, maker_st,), |(mxp, maker_st,), a0, a1, a2| pfail_at(mxp, maker_st, a0, a1, a2)), s, get(maker_st.drive_loaded.get().unwrap()))?;
+                drive_taken(mxp, maker_st, imported_names(mxp, maker_st), s)?;
+                if null_p(inc) {
+                    return Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>());
+                } else {
+                    s = car(inc);
+                    continue;
+                }
+            } else if string_eq_p(drive_head(s), str_lit!("hide")) {
+                return Ok(drive_forms(mxp, maker_st, cdr(proper_items(s)))?);
+            } else {
+                let xs = expand_top(mxp, maker_st, kayak_rt::closure3((mxp, maker_st,), |(mxp, maker_st,), a0, a1, a2| pfail_at(mxp, maker_st, a0, a1, a2)), s)?;
+                let ms = made_syntax_taken_x(mxp, maker_st);
+                let ws = drive_written_each(mxp, maker_st, xs)?;
+                drive_loads_noted(mxp, maker_st, xs)?;
+                drive_taken(mxp, maker_st, ms, s)?;
+                drive_guard(mxp, maker_st, ws)?;
+                return Ok(append(ws, drive_checks(mxp, maker_st, ms)?));
+            }
+        }
+    }
+
+    /// Each form's load definition, `(define name (load-module "path"))`, noted
+    /// (C599, Fixpt's `expanded-tops`), which `import-with-syntax` reads.
+    pub fn drive_loads_noted<'mxp, Place_Mxp: kayak_rt::Visit>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, mut xs: SynsA) -> Result<(), Unwind> {
+        loop {
+            if null_p(xs) {
+                return Ok(());
+            } else {
+                note_load_def_x(mxp, maker_st, car(xs))?;
+                xs = cdr(xs);
+                continue;
+            }
         }
     }
 
@@ -30991,6 +31019,49 @@ pub mod made__load__1__expand {
             let (ts,) = made__load__0__expander_kc::Presult::__POk(tagcase_);
             Ok(Product_11_12(drive_locs(mxp, maker_st, get(maker_st.drive_out.get().unwrap())), str_lit!("")))
         } else { kayak_rt::data::no_variant() }
+    }
+
+    pub fn drive_loaded_of<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, ls: List<kayak_rt::value::Value>) -> Files {
+        if null_p(ls) {
+            nil::<Product_11_12_13_14_15_16_17_18<Int, Int, Str, Str, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Str, Str, bool>>()
+        } else {
+            let l = car(ls);
+            let syns = drive_syns(mxp, maker_st, loc_nodes(loc_nth(l, int_lit(2))));
+            let base = if null_p(syns) {
+                int_lit(0)
+            } else {
+                _star(quotient(syn_start(car(syns)), maker_st.load_base.get().unwrap()), maker_st.load_base.get().unwrap())
+            };
+            cons(the::<LoadedFile>(Product_11_12_13_14_15_16_17_18(int_lit(-1), base, str_lit!(""), loc_string(loc_nth(l, int_lit(0))), syns, str_lit!(""), loc_string(loc_nth(l, int_lit(1))), false)), drive_loaded_of(mxp, maker_st, cdr(ls)))
+        }
+    }
+
+    pub fn drive_syms(ds: List<kayak_rt::value::Value>) -> MxParserTypesNames {
+        if null_p(ds) {
+            nil::<Symbol>()
+        } else {
+            kayak_rt::heap_cons({
+                let d = car(ds);
+                if symbol_p(d) {
+                    kayak_rt::value::unbox::<Symbol>(d)
+                } else {
+                    string_to_symbol(str_lit!("?"))
+                }
+            }, drive_syms(cdr(ds)))
+        }
+    }
+
+    pub fn drive_loading_star<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, forms: List<kayak_rt::value::Value>, ls: List<kayak_rt::value::Value>, std: List<kayak_rt::value::Value>) -> Result<Product_11_12<List<kayak_rt::value::Value>, Str>, Unwind> {
+        set(maker_st.drive_files.get().unwrap(), nil::<Str>());
+        set(maker_st.drive_met.get().unwrap(), nil::<Product_11_12<Int, Int>>());
+        set(maker_st.loads.get().unwrap(), nil::<Product_11_12<Symbol, Str>>());
+        macros_at_x(mxp, maker_st, int_lit(0));
+        shapes_at_x(mxp, maker_st, int_lit(0), nil::<Product_11_12_13_14_15_16_17_18<Int, Int, Str, Str, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Str, Str, bool>>());
+        standard_names_x(mxp, maker_st, drive_syms(std));
+        let xs = drive_syns(mxp, maker_st, forms);
+        set(maker_st.drive_loaded.get().unwrap(), drive_loaded_of(mxp, maker_st, ls));
+        drive_lines_x(mxp, maker_st);
+        Ok(drive_each_said(mxp, maker_st, xs, nil::<kayak_rt::value::Value>())?)
     }
 
     #[inline]
@@ -31412,6 +31483,11 @@ pub mod made__load__1__expand {
         Ok(Product_11_12_13(mx_datum_list(r.0), r.1, r.2))
     }
 
+    pub fn drive_loading<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, forms: kayak_rt::value::Value, ls: kayak_rt::value::Value, std: kayak_rt::value::Value) -> Result<Product_11_12<kayak_rt::value::Value, Str>, Unwind> {
+        let r = drive_loading_star(mxp, maker_st, loc_nodes(forms), loc_nodes(ls), loc_nodes(std))?;
+        Ok(Product_11_12(mx_datum_list(r.0), r.1))
+    }
+
     pub fn drive_file_own<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, forms: kayak_rt::value::Value, key: Str) -> Result<Product_11_12<kayak_rt::value::Value, Str>, Unwind> {
         let r = drive_file_own_star(mxp, maker_st, loc_nodes(forms), key)?;
         Ok(Product_11_12(mx_datum_list(r.0), r.1))
@@ -31618,6 +31694,7 @@ pub mod made__load__1__expand {
             shapes_by_state: std::cell::Cell::new(None),
             aliases_defined: std::cell::Cell::new(None),
             drive_files: std::cell::Cell::new(None),
+            drive_loaded: std::cell::Cell::new(None),
             drive_met: std::cell::Cell::new(None),
             drive_at: std::cell::Cell::new(None),
             drive_line: std::cell::Cell::new(None),
@@ -31802,6 +31879,7 @@ pub mod made__load__1__expand {
         maker_st.shapes_by_state.set(Some(new(nil::<Product_11_12_13_14<Int, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::NameTree>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::NameTree>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>>())));
         maker_st.aliases_defined.set(Some(new(nil::<Product_11_12<Symbol, bool>>())));
         maker_st.drive_files.set(Some(new(nil::<Str>())));
+        maker_st.drive_loaded.set(Some(new(nil::<Product_11_12_13_14_15_16_17_18<Int, Int, Str, Str, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Str, Str, bool>>())));
         maker_st.drive_met.set(Some(new(nil::<Product_11_12<Int, Int>>())));
         maker_st.drive_at.set(Some(new(make_array(int_lit(1), the::<i64>(0i64)))));
         maker_st.drive_line.set(Some(new(make_array(int_lit(1), the::<i64>(0i64)))));
@@ -31895,6 +31973,10 @@ impl<'mxp, Place_Mxp: kayak_rt::Visit> MadeLoad1ExpandFace<'mxp, Place_Mxp> {
 
     pub fn drive_entry(self, forms: kayak_rt::value::Value, s: Int) -> Result<Product_11_12_13<kayak_rt::value::Value, Str, Int>, Unwind> {
         made__load__1__expand::drive_entry(self.0, self.1, forms, s)
+    }
+
+    pub fn drive_loading(self, forms: kayak_rt::value::Value, ls: kayak_rt::value::Value, std: kayak_rt::value::Value) -> Result<Product_11_12<kayak_rt::value::Value, Str>, Unwind> {
+        made__load__1__expand::drive_loading(self.0, self.1, forms, ls, std)
     }
 
     pub fn drive_file_own(self, forms: kayak_rt::value::Value, key: Str) -> Result<Product_11_12<kayak_rt::value::Value, Str>, Unwind> {

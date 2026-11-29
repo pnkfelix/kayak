@@ -1531,8 +1531,12 @@ Twobit-style optimizations in KFX.
   yet", where they were read as calls; a file's own macros: done, C595,
   as Fixpt's parser expands them (`file-own-expanded`: the driver's
   `drive-file-own`, in the file's scope and fresh prefix), by the engine
-  and kc, the checker given the expansion located (`loaded-forms`); still
-  not yet, `import-with-syntax` (another file's macros, taken), and in kc
+  and kc, the checker given the expansion located (`loaded-forms`); a
+  program's `import-with-syntax`: done in the engine, C600 (Fixpt's
+  `import-file-macros`, the driver given the files the program loads;
+  16 of Fixpt's CLI's 34 import programs agree); not yet: one in a loaded
+  file (`import-in-file`), of an instance or a path `a::b`, a macro's
+  frame, `bundles/`, and any in kc; and in kc
   a file whose expansion is a query of each form, as a program's are (a
   loaded file's is made whole, again when its text is not as it was); and
   when another file's are, each loaded file's
