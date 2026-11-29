@@ -80,7 +80,13 @@ mod tests {
         if !kayak_heap::collect::incremental() {
             return;
         }
-        let n = 20_000;
+        // Under stress, which collects at each allocation and so lays no
+        // list out side by side, a few: it checks the list alone there.
+        let n = if crate::obj::space::stressed() {
+            200
+        } else {
+            20_000
+        };
         let kept = std::hint::black_box(one_of_ten(n));
         scrub_stack();
         let before = kayak_heap::collect::evacuated_pages();

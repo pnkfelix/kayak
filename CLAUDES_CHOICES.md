@@ -19039,3 +19039,16 @@ because that thread is itself blocked in every way?" Read, it was wrong:
   incremental majors and the verifier.
 
 - **The full check**: `check: all passed`, 8 min 27 s; `gc-stress-marking`'s incremental kayak-rt run 4 min 26 s (98 s with `mark` beside it; 89 s at C581): the slowdown is that run's. The pre-check passed first (95 s).
+
+## C588. The evacuation test, small under stress (2026-11-28)
+
+C587's full check took `gc-stress-marking`'s incremental kayak-rt run to
+4 min 26 s (89 s at C581). Not C587's scan of unsettled pages (246 s with
+it, 248 s without, measured): C585's `sparse_pages_evacuated_by_incremental_majors`,
+200 000 allocations, each a collection under `KAYAK_GC_STRESS=1`: 193 s
+alone. Under stress, which lays no list out side by side, it asserts no
+evacuation, only the list whole; so there it makes ten lists of 200, not
+20 000 (as `garbage()` makes less for the others): 3 s, and the whole
+incremental kayak-rt stress 4 s on a tree built.
+
+- **The full check**: `check: all passed`, 7 min 33 s; the incremental kayak-rt stress in it 4 s (4 min 26 s at C587). The pre-check passed first.
