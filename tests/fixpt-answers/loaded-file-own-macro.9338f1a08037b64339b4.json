@@ -1,0 +1,28 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"loaded-file-own-macro.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"u : (moduleof (val one int) (val g (subr pure (int) int)) (val h (subr pure (int) int)) (val k (subr pure (int) int))) ! (read (globals %shared:<kayak>/tests/fx26-kayak/macros/loaded-file-own-macro-lib.fx))",
+"(5 11 7) : (listof int acyclic) ! (read (globals u))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+]
+}
+]
+}

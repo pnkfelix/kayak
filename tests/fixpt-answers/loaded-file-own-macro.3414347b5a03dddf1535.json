@@ -1,0 +1,25 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"loaded-file-own-macro.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define u : (moduleof (val one int) (val g (subr pure (int) int)) (val h (subr pure (int) int)) (val k (subr pure (int) int))) ! (read (globals %shared:<kayak>/tests/fx26-kayak/macros/loaded-file-own-macro-lib.fx))",
+"(listof int acyclic) ! (read (globals u))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+]
+}
+]
+}

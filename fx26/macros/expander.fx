@@ -9217,7 +9217,7 @@
           ((char=? c (integer->char 9)) "#\\tab")
           (else (string-append "#\\" (char->string c))))))
 ;; `d`, an atom, as text the reader reads back.
-(define datum-text (->* (datum) string)
+(define mx-written-datum-text (->* (datum) string)
   (lambda (d)
     (cond ((null? d) "()")
           ((symbol? d) (symbol->string d))
@@ -9235,7 +9235,7 @@
 (syn-text (->* (syn) string)
   (lambda (s)
     (tagcase s
-      (atom (d a b x) (datum-text d))
+      (atom (d a b x) (mx-written-datum-text d))
       (mx-eager-reader-types-lst (items d a b x) (string-append "(" (string-append (syns-text items) ")")))
       (dotted (items tail d a b x)
         (string-append "(" (string-append (syns-text items) (string-append " . " (string-append (syn-text tail) ")")))))
@@ -14412,6 +14412,44 @@
           (let ((k (begin (set drive-states (+ (get drive-states) 1)) (get drive-states))))
             (begin (macros-after! k) (shapes-after! k) (tuple (extract r 1) "" k)))
           (tuple nil (extract r 2) s)))))
+"A loaded file's own macros (C595), as Fixpt's parser expands a file's
+ (`parser-top.fx`'s `file-own-expanded`, `own-each`): in the file's scope
+ (`file-scope-begin!`: its macros defined within it, so that a name a
+ template leaves free is written as the file's item, a binder at the use
+ that would capture it renamed, not the program's `(with #%toplevel n)`),
+ its fresh names of its own prefix (`fresh-scope-begin!`, `file-prefix`
+ of its key); each form as `drive-form` makes a program's, but that a
+ module's items stay its items: `module-parameters` and a shape's
+ definition as written, a `hide` kept, its forms within it."
+(define-rec
+  (drive-own-form (->* (syn) syns-a)
+    (lambda (s)
+      (cond ((string=? (drive-head s) "module-parameters") (list s))
+            ((shape-definition? s) (begin (drive-begun! s) (drive-taken (syntax-names s) s) (shape-defined! s) (list s)))
+            ((string=? (drive-head s) "hide")
+             (let ((items (proper-items s)))
+               (list (mk-list (cons (car items) (drive-own-forms (cdr items))) (syn-start s) (syn-end s)))))
+            (else (drive-form s)))))
+  (drive-own-forms (->* (syns-a) syns-a)
+    (lambda (xs) (if (null? xs) nil (let ((made (drive-own-form (car xs)))) (append made (drive-own-forms (cdr xs))))))))
+(define drive-file-own* (->* ((listof datum acyclic) string) (tupleof (listof datum acyclic) string))
+  (lambda (forms key)
+    (begin
+      (set drive-files nil)
+      (set drive-met nil)
+      (macros-at! 0)
+      (shapes-at! 0 nil)
+      (let* ((saved (file-scope-begin!))
+             (named (fresh-scope-begin! (file-prefix key #f)))
+             (xs (drive-syns forms))
+             (r (prompt parse-tag (begin (drive-lines!) (set drive-out (drive-own-forms xs)) (p-ok nil)) (lambda (r) r)))
+             (ended (begin (fresh-scope-end! named) (file-scope-end! saved))))
+        (tagcase r
+          (p-err (m a b)
+            (let ((w (drive-placed a)))
+              (tuple nil (string-append "kfx: " (string-append (extract w 1) (string-append ":" (string-append (int->string (i64->int (extract w 2))) (string-append ": " m))))))))
+          (p-ok (ts) (tuple (drive-locs (get drive-out)) "")))))))
+
 "A draft's, `,type`'s or a hint's forms, expanded from state `s`, which
  they leave as it was."
 (define drive-draft* (->* ((listof datum acyclic) int) (tupleof (listof datum acyclic) string))
@@ -14659,6 +14697,12 @@
   (lambda (forms s)
     (let ((r (drive-entry* (loc-nodes forms) s)))
       (tuple (mx-datum-list (extract r 1)) (extract r 2) (extract r 3)))))
+"A loaded file's forms, its own macros expanded (C595, `drive-file-own*`),
+ of its key: what it makes, or why it is refused."
+(define drive-file-own (subr (maxeff (read @globals) spin (read mxp) (write mxp) (alloc mxp) (goto mxp) (read @globals) (io process)) (datum string) (tupleof datum string))
+  (lambda (forms key)
+    (let ((r (drive-file-own* (loc-nodes forms) key)))
+      (tuple (mx-datum-list (extract r 1)) (extract r 2)))))
 (define drive-draft (subr (maxeff (read @globals) spin (read mxp) (write mxp) (alloc mxp) (goto mxp) (read @globals) (io process)) (datum int) (tupleof datum string))
   (lambda (forms s)
     (let ((r (drive-draft* (loc-nodes forms) s)))

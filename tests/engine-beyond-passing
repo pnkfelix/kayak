@@ -83,6 +83,8 @@ kayak/heap/strings-and-bytes.fx
 kayak/io/pselect-processes.fx
 kayak/io/streams.fx
 kayak/macros/loaded-file-macros-base.fx
+kayak/macros/loaded-file-macros.fx
+kayak/macros/loaded-file-own-macro.fx
 kayak/macros/template-twice.fx
 kayak/macros/toplevel-uses-apart.fx
 kayak/made-code-x86_64/adapter-called.fx
@@ -232,6 +234,7 @@ modules/modnames-the.fx
 modules/module-parameters-modules.fx
 modules/module-parameters-none.fx
 modules/nested.fx
+modules/own-macros-params.fx
 modules/poly-scope-module.fx
 modules/region-parameter.fx
 modules/reshape-in-list.fx

@@ -22389,7 +22389,7 @@ pub mod made__load__1__expand {
         }
     }
 
-    pub fn datum_text(d: kayak_rt::value::Value) -> Str {
+    pub fn mx_written_datum_text(d: kayak_rt::value::Value) -> Str {
         if kayak_rt::value::null_p(d) {
             str_lit!("()")
         } else if symbol_p(d) {
@@ -22419,7 +22419,7 @@ pub mod made__load__1__expand {
         let tagcase_ = s;
         if made__load__0__expander_kc::Syn::__is_Atom(tagcase_) {
             let (d, a, b, x,) = made__load__0__expander_kc::Syn::__Atom(tagcase_);
-            datum_text(d)
+            mx_written_datum_text(d)
         } else if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
             let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
             string_append(str_lit!("("), string_append(syns_text(items), str_lit!(")")))
@@ -30931,6 +30931,68 @@ pub mod made__load__1__expand {
         }
     }
 
+    pub fn drive_own_form<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, s: kayak_rt::data::DataAt<'static, Syn>) -> Result<SynsA, Unwind> {
+        if string_eq_p(drive_head(s), str_lit!("module-parameters")) {
+            Ok(kayak_rt::cons(s, kayak_rt::nil()))
+        } else if shape_definition_p(s) {
+            drive_begun_x(mxp, maker_st, s);
+            drive_taken(mxp, maker_st, syntax_names(mxp, maker_st, s)?, s)?;
+            shape_defined_x(mxp, maker_st, s)?;
+            Ok(kayak_rt::cons(s, kayak_rt::nil()))
+        } else if string_eq_p(drive_head(s), str_lit!("hide")) {
+            let items = proper_items(s);
+            Ok(kayak_rt::cons(mk_list(cons(car(items), drive_own_forms(mxp, maker_st, cdr(items))?), syn_start(s), syn_end(s)), kayak_rt::nil()))
+        } else {
+            Ok(drive_form(mxp, maker_st, s)?)
+        }
+    }
+
+    pub fn drive_own_forms<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, xs: SynsA) -> Result<SynsA, Unwind> {
+        if null_p(xs) {
+            Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
+        } else {
+            let made = drive_own_form(mxp, maker_st, car(xs))?;
+            Ok(append(made, drive_own_forms(mxp, maker_st, cdr(xs))?))
+        }
+    }
+
+    pub fn drive_file_own_star<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, forms: List<kayak_rt::value::Value>, key: Str) -> Result<Product_11_12<List<kayak_rt::value::Value>, Str>, Unwind> {
+        set(maker_st.drive_files.get().unwrap(), nil::<Str>());
+        set(maker_st.drive_met.get().unwrap(), nil::<Product_11_12<Int, Int>>());
+        macros_at_x(mxp, maker_st, int_lit(0));
+        shapes_at_x(mxp, maker_st, int_lit(0), nil::<Product_11_12_13_14_15_16_17_18<Int, Int, Str, Str, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Str, Str, bool>>());
+        let saved = file_scope_begin_x(mxp, maker_st);
+        let named = fresh_scope_begin_x(mxp, maker_st, file_prefix(mxp, maker_st, key, false));
+        let xs = drive_syns(mxp, maker_st, forms);
+        let r = {
+            let prompt_tag__ = maker_st.parse_tag.get().unwrap();
+            match (move || -> Result<_, Unwind> {
+                drive_lines_x(mxp, maker_st);
+                set(maker_st.drive_out.get().unwrap(), drive_own_forms(mxp, maker_st, xs)?);
+                Ok(p_ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesTop>>()))
+            })() {
+                Ok(v_) => v_,
+                Err(u_) if u_.is(prompt_tag__) => (kayak_rt::closure1((), |(), r| {
+                    r
+                })).call(prompt_tag__.payload(u_)),
+                Err(u_) => return Err(u_),
+            }
+        };
+        let ended = {
+            fresh_scope_end_x(mxp, maker_st, named);
+            file_scope_end_x(mxp, maker_st, saved)
+        };
+        let tagcase_ = r;
+        if made__load__0__expander_kc::Presult::__is_PErr(tagcase_) {
+            let (m, a, b,) = made__load__0__expander_kc::Presult::__PErr(tagcase_);
+            let w = drive_placed(mxp, maker_st, a);
+            Ok(Product_11_12(nil::<kayak_rt::value::Value>(), string_append(str_lit!("kfx: "), string_append(w.0, string_append(str_lit!(":"), string_append(int_to_string(i64_to_int(w.1)), string_append(str_lit!(": "), m)))))))
+        } else if made__load__0__expander_kc::Presult::__is_POk(tagcase_) {
+            let (ts,) = made__load__0__expander_kc::Presult::__POk(tagcase_);
+            Ok(Product_11_12(drive_locs(mxp, maker_st, get(maker_st.drive_out.get().unwrap())), str_lit!("")))
+        } else { kayak_rt::data::no_variant() }
+    }
+
     #[inline]
     pub fn drive_draft_star<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, forms: List<kayak_rt::value::Value>, s: Int) -> Result<Product_11_12<List<kayak_rt::value::Value>, Str>, Unwind> {
         let met = get(maker_st.drive_met.get().unwrap());
@@ -31348,6 +31410,11 @@ pub mod made__load__1__expand {
     pub fn drive_entry<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, forms: kayak_rt::value::Value, s: Int) -> Result<Product_11_12_13<kayak_rt::value::Value, Str, Int>, Unwind> {
         let r = drive_entry_star(mxp, maker_st, loc_nodes(forms), s)?;
         Ok(Product_11_12_13(mx_datum_list(r.0), r.1, r.2))
+    }
+
+    pub fn drive_file_own<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, forms: kayak_rt::value::Value, key: Str) -> Result<Product_11_12<kayak_rt::value::Value, Str>, Unwind> {
+        let r = drive_file_own_star(mxp, maker_st, loc_nodes(forms), key)?;
+        Ok(Product_11_12(mx_datum_list(r.0), r.1))
     }
 
     pub fn drive_draft<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, forms: kayak_rt::value::Value, s: Int) -> Result<Product_11_12<kayak_rt::value::Value, Str>, Unwind> {
@@ -31830,6 +31897,10 @@ impl<'mxp, Place_Mxp: kayak_rt::Visit> MadeLoad1ExpandFace<'mxp, Place_Mxp> {
         made__load__1__expand::drive_entry(self.0, self.1, forms, s)
     }
 
+    pub fn drive_file_own(self, forms: kayak_rt::value::Value, key: Str) -> Result<Product_11_12<kayak_rt::value::Value, Str>, Unwind> {
+        made__load__1__expand::drive_file_own(self.0, self.1, forms, key)
+    }
+
     pub fn drive_draft(self, forms: kayak_rt::value::Value, s: Int) -> Result<Product_11_12<kayak_rt::value::Value, Str>, Unwind> {
         made__load__1__expand::drive_draft(self.0, self.1, forms, s)
     }
@@ -31871,6 +31942,24 @@ pub fn kc_instance(facts_p: bool, defs: kayak_rt::value::Value, es: kayak_rt::va
         }
         let p__arena = Region_P::default();
         letrena__p(&p__arena, facts_p, asker, defs, es, target).unwrap_or_else(|u| unreachable_unwind(u))
+    }
+}
+
+// A loaded file's own macros expanded (C595), its forms and its key: an
+// instance of the expander of its own, as Fixpt's parser expands a file's
+// (`drive-file-own`): what it makes, or why it is refused.
+pub fn kc_file_own(forms: kayak_rt::value::Value, key: Str, asker: kayak_rt::Proc1<'static, Str, Str>) -> Product_11_12<kayak_rt::value::Value, Str> {
+    {
+        struct Region_P<'p> { phantom_: std::marker::PhantomData<(&'p (),)> }
+        impl<'p> Default for Region_P<'p> { fn default() -> Self { Region_P { phantom_: std::marker::PhantomData } } }
+        impl<'p> kayak_rt::Visit for Region_P<'p> { fn visit<'a_>(&'a_ self, _: &mut kayak_rt::Tracer<'a_>) { } }
+        fn letrena__p<'p>(p: &'p Region_P<'p>, asker: kayak_rt::Proc1<'p, Str, Str>, forms: kayak_rt::value::Value, key: Str) -> Result<Product_11_12<kayak_rt::value::Value, Str>, Unwind> {
+            let x = made__load__1__expand(p);
+            x.drive_asker_x(asker)?;
+            Ok(x.drive_file_own(forms, key)?)
+        }
+        let p__arena = Region_P::default();
+        letrena__p(&p__arena, asker, forms, key).unwrap_or_else(|u| unreachable_unwind(u))
     }
 }
 
@@ -33488,7 +33577,7 @@ pub mod kc_expand {
 
     // Forms `xs`, the program's as read or expanded, set as its forms: if
     // it loads a file, with its loads spliced in (C471).
-    pub fn kc_set_spliced_x(d: Db, path: Str, text: Str, as_read: Sexps, loaded: Fileds, expanded: Str) -> () {
+    pub fn kc_set_spliced_x(d: Db, run: Runner, path: Str, text: Str, as_read: Sexps, loaded: Fileds, expanded: Str) -> () {
         let xs = if mentions_p(as_read, process_heads()) {
             onto(read_all(str_lit!("(define %processes (load-module \"fx26:processes.fx\"))"), str_lit!("<scheduler>"), 1i64), as_read)
         } else {
@@ -33505,17 +33594,51 @@ pub mod kc_expand {
         }, 0i64);
         if not(any_p(kayak_rt::as_proc(loads_p), xs)) {
             kc_load_forms_x().call(d, path, text, xs, expanded)
-        } else if not(string_eq_p(loaded_macros_of(loaded), str_lit!(""))) {
-            kc_load_forms_x().call(d, path, text, nil::<kayak_rt::data::DataAt<'static, Sexp>>(), string_append(str_lit!("(refused "), string_append(kc_datum().call(str(loaded_macros_of(loaded), str_lit!(""), 0i64)), str_lit!(")"))))
         } else {
-            let ys = with_loads(xs, path, loaded);
-            kc_load_forms_x().call(d, path, text, ys, words_of(map(kayak_rt::as_proc(located), ys)))
+            let ls = loads_own_expanded(d, run, loaded);
+            if string_eq_p(loads_refusal(ls), str_lit!("")) {
+                let ys = with_loads(xs, path, ls);
+                kc_load_forms_x().call(d, path, text, ys, words_of(map(kayak_rt::as_proc(located), ys)))
+            } else {
+                kc_load_forms_x().call(d, path, text, nil::<kayak_rt::data::DataAt<'static, Sexp>>(), string_append(str_lit!("(refused "), string_append(kc_datum().call(str(loads_refusal(ls), str_lit!(""), 0i64)), str_lit!(")"))))
+            }
         }
     }
 
-    // The first of the loaded files' macros, said (kfx's `loaded-macros-said`),
-    // or "".
-    pub fn loaded_macros_of(mut fs: Fileds) -> Str {
+    // Each of `fs` that defines a macro, its own expanded (C595, `kc-file-own`,
+    // each transformer's request the `phase1` query's), its text then its
+    // expansion (`expanded-text`), which the checker reads (`loaded-forms`);
+    // refused, `%refused MESSAGE`.
+    pub fn loads_own_expanded(d: Db, run: Runner, fs: Fileds) -> Fileds {
+        if null_p(fs) {
+            nil::<kayak_rt::data::DataAt<'static, Filed>>()
+        } else {
+            let tagcase_ = car(fs);
+            if Filed::__is_Filed(tagcase_) {
+                let (n, t,) = Filed::__Filed(tagcase_);
+                let forms = if built_in_path_p(n) {
+                    nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+                } else {
+                    read_all(t, n, 1i64)
+                };
+                if not(mentions_p(forms, macro_heads())) {
+                    kayak_rt::heap_cons(car(fs), loads_own_expanded(d, run, cdr(fs)))
+                } else {
+                    let r = kc_file_own(sexps_located(forms), n, kayak_rt::closure1((d, run,), |(d, run,), request: Str| {
+                        db_get(d, run, key1(str_lit!("phase1"), request))
+                    }));
+                    kayak_rt::heap_cons(if string_eq_p(r.1, str_lit!("")) {
+                        filed(n, expanded_text(located_sexps(r.0)))
+                    } else {
+                        filed(n, string_append(str_lit!("%refused "), r.1))
+                    }, loads_own_expanded(d, run, cdr(fs)))
+                }
+            } else { kayak_rt::data::no_variant() }
+        }
+    }
+
+    // The first refusal of `fs` (`loads-own-expanded`'s), or "".
+    pub fn loads_refusal(mut fs: Fileds) -> Str {
         loop {
             if null_p(fs) {
                 return str_lit!("");
@@ -33523,16 +33646,11 @@ pub mod kc_expand {
                 let tagcase_ = car(fs);
                 if Filed::__is_Filed(tagcase_) {
                     let (n, t,) = Filed::__Filed(tagcase_);
-                    let m = if built_in_path_p(n) {
-                        str_lit!("")
+                    if has_prefix_p(t, str_lit!("%refused ")) {
+                        return after_prefix(t, str_lit!("%refused "));
                     } else {
-                        loaded_macros_said(import_items(read_all(t, n, 1i64)), n)
-                    };
-                    if string_eq_p(m, str_lit!("")) {
                         fs = cdr(fs);
                         continue;
-                    } else {
-                        return m;
                     }
                 } else { kayak_rt::data::no_variant() }
             }
@@ -33627,7 +33745,7 @@ pub mod kc_expand {
 
     pub fn kc_forms_spliced_x(d: Db, run: Runner, path: Str, text: Str, forms: Sexps, loaded: Fileds) -> () {
         if not(mentions_p(forms, macro_heads())) {
-            kc_set_spliced_x(d, path, text, forms, loaded, str_lit!(""))
+            kc_set_spliced_x(d, run, path, text, forms, loaded, str_lit!(""))
         } else {
             let fs = facts_of(forms);
             let ks = keys_of(fs, 0i64, nil::<Str>());
@@ -33682,7 +33800,7 @@ pub mod kc_expand {
             if KxExpanded::__is_ExpandedForms(tagcase_) {
                 let (xs0,) = KxExpanded::__ExpandedForms(tagcase_);
                 let xs = expansions_renumbered(xs0, 0i64);
-                kc_set_spliced_x(d, path, text, xs, loaded, words_of(map(kayak_rt::as_proc(located), xs)));
+                kc_set_spliced_x(d, run, path, text, xs, loaded, words_of(map(kayak_rt::as_proc(located), xs)));
                 ()
             } else if KxExpanded::__is_ExpandedRefused(tagcase_) {
                 let (m,) = KxExpanded::__ExpandedRefused(tagcase_);

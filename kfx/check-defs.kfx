@@ -3622,6 +3622,84 @@
                             f l p))
                  f l p)))))
 
+"Each of `xs` as `show` writes it, spaced, joined once (C595)."
+(define-rec
+  (show-located-onto (subr kfx (sexps (subr kfx (sexp) string) strings) strings)
+    (lambda (xs show acc)
+      (cond ((null? xs) (reverse acc))
+            ((null? (cdr xs)) (reverse (cons (show (car xs)) acc)))
+            (else (show-located-onto (cdr xs) show (cons " " (cons (show (car xs)) acc))))))))
+"A datum as text the reader reads back as it (kc's `kc-datum`, here so that
+ the engine and kc both write a loaded file's expansion, C595): a character
+ by its code, a string with its escapes."
+(define-rec
+  (datum-hex (subr kfx (i64 string) string)
+    (lambda (n acc)
+      (let* ((d (i64-remainder n 16))
+             (c (list->string (list (i64->char (if (i64< d 10) (i64+ d 48) (i64+ d 87))))))
+             (acc (string-append c acc)))
+        (if (i64< n 16) acc (datum-hex (i64-quotient n 16) acc))))))
+(define-rec
+  (datum-escaped (subr kfx ((listof char acyclic) (listof string acyclic)) (listof string acyclic))
+    (lambda (cs acc)
+      (if (null? cs)
+          acc
+          (let* ((c (car cs)) (k (char->i64 c))
+                 (w (cond ((char=? c #\") "\\\"")
+                          ((char=? c #\\) "\\\\")
+                          ((char=? c #\newline) "\\n")
+                          ((char=? c #\tab) "\\t")
+                          ((i64< k 32) (string-append "\\x" (string-append (datum-hex k "") ";")))
+                          (else (list->string (list c))))))
+            (datum-escaped (cdr cs) (cons w acc)))))))
+(define-rec
+  (datum-text (subr kfx (sexp) string)
+    (lambda (e)
+      (tagcase e
+        (sym (s f p) s)
+        (num (k f p) (i64->string k))
+        (big (text f p) text)
+        (real (t f p) t)
+        (chr (c f p) (string-append "#\\x" (datum-hex (char->i64 c) "")))
+        (str (s f p) (string-append "\"" (string-append (string-list-append (reverse (datum-escaped (string-chars s) nil))) "\"")))
+        (lst (xs f l p) (string-append "(" (string-append (string-list-append (show-located-onto xs datum-text nil)) ")")))))))
+"Located text (kc's `located`, C445): each node `(1 FILE LINE POS NODE ...)`
+ or `(0 FILE 0 POS ATOM)`, its file, line and position kept, which text
+ read again keeps not: a loaded file's expansion (C595) read as the
+ expander made it, each part where its template is."
+(define-rec
+  (located-node-text (subr kfx (sexp) string)
+    (lambda (e)
+      (tagcase e
+        (lst (xs f l p) (string-list-append (list "(1 " (datum-text (str f "" 0)) " " (i64->string l) " " (i64->string p) " " (string-list-append (show-located-onto xs located-node-text nil)) ")")))
+        (else other (string-list-append (list "(0 " (datum-text (str (datum-file e) "" 0)) " 0 " (i64->string (datum-pos e)) " " (datum-text e) ")")))))))
+"A located node read back (kc's `kc-unlocated`)."
+(define-rec
+  (unlocated (subr kfx (sexp) sexp)
+    (lambda (n)
+      (let* ((xs (items n))
+             (at (lambda ((e sexp)) (tagcase e (num (i f p) i) (else other (the i64 0)))))
+             (f (tagcase (second xs) (str (t f2 p2) t) (else other "")))
+             (l (at (third xs)))
+             (p (at (fourth xs)))
+             (rest (cdr (cdr (cdr (cdr xs))))))
+        (if (i64= (at (car xs)) 1)
+            (lst (map unlocated rest) f l p)
+            (tagcase (car rest)
+              (sym (x f2 p2) (sym x f p))
+              (num (i f2 p2) (num i f p))
+              (big (t f2 p2) (big t f p))
+              (real (t f2 p2) (real t f p))
+              (chr (c f2 p2) (chr c f p))
+              (str (t f2 p2) (str t f p))
+              (lst (ys f2 l2 p2) (lst ys f l p))))))))
+"What marks a loaded file's text as its expansion (C595): located text
+ after it."
+(define expanded-mark string "%expanded\n")
+"A loaded file's text as its expansion: its forms, each located."
+(define expanded-text (subr kfx (sexps) string)
+  (lambda (forms) (string-append expanded-mark (string-list-append (show-located-onto forms located-node-text nil)))))
+
 "A loaded file's macros (`define-syntax`, `import-with-syntax`,
  `begin-for-syntax`, at its top level or in a `hide`), refused: neither
  the engine's driver nor kc expands a loaded file yet, so they were read
@@ -3653,6 +3731,16 @@
   (lambda (forms path)
     (let ((m (loaded-macros-said forms path)))
       (if (string=? m "") forms (begin (error (string-append "kfx: " m)) forms)))))
+
+"A loaded file's forms (C595): as the engine or kc expanded its own macros
+ (`drive-file-own`, Fixpt's `file-own-expanded`), if its text is marked so
+ (`expanded-text`); else as read, its macros refused (a host that expands
+ none: kfx)."
+(define loaded-forms (subr kfx (string string) sexps)
+  (lambda (text path)
+    (if (has-prefix? text expanded-mark)
+        (import-items (map unlocated (read-all (after-prefix text expanded-mark) path 1)))
+        (loaded-macros-refused (import-items (read-all text path 1)) path))))
 
 (define-rec
   (spliced (subr kfx (sexp string fileds strings keyeds) spliced-to)
@@ -3725,10 +3813,10 @@
                         (cond ((string-member? path chain)
                                (error (string-append "kfx: " (string-append f (string-append ": a load cycle: " (words-of (reverse (the strings (cons path chain)))))))))
                               ((null? found) (error (string-append "kfx: cannot read " path)))
-                              ((and (i64= (size args) 1) (not (string=? (place-parameter (import-items (read-all (car found) path 1))) "")))
+                              ((and (i64= (size args) 1) (not (string=? (place-parameter (loaded-forms (car found) path)) "")))
                                "A file of a place (C442): its maker, defined, then called with the
                                 place given."
-                               (let* ((forms (loaded-macros-refused (import-items (read-all (car found) path 1)) path))
+                               (let* ((forms (loaded-forms (car found) path))
                                       (pn (place-parameter forms))
                                       (inner (spliced-each (run-items (cdr forms)) (directory-of path) loaded (cons path chain) known nil nil f l p))
                                       (name (string-append "made--load--" (string-append (i64->string (size (spliced-known inner))) (string-append "--" (file-tag f)))))
@@ -3737,7 +3825,7 @@
                                              (onto (spliced-defs inner) made)
                                              (cons (keyed (string-append "%place " path) name) (spliced-known inner)))))
                               (else
-                               (let* ((forms (loaded-macros-refused (import-items (read-all (car found) path 1)) path))
+                               (let* ((forms (loaded-forms (car found) path))
                                       (its (run-items (parameters-given forms args path)))
                                       (inner (spliced-each its (directory-of path) loaded (cons path chain) known nil nil f l p))
                                       (name (string-append "made--load--" (string-append (i64->string (size (spliced-known inner))) (string-append "--" (file-tag f)))))

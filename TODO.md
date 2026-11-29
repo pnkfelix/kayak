@@ -1528,18 +1528,14 @@ Twobit-style optimizations in KFX.
   Next: the driver's not-yets (a file's macros, `import-with-syntax`, in
   a top-level `include`, which the engine has not either; refused
   plainly since C569, "a loaded file's macros (`define-syntax`): not
-  yet", where they were read as calls; to be made as Fixpt's parser
-  makes them (C593's finding): `parser-top.fx`'s `file-own-expanded`, a
-  file's own macros expanded in its own scope (`file-scope-begin!`,
-  `fresh-scope-begin!` of its prefix, `own-each`), a name a template
-  leaves free the file's item or the standard one, a binder at the use
-  that would capture it renamed; not the file expanded as a program,
-  which writes such a name `(with #%toplevel x)`, the program's top level
-  (Fixpt's in a loaded file too: "`x` is not defined at the top level"),
-  so silently another binding where the program defines one; the port
-  (scripts/macros-port.py) taking those as roots; the target
-  `tests/fx26-kayak/macros/loaded-file-macros.fx`, Fixpt's
-  `modules/own-macros-params.fx` as kayak's own; when made, each loaded file's
+  yet", where they were read as calls; a file's own macros: done, C595,
+  as Fixpt's parser expands them (`file-own-expanded`: the driver's
+  `drive-file-own`, in the file's scope and fresh prefix), by the engine
+  and kc, the checker given the expansion located (`loaded-forms`); still
+  not yet, `import-with-syntax` (another file's macros, taken), and in kc
+  a file whose expansion is a query of each form, as a program's are (a
+  loaded file's is made whole, again when its text is not as it was); and
+  when another file's are, each loaded file's
   expansions numbered apart, as Fixpt's tags are of the file's key
   (`m{F}m…`), or two files' uses of a third's template are one place,
   C557's bug again: §57, folded in here; `begin-for-syntax`,

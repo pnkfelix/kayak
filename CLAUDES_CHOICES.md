@@ -19219,3 +19219,48 @@ is a big time gap".
   `tests/engine-fixpt-passing`: agreeing, not kept till now.
 
 - **The full check**: `check: all passed`, 5 min 52 s, its `fixpt-programs` run with the guard (432 kept). The pre-check passed first (10 s).
+
+## C595. A loaded file's own macros, as Fixpt's parser expands them (2026-11-28)
+
+TODO §51; the user, after C594: "Start on that" (C593's way: Fixpt's
+`parser-top.fx`'s `file-own-expanded`). A loaded file that defines a macro
+was refused (C569, "a loaded file's macros: not yet").
+- **The driver** (fx26/macros-driver.kfx, `drive-file-own`): a loaded
+  file's forms expanded in the file's scope (`file-scope-begin!`, so that
+  its macros' definition environment is the file's, kind 2: a name a
+  template leaves free written as the file's item, `alias-written`'s
+  plain name, a binder at the use that would capture it renamed, not the
+  program's `(with #%toplevel n)`), its fresh names of the file's own
+  prefix (`fresh-scope-begin!` of `file-prefix` of its path, Fixpt's
+  `m{F}m`); each form as `drive-form` makes a program's but that a
+  module's items stay its: `module-parameters` and a shape's definition
+  as written, a `hide` kept with its forms expanded within it, as
+  `own-each` has them. The pieces were the port's already, the expander's
+  own; `own-each` itself, Fixpt's parser's, is not, and is written here.
+- **The checker** (kfx/check-defs.kfx, `loaded-forms`): a loaded file's
+  text marked `%expanded` is read as located text (`unlocated`), each part
+  where the expander placed it, its template's file and expansion number
+  (C557, C593); else as read, its macros refused, as kfx, which expands
+  none, does still. The printer and located writer kc had (`kc-datum`,
+  `located`) written here too, for the engine's use (`datum-text`,
+  `located-node-text`, `expanded-text`).
+- **The engine** (fx26/main.kfx, `loads-expanded`) and **kc**
+  (kc/expand.kfx, `loads-own-expanded`, `kc-file-own`, each request of a
+  transformer the `phase1` query's): each loaded file that defines a macro
+  expanded so, by an instance of the expander of its own, before it is
+  spliced; a refusal, the program's.
+- **Agree now** (kept, C594's list): Fixpt's `modules/own-macros-params.fx`
+  (511); `tests/fx26-kayak/macros/loaded-file-macros.fx` (the same, kayak's);
+  `loaded-file-own-macro.fx` (a file of no parameters: a macro whose free
+  name the file's item, under a use's binder of that name, and a hidden
+  macro; `(5 11 7)`, Fixpt's, the engine's and kc's). kc builds the first
+  two not yet, for what it compiles of a parameter's names included
+  unqualified ("not yet: a global, one", macros or not).
+- Not yet: `import-with-syntax` (another file's macros); in kc, a loaded
+  file's expansion a query of each of its forms, as a program's is (made
+  whole now, again when the file's text is not as it was).
+- **The full check**: `check: all passed`, 7 min 37 s (its second run: the
+  first failed `macros-port`, the port run before the checker's new
+  `datum-text`, a name it renames Fixpt's apart from, was written; the
+  port written again, everything made from it again). The pre-check
+  passed first (34 s).

@@ -7248,6 +7248,173 @@ pub fn place_made(name: Str, pn: Str, its: Sexps, foreign: Strings, file: Str, f
     kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("define-type"), f, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(face, f, p), kayak_rt::heap_cons(pb, kayak_rt::nil())), f, l, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("moduleof"), f, p), place_vals(its, effs, types, foreign)), f, l, p), kayak_rt::nil()))), f, l, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("define"), f, p), kayak_rt::heap_cons(sym(name, f, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("poly"), f, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(pb, kayak_rt::nil()), f, l, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("subr"), f, p), kayak_rt::heap_cons(made_eff, kayak_rt::heap_cons(lst(kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("place"), f, p), kayak_rt::heap_cons(sym(pn, f, p), kayak_rt::nil())), f, l, p), kayak_rt::nil()), f, l, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(face, f, p), kayak_rt::heap_cons(sym(pn, f, p), kayak_rt::nil())), f, l, p), kayak_rt::nil())))), f, l, p), kayak_rt::nil()))), f, l, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("lambda"), f, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(pn, f, p), kayak_rt::nil()), f, l, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("module"), f, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("%loaded"), f, p), kayak_rt::heap_cons(str(file, f, p), kayak_rt::heap_cons(sym(str_lit!("%instance"), f, p), kayak_rt::nil()))), f, l, p), its)), f, l, p), kayak_rt::nil()))), f, l, p), kayak_rt::nil())))), f, l, p), kayak_rt::nil()))
 }
 
+// Each of `xs` as `show` writes it, spaced, joined once (C595).
+pub fn show_located_onto(mut xs: Sexps, mut show: kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Sexp>, Str>, mut acc: Strings) -> Strings {
+    loop {
+        if null_p(xs) {
+            return reverse(acc);
+        } else if null_p(cdr(xs)) {
+            return reverse(kayak_rt::heap_cons(show.call(car(xs)), acc));
+        } else {
+            (xs, acc) = (cdr(xs), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(show.call(car(xs)), acc)));
+            continue;
+        }
+    }
+}
+
+// A datum as text the reader reads back as it (kc's `kc-datum`, here so that
+// the engine and kc both write a loaded file's expansion, C595): a character
+// by its code, a string with its escapes.
+pub fn datum_hex(n: i64, acc: Str) -> Str {
+    let d = i64_remainder(n, 16i64);
+    let c = list_to_string(kayak_rt::heap_cons(i64_to_char(if i64_lt(d, 10i64) {
+        i64_plus(d, 48i64)
+    } else {
+        i64_plus(d, 87i64)
+    }), kayak_rt::nil()));
+    let acc = string_append(c, acc);
+    if i64_lt(n, 16i64) {
+        acc
+    } else {
+        datum_hex(i64_quotient(n, 16i64), acc)
+    }
+}
+
+pub fn datum_escaped(mut cs: List<char>, mut acc: List<Str>) -> List<Str> {
+    loop {
+        if null_p(cs) {
+            return acc;
+        } else {
+            let c = car(cs);
+            let k = char_to_i64(c);
+            let w = if char_eq_p(c, '"') {
+                str_lit!("\\\"")
+            } else if char_eq_p(c, '\\') {
+                str_lit!("\\\\")
+            } else if char_eq_p(c, '\n') {
+                str_lit!("\\n")
+            } else if char_eq_p(c, '\t') {
+                str_lit!("\\t")
+            } else if i64_lt(k, 32i64) {
+                string_append(str_lit!("\\x"), string_append(datum_hex(k, str_lit!("")), str_lit!(";")))
+            } else {
+                list_to_string(kayak_rt::heap_cons(c, kayak_rt::nil()))
+            };
+            (cs, acc) = (cdr(cs), kayak_rt::heap_cons(w, acc));
+            continue;
+        }
+    }
+}
+
+pub fn datum_text(e: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
+    let tagcase_ = e;
+    if Sexp::__is_Sym(tagcase_) {
+        let (s, f, p,) = Sexp::__Sym(tagcase_);
+        s
+    } else if Sexp::__is_Num(tagcase_) {
+        let (k, f, p,) = Sexp::__Num(tagcase_);
+        i64_to_string(k)
+    } else if Sexp::__is_Big(tagcase_) {
+        let (text, f, p,) = Sexp::__Big(tagcase_);
+        text
+    } else if Sexp::__is_Real(tagcase_) {
+        let (t, f, p,) = Sexp::__Real(tagcase_);
+        t
+    } else if Sexp::__is_Chr(tagcase_) {
+        let (c, f, p,) = Sexp::__Chr(tagcase_);
+        string_append(str_lit!("#\\x"), datum_hex(char_to_i64(c), str_lit!("")))
+    } else if Sexp::__is_Str(tagcase_) {
+        let (s, f, p,) = Sexp::__Str(tagcase_);
+        string_append(str_lit!("\""), string_append(string_list_append(reverse(datum_escaped(string_chars(s), nil::<Str>()))), str_lit!("\"")))
+    } else if Sexp::__is_Lst(tagcase_) {
+        let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
+        string_append(str_lit!("("), string_append(string_list_append(show_located_onto(xs, kayak_rt::as_proc(datum_text), nil::<Str>())), str_lit!(")")))
+    } else { kayak_rt::data::no_variant() }
+}
+
+// Located text (kc's `located`, C445): each node `(1 FILE LINE POS NODE ...)`
+// or `(0 FILE 0 POS ATOM)`, its file, line and position kept, which text
+// read again keeps not: a loaded file's expansion (C595) read as the
+// expander made it, each part where its template is.
+pub fn located_node_text(e: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
+    let tagcase_ = e;
+    if Sexp::__is_Lst(tagcase_) {
+        let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
+        string_list_append(kayak_rt::heap_cons(str_lit!("(1 "), kayak_rt::heap_cons(datum_text(str(f, str_lit!(""), 0i64)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(l), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(p), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(string_list_append(show_located_onto(xs, kayak_rt::as_proc(located_node_text), nil::<Str>())), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))))))))
+    } else {
+        let other = tagcase_;
+        string_list_append(kayak_rt::heap_cons(str_lit!("(0 "), kayak_rt::heap_cons(datum_text(str(datum_file(e), str_lit!(""), 0i64)), kayak_rt::heap_cons(str_lit!(" 0 "), kayak_rt::heap_cons(i64_to_string(datum_pos(e)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(datum_text(e), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))))))
+    }
+}
+
+// A located node read back (kc's `kc-unlocated`).
+pub fn unlocated(n: kayak_rt::data::DataAt<'static, Sexp>) -> kayak_rt::data::DataAt<'static, Sexp> {
+    let xs = items(n);
+    let at = kayak_rt::closure1s((), |(), e: kayak_rt::data::DataAt<'static, Sexp>| {
+        let tagcase_ = e;
+        if Sexp::__is_Num(tagcase_) {
+            let (i, f, p,) = Sexp::__Num(tagcase_);
+            i
+        } else {
+            let other = tagcase_;
+            the::<i64>(0i64)
+        }
+    });
+    let f = {
+        let tagcase_ = second(xs);
+        if Sexp::__is_Str(tagcase_) {
+            let (t, f2, p2,) = Sexp::__Str(tagcase_);
+            t
+        } else {
+            let other = tagcase_;
+            str_lit!("")
+        }
+    };
+    let l = at.call(third(xs));
+    let p = at.call(fourth(xs));
+    let rest = cdr(cdr(cdr(cdr(xs))));
+    if i64_eq(at.call(car(xs)), 1i64) {
+        lst(map(kayak_rt::as_proc(unlocated), rest), f, l, p)
+    } else {
+        let tagcase_ = car(rest);
+        if Sexp::__is_Sym(tagcase_) {
+            let (x, f2, p2,) = Sexp::__Sym(tagcase_);
+            sym(x, f, p)
+        } else if Sexp::__is_Num(tagcase_) {
+            let (i, f2, p2,) = Sexp::__Num(tagcase_);
+            num(i, f, p)
+        } else if Sexp::__is_Big(tagcase_) {
+            let (t, f2, p2,) = Sexp::__Big(tagcase_);
+            big(t, f, p)
+        } else if Sexp::__is_Real(tagcase_) {
+            let (t, f2, p2,) = Sexp::__Real(tagcase_);
+            real(t, f, p)
+        } else if Sexp::__is_Chr(tagcase_) {
+            let (c, f2, p2,) = Sexp::__Chr(tagcase_);
+            chr(c, f, p)
+        } else if Sexp::__is_Str(tagcase_) {
+            let (t, f2, p2,) = Sexp::__Str(tagcase_);
+            str(t, f, p)
+        } else if Sexp::__is_Lst(tagcase_) {
+            let (ys, f2, l2, p2,) = Sexp::__Lst(tagcase_);
+            lst(ys, f, l, p)
+        } else { kayak_rt::data::no_variant() }
+    }
+}
+
+// What marks a loaded file's text as its expansion (C595): located text
+// after it.
+#[inline]
+pub fn expanded_mark() -> Str {
+    str_lit!("%expanded\n")
+}
+
+// A loaded file's text as its expansion: its forms, each located.
+#[inline]
+pub fn expanded_text(forms: Sexps) -> Str {
+    string_append(expanded_mark(), string_list_append(show_located_onto(forms, kayak_rt::as_proc(located_node_text), nil::<Str>())))
+}
+
 // A loaded file's macros (`define-syntax`, `import-with-syntax`,
 // `begin-for-syntax`, at its top level or in a `hide`), refused: neither
 // the engine's driver nor kc expands a loaded file yet, so they were read
@@ -7303,6 +7470,18 @@ pub fn loaded_macros_refused(forms: Sexps, path: Str) -> Sexps {
     } else {
         error(string_append(str_lit!("kfx: "), m));
         forms
+    }
+}
+
+// A loaded file's forms (C595): as the engine or kc expanded its own macros
+// (`drive-file-own`, Fixpt's `file-own-expanded`), if its text is marked so
+// (`expanded-text`); else as read, its macros refused (a host that expands
+// none: kfx).
+pub fn loaded_forms(text: Str, path: Str) -> Sexps {
+    if has_prefix_p(text, expanded_mark()) {
+        import_items(map(kayak_rt::as_proc(unlocated), read_all(after_prefix(text, expanded_mark()), path, 1i64)))
+    } else {
+        loaded_macros_refused(import_items(read_all(text, path, 1i64)), path)
     }
 }
 
@@ -7488,17 +7667,17 @@ pub fn spliced(mut e: kayak_rt::data::DataAt<'static, Sexp>, mut dir: Str, mut l
                         return error(string_append(str_lit!("kfx: "), string_append(f, string_append(str_lit!(": a load cycle: "), words_of(reverse(the::<Strings>(kayak_rt::heap_cons(path, chain))))))));
                     } else if null_p(found) {
                         return error(string_append(str_lit!("kfx: cannot read "), path));
-                    } else if (i64_eq(size(args), 1i64) && not(string_eq_p(place_parameter(import_items(read_all(car(found), path, 1i64))), str_lit!("")))) {
+                    } else if (i64_eq(size(args), 1i64) && not(string_eq_p(place_parameter(loaded_forms(car(found), path)), str_lit!("")))) {
                         // A file of a place (C442): its maker, defined, then called with the
                         // place given.
-                        let forms = loaded_macros_refused(import_items(read_all(car(found), path, 1i64)), path);
+                        let forms = loaded_forms(car(found), path);
                         let pn = place_parameter(forms);
                         let inner = spliced_each(run_items(cdr(forms)), directory_of(path), loaded, kayak_rt::heap_cons(path, chain), known, nil::<kayak_rt::data::DataAt<'static, Sexp>>(), nil::<kayak_rt::data::DataAt<'static, Sexp>>(), f, l, p);
                         let name = string_append(str_lit!("made--load--"), string_append(i64_to_string(size(spliced_known(inner))), string_append(str_lit!("--"), file_tag(f))));
                         let made = place_made(name, pn, items(spliced_form(inner)), type_names_in(spliced_defs(inner)), path, f, l, p);
                         return spliced_to(lst(kayak_rt::heap_cons(sym(name, f, p), kayak_rt::heap_cons(car(args), kayak_rt::nil())), f, l, p), onto(spliced_defs(inner), made), kayak_rt::heap_cons(keyed(string_append(str_lit!("%place "), path), name), spliced_known(inner)));
                     } else {
-                        let forms = loaded_macros_refused(import_items(read_all(car(found), path, 1i64)), path);
+                        let forms = loaded_forms(car(found), path);
                         let its = run_items(parameters_given(forms, args, path));
                         let inner = spliced_each(its, directory_of(path), loaded, kayak_rt::heap_cons(path, chain), known, nil::<kayak_rt::data::DataAt<'static, Sexp>>(), nil::<kayak_rt::data::DataAt<'static, Sexp>>(), f, l, p);
                         let name = string_append(str_lit!("made--load--"), string_append(i64_to_string(size(spliced_known(inner))), string_append(str_lit!("--"), file_tag(f))));

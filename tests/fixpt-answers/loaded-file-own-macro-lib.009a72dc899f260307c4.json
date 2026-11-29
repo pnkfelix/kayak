@@ -1,0 +1,29 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"loaded-file-own-macro-lib.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"one : int ! pure",
+""
+],
+"err": [
+"fixpt: <kayak>/tests/fx26-kayak/macros/loaded-file-own-macro-lib.fx:5:33: `g` is declared a (subr pure (int) int): a (subr pure (int) int) is expected here, and this is a (subr (read (globals one)) (int) int)",
+"  beyond what is expected, it has (read (globals one))",
+""
+],
+"by": [
+"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+]
+}
+]
+}

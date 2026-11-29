@@ -136,6 +136,32 @@
           ;; read back, write the same (`kc --expanded-located`).
           (located-lines (sexps-located (located-sexps (extract r 1))))
           (list (string-append (extract r 2) "\n"))))))
+"A loaded file's own macros expanded (C595) by an instance of the
+ expander of its own, as Fixpt's parser expands a file's
+ (`file-own-expanded`), of its path; refused, the refusal raised."
+(define file-own-expanded (subr (maxeff driving expands) (sexps string) string)
+  (lambda (forms path)
+    (letrena p (let ((x ((proj (load-module "macros/expander.fx") p))))
+                 (begin
+                   (with x (drive-asker! phase1-asked))
+                   (let ((e (with x (drive-file-own (sexps-located forms) path))))
+                     (if (string=? (extract e 2) "")
+                         (expanded-text (located-sexps (extract e 1)))
+                         (begin (error (extract e 2)) ""))))))))
+
+(define-rec
+  (loads-expanded (subr (maxeff driving expands) (fileds) fileds)
+    (lambda (fs)
+      "Each loaded file that defines a macro (C595), its own expanded, its
+       text then its expansion, which the checker reads (`loaded-forms`)."
+      (if (null? fs)
+          nil
+          (tagcase (car fs)
+            (filed (n t)
+              (let ((forms (if (built-in-path? n) nil (read-all t n 1))))
+                (cons (if (forms-mention? forms macro-heads) (filed n (file-own-expanded forms n)) (car fs))
+                      (loads-expanded (cdr fs))))))))))
+
 (define-rec
   (read-files-expanded (subr (maxeff driving expands) (strings) sexps)
     (lambda (paths)
@@ -146,7 +172,7 @@
       (if (null? paths)
           nil
           (let* ((forms (expanded (read-all (read-text (car paths)) (car paths) 1)))
-                 (loaded (loads-read (load-paths-all forms (directory-of (car paths))) nil)))
+                 (loaded (loads-expanded (loads-read (load-paths-all forms (directory-of (car paths))) nil))))
             (onto (with-loads forms (car paths) loaded) (read-files-expanded (cdr paths))))))))
 
 (define-rec
