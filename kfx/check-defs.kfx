@@ -2434,13 +2434,16 @@
   (marked-in? (subr kfx ((listof char acyclic)) bool)
     (lambda (cs)
       (and (not (null? cs)) (not (null? (cdr cs)))
-           (or (and (char=? (car cs) #\space) (char=? (car (cdr cs)) #\%)) (marked-in? (cdr cs)))))))
+           (or (and (char=? (car cs) #\space) (char=? (car (cdr cs)) #\%) (not (has-prefix? (list->string (cdr cs)) "%frame:")))
+               (marked-in? (cdr cs)))))))
 
 (define marker-name? (subr kfx (string) bool)
   (lambda (n)
     "A binding's name that is a marker, `%x`, or a module's marker, `m %x`
-     (C119), which no program names."
-    (or (has-prefix? n "%") (marked-in? (string-chars n)))))
+     (C119), which no program names; not a file's frame, `%frame:H` (C602),
+     an item an importer's expansion names, given on as any item is."
+    (and (not (has-prefix? n "%frame:"))
+         (or (has-prefix? n "%") (marked-in? (string-chars n))))))
 
 (define-datatype mitem (mitem sexp strings strings bool))
 (define-type mitems (listof mitem acyclic))
@@ -2998,14 +3001,46 @@
                  (cons (car bs) (written-filled (cdr bs) names ordered))
                  (cons (car ordered) (written-filled (cdr bs) names (cdr ordered)))))
             (else (cons (car bs) (written-filled (cdr bs) names ordered)))))))
-(define exports-as-written (subr kfx (string sexps binds) binds)
-  (lambda (m forms bs)
-    (let* ((own (map (lambda ((n string)) (string-append m (string-append " " n)))
-                     (concat (map item-value-names (unhidden forms)))))
-           (present (filter (lambda ((n string)) (not (null? (bind-named n bs)))) own))
-           (ordered (concat (map (lambda ((n string)) (bind-named n bs)) (reverse present)))))
-      (written-filled bs present ordered))))
+(define-rec
+  (nested-as-written (subr kfx (cv string (listof (tupleof string string) acyclic) binds) binds)
+    (lambda (v m ns bs)
+      (if (null? ns)
+          bs
+          (let* ((pre (string-append m (string-append " " (string-append (extract (car ns) 1) " "))))
+                 (inner (map (lambda ((n string)) (string-append pre n)) (module-value-names v (extract (car ns) 2))))
+                 (present (filter (lambda ((n string)) (not (null? (bind-named n bs)))) inner))
+                 (ordered (concat (map (lambda ((n string)) (bind-named n bs)) (reverse present)))))
+            (nested-as-written v m (cdr ns) (if (null? present) bs (written-filled bs present ordered))))))))
 
+(define-rec
+  (last-once (subr kfx (strings) strings)
+    (lambda (xs)
+      "`xs`, each but its last of a name dropped."
+      (cond ((null? xs) nil)
+            ((string-member? (car xs) (cdr xs)) (last-once (cdr xs)))
+            (else (cons (car xs) (last-once (cdr xs))))))))
+"The values module `m`'s forms give, as `m x` bindings `bs`, newest
+ first, as written: each `include`'s in place too, in the included
+ module's order (C602: a loaded file's module, `(module (include
+ made--load--K))`, as a value read each value as another's, `(let ((v
+ e)) (with v x))` the `y`, where the engine lays it out as written)."
+(define exports-as-written (subr kfx (cv string sexps binds) binds)
+  (lambda (v m forms bs)
+    (let* ((sourced (concat (map (lambda ((f sexp))
+                                   (if (and (head-is? f "include") (i64>= (size (items f)) 2) (tagcase (second (items f)) (sym (k f2 p2) #t) (else other #f)))
+                                       (let ((k (sym-name (second (items f)))))
+                                         (map (lambda ((n string)) (tuple n (string-append k (string-append " " n)))) (module-value-names v k)))
+                                       (map (lambda ((n string)) (tuple n n)) (item-value-names f))))
+                                 (unhidden forms))))
+           ;; Each name once, at its last place (`extend`'s: the second
+           ;; module's where both give one, the first's excepted).
+           (own (last-once (map (lambda ((t (tupleof string string))) (string-append m (string-append " " (extract t 1)))) sourced)))
+           (present (filter (lambda ((n string)) (not (null? (bind-named n bs)))) own))
+           (ordered (concat (map (lambda ((n string)) (bind-named n bs)) (reverse present))))
+           (top (written-filled bs present ordered)))
+      ;; Each module among them, `m n`, its values `m n x` so too, in
+      ;; `n`'s order where `m` is made.
+      (nested-as-written v m sourced top))))
 (define module-finish (subr kfx (mprep elab) elab)
   (lambda (p checked)
     (tagcase p
@@ -3014,7 +3049,7 @@
           (elab (done found)
             (tagcase done
               (cv (bs ds als es here group file line fs tv at ix mk)
-                (elab (cv-reindexed (cv (cons made (bind-onto (exports-as-written m forms (module-exports m (onto hidden (map (lambda ((b bind)) (tagcase b (bind (n sc w) n))) conversions)) (items-kept-in v bs)))
+                (elab (cv-reindexed (cv (cons made (bind-onto (exports-as-written done m forms (module-exports m (onto hidden (map (lambda ((b bind)) (tagcase b (bind (n sc w) n))) conversions)) (items-kept-in v bs)))
                                                 (cv-binds outer)))
                           (if loaded (onto ds (cv-dts outer)) ds)
                           (onto (without-aliases hidden-types m (module-aliases v m names forms #f))
@@ -3304,6 +3339,32 @@
             (if (null? to)
                 (lst (map (lambda ((x sexp)) (selects-renamed x shared)) xs) f l p)
                 (lst (list (car xs) (sym (car to) f p) (third xs)) f l p))))
+        (else other e)))))
+
+(define-rec
+  (instance-args-renamed (subr kfx (sexp keyeds) sexp)
+    (lambda (e shared)
+      "`e`, each instance in it of a file of module parameters given a
+       module a load before it in the same file defined, `((load-module
+       \"p\") m)`, given that load's shared module by its name (C602): the
+       instance is made at the top level (`made--load--`), seeing none of
+       the file's items, as Fixpt's is of that module (`path/env.fx`)."
+      (tagcase e
+        (lst (xs f l p)
+          (if (head-is? e "quote")
+              e
+              (let ((ys (map (lambda ((x sexp)) (instance-args-renamed x shared)) xs)))
+                (if (and (not (null? ys)) (not (null? (cdr ys))) (not (null? (load-of e))) (not (head-is? e "load-module")))
+                    (lst (cons (car ys)
+                               (map (lambda ((a sexp))
+                                      (tagcase a
+                                        (sym (n f2 p2)
+                                          (let ((to (concat (map (lambda ((k keyed)) (tagcase k (keyed (m made) (if (string=? m n) (the strings (list made)) nil)))) shared))))
+                                            (if (null? to) a (sym (car to) f2 p2))))
+                                        (else other a)))
+                                    (cdr ys)))
+                         f l p)
+                    (lst ys f l p)))))
         (else other e)))))
 
 (define-rec
@@ -4010,7 +4071,7 @@
                           its0))
                  (shared (shared-names its)))
             (spliced-to (lst (if (null? shared) its (map (lambda ((x sexp)) (selects-renamed x shared)) its)) f l p) defs known))
-          (tagcase (spliced (car xs) dir loaded chain known)
+          (tagcase (spliced (let ((sh (shared-names (reverse done)))) (if (null? sh) (car xs) (instance-args-renamed (car xs) sh))) dir loaded chain known)
             (spliced-to (x more known2)
               (spliced-each (cdr xs) dir loaded chain known2 (cons x done) (onto defs more) f l p)))))))
 

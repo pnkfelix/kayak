@@ -19503,3 +19503,48 @@ naming what the file hides (Fixpt's `TODO.md` §300).
   a module's `include` of an instance's member), `frame/`,
   `main-instances`, `main-pairs`, `main-poly`; kc's.
 - **The full check**: `check: all passed`, 8 min 05 s, the second run (the first, 6 min 00 s, failed in kayak-checks: K1, `redefined-module-type.fx` accepted by `--check`; then the checkers found the paths' abstract types). The pre-check passed first (37 s).
+
+## C603. Paths through a parameter's modules, and a module's values in order (2026-11-29)
+
+The user's "Go ahead", after C602 put `path/` and `bundles/` next.
+- **An instance given a load of its file** (kfx/check-defs.kfx,
+  `instance-args-renamed`): `path/env.fx`'s `((load-module "lib.fx")
+  m-base)`, `m-base` its own load: the instance is made at the top level
+  (`made--load--`), seeing none of the file's items, so its argument is
+  that load's shared module, by its name (`shared-names` of the forms
+  before it), as Fixpt's is that module.
+- **A path's type through a nested module** (`path-mtype`): `(with (with
+  env m-lib) f)`, the values of `env`'s `m-lib` bound `env m-lib x`, tried
+  by that name first.
+- **A file's frame given on** (`marker-name?`, `module-type-of`): `%frame:H`
+  an item, not a marker: an `include` of the file's module and its type as
+  a value keep it.
+- **Two paths at one place** (`path-tag`, fx26/lower.kfx): an expansion
+  writes every form of a template at its atom's place, so `(with (with
+  (with env m-lib) %frame:H) offset)`'s two paths shared a `%with-at`
+  key and the engine opened the inner by the outer's names ("nothing is
+  named %frame:H"): a path's `with-spec` tagged by its base's last name,
+  `~m-lib`, the lowering's key `FILE:POS:TAG` first; the cell generator
+  drops the tag (`spec-untagged`).
+- **A module's values in order, found by `path/main-path.fx`** (1115 in
+  Fixpt, 105 in the engine): older than paths. A module that includes
+  another, as a loaded file's is, `(module (include made--load--K))`, had
+  its type as a value list the included values in reverse, which the
+  engine reads by position: `(define e (load-module "l.fx")) (let ((v e))
+  (with v x))` read `y` (Fixpt 1, the engine 2), through a module
+  parameter too. Now `exports-as-written` places each `include`'s values
+  in the included module's order, each name once at its last place
+  (`last-once`: `extend`'s; by `module-value-names`, the values alone of
+  `module-type-of`'s order: the whole type refused a module giving a
+  family with parameters, `tests/kfx/loaded-family.kfx`, which the full
+  check's async corpus found), and each module among them, `m n x`, in
+  `n`'s order where it comes from (`nested-as-written`); and `opened`
+  keeps the order of what it opens (it reversed it, so that a module's
+  module read through it came out reversed). Kept: kayak's
+  `modules/included-order.fx`, through a parameter, a path, a local, a
+  load, each value read.
+- **Agree now** (kept): `path/main-path.fx` 1115, `path/main-top.fx` 12;
+  480 beyond KFX. The checkers' 1641 comparisons pass. Not yet: a module's
+  `include` of a path and what it brings a frame (`path/main-framed`,
+  `bundles/`); `frame/`, instances, `main-pairs`, `main-poly`; kc's.
+- **The full check**: `check: all passed`, 8 min 16 s, the second run (the first, 6 min 11 s, failed in async-check: `loaded-family.kfx`, `loaded-bloblet-family.kfx` refused, now `module-value-names`). The pre-check passed first (39 s).

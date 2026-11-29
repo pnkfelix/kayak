@@ -4269,7 +4269,7 @@ pub fn marked_in_p(mut cs: List<char>) -> bool {
     loop {
         if not(null_p(cs)) {
             if not(null_p(cdr(cs))) {
-                if (char_eq_p(car(cs), ' ') && char_eq_p(car(cdr(cs)), '%')) {
+                if (char_eq_p(car(cs), ' ') && char_eq_p(car(cdr(cs)), '%') && not(has_prefix_p(list_to_string(cdr(cs)), str_lit!("%frame:")))) {
                     return true;
                 } else {
                     cs = cdr(cs);
@@ -4285,10 +4285,11 @@ pub fn marked_in_p(mut cs: List<char>) -> bool {
 }
 
 /// A binding's name that is a marker, `%x`, or a module's marker, `m %x`
-/// (C119), which no program names.
+/// (C119), which no program names; not a file's frame, `%frame:H` (C602),
+/// an item an importer's expansion names, given on as any item is.
 #[inline]
 pub fn marker_name_p(n: Str) -> bool {
-    (has_prefix_p(n, str_lit!("%")) || marked_in_p(string_chars(n)))
+    (not(has_prefix_p(n, str_lit!("%frame:"))) && (has_prefix_p(n, str_lit!("%")) || marked_in_p(string_chars(n))))
 }
 
 #[derive(Clone, Copy)]
@@ -5792,17 +5793,83 @@ pub fn written_filled(bs: Binds, names: Strings, ordered: Binds) -> Binds {
     }
 }
 
-pub fn exports_as_written(m: Str, forms: Sexps, bs: Binds) -> Binds {
-    let own = map(kayak_rt::as_proc(kayak_rt::closure1s((m,), |(m,), n: Str| {
-        string_append(m, string_append(str_lit!(" "), n))
-    })), concat(map(kayak_rt::as_proc(item_value_names), unhidden(forms))));
+pub fn nested_as_written(mut v: kayak_rt::data::DataAt<'static, Cv>, mut m: Str, mut ns: List<Product_11_12<Str, Str>>, mut bs: Binds) -> Binds {
+    loop {
+        if null_p(ns) {
+            return bs;
+        } else {
+            let pre = string_append(m, string_append(str_lit!(" "), string_append(car(ns).0, str_lit!(" "))));
+            let inner = map(kayak_rt::as_proc(kayak_rt::closure1s((pre,), |(pre,), n: Str| {
+                string_append(pre, n)
+            })), module_value_names(v, car(ns).1));
+            let present = filter(kayak_rt::as_proc(kayak_rt::closure1s((bs,), |(bs,), n: Str| {
+                not(null_p(bind_named(n, bs)))
+            })), inner);
+            let ordered = concat(map(kayak_rt::as_proc(kayak_rt::closure1s((bs,), |(bs,), n: Str| {
+                bind_named(n, bs)
+            })), reverse(present)));
+            (ns, bs) = (cdr(ns), if null_p(present) {
+                bs
+            } else {
+                written_filled(bs, present, ordered)
+            });
+            continue;
+        }
+    }
+}
+
+/// `xs`, each but its last of a name dropped.
+pub fn last_once(mut xs: Strings) -> Strings {
+    loop {
+        if null_p(xs) {
+            return nil::<Str>();
+        } else if string_member_p(car(xs), cdr(xs)) {
+            xs = cdr(xs);
+            continue;
+        } else {
+            return kayak_rt::heap_cons(car(xs), last_once(cdr(xs)));
+        }
+    }
+}
+
+// The values module `m`'s forms give, as `m x` bindings `bs`, newest
+// first, as written: each `include`'s in place too, in the included
+// module's order (C602: a loaded file's module, `(module (include
+// made--load--K))`, as a value read each value as another's, `(let ((v
+// e)) (with v x))` the `y`, where the engine lays it out as written).
+pub fn exports_as_written(v: kayak_rt::data::DataAt<'static, Cv>, m: Str, forms: Sexps, bs: Binds) -> Binds {
+    let sourced = concat(map(kayak_rt::as_proc(kayak_rt::closure1s((v,), |(v,), f: kayak_rt::data::DataAt<'static, Sexp>| {
+        if (head_is_p(f, str_lit!("include")) && i64_gt_eq(size(items(f)), 2i64) && {
+            let tagcase_ = second(items(f));
+            if Sexp::__is_Sym(tagcase_) {
+                let (k, f2, p2,) = Sexp::__Sym(tagcase_);
+                true
+            } else {
+                let other = tagcase_;
+                false
+            }
+        }) {
+            let k = sym_name(second(items(f)));
+            map(kayak_rt::as_proc(kayak_rt::closure1s((k,), |(k,), n: Str| {
+                Product_11_12(n, string_append(k, string_append(str_lit!(" "), n)))
+            })), module_value_names(v, k))
+        } else {
+            map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), n: Str| {
+                Product_11_12(n, n)
+            })), item_value_names(f))
+        }
+    })), unhidden(forms)));
+    let own = last_once(map(kayak_rt::as_proc(kayak_rt::closure1s((m,), |(m,), t: Product_11_12<Str, Str>| {
+        string_append(m, string_append(str_lit!(" "), t.0))
+    })), sourced));
     let present = filter(kayak_rt::as_proc(kayak_rt::closure1s((bs,), |(bs,), n: Str| {
         not(null_p(bind_named(n, bs)))
     })), own);
     let ordered = concat(map(kayak_rt::as_proc(kayak_rt::closure1s((bs,), |(bs,), n: Str| {
         bind_named(n, bs)
     })), reverse(present)));
-    written_filled(bs, present, ordered)
+    let top = written_filled(bs, present, ordered);
+    nested_as_written(v, m, sourced, top)
 }
 
 pub fn module_finish(p: kayak_rt::data::DataAt<'static, Mprep>, checked: kayak_rt::data::DataAt<'static, Elab>) -> kayak_rt::data::DataAt<'static, Elab> {
@@ -5815,7 +5882,7 @@ pub fn module_finish(p: kayak_rt::data::DataAt<'static, Mprep>, checked: kayak_r
             let tagcase_ = done;
             if Cv::__is_Cv(tagcase_) {
                 let (bs, ds, als, es, here, group, file, line, fs, tv, at, ix, mk,) = Cv::__Cv(tagcase_);
-                elab(cv_reindexed(cv(kayak_rt::heap_cons(made, bind_onto(exports_as_written(m, forms, module_exports(m, onto(hidden, map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), b: kayak_rt::data::DataAt<'static, Bind>| {
+                elab(cv_reindexed(cv(kayak_rt::heap_cons(made, bind_onto(exports_as_written(done, m, forms, module_exports(m, onto(hidden, map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), b: kayak_rt::data::DataAt<'static, Bind>| {
                     let tagcase_ = b;
                     if Bind::__is_Bind(tagcase_) {
                         let (n, sc, w,) = Bind::__Bind(tagcase_);
@@ -6588,6 +6655,57 @@ pub fn selects_renamed(e: kayak_rt::data::DataAt<'static, Sexp>, shared: Keyeds)
             })), xs), f, l, p)
         } else {
             lst(kayak_rt::heap_cons(car(xs), kayak_rt::heap_cons(sym(car(to), f, p), kayak_rt::heap_cons(third(xs), kayak_rt::nil()))), f, l, p)
+        }
+    } else {
+        let other = tagcase_;
+        e
+    }
+}
+
+/// `e`, each instance in it of a file of module parameters given a
+/// module a load before it in the same file defined, `((load-module
+/// "p") m)`, given that load's shared module by its name (C602): the
+/// instance is made at the top level (`made--load--`), seeing none of
+/// the file's items, as Fixpt's is of that module (`path/env.fx`).
+pub fn instance_args_renamed(e: kayak_rt::data::DataAt<'static, Sexp>, shared: Keyeds) -> kayak_rt::data::DataAt<'static, Sexp> {
+    let tagcase_ = e;
+    if Sexp::__is_Lst(tagcase_) {
+        let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
+        if head_is_p(e, str_lit!("quote")) {
+            e
+        } else {
+            let ys = map(kayak_rt::as_proc(kayak_rt::closure1s((shared,), |(shared,), x: kayak_rt::data::DataAt<'static, Sexp>| {
+                instance_args_renamed(x, shared)
+            })), xs);
+            if (not(null_p(ys)) && not(null_p(cdr(ys))) && not(null_p(load_of(e))) && not(head_is_p(e, str_lit!("load-module")))) {
+                lst(kayak_rt::heap_cons(car(ys), map(kayak_rt::as_proc(kayak_rt::closure1s((shared,), |(shared,), a: kayak_rt::data::DataAt<'static, Sexp>| {
+                    let tagcase_ = a;
+                    if Sexp::__is_Sym(tagcase_) {
+                        let (n, f2, p2,) = Sexp::__Sym(tagcase_);
+                        let to = concat(map(kayak_rt::as_proc(kayak_rt::closure1s((n,), |(n,), k: kayak_rt::data::DataAt<'static, Keyed>| {
+                            let tagcase_ = k;
+                            if Keyed::__is_Keyed(tagcase_) {
+                                let (m, made,) = Keyed::__Keyed(tagcase_);
+                                if string_eq_p(m, n) {
+                                    the::<Strings>(kayak_rt::heap_cons(made, kayak_rt::nil()))
+                                } else {
+                                    nil::<Str>()
+                                }
+                            } else { kayak_rt::data::no_variant() }
+                        })), shared));
+                        if null_p(to) {
+                            a
+                        } else {
+                            sym(car(to), f2, p2)
+                        }
+                    } else {
+                        let other = tagcase_;
+                        a
+                    }
+                })), cdr(ys))), f, l, p)
+            } else {
+                lst(ys, f, l, p)
+            }
         }
     } else {
         let other = tagcase_;
@@ -8087,7 +8205,14 @@ pub fn spliced_each(mut xs: Sexps, mut dir: Str, mut loaded: Fileds, mut chain: 
                 })), its)
             }, f, l, p), defs, known);
         } else {
-            let tagcase_ = spliced(car(xs), dir, loaded, chain, known);
+            let tagcase_ = spliced({
+                let sh = shared_names(reverse(done));
+                if null_p(sh) {
+                    car(xs)
+                } else {
+                    instance_args_renamed(car(xs), sh)
+                }
+            }, dir, loaded, chain, known);
             if SplicedTo::__is_SplicedTo(tagcase_) {
                 let (x, more, known2,) = SplicedTo::__SplicedTo(tagcase_);
                 (xs, known, done, defs) = (cdr(xs), known2, kayak_rt::heap_cons(x, done), onto(defs, more));

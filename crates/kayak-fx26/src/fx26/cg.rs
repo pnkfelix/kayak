@@ -3674,6 +3674,18 @@ pub fn indices_from(i: i64, n: i64) -> List<i64> {
     }
 }
 
+// A `with-spec`'s names, a path's tag, `~a`, dropped (C602, the checker's
+// `path-tag`).
+#[inline]
+pub fn spec_untagged(t: Str) -> Str {
+    if has_prefix_p(t, str_lit!("~")) {
+        let ws = spaced_words(t);
+        words_of(cdr(ws))
+    } else {
+        t
+    }
+}
+
 /// The newest fact at `file` and `pos` beginning `prefix`, past it; or
 /// the empty string.
 pub fn fact_text(mut fs: Facts, mut file: Str, mut pos: i64, mut prefix: Str) -> Str {
@@ -5285,7 +5297,7 @@ pub fn module_fact_p(a: i64, what: Str) -> bool {
 /// module parameter's are its type's, as the checker said; else `m` is
 /// a module whose items were read.
 pub fn parse_with(m: kayak_rt::data::DataAt<'static, Sexp>, body: kayak_rt::data::DataAt<'static, Cx>, f: Str, a: i64) -> kayak_rt::data::DataAt<'static, Cx> {
-    let (spec, known) = (fact_text(get(cg_module_facts()), f, a, str_lit!("with-spec ")), {
+    let (spec, known) = (spec_untagged(fact_text(get(cg_module_facts()), f, a, str_lit!("with-spec "))), {
         let tagcase_ = m;
         if Sexp::__is_Sym(tagcase_) {
             let (n, f2, p2,) = Sexp::__Sym(tagcase_);
@@ -5553,7 +5565,7 @@ pub fn includes_of(mut forms: Sexps, mut hidden: bool) -> List<kayak_rt::data::D
                 if null_p(made_module(get(cg_made()), n)) {
                     let made = parse_x(x);
                     set(cg_made(), kayak_rt::heap_cons(cmade(n, made), get(cg_made())));
-                    set(cg_included(), kayak_rt::heap_cons(clayout(n, spaced_words(fact_text(get(cg_facts()), datum_file(x), datum_pos(x), str_lit!("with-spec ")))), get(cg_included())))
+                    set(cg_included(), kayak_rt::heap_cons(clayout(n, spaced_words(spec_untagged(fact_text(get(cg_facts()), datum_file(x), datum_pos(x), str_lit!("with-spec "))))), get(cg_included())))
                 } else {
                     ()
                 };

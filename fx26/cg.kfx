@@ -346,6 +346,13 @@
   (indices-from (subr kfx (i64 i64) (listof i64 acyclic))
     (lambda (i n) (if (i64>= i n) nil (cons i (indices-from (i64+ i 1) n))))))
 
+"A `with-spec`'s names, a path's tag, `~a`, dropped (C602, the checker's
+ `path-tag`)."
+(define spec-untagged (subr kfx (string) string)
+  (lambda (t)
+    (if (has-prefix? t "~")
+        (let ((ws (spaced-words t))) (words-of (cdr ws)))
+        t)))
 (define-rec
   (fact-text (subr kfx (facts string i64 string) string)
     (lambda (fs file pos prefix)
@@ -1084,7 +1091,7 @@
       "`(with m body …)`: `m`'s values bound in the body, those it names. A
        module parameter's are its type's, as the checker said; else `m` is
        a module whose items were read."
-      (let ((spec (fact-text (get cg-module-facts) f a "with-spec "))
+      (let ((spec (spec-untagged (fact-text (get cg-module-facts) f a "with-spec ")))
             (known (tagcase m (sym (n f2 p2) (layout-in (get cg-layouts) n)) (else other nil))))
         (cond ((not (string=? spec "")) (with-layout m (split-words spec) body a))
               ((not (null? known)) (with-layout m (car known) body a))
@@ -1226,7 +1233,7 @@
                            (let ((made (parse-x x)))
                              (begin
                                (set cg-made (cons (cmade n made) (get cg-made)))
-                               (set cg-included (cons (clayout n (spaced-words (fact-text (get cg-facts) (datum-file x) (datum-pos x) "with-spec ")))
+                               (set cg-included (cons (clayout n (spaced-words (spec-untagged (fact-text (get cg-facts) (datum-file x) (datum-pos x) "with-spec "))))
                                                       (get cg-included)))))
                            #u)
                        (cons (cinc n hidden (datum-pos f)) (includes-of (cdr forms) hidden)))))

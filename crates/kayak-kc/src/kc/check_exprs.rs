@@ -667,6 +667,31 @@ pub mod expressions {
         })), spec_items(spec, str_lit!("val"))))
     }
 
+    /// A path's `with-spec` tag, `~a `, its base's last name (C602): two
+    /// paths an expansion writes at one place, `(with (with (with m a) f)
+    /// x)`, told apart where the engine reads what each opens.
+    pub fn path_tag(m: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
+        let tagcase_ = m;
+        if Sexp::__is_Lst(tagcase_) {
+            let (ys, f, l, p,) = Sexp::__Lst(tagcase_);
+            if (head_is_p(m, str_lit!("with")) && not(null_p(ys))) {
+                let tagcase_ = last(ys);
+                if Sexp::__is_Sym(tagcase_) {
+                    let (n, f2, p2,) = Sexp::__Sym(tagcase_);
+                    string_append(str_lit!("~"), string_append(n, str_lit!(" ")))
+                } else {
+                    let other = tagcase_;
+                    str_lit!("")
+                }
+            } else {
+                str_lit!("")
+            }
+        } else {
+            let other = tagcase_;
+            str_lit!("")
+        }
+    }
+
     #[inline]
     pub fn mtype_value_names(t: kayak_rt::data::DataAt<'static, Ty>) -> Strings {
         map(kayak_rt::as_proc(mitem_name), filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Ty>| {
@@ -1288,7 +1313,7 @@ pub mod expressions {
         let tagcase_ = v;
         if Cv::__is_Cv(tagcase_) {
             let (bs, ds, als, es, here, group, file, line, fs, tv, at, ix, mk,) = Cv::__Cv(tagcase_);
-            cv(bind_onto(opened_binds(m, bs), bs), ds, onto(opened_aliases(m, als), als), onto(concat(map(kayak_rt::as_proc(kayak_rt::closure1s((m,), |(m,), d: kayak_rt::data::DataAt<'static, Effdef>| {
+            cv(onto(opened_binds(m, bs), bs), ds, onto(opened_aliases(m, als), als), onto(concat(map(kayak_rt::as_proc(kayak_rt::closure1s((m,), |(m,), d: kayak_rt::data::DataAt<'static, Effdef>| {
                 let tagcase_ = d;
                 if Effdef::__is_Effdef(tagcase_) {
                     let (n, atoms,) = Effdef::__Effdef(tagcase_);
@@ -7320,7 +7345,7 @@ pub mod expressions {
                             return match refuse(v, string_append(str_lit!("a with of no module: a "), show_ty(s, t))) {};
                         } else {
                             return with_effs(found_then_fitted(v, body(mtype_opened(v, zonk(s, t)), {
-                                let s = note_fact(note_fact(s, cv_file(v), cv_pos(v), str_lit!("with-value")), cv_file(v), cv_pos(v), string_append(str_lit!("with-spec "), words_of(mtype_value_names(walk(s, t)))));
+                                let s = note_fact(note_fact(s, cv_file(v), cv_pos(v), str_lit!("with-value")), cv_file(v), cv_pos(v), string_append(str_lit!("with-spec "), string_append(path_tag(car(xs)), words_of(mtype_value_names(walk(s, t))))));
                                 if (not(string_eq_p(m, str_lit!(""))) && not(null_p(scope_bind(string_append(str_lit!("%maker-value "), m), v)))) {
                                     note_fact(s, cv_file(v), cv_pos(v), string_append(str_lit!("with-maker "), string_append(m, string_append(str_lit!(" "), {
                                         let tagcase_ = car(scope_bind(string_append(str_lit!("%maker-value "), m), v));

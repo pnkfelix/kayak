@@ -3275,15 +3275,29 @@
         (if (or (not (head-is? p "with")) (i64< (size xs) 3))
             (ty-unit)
             (let* ((a (name-of v (last xs)))
+                   ;; A module a module defined at the top level defines, `(with m
+                   ;; b)`: its values bound `m b x` (C602).
+                   (flat (let ((bs (tagcase (second xs) (lst (ys f l q) ys) (else other nil))))
+                           (if (and (head-is? (second xs) "with") (i64>= (size bs) 3)
+                                    (tagcase (second bs) (sym (m f q) #t) (else other #f))
+                                    (tagcase (last bs) (sym (b f q) #t) (else other #f)))
+                               (string-append (sym-name (second bs)) (string-append " " (sym-name (last bs))))
+                               "")))
                    (t (tagcase (second xs)
                         (sym (m f q) (path-qualified p (as-mtype v (bound-type v (string-append m (string-append " " a))))))
-                        (else other
-                         (let ((base (path-mtype v (second xs))))
-                           (if (mtype? base)
-                               (let ((found (mtype-find base "%val" a)))
-                                 (if (null? found) (ty-unit) (tagcase (car found) (ty-data (d args) (path-qualified p (as-mtype v (car args)))) (else other (ty-unit)))))
-                               (ty-unit)))))))
+                        (else other0
+                         (let ((t1 (if (string=? flat "") (ty-unit) (as-mtype v (bound-type v (string-append flat (string-append " " a)))))))
+                           (if (mtype? t1) (path-qualified p t1) (path-mtype-under v p a)))))))
               t)))))
+  (path-mtype-under (subr kfx (cv sexp string) ty)
+    (lambda (v p a)
+      (let ((xs (items p)))
+        ;; Path `p`'s item `a`'s module type, of its base's, a path's.
+        (let ((base (path-mtype v (second xs))))
+          (if (mtype? base)
+              (let ((found (mtype-find base "%val" a)))
+                (if (null? found) (ty-unit) (tagcase (car found) (ty-data (d args) (path-qualified p (as-mtype v (car args)))) (else other (ty-unit)))))
+              (ty-unit))))))
   (parse-type (subr kfx (cv strings sexp) ty)
     (lambda (v tvars t)
       "`tvars`: the type variables in scope."
@@ -4078,7 +4092,9 @@
              ;; own types say.
              (types (the aliases (onto nil (filter (lambda ((a alias)) (tagcase a (alias (n ps body) (and (has-prefix? n pre) (null? ps) (not (has-char-in? (after-prefix n pre) #\space)))))) (cv-aliases v)))))
              (effs (the effdefs (onto nil (filter (lambda ((d effdef)) (tagcase d (effdef (n atoms) (and (has-prefix? n pre) (not (has-char-in? (after-prefix n pre) #\space)))))) (cv-effdefs v)))))
-             (vals (the binds (onto nil (filter (lambda ((b bind)) (tagcase b (bind (n sc w) (and (has-prefix? n pre) (not (has-prefix? (after-prefix n pre) "%"))
+             (vals (the binds (onto nil (filter (lambda ((b bind)) (tagcase b (bind (n sc w) (and (has-prefix? n pre)
+                                                                                                     ;; Not a marker; a file's frame is an item (C602).
+                                                                                                     (or (not (has-prefix? (after-prefix n pre) "%")) (has-prefix? (after-prefix n pre) "%frame:"))
                                                                                                      (not (has-char-in? (after-prefix n pre) #\space)))))) (cv-binds v))))))
         (ty-data "%mtype" (newest-items (reverse (the tys
           (onto (map (lambda ((a alias))
@@ -4106,6 +4122,17 @@
                                                     (tagcase sc (scheme (tv t) t))))))))
                            vals))))) nil)))))
 
+  (module-value-names (subr kfx (cv string) strings)
+    (lambda (v m)
+      "The values of module `m` defined at the top level, in the order its
+       type as a value lists them (`module-type-of`), its types not read
+       (C603: a family with parameters, which a module's type as a value
+       cannot say, is no matter here)."
+      (let* ((pre (string-append m " "))
+             (vals (the binds (onto nil (filter (lambda ((b bind)) (tagcase b (bind (n sc w) (and (has-prefix? n pre)
+                                                                                                     (or (not (has-prefix? (after-prefix n pre) "%")) (has-prefix? (after-prefix n pre) "%frame:"))
+                                                                                                     (not (has-char-in? (after-prefix n pre) #\space)))))) (cv-binds v))))))
+        (map mitem-name (newest-items (reverse (the tys (map (lambda ((b bind)) (tagcase b (bind (n sc w) (ty-data (string-append "%val " (after-prefix n pre)) nil)))) vals))) nil)))))
   (newest-items (subr kfx (tys strings) tys)
     (lambda (ts seen)
       "Items, the last of each kind and name only, in order (`ts` reversed)."

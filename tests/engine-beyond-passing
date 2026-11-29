@@ -93,6 +93,8 @@ import-with-syntax/main-via-module.fx
 import-with-syntax/main-within.fx
 import-with-syntax/main.fx
 import-with-syntax/param/main-param.fx
+import-with-syntax/path/main-path.fx
+import-with-syntax/path/main-top.fx
 kayak/checker/let-cons-car.fx
 kayak/checker/let-cons-region.fx
 kayak/checker/module-place-effects.fx
@@ -120,6 +122,8 @@ kayak/made-code-x86_64/adapter-called.fx
 kayak/made-code-x86_64/code-freed.fx
 kayak/made-code-x86_64/kept-across-collections.fx
 kayak/made-code-x86_64/stubs-escapes.fx
+kayak/modules/included-order.fx
+kayak/modules/included-order/l.fx
 kayak/modules/values-in-order.fx
 kayak/toplevel/shadowed.fx
 lemmas/cross.fx

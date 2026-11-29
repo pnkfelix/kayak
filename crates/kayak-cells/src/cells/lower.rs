@@ -1289,11 +1289,40 @@ pub fn lower_form(mut h: Str, mut xs: Sexps, mut e: kayak_rt::data::DataAt<'stat
                     nil::<Str>()
                 }
             };
-            let found = if null_p(statics) {
-                with_at(string_append(datum_file(e), string_append(str_lit!(":"), i64_to_string(datum_pos(e)))), gs)
-            } else {
-                nil::<Str>()
+            let key = string_append(datum_file(e), string_append(str_lit!(":"), i64_to_string(datum_pos(e))));
+            let tag = {
+                let tagcase_ = m;
+                if Sexp::__is_Lst(tagcase_) {
+                    let (ys, f, p, q,) = Sexp::__Lst(tagcase_);
+                    if (head_is_p(m, str_lit!("with")) && not(null_p(ys))) {
+                        let tagcase_ = last(ys);
+                        if Sexp::__is_Sym(tagcase_) {
+                            let (n, f2, p2,) = Sexp::__Sym(tagcase_);
+                            n
+                        } else {
+                            let other = tagcase_;
+                            str_lit!("")
+                        }
+                    } else {
+                        str_lit!("")
+                    }
+                } else {
+                    let other = tagcase_;
+                    str_lit!("")
+                }
             };
+            let tagged = if (not(null_p(statics)) || string_eq_p(tag, str_lit!(""))) {
+                the::<Strings>(nil::<Str>())
+            } else {
+                with_at(string_append(key, string_append(str_lit!(":"), tag)), gs)
+            };
+            let found = the::<Strings>(if not(null_p(statics)) {
+                the::<Strings>(nil::<Str>())
+            } else if not(null_p(tagged)) {
+                tagged
+            } else {
+                with_at(key, gs)
+            });
             let names = the::<Strings>(if not(null_p(statics)) {
                 the::<Strings>(statics)
             } else if not(null_p(found)) {
@@ -1800,7 +1829,10 @@ pub fn with_entries(fs: Facts) -> Strings {
         let tagcase_ = f;
         if Fact::__is_Fact(tagcase_) {
             let (file, pos, what,) = Fact::__Fact(tagcase_);
-            if has_prefix_p(what, str_lit!("with-spec ")) {
+            if has_prefix_p(what, str_lit!("with-spec ~")) {
+                let ws = spaced_words(after_prefix(what, str_lit!("with-spec ~")));
+                the::<Strings>(kayak_rt::heap_cons(string_append(str_lit!("%with-at "), string_append(file, string_append(str_lit!(":"), string_append(i64_to_string(pos), string_append(str_lit!(":"), string_append(car(ws), string_append(str_lit!(" "), words_of(cdr(ws))))))))), kayak_rt::nil()))
+            } else if has_prefix_p(what, str_lit!("with-spec ")) {
                 the::<Strings>(kayak_rt::heap_cons(string_append(str_lit!("%with-at "), string_append(file, string_append(str_lit!(":"), string_append(i64_to_string(pos), string_append(str_lit!(" "), after_prefix(what, str_lit!("with-spec "))))))), kayak_rt::nil()))
             } else if any_p(kayak_rt::as_proc(kayak_rt::closure1s((what,), |(what,), k: Str| {
                 has_prefix_p(what, k)

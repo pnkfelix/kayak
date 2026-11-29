@@ -721,7 +721,11 @@
             ((string=? h "with")
              (let* ((m (car xs))
                     (statics (tagcase m (sym (n f p) (exports-of n gs)) (else other nil)))
-                    (found (if (null? statics) (with-at (string-append (datum-file e) (string-append ":" (i64->string (datum-pos e)))) gs) nil))
+                    (key (string-append (datum-file e) (string-append ":" (i64->string (datum-pos e)))))
+                    ;; A path's, by its tag first (C602, `path-tag`).
+                    (tag (tagcase m (lst (ys f p q) (if (and (head-is? m "with") (not (null? ys))) (tagcase (last ys) (sym (n f2 p2) n) (else other "")) "")) (else other "")))
+                    (tagged (if (or (not (null? statics)) (string=? tag "")) (the strings nil) (with-at (string-append key (string-append ":" tag)) gs)))
+                    (found (the strings (cond ((not (null? statics)) (the strings nil)) ((not (null? tagged)) tagged) (else (with-at key gs)))))
                     (names (the strings (cond ((not (null? statics)) (the strings statics)) ((not (null? found)) (the strings found))
                                               ;; Lowered with no facts (a REPL's draft, tried): any module's
                                               ;; names, each a failure if run (C328).
@@ -950,7 +954,11 @@
     (concat (map (lambda ((f fact))
                    (tagcase f
                      (fact (file pos what)
-                       (cond ((has-prefix? what "with-spec ")
+                       (cond ((has-prefix? what "with-spec ~")
+                              ;; A path's, tagged by its base's last name (C602).
+                              (let ((ws (spaced-words (after-prefix what "with-spec ~"))))
+                                (the strings (list (string-append "%with-at " (string-append file (string-append ":" (string-append (i64->string pos) (string-append ":" (string-append (car ws) (string-append " " (words-of (cdr ws)))))))))))))
+                             ((has-prefix? what "with-spec ")
                               (the strings (list (string-append "%with-at " (string-append file (string-append ":" (string-append (i64->string pos) (string-append " " (after-prefix what "with-spec ")))))))))
                              ((any? (lambda ((k string)) (has-prefix? what k)) (list "module-arg " "module-had " "module-made "))
                               ;; Where a module's values are laid out (C328).

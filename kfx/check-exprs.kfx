@@ -303,6 +303,15 @@
            keeps each, which FX-26's cellular code is told (C144)."
           (words-of (map (lambda ((x sexps)) (sym-name (second x))) (spec-items spec "val")))))
 
+      (define path-tag (subr kfx (sexp) string)
+        (lambda (m)
+          "A path's `with-spec` tag, `~a `, its base's last name (C602): two
+           paths an expansion writes at one place, `(with (with (with m a) f)
+           x)`, told apart where the engine reads what each opens."
+          (tagcase m
+            (lst (ys f l p) (if (and (head-is? m "with") (not (null? ys))) (tagcase (last ys) (sym (n f2 p2) (string-append "~" (string-append n " "))) (else other "")) ""))
+            (else other ""))))
+
       (define mtype-value-names (subr kfx (ty) strings)
         (lambda (t) (map mitem-name (filter (lambda ((x ty)) (string=? (mitem-kind x) "%val")) (mtype-items t)))))
 
@@ -578,7 +587,9 @@
           "`v`, in a `(with m ...)`: `m`'s values, types and effects."
           (tagcase v
             (cv (bs ds als es here group file line fs tv at ix mk)
-              (cv (bind-onto (opened-binds m bs) bs) ds (onto (opened-aliases m als) als)
+              ;; Its bindings in their order (C602): a module's in it, `m n x`,
+              ;; read as `n`'s type in that order, as it is laid out.
+              (cv (onto (opened-binds m bs) bs) ds (onto (opened-aliases m als) als)
                   (onto (concat (map (lambda ((d effdef))
                                        (tagcase d (effdef (n atoms)
                                                     (if (has-prefix? n (string-append m " "))
@@ -3511,7 +3522,7 @@
                               (if (not (mtype? (walk s t)))
                                   (refuse v (string-append "a with of no module: a " (show-ty s t)))
                                   (with-effs (found-then-fitted v (body (mtype-opened v (zonk s t))
-                                                                        (let ((s (note-fact (note-fact s (cv-file v) (cv-pos v) "with-value") (cv-file v) (cv-pos v) (string-append "with-spec " (words-of (mtype-value-names (walk s t)))))))
+                                                                        (let ((s (note-fact (note-fact s (cv-file v) (cv-pos v) "with-value") (cv-file v) (cv-pos v) (string-append "with-spec " (string-append (path-tag (car xs)) (words-of (mtype-value-names (walk s t))))))))
                                                                           ;; A module maker's module (C274): KFX's.
                                                                           (if (and (not (string=? m "")) (not (null? (scope-bind (string-append "%maker-value " m) v))))
                                                                               (note-fact s (cv-file v) (cv-pos v)

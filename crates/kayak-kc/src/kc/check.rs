@@ -8656,34 +8656,83 @@ pub fn path_mtype(v: kayak_rt::data::DataAt<'static, Cv>, p: kayak_rt::data::Dat
         ty_unit()
     } else {
         let a = name_of(v, last(xs));
+        let flat = {
+            let bs = {
+                let tagcase_ = second(xs);
+                if Sexp::__is_Lst(tagcase_) {
+                    let (ys, f, l, q,) = Sexp::__Lst(tagcase_);
+                    ys
+                } else {
+                    let other = tagcase_;
+                    nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+                }
+            };
+            if (head_is_p(second(xs), str_lit!("with")) && i64_gt_eq(size(bs), 3i64) && {
+                let tagcase_ = second(bs);
+                if Sexp::__is_Sym(tagcase_) {
+                    let (m, f, q,) = Sexp::__Sym(tagcase_);
+                    true
+                } else {
+                    let other = tagcase_;
+                    false
+                }
+            } && {
+                let tagcase_ = last(bs);
+                if Sexp::__is_Sym(tagcase_) {
+                    let (b, f, q,) = Sexp::__Sym(tagcase_);
+                    true
+                } else {
+                    let other = tagcase_;
+                    false
+                }
+            }) {
+                string_append(sym_name(second(bs)), string_append(str_lit!(" "), sym_name(last(bs))))
+            } else {
+                str_lit!("")
+            }
+        };
         let t = {
             let tagcase_ = second(xs);
             if Sexp::__is_Sym(tagcase_) {
                 let (m, f, q,) = Sexp::__Sym(tagcase_);
                 path_qualified(p, as_mtype(v, bound_type(v, string_append(m, string_append(str_lit!(" "), a)))))
             } else {
-                let other = tagcase_;
-                let base = path_mtype(v, second(xs));
-                if mtype_p(base) {
-                    let found = mtype_find(base, str_lit!("%val"), a);
-                    if null_p(found) {
-                        ty_unit()
-                    } else {
-                        let tagcase_ = car(found);
-                        if Ty::__is_TyData(tagcase_) {
-                            let (d, args,) = Ty::__TyData(tagcase_);
-                            path_qualified(p, as_mtype(v, car(args)))
-                        } else {
-                            let other = tagcase_;
-                            ty_unit()
-                        }
-                    }
-                } else {
+                let other0 = tagcase_;
+                let t1 = if string_eq_p(flat, str_lit!("")) {
                     ty_unit()
+                } else {
+                    as_mtype(v, bound_type(v, string_append(flat, string_append(str_lit!(" "), a))))
+                };
+                if mtype_p(t1) {
+                    path_qualified(p, t1)
+                } else {
+                    path_mtype_under(v, p, a)
                 }
             }
         };
         t
+    }
+}
+
+pub fn path_mtype_under(v: kayak_rt::data::DataAt<'static, Cv>, p: kayak_rt::data::DataAt<'static, Sexp>, a: Str) -> kayak_rt::data::DataAt<'static, Ty> {
+    let xs = items(p);
+    let base = path_mtype(v, second(xs));
+    if mtype_p(base) {
+        let found = mtype_find(base, str_lit!("%val"), a);
+        if null_p(found) {
+            ty_unit()
+        } else {
+            let tagcase_ = car(found);
+            if Ty::__is_TyData(tagcase_) {
+                let (d, args,) = Ty::__TyData(tagcase_);
+                path_qualified(p, as_mtype(v, car(args)))
+            } else {
+                let other = tagcase_;
+                ty_unit()
+            }
+        }
+    } else {
+        ty_unit()
     }
 }
 
@@ -10362,7 +10411,7 @@ pub fn module_type_of(v: kayak_rt::data::DataAt<'static, Cv>, m: Str) -> kayak_r
         let tagcase_ = b;
         if Bind::__is_Bind(tagcase_) {
             let (n, sc, w,) = Bind::__Bind(tagcase_);
-            (has_prefix_p(n, pre) && not(has_prefix_p(after_prefix(n, pre), str_lit!("%"))) && not(has_char_in_p(after_prefix(n, pre), ' ')))
+            (has_prefix_p(n, pre) && (not(has_prefix_p(after_prefix(n, pre), str_lit!("%"))) || has_prefix_p(after_prefix(n, pre), str_lit!("%frame:"))) && not(has_char_in_p(after_prefix(n, pre), ' ')))
         } else { kayak_rt::data::no_variant() }
     })), cv_binds(v))));
     ty_data(str_lit!("%mtype"), newest_items(reverse(the::<Tys>(onto(map(kayak_rt::as_proc(kayak_rt::closure1s((v, m, pre,), |(v, m, pre,), a: kayak_rt::data::DataAt<'static, Alias>| {
@@ -10424,6 +10473,28 @@ pub fn module_type_of(v: kayak_rt::data::DataAt<'static, Cv>, m: Str) -> kayak_r
             }, kayak_rt::nil()))
         } else { kayak_rt::data::no_variant() }
     })), vals))))), nil::<Str>()))
+}
+
+/// The values of module `m` defined at the top level, in the order its
+/// type as a value lists them (`module-type-of`), its types not read
+/// (C603: a family with parameters, which a module's type as a value
+/// cannot say, is no matter here).
+pub fn module_value_names(v: kayak_rt::data::DataAt<'static, Cv>, m: Str) -> Strings {
+    let pre = string_append(m, str_lit!(" "));
+    let vals = the::<Binds>(onto(nil::<kayak_rt::data::DataAt<'static, Bind>>(), filter(kayak_rt::as_proc(kayak_rt::closure1s((pre,), |(pre,), b: kayak_rt::data::DataAt<'static, Bind>| {
+        let tagcase_ = b;
+        if Bind::__is_Bind(tagcase_) {
+            let (n, sc, w,) = Bind::__Bind(tagcase_);
+            (has_prefix_p(n, pre) && (not(has_prefix_p(after_prefix(n, pre), str_lit!("%"))) || has_prefix_p(after_prefix(n, pre), str_lit!("%frame:"))) && not(has_char_in_p(after_prefix(n, pre), ' ')))
+        } else { kayak_rt::data::no_variant() }
+    })), cv_binds(v))));
+    map(kayak_rt::as_proc(mitem_name), newest_items(reverse(the::<Tys>(map(kayak_rt::as_proc(kayak_rt::closure1s((pre,), |(pre,), b: kayak_rt::data::DataAt<'static, Bind>| {
+        let tagcase_ = b;
+        if Bind::__is_Bind(tagcase_) {
+            let (n, sc, w,) = Bind::__Bind(tagcase_);
+            ty_data(string_append(str_lit!("%val "), after_prefix(n, pre)), nil::<kayak_rt::data::DataAt<'static, Ty>>())
+        } else { kayak_rt::data::no_variant() }
+    })), vals))), nil::<Str>()))
 }
 
 /// Items, the last of each kind and name only, in order (`ts` reversed).
