@@ -4817,7 +4817,9 @@ pub fn parse_body(forms: Sexps, a: i64) -> kayak_rt::data::DataAt<'static, Cx> {
 
 pub fn parse_form(mut h: Str, mut xs: Sexps, mut e: kayak_rt::data::DataAt<'static, Sexp>, mut f: Str, mut a: i64) -> kayak_rt::data::DataAt<'static, Cx> {
     loop {
-        if string_eq_p(h, str_lit!("lambda")) {
+        if keyword_name_p(h) {
+            return parse_x(keyword_constructed(e));
+        } else if string_eq_p(h, str_lit!("lambda")) {
             return x_lambda(map(kayak_rt::as_proc(binder_name), items(second(xs))), parse_body(cdr(cdr(xs)), a), a);
         } else if string_eq_p(h, str_lit!("if")) {
             return x_if(parse_x(second(xs)), parse_x(car(cdr(cdr(xs)))), parse_x(car(cdr(cdr(cdr(xs))))), a);

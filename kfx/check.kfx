@@ -398,6 +398,32 @@
      number, as `#:12` is not."
     (and (has-prefix? n "#:") (i64> (string-length-i64 n) 2) (not (char-numeric? (string-ref-i64 n 2))))))
 
+"A keyword constructor (C597; Fixpt's `docs/research/datatype-macro.md`,
+ \"Keyword constructors: decided\", the user's, 2026-11-08): `(#:label e ...)`,
+ a keyword at a list's head where an expression is, the sum of that tag,
+ carrying by its arity `#u`, `e` itself, or the tuple of them:
+ `(sum #:label PAYLOAD)`, at the list's place, so that what the checker
+ notes there each back end finds; `e` as it is if its head is no keyword.
+ Not a value: a keyword elsewhere is itself (C291)."
+(define-rec
+  (keyword-fields (subr kfx (sexps i64 string i64 i64) sexps)
+    (lambda (xs k f l p)
+      (if (null? xs) nil (cons (lst (list (num k f p) (car xs)) f l p) (keyword-fields (cdr xs) (i64+ k 1) f l p))))))
+(define keyword-constructed (subr kfx (sexp) sexp)
+  (lambda (e)
+    (tagcase e
+      (lst (xs f l p)
+        (if (and (not (null? xs)) (tagcase (car xs) (sym (n f2 p2) (keyword-name? n)) (else other #f)))
+            (let ((args (cdr xs)))
+              (lst (list (sym "sum" f p) (car xs)
+                         (cond ((null? args) (sym "#u" f p))
+                               ((null? (cdr args)) (car args))
+                               ;; A tuple as read (`imports-in`'s): `(product (1 e) ...)`.
+                               (else (lst (cons (sym "product" f p) (keyword-fields args 1 f l p)) f l p))))
+                   f l p))
+            e))
+      (else other e))))
+
 (define tag-of (subr kfx (cv sexp) string)
   (lambda (v e)
     "A tag where a name is expected, a variant's or an arm's: a name, or a

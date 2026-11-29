@@ -1023,6 +1023,9 @@ pub mod kc_l0 {
                         let other = tagcase_;
                         return l0_made(not_yet(path, str_lit!("a product's field by name")), next);
                     }
+                } else if keyword_name_p(h) {
+                    e = keyword_constructed(e);
+                    continue;
                 } else if (string_eq_p(h, str_lit!("sum")) && i64_eq(size(xs), 3i64)) {
                     let tagcase_ = l0_of(path, scope, env, next, third(xs));
                     if L0Made::__is_L0Made(tagcase_) {

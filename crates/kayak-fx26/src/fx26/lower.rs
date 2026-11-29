@@ -1095,7 +1095,9 @@ pub fn lower_quasi(mut d: kayak_rt::data::DataAt<'static, Sexp>, mut depth: i64,
 
 pub fn lower_form(mut h: Str, mut xs: Sexps, mut e: kayak_rt::data::DataAt<'static, Sexp>, mut sc: Scope, mut gs: Strings) -> kayak_rt::data::DataAt<'static, Ir> {
     loop {
-        if string_eq_p(h, str_lit!("the")) {
+        if keyword_name_p(h) {
+            return lower(keyword_constructed(e), sc, gs);
+        } else if string_eq_p(h, str_lit!("the")) {
             return lower(second(xs), sc, gs);
         } else if (string_eq_p(h, str_lit!("%stage")) && i64_eq(size(xs), 5i64)) {
             // `stage` (C305): `(%stage-run m code REP)`, its type's rep, which the

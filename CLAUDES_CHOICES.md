@@ -19292,3 +19292,32 @@ handle this eventually" (TODO §60).
   were as recorded again (each step current, 4 s).
 
 - **The full check**: `check: all passed`, 5 min 57 s. The pre-check passed first (10 s, `gen` its first step).
+
+## C597. Keyword constructors (2026-11-28)
+
+The user, offered keyword-labelled sums next (7 of the 20 programs of
+Fixpt's `macros/` the engine's checker refused, "unbound variable
+`#:circle`"): "Sure you can do keyword labeled sums. I admit I don't
+immediately see how they unblock macro related features". They do not
+unblock the macro system: they are what Fixpt's datatype-as-macro spike
+(`define-data`, `docs/research/datatype-macro.md`) rests on, the user's
+choice of 2026-11-08 (route (B)): a sum made by a keyword at a list's
+head, so that a macro defining a datatype binds no constructors.
+- **Already kayak's**: a `sumof` with keyword labels, `(#:circle int)`, a
+  `tagcase` arm of one, one taking a tuple apart, `(#:rect (w h) ...)`,
+  and a sum printed by its tag's name (`#<sum ok>`, as Fixpt prints it).
+- **Now** (kfx/check.kfx, `keyword-constructed`): `(#:label e ...)` where
+  an expression is, the sum `(sum #:label PAYLOAD)` at the list's place,
+  carrying by its arity `#u`, `e` itself, or the tuple of them (`(product
+  (1 e) ...)`, as a `tuple` is read); in the checker's both dispatches
+  (`synth-form`, `check-form`), the engine's lowering (fx26/lower.kfx),
+  the cell generator (fx26/cg.kfx) and kc's L0 (kc/l0.kfx). Not a value,
+  as decided: a keyword elsewhere is itself (C291). A `sumof` member and a
+  `tagcase` arm, a list a keyword heads too, are no expressions there.
+- **Agree now** (kept, C594's list): `macros/define-data.fx`,
+  `-constructors`, `-family`, `-recursive`, `infer-define-data.fx`,
+  `defn-every.fx`, `tuple-in-template.fx`, `run/keyword-construct.fx`,
+  `run/keyword-construct-lambda.fx`: 444 beyond KFX (435 before), the
+  checker's refusals 90 (99).
+
+- **The full check**: `check: all passed`, 7 min 44 s. The pre-check passed first (38 s).

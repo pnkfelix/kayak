@@ -460,6 +460,8 @@
                              (tagcase (l0-of path scope env next (second xs))
                                (l0-made (t n1) (l0-made (string-list-append (list "(extract " t " " (i64->string k) ")")) n1))))
                            (else other (l0-made (not-yet path "a product's field by name") next))))
+                        ;; A keyword constructor (C597): the sum it is.
+                        ((keyword-name? h) (l0-of path scope env next (keyword-constructed e)))
                         ((and (string=? h "sum") (i64= (size xs) 3))
                          (tagcase (l0-of path scope env next (third xs))
                            (l0-made (t n1) (l0-made (string-list-append (list "(sum " (kc-datum (str (sym-name (second xs)) "" 0)) " " t ")")) n1))))

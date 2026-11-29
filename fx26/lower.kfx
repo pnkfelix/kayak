@@ -589,7 +589,8 @@
 
   (lower-form (subr kfx (string sexps sexp scope strings) ir)
     (lambda (h xs e sc gs)
-      (cond ((string=? h "the") (lower (second xs) sc gs))
+      (cond ((keyword-name? h) (lower (keyword-constructed e) sc gs))
+            ((string=? h "the") (lower (second xs) sc gs))
             ((and (string=? h "%stage") (i64= (size xs) 5))
              "`stage` (C305): `(%stage-run m code REP)`, its type's rep, which the
               checker noted as nodes, made a constant at loading."

@@ -100,6 +100,10 @@ listof/acyclic-by-default.fx
 macros/and-then.fx
 macros/bind-levels.fx
 macros/bind-rib.fx
+macros/define-data-constructors.fx
+macros/define-data-family.fx
+macros/define-data-recursive.fx
+macros/define-data.fx
 macros/defn-const.fx
 macros/defn-define-effect.fx
 macros/defn-define-type-family.fx
@@ -108,6 +112,7 @@ macros/defn-define-type-given.fx
 macros/defn-defines-macro-ellipsis.fx
 macros/defn-defines-macro-said.fx
 macros/defn-defines-macro.fx
+macros/defn-every.fx
 macros/defn-export.fx
 macros/defn-generative-own.fx
 macros/defn-generative.fx
@@ -150,6 +155,7 @@ macros/fun.fx
 macros/global-named.fx
 macros/infer-by-clauses-datum.fx
 macros/infer-by-clauses.fx
+macros/infer-define-data.fx
 macros/infer-defn.fx
 macros/infer-hygiene.fx
 macros/infer-let-star.fx
@@ -187,6 +193,7 @@ macros/toplevel-standard.fx
 macros/toplevel-type.fx
 macros/trailmark-string-cases.fx
 macros/trailmark-template.fx
+macros/tuple-in-template.fx
 macros/typed-any-type.fx
 macros/typed-let1.fx
 macros/typed-letrec.fx
@@ -354,6 +361,8 @@ run/evaluator-writes.fx
 run/f32.fx
 run/flat-arrays.fx
 run/floats.fx
+run/keyword-construct-lambda.fx
+run/keyword-construct.fx
 run/keyword-tags.fx
 run/keywords.fx
 run/letfreeze-into-place.fx

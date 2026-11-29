@@ -6464,7 +6464,9 @@ pub mod expressions {
 
     pub fn synth_form(mut v: kayak_rt::data::DataAt<'static, Cv>, mut s: kayak_rt::data::DataAt<'static, St>, mut e: kayak_rt::data::DataAt<'static, Sexp>, mut h: Str, mut xs: Sexps) -> kayak_rt::data::DataAt<'static, Res> {
         loop {
-            if string_eq_p(h, str_lit!("spawn")) {
+            if keyword_name_p(h) {
+                return synth(v, s, keyword_constructed(e));
+            } else if string_eq_p(h, str_lit!("spawn")) {
                 return spawn_form(v, s, xs, nil::<kayak_rt::data::DataAt<'static, Ty>>());
             } else if string_eq_p(h, str_lit!("spawn-monitored")) {
                 return spawn_monitored_form(v, s, xs, nil::<kayak_rt::data::DataAt<'static, Ty>>());
@@ -6820,7 +6822,9 @@ pub mod expressions {
     }
 
     pub fn check_form(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data::DataAt<'static, St>, e: kayak_rt::data::DataAt<'static, Sexp>, h: Str, xs: Sexps, expected: kayak_rt::data::DataAt<'static, Ty>) -> kayak_rt::data::DataAt<'static, Res> {
-        if string_eq_p(h, str_lit!("spawn")) {
+        if keyword_name_p(h) {
+            check(v, s, keyword_constructed(e), expected)
+        } else if string_eq_p(h, str_lit!("spawn")) {
             spawn_form(v, s, xs, kayak_rt::heap_cons(expected, kayak_rt::nil()))
         } else if string_eq_p(h, str_lit!("spawn-monitored")) {
             spawn_monitored_form(v, s, xs, kayak_rt::heap_cons(expected, kayak_rt::nil()))

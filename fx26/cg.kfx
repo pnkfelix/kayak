@@ -801,7 +801,9 @@
 
   (parse-form (subr gen (string sexps sexp string i64) cx)
     (lambda (h xs e f a)
-      (cond ((string=? h "lambda") (x-lambda (map binder-name (items (second xs))) (parse-body (cdr (cdr xs)) a) a))
+      (cond ;; A keyword constructor (C597): the sum it is.
+            ((keyword-name? h) (parse-x (keyword-constructed e)))
+            ((string=? h "lambda") (x-lambda (map binder-name (items (second xs))) (parse-body (cdr (cdr xs)) a) a))
             ((string=? h "if") (x-if (parse-x (second xs)) (parse-x (car (cdr (cdr xs)))) (parse-x (car (cdr (cdr (cdr xs))))) a))
             ((string=? h "let") (x-let (parse-binds (items (second xs))) (parse-body (cdr (cdr xs)) a) a))
             ((string=? h "let*") (parse-let* (items (second xs)) (parse-body (cdr (cdr xs)) a)))

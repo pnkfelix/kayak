@@ -1889,6 +1889,52 @@ pub fn keyword_name_p(n: Str) -> bool {
     (has_prefix_p(n, str_lit!("#:")) && i64_gt(string_length_i64(n), 2i64) && not(char_numeric_p(string_ref_i64(n, 2i64))))
 }
 
+// A keyword constructor (C597; Fixpt's `docs/research/datatype-macro.md`,
+// "Keyword constructors: decided", the user's, 2026-11-08): `(#:label e ...)`,
+// a keyword at a list's head where an expression is, the sum of that tag,
+// carrying by its arity `#u`, `e` itself, or the tuple of them:
+// `(sum #:label PAYLOAD)`, at the list's place, so that what the checker
+// notes there each back end finds; `e` as it is if its head is no keyword.
+// Not a value: a keyword elsewhere is itself (C291).
+pub fn keyword_fields(xs: Sexps, k: i64, f: Str, l: i64, p: i64) -> Sexps {
+    if null_p(xs) {
+        nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+    } else {
+        kayak_rt::heap_cons(lst(kayak_rt::heap_cons(num(k, f, p), kayak_rt::heap_cons(car(xs), kayak_rt::nil())), f, l, p), keyword_fields(cdr(xs), i64_plus(k, 1i64), f, l, p))
+    }
+}
+
+pub fn keyword_constructed(e: kayak_rt::data::DataAt<'static, Sexp>) -> kayak_rt::data::DataAt<'static, Sexp> {
+    let tagcase_ = e;
+    if Sexp::__is_Lst(tagcase_) {
+        let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
+        if (not(null_p(xs)) && {
+            let tagcase_ = car(xs);
+            if Sexp::__is_Sym(tagcase_) {
+                let (n, f2, p2,) = Sexp::__Sym(tagcase_);
+                keyword_name_p(n)
+            } else {
+                let other = tagcase_;
+                false
+            }
+        }) {
+            let args = cdr(xs);
+            lst(kayak_rt::heap_cons(sym(str_lit!("sum"), f, p), kayak_rt::heap_cons(car(xs), kayak_rt::heap_cons(if null_p(args) {
+                sym(str_lit!("#u"), f, p)
+            } else if null_p(cdr(args)) {
+                car(args)
+            } else {
+                lst(kayak_rt::heap_cons(sym(str_lit!("product"), f, p), keyword_fields(args, 1i64, f, l, p)), f, l, p)
+            }, kayak_rt::nil()))), f, l, p)
+        } else {
+            e
+        }
+    } else {
+        let other = tagcase_;
+        e
+    }
+}
+
 /// A tag where a name is expected, a variant's or an arm's: a name, or a
 /// keyword (C291), whose tag is its name.
 #[inline]

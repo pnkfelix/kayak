@@ -3089,7 +3089,8 @@
 
       (synth-form (subr kfx (cv st sexp string sexps) res)
         (lambda (v s e h xs)
-          (cond ((string=? h "spawn") (spawn-form v s xs nil))
+          (cond ((keyword-name? h) (synth v s (keyword-constructed e)))
+                ((string=? h "spawn") (spawn-form v s xs nil))
                 ((string=? h "spawn-monitored") (spawn-monitored-form v s xs nil))
                 ((string=? h "self") (self-form v s xs))
                 ((and (string=? h "convention") (null? (scope-bind h v)) (i64= (size xs) 2)
@@ -3282,7 +3283,8 @@
 
       (check-form (subr kfx (cv st sexp string sexps ty) res)
         (lambda (v s e h xs expected)
-          (cond ((string=? h "spawn") (spawn-form v s xs (list expected)))
+          (cond ((keyword-name? h) (check v s (keyword-constructed e) expected))
+                ((string=? h "spawn") (spawn-form v s xs (list expected)))
                 ((string=? h "spawn-monitored") (spawn-monitored-form v s xs (list expected)))
                 ((or (string=? h "self") (string=? h "race") (string=? h "attempt") (string=? h "attempt-within") (string=? h "%stage") (string=? h "%session-check") (string=? h "reify-effect") (string=? h "reify-type") (string=? h "reify-region") (and (string=? h "convention") (null? (scope-bind h v)))) (check-by-synth v s e expected))
                 ((and (string=? h "proj") (null? (scope-bind h v))) (check-by-synth v s e expected))
