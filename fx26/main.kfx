@@ -74,28 +74,6 @@
                 (else other #f)))
             es))))
 
-(define-rec
-  (colons-at? (subr kfx (string i64 i64) bool)
-    (lambda (n i end)
-      (cond ((i64>= (i64+ i 1) end) #f)
-            ((and (char=? (string-ref-i64 n i) #\:) (char=? (string-ref-i64 n (i64+ i 1)) #\:)) #t)
-            (else (colons-at? n (i64+ i 1) end))))))
-"Whether name `n` is a path, `a::b`: a `::` after its first character
- and before its last."
-(define path-symbol? (subr kfx (string) bool)
-  (lambda (n) (let ((k (string-length-i64 n))) (and (i64> k 3) (colons-at? (substring n 1 (i64->int (i64- k 1))) 0 (i64- k 2))))))
-(define-rec
-  (forms-pathed? (subr kfx (sexps) bool)
-    (lambda (es)
-      "Whether any of `es` writes a path, `a::b` (C602; Fixpt's `paths-in?`),
-       outside a quotation: which the expander writes as the `with`s it is,
-       so that a program of one is expanded though it names no macro."
-      (any? (lambda ((e sexp))
-              (tagcase e
-                (sym (n f p) (and (not (has-prefix? n "%")) (not (has-prefix? n "#")) (path-symbol? n)))
-                (lst (xs f l p) (and (not (head-is? e "quote")) (not (head-is? e "quasiquote")) (forms-pathed? xs)))
-                (else other #f)))
-            es))))
 (define macro-heads strings (list "define-syntax" "define-syntax-rec" "begin-for-syntax" "import-with-syntax"))
 
 "A procedural macro's transformer's request (C446: `%forms`, `%define`,

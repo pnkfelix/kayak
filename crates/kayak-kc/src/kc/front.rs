@@ -2013,7 +2013,7 @@ pub mod kc_front {
 
     #[inline]
     pub fn item_defined(it: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
-        if head_is_p(it, str_lit!("define")) {
+        if (head_is_p(it, str_lit!("define")) || head_is_p(it, str_lit!("define*"))) {
             form_name(it)
         } else {
             if type_form_p(it) {
@@ -2756,11 +2756,14 @@ pub mod kc_front {
     // `DONE.md` §37), made in order; any other as it is, after them.
     pub fn defs_grouped(ds: Sexps) -> Sexps {
         let types = filter(kayak_rt::as_proc(type_form_p), ds);
-        let vals = filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), d: kayak_rt::data::DataAt<'static, Sexp>| {
-            (not(type_form_p(d)) && (head_is_p(d, str_lit!("define")) || head_is_p(d, str_lit!("define-rec"))))
+        let val_p = kayak_rt::closure1s((), |(), d: kayak_rt::data::DataAt<'static, Sexp>| {
+            (head_is_p(d, str_lit!("define")) || head_is_p(d, str_lit!("define*")) || head_is_p(d, str_lit!("define-rec")))
+        });
+        let vals = filter(kayak_rt::as_proc(kayak_rt::closure1s((val_p,), |(val_p,), d: kayak_rt::data::DataAt<'static, Sexp>| {
+            (not(type_form_p(d)) && val_p.call(d))
         })), ds);
-        let others = filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), d: kayak_rt::data::DataAt<'static, Sexp>| {
-            not((type_form_p(d) || head_is_p(d, str_lit!("define")) || head_is_p(d, str_lit!("define-rec"))))
+        let others = filter(kayak_rt::as_proc(kayak_rt::closure1s((val_p,), |(val_p,), d: kayak_rt::data::DataAt<'static, Sexp>| {
+            not((type_form_p(d) || val_p.call(d)))
         })), ds);
         let members = concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), d: kayak_rt::data::DataAt<'static, Sexp>| {
             if head_is_p(d, str_lit!("define-rec")) {
@@ -2793,7 +2796,7 @@ pub mod kc_front {
                     let given = concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
                         if not(sym_is_p(car(items(x)), str_lit!("given"))) {
                             nil::<Str>()
-                        } else if head_is_p(second(items(x)), str_lit!("define")) {
+                        } else if (head_is_p(second(items(x)), str_lit!("define")) || head_is_p(second(items(x)), str_lit!("define*"))) {
                             the::<Strings>(kayak_rt::heap_cons(form_name(second(items(x))), kayak_rt::nil()))
                         } else if head_is_p(second(items(x)), str_lit!("define-rec")) {
                             rec_member_names(second(items(x)))

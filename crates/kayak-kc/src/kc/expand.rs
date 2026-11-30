@@ -30607,6 +30607,20 @@ pub mod made__load__1__expand {
         }
     }
 
+    pub fn drive_widest(mut us: MxExportsUses, mut a: Int, mut b: Int) -> Int {
+        loop {
+            if null_p(us) {
+                return b;
+            } else if (_eq(car(us).0, a) && _gt(car(us).1, b)) {
+                (us, b) = (cdr(us), car(us).1);
+                continue;
+            } else {
+                us = cdr(us);
+                continue;
+            }
+        }
+    }
+
     pub fn drive_position<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, s: kayak_rt::data::DataAt<'static, Syn>, p: i64) -> i64 {
         let x = syn_expansion(s);
         if _gt(x, int_lit(0)) {
@@ -30630,7 +30644,11 @@ pub mod made__load__1__expand {
             let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
             let xs = drive_locs(mxp, maker_st, items);
             let us = if (_gt_eq(len(items), int_lit(3)) && syn_symbol_p(car(items)) && string_eq_p(syn_name(car(items)), str_lit!("with"))) {
-                drive_uses_in(with_uses_given(mxp, maker_st), a, b, f, l, p)
+                drive_uses_in(with_uses_given(mxp, maker_st), a, if _eq(a, b) {
+                    drive_widest(with_uses_given(mxp, maker_st), a, b)
+                } else {
+                    b
+                }, f, l, p)
             } else {
                 nil::<kayak_rt::value::Value>()
             };
@@ -34677,7 +34695,7 @@ pub mod kc_expand {
                 } else {
                     read_all(t, n, 1i64)
                 };
-                if not(mentions_p(forms, macro_heads())) {
+                if not((mentions_p(forms, macro_heads()) || forms_pathed_p(forms))) {
                     kayak_rt::heap_cons(car(fs), loads_own_expanded(d, run, cdr(fs)))
                 } else {
                     let r = kc_file_own(sexps_located(forms), n, kayak_rt::closure1((d, run,), |(d, run,), request: Str| {
@@ -34800,7 +34818,7 @@ pub mod kc_expand {
     }
 
     pub fn kc_forms_spliced_x(d: Db, run: Runner, path: Str, text: Str, forms: Sexps, loaded: Fileds) -> () {
-        if not(mentions_p(forms, program_heads())) {
+        if not((mentions_p(forms, program_heads()) || forms_pathed_p(forms))) {
             kc_set_spliced_x(d, run, path, text, forms, loaded, str_lit!(""))
         } else {
             let fs = facts_of(forms);

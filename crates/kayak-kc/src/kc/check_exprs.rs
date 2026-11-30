@@ -7225,9 +7225,17 @@ pub mod expressions {
                         str_lit!("")
                     }
                 };
-                let t = with_module_type(v, s, m);
-                let why = if mtype_p(t) {
-                    uses_wrong(t, third(xs), m)
+                let t = if (string_eq_p(m, str_lit!("")) && head_is_p(car(xs), str_lit!("with"))) {
+                    let tagcase_ = synth(v, s, car(xs));
+                    if Res::__is_Res(tagcase_) {
+                        let (t0, es0, s0,) = Res::__Res(tagcase_);
+                        load_mtype(v, walk(s0, t0))
+                    } else { kayak_rt::data::no_variant() }
+                } else {
+                    with_module_type(v, s, m)
+                };
+                let why = if mtype_p(walk(s, t)) {
+                    uses_wrong(walk(s, t), third(xs), m)
                 } else {
                     str_lit!("")
                 };

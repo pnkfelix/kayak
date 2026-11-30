@@ -662,8 +662,8 @@ both-refused modules/colons-binder.fx
 both-refused modules/colons-empty.fx
 alike modules/colons-macro.fx
 both-refused modules/colons-missing.fx
-refused modules/colons-outer.fx
-refused modules/colons.fx
+both-refused modules/colons-outer.fx
+alike modules/colons.fx
 both-refused modules/component-name.fx
 alike modules/constructors-in-lambda.fx
 not-yet modules/convention-read.fx
@@ -687,7 +687,7 @@ both-refused modules/dependent-moduleof-items.fx
 both-refused modules/dependent-moduleof-no-type.fx
 both-refused modules/dependent-moduleof-other-base.fx
 both-refused modules/dependent-moduleof-param-path-apart.fx
-refused modules/dependent-moduleof-param-path-direct.fx
+alike modules/dependent-moduleof-param-path-direct.fx
 both-refused modules/dependent-moduleof-param-path-mixed.fx
 alike modules/dependent-moduleof-param-path.fx
 both-refused modules/dependent-moduleof-param.fx
@@ -810,10 +810,10 @@ alike modules/modnames-sealed.fx
 alike modules/modnames-the.fx
 both-refused modules/modnames-where.fx
 both-refused modules/module-from-field.fx
-refused modules/module-parameters-modules.fx
+alike modules/module-parameters-modules.fx
 alike modules/module-parameters-none.fx
 both-refused modules/module-parameters-noted.fx
-refused modules/module-parameters-qualified.fx
+alike modules/module-parameters-qualified.fx
 both-refused modules/moduleof-desc-apart.fx
 both-refused modules/moduleof-label-apart.fx
 both-refused modules/moduleof-label-with.fx

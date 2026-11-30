@@ -840,7 +840,7 @@
                                               (cons (lst (list (sym (if hidden "hidden" "given") "" 0) it) "" 0 0) acc))))))))))
 
       (define item-defined (subr kfx (sexp) string)
-        (lambda (it) (if (head-is? it "define") (form-name it) (if (type-form? it) (type-form-name it) ""))))
+        (lambda (it) (if (or (head-is? it "define") (head-is? it "define*")) (form-name it) (if (type-form? it) (type-form-name it) ""))))
 
       (define datatype-constructors (subr kfx (sexp) (listof string acyclic))
         (lambda (it)
@@ -1135,8 +1135,9 @@
       (define defs-grouped (subr kfx (sexps) sexps)
         (lambda (ds)
           (let* ((types (filter type-form? ds))
-                 (vals (filter (lambda ((d sexp)) (and (not (type-form? d)) (or (head-is? d "define") (head-is? d "define-rec")))) ds))
-                 (others (filter (lambda ((d sexp)) (not (or (type-form? d) (head-is? d "define") (head-is? d "define-rec")))) ds))
+                 (val? (lambda ((d sexp)) (or (head-is? d "define") (head-is? d "define*") (head-is? d "define-rec"))))
+                 (vals (filter (lambda ((d sexp)) (and (not (type-form? d)) (val? d))) ds))
+                 (others (filter (lambda ((d sexp)) (not (or (type-form? d) (val? d)))) ds))
                  (members (concat (map (lambda ((d sexp)) (if (head-is? d "define-rec") (cdr (items d)) (list (lst (cdr (items d)) "" 0 0)))) vals))))
             (onto types (onto (if (null? members) nil (list (lst (cons (sym "define-rec" "" 0) members) "" 0 0))) others)))))
 
@@ -1155,7 +1156,10 @@
                                                             its))))
                                 ;; A `define-rec`'s members each (C614: none were given).
                                 (given (concat (map (lambda ((x sexp)) (cond ((not (sym-is? (car (items x)) "given")) nil)
-                                                                             ((head-is? (second (items x)) "define") (the strings (list (form-name (second (items x))))))
+                                                                             ;; A `define*` too (C617: a load's file's
+                                                                             ;; module of `define*`s gave none).
+                                                                             ((or (head-is? (second (items x)) "define") (head-is? (second (items x)) "define*"))
+                                                                              (the strings (list (form-name (second (items x))))))
                                                                              ((head-is? (second (items x)) "define-rec") (rec-member-names (second (items x))))
                                                                              (else (datatype-constructors (second (items x))))))
                                                     its)))

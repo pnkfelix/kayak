@@ -998,7 +998,7 @@
                 (tagcase (car fs)
                   (filed (n t)
                     (let ((forms (if (built-in-path? n) nil (read-all t n 1))))
-                      (if (not (mentions? forms macro-heads))
+                      (if (not (or (mentions? forms macro-heads) (forms-pathed? forms)))
                           (cons (car fs) (loads-own-expanded d run (cdr fs)))
                           ;; Not framed, as the engine's `loads-expanded` frames it
                           ;; (C602): its frame a module in its module, which kc
@@ -1060,7 +1060,10 @@
 
     (define kc-forms-spliced! (subr qe (db runner string string sexps fileds) unit)
       (lambda (d run path text forms loaded)
-              (if (not (mentions? forms program-heads))
+              ;; A path, `a::b`, is the expander's to write as `with`s (C617,
+              ;; as the engine's `forms-pathed?`): a program of one expanded
+              ;; though it names no macro.
+              (if (not (or (mentions? forms program-heads) (forms-pathed? forms)))
                   (kc-set-spliced! d run path text forms loaded "")
                   (let* ((fs (facts-of forms))
                          (ks (keys-of fs 0 nil))

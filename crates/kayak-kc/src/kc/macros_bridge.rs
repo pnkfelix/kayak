@@ -278,3 +278,42 @@ pub fn located_lines(d: kayak_rt::value::Value) -> List<Str> {
     }
 }
 
+pub fn colons_at_p(mut n: Str, mut i: i64, mut end: i64) -> bool {
+    loop {
+        if i64_gt_eq(i64_plus(i, 1i64), end) {
+            return false;
+        } else if (char_eq_p(string_ref_i64(n, i), ':') && char_eq_p(string_ref_i64(n, i64_plus(i, 1i64)), ':')) {
+            return true;
+        } else {
+            i = i64_plus(i, 1i64);
+            continue;
+        }
+    }
+}
+
+// Whether name `n` is a path, `a::b`: a `::` after its first character
+// and before its last.
+pub fn path_symbol_p(n: Str) -> bool {
+    let k = string_length_i64(n);
+    (i64_gt(k, 3i64) && colons_at_p(substring(n, int_lit(1), i64_to_int(i64_minus(k, 1i64))), 0i64, i64_minus(k, 2i64)))
+}
+
+/// Whether any of `es` writes a path, `a::b` (C602; Fixpt's `paths-in?`),
+/// outside a quotation: which the expander writes as the `with`s it is,
+/// so that a program of one is expanded though it names no macro.
+pub fn forms_pathed_p(es: Sexps) -> bool {
+    any_p(kayak_rt::as_proc(kayak_rt::closure1s((), |(), e: kayak_rt::data::DataAt<'static, Sexp>| {
+        let tagcase_ = e;
+        if Sexp::__is_Sym(tagcase_) {
+            let (n, f, p,) = Sexp::__Sym(tagcase_);
+            (not(has_prefix_p(n, str_lit!("%"))) && not(has_prefix_p(n, str_lit!("#"))) && path_symbol_p(n))
+        } else if Sexp::__is_Lst(tagcase_) {
+            let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
+            (not(head_is_p(e, str_lit!("quote"))) && not(head_is_p(e, str_lit!("quasiquote"))) && forms_pathed_p(xs))
+        } else {
+            let other = tagcase_;
+            false
+        }
+    })), es)
+}
+

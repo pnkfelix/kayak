@@ -2818,6 +2818,9 @@ times are. In order:
    the checker's facts (C614); 3c, `include`, `import`, `hide`, `extend`
    of modules kc flattens, a module's items one group, a module's own
    modules (C615). Left, 3d:
+   - ~~a parameter `#:qualified`/`#:unqualified`'s crash~~ and ~~paths~~
+     (C617: a flattened module's `define*`s were no definitions to kc; a
+     path's last `with`, a whole top-level form, lost its note);
    - loads of files of module parameters: kfx makes one `made--load--K`
      for a path and its arguments, where FX-26 makes one at each call
      inside a procedure (`modules/load-parameters`: kc refuses an

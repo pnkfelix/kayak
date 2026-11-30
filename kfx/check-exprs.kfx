@@ -3462,8 +3462,12 @@
                   to call the value; a template's `(with m name)`, refused if `m`
                   gives no `name`. Then as any `with`."
                  (let* ((m (tagcase (car xs) (sym (n f p) n) (else other "")))
-                        (t (with-module-type v s m))
-                        (why (if (mtype? t) (uses-wrong t (third xs) m) "")))
+                        ;; A path's module, `(with (with m a) #:uses ...)`, its
+                        ;; type found (C617: `mid::a::y`, `mid::a` held to `y`).
+                        (t (if (and (string=? m "") (head-is? (car xs) "with"))
+                               (tagcase (synth v s (car xs)) (res (t0 es0 s0) (load-mtype v (walk s0 t0))))
+                               (with-module-type v s m)))
+                        (why (if (mtype? (walk s t)) (uses-wrong (walk s t) (third xs) m) "")))
                    (if (string=? why "")
                        (body-form v s "with" (cons (car xs) (cdr (cdr (cdr xs)))) expected)
                        (refuse v why))))

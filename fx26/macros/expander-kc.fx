@@ -14191,6 +14191,12 @@
                                                         (loc-node 0 f l p (the datum (extract (car us) 6))))))
                  (drive-uses-in (cdr us) a b f l p)))
           (else (drive-uses-in (cdr us) a b f l p)))))
+"The end of the widest of `us` that starts at `a`, or `b` if none (C617)."
+(define drive-widest (->* (mx-exports-uses int int) int)
+  (lambda (us a b)
+    (cond ((null? us) b)
+          ((and (= (extract (car us) 1) a) (> (extract (car us) 2) b)) (drive-widest (cdr us) a (extract (car us) 2)))
+          (else (drive-widest (cdr us) a b)))))
 "A place's position for a part an expansion made (C557, TODO.md §57): its
  template's, and above `expansion-span` the expansion's number, so that two
  expansions of one template are two places. The checker keys what it finds
@@ -14219,7 +14225,13 @@
             (let* ((xs (drive-locs items))
                    ;; A `with`'s uses noted, written after its module (C440).
                    (us (if (and (>= (len items) 3) (syn-symbol? (car items)) (string=? (syn-name (car items)) "with"))
-                           (drive-uses-in (with-uses-given) a b f l p)
+                           ;; A `with` of no width, at its start (C617): a path
+                           ;; that is a whole top-level form, `m::y`, is written
+                           ;; as one where the expander noted it at the path's
+                           ;; span: its note, the widest there, the outermost
+                           ;; `with`'s; else none was found, and the checker held
+                           ;; `y` to nothing (`modules/colons-outer`).
+                           (drive-uses-in (with-uses-given) a (if (= a b) (drive-widest (with-uses-given) a b) b) f l p)
                            nil)))
               (loc-node 1 f l p (mx-datum-list (if (null? us) xs (cons (car xs) (cons (car (cdr xs)) (cons (loc-node 0 f l p (the datum (string->symbol "#:uses"))) (cons (loc-node 1 f l p (mx-datum-list us)) (cdr (cdr xs)))))))))))
           (dotted (items tail d a b x)

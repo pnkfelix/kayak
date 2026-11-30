@@ -20103,3 +20103,38 @@ TODO §63 step 3d, its first part.
   randomization, and kc's preemption is by fuel, not time); found by
   reading what the assertion's addresses said.
 - **The full check**: `check: all passed`, 4 min 04 s (the whole check 169 s, its memos kept; kc-steps 0 wrong, 399 at a heap of 64 words; kc-parity 483 alike, none moved). The pre-check passed first (35 s). Three runs failed before, each on the flake, the third saying its addresses.
+
+## C617. Paths in kc, held to their modules; a module's `define*`s (2026-11-30)
+
+TODO §63 step 3d.
+
+- **A path's last name held to its module, a whole top-level form too**:
+  the expander notes each `with` a path `a::b::c` writes (`with-uses`,
+  kind 2) for the checker to refuse a name the module before it does not
+  give (`uses-wrong`), and the driver writes the note after the `with`
+  it finds at the note's place (`#:uses`). A path that is a whole
+  top-level form, `m::y`, is written as a `with` of no width, at its
+  start (some step of writing a top-level form; found by a probe in
+  `drive-loc`: node 46..46, note 46..50): no note found, so the engine
+  ran `modules/colons-outer` (5) where Fixpt refuses it, and failed
+  `colons-missing` on an unbound `y`. Now a `with` of no width takes the
+  widest note at its start (`drive-widest`, kayak's driver). And the
+  checker's `#:uses` branch finds the type of a path's module,
+  `(with (with mid a) #:uses ...)`, where it took only a name's: Fixpt's
+  "`mid::a` gives no value `y`". The engine's answers on Fixpt's
+  programs beyond KFX: both now refused as Fixpt refuses them.
+- **kc expands a program that writes a path** (C616's, taken out then):
+  `forms-pathed?` moved from fx26/main.kfx to fx26/macros-bridge.kfx,
+  which kc compiles too. `modules/colons` alike; `colons-outer` refused
+  by both.
+- **A flattened module's `define*`s** (`item-defined`, its given values,
+  `defs-grouped`): kc took only `define` for a definition, so a load's
+  file of `define*`s (`module-files/mp-base.fx`) was a module of no
+  values, its `twice` unqualified, and a file importing it defined
+  `twice` as itself, read before it was set: the crash of
+  `module-parameters-qualified`, `-modules` and
+  `dependent-moduleof-param-path-direct` (C611's diagnosis, kfx's
+  `place-made`, was not it).
+- kc-parity: 4 programs `alike` and 1 refused by both that kc alone
+  refused; 487 alike, none refused but by both, 172 not yet.
+- **The full check**: `check: all passed`, 9 min 49 s (the whole check 520 s; kc-steps 0 wrong; kc-parity 487 alike, none moved). The pre-check passed first (38 s).
