@@ -219,13 +219,25 @@ def kc_step(src, db, path, exe):
     """`kc build` (C419: assembling and linking only what is new), then the
     run, in seconds; its bodies; its answer."""
     t0 = time.perf_counter()
-    r = run([KC, "--db", db, "--rt", RT, "--stats", "build", path, exe])
+    r = run([KC, "--db", db, "--rt", RT, "--stats", "--phases", "build", path, exe])
     t1 = time.perf_counter()
     bodies = ran(r.stderr)
+    ph = phases_of(r.stderr)
     if r.returncode != 0:
-        return t1 - t0, 0.0, bodies, said(r.stderr, [".fx:", "kc: "])
+        return t1 - t0, 0.0, bodies, said(r.stderr, [".fx:", "kc: "]), ph
     r3 = run([exe])
-    return t1 - t0, time.perf_counter() - t1, bodies, (r3.stdout.strip().splitlines() or ["?"])[-1]
+    return t1 - t0, time.perf_counter() - t1, bodies, (r3.stdout.strip().splitlines() or ["?"])[-1], ph
+
+
+def phases_of(stderr):
+    """kc's phases (C628, `--phases`): `load L queries Q save S` in ms, the
+    database's opening, lazy, within `load`."""
+    for line in stderr.splitlines():
+        if line.startswith("kc: phases:"):
+            ws = line.split()[2:-1]
+            d = dict(zip(ws[0::2], ws[1::2]))
+            return "%s/%s/%s" % (d.get("load", "?"), d.get("queries", "?"), d.get("save", "?"))
+    return "-"
 
 
 class Serve:
@@ -281,7 +293,7 @@ def bench(n, runs, fx, kind="plain"):
             os.makedirs(os.path.dirname(fp), exist_ok=True)
             open(kp, "w").write(text)
             open(fp, "w").write(text)
-            kc_t, link_t, bodies, kgot = kc_step(text, db, kp, os.path.join(d, "prog"))
+            kc_t, link_t, bodies, kgot, ph = kc_step(text, db, kp, os.path.join(d, "prog"))
             kt = kc_t + link_t
             sp = os.path.join(d, "serve", "prog.fx")
             os.makedirs(os.path.dirname(sp), exist_ok=True)
@@ -294,9 +306,9 @@ def bench(n, runs, fx, kind="plain"):
             prev = best.get(i)
             if prev is None or kt < prev[1] + prev[2]:
                 best[i] = (name, kc_t, link_t, ft if prev is None else min(ft, prev[3]), len(bodies), over, kgot, fgot, need,
-                           sv_t if prev is None else min(sv_t, prev[9]))
+                           sv_t if prev is None else min(sv_t, prev[9]), ph)
             else:
-                best[i] = prev[:3] + (min(ft, prev[3]),) + prev[4:9] + (min(sv_t, prev[9]),)
+                best[i] = prev[:3] + (min(ft, prev[3]),) + prev[4:9] + (min(sv_t, prev[9]), prev[10])
         server.close()
     for i in sorted(best):
         rows.append(best[i])
@@ -327,11 +339,11 @@ def main():
     for kind, n in [("plain", n) for n in sizes] + [(k, FAMILY_SIZE) for k in FAMILIES if k != "plain"]:
         label = str(n) if kind == "plain" else "%s-%d" % (kind, n)
         print("kc-bench: %s, %d procedures, best of %d (ms)" % (kind, n, runs))
-        print("  %-12s %8s %8s %8s %8s %7s  %-24s %s" % ("step", "kc", "serve", "+run", "Fixpt", "bodies", "beyond the need", "answers (kc / Fixpt)"))
-        for name, kc_t, link_t, ft, nb, over, kgot, fgot, need, sv_t in bench(n, runs, fx, kind):
+        print("  %-12s %8s %8s %8s %8s %7s  %-20s %-24s %s" % ("step", "kc", "serve", "+run", "Fixpt", "bodies", "load/queries/save", "beyond the need", "answers (kc / Fixpt)"))
+        for name, kc_t, link_t, ft, nb, over, kgot, fgot, need, sv_t, ph in bench(n, runs, fx, kind):
             extra = "-" if need is None else (counted(over) or "none")
-            print("  %-12s %8.1f %8.1f %8.1f %8.1f %7d  %-24s %s / %s" % (name, kc_t * 1000, sv_t * 1000, link_t * 1000,
-                                                                       ft * 1000, nb, extra, kgot, fgot))
+            print("  %-12s %8.1f %8.1f %8.1f %8.1f %7d  %-20s %-24s %s / %s" % (name, kc_t * 1000, sv_t * 1000, link_t * 1000,
+                                                                            ft * 1000, nb, ph, extra, kgot, fgot))
             out.append("\t".join([commit, label, name, "%.1f" % (kc_t * 1000), "%.1f" % (sv_t * 1000), "%.1f" % (link_t * 1000), "%.1f" % (ft * 1000), str(nb), extra]))
     verdicts(out)
     if record:

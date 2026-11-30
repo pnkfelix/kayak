@@ -55,7 +55,7 @@
               q-lpaths q-ltext q-file-macros q-file-places)
       (import kc-front q-expanded))
 
-    (define-effect driving (maxeff qe (io args) (io stdin) (io fs-read) (io fs-write) (io stdout) (io stderr) (io exit) (io process) (io native) (io sys) (alloc @io) (read @io)))
+    (define-effect driving (maxeff qe (io args) (io stdin) (io fs-read) (io fs-write) (io stdout) (io stderr) (io exit) (io process) (io native) (io sys) (io clock) (alloc @io) (read @io) (write @io)))
 
     (hide
       "Bytes, each 0 to 255, written to `path` (C450: an object kc made)."
@@ -537,7 +537,27 @@
                   ((string=? (car as) "--stats") (opts-of (cdr as) db #t rt rest))
                   ;; Why each body ran (C559), with `--stats`: read in `kc-main`.
                   ((string=? (car as) "--why") (opts-of (cdr as) db stats rt rest))
+                  ;; Each phase's time (C628), read in `kc-main`.
+                  ((string=? (car as) "--phases") (opts-of (cdr as) db stats rt rest))
                   (else (opts-of (cdr as) db stats rt (cons (car as) rest))))))))
+
+    "A run's phases timed (C628, `--phases`): when the last ended, and each
+     since, newest first, `NAME MS`; said on the standard error as the run
+     ends, `kc: phases: open … load … queries … save … (ms)`."
+    (define phase-at (ref i64 @io) (new 0))
+    (define phases-said (ref (listof string acyclic) @io) (new nil))
+    (define phase! (subr driving (string) unit)
+      (lambda (name)
+        (let* ((t (clock)) (us (i64-quotient (i64- t (get phase-at)) 1000)))
+          (begin
+            (set phases-said (cons (string-list-append (list name " " (i64->string (i64-quotient us 1000)) "." (i64->string (i64-quotient (i64-remainder us 1000) 100)))) (get phases-said)))
+            (set phase-at t)))))
+    (define phases-written! (subr driving () unit)
+      (lambda ()
+        (if (string-member? "--phases" (the (listof string acyclic) (args)))
+            (tagcase (write-err (string-list-append (list "kc: phases: " (words-of (reverse (get phases-said))) " (ms)\n")))
+              (done u #u) (failed e #u))
+            #u)))
 
     (hide
       "A request's outcome: refused (the checker's message), or not; and
@@ -574,6 +594,7 @@
           (let ((before (db-runs d)) (rt at))
             (begin
               (kc-read-file! d kc-run file)
+              (phase! "load")
               (let ((refused (kc-placed d kc-run file (kc-refusal (db-get d kc-run (key1 "checked" file))))))
                 (begin
                   ;; Written only if it is new (C417): an output as it was is left as
@@ -591,8 +612,9 @@
                             (write-text out (db-get d kc-run key))))
                       #u)
                   (let ((failed (if (and (string=? refused "") (string=? what "build")) (build d kc-run file out rt) refused)))
+                    (begin (phase! "queries")
                     (answer (not (string=? failed "")) failed (i64- (db-runs d) before)
-                            (ran-names (db-ran d) (i64- (db-runs d) before))))))))))
+                            (ran-names (db-ran d) (i64- (db-runs d) before)))))))))))
 
       (define said (subr (maxeff (io stdout)) (string) unit)
         (lambda (s) (tagcase (write-out (string-append s "\n")) (done u #u) (failed e #u))))
@@ -650,9 +672,11 @@
       (lambda ()
         (tagcase (opts-of (the (listof string acyclic) (args)) "" #f "" nil)
           (opts (dbp stats rt0 rest)
-            (let* ((d (if (string=? dbp "") (db-make) (db-opened (lambda ((name string)) (read-text-or-none (db-path dbp name)))
+            (let* ((started (set phase-at (clock)))
+                   (d (if (string=? dbp "") (db-make) (db-opened (lambda ((name string)) (read-text-or-none (db-path dbp name)))
                                                               (lambda () (listed (string-append dbp ".d")))
                                                               kc-whose)))
+                   (opened (phase! "open"))
                    ;; `--why` (C559): why each body ran, said with the stats.
                    (why (if (string-member? "--why" (the (listof string acyclic) (args))) (db-why! d) #u))
                    (guarded (kc-guard! d))
@@ -743,6 +767,8 @@
                                    (tagcase (write-err (string-list-append (map (lambda ((w string)) (string-append "kc: why: " (string-append w "\n"))) (reverse (db-whys d)))))
                                      (done u #u) (failed e #u)))
                                (if (or (string=? dbp "") (not (db-dirty? d))) #u (save-db d dbp))
+                               (phase! "save")
+                               (phases-written!)
                                (if no (begin (tagcase (write-err (string-append msg "\n")) (done u #u) (failed e #u)) 1) 0))))))))))
               status)))))))
 

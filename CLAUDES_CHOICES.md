@@ -20408,3 +20408,25 @@ made and read: the cost each run of each form, not of query bodies.
   gone, `abort-current-continuation` defined nowhere; a datatype's edit
   asks its type's and constructor's facts again, each now located).
 - **The full check**: `check: all passed`, 5 min 19 s (the whole check 166 s, its memos kept). kc-bench's verdicts after it, against C626: every family's times 17% to 37% down where said, cold bodies `plain`-1000 7020 -> 4019, `variadic` 3037 -> 1533, `modules` 2468 -> 1566; `plain`'s bodies beyond the need now `asm-entry mfacts` (`seen` gone). The pre-check passed first (35 s).
+
+## C628. A run's phases timed, and said by kc-bench (2026-11-30)
+
+The user, of the database's design: "phase timings, then 1, then 2,
+measuring at each step with the bench families": (1) a file's forms'
+digest, so that an edit sets the inputs of the forms that changed; (2) a
+key index saved, so that opening asks for the keys it needs.
+
+- **`kc --phases`**: on the standard error as the run ends, `kc: phases:
+  open … load … queries … save … (ms)`, by the clock (`phase!`; the
+  driver's effect `(io clock)` now, and writes of `@io`). `open` is
+  `db-opened`'s, which reads nothing yet: a shard's keys are scanned at
+  its first look-up, within `load`.
+- **kc-bench** passes it, and each step's row says `load/queries/save`.
+- **What they say first** (one run): `plain` 1000, an unchanged
+  program's load 129 ms (the shard's keys scanned, the text compared), a
+  comment's 270 load / 15 queries / 82 save, a body's 273 / 298 / 136
+  (its queries the whole program's check, TODO §63 step 7); `macros` 300,
+  a cold build's save 2440 ms, an unchanged program's load 275 ms (its
+  expansion at load); `variadic` 300, a body's queries 332 ms against
+  fix-forward's 173 (each form's `mfacts`, C627's "left").
+- **The full check**: `check: all passed`, 5 min 26 s (the whole check 169 s, its memos kept); kc-bench's verdicts said, its rows now with each step's phases. The pre-check passed first (36 s).

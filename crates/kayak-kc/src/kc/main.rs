@@ -1330,10 +1330,55 @@ pub mod kc_driver {
             } else if string_eq_p(car(r#as), str_lit!("--why")) {
                 r#as = cdr(r#as);
                 continue;
+            } else if string_eq_p(car(r#as), str_lit!("--phases")) {
+                r#as = cdr(r#as);
+                continue;
             } else {
                 (r#as, rest) = (cdr(r#as), kayak_rt::heap_cons(car(r#as), rest));
                 continue;
             }
+        }
+    }
+
+    // A run's phases timed (C628, `--phases`): when the last ended, and each
+    // since, newest first, `NAME MS`; said on the standard error as the run
+    // ends, `kc: phases: open … load … queries … save … (ms)`.
+    #[inline]
+    pub fn phase_at() -> Ref<i64> {
+        kayak_rt::kept_constant!(ONCE: Ref<i64>);
+        once(&ONCE, || {
+            kayak_rt::heap_new(0i64)
+        })
+    }
+
+    #[inline]
+    pub fn phases_said() -> Ref<List<Str>> {
+        kayak_rt::kept_constant!(ONCE: Ref<List<Str>>);
+        once(&ONCE, || {
+            kayak_rt::heap_new(nil::<Str>())
+        })
+    }
+
+    pub fn phase_x(name: Str) -> () {
+        let t = clock();
+        let us = i64_quotient(i64_minus(t, get(phase_at())), 1000i64);
+        set(phases_said(), kayak_rt::heap_cons(string_list_append(kayak_rt::heap_cons(name, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(i64_quotient(us, 1000i64)), kayak_rt::heap_cons(str_lit!("."), kayak_rt::heap_cons(i64_to_string(i64_quotient(i64_remainder(us, 1000i64), 100i64)), kayak_rt::nil())))))), get(phases_said())));
+        set(phase_at(), t)
+    }
+
+    pub fn phases_written_x() -> () {
+        if string_member_p(str_lit!("--phases"), the::<List<Str>>(args())) {
+            let tagcase_ = write_err(string_list_append(kayak_rt::heap_cons(str_lit!("kc: phases: "), kayak_rt::heap_cons(words_of(reverse(get(phases_said()))), kayak_rt::heap_cons(str_lit!(" (ms)\n"), kayak_rt::nil())))));
+            let tag_ = kayak_rt::sum_tag(tagcase_);
+            if tag_ == const { kayak_rt::tag_hash("done") } {
+                let u: () = kayak_rt::sum_payload::<()>(tagcase_);
+                ()
+            } else if tag_ == const { kayak_rt::tag_hash("failed") } {
+                let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
+                ()
+            } else { unreachable!() }
+        } else {
+            ()
         }
     }
 
@@ -1438,6 +1483,7 @@ pub mod kc_driver {
     pub fn request(d: Db, at: Str, what: Str, file: Str, out: Str) -> kayak_rt::data::DataAt<'static, Answer> {
         let (before, rt) = (db_runs(d), at);
         kc_read_file_x(d, kayak_rt::as_proc(kc_run), file);
+        phase_x(str_lit!("load"));
         let refused = kc_placed().call(d, kayak_rt::as_proc(kc_run), file, kc_refusal().call(db_get(d, kayak_rt::as_proc(kc_run), key1(str_lit!("checked"), file))));
         if (string_eq_p(refused, str_lit!("")) && not(string_eq_p(what, str_lit!("check"))) && not(string_eq_p(what, str_lit!("build")))) {
             let key = key1(if string_eq_p(what, str_lit!("rust")) {
@@ -1460,6 +1506,7 @@ pub mod kc_driver {
         } else {
             refused
         };
+        phase_x(str_lit!("queries"));
         answer(not(string_eq_p(failed, str_lit!(""))), failed, i64_minus(db_runs(d), before), ran_names(db_ran(d), i64_minus(db_runs(d), before)))
     }
 
@@ -1575,6 +1622,7 @@ pub mod kc_driver {
         let tagcase_ = opts_of(the::<List<Str>>(args()), str_lit!(""), false, str_lit!(""), nil::<Str>());
         if Opts::__is_Opts(tagcase_) {
             let (dbp, stats, rt0, rest,) = Opts::__Opts(tagcase_);
+            let started = set(phase_at(), clock());
             let d = if string_eq_p(dbp, str_lit!("")) {
                 db_make()
             } else {
@@ -1584,6 +1632,7 @@ pub mod kc_driver {
                     listed(string_append(dbp, str_lit!(".d")))
                 }), kc_whose())
             };
+            let opened = phase_x(str_lit!("open"));
             let why = if string_member_p(str_lit!("--why"), the::<List<Str>>(args())) {
                 db_why_x(d)
             } else {
@@ -1795,6 +1844,8 @@ pub mod kc_driver {
                     } else {
                         save_db(d, dbp)
                     };
+                    phase_x(str_lit!("save"));
+                    phases_written_x();
                     if no {
                         {
                             let tagcase_ = write_err(string_append(msg, str_lit!("\n")));
