@@ -207,11 +207,11 @@ not-yet datum/confirm-length.fx
 both-refused datum/data-generative.fx
 both-refused datum/data-kind-refused.fx
 alike datum/data-kind.fx
-not-yet datum/quasiquote.fx
+alike datum/quasiquote.fx
 both-refused datum/quote-constant.fx
 alike datum/quote-identity.fx
 alike datum/quote-shadowed.fx
-not-yet datum/quote.fx
+alike datum/quote.fx
 not-yet datum/type-tests.fx
 both-refused datum/union-const-refused.fx
 not-yet datum/union.fx
@@ -1285,8 +1285,8 @@ alike specs/count-up.fx
 alike specs/count.fx
 both-refused specs/empty-proposition.fx
 alike specs/free-loop.fx
-not-yet specs/harness-insert-wrong.fx
-not-yet specs/harness-insert.fx
+both-refused specs/harness-insert-wrong.fx
+alike specs/harness-insert.fx
 alike specs/higher-order.fx
 alike specs/join.fx
 not-yet specs/latent-and-ensures.fx
@@ -1296,8 +1296,8 @@ not-yet specs/latent-within.fx
 alike specs/letrec-loop.fx
 alike specs/logic-bools-wrong.fx
 alike specs/logic-bools.fx
-not-yet specs/logic-harness-wrong.fx
-not-yet specs/logic-harness.fx
+both-refused specs/logic-harness-wrong.fx
+alike specs/logic-harness.fx
 both-refused specs/logic-impure.fx
 alike specs/logic-insert.fx
 alike specs/logic-measure.fx

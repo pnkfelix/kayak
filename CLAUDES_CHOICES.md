@@ -20233,3 +20233,23 @@ call's arguments as that list.
   `run/list-regions` alike; `native/apply-cyclic` refused by both; 500
   alike.
 - **The full check**: `check: all passed`, 8 min 44 s (the whole check 459 s; kc-steps 0 wrong; kc-parity 500 alike, none moved; the engine on Fixpt's programs as before). The pre-check passed first (38 s).
+
+## C622. `assert`, `assume` and quoted vectors, in kc (2026-11-30)
+
+TODO §63 step 4.
+
+- **`(assert p)`, `(assume p)`**: unit, else a failure of the program's,
+  "assertion failed", "assumption not met", as the engine writes them
+  (fx26/lower.kfx's `standard-written`), where no local or global of the
+  name is.
+- **A quoted vector** `'#(…)`: its items' quoted list made one,
+  `datum-list->vector`, as the reader makes one; quasiquoted, its items'
+  list quasiquoted. A fresh vector each time, as kc's back end makes no
+  constant of one (a quote's constant pairs, C611, hold none: a pair
+  holding a vector made when met, a `cons`). Fixpt's are made once, so
+  `eq?` of two evaluations of one quoted vector differs: noted, no
+  program of Fixpt's asks. `#utf8"…"` and `#u8(…)` quoted still not yet.
+- kc-parity: `datum/quote`, `datum/quasiquote`, `specs/logic-harness`,
+  `specs/harness-insert` alike; their `-wrong` twins refused by both
+  (each an assertion failed); 504 alike.
+- **The full check**: `check: all passed`, 3 min 58 s (the whole check 174 s, its memos kept; kc-steps 0 wrong; kc-parity 504 alike, none moved). The pre-check passed first (35 s).

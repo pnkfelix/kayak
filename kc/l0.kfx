@@ -164,7 +164,9 @@
                     ((string=? n "#u") "(unit)")
                     (else (string-append "(symbol " (string-append (kc-datum (str n "" 0)) ")")))))
             (lst (ys f l p)
-              (cond ((head-is? d "#vector") (begin (error "kc: not yet: a quoted vector") ""))
+              (cond ;; A vector (C622): its items' list made one, as the reader's
+                    ;; `datum-list->vector` makes it.
+                    ((head-is? d "#vector") (string-list-append (list "(prim datum-list->vector " (l0-quoted-items (cdr ys)) ")")))
                     ;; As read, `(#utf8 "…")` and `(#u8 BYTE …)` (kfx/read.kfx):
                     ;; no list, and kc makes neither constant yet.
                     ((head-is? d "#utf8") (begin (error "kc: not yet: a quoted `#utf8\"…\"`") ""))
@@ -179,14 +181,24 @@
            quotes are interned, `datum/quote-identity.fx`): the back end's."
           (cond ((null? ys) "(nil)")
                 ((and (sym-is? (car ys) ".") (not (null? (cdr ys))) (null? (cdr (cdr ys)))) (l0-quoted (second ys)))
-                (else (string-list-append (list "(quoted " (l0-quoted (car ys)) " " (l0-quoted-items (cdr ys)) ")")))))))
+                ;; A pair holding a vector (C622), which the back end makes no
+                ;; constant of: made when met, as a `cons`.
+                ((l0-has-vector? (lst ys "" 0 0))
+                 (string-list-append (list "(prim cons " (l0-quoted (car ys)) " " (l0-quoted-items (cdr ys)) ")")))
+                (else (string-list-append (list "(quoted " (l0-quoted (car ys)) " " (l0-quoted-items (cdr ys)) ")"))))))
+      (l0-has-vector? (subr kfx (sexp) bool)
+        (lambda (d)
+          (tagcase d
+            (lst (ys f l p) (or (head-is? d "#vector") (any? l0-has-vector? ys)))
+            (else other #f)))))
 
     (define-rec
       (l0-quasi-constant? (subr kfx (sexp) bool)
         (lambda (d)
           "Whether a quasiquoted datum is constant: no `unquote`,
            `unquote-splicing` or `quasiquote` in it, and no vector nor
-           bytevector (which kc makes neither of as a constant)."
+           bytevector (which kc makes neither of as a constant: a vector a
+           fresh one each time, C622)."
           (tagcase d
             (sym (n f p) (not (or (string=? n "unquote") (string=? n "unquote-splicing") (string=? n "quasiquote"))))
             (lst (ys f l p)
@@ -438,6 +450,15 @@
                          ;; A call of a procedure the program defines (C407).
                          (tagcase (l0-terms path scope env next (cdr xs) nil)
                            (l0-made (args n1) (l0-made (string-list-append (list "(call " h (if (string=? args "") "" " ") args ")")) n1))))
+                        ;; `(assert p)`, `(assume p)` (C622): unit, or a failure
+                        ;; of the program's, as the engine writes them
+                        ;; (`standard-written`).
+                        ((and (or (string=? h "assert") (string=? h "assume")) (i64= (size xs) 2)
+                              (i64< (l0-number-of h env) 0) (string=? (l0-global-kind h scope) ""))
+                         (l0-of path scope env next
+                                (lst (list (sym "if" f p) (second xs) (sym "#u" f p)
+                                           (lst (list (sym "error" f p) (str (if (string=? h "assert") "assertion failed" "assumption not met") f p)) f l p))
+                                     f l p)))
                         ;; `(vlambda xs body ...)` (C621): a procedure of one
                         ;; parameter, the list of what it is given (a call of it
                         ;; given its arguments' list, `vcall`).
@@ -787,7 +808,10 @@
                            (l0-quasi-tagged path scope env next "unquote" (second ys) (i64- depth 1))))
                       ((and (i64= (size ys) 2) (sym-is? (car ys) "quasiquote"))
                        (l0-quasi-tagged path scope env next "quasiquote" (second ys) (i64+ depth 1)))
-                      ((head-is? d "#vector") (l0-made (not-yet path "a quasiquoted vector") next))
+                      ;; A vector (C622): its items' list, quasiquoted, made one.
+                      ((head-is? d "#vector")
+                       (tagcase (l0-quasi-items path scope env next (cdr ys) depth nil)
+                         (l0-made (t n1) (l0-made (string-list-append (list "(prim datum-list->vector " t ")")) n1))))
                       ((head-is? d "#utf8") (l0-made (not-yet path "a quasiquoted `#utf8\"…\"`") next))
                       ((head-is? d "#u8") (l0-made (not-yet path "a quasiquoted bytevector") next))
                       (else (l0-quasi-items path scope env next ys depth nil))))

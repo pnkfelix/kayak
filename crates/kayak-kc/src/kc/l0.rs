@@ -226,8 +226,7 @@ pub mod kc_l0 {
         } else if Sexp::__is_Lst(tagcase_) {
             let (ys, f, l, p,) = Sexp::__Lst(tagcase_);
             if head_is_p(d, str_lit!("#vector")) {
-                error(str_lit!("kc: not yet: a quoted vector"));
-                str_lit!("")
+                string_list_append(kayak_rt::heap_cons(str_lit!("(prim datum-list->vector "), kayak_rt::heap_cons(l0_quoted_items(cdr(ys)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))
             } else if head_is_p(d, str_lit!("#utf8")) {
                 error(str_lit!("kc: not yet: a quoted `#utf8\"…\"`"));
                 str_lit!("")
@@ -253,14 +252,29 @@ pub mod kc_l0 {
             str_lit!("(nil)")
         } else if (sym_is_p(car(ys), str_lit!(".")) && not(null_p(cdr(ys))) && null_p(cdr(cdr(ys)))) {
             l0_quoted(second(ys))
+        } else if l0_has_vector_p(lst(ys, str_lit!(""), 0i64, 0i64)) {
+            string_list_append(kayak_rt::heap_cons(str_lit!("(prim cons "), kayak_rt::heap_cons(l0_quoted(car(ys)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(l0_quoted_items(cdr(ys)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))))
         } else {
             string_list_append(kayak_rt::heap_cons(str_lit!("(quoted "), kayak_rt::heap_cons(l0_quoted(car(ys)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(l0_quoted_items(cdr(ys)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))))
         }
     }
 
+    #[inline]
+    pub fn l0_has_vector_p(d: kayak_rt::data::DataAt<'static, Sexp>) -> bool {
+        let tagcase_ = d;
+        if Sexp::__is_Lst(tagcase_) {
+            let (ys, f, l, p,) = Sexp::__Lst(tagcase_);
+            (head_is_p(d, str_lit!("#vector")) || any_p(kayak_rt::as_proc(l0_has_vector_p), ys))
+        } else {
+            let other = tagcase_;
+            false
+        }
+    }
+
     /// Whether a quasiquoted datum is constant: no `unquote`,
     /// `unquote-splicing` or `quasiquote` in it, and no vector nor
-    /// bytevector (which kc makes neither of as a constant).
+    /// bytevector (which kc makes neither of as a constant: a vector a
+    /// fresh one each time, C622).
     pub fn l0_quasi_constant_p(d: kayak_rt::data::DataAt<'static, Sexp>) -> bool {
         let tagcase_ = d;
         if Sexp::__is_Sym(tagcase_) {
@@ -916,6 +930,13 @@ pub mod kc_l0 {
                             str_lit!(" ")
                         }, kayak_rt::heap_cons(args, kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))))), n1);
                     } else { kayak_rt::data::no_variant() }
+                } else if ((string_eq_p(h, str_lit!("assert")) || string_eq_p(h, str_lit!("assume"))) && i64_eq(size(xs), 2i64) && i64_lt(l0_number_of(h, env), 0i64) && string_eq_p(l0_global_kind(h, scope), str_lit!(""))) {
+                    e = lst(kayak_rt::heap_cons(sym(str_lit!("if"), f, p), kayak_rt::heap_cons(second(xs), kayak_rt::heap_cons(sym(str_lit!("#u"), f, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("error"), f, p), kayak_rt::heap_cons(str(if string_eq_p(h, str_lit!("assert")) {
+                        str_lit!("assertion failed")
+                    } else {
+                        str_lit!("assumption not met")
+                    }, f, p), kayak_rt::nil())), f, l, p), kayak_rt::nil())))), f, l, p);
+                    continue;
                 } else if (string_eq_p(h, str_lit!("vlambda")) && i64_gt_eq(size(xs), 3i64) && i64_lt(l0_number_of(str_lit!("vlambda"), env), 0i64)) {
                     e = lst(kayak_rt::heap_cons(sym(str_lit!("lambda"), f, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(second(xs), kayak_rt::nil()), f, l, p), cdr(cdr(xs)))), f, l, p);
                     continue;
@@ -1503,7 +1524,11 @@ pub mod kc_l0 {
             } else if (i64_eq(size(ys), 2i64) && sym_is_p(car(ys), str_lit!("quasiquote"))) {
                 l0_quasi_tagged(path, scope, env, next, str_lit!("quasiquote"), second(ys), i64_plus(depth, 1i64))
             } else if head_is_p(d, str_lit!("#vector")) {
-                l0_made(not_yet(path, str_lit!("a quasiquoted vector")), next)
+                let tagcase_ = l0_quasi_items(path, scope, env, next, cdr(ys), depth, nil::<Str>());
+                if L0Made::__is_L0Made(tagcase_) {
+                    let (t, n1,) = L0Made::__L0Made(tagcase_);
+                    l0_made(string_list_append(kayak_rt::heap_cons(str_lit!("(prim datum-list->vector "), kayak_rt::heap_cons(t, kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))), n1)
+                } else { kayak_rt::data::no_variant() }
             } else if head_is_p(d, str_lit!("#utf8")) {
                 l0_made(not_yet(path, str_lit!("a quasiquoted `#utf8\"…\"`")), next)
             } else if head_is_p(d, str_lit!("#u8")) {
