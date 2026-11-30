@@ -2840,7 +2840,9 @@ times are. In order:
      first (the driver's `drive-uses-in` against the expander's
      `path-from` places), then kc's trigger; ~~the `include-abstract*`
      refusals; `extend-abstract`; `include-bound-once`,
-     `include-two-of-one-type`~~ (C616); `#%toplevel:x`; `same-name-apart`;
+     `include-two-of-one-type`~~ (C616); ~~`#%toplevel:x`~~ (C618);
+     `same-name-apart` (Fixpt refuses it, kc too: kc-parity counts it
+     `not-yet` for its message's words "not yet past (C107)");
    - an `include` of a module that is not one kc flattens (a module
      value's): not yet.
 4. **The small forms**: `set-car!`, `set-cdr!`, `apply`, `vlambda`,

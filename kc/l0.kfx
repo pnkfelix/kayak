@@ -376,7 +376,10 @@
               (str (t f p) (l0-made (string-append "(string " (string-append (kc-datum e) ")")) next))
               (sym (n f p)
                 (let ((k (l0-number-of n env)))
-                  (cond ((i64>= k 0) (l0-made (string-list-append (list "(var " (i64->string k) " " n ")")) next))
+                  (cond ;; `#%toplevel:x`, `(with #%toplevel x)` (C618).
+                        ((and (has-prefix? n "#%toplevel:") (i64> (string-length-i64 n) 11))
+                         (l0-of path scope env next (lst (list (sym "with" f p) (sym "#%toplevel" f p) (sym (after-prefix n "#%toplevel:") f p)) f 0 p)))
+                        ((i64>= k 0) (l0-made (string-list-append (list "(var " (i64->string k) " " n ")")) next))
                         ;; Literals, no global's names (C463): none looked up.
                         ((string=? n "#t") (l0-made "(bool 1)" next))
                         ((string=? n "#f") (l0-made "(bool 0)" next))
@@ -395,9 +398,13 @@
                         ((not (string=? (l0-toplevel e) ""))
                          (let ((n (l0-toplevel e)))
                            (if (i64>= (l0-number-of n env) 0)
-                               (l0-made (not-yet path (string-append "a global a local hides, " n)) next)
+                               ;; A local hides it (C618): the global's term, as
+                               ;; no local were bound.
+                               (l0-of path scope nil next (sym n f p))
                                (l0-of path scope env next (sym n f p)))))
-                        ((not (string=? (l0-toplevel (car xs)) ""))
+                        ;; Called, where no local hides it; else a call of the
+                        ;; expression, which the case before makes the global.
+                        ((and (not (string=? (l0-toplevel (car xs)) "")) (i64< (l0-number-of (l0-toplevel (car xs)) env) 0))
                          (let ((n (l0-toplevel (car xs))))
                            (if (i64>= (l0-number-of n env) 0)
                                (l0-made (not-yet path (string-append "a global a local hides, " n)) next)

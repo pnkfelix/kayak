@@ -428,7 +428,7 @@ not-yet macros/facts-each-outside.fx
 both-refused macros/facts-each-target.fx
 alike macros/facts-every-twice.fx
 alike macros/fun.fx
-not-yet macros/global-named.fx
+alike macros/global-named.fx
 both-refused macros/import-macro-name.fx
 both-refused macros/include-macro-name.fx
 alike macros/infer-by-clauses-datum.fx
@@ -885,7 +885,7 @@ both-refused modules/toplevel-qualified-include.fx
 alike modules/toplevel-qualified-select.fx
 alike modules/toplevel-qualified-type.fx
 both-refused modules/toplevel-qualified-unbound.fx
-not-yet modules/toplevel-qualified-value.fx
+alike modules/toplevel-qualified-value.fx
 alike modules/toplevel-qualified-with.fx
 alike modules/transparent-as-abstract.fx
 alike modules/transparent.fx
@@ -1017,10 +1017,10 @@ both-refused procedural/split-er.fx
 both-refused procedural/tagged-literal.fx
 both-refused procedural/transformer-fails.fx
 both-refused procedural/transformer-ill-typed.fx
-not-yet procedural/twice-er.fx
+alike procedural/twice-er.fx
 alike procedural/twice-rsc.fx
-not-yet procedural/twice-rules.fx
-not-yet procedural/twice-sc.fx
+alike procedural/twice-rules.fx
+alike procedural/twice-sc.fx
 not-yet process/basic.fx
 alike processes/closures.fx
 both-refused processes/deadlock.fx

@@ -832,7 +832,10 @@ pub mod kc_l0 {
             } else if Sexp::__is_Sym(tagcase_) {
                 let (n, f, p,) = Sexp::__Sym(tagcase_);
                 let k = l0_number_of(n, env);
-                if i64_gt_eq(k, 0i64) {
+                if (has_prefix_p(n, str_lit!("#%toplevel:")) && i64_gt(string_length_i64(n), 11i64)) {
+                    e = lst(kayak_rt::heap_cons(sym(str_lit!("with"), f, p), kayak_rt::heap_cons(sym(str_lit!("#%toplevel"), f, p), kayak_rt::heap_cons(sym(after_prefix(n, str_lit!("#%toplevel:")), f, p), kayak_rt::nil()))), f, 0i64, p);
+                    continue;
+                } else if i64_gt_eq(k, 0i64) {
                     return l0_made(string_list_append(kayak_rt::heap_cons(str_lit!("(var "), kayak_rt::heap_cons(i64_to_string(k), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(n, kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))))), next);
                 } else if string_eq_p(n, str_lit!("#t")) {
                     return l0_made(str_lit!("(bool 1)"), next);
@@ -864,12 +867,13 @@ pub mod kc_l0 {
                 if not(string_eq_p(l0_toplevel(e), str_lit!(""))) {
                     let n = l0_toplevel(e);
                     if i64_gt_eq(l0_number_of(n, env), 0i64) {
-                        return l0_made(not_yet(path, string_append(str_lit!("a global a local hides, "), n)), next);
+                        (env, e) = (nil::<kayak_rt::data::DataAt<'static, kc_l0::L0Bound>>(), sym(n, f, p));
+                        continue;
                     } else {
                         e = sym(n, f, p);
                         continue;
                     }
-                } else if not(string_eq_p(l0_toplevel(car(xs)), str_lit!(""))) {
+                } else if (not(string_eq_p(l0_toplevel(car(xs)), str_lit!(""))) && i64_lt(l0_number_of(l0_toplevel(car(xs)), env), 0i64)) {
                     let n = l0_toplevel(car(xs));
                     if i64_gt_eq(l0_number_of(n, env), 0i64) {
                         return l0_made(not_yet(path, string_append(str_lit!("a global a local hides, "), n)), next);

@@ -20138,3 +20138,16 @@ TODO §63 step 3d.
 - kc-parity: 4 programs `alike` and 1 refused by both that kc alone
   refused; 487 alike, none refused but by both, 172 not yet.
 - **The full check**: `check: all passed`, 9 min 49 s (the whole check 520 s; kc-steps 0 wrong; kc-parity 487 alike, none moved). The pre-check passed first (38 s).
+
+## C618. The top level's name where a local hides it, in kc (2026-11-30)
+
+TODO §63 step 3d. `(with #%toplevel x)`, as an expansion writes a
+template's free name, where a local of the name is bound: kc said not
+yet; now the global's term, as if no local were bound (and a call of one
+the call of that expression). `#%toplevel:x`, a name so written, is
+`(with #%toplevel x)` (`modules/toplevel-qualified-value`). kc-parity: 5
+programs `alike` (`macros/global-named`, `procedural/twice-*`, ...); 492
+alike. Left of the kind: a standard name the program's own hides
+(`macros/toplevel-standard`, `-shadowed-standard`) and a global defined
+twice (`toplevel-redefined`), not modules'.
+- **The full check**: `check: all passed`, 4 min 09 s (the whole check 186 s, its memos kept; kc-steps 0 wrong; kc-parity 492 alike, none moved). The pre-check passed first (39 s).
