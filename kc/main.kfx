@@ -618,6 +618,31 @@
               (eof u (begin (if (or (string=? dbp "") (not (db-dirty? d))) #u (save-db d dbp)) 0))
               (failed e (begin (if (or (string=? dbp "") (not (db-dirty? d))) #u (save-db d dbp)) 1)))))))
 
+    "Only the queries that say where things are may read what holds real
+     places (C612, TODO.md §62): a program's text and its expansion, a
+     loaded file's text, where each form is, where each form of a loaded
+     file is. A query not on the list that read one would make its value
+     hang on where a form is, so that a form moved (a comment above it)
+     runs it again, as C414, C420 and C609 found; the read fails, naming
+     it. Reads outside a query (`kc-read-file!`, `kc-placed`) are not
+     guarded. A query added here says why it must read a place:
+     - `file-macros`: a loaded file's forms, packed (C609), their places
+       their own, not the file's;
+     - `file-places`: where each of those is, read only where an
+       expansion's parts are said where they are;
+     - `phase1`: a refusal of a phase-1 program, said where it is in that
+       program (`kc-placed`), then that place taken off
+       (`phase1-unplaced`); the program a file named by its text's
+       fingerprint, whose places are its content."
+    (define kc-guard! (subr qe (db) unit)
+      (lambda (d)
+        (begin
+          (db-guard! d "text" nil)
+          (db-guard! d "expanded" nil)
+          (db-guard! d "ltext" (list "file-macros" "file-places"))
+          (db-guard! d "fplace" (list "phase1"))
+          (db-guard! d "file-places" nil))))
+
     (define kc-main (subr driving () int)
       (lambda ()
         (tagcase (opts-of (the (listof string acyclic) (args)) "" #f "" nil)
@@ -627,6 +652,7 @@
                                                               kc-whose)))
                    ;; `--why` (C559): why each body ran, said with the stats.
                    (why (if (string-member? "--why" (the (listof string acyclic) (args))) (db-why! d) #u))
+                   (guarded (kc-guard! d))
                    ;; The runtime, where not given, the one beside this kc (C447).
                    (rt (if (not (string=? rt0 ""))
                            rt0

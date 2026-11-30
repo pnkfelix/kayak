@@ -156,6 +156,8 @@ pub fn run(d: Db, key: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
     let q = car(words_from(string_chars(k), nil::<char>(), nil::<Str>()));
     if string_eq_p(q, str_lit!("len")) {
         i64_to_string(string_length_i64(db_get(d, kayak_rt::as_proc(run), k_of(string_append(str_lit!("file "), after_space(k))))))
+    } else if string_eq_p(q, str_lit!("peek")) {
+        db_guard_refusal(d, k_of(string_append(str_lit!("file "), after_space(k))))
     } else if string_eq_p(q, str_lit!("total")) {
         i64_to_string(sum_lens(d, words_from(string_chars(db_get(d, kayak_rt::as_proc(run), k_of(str_lit!("files")))), nil::<char>(), nil::<Str>()), 0i64))
     } else {
@@ -294,6 +296,16 @@ pub fn collect(base: Db, dir: List<kayak_rt::data::DataAt<'static, DbFile>>) -> 
     })), later))), kayak_rt::nil())))))))))))
 }
 
+// A guard (C612, `db-guard!`): `len` may read a `file`; a read outside any
+// query is not guarded; `peek` may not, and says why its read would fail,
+// naming both.
+pub fn guarded() -> Str {
+    let d = db_make();
+    db_guard_x(d, str_lit!("file"), kayak_rt::heap_cons(str_lit!("len"), kayak_rt::nil()));
+    db_set_x(d, k_of(str_lit!("file a")), str_lit!("xyz"), 0i64);
+    string_list_append(kayak_rt::heap_cons(str_lit!("guarded="), kayak_rt::heap_cons(db_get(d, kayak_rt::as_proc(run), k_of(str_lit!("len a"))), kayak_rt::heap_cons(str_lit!(","), kayak_rt::heap_cons(db_get(d, kayak_rt::as_proc(run), k_of(str_lit!("file a"))), kayak_rt::heap_cons(str_lit!(","), kayak_rt::heap_cons(db_get(d, kayak_rt::as_proc(run), k_of(str_lit!("peek a"))), kayak_rt::nil())))))))
+}
+
 pub fn main() -> Str {
     let d = db_make();
     db_set_x(d, k_of(str_lit!("files")), str_lit!("a b"), 2i64);
@@ -325,6 +337,6 @@ pub fn main() -> Str {
     let other = string_append(str_lit!("another's-keys="), i64_to_string(size(db_keys(reread(d, str_lit!("another")).0))));
     let merged = at_once(d2, r2.1);
     let collected = collect(d2, r2.1);
-    string_list_append(kayak_rt::heap_cons(first, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(again, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(same, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(longer, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(side, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(read_back, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(edited, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(other, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(merged, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(collected, kayak_rt::nil()))))))))))))))))))))
+    string_list_append(kayak_rt::heap_cons(first, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(again, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(same, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(longer, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(side, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(read_back, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(edited, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(other, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(merged, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(collected, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(guarded(), kayak_rt::nil()))))))))))))))))))))))
 }
 

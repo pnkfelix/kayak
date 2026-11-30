@@ -97,8 +97,12 @@
 (define-datatype kmap (km-none) (km-node kmap string i64 i64 kmap))
 
 "A query being run: its key's number, what it has read so far (the newest
- first), and the least durability of that."
-(define-datatype frame (frame i64 (listof db-dep acyclic) i64))
+ first), the least durability of that, and its query's name (`db-guard!`)."
+(define-datatype frame (frame i64 (listof db-dep acyclic) i64 string))
+
+"That only the queries `readers` may read keys of query `name` (C612,
+ TODO.md §62): `db-guard!`."
+(define-datatype db-guard (db-guard string (listof string acyclic)))
 
 "A shard of the graph (C472): the keys of one group, a key's first
  argument (a file's path, most) or its query's name, and their nodes. Its
@@ -148,7 +152,9 @@
              (ran (ref sexps @q))
              ;; Why each body ran, if asked (`db-why!`; kc's `--why`).
              (why (ref bool @q))
-             (whys (ref (listof string acyclic) @q))))
+             (whys (ref (listof string acyclic) @q))
+             ;; Which queries may read which (`db-guard!`).
+             (guards (ref (listof db-guard acyclic) @q))))
 
 "What runs a query: given the database and a key, its value."
 (define-type runner (subr qe (db sexp) string))
@@ -370,7 +376,7 @@
   (id-in? (subr kfx (i64 (listof frame acyclic)) bool)
     (lambda (k fs)
       (cond ((null? fs) #f)
-            ((tagcase (car fs) (frame (fk ds du) (i64= fk k))) #t)
+            ((tagcase (car fs) (frame (fk ds du fq) (i64= fk k))) #t)
             (else (id-in? k (cdr fs)))))))
 
 "The graph's scanner's first parts (C417)."
@@ -1049,7 +1055,8 @@
              (runs (the (ref i64 @q) (new 0)))
              (ran (the (ref sexps @q) (new nil)))
              (why (the (ref bool @q) (new #f)))
-             (whys (the (ref (listof string acyclic) @q) (new nil))))))
+             (whys (the (ref (listof string acyclic) @q) (new nil)))
+             (guards (the (ref (listof db-guard acyclic) @q) (new nil))))))
 
 (define db-revision (subr qe (db) i64) (lambda (d) (get (extract d rev))))
 
@@ -1228,8 +1235,42 @@
       (if (null? fs)
           #u
           (tagcase (car fs)
-            (frame (fk ds fdu)
-              (set (extract d frames) (cons (frame fk (cons (db-dep i fp no-key) ds) (if (i64< du fdu) du fdu)) (cdr fs)))))))))
+            (frame (fk ds fdu fq)
+              (set (extract d frames) (cons (frame fk (cons (db-dep i fp no-key) ds) (if (i64< du fdu) du fdu) fq) (cdr fs)))))))))
+
+"That only the queries `readers` may read keys of query `name`, as a query
+ being run (C612, TODO.md §62): a read by any other is an error, naming
+ both, where it is made. A client's guard of what its queries' values must
+ not depend on (kc's: the inputs that hold real places, which only the
+ queries that say where things are may read). Reads outside any query are
+ not guarded."
+(define db-guard! (subr qe (db string (listof string acyclic)) unit)
+  (lambda (d name readers)
+    (set (extract d guards) (cons (db-guard name readers) (get (extract d guards))))))
+
+(define-rec
+  (guard-refuses? (subr kfx ((listof db-guard acyclic) string string) bool)
+    (lambda (gs q r)
+      (cond ((null? gs) #f)
+            ((tagcase (car gs) (db-guard (n rs) (and (string=? n q) (not (string-member? r rs))))) #t)
+            (else (guard-refuses? (cdr gs) q r))))))
+
+"Why the query being run may not read `k` (`db-guard!`), or `` if it may."
+(define db-guard-refusal (subr qe (db sexp) string)
+  (lambda (d k)
+    (let ((gs (get (extract d guards))) (fs (get (extract d frames))))
+      (if (or (null? gs) (null? fs))
+          ""
+          (let ((q (key-query k)) (r (tagcase (car fs) (frame (fk ds du fq) fq))))
+            (if (guard-refuses? gs q r)
+                (string-append "the database: query " (string-append r (string-append " may not read " (string-append (key-text k) " (`db-guard!`, TODO.md §62)"))))
+                ""))))))
+
+"That the query being run may read `k` (`db-guard!`)."
+(define db-guarded (subr qe (db sexp) unit)
+  (lambda (d k)
+    (let ((m (db-guard-refusal d k)))
+      (if (string=? m "") #u (error m)))))
 
 (define-rec
   (db-get (subr qe (db runner sexp) string)
@@ -1238,7 +1279,7 @@
       (let ((i (db-id d k)))
         (if (id-in? i (get (extract d frames)))
             (begin (error (string-append "a cycle of queries, through " (key-text k))) "")
-            (let ((x (db-current d run i k)))
+            (let ((x (begin (db-guarded d k) (db-current d run i k))))
               (begin
                 (let ((n (db-node-at d i)))
                   (if (null? n) (note-read! d i 0 0) (note-read! d i (node-durability (car n)) (node-fp (car n)))))
@@ -1320,7 +1361,7 @@
       "`k`'s query run, its reads recorded; its value's fingerprint the
        same as `old`'s, its revision of change kept (early cutoff)."
       (begin
-        (set (extract d frames) (cons (frame i nil (i64- durabilities 1)) (get (extract d frames))))
+        (set (extract d frames) (cons (frame i nil (i64- durabilities 1) (key-query k)) (get (extract d frames))))
         (let* ((x (run d k))
                (fr (car (get (extract d frames))))
                (r (get (extract d rev)))
@@ -1330,7 +1371,7 @@
             (set (extract d runs) (i64+ (get (extract d runs)) 1))
             (set (extract d ran) (cons k (get (extract d ran))))
             (tagcase fr
-              (frame (fk ds du)
+              (frame (fk ds du fq)
                 (let ((n (node k #f r (if (and (not (null? old)) (i64= (node-fp (car old)) fp)) (node-changed (car old)) r)
                                fp (reverse ds) du (v-text x))))
                   ;; Made again as it was: the files hold it already (C566).
@@ -1352,6 +1393,7 @@
       (if (id-in? i (get (extract d frames)))
           (begin (error (string-append "a cycle of queries, through " (key-text k))) 0)
           (begin
+            (db-guarded d k)
             (db-made-current d run i k)
             (let ((n (car (db-node-at d i))))
               (begin (note-read! d i (node-durability n) (node-fp n)) (node-fp n))))))))

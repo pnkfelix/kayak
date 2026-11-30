@@ -68,6 +68,9 @@
      (let ((k (k-text key)))
       (let ((q (car (words-from (string-chars k) nil nil))))
         (cond ((string=? q "len") (i64->string (string-length-i64 (db-get d run (k-of (string-append "file " (after-space k)))))))
+              ;; Why a read of a file's text, as `len` reads it, would fail,
+              ;; by a query a guard keeps from it (`guarded`).
+              ((string=? q "peek") (db-guard-refusal d (k-of (string-append "file " (after-space k)))))
               ((string=? q "total") (i64->string (sum-lens d (words-from (string-chars (db-get d run (k-of "files"))) nil nil) 0)))
               (else (begin (error (string-append "no query " k)) "")))))))
   (sum-lens (subr qe (db (listof string acyclic) i64) i64)
@@ -156,6 +159,19 @@
               " a-left=" (i64->string (size (filter (lambda ((x string)) (and (of-a? x) (not (string-member? x later)))) names)))
               " foreign=" (i64->string (size (filter (lambda ((x string)) (db-prefix? x (string-append "g" (db-mark "another")))) later))))))))
 
+"A guard (C612, `db-guard!`): `len` may read a `file`; a read outside any
+ query is not guarded; `peek` may not, and says why its read would fail,
+ naming both."
+(define guarded (subr qe () string)
+  (lambda ()
+    (let ((d (db-make)))
+      (begin
+        (db-guard! d "file" (list "len"))
+        (db-set! d (k-of "file a") "xyz" 0)
+        (string-list-append
+          (list "guarded=" (db-get d run (k-of "len a")) "," (db-get d run (k-of "file a")) ","
+                (db-get d run (k-of "peek a"))))))))
+
 (define main (subr qe () string)
   (lambda ()
     (let ((d (db-make)))
@@ -179,4 +195,4 @@
                (other (string-append "another's-keys=" (i64->string (size (db-keys (extract (reread d "another") 1))))))
                (merged (at-once d2 (extract r2 2)))
                (collected (collect d2 (extract r2 2))))
-          (string-list-append (list first " " again " " same " " longer " " side " " read-back " " edited " " other " " merged " " collected)))))))
+          (string-list-append (list first " " again " " same " " longer " " side " " read-back " " edited " " other " " merged " " collected " " (guarded))))))))

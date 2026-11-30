@@ -541,14 +541,14 @@ pub fn km_node(f0: kayak_rt::data::DataAt<'static, Kmap>, f1: Str, f2: i64, f3: 
 }
 
 // A query being run: its key's number, what it has read so far (the newest
-// first), and the least durability of that.
+// first), the least durability of that, and its query's name (`db-guard!`).
 #[derive(Clone, Copy)]
 pub enum Frame {
-    Frame(i64, List<kayak_rt::data::DataAt<'static, DbDep>>, i64),
+    Frame(i64, List<kayak_rt::data::DataAt<'static, DbDep>>, i64, Str),
 }
 
 impl kayak_rt::data::Variant<0> for Frame {
-    type Fields = (i64, List<kayak_rt::data::DataAt<'static, DbDep>>, i64,);
+    type Fields = (i64, List<kayak_rt::data::DataAt<'static, DbDep>>, i64, Str,);
     #[inline(always)]
     fn tag() -> &'static kayak_rt::SymObj {
         kayak_rt::tag_lit!("frame")
@@ -571,8 +571,8 @@ impl kayak_rt::data::Datatype for Frame {
     #[inline]
     fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
         if w.is::<0>() {
-            let (f0, f1, f2,) = w.fields::<0>();
-            Self::Frame(f0, f1, f2)
+            let (f0, f1, f2, f3,) = w.fields::<0>();
+            Self::Frame(f0, f1, f2, f3)
         } else {
             kayak_rt::data::no_variant()
         }
@@ -587,8 +587,59 @@ impl kayak_rt::data::Datatype for Frame {
     }
 }
 
-pub fn frame(f0: i64, f1: List<kayak_rt::data::DataAt<'static, DbDep>>, f2: i64) -> kayak_rt::data::DataAt<'static, Frame> {
-    kayak_rt::data::data_heap::<Frame, 0>((f0, f1, f2,))
+pub fn frame(f0: i64, f1: List<kayak_rt::data::DataAt<'static, DbDep>>, f2: i64, f3: Str) -> kayak_rt::data::DataAt<'static, Frame> {
+    kayak_rt::data::data_heap::<Frame, 0>((f0, f1, f2, f3,))
+}
+
+// That only the queries `readers` may read keys of query `name` (C612,
+// TODO.md §62): `db-guard!`.
+#[derive(Clone, Copy)]
+pub enum DbGuard {
+    DbGuard(Str, List<Str>),
+}
+
+impl kayak_rt::data::Variant<0> for DbGuard {
+    type Fields = (Str, List<Str>,);
+    #[inline(always)]
+    fn tag() -> &'static kayak_rt::SymObj {
+        kayak_rt::tag_lit!("db-guard")
+    }
+}
+
+#[allow(non_snake_case)]
+impl DbGuard {
+    #[inline(always)]
+    pub fn __is_DbGuard(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+        w.is::<0>()
+    }
+    #[inline(always)]
+    pub fn __DbGuard(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
+        w.fields::<0>()
+    }
+}
+
+impl kayak_rt::data::Datatype for DbGuard {
+    #[inline]
+    fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
+        if w.is::<0>() {
+            let (f0, f1,) = w.fields::<0>();
+            Self::DbGuard(f0, f1)
+        } else {
+            kayak_rt::data::no_variant()
+        }
+    }
+    fn reach<'a>(w: kayak_rt::data::DataAt<'a, Self>, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
+        if w.is::<0>() { return t.reach(w.obj::<0>()); }
+    }
+    fn has(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+        if w.is::<0>() { return true; }
+        let _ = w;
+        false
+    }
+}
+
+pub fn db_guard(f0: Str, f1: List<Str>) -> kayak_rt::data::DataAt<'static, DbGuard> {
+    kayak_rt::data::data_heap::<DbGuard, 0>((f0, f1,))
 }
 
 // A shard of the graph (C472): the keys of one group, a key's first
@@ -736,7 +787,7 @@ pub type Reader = kayak_rt::Proc1<'static, Str, Str>;
 // queries being run, the innermost first; for each durability, 0 to 3, the
 // revision an input of it or more last changed in; how many times a body
 // has run, and whose (for tests and measures).
-pub type Db = Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<Reader>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<Sexps>, Ref<bool>, Ref<List<Str>>>;
+pub type Db = Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<Reader>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<Sexps>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>>;
 
 // What runs a query: given the database and a key, its value.
 pub type Runner = kayak_rt::Proc2<'static, Db, kayak_rt::data::DataAt<'static, Sexp>, Str>;
@@ -1301,7 +1352,7 @@ pub fn id_in_p(mut k: i64, mut fs: List<kayak_rt::data::DataAt<'static, Frame>>)
         } else if {
             let tagcase_ = car(fs);
             if Frame::__is_Frame(tagcase_) {
-                let (fk, ds, du,) = Frame::__Frame(tagcase_);
+                let (fk, ds, du, fq,) = Frame::__Frame(tagcase_);
                 i64_eq(fk, k)
             } else { kayak_rt::data::no_variant() }
         } {
@@ -2799,9 +2850,9 @@ pub fn db_node_read_x(d: Db, i: i64) -> () {
 }
 
 pub fn db_make() -> Db {
-    Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys(the::<Ref<i64>>(kayak_rt::heap_new(1i64)), the::<Ref<kayak_rt::data::DataAt<'static, Imap>>>(kayak_rt::heap_new(im_none())), the::<Ref<kayak_rt::data::DataAt<'static, Kmap>>>(kayak_rt::heap_new(km_none())), the::<Ref<kayak_rt::data::DataAt<'static, Smap>>>(kayak_rt::heap_new(sm_none())), the::<Ref<kayak_rt::data::DataAt<'static, Kmap>>>(kayak_rt::heap_new(km_none())), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<Reader>>(kayak_rt::heap_new(kayak_rt::closure1((), |(), name: Str| {
+    Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards(the::<Ref<i64>>(kayak_rt::heap_new(1i64)), the::<Ref<kayak_rt::data::DataAt<'static, Imap>>>(kayak_rt::heap_new(im_none())), the::<Ref<kayak_rt::data::DataAt<'static, Kmap>>>(kayak_rt::heap_new(km_none())), the::<Ref<kayak_rt::data::DataAt<'static, Smap>>>(kayak_rt::heap_new(sm_none())), the::<Ref<kayak_rt::data::DataAt<'static, Kmap>>>(kayak_rt::heap_new(km_none())), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<Reader>>(kayak_rt::heap_new(kayak_rt::closure1((), |(), name: Str| {
         str_lit!("")
-    }))), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<List<kayak_rt::data::DataAt<'static, Frame>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, Frame>>())), the::<Ref<kayak_rt::data::DataAt<'static, Imap>>>(kayak_rt::heap_new(im_none())), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<Str>>(kayak_rt::heap_new(str_lit!(""))), the::<Ref<List<i64>>>(kayak_rt::heap_new(zeros(durabilities()))), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<Sexps>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, Sexp>>())), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())))
+    }))), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<List<kayak_rt::data::DataAt<'static, Frame>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, Frame>>())), the::<Ref<kayak_rt::data::DataAt<'static, Imap>>>(kayak_rt::heap_new(im_none())), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<Str>>(kayak_rt::heap_new(str_lit!(""))), the::<Ref<List<i64>>>(kayak_rt::heap_new(zeros(durabilities()))), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<Sexps>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, Sexp>>())), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, DbGuard>>())))
 }
 
 #[inline]
@@ -3063,13 +3114,75 @@ pub fn note_read_x(d: Db, i: i64, du: i64, fp: i64) -> () {
     } else {
         let tagcase_ = car(fs);
         if Frame::__is_Frame(tagcase_) {
-            let (fk, ds, fdu,) = Frame::__Frame(tagcase_);
+            let (fk, ds, fdu, fq,) = Frame::__Frame(tagcase_);
             set(d.8, kayak_rt::heap_cons(frame(fk, kayak_rt::heap_cons(db_dep(i, fp, no_key()), ds), if i64_lt(du, fdu) {
                 du
             } else {
                 fdu
-            }), cdr(fs)))
+            }, fq), cdr(fs)))
         } else { kayak_rt::data::no_variant() }
+    }
+}
+
+// That only the queries `readers` may read keys of query `name`, as a query
+// being run (C612, TODO.md §62): a read by any other is an error, naming
+// both, where it is made. A client's guard of what its queries' values must
+// not depend on (kc's: the inputs that hold real places, which only the
+// queries that say where things are may read). Reads outside any query are
+// not guarded.
+#[inline]
+pub fn db_guard_x(d: Db, name: Str, readers: List<Str>) -> () {
+    set(d.20, kayak_rt::heap_cons(db_guard(name, readers), get(d.20)))
+}
+
+pub fn guard_refuses_p(mut gs: List<kayak_rt::data::DataAt<'static, DbGuard>>, mut q: Str, mut r: Str) -> bool {
+    loop {
+        if null_p(gs) {
+            return false;
+        } else if {
+            let tagcase_ = car(gs);
+            if DbGuard::__is_DbGuard(tagcase_) {
+                let (n, rs,) = DbGuard::__DbGuard(tagcase_);
+                (string_eq_p(n, q) && not(string_member_p(r, rs)))
+            } else { kayak_rt::data::no_variant() }
+        } {
+            return true;
+        } else {
+            gs = cdr(gs);
+            continue;
+        }
+    }
+}
+
+// Why the query being run may not read `k` (`db-guard!`), or `` if it may.
+pub fn db_guard_refusal(d: Db, k: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
+    let (gs, fs) = (get(d.20), get(d.8));
+    if (null_p(gs) || null_p(fs)) {
+        str_lit!("")
+    } else {
+        let (q, r) = (key_query(k), {
+            let tagcase_ = car(fs);
+            if Frame::__is_Frame(tagcase_) {
+                let (fk, ds, du, fq,) = Frame::__Frame(tagcase_);
+                fq
+            } else { kayak_rt::data::no_variant() }
+        });
+        if guard_refuses_p(gs, q, r) {
+            string_append(str_lit!("the database: query "), string_append(r, string_append(str_lit!(" may not read "), string_append(key_text(k), str_lit!(" (`db-guard!`, TODO.md §62)")))))
+        } else {
+            str_lit!("")
+        }
+    }
+}
+
+// That the query being run may read `k` (`db-guard!`).
+#[inline]
+pub fn db_guarded(d: Db, k: kayak_rt::data::DataAt<'static, Sexp>) -> () {
+    let m = db_guard_refusal(d, k);
+    if string_eq_p(m, str_lit!("")) {
+        ()
+    } else {
+        error(m)
     }
 }
 
@@ -3080,7 +3193,10 @@ pub fn db_get(d: Db, run: Runner, k: kayak_rt::data::DataAt<'static, Sexp>) -> S
         error(string_append(str_lit!("a cycle of queries, through "), key_text(k)));
         str_lit!("")
     } else {
-        let x = db_current(d, run, i, k);
+        let x = {
+            db_guarded(d, k);
+            db_current(d, run, i, k)
+        };
         {
             let n = db_node_at(d, i);
             if null_p(n) {
@@ -3197,7 +3313,7 @@ pub fn db_changed_read(mut d: Db, mut is: List<kayak_rt::data::DataAt<'static, D
 /// `k`'s query run, its reads recorded; its value's fingerprint the
 /// same as `old`'s, its revision of change kept (early cutoff).
 pub fn db_execute(d: Db, run: Runner, i: i64, k: kayak_rt::data::DataAt<'static, Sexp>, old: List<kayak_rt::data::DataAt<'static, Node>>) -> Str {
-    set(d.8, kayak_rt::heap_cons(frame(i, nil::<kayak_rt::data::DataAt<'static, DbDep>>(), i64_minus(durabilities(), 1i64)), get(d.8)));
+    set(d.8, kayak_rt::heap_cons(frame(i, nil::<kayak_rt::data::DataAt<'static, DbDep>>(), i64_minus(durabilities(), 1i64), key_query(k)), get(d.8)));
     let x = run.call(d, k);
     let fr = car(get(d.8));
     let r = get(d.0);
@@ -3208,7 +3324,7 @@ pub fn db_execute(d: Db, run: Runner, i: i64, k: kayak_rt::data::DataAt<'static,
     {
         let tagcase_ = fr;
         if Frame::__is_Frame(tagcase_) {
-            let (fk, ds, du,) = Frame::__Frame(tagcase_);
+            let (fk, ds, du, fq,) = Frame::__Frame(tagcase_);
             let n = node(k, false, r, if (not(null_p(old)) && i64_eq(node_fp(car(old)), fp)) {
                 node_changed(car(old))
             } else {
@@ -3236,6 +3352,7 @@ pub fn db_get_fingerprint(d: Db, run: Runner, k: kayak_rt::data::DataAt<'static,
         error(string_append(str_lit!("a cycle of queries, through "), key_text(k)));
         0i64
     } else {
+        db_guarded(d, k);
         db_made_current(d, run, i, k);
         let n = car(db_node_at(d, i));
         note_read_x(d, i, node_durability(n), node_fp(n));

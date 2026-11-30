@@ -19891,3 +19891,41 @@ minutes on all cores): each program's status (`alike`, `differs`,
 `tests/kc/parity.txt`; any moved fails it, `--bless` after a step that
 moves programs on.
 - **The full check**: `check: all passed`, 8 min 36 s (the whole check 462 s; kc-parity 122 s of it, 393 alike, none moved). The pre-check passed first (48 s).
+
+## C612. Only the edge queries read real places: a guard in the database (2026-11-30)
+
+TODO §63 step 2, §62 item 2 (the user, after C609's leak: "how are we
+going to prevent that sort of design mistake going forward?"). A leak of
+places into a derived value was found twice by its symptom, a form
+moved running bodies again; now a new reader fails where it reads.
+
+- **lib/db.kfx's `db-guard! d NAME READERS`**: only queries `READERS` may
+  read keys of query `NAME`. A frame now keeps its query's name, and
+  `db-get` and `db-get-fingerprint` check the innermost frame's against
+  the guards; a read refused is an `error` naming both and the key
+  (`db-guard-refusal` the message, `` if it may). Reads outside any query
+  are not guarded: kc's top level reads the text and the places to set
+  inputs and to say where a refusal is. A database with no guards checks
+  nothing; one with them looks at a key's head and a short list, not
+  only in a debug mode, so that the check holds where kc runs.
+- **kc's list, `kc-guard!`** (kc/main.kfx, each with its reason): `text`
+  and `expanded` (a program's text and its expansion, absolute places),
+  and `file-places` read by no query; `ltext` (a loaded file's text) by
+  `file-macros` and `file-places`, which pack its forms, each placed from
+  its own start (C609); `fplace` by `phase1` alone, which says a phase-1
+  program's refusal where it is in that program and takes the place off
+  (the program a file named by its text's fingerprint, its places its
+  content). Found by running kc's programs and Fixpt's with violations
+  recorded rather than refused; `phase1`'s by the full check's
+  kc-expanded, a transformer refused (the survey had left out the
+  programs both refuse). Then every program, 1933 (Fixpt's 1405, kc's
+  and the corpus's), by `--asm`, `--expanded-located` and `run`: no
+  read refused.
+- **The test**: tests/kfx/db's `guarded`: `len` reads a guarded `file`;
+  a read outside a query is not guarded; `peek` says the refusal it
+  would fail with (an `attempt` may not hold a body that writes, so the
+  error itself is not caught in the test).
+- §62 item 3, a rule: a memory, "Real places: guard list", there being
+  no CLAUDE.md. Left of item 2: a check of values, that none outside the
+  edge set holds a file name or an expansion number below the span.
+- **The full check**: `check: all passed`, 3 min 39 s (the whole check 166 s, its memos kept; kc-parity 122 s, 393 alike, none moved). The pre-check passed first (34 s). A first run failed at kc-expanded: `phase1`'s read of `fplace`, the guard doing its work.

@@ -2758,15 +2758,20 @@ candidates, in order of worth:
    run checked against what that kind of change may run. The allowed set
    is written once for each kind, with the reason, never blessed from
    what ran. A fixed seed's sample in the full check, more under `--all`.
-2. **A taint check in the engine**: debug mode asserts that only an
-   allowlist of edge queries reads the inputs that hold real places
-   (`fplace`, `text`; today `kc-placed` and `file-places`), so a new
-   reader fails where it is added, naming the query. Further: no value
+2. ~~**A taint check in the engine**~~ (C612): lib/db.kfx's `db-guard!`,
+   which queries may read which, the read failing where it is made,
+   naming both; kc's `kc-guard!` (kc/main.kfx) its list: `text`,
+   `expanded` and `file-places` read by no query, `ltext` by
+   `file-macros` and `file-places` alone, `fplace` by `phase1` (a
+   phase-1 program's own places), each with its reason. Always
+   on: a read checked is a frame's name and a list's. Reads outside a
+   query (`kc-read-file!`, `kc-placed`) are not guarded. Left: no value
    outside the edge set holds a file name but `%form:…`, or an
-   expansion number below the span.
-3. **A rule in CLAUDE.md or memory**: a query that needs a real place
-   goes on the allowlist of (2), with its reason. A pointer to (1) and
-   (2), not a guard of its own.
+   expansion number below the span: a check of values, not of reads.
+3. ~~**A rule in CLAUDE.md or memory**~~ (C612, a memory; there is no
+   CLAUDE.md): a query that needs a real place goes on the allowlist of
+   (2), with its reason. A pointer to (1) and (2), not a guard of its
+   own.
 4. **An adversarial audit, once**: an agent looking for other things
    that are no part of a program's meaning reaching derived values, each
    found a new change for (1): gensym counters, the order of fmap and
@@ -2803,8 +2808,9 @@ times are. In order:
    `run/keyword-tags`, `run/sum-join`), and the 3 the engine refuses
    (`arrows/star-module-value`, `native/deep-control`, `preempt/spinner`:
    refusals, under KFX ⊂ FX-26, or failures at run time).
-2. **The taint check** (§62 item 2): only the edge queries read real
-   places, so the features below add no leak.
+2. ~~**The taint check** (§62 item 2): only the edge queries read real
+   places, so the features below add no leak.~~ (C612, but its further
+   half, §62.)
 3. **Modules in kc**, incremental from the start: `module` (23 programs
    stop there), `with`, `include`, `extend`, `import`, paths `m::x`
    (§54's `PATHED`); per-module queries, interfaces as cutoffs.
