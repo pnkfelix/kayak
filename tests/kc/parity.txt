@@ -98,7 +98,7 @@ alike bench/tak.fx
 alike bidirectional/arrow-star-groups.fx
 alike bidirectional/arrow-star-module.fx
 alike bidirectional/arrow-star.fx
-not-yet bidirectional/arrow.fx
+alike bidirectional/arrow.fx
 alike bidirectional/bounds.fx
 alike bidirectional/capture-and-resume.fx
 alike bidirectional/cwcc.fx
@@ -182,12 +182,12 @@ both-refused control/shift-k-apply.fx
 both-refused control/shift-k-k.fx
 both-refused conventions/bad-convention.fx
 both-refused conventions/bad-kind.fx
-not-yet conventions/basics.fx
-not-yet conventions/from-fx.fx
+alike conventions/basics.fx
+alike conventions/from-fx.fx
 both-refused conventions/fx-not-cellular.fx
 both-refused conventions/generative.fx
 alike conventions/native-call.fx
-not-yet conventions/native-explicit.fx
+alike conventions/native-explicit.fx
 alike conventions/native-make.fx
 both-refused conventions/not-a-procedure.fx
 both-refused conventions/poly-wrong-kind.fx
@@ -312,7 +312,7 @@ both-refused lemmas/unannotated.fx
 both-refused lemmas/unguarded.fx
 both-refused lemmas/without.fx
 alike listof/acyclic-by-default.fx
-not-yet listof/append-nested-deep.fx
+alike listof/append-nested-deep.fx
 both-refused listof/nested.fx
 both-refused listof/region-still-written.fx
 alike macros/and-then.fx
@@ -396,7 +396,7 @@ both-refused macros/desc-shadow.fx
 both-refused macros/desc-subr-free-in-spec.fx
 alike macros/desc-subr-named.fx
 both-refused macros/desc-subr-repeated-self.fx
-not-yet macros/desc-subr-spec.fx
+alike macros/desc-subr-spec.fx
 alike macros/desc-type-in-type.fx
 alike macros/desc-use-type-not-captured.fx
 both-refused macros/ellipsis-affine.fx
@@ -511,7 +511,7 @@ not-yet macros/template-bloblet-ref.fx
 alike macros/template-head-hygienic.fx
 alike macros/top-level-hide.fx
 not-yet macros/toplevel-redefined.fx
-not-yet macros/toplevel-shadowed-standard.fx
+alike macros/toplevel-shadowed-standard.fx
 not-yet macros/toplevel-standard.fx
 alike macros/toplevel-type.fx
 both-refused macros/trailmark-alone.fx
@@ -666,7 +666,7 @@ both-refused modules/colons-outer.fx
 alike modules/colons.fx
 both-refused modules/component-name.fx
 alike modules/constructors-in-lambda.fx
-not-yet modules/convention-read.fx
+alike modules/convention-read.fx
 both-refused modules/conversions-inside.fx
 alike modules/counter.fx
 alike modules/datatype-family.fx
@@ -964,7 +964,7 @@ alike native/shifts.fx
 not-yet native/small-width-ops.fx
 not-yet native/standard-ops.fx
 not-yet native/string-reads.fx
-not-yet native/variadic-standard.fx
+alike native/variadic-standard.fx
 alike native/variadic.fx
 not-yet native/whole-captures.fx
 alike native/wide-frame.fx
@@ -1181,7 +1181,7 @@ not-yet run/letregion.fx
 alike run/lifted-loop.fx
 alike run/lifted.fx
 alike run/list-regions.fx
-not-yet run/list.fx
+alike run/list.fx
 alike run/loops.fx
 alike run/map-specialized-inlines.fx
 alike run/map-specialized.fx
@@ -1289,10 +1289,10 @@ both-refused specs/harness-insert-wrong.fx
 alike specs/harness-insert.fx
 alike specs/higher-order.fx
 alike specs/join.fx
-not-yet specs/latent-and-ensures.fx
-not-yet specs/latent-ensures.fx
+alike specs/latent-and-ensures.fx
+alike specs/latent-ensures.fx
 both-refused specs/latent-stronger.fx
-not-yet specs/latent-within.fx
+alike specs/latent-within.fx
 alike specs/letrec-loop.fx
 alike specs/logic-bools-wrong.fx
 alike specs/logic-bools.fx
@@ -1378,7 +1378,7 @@ alike unions/car-of-union.fx
 both-refused unions/false-not-bool.fx
 alike unions/false.fx
 both-refused unions/keyword-not-a-procedure.fx
-not-yet unions/latent-alias.fx
+alike unions/latent-alias.fx
 both-refused unions/latent-lambda.fx
 both-refused unions/member-unnarrowed.fx
 alike unions/more-shapes.fx

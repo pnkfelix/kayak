@@ -68,6 +68,8 @@
               "cwcc" "current-marks"
               ;; Lists and numbers (C462).
               "reverse" "length" "int->string"
+              ;; `list-length`, `length`'s other name (C624).
+              "list-length"
               ;; The expander's rest (C470): characters, hashes, `f64`, a
               ;; vector, a failure of the program's words.
               "char->string" "char-whitespace?" "char-numeric?" "string-hash" "symbol-name-hash"
@@ -145,6 +147,18 @@
     "A bignum's term, of its decimal digits: `(bigint \"DIGITS\")`."
     (define l0-bigint-term (subr kfx (string) string)
       (lambda (t) (string-append "(bigint \"" (string-append t "\")"))))
+
+    "A standard variadic operation as a value (C624), a procedure of the list
+     of what it is given, as the engine writes one (`standard-written`): its
+     text; `` of any other name."
+    (define l0-variadic-value-text (subr kfx (string) string)
+      (lambda (n)
+        (cond ((string=? n "list") "(lambda (%xs) (append %xs nil))")
+              ((string=? n "append")
+               "(lambda (%xss) (letrec ((%go (lambda (%ls) (if (null? %ls) nil (if (null? (cdr %ls)) (car %ls) (append (car %ls) (%go (cdr %ls)))))))) (%go %xss)))")
+              ((string=? n "string-append")
+               "(lambda (%ss) (letrec ((%go (lambda (%ls) (if (null? %ls) \"\" (string-append (car %ls) (%go (cdr %ls))))))) (%go %ss)))")
+              (else ""))))
 
     "An `f64` literal's term (C623): a flonum of its text, as kcrt reads
      it, made where it is met (the back end makes no constant of one)."
@@ -423,6 +437,15 @@
                         ((string=? (l0-global-kind n scope) "proc")
                          (l0-made (string-list-append (list "(gproc " n " " (i64->string (l0-global-arity n scope)) ")")) next))
                         ((string=? n "nil") (l0-made "(nil)" next))
+                        ;; A standard variadic one as a value (C624).
+                        ((not (string=? (l0-variadic-value-text n) ""))
+                         (l0-of path scope env next (car (read-all (l0-variadic-value-text n) path 1))))
+                        ;; A primitive as a value (C624): a procedure of its
+                        ;; operands that applies it, as the engine's
+                        ;; `c-standard-word` makes one.
+                        ((or (string-member? n unary-primitives) (string-member? n binary-primitives))
+                         (let ((ps (if (string-member? n unary-primitives) (list (sym "%p1" f p)) (list (sym "%p1" f p) (sym "%p2" f p)))))
+                           (l0-of path scope env next (lst (list (sym "lambda" f p) (lst ps "" 0 p) (lst (cons (sym n f p) ps) "" 0 p)) "" 0 p))))
                         (else (l0-made (not-yet path (string-append "a global, " n)) next)))))
               (lst (xs f l p)
                 (let ((h (tagcase (car xs) (sym (n f2 p2) n) (else other ""))))
@@ -470,6 +493,19 @@
                          ;; A call of a procedure the program defines (C407).
                          (tagcase (l0-terms path scope env next (cdr xs) nil)
                            (l0-made (args n1) (l0-made (string-list-append (list "(call " h (if (string=? args "") "" " ") args ")")) n1))))
+                        ;; `(convention C e)` (C624): `e`, kc's procedures one
+                        ;; convention, as the engine's (`lower.kfx`).
+                        ((and (string=? h "convention") (i64= (size xs) 3) (i64< (l0-number-of h env) 0) (string=? (l0-global-kind h scope) ""))
+                         (l0-of path scope env next (third xs)))
+                        ;; `(native-code?)` (C624): `#f`, as the engine answers (its
+                        ;; `standard-written`): kc makes no code at run time yet
+                        ;; (`seal-code`, `native-procedure`), which a program that
+                        ;; asks this would then run.
+                        ((and (string=? h "native-code?") (i64= (size xs) 1) (i64< (l0-number-of h env) 0) (string=? (l0-global-kind h scope) ""))
+                         (l0-made "(bool 0)" next))
+                        ;; `(native-convention)` (C624): its clauses, kcrt's.
+                        ((and (string=? h "native-convention") (i64= (size xs) 1) (i64< (l0-number-of h env) 0) (string=? (l0-global-kind h scope) ""))
+                         (l0-made "(prim %native-convention (unit))" next))
                         ;; `(assert p)`, `(assume p)` (C622): unit, or a failure
                         ;; of the program's, as the engine writes them
                         ;; (`standard-written`).
@@ -488,8 +524,10 @@
                         ;; a copy of it, as Fixpt's `datum-list` makes one.
                         ((and (string=? h "apply") (i64= (size xs) 3) (i64< (l0-number-of "apply" env) 0)
                               (string=? (l0-global-kind "apply" scope) ""))
-                         (if (and (sym-is? (second xs) "list") (i64< (l0-number-of "list" env) 0) (string=? (l0-global-kind "list" scope) ""))
-                             (l0-of path scope env next (lst (list (sym "append" f p) (third xs) (sym "nil" f p)) f l p))
+                         (if (and (tagcase (second xs) (sym (n f2 p2) (not (string=? (l0-variadic-value-text n) ""))) (else other #f))
+                                  (i64< (l0-number-of (sym-name (second xs)) env) 0) (string=? (l0-global-kind (sym-name (second xs)) scope) ""))
+                             ;; A standard one's procedure of its list (C624).
+                             (l0-of path scope env next (lst (list (car (read-all (l0-variadic-value-text (sym-name (second xs))) path 1)) (third xs)) f l p))
                              (l0-of path scope env next (lst (list (second xs) (third xs)) f l p))))
                         ((and (string=? h "lambda") (i64>= (size xs) 3) (tagcase (second xs) (lst (ys f2 l2 p2) #t) (else other #f)))
                          ;; Its parameters numbered after its own number, `next`; what it

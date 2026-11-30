@@ -375,7 +375,9 @@
      the expressions after it as they were."
     (define type-form? (subr kfx (sexp) bool)
       (lambda (f)
-        (or (head-is? f "define-type") (head-is? f "define-datatype") (head-is? f "define-effect") (head-is? f "define-generative"))))
+        (or (head-is? f "define-type") (head-is? f "define-datatype") (head-is? f "define-effect") (head-is? f "define-generative")
+            ;; A convention declared (C624): no code, as the engine's.
+            (head-is? f "define-convention"))))
 
     (hide
       (define type-form-name (subr kfx (sexp) string)

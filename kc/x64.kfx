@@ -1109,7 +1109,9 @@
         (x64-emit-unary (subr kfx (x64-code string) x64-code)
           (lambda (c n)
             "Code that makes `%rax`, the argument, the primitive `n`'s value."
-            (cond ;; FX-26's floats of one operand (C623): kcrt's `kc_float_op`.
+            (cond ;; The native convention's clauses (C624), kcrt's.
+                  ((string=? n "%native-convention") (x64-emit (x64-emit c "movq %rax, %rdi") "call kc_native_convention"))
+                  ;; FX-26's floats of one operand (C623): kcrt's `kc_float_op`.
                   ((i64>= (x64-float-op n) 0)
                    (x64-emits c (list (string-append "movl $" (string-append (i64->string (i64* 8 (x64-float-op n))) ", %edi"))
                                       "movq %rax, %rsi" "movl $0, %edx" "call kc_float_op")))
@@ -1166,7 +1168,7 @@
                   ((string=? n "reverse") (x64-emit (x64-emit c "movq %rax, %rdi") "call kc_reverse"))
                   ((string=? n "int->string") (x64-emit (x64-emit c "movq %rax, %rdi") "call kc_int_to_string"))
                   ;; A list's length, its pairs counted, a fixnum.
-                  ((string=? n "length")
+                  ((or (string=? n "length") (string=? n "list-length"))
                    (let* ((k (x64-fresh-label c)) (loop (x64-label c "len" k)) (done (x64-label c "lend" k))
                           (c (x64-labelled c))
                           (c (x64-emit c "movq %rax, %rdx"))
@@ -1697,6 +1699,7 @@
                   (x64-heap-routine "kc_int_to_string" "kcrt_int_to_string" 1)
                   (x64-heap-routine "kc_int_op" "kcrt_int_op" 3)
                   (x64-heap-routine "kc_float_op" "kcrt_float_op" 3)
+                  (x64-heap-routine "kc_native_convention" "kcrt_native_convention" 1)
                   (x64-heap-routine "kc_utf8_to_string" "kcrt_utf8_to_string" 1)
                   (x64-heap-routine "kc_char_to_string" "kcrt_char_to_string" 1)
                   (x64-heap-routine "kc_f64_to_string" "kcrt_f64_to_string" 1)
@@ -1719,7 +1722,7 @@
             "kcrt_substring" "kc_symbol_to_string" "kc_is_string" "kc_is_symbol" "kc_is_procedure"
             "kc_is_kind" "kcrt_append" "kc_array_index_fail" "kc_make_array_fail" "kc_string_index_fail" "kc_collect"
             "kcrt_given" "kc_gc_reset" "kcrt_capture" "kcrt_resume_copy" "kcrt_current_marks" "kcrt_marks_of"
-            "kcrt_reverse" "kcrt_int_to_string" "kcrt_int_op" "kcrt_float_op"
+            "kcrt_reverse" "kcrt_int_to_string" "kcrt_int_op" "kcrt_float_op" "kcrt_native_convention"
             "kcrt_char_to_string" "kc_char_whitespace" "kc_char_numeric" "kc_string_hash" "kc_symbol_hash"
             "kcrt_f64_to_string" "kcrt_list_to_vector" "kc_error" "kc_string_search"
             "kc_bytevector_length" "kcrt_bytevector_u8_ref" "kc_is_utf8" "kcrt_utf8_to_string"
@@ -1733,7 +1736,8 @@
        not jumped to, so that its answer is seen."
       (define x64-failing strings (list "kc_fail" "kc_array_index_fail" "kc_make_array_fail" "kc_string_index_fail" "kc_error"))
       (define x64-may-fail strings (list "kcrt_string_append" "kcrt_substring" "kcrt_append" "kcrt_given" "kc_collect" "kcrt_capture" "kcrt_resume_copy" "kcrt_current_marks" "kcrt_marks_of" "kcrt_reverse" "kcrt_int_to_string"
-                                         "kcrt_char_to_string" "kcrt_f64_to_string" "kcrt_list_to_vector" "kcrt_bytevector_u8_ref" "kcrt_utf8_to_string"))
+                                         "kcrt_char_to_string" "kcrt_f64_to_string" "kcrt_list_to_vector" "kcrt_bytevector_u8_ref" "kcrt_utf8_to_string"
+                                         "kcrt_native_convention"))
 
       ;; Of these a value may be 0, a fixnum's (`%sched`'s; an `int`'s, C572).
       (define x64-may-fail-in-rdx strings (list "kcrt_sched" "kcrt_int_op" "kcrt_float_op"))

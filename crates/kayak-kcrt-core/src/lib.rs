@@ -1020,6 +1020,55 @@ fn float_op(args: *const u64, block: *mut u64) -> Result<u64, String> {
     }
 }
 
+// ------------------------------------------------------------ conventions (C624)
+
+/// The native convention kayak keeps on this machine, declared, one clause
+/// a line: kayak-jit's file, Fixpt's at the pin (kayak-rt's
+/// `native_convention` reads the same).
+#[cfg(target_arch = "x86_64")]
+const DECLARATION: &str = include_str!("../../kayak-jit/src/native-x86_64.conv");
+#[cfg(not(target_arch = "x86_64"))]
+const DECLARATION: &str = include_str!("../../kayak-jit/src/native-arm64.conv");
+
+/// `(native-convention)`: its clauses, each a string, a list, in order
+/// (kayak-rt's `native_convention`). Its room had at once, the strings
+/// then the pairs, so that no collection moves one made before another.
+fn native_convention_list(block: *mut u64) -> Result<u64, String> {
+    let strings: Vec<Vec<u64>> = DECLARATION
+        .lines()
+        .filter(|l| !l.is_empty())
+        .map(|l| string_words(&points_of(l)))
+        .collect();
+    let total: usize = strings.iter().map(|w| w.len()).sum::<usize>() + 2 * strings.len();
+    let at = heap::words(block, total as u64)?;
+    let mut p = at;
+    let mut values = Vec::with_capacity(strings.len());
+    for ws in &strings {
+        for (k, &x) in ws.iter().enumerate() {
+            set(p + 8 * k as u64, x);
+        }
+        values.push(p + 8 + TAG_BLOBLET);
+        p += 8 * ws.len() as u64;
+    }
+    let mut head = null();
+    for &v in values.iter().rev() {
+        set(p, v);
+        set(p + 8, head);
+        head = p + TAG_PAIR;
+        p += 16;
+    }
+    Ok(head)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kcrt_native_convention(_args: *const u64, block: *mut u64) -> u64 {
+    native_convention_list(block).unwrap_or_else(|m| failed(&m))
+}
+
+extern "C" fn here_native_convention(_args: *const u64, block: *mut u64) -> u64 {
+    native_convention_list(block).unwrap_or_else(failed_here)
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn kcrt_float_op(args: *const u64, block: *mut u64) -> u64 {
     float_op(args, block).unwrap_or_else(|m| failed(&m))
@@ -1587,6 +1636,7 @@ pub fn routine(name: &str) -> u64 {
         "kcrt_int_to_string" => here_int_to_string as *const (),
         "kcrt_int_op" => here_int_op as *const (),
         "kcrt_float_op" => here_float_op as *const (),
+        "kcrt_native_convention" => here_native_convention as *const (),
         "kcrt_char_to_string" => here_char_to_string as *const (),
         "kc_char_whitespace" => kc_char_whitespace as *const (),
         "kc_char_numeric" => kc_char_numeric as *const (),

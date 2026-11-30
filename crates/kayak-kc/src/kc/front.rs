@@ -913,7 +913,7 @@ pub mod kc_front {
     // the expressions after it as they were.
     #[inline]
     pub fn type_form_p(f: kayak_rt::data::DataAt<'static, Sexp>) -> bool {
-        (head_is_p(f, str_lit!("define-type")) || head_is_p(f, str_lit!("define-datatype")) || head_is_p(f, str_lit!("define-effect")) || head_is_p(f, str_lit!("define-generative")))
+        (head_is_p(f, str_lit!("define-type")) || head_is_p(f, str_lit!("define-datatype")) || head_is_p(f, str_lit!("define-effect")) || head_is_p(f, str_lit!("define-generative")) || head_is_p(f, str_lit!("define-convention")))
     }
 
     pub fn type_form_name(f: kayak_rt::data::DataAt<'static, Sexp>) -> Str {

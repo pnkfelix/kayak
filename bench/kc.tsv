@@ -2987,3 +2987,21 @@ bf28d3f7d	1000	undo	801.9	509.7	2.3	849.5	1	none
 bf28d3f7d	1000	error2	772.2	409.3	0.0	429.4	1	none
 bf28d3f7d	1000	fix-forward	888.6	661.3	2.1	856.9	7	asm-entry mfacts
 bf28d3f7d	1000	add	889.8	635.0	2.1	853.7	15	-
+fae87cbc5	100	cold	171.8	147.9	2.3	108.9	720	-
+fae87cbc5	100	same	12.5	1.1	2.7	109.9	0	none
+fae87cbc5	100	comment	53.9	34.9	2.3	110.2	0	none
+fae87cbc5	100	body	130.2	112.8	2.7	110.5	8	asm-entry mfacts seen
+fae87cbc5	100	error	80.6	77.4	0.0	73.4	1	none
+fae87cbc5	100	undo	82.0	51.5	2.1	110.9	1	none
+fae87cbc5	100	error2	82.8	50.9	0.0	73.5	1	none
+fae87cbc5	100	fix-forward	130.8	95.6	2.2	111.2	7	asm-entry mfacts
+fae87cbc5	100	add	129.8	116.0	2.2	110.5	15	-
+fae87cbc5	1000	cold	1227.1	1073.0	3.4	857.8	7020	-
+fae87cbc5	1000	same	230.4	15.2	2.6	853.2	0	none
+fae87cbc5	1000	comment	591.5	333.0	2.1	853.2	0	none
+fae87cbc5	1000	body	923.5	623.1	2.5	855.5	8	asm-entry mfacts seen
+fae87cbc5	1000	error	801.8	521.5	0.0	431.0	1	none
+fae87cbc5	1000	undo	820.9	441.3	2.6	852.7	1	none
+fae87cbc5	1000	error2	801.0	494.5	0.0	434.2	1	none
+fae87cbc5	1000	fix-forward	921.5	608.1	2.2	854.7	7	asm-entry mfacts
+fae87cbc5	1000	add	920.2	632.1	2.4	852.3	15	-

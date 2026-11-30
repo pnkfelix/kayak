@@ -20288,3 +20288,33 @@ words, as the engine's (`numbers.kfx`).
   512 alike. `native/raw-returns` waits for flat arrays (step 6),
   `raw-args-across-forms` for `scale`.
 - **The full check**: `check: all passed`, 8 min 53 s (the whole check 468 s; kc-steps 0 wrong; kc-parity 512 alike, none moved). The pre-check passed first (50 s).
+
+## C624. Conventions, and a standard operation as a value, in kc (2026-11-30)
+
+TODO §63 step 4.
+
+- **Conventions** as the engine has them (`lower.kfx`): `(convention C
+  e)` `e`, kc's procedures of one convention; `define-convention` a form
+  of no code (`type-form?`); `(native-code?)` `#f`, as the engine
+  answers: kc makes no code at run time yet (`seal-code`,
+  `native-procedure`, bloblets', step 6), which a program asking would
+  then run (honestly kc's code is native: when it can make code, this
+  says `#t`, and the `made-code-*` programs run their code). `(native-
+  convention)` its clauses, strings, kcrt's (kayak-jit's declaration,
+  included, one file, as kayak-rt's `native_convention` reads it), made
+  in one room, so that no collection moves a string before its pair.
+- **A primitive as a value** (`native/adapters`'s `*`): a procedure of
+  its operands applying it, as the engine's `c-standard-word`; the
+  standard variadic ones (`list`, `append`, `string-append`) a
+  procedure of their list, as the engine writes them, which `apply` of
+  one calls (`native/variadic-standard`). `list-length`, `length`'s
+  other name.
+- **Broken and mended on the way**: C624's edits were made while C623's
+  full check ran, against the standing rule; before C623's commit they
+  were set aside, the snapshot's files put back (each `cmp`ed), and
+  restored after (the memory "No edits during a check").
+- kc-parity: 14 programs `alike` (`conventions/*`,
+  `modules/convention-read`, `specs/latent-*`, `native/variadic-standard`,
+  `bidirectional/arrow`, ...); 526 alike. The `made-code-*` programs
+  wait for bloblets (step 6).
+- **The full check**: `check: all passed`, 9 min 32 s (the whole check 496 s; kc-steps 0 wrong; kc-parity 526 alike, none moved). The pre-check passed first (49 s).
