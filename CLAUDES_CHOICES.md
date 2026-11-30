@@ -19929,3 +19929,26 @@ moved running bodies again; now a new reader fails where it reads.
   no CLAUDE.md. Left of item 2: a check of values, that none outside the
   edge set holds a file name or an expansion number below the span.
 - **The full check**: `check: all passed`, 3 min 39 s (the whole check 166 s, its memos kept; kc-parity 122 s, 393 alike, none moved). The pre-check passed first (34 s). A first run failed at kc-expanded: `phase1`'s read of `fplace`, the guard doing its work.
+
+## C613. A generative type's conversions in kc (2026-11-30)
+
+TODO §63 step 3, modules in kc (the user: "do step 3 (modules in kc)
+now"), its first part. Its parts, each a commit: a generative type's
+conversions (this); the checker's facts of modules carried to l0
+(`with-spec`, `module-arg`, `module-had`, as `extract-index` is since
+C545), so that a module is a value where it is not a top-level one kc
+flattens (a functor's, a local one, a parameter), reshaped as the
+engine's `module-narrowed` does; `include`, `extend`, `import` of such
+values; paths, the 9 refused, loads' modules.
+
+- **`(define-generative t T #:seal up #:unseal down)`**: kc took it for a
+  type's form alone, so `up` and `down` were names of nothing ("not yet:
+  a form, up-t", first in 26 programs). Now its conversions follow it
+  among the forms kc lowers (`generative-defines`), each `(lambda (x)
+  x)`, as the engine's `generative-conversions` and Fixpt's `%identity`;
+  in a module, the module's own, hidden, as Fixpt's (C328). What the
+  checker reads is as written.
+- kc-parity: 26 programs `alike` that were `not-yet` (`generative/*`,
+  `modules/select`, `counter`, `mismatch`, `load`, `top-include/*`, …),
+  none the other way: 419 alike, 233 not yet.
+- **The full check**: `check: all passed`, 3 min 39 s (the whole check 166 s, its memos kept; kc-parity 123 s, 419 alike, none moved). The pre-check passed first (35 s).

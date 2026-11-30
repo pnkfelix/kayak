@@ -1550,9 +1550,26 @@ pub mod kc_front {
         })), its))
     }
 
+    // A `define-generative`'s conversions (C613), `#:seal`'s and
+    // `#:unseal`'s, each a procedure that gives its argument (the engine's
+    // `generative-conversions`, Fixpt's `%identity`); of any other form,
+    // none.
+    pub fn generative_defines(f: kayak_rt::data::DataAt<'static, Sexp>) -> Sexps {
+        if head_is_p(f, str_lit!("define-generative")) {
+            map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), n: Str| {
+                lst(kayak_rt::heap_cons(sym(str_lit!("define"), str_lit!(""), 0i64), kayak_rt::heap_cons(sym(n, str_lit!(""), 0i64), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("lambda"), str_lit!(""), 0i64), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("x"), str_lit!(""), 0i64), kayak_rt::nil()), str_lit!(""), 0i64, 0i64), kayak_rt::heap_cons(sym(str_lit!("x"), str_lit!(""), 0i64), kayak_rt::nil()))), str_lit!(""), 0i64, 0i64), kayak_rt::nil()))), str_lit!(""), 0i64, 0i64)
+            })), filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), n: Str| {
+                not(string_eq_p(n, str_lit!("")))
+            })), kayak_rt::heap_cons(generative_seal(f), kayak_rt::heap_cons(generative_unseal(f), kayak_rt::nil()))))
+        } else {
+            nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+        }
+    }
+
     /// A module's items, `hide`s opened, each marked hidden or not:
     /// `(hidden ITEM)`, `(given ITEM)`; a string a comment, no item
-    /// (Fixpt's `docs/fx26.md`, Modules).
+    /// (Fixpt's `docs/fx26.md`, Modules); a `define-generative`'s
+    /// conversions after it, the module's own, hidden (C613).
     pub fn module_items(mut its: Sexps, mut hidden: bool, mut acc: List<kayak_rt::data::DataAt<'static, Sexp>>) -> Sexps {
         loop {
             if null_p(its) {
@@ -1575,11 +1592,13 @@ pub mod kc_front {
                     (its, acc) = (cdr(its), onto(reverse(module_items(cdr(items(it)), true, nil::<kayak_rt::data::DataAt<'static, Sexp>>())), acc));
                     continue;
                 } else {
-                    (its, acc) = (cdr(its), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(if hidden {
+                    (its, acc) = (cdr(its), onto(reverse(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), c: kayak_rt::data::DataAt<'static, Sexp>| {
+                        lst(kayak_rt::heap_cons(sym(str_lit!("hidden"), str_lit!(""), 0i64), kayak_rt::heap_cons(c, kayak_rt::nil())), str_lit!(""), 0i64, 0i64)
+                    })), generative_defines(it))), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(if hidden {
                         str_lit!("hidden")
                     } else {
                         str_lit!("given")
-                    }, str_lit!(""), 0i64), kayak_rt::heap_cons(it, kayak_rt::nil())), str_lit!(""), 0i64, 0i64), acc));
+                    }, str_lit!(""), 0i64), kayak_rt::heap_cons(it, kayak_rt::nil())), str_lit!(""), 0i64, 0i64), acc)));
                     continue;
                 }
             }
@@ -2350,6 +2369,9 @@ pub mod kc_front {
                             nil::<kayak_rt::data::DataAt<'static, Sexp>>()
                         }
                     })), cdr(cdr(items(f)))))), acc));
+                    continue;
+                } else if head_is_p(f, str_lit!("define-generative")) {
+                    (fs, acc) = (cdr(fs), onto(reverse(kayak_rt::heap_cons(f, generative_defines(f))), acc));
                     continue;
                 } else {
                     (fs, acc) = (cdr(fs), kayak_rt::heap_cons(withs_expanded(instances_in(instance_made(processes_rewritten(f), ms, faces), faces, nil::<kayak_rt::data::DataAt<'static, kc_front::Kinst>>()), ms), acc));

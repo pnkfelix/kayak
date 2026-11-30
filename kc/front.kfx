@@ -626,12 +626,27 @@
                                (else (list it))))
                        its))))
 
+      "A `define-generative`'s conversions (C613), `#:seal`'s and
+       `#:unseal`'s, each a procedure that gives its argument (the engine's
+       `generative-conversions`, Fixpt's `%identity`); of any other form,
+       none."
+      (define generative-defines (subr kfx (sexp) sexps)
+        (lambda (f)
+          (if (head-is? f "define-generative")
+              (map (lambda ((n string))
+                     (lst (list (sym "define" "" 0) (sym n "" 0)
+                                (lst (list (sym "lambda" "" 0) (lst (list (sym "x" "" 0)) "" 0 0) (sym "x" "" 0)) "" 0 0))
+                          "" 0 0))
+                   (filter (lambda ((n string)) (not (string=? n ""))) (list (generative-seal f) (generative-unseal f))))
+              nil)))
+
       (define-rec
         (module-items (subr kfx (sexps bool (listof sexp acyclic)) sexps)
           (lambda (its hidden acc)
             "A module's items, `hide`s opened, each marked hidden or not:
              `(hidden ITEM)`, `(given ITEM)`; a string a comment, no item
-             (Fixpt's `docs/fx26.md`, Modules)."
+             (Fixpt's `docs/fx26.md`, Modules); a `define-generative`'s
+             conversions after it, the module's own, hidden (C613)."
             (if (null? its)
                 (reverse acc)
                 (let ((it (car its)))
@@ -639,7 +654,9 @@
                     ((tagcase it (str (t f p) #t) (else other #f)) (module-items (cdr its) hidden acc))
                     ((head-is? it "hide")
                      (module-items (cdr its) hidden (onto (reverse (module-items (cdr (items it)) #t nil)) acc)))
-                    (else (module-items (cdr its) hidden (cons (lst (list (sym (if hidden "hidden" "given") "" 0) it) "" 0 0) acc)))))))))
+                    (else (module-items (cdr its) hidden
+                                        (onto (reverse (map (lambda ((c sexp)) (lst (list (sym "hidden" "" 0) c) "" 0 0)) (generative-defines it)))
+                                              (cons (lst (list (sym (if hidden "hidden" "given") "" 0) it) "" 0 0) acc))))))))))
 
       (define item-defined (subr kfx (sexp) string)
         (lambda (it) (if (head-is? it "define") (form-name it) (if (type-form? it) (type-form-name it) ""))))
@@ -955,6 +972,9 @@
                                    acc)
                              faces)))
                         ;; Its forms of processes the scheduler's calls (C544).
+                        ;; A generative type's conversions after it (C613).
+                        ((head-is? f "define-generative")
+                         (modules-expanded (cdr fs) ms (onto (reverse (cons f (generative-defines f))) acc) faces))
                         (else (modules-expanded (cdr fs) ms (cons (withs-expanded (instances-in (instance-made (processes-rewritten f) ms faces) faces nil) ms) acc) faces)))))))))
 
     "Whether the file `PATH`'s text is as it was (C417): its forms' inputs
