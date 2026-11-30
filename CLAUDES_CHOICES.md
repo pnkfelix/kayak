@@ -20372,3 +20372,39 @@ grown, (2) its verdicts said, (3) C614's cost won back.
   `mfacts` runs again, C614's design); `modules` an added procedure 318
   bodies. Each a case for (3) and after.
 - **The full check**: `check: all passed`, 5 min 00 s (the whole check 125 s, its memos kept), kc-bench's first verdicts said by check-snapshot: the families new, `plain`'s bodies beyond the need (`asm-entry mfacts seen`), no time past 15%. The pre-check passed first (10 s).
+
+## C627. C614's cost won back, and more: forms keyed as data, `seen` only of a name defined (2026-11-30)
+
+The user's item (3) of C626's three. Found by profiling a comment's edit
+at 1000 procedures (`perf`): a third of its time the collector's, most of
+the rest the database's opening (its keys scanned) and saving, and text
+made and read: the cost each run of each form, not of query bodies.
+
+- **Forms keyed as data** (`keyed-as`): C614 keyed each form as its
+  located text, read it back, then wrote it out twice again (`form`'s
+  datum, `lform`'s located text), every form every run. Now `forms-keyed`
+  gives `(KEY DATUM)`, data, and `kc-set-forms!` writes each once as each.
+  A datatype's constructors, made as text, are read once where made.
+- **`seen` only of a name the program defines** (`kc-scope-entry`): an
+  item's look-up of a name the program defines nowhere (`<`, `*`, `-` of
+  each of `plain`'s procedures) made a `seen` node for each form and name
+  (C609): 3000 of the 11000 nodes of 1000 procedures, each opened, saved
+  and verified each run. The name's `interface`, one node for every form,
+  read first: `(none NAME)`, and no `seen`; of a name defined, `seen` as
+  before. A program that comes to define `<` changes that `interface`,
+  and the items that read it run again, as they must.
+- **The bench's verdicts** (kc-bench at 1000 procedures, one run,
+  against the last five commits' median): a cold build 1241 -> 1039 ms,
+  its bodies 7020 -> 4019; an unchanged program's 230 -> 149 ms; a
+  comment's 590 -> 387 ms (before C614, about 355); a body's 915 -> 717
+  ms (C611's 688; C607's 332, C608's and C609's costs the rest).
+- **Left**: `variadic`'s body edit runs a `mfacts` of each form (309
+  bodies at 300 procedures, about 150 ms): its `vcall` gone, the
+  program's module facts (`mfacts-all`) change, and each form's facts are
+  cut from them, as long as the check is the whole program's (TODO §63
+  step 7, `checked` a query a form). And `macros`' expansion at load (an
+  unchanged program's build 287 ms at 300 procedures, a cold one 4.2 s).
+- kc-steps: the expected sets as they now are (a prompt's body's `seen`
+  gone, `abort-current-continuation` defined nowhere; a datatype's edit
+  asks its type's and constructor's facts again, each now located).
+- **The full check**: `check: all passed`, 5 min 19 s (the whole check 166 s, its memos kept). kc-bench's verdicts after it, against C626: every family's times 17% to 37% down where said, cold bodies `plain`-1000 7020 -> 4019, `variadic` 3037 -> 1533, `modules` 2468 -> 1566; `plain`'s bodies beyond the need now `asm-entry mfacts` (`seen` gone). The pre-check passed first (35 s).

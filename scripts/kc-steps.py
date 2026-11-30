@@ -260,13 +260,15 @@ LOADS = [
 # captured global's: that item alone. A prompt's body made an abort: that
 # item, and `abort-current-continuation` looked up as a global's name
 # (unlike a keyword, a program may define one), whether one comes before
-# it a query of its own (`seen`, C609).
+# it a query of its own (`seen`, C609), only where the program defines the
+# name (C627): here none. A datatype's edit asks its type's form's and its
+# constructor's module facts again (C627: keyed as data, each located).
 GROWN = [
     ("a datatype", """(define-datatype shape (circle int) (square %s))
 (define area (subr pure (shape) int) (lambda (s) (tagcase s (circle (r) (* 3 (* r r))) (else x 0))))
 (define dbl (subr pure (int) int) (lambda (n) %s))
 (+ (area (circle 2)) (dbl 3))
-""", {"a": "int", "b": "int int"}, ["asm", "asm-item", "checked", "interface", "l0-item", "l0-item"]),
+""", {"a": "int", "b": "int int"}, ["asm", "asm-item", "checked", "interface", "l0-item", "l0-item", "mfacts", "mfacts"]),
     ("a module's value", """(define m (module (define v int %s) (define get (subr pure () int) (lambda () (* v 2)))))
 (define dbl (subr pure (int) int) (lambda (n) %s))
 (+ (with m (get)) (dbl 3))
@@ -288,7 +290,7 @@ GROWN = [
 (define dbl (subr pure (int) int) (lambda (n) %s))
 (+ (f 3) (dbl 3))
 """, {"a": "(+ n 1)", "b": "(abort-current-continuation t n)"},
-     ["asm", "asm-item", "checked", "form", "interface", "interface", "l0-item", "mfacts", "seen"]),
+     ["asm", "asm-item", "checked", "form", "interface", "interface", "l0-item", "mfacts"]),
 ]
 
 

@@ -396,6 +396,14 @@
         (fields-numbered (subr kfx ((listof string acyclic) i64 (listof string acyclic)) (listof string acyclic))
           (lambda (xs i acc) (if (null? xs) (reverse acc) (fields-numbered (cdr xs) (i64+ i 1) (cons (string-list-append (list "(" (i64->string i) " " (car xs) ")")) acc))))))
 
+      "A form keyed (C627): `(KEY DATUM)`, or `(KEY DATUM same)`, data, not
+       text, so that no form is written out and read back to be set
+       (`kc-set-forms!`): C614 keyed each as its located text, read it, and
+       wrote it out twice again, each form each run."
+      (define keyed-as (subr kfx (string sexp bool) sexp)
+        (lambda (k d same)
+          (lst (onto (list (sym k "" 0) d) (if same (list (sym "same" "" 0)) nil)) "" 0 0)))
+
       (define-rec
         (constructors-keyed (subr kfx (sexps (listof string acyclic)) (listof string acyclic))
           (lambda (vs acc)
@@ -413,7 +421,7 @@
                   (else other (constructors-keyed (cdr vs) acc)))))))
 
       (define-rec
-        (rec-members-keyed (subr kfx (sexps bool (listof string acyclic)) (listof string acyclic))
+        (rec-members-keyed (subr kfx (sexps bool sexps) sexps)
           (lambda (ms same acc)
             "A `define-rec`'s members, `(NAME TYPE LAMBDA)`, each `(define NAME TYPE
              LAMBDA)`, all but the first marked at the first's position."
@@ -421,7 +429,7 @@
                 acc
                 (let* ((xs (items (car ms))) (n (tagcase (car xs) (sym (s f p) s) (else other "?"))))
                   (rec-members-keyed (cdr ms) #t
-                    (cons (string-list-append (list "(" n " " (kc-located (lst (cons (sym "define" "" 0) xs) "" 0 0)) (if same " same)" ")"))) acc)))))))
+                    (cons (keyed-as n (lst (cons (sym "define" "" 0) xs) "" 0 0) same) acc)))))))
 
       "A task's read or write, parked if it would block (C547): it gives
        the runtime an I-cell, which the runtime fills once the descriptor is
@@ -485,16 +493,8 @@
                       (else (lst (map extracts-placed xs) f l p))))
               (else other e)))))
 
-      "Whether `x` is a datum as `kc-located` writes it, read: `(1 FILE LINE
-       POS NODE ...)` or `(0 FILE 0 POS ATOM)` (C614); a constructor's form
-       is not (`constructors-keyed`)."
-      (define kc-located? (subr kfx (sexp) bool)
-        (lambda (x) (tagcase x (lst (xs f l p) (and (not (null? xs)) (tagcase (car xs) (num (i f2 p2) #t) (else other #f)))) (else other #f))))
-      (define kc-form-of (subr kfx (sexp) sexp)
-        (lambda (x) (if (kc-located? x) (kc-unlocated x) x)))
-
       (define-rec
-        (forms-keyed (subr kfx (sexps i64 (listof string acyclic)) (listof string acyclic))
+        (forms-keyed (subr kfx (sexps i64 sexps) sexps)
           (lambda (fs k acc)
             "Each form as `(KEY DATUM)`, the newest first; `k` how many forms that
              are no definition, nor a type's, came before. A datatype's form is
@@ -506,15 +506,19 @@
                   (cond ((type-form? (car fs))
                          ;; Named apart from `acc`, which a binding of it
                          ;; would hide, so that this call loops (C524).
-                         (let ((typed (cons (string-list-append (list "(%type:" (type-form-name (car fs)) " " (kc-datum (car fs)) ")")) acc)))
-                           (forms-keyed (cdr fs) k (if (head-is? (car fs) "define-datatype") (constructors-keyed (cdr (cdr (items (car fs)))) typed) typed))))
+                         (let ((typed (cons (keyed-as (string-append "%type:" (type-form-name (car fs))) (car fs) #f) acc)))
+                           (forms-keyed (cdr fs) k
+                                        (if (head-is? (car fs) "define-datatype")
+                                            ;; Its constructors' forms, made as text, read here once.
+                                            (onto (map (lambda ((t string)) (car (read-all t "forms" 1))) (constructors-keyed (cdr (cdr (items (car fs)))) nil)) typed)
+                                            typed))))
                         ((head-is? (car fs) "define-rec")
                          ;; Each member a definition of its own, at one position
                          ;; (C426).
                          (forms-keyed (cdr fs) k (rec-members-keyed (cdr (items (car fs))) #f acc)))
                         ((string=? n "")
-                         (forms-keyed (cdr fs) (i64+ k 1) (cons (string-list-append (list "(#expr" (i64->string k) " " (kc-located (car fs)) ")")) acc)))
-                        (else (forms-keyed (cdr fs) k (cons (string-list-append (list "(" n " " (kc-located (car fs)) ")")) acc)))))))))
+                         (forms-keyed (cdr fs) (i64+ k 1) (cons (keyed-as (string-append "#expr" (i64->string k)) (car fs) #f) acc)))
+                        (else (forms-keyed (cdr fs) k (cons (keyed-as n (car fs) #f) acc)))))))))
 
       (define-rec
         (kc-set-forms! (subr qe (db string sexps i64) unit)
@@ -533,8 +537,8 @@
                        (same (i64= (size x) 3))
                        (at (if same (i64- i 1) i)))
                   (begin
-                    (db-set! d (key2 "form" path k) (kc-datum (kc-form-of (second x))) 0)
-                    (db-set! d (key2 "lform" path k) (if (kc-located? (second x)) (kc-datum (second x)) "") 0)
+                    (db-set! d (key2 "form" path k) (kc-datum (second x)) 0)
+                    (db-set! d (key2 "lform" path k) (kc-located (second x)) 0)
                     (db-set! d (key2 "position" path k) (i64->string at) 0)
                     (kc-set-forms! d path (cdr keyed) (i64+ at 1))))))))
 
@@ -1586,10 +1590,10 @@
       (lambda (d path text forms0 expanded loaded)
         (let* ((forms (kc-forms-relocated! d path text forms0 loaded))
                (kd (lambda ((x sexp)) (tagcase (car (items x)) (sym (n f p) n) (else other ""))))
-               (keyed (map (lambda ((t string)) (car (read-all t "forms" 1))) (reverse (forms-keyed (map extracts-placed (modules-expanded (if (any? (lambda ((f sexp)) (and (head-is? f "define") (tagcase f (lst (ys f2 l2 p2) (and (not (null? (cdr ys))) (sym-is? (second ys) "%processes"))) (else other #f)))) forms)
+               (keyed (reverse (forms-keyed (map extracts-placed (modules-expanded (if (any? (lambda ((f sexp)) (and (head-is? f "define") (tagcase f (lst (ys f2 l2 p2) (and (not (null? (cdr ys))) (sym-is? (second ys) "%processes"))) (else other #f)))) forms)
                                                                                   (map io-parked forms)
                                                                                   forms)
-                                                                              (instances-marked forms) nil (faces-of forms))) 0 nil))))
+                                                                              (instances-marked forms) nil (faces-of forms))) 0 nil)))
                (keys (map kd keyed))
                (keys-text (string-append "(" (string-append (words-of keys) ")")))
                (old (db-node d (key1 "keys" path)))
@@ -1702,7 +1706,14 @@
 
     (define kc-scope-entry (subr qe (db runner string string string) sexp)
       (lambda (d run path key name)
-        (car (read-all (db-get d run (lst (list (sym "seen" "" 0) (str path "" 0) (str key "" 0) (str name "" 0)) "" 0 0)) "scope" 1))))
+        ;; A name the program defines nowhere (a standard one, `<`, `*`), its
+        ;; `interface` `(none NAME)`, one node for every form: `seen`, a node
+        ;; for each form and name (C609), only of a name it defines (C627:
+        ;; three a procedure of `plain`'s, of 11 nodes a form).
+        (let ((i (car (read-all (db-get d run (key2 "interface" path name)) "scope" 1))))
+          (if (not (or (sym-is? (car (items i)) "proc") (sym-is? (car (items i)) "value")))
+              (lst (list (sym "none" "" 0) (sym name "" 0)) "" 0 0)
+              (car (read-all (db-get d run (lst (list (sym "seen" "" 0) (str path "" 0) (str key "" 0) (str name "" 0)) "" 0 0)) "scope" 1))))))
 
     ;;; ------------------------------------------------------------ checking
     (hide

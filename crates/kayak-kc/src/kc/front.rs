@@ -967,6 +967,18 @@ pub mod kc_front {
         }
     }
 
+    // A form keyed (C627): `(KEY DATUM)`, or `(KEY DATUM same)`, data, not
+    // text, so that no form is written out and read back to be set
+    // (`kc-set-forms!`): C614 keyed each as its located text, read it, and
+    // wrote it out twice again, each form each run.
+    pub fn keyed_as(k: Str, d: kayak_rt::data::DataAt<'static, Sexp>, same: bool) -> kayak_rt::data::DataAt<'static, Sexp> {
+        lst(onto(kayak_rt::heap_cons(sym(k, str_lit!(""), 0i64), kayak_rt::heap_cons(d, kayak_rt::nil())), if same {
+            kayak_rt::heap_cons(sym(str_lit!("same"), str_lit!(""), 0i64), kayak_rt::nil())
+        } else {
+            nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+        }), str_lit!(""), 0i64, 0i64)
+    }
+
     /// A datatype's variants' constructors, as Fixpt's parser makes them
     /// (`parser.fx`'s `expand-datatype`): each a procedure of its
     /// fields, a sum of its name's tag of the product of them.
@@ -1006,7 +1018,7 @@ pub mod kc_front {
 
     /// A `define-rec`'s members, `(NAME TYPE LAMBDA)`, each `(define NAME TYPE
     /// LAMBDA)`, all but the first marked at the first's position.
-    pub fn rec_members_keyed(mut ms: Sexps, mut same: bool, mut acc: List<Str>) -> List<Str> {
+    pub fn rec_members_keyed(mut ms: Sexps, mut same: bool, mut acc: Sexps) -> Sexps {
         loop {
             if null_p(ms) {
                 return acc;
@@ -1022,11 +1034,7 @@ pub mod kc_front {
                         str_lit!("?")
                     }
                 };
-                (ms, same, acc) = (cdr(ms), true, kayak_rt::heap_cons(string_list_append(kayak_rt::heap_cons(str_lit!("("), kayak_rt::heap_cons(n, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(kc_located(lst(kayak_rt::heap_cons(sym(str_lit!("define"), str_lit!(""), 0i64), xs), str_lit!(""), 0i64, 0i64)), kayak_rt::heap_cons(if same {
-                    str_lit!(" same)")
-                } else {
-                    str_lit!(")")
-                }, kayak_rt::nil())))))), acc));
+                (ms, same, acc) = (cdr(ms), true, kayak_rt::heap_cons(keyed_as(n, lst(kayak_rt::heap_cons(sym(str_lit!("define"), str_lit!(""), 0i64), xs), str_lit!(""), 0i64, 0i64), same), acc));
                 continue;
             }
         }
@@ -1149,52 +1157,22 @@ pub mod kc_front {
         }
     }
 
-    // Whether `x` is a datum as `kc-located` writes it, read: `(1 FILE LINE
-    // POS NODE ...)` or `(0 FILE 0 POS ATOM)` (C614); a constructor's form
-    // is not (`constructors-keyed`).
-    pub fn kc_located_p(x: kayak_rt::data::DataAt<'static, Sexp>) -> bool {
-        let tagcase_ = x;
-        if Sexp::__is_Lst(tagcase_) {
-            let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
-            (not(null_p(xs)) && {
-                let tagcase_ = car(xs);
-                if Sexp::__is_Num(tagcase_) {
-                    let (i, f2, p2,) = Sexp::__Num(tagcase_);
-                    true
-                } else {
-                    let other = tagcase_;
-                    false
-                }
-            })
-        } else {
-            let other = tagcase_;
-            false
-        }
-    }
-
-    #[inline]
-    pub fn kc_form_of(x: kayak_rt::data::DataAt<'static, Sexp>) -> kayak_rt::data::DataAt<'static, Sexp> {
-        if kc_located_p(x) {
-            kc_unlocated(x)
-        } else {
-            x
-        }
-    }
-
     /// Each form as `(KEY DATUM)`, the newest first; `k` how many forms that
     /// are no definition, nor a type's, came before. A datatype's form is
     /// followed by its constructors' (C423), each a form of its own, keyed
     /// by its name, as a procedure's is.
-    pub fn forms_keyed(mut fs: Sexps, mut k: i64, mut acc: List<Str>) -> List<Str> {
+    pub fn forms_keyed(mut fs: Sexps, mut k: i64, mut acc: Sexps) -> Sexps {
         loop {
             if null_p(fs) {
                 return acc;
             } else {
                 let n = form_name(car(fs));
                 if type_form_p(car(fs)) {
-                    let typed = kayak_rt::heap_cons(string_list_append(kayak_rt::heap_cons(str_lit!("(%type:"), kayak_rt::heap_cons(type_form_name(car(fs)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(kc_datum(car(fs)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))))), acc);
+                    let typed = kayak_rt::heap_cons(keyed_as(string_append(str_lit!("%type:"), type_form_name(car(fs))), car(fs), false), acc);
                     (fs, acc) = (cdr(fs), if head_is_p(car(fs), str_lit!("define-datatype")) {
-                        constructors_keyed(cdr(cdr(items(car(fs)))), typed)
+                        onto(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), t: Str| {
+                            car(read_all(t, str_lit!("forms"), 1i64))
+                        })), constructors_keyed(cdr(cdr(items(car(fs)))), nil::<Str>())), typed)
                     } else {
                         typed
                     });
@@ -1203,10 +1181,10 @@ pub mod kc_front {
                     (fs, acc) = (cdr(fs), rec_members_keyed(cdr(items(car(fs))), false, acc));
                     continue;
                 } else if string_eq_p(n, str_lit!("")) {
-                    (fs, k, acc) = (cdr(fs), i64_plus(k, 1i64), kayak_rt::heap_cons(string_list_append(kayak_rt::heap_cons(str_lit!("(#expr"), kayak_rt::heap_cons(i64_to_string(k), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(kc_located(car(fs)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))))), acc));
+                    (fs, k, acc) = (cdr(fs), i64_plus(k, 1i64), kayak_rt::heap_cons(keyed_as(string_append(str_lit!("#expr"), i64_to_string(k)), car(fs), false), acc));
                     continue;
                 } else {
-                    (fs, acc) = (cdr(fs), kayak_rt::heap_cons(string_list_append(kayak_rt::heap_cons(str_lit!("("), kayak_rt::heap_cons(n, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(kc_located(car(fs)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))))), acc));
+                    (fs, acc) = (cdr(fs), kayak_rt::heap_cons(keyed_as(n, car(fs), false), acc));
                     continue;
                 }
             }
@@ -1242,12 +1220,8 @@ pub mod kc_front {
                 } else {
                     i
                 };
-                db_set_x(d, key2(str_lit!("form"), path, k), kc_datum(kc_form_of(second(x))), 0i64);
-                db_set_x(d, key2(str_lit!("lform"), path, k), if kc_located_p(second(x)) {
-                    kc_datum(second(x))
-                } else {
-                    str_lit!("")
-                }, 0i64);
+                db_set_x(d, key2(str_lit!("form"), path, k), kc_datum(second(x)), 0i64);
+                db_set_x(d, key2(str_lit!("lform"), path, k), kc_located(second(x)), 0i64);
                 db_set_x(d, key2(str_lit!("position"), path, k), i64_to_string(at), 0i64);
                 (keyed, i) = (cdr(keyed), i64_plus(at, 1i64));
                 continue;
@@ -3497,9 +3471,7 @@ pub mod kc_front {
                 str_lit!("")
             }
         });
-        let keyed = map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), t: Str| {
-            car(read_all(t, str_lit!("forms"), 1i64))
-        })), reverse(forms_keyed(map(kayak_rt::as_proc(extracts_placed), modules_expanded(if any_p(kayak_rt::as_proc(kayak_rt::closure1s((), |(), f: kayak_rt::data::DataAt<'static, Sexp>| {
+        let keyed = reverse(forms_keyed(map(kayak_rt::as_proc(extracts_placed), modules_expanded(if any_p(kayak_rt::as_proc(kayak_rt::closure1s((), |(), f: kayak_rt::data::DataAt<'static, Sexp>| {
             (head_is_p(f, str_lit!("define")) && {
                 let tagcase_ = f;
                 if Sexp::__is_Lst(tagcase_) {
@@ -3514,7 +3486,7 @@ pub mod kc_front {
             map(kayak_rt::as_proc(io_parked), forms)
         } else {
             forms
-        }, instances_marked(forms), nil::<kayak_rt::data::DataAt<'static, Sexp>>(), faces_of(forms))), 0i64, nil::<Str>())));
+        }, instances_marked(forms), nil::<kayak_rt::data::DataAt<'static, Sexp>>(), faces_of(forms))), 0i64, nil::<kayak_rt::data::DataAt<'static, Sexp>>()));
         let keys = map(kd, keyed);
         let keys_text = string_append(str_lit!("("), string_append(words_of(keys), str_lit!(")")));
         let old = db_node(d, key1(str_lit!("keys"), path));
@@ -3699,7 +3671,12 @@ pub mod kc_front {
     }
 
     pub fn kc_scope_entry(d: Db, run: Runner, path: Str, key: Str, name: Str) -> kayak_rt::data::DataAt<'static, Sexp> {
-        car(read_all(db_get(d, run, lst(kayak_rt::heap_cons(sym(str_lit!("seen"), str_lit!(""), 0i64), kayak_rt::heap_cons(str(path, str_lit!(""), 0i64), kayak_rt::heap_cons(str(key, str_lit!(""), 0i64), kayak_rt::heap_cons(str(name, str_lit!(""), 0i64), kayak_rt::nil())))), str_lit!(""), 0i64, 0i64)), str_lit!("scope"), 1i64))
+        let i = car(read_all(db_get(d, run, key2(str_lit!("interface"), path, name)), str_lit!("scope"), 1i64));
+        if not((sym_is_p(car(items(i)), str_lit!("proc")) || sym_is_p(car(items(i)), str_lit!("value")))) {
+            lst(kayak_rt::heap_cons(sym(str_lit!("none"), str_lit!(""), 0i64), kayak_rt::heap_cons(sym(name, str_lit!(""), 0i64), kayak_rt::nil())), str_lit!(""), 0i64, 0i64)
+        } else {
+            car(read_all(db_get(d, run, lst(kayak_rt::heap_cons(sym(str_lit!("seen"), str_lit!(""), 0i64), kayak_rt::heap_cons(str(path, str_lit!(""), 0i64), kayak_rt::heap_cons(str(key, str_lit!(""), 0i64), kayak_rt::heap_cons(str(name, str_lit!(""), 0i64), kayak_rt::nil())))), str_lit!(""), 0i64, 0i64)), str_lit!("scope"), 1i64))
+        }
     }
 
     // What a check comes to (C415): the types found, as text, and the memos
