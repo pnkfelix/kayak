@@ -126,9 +126,9 @@
  the head it was made of, x2, and x2's parent and its, x1, x0, and the
  heads before x0 there (`dir`'s), which none would name once x2 was gone,
  and the other's head, given as not written lately: one head left, its.
- And, if not written lately (kayak-db 6), the files of group `a` x3's
- replaces, x2's and those x2's replaced, which x3's skipped; and the
- other kc's file: none of group `a`'s left but x3's."
+ And, if not written lately (kayak-db 6), the other kc's file; none of
+ group `a`'s (kayak-db 7: x1's, x2's and x3's deltas laid over x0's
+ whole, a chain of four, none replaced)."
 (define collect (subr qe (db (listof db-file acyclic)) string)
   (lambda (base dir)
     (let* ((keep (lambda ((k sexp)) #t))
@@ -158,6 +158,30 @@
               " a-old=" (i64->string (size (filter of-a? later)))
               " a-left=" (i64->string (size (filter (lambda ((x string)) (and (of-a? x) (not (string-member? x later)))) names)))
               " foreign=" (i64->string (size (filter (lambda ((x string)) (db-prefix? x (string-append "g" (db-mark "another")))) later))))))))
+
+"A chain (kayak-db 7): twelve saves one after another, each opening the
+ files before it and putting `file a` anew, its length the save's count;
+ each save's file of group `a` a delta (`d`), or a whole (`w`) where the
+ chain had grown to `chain-most`; then, opened, `total` read back, and the
+ bodies that ran (none: what each save wrote verified)."
+(define-rec
+  (chain-saves (subr qe ((listof db-file acyclic) reader i64 (listof string acyclic)) (tupleof (listof db-file acyclic) (listof string acyclic)))
+    (lambda (fs before k kinds)
+      (if (i64> k 12)
+          (tuple fs (reverse kinds))
+          (let* ((x (opened-from fs before))
+                 (ga (string-append "g" (string-append (db-mark "test") (group-hash "a"))))
+                 (f (begin (db-set! x (k-of "file a") (long-text (i64* k 10) "") 0) (db-get x run (k-of "total"))
+                           (db-saved x "test" (lambda ((q sexp)) #t) (string-append "0000000001" (string-append (db-padded (i64->string k) 2) "-c")))))
+                 (mine (filter (lambda ((y db-file)) (tagcase y (db-file (n t) (db-prefix? n ga)))) f)))
+            (chain-saves (onto f fs) before (i64+ k 1)
+                         (cons (if (null? mine) "-" (tagcase (car mine) (db-file (n t) (if (string=? (shard-kind t) "delta") "d" "w")))) kinds)))))))
+(define chained-saves (subr qe (db (listof db-file acyclic)) string)
+  (lambda (base dir)
+    (let* ((before (db-reader base))
+           (r (chain-saves (onto (db-saved base "test" (lambda ((k sexp)) #t) "000000000009-c0") dir) before 1 nil))
+           (x (opened-from (extract r 1) before)))
+      (string-append "chain=" (string-append (string-list-append (extract r 2)) (string-append " " (asked x "chain-total")))))))
 
 "A guard (C612, `db-guard!`): `len` may read a `file`; a read outside any
  query is not guarded; `peek` may not, and says why its read would fail,
@@ -194,5 +218,6 @@
                (edited (begin (db-set! d2 (k-of "file a") "abcd" 0) (asked d2 "edited")))
                (other (string-append "another's-keys=" (i64->string (size (db-keys (extract (reread d "another") 1))))))
                (merged (at-once d2 (extract r2 2)))
-               (collected (collect d2 (extract r2 2))))
-          (string-list-append (list first " " again " " same " " longer " " side " " read-back " " edited " " other " " merged " " collected " " (guarded))))))))
+               (collected (collect d2 (extract r2 2)))
+               (chained (chained-saves d2 (extract r2 2))))
+          (string-list-append (list first " " again " " same " " longer " " side " " read-back " " edited " " other " " merged " " collected " " chained " " (guarded))))))))

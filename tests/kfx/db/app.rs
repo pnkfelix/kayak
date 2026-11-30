@@ -247,9 +247,9 @@ pub fn at_once(base: Db, dir: List<kayak_rt::data::DataAt<'static, DbFile>>) -> 
 // the head it was made of, x2, and x2's parent and its, x1, x0, and the
 // heads before x0 there (`dir`'s), which none would name once x2 was gone,
 // and the other's head, given as not written lately: one head left, its.
-// And, if not written lately (kayak-db 6), the files of group `a` x3's
-// replaces, x2's and those x2's replaced, which x3's skipped; and the
-// other kc's file: none of group `a`'s left but x3's.
+// And, if not written lately (kayak-db 6), the other kc's file; none of
+// group `a`'s (kayak-db 7: x1's, x2's and x3's deltas laid over x0's
+// whole, a chain of four, none replaced).
 pub fn collect(base: Db, dir: List<kayak_rt::data::DataAt<'static, DbFile>>) -> Str {
     let keep = kayak_rt::closure1s((), |(), k: kayak_rt::data::DataAt<'static, Sexp>| {
         true
@@ -296,6 +296,59 @@ pub fn collect(base: Db, dir: List<kayak_rt::data::DataAt<'static, DbFile>>) -> 
     })), later))), kayak_rt::nil())))))))))))
 }
 
+// A chain (kayak-db 7): twelve saves one after another, each opening the
+// files before it and putting `file a` anew, its length the save's count;
+// each save's file of group `a` a delta (`d`), or a whole (`w`) where the
+// chain had grown to `chain-most`; then, opened, `total` read back, and the
+// bodies that ran (none: what each save wrote verified).
+pub fn chain_saves(mut fs: List<kayak_rt::data::DataAt<'static, DbFile>>, mut before: Reader, mut k: i64, mut kinds: List<Str>) -> Product_11_12<List<kayak_rt::data::DataAt<'static, DbFile>>, List<Str>> {
+    loop {
+        if i64_gt(k, 12i64) {
+            return Product_11_12(fs, reverse(kinds));
+        } else {
+            let x = opened_from(fs, before);
+            let ga = string_append(str_lit!("g"), string_append(db_mark(str_lit!("test")), group_hash(str_lit!("a"))));
+            let f = {
+                db_set_x(x, k_of(str_lit!("file a")), long_text(i64_star(k, 10i64), str_lit!("")), 0i64);
+                db_get(x, kayak_rt::as_proc(run), k_of(str_lit!("total")));
+                db_saved(x, str_lit!("test"), kayak_rt::as_proc(kayak_rt::closure1s((), |(), q: kayak_rt::data::DataAt<'static, Sexp>| {
+                    true
+                })), string_append(str_lit!("0000000001"), string_append(db_padded(i64_to_string(k), 2i64), str_lit!("-c"))))
+            };
+            let mine = filter(kayak_rt::as_proc(kayak_rt::closure1s((ga,), |(ga,), y: kayak_rt::data::DataAt<'static, DbFile>| {
+                let tagcase_ = y;
+                if DbFile::__is_DbFile(tagcase_) {
+                    let (n, t,) = DbFile::__DbFile(tagcase_);
+                    db_prefix_p(n, ga)
+                } else { kayak_rt::data::no_variant() }
+            })), f);
+            (fs, k, kinds) = (onto(f, fs), i64_plus(k, 1i64), kayak_rt::heap_cons(if null_p(mine) {
+                str_lit!("-")
+            } else {
+                let tagcase_ = car(mine);
+                if DbFile::__is_DbFile(tagcase_) {
+                    let (n, t,) = DbFile::__DbFile(tagcase_);
+                    if string_eq_p(shard_kind(t), str_lit!("delta")) {
+                        str_lit!("d")
+                    } else {
+                        str_lit!("w")
+                    }
+                } else { kayak_rt::data::no_variant() }
+            }, kinds));
+            continue;
+        }
+    }
+}
+
+pub fn chained_saves(base: Db, dir: List<kayak_rt::data::DataAt<'static, DbFile>>) -> Str {
+    let before = db_reader(base);
+    let r = chain_saves(onto(db_saved(base, str_lit!("test"), kayak_rt::as_proc(kayak_rt::closure1s((), |(), k: kayak_rt::data::DataAt<'static, Sexp>| {
+        true
+    })), str_lit!("000000000009-c0")), dir), before, 1i64, nil::<Str>());
+    let x = opened_from(r.0, before);
+    string_append(str_lit!("chain="), string_append(string_list_append(r.1), string_append(str_lit!(" "), asked(x, str_lit!("chain-total")))))
+}
+
 // A guard (C612, `db-guard!`): `len` may read a `file`; a read outside any
 // query is not guarded; `peek` may not, and says why its read would fail,
 // naming both.
@@ -337,6 +390,7 @@ pub fn main() -> Str {
     let other = string_append(str_lit!("another's-keys="), i64_to_string(size(db_keys(reread(d, str_lit!("another")).0))));
     let merged = at_once(d2, r2.1);
     let collected = collect(d2, r2.1);
-    string_list_append(kayak_rt::heap_cons(first, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(again, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(same, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(longer, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(side, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(read_back, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(edited, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(other, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(merged, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(collected, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(guarded(), kayak_rt::nil()))))))))))))))))))))))
+    let chained = chained_saves(d2, r2.1);
+    string_list_append(kayak_rt::heap_cons(first, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(again, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(same, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(longer, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(side, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(read_back, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(edited, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(other, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(merged, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(collected, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(chained, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(guarded(), kayak_rt::nil()))))))))))))))))))))))))
 }
 

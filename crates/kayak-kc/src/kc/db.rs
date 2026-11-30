@@ -777,6 +777,57 @@ pub fn sm_node(f0: kayak_rt::data::DataAt<'static, Smap>, f1: i64, f2: kayak_rt:
     kayak_rt::data::data_heap::<Smap, 0>((f0, f1, f2, f3, f4,))
 }
 
+// A shard's chain (kayak-db 7): its files, its deltas the newest first, then
+// its whole.
+#[derive(Clone, Copy)]
+pub enum ShardChain {
+    ShardChain(i64, List<Str>),
+}
+
+impl kayak_rt::data::Variant<0> for ShardChain {
+    type Fields = (i64, List<Str>,);
+    #[inline(always)]
+    fn tag() -> &'static kayak_rt::SymObj {
+        kayak_rt::tag_lit!("shard-chain")
+    }
+}
+
+#[allow(non_snake_case)]
+impl ShardChain {
+    #[inline(always)]
+    pub fn __is_ShardChain(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+        w.is::<0>()
+    }
+    #[inline(always)]
+    pub fn __ShardChain(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
+        w.fields::<0>()
+    }
+}
+
+impl kayak_rt::data::Datatype for ShardChain {
+    #[inline]
+    fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
+        if w.is::<0>() {
+            let (f0, f1,) = w.fields::<0>();
+            Self::ShardChain(f0, f1)
+        } else {
+            kayak_rt::data::no_variant()
+        }
+    }
+    fn reach<'a>(w: kayak_rt::data::DataAt<'a, Self>, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
+        if w.is::<0>() { return t.reach(w.obj::<0>()); }
+    }
+    fn has(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+        if w.is::<0>() { return true; }
+        let _ = w;
+        false
+    }
+}
+
+pub fn shard_chain(f0: i64, f1: List<Str>) -> kayak_rt::data::DataAt<'static, ShardChain> {
+    kayak_rt::data::data_heap::<ShardChain, 0>((f0, f1,))
+}
+
 // What reads a file of the database by its name (`` the head's): its text,
 // or `` if there is none.
 pub type Reader = kayak_rt::Proc1<'static, Str, Str>;
@@ -787,7 +838,7 @@ pub type Reader = kayak_rt::Proc1<'static, Str, Str>;
 // queries being run, the innermost first; for each durability, 0 to 3, the
 // revision an input of it or more last changed in; how many times a body
 // has run, and whose (for tests and measures).
-pub type Db = Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<Reader>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<Sexps>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>>;
+pub type Db = Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<Reader>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<Sexps>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>>;
 
 // What runs a query: given the database and a key, its value.
 pub type Runner = kayak_rt::Proc2<'static, Db, kayak_rt::data::DataAt<'static, Sexp>, Str>;
@@ -2275,6 +2326,14 @@ pub fn shard_text(x: kayak_rt::data::DataAt<'static, Shard>) -> Str {
     } else { kayak_rt::data::no_variant() }
 }
 
+// A shard's file's first line's start (kayak-db 7, `docs/research/db-segments.md`):
+// `(kayak-shard 7 NEXT VLEN KIND NAME ...)`, `KIND` `whole` (every node of
+// the shard) or `delta` (those changed since the segments it names).
+#[inline]
+pub fn shard_head() -> Str {
+    str_lit!("(kayak-shard 7 ")
+}
+
 #[inline]
 pub fn sm_height(t: kayak_rt::data::DataAt<'static, Smap>) -> i64 {
     let tagcase_ = t;
@@ -2633,7 +2692,7 @@ pub fn records_merged_x(mut d: Db, mut text: Str, mut recs: List<Product_11_12<i
 // (C559's union, of files two runs at once wrote); whether any was.
 pub fn extra_merged_x(d: Db, n: i64, text: Str) -> bool {
     let m = string_length_i64(text);
-    let hd = str_lit!("(kayak-shard 6 ");
+    let hd = shard_head();
     let ok = (i64_gt(m, string_length_i64(hd)) && string_eq_p(substring(text, int_lit(0), string_length(hd)), hd));
     if not(ok) {
         false
@@ -2648,16 +2707,37 @@ pub fn extra_merged_x(d: Db, n: i64, text: Str) -> bool {
     }
 }
 
-// A shard's file's names (kayak-db 6), in its first line after its counts:
-// its values' own files, and the files of its group it replaces, those it
-// was made of; `` if it is no shard's.
-pub fn shard_names(text: Str) -> List<Str> {
+// A shard's file's kind and names (kayak-db 7), in its first line after
+// its counts: `whole` or `delta`; its values' own files, and the files of
+// its group it replaces (a whole's) or is made over (a delta's); none if it
+// is no shard's.
+pub fn shard_words(text: Str) -> List<Str> {
     let m = string_length_i64(text);
-    let hd = str_lit!("(kayak-shard 6 ");
+    let hd = shard_head();
     if not((i64_gt(m, string_length_i64(hd)) && string_eq_p(substring(text, int_lit(0), string_length(hd)), hd))) {
         nil::<Str>()
     } else {
         sc_words(text, db_nth(sc_ints(text, string_length_i64(hd), m, 2i64, nil::<i64>()), 2i64), m, nil::<Str>())
+    }
+}
+
+#[inline]
+pub fn shard_names(text: Str) -> List<Str> {
+    let ws = shard_words(text);
+    if null_p(ws) {
+        nil::<Str>()
+    } else {
+        cdr(ws)
+    }
+}
+
+#[inline]
+pub fn shard_kind(text: Str) -> Str {
+    let ws = shard_words(text);
+    if null_p(ws) {
+        str_lit!("")
+    } else {
+        car(ws)
     }
 }
 
@@ -2687,6 +2767,233 @@ pub fn extras_merged_x(mut d: Db, mut n: i64, mut gs: List<Str>, mut skip: List<
     }
 }
 
+/// A delta's keys (kayak-db 7), each at its place in the shard, which a
+/// chain keeps (a delta is written by a run that read what it is made
+/// over): each interned, the shard's next place past it; its keys by
+/// label after; none if a place holds another key (two runs' places,
+/// C559's: the delta then put in as another run's file).
+pub fn delta_keys_x(mut d: Db, mut n: i64, mut es: List<kayak_rt::data::DataAt<'static, KeyEntry>>, mut keys: kayak_rt::data::DataAt<'static, Imap>) -> List<kayak_rt::data::DataAt<'static, Imap>> {
+    loop {
+        if null_p(es) {
+            return kayak_rt::heap_cons(keys, kayak_rt::nil());
+        } else {
+            let tagcase_ = car(es);
+            if KeyEntry::__is_KeyEntry(tagcase_) {
+                let (k, key, t,) = KeyEntry::__KeyEntry(tagcase_);
+                let id = i64_plus(i64_star(n, shard_span()), k);
+                let have = km_get(get(d.2), t);
+                let at = im_get(get(d.1), id);
+                if ((i64_gt_eq(have, 0i64) && not(i64_eq(have, id))) || (not(null_p(at)) && not(string_eq_p(key_text(node_key(car(at))), t)))) {
+                    return nil::<kayak_rt::data::DataAt<'static, Imap>>();
+                } else {
+                    if i64_lt(have, 0i64) {
+                        set(d.2, km_put(get(d.2), t, id))
+                    } else {
+                        ()
+                    };
+                    {
+                        let tagcase_ = db_shard(d, n);
+                        if Shard::__is_Shard(tagcase_) {
+                            let (h, w, x, next, loaded, dirty,) = Shard::__Shard(tagcase_);
+                            if i64_gt(i64_plus(k, 1i64), next) {
+                                sm_set_x(d, n, shard(h, w, x, i64_plus(k, 1i64), loaded, dirty))
+                            } else {
+                                ()
+                            }
+                        } else { kayak_rt::data::no_variant() }
+                    };
+                    (es, keys) = (cdr(es), im_put(keys, k, node(key, false, -1i64, -1i64, 0i64, nil::<kayak_rt::data::DataAt<'static, DbDep>>(), 0i64, v_none())));
+                    continue;
+                }
+            } else { kayak_rt::data::no_variant() }
+        }
+    }
+}
+
+/// Each record of a delta put in at its place, the node it was: its reads
+/// of its own shard by place, another group's by the delta's own
+/// `(reads`; its value, if in the delta, its text (the delta not the
+/// shard's text).
+pub fn delta_records_x(mut d: Db, mut n: i64, mut text: Str, mut recs: List<Product_11_12<i64, i64>>, mut keys: kayak_rt::data::DataAt<'static, Imap>, mut foreign: kayak_rt::data::DataAt<'static, Imap>) -> () {
+    loop {
+        if null_p(recs) {
+            return ();
+        } else {
+            let k = car(recs).0;
+            let off = car(recs).1;
+            let e = im_get(keys, k);
+            let x = node_record(text, off, if null_p(e) {
+                no_key()
+            } else {
+                node_key(car(e))
+            }, n, foreign);
+            let tagcase_ = x;
+            if Node::__is_Node(tagcase_) {
+                let (key, inp, v, c, f, ds, du, val,) = Node::__Node(tagcase_);
+                set(d.1, im_put(get(d.1), i64_plus(i64_star(n, shard_span()), k), node(key, inp, v, c, f, ds, du, {
+                    let tagcase_ = val;
+                    if Value::__is_VAt(tagcase_) {
+                        let (sh, o, len, esc,) = Value::__VAt(tagcase_);
+                        let b = i64_plus(shard_values_start(text), o);
+                        let t = substring(text, i64_to_int(b), i64_to_int(i64_plus(b, len)));
+                        v_text(if esc {
+                            ascii_unescaped(string_chars(t), nil::<char>())
+                        } else {
+                            t
+                        })
+                    } else {
+                        let other = tagcase_;
+                        val
+                    }
+                })));
+                recs = cdr(recs);
+                continue;
+            } else { kayak_rt::data::no_variant() }
+        }
+    }
+}
+
+// A delta of shard `n` laid over it (kayak-db 7): its keys and records put
+// in, each at its place, newer than what the shard had; the shard not made
+// dirty by it. Whether it could be: else (two runs' places) it is put in as
+// another run's file is (C559's union), and the shard written whole.
+pub fn delta_applied_x(d: Db, n: i64, text: Str) -> bool {
+    let m = string_length_i64(text);
+    let counts = sc_ints(text, string_length_i64(shard_head()), m, 2i64, nil::<i64>());
+    let k0 = sc_ws(text, i64_plus(shard_values_start(text), db_nth(counts, 1i64)), m);
+    let kl = keys_listed(text, i64_plus(k0, 5i64), m, am_none(), nil::<kayak_rt::data::DataAt<'static, KeyEntry>>());
+    let rt = reads_table_into(text, i64_plus(sc_ws(text, kl.1, m), 6i64), m, n, im_none());
+    let recs = records_listed(text, i64_plus(sc_ws(text, rt.1, m), 6i64), m, nil::<Product_11_12<i64, i64>>());
+    let ks = delta_keys_x(d, n, kl.0, im_none());
+    if null_p(ks) {
+        extra_merged_x(d, n, text);
+        false
+    } else {
+        delta_records_x(d, n, text, recs, car(ks), rt.0);
+        true
+    }
+}
+
+// A group's files, the newest first, as a chain (kayak-db 7): the deltas
+// newer than its newest whole, the newest first, each its text; that whole's
+// name and text (`` of none); and the files older than it.
+#[derive(Clone, Copy)]
+pub enum Chain {
+    Chain(List<Str>, Str, Str, List<Str>),
+}
+
+impl kayak_rt::data::Variant<0> for Chain {
+    type Fields = (List<Str>, Str, Str, List<Str>,);
+    #[inline(always)]
+    fn tag() -> &'static kayak_rt::SymObj {
+        kayak_rt::tag_lit!("chain")
+    }
+}
+
+#[allow(non_snake_case)]
+impl Chain {
+    #[inline(always)]
+    pub fn __is_Chain(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+        w.is::<0>()
+    }
+    #[inline(always)]
+    pub fn __Chain(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
+        w.fields::<0>()
+    }
+}
+
+impl kayak_rt::data::Datatype for Chain {
+    #[inline]
+    fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
+        if w.is::<0>() {
+            let (f0, f1, f2, f3,) = w.fields::<0>();
+            Self::Chain(f0, f1, f2, f3)
+        } else {
+            kayak_rt::data::no_variant()
+        }
+    }
+    fn reach<'a>(w: kayak_rt::data::DataAt<'a, Self>, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
+        if w.is::<0>() { return t.reach(w.obj::<0>()); }
+    }
+    fn has(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+        if w.is::<0>() { return true; }
+        let _ = w;
+        false
+    }
+}
+
+pub fn chain(f0: List<Str>, f1: Str, f2: Str, f3: List<Str>) -> kayak_rt::data::DataAt<'static, Chain> {
+    kayak_rt::data::data_heap::<Chain, 0>((f0, f1, f2, f3,))
+}
+
+pub fn chain_of(mut d: Db, mut gs: List<Str>, mut deltas: List<Str>) -> kayak_rt::data::DataAt<'static, Chain> {
+    loop {
+        if null_p(gs) {
+            return chain(deltas, str_lit!(""), str_lit!(""), nil::<Str>());
+        } else {
+            let t = (get(d.6)).call(car(gs));
+            if string_eq_p(shard_kind(t), str_lit!("delta")) {
+                (gs, deltas) = (cdr(gs), kayak_rt::heap_cons(t, deltas));
+                continue;
+            } else {
+                return chain(reverse(deltas), car(gs), t, cdr(gs));
+            }
+        }
+    }
+}
+
+// Shard `n`'s chain, as read or last written (kayak-db 7); none if none.
+pub fn chain_at(d: Db, n: i64) -> List<Str> {
+    let cs = filter(kayak_rt::as_proc(kayak_rt::closure1s((n,), |(n,), c: kayak_rt::data::DataAt<'static, ShardChain>| {
+        let tagcase_ = c;
+        if ShardChain::__is_ShardChain(tagcase_) {
+            let (k, fs,) = ShardChain::__ShardChain(tagcase_);
+            i64_eq(k, n)
+        } else { kayak_rt::data::no_variant() }
+    })), get(d.23));
+    if null_p(cs) {
+        nil::<Str>()
+    } else {
+        let tagcase_ = car(cs);
+        if ShardChain::__is_ShardChain(tagcase_) {
+            let (k, fs,) = ShardChain::__ShardChain(tagcase_);
+            fs
+        } else { kayak_rt::data::no_variant() }
+    }
+}
+
+pub fn chain_set_x(d: Db, n: i64, fs: List<Str>) -> () {
+    set(d.23, kayak_rt::heap_cons(shard_chain(n, fs), filter(kayak_rt::as_proc(kayak_rt::closure1s((n,), |(n,), c: kayak_rt::data::DataAt<'static, ShardChain>| {
+        let tagcase_ = c;
+        if ShardChain::__is_ShardChain(tagcase_) {
+            let (k, f2,) = ShardChain::__ShardChain(tagcase_);
+            not(i64_eq(k, n))
+        } else { kayak_rt::data::no_variant() }
+    })), get(d.23))))
+}
+
+/// The first `k` of `gs`, reversed (a chain's deltas' names).
+pub fn chain_names(mut gs: List<Str>, mut k: i64, mut acc: List<Str>) -> List<Str> {
+    loop {
+        if (i64_lt_eq(k, 0i64) || null_p(gs)) {
+            return acc;
+        } else {
+            (gs, k, acc) = (cdr(gs), i64_minus(k, 1i64), kayak_rt::heap_cons(car(gs), acc));
+            continue;
+        }
+    }
+}
+
+/// Each delta of `ts`, the oldest first; whether each could be.
+pub fn deltas_applied_x(d: Db, n: i64, ts: List<Str>) -> bool {
+    if null_p(ts) {
+        true
+    } else {
+        let a = delta_applied_x(d, n, car(ts));
+        (deltas_applied_x(d, n, cdr(ts)) && a)
+    }
+}
+
 // Shard `n` read, if the database has it and it is not yet (C472): its
 // file's keys numbered, its nodes' records noted, read when asked for. A
 // file not there, or not a shard's, has nothing: its numbers stay its own
@@ -2703,25 +3010,58 @@ pub fn db_shard_read_x(d: Db, n: i64) -> () {
             if loaded {
                 ()
             } else {
-                let gs = where_files(r#where);
-                let file = if null_p(gs) {
-                    str_lit!("")
-                } else {
-                    car(gs)
+                let ch = chain_of(d, where_files(r#where), nil::<Str>());
+                let deltas = {
+                    let tagcase_ = ch;
+                    if Chain::__is_Chain(tagcase_) {
+                        let (ds, f, t, r,) = Chain::__Chain(tagcase_);
+                        ds
+                    } else { kayak_rt::data::no_variant() }
                 };
-                let text = if string_eq_p(file, str_lit!("")) {
-                    str_lit!("")
-                } else {
-                    (get(d.6)).call(file)
+                let file = {
+                    let tagcase_ = ch;
+                    if Chain::__is_Chain(tagcase_) {
+                        let (ds, f, t, r,) = Chain::__Chain(tagcase_);
+                        f
+                    } else { kayak_rt::data::no_variant() }
+                };
+                let gs = {
+                    let tagcase_ = ch;
+                    if Chain::__is_Chain(tagcase_) {
+                        let (ds, f, t, r,) = Chain::__Chain(tagcase_);
+                        if string_eq_p(f, str_lit!("")) {
+                            r
+                        } else {
+                            kayak_rt::heap_cons(f, r)
+                        }
+                    } else { kayak_rt::data::no_variant() }
+                };
+                let text = {
+                    let tagcase_ = ch;
+                    if Chain::__is_Chain(tagcase_) {
+                        let (ds, f, t, r,) = Chain::__Chain(tagcase_);
+                        t
+                    } else { kayak_rt::data::no_variant() }
                 };
                 let names = shard_names(text);
                 let m = string_length_i64(text);
-                let hd = str_lit!("(kayak-shard 6 ");
+                let hd = shard_head();
                 let ok = (i64_gt(m, string_length_i64(hd)) && string_eq_p(substring(text, int_lit(0), string_length(hd)), hd));
                 let counts = if ok {
                     sc_ints(text, string_length_i64(hd), m, 2i64, nil::<i64>())
                 } else {
                     the::<List<i64>>(kayak_rt::heap_cons(the::<i64>(0i64), kayak_rt::heap_cons(the::<i64>(0i64), kayak_rt::nil())))
+                };
+                if string_eq_p(file, str_lit!("")) {
+                    ()
+                } else {
+                    chain_set_x(d, n, append({
+                        let tagcase_ = ch;
+                        if Chain::__is_Chain(tagcase_) {
+                            let (ds, f, t, r,) = Chain::__Chain(tagcase_);
+                            reverse(chain_names(where_files(r#where), size(ds), nil::<Str>()))
+                        } else { kayak_rt::data::no_variant() }
+                    }, kayak_rt::heap_cons(file, kayak_rt::nil())))
                 };
                 sm_set_x(d, n, shard(h, r#where, if ok {
                     text
@@ -2756,11 +3096,23 @@ pub fn db_shard_read_x(d: Db, n: i64) -> () {
                 let tagcase_ = db_shard(d, n);
                 if Shard::__is_Shard(tagcase_) {
                     let (h2, w2, t2, next2, loaded2, dirty2,) = Shard::__Shard(tagcase_);
-                    sm_set_x(d, n, shard(h2, where_of(append(gs, x.1)), t2, next2, loaded2, (dirty2 || added)));
+                    sm_set_x(d, n, shard(h2, where_of(append(where_files(r#where), x.1)), t2, next2, loaded2, (dirty2 || added)));
                     if added {
-                        set(d.7, true)
+                        set(d.7, true);
+                        set(d.22, kayak_rt::heap_cons(n, get(d.22)))
                     } else {
                         ()
+                    };
+                    if deltas_applied_x(d, n, reverse(deltas)) {
+                        ()
+                    } else {
+                        set(d.7, true);
+                        set(d.22, kayak_rt::heap_cons(n, get(d.22)));
+                        let tagcase_ = db_shard(d, n);
+                        if Shard::__is_Shard(tagcase_) {
+                            let (h3, w3, t3, next3, loaded3, dirty3,) = Shard::__Shard(tagcase_);
+                            sm_set_x(d, n, shard(h3, w3, t3, next3, loaded3, true))
+                        } else { kayak_rt::data::no_variant() }
                     }
                 } else { kayak_rt::data::no_variant() }
             }
@@ -2850,9 +3202,9 @@ pub fn db_node_read_x(d: Db, i: i64) -> () {
 }
 
 pub fn db_make() -> Db {
-    Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards(the::<Ref<i64>>(kayak_rt::heap_new(1i64)), the::<Ref<kayak_rt::data::DataAt<'static, Imap>>>(kayak_rt::heap_new(im_none())), the::<Ref<kayak_rt::data::DataAt<'static, Kmap>>>(kayak_rt::heap_new(km_none())), the::<Ref<kayak_rt::data::DataAt<'static, Smap>>>(kayak_rt::heap_new(sm_none())), the::<Ref<kayak_rt::data::DataAt<'static, Kmap>>>(kayak_rt::heap_new(km_none())), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<Reader>>(kayak_rt::heap_new(kayak_rt::closure1((), |(), name: Str| {
+    Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains(the::<Ref<i64>>(kayak_rt::heap_new(1i64)), the::<Ref<kayak_rt::data::DataAt<'static, Imap>>>(kayak_rt::heap_new(im_none())), the::<Ref<kayak_rt::data::DataAt<'static, Kmap>>>(kayak_rt::heap_new(km_none())), the::<Ref<kayak_rt::data::DataAt<'static, Smap>>>(kayak_rt::heap_new(sm_none())), the::<Ref<kayak_rt::data::DataAt<'static, Kmap>>>(kayak_rt::heap_new(km_none())), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<Reader>>(kayak_rt::heap_new(kayak_rt::closure1((), |(), name: Str| {
         str_lit!("")
-    }))), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<List<kayak_rt::data::DataAt<'static, Frame>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, Frame>>())), the::<Ref<kayak_rt::data::DataAt<'static, Imap>>>(kayak_rt::heap_new(im_none())), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<Str>>(kayak_rt::heap_new(str_lit!(""))), the::<Ref<List<i64>>>(kayak_rt::heap_new(zeros(durabilities()))), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<Sexps>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, Sexp>>())), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, DbGuard>>())))
+    }))), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<List<kayak_rt::data::DataAt<'static, Frame>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, Frame>>())), the::<Ref<kayak_rt::data::DataAt<'static, Imap>>>(kayak_rt::heap_new(im_none())), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<Str>>(kayak_rt::heap_new(str_lit!(""))), the::<Ref<List<i64>>>(kayak_rt::heap_new(zeros(durabilities()))), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<Sexps>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, Sexp>>())), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, DbGuard>>())), the::<Ref<List<i64>>>(kayak_rt::heap_new(nil::<i64>())), the::<Ref<List<i64>>>(kayak_rt::heap_new(nil::<i64>())), the::<Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, ShardChain>>())))
 }
 
 #[inline]
@@ -2926,6 +3278,7 @@ pub fn db_node(d: Db, k: kayak_rt::data::DataAt<'static, Sexp>) -> List<kayak_rt
 
 pub fn db_put_x(d: Db, i: i64, n: kayak_rt::data::DataAt<'static, Node>) -> () {
     set(d.7, true);
+    set(d.21, kayak_rt::heap_cons(i, get(d.21)));
     {
         let tagcase_ = db_shard(d, shard_of_number(i));
         if Shard::__is_Shard(tagcase_) {
@@ -3378,20 +3731,26 @@ pub fn db_fingerprint(d: Db, run: Runner, k: kayak_rt::data::DataAt<'static, Sex
 // as they were written. Each file's name but a head's has its mark
 // (`db-mark`), so that a listing says whose it is.
 //
-// - a head, `h.GEN.RUN` (`db-head-name`): `(kayak-db 6 WHOSE GEN REVISION
+// - a head, `h.GEN.RUN` (`db-head-name`): `(kayak-db 7 WHOSE GEN REVISION
 // (LAST ...) (PARENT ...))`, whose it is (a compiler's identity), its
 // generation, one past its parents', the heads it was made of; and the
 // durabilities' revisions. Opening reads those no head there names as a
 // parent, put together (`db-opened`); it names no shard, so that what an
 // open reads is a head's few words, not each group's line (kayak-db 5's
 // heads named every shard, and an open read sixteen of them: TODO §59);
-// - a shard's file, `gMARKHASH.RUN`, RUN its save's: `(kayak-shard 6 NEXT
-// LENGTH NAME ...)`, NEXT its count of places, LENGTH its values', the
-// NAMEs its values' own files and the files of its group it was made of
-// (it replaces them: a reader of the group skips them, and they are
-// old). An open finds a group's files by the listing, and its shard is
-// read when a key of it is first asked for: the newest file, and each
-// other there that no file read replaces, put together (C559's union).
+// - a shard's file, a segment (kayak-db 7, `docs/research/db-segments.md`),
+// `gMARKHASH.RUN`, RUN its save's: `(kayak-shard 7 NEXT LENGTH KIND NAME
+// ...)`, NEXT its count of places, LENGTH its values', KIND `whole` or
+// `delta`, the NAMEs its values' own files and the files of its group: a
+// whole's, those it was made of (it replaces them: a reader of the group
+// skips them, and they are old); a delta's, those it is laid over (the
+// nodes put since they were read, and their keys: a save's cost what
+// changed). An open finds a group's files by the listing, and its shard
+// is read when a key of it is first asked for: the newest whole, each
+// other there that no file read replaces put together with it (C559's
+// union), and the deltas newer than it laid over it, the oldest first, at
+// their places. A save writes a delta, or, with no chain there, another
+// run's files put in, or `chain-most` files in the chain, a whole.
 // Then its values of `inline-most`
 // characters or fewer (C473), one after another, `LENGTH` in all, each
 // written with each `` `\` and each character past ASCII `u{HEX}` if
@@ -3419,7 +3778,7 @@ pub fn db_fingerprint(d: Db, run: Runner, k: kayak_rt::data::DataAt<'static, Sex
 // saves (`db-collectable`), those not written lately.
 #[inline]
 pub fn db_format() -> Str {
-    str_lit!("kayak-db 6")
+    str_lit!("kayak-db 7")
 }
 
 // A file to write: its name, and its text.
@@ -3892,8 +4251,9 @@ pub fn value_placed(d: Db, n: kayak_rt::data::DataAt<'static, Node>, kept: bool)
 
 /// Each node of shard `sh` of `is`, its key into the keys, its record
 /// into the nodes, its value into the shard's values or a file of its
-/// own (C473), and as they have it after.
-pub fn nodes_files(mut d: Db, mut sh: i64, mut is: List<i64>, mut keep: kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Sexp>, bool>, mut m: kayak_rt::data::DataAt<'static, MadeFiles>) -> kayak_rt::data::DataAt<'static, MadeFiles> {
+/// own (C473), and, if `relocate` (a whole's, its file the shard's text
+/// after), as they have it after.
+pub fn nodes_files(mut d: Db, mut sh: i64, mut is: List<i64>, mut keep: kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Sexp>, bool>, mut relocate: bool, mut m: kayak_rt::data::DataAt<'static, MadeFiles>) -> kayak_rt::data::DataAt<'static, MadeFiles> {
     loop {
         if null_p(is) {
             return m;
@@ -3944,7 +4304,7 @@ pub fn nodes_files(mut d: Db, mut sh: i64, mut is: List<i64>, mut keep: kayak_rt
                                 str_lit!("none")
                             } else { kayak_rt::data::no_variant() }
                         };
-                        if null_p(after) {
+                        if (null_p(after) || not(relocate)) {
                             ()
                         } else {
                             let tagcase_ = n;
@@ -4104,6 +4464,75 @@ pub fn db_value_names(mut d: Db, mut is: List<i64>, mut acc: List<Str>) -> List<
     }
 }
 
+// How long a shard's chain grows, its whole and its deltas, before a save
+// writes it whole again (kayak-db 7, a compaction).
+#[inline]
+pub fn chain_most() -> i64 {
+    9i64
+}
+
+pub fn i64_member_p(mut x: i64, mut xs: List<i64>) -> bool {
+    loop {
+        if null_p(xs) {
+            return false;
+        } else if i64_eq(car(xs), x) {
+            return true;
+        } else {
+            xs = cdr(xs);
+            continue;
+        }
+    }
+}
+
+pub fn ids_split(mut xs: List<i64>, mut a: List<i64>, mut b: List<i64>) -> Product_11_12<List<i64>, List<i64>> {
+    loop {
+        if null_p(xs) {
+            return Product_11_12(a, b);
+        } else {
+            (xs, a, b) = (cdr(xs), b, kayak_rt::heap_cons(car(xs), a));
+            continue;
+        }
+    }
+}
+
+pub fn ids_merged(mut a: List<i64>, mut b: List<i64>, mut acc: List<i64>) -> List<i64> {
+    loop {
+        if null_p(a) {
+            return onto(reverse(acc), b);
+        } else if null_p(b) {
+            return onto(reverse(acc), a);
+        } else if i64_eq(car(a), car(b)) {
+            a = cdr(a);
+            continue;
+        } else if i64_lt(car(a), car(b)) {
+            (a, acc) = (cdr(a), kayak_rt::heap_cons(car(a), acc));
+            continue;
+        } else {
+            (b, acc) = (cdr(b), kayak_rt::heap_cons(car(b), acc));
+            continue;
+        }
+    }
+}
+
+/// `xs` ascending, each once (a merge sort: a run may put thousands).
+pub fn ids_sorted(xs: List<i64>) -> List<i64> {
+    if (null_p(xs) || null_p(cdr(xs))) {
+        xs
+    } else {
+        let h = ids_split(xs, nil::<i64>(), nil::<i64>());
+        ids_merged(ids_sorted(h.0), ids_sorted(h.1), nil::<i64>())
+    }
+}
+
+// The nodes of shard `n` put since read or saved (`touched`), ascending,
+// each once.
+#[inline]
+pub fn touched_of(d: Db, n: i64) -> List<i64> {
+    ids_sorted(filter(kayak_rt::as_proc(kayak_rt::closure1s((n,), |(n,), i: i64| {
+        i64_eq(shard_of_number(i), n)
+    })), get(d.21)))
+}
+
 /// Each shard of `ns`: if a node of it changed, its file written anew,
 /// `gMARKHASH.RUN` (kayak-db 5: never written again, so that a run
 /// reading older files finds them as they were written), and its
@@ -4122,21 +4551,53 @@ pub fn shards_saved(mut d: Db, mut ns: List<i64>, mut keep: kayak_rt::Proc1s<'st
                     ns = cdr(ns);
                     continue;
                 } else {
-                    let is = numbers_from(i64_star(car(ns), shard_span()), 0i64, next, nil::<i64>());
-                    let tagcase_ = nodes_files(d, car(ns), is, keep, made_files(nil::<Str>(), nil::<Str>(), nil::<kayak_rt::data::DataAt<'static, DbFile>>(), nil::<Str>(), km_none(), 0i64, 0i64, km_none(), nil::<Str>(), 0i64));
+                    let old = where_files(r#where);
+                    let put = touched_of(d, car(ns));
+                    let ch = chain_at(d, car(ns));
+                    let delta = (not(null_p(ch)) && not(string_eq_p(text, str_lit!(""))) && not(null_p(put)) && not(i64_member_p(car(ns), get(d.22))) && i64_lt(size(ch), chain_most()));
+                    let is = if delta {
+                        put
+                    } else {
+                        numbers_from(i64_star(car(ns), shard_span()), 0i64, next, nil::<i64>())
+                    };
+                    let tagcase_ = nodes_files(d, car(ns), is, keep, not(delta), made_files(nil::<Str>(), nil::<Str>(), nil::<kayak_rt::data::DataAt<'static, DbFile>>(), nil::<Str>(), km_none(), 0i64, 0i64, km_none(), nil::<Str>(), 0i64));
                     if MadeFiles::__is_MadeFiles(tagcase_) {
                         let (keys, nodes, files, payload, seen, labels, at, fkeys, frecs, r#fn,) = MadeFiles::__MadeFiles(tagcase_);
                         let file = string_append(str_lit!("g"), string_append(get(d.14), string_append(h, string_append(str_lit!("."), run))));
                         let vs = db_value_names(d, is, nil::<Str>());
-                        let old = where_files(r#where);
-                        let t = string_list_append(append(kayak_rt::heap_cons(str_lit!("(kayak-shard 6 "), kayak_rt::heap_cons(i64_to_string(next), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(at), kayak_rt::heap_cons(string_list_append(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: Str| {
+                        let t = string_list_append(append(kayak_rt::heap_cons(shard_head(), kayak_rt::heap_cons(i64_to_string(next), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(at), kayak_rt::heap_cons(if delta {
+                            str_lit!(" delta")
+                        } else {
+                            str_lit!(" whole")
+                        }, kayak_rt::heap_cons(string_list_append(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: Str| {
                             string_append(str_lit!(" "), x)
-                        })), append(vs, old))), kayak_rt::heap_cons(str_lit!(")\n"), kayak_rt::heap_cons(string_list_append(reverse(payload)), kayak_rt::heap_cons(str_lit!("\n(keys"), kayak_rt::nil())))))))), append(reverse(keys), append(kayak_rt::heap_cons(str_lit!(")\n(reads"), kayak_rt::nil()), append(reverse(frecs), append(kayak_rt::heap_cons(str_lit!(")\n(nodes"), kayak_rt::nil()), append(reverse(nodes), kayak_rt::heap_cons(str_lit!(")\n"), kayak_rt::nil()))))))));
-                        let w = where_of(kayak_rt::heap_cons(file, vs));
-                        sm_set_x(d, car(ns), shard(h, w, t, next, true, false));
-                        set(d.13, onto(old, onto(filter(kayak_rt::as_proc(kayak_rt::closure1s((vs,), |(vs,), x: Str| {
-                            not(string_member_p(x, vs))
-                        })), where_values(r#where)), get(d.13))));
+                        })), append(vs, if delta {
+                            ch
+                        } else {
+                            old
+                        }))), kayak_rt::heap_cons(str_lit!(")\n"), kayak_rt::heap_cons(string_list_append(reverse(payload)), kayak_rt::heap_cons(str_lit!("\n(keys"), kayak_rt::nil()))))))))), append(reverse(keys), append(kayak_rt::heap_cons(str_lit!(")\n(reads"), kayak_rt::nil()), append(reverse(frecs), append(kayak_rt::heap_cons(str_lit!(")\n(nodes"), kayak_rt::nil()), append(reverse(nodes), kayak_rt::heap_cons(str_lit!(")\n"), kayak_rt::nil()))))))));
+                        let w = if delta {
+                            where_of(kayak_rt::heap_cons(file, append(old, append(where_values(r#where), vs))))
+                        } else {
+                            where_of(kayak_rt::heap_cons(file, vs))
+                        };
+                        chain_set_x(d, car(ns), if delta {
+                            kayak_rt::heap_cons(file, ch)
+                        } else {
+                            kayak_rt::heap_cons(file, kayak_rt::nil())
+                        });
+                        sm_set_x(d, car(ns), shard(h, w, if delta {
+                            text
+                        } else {
+                            t
+                        }, next, true, false));
+                        if delta {
+                            ()
+                        } else {
+                            set(d.13, onto(old, onto(filter(kayak_rt::as_proc(kayak_rt::closure1s((vs,), |(vs,), x: Str| {
+                                not(string_member_p(x, vs))
+                            })), where_values(r#where)), get(d.13))))
+                        };
                         (ns, values, graphs) = (cdr(ns), onto(reverse(files), values), kayak_rt::heap_cons(db_file(file, t), graphs));
                         continue;
                     } else { kayak_rt::data::no_variant() }
@@ -4179,6 +4640,8 @@ pub fn db_saved(d: Db, whose: Str, keep: kayak_rt::Proc1s<'static, kayak_rt::dat
     let name = db_head_name(g, run);
     let text = string_list_append(append(kayak_rt::heap_cons(str_lit!("("), kayak_rt::heap_cons(db_format(), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(str_text(whose), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(g), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(get(d.0)), kayak_rt::heap_cons(str_lit!(" ("), kayak_rt::nil()))))))))), append(cdr(numbers_text(get(d.15))), kayak_rt::heap_cons(str_lit!(") ("), kayak_rt::heap_cons(db_words_joined(get(d.11)), kayak_rt::heap_cons(str_lit!("))\n"), kayak_rt::nil()))))));
     set(d.7, false);
+    set(d.21, nil::<i64>());
+    set(d.22, nil::<i64>());
     set(d.10, g);
     set(d.12, get(d.11));
     set(d.11, kayak_rt::heap_cons(name, kayak_rt::nil()));

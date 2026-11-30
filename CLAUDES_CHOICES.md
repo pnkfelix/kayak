@@ -20430,3 +20430,37 @@ key index saved, so that opening asks for the keys it needs.
   expansion at load); `variadic` 300, a body's queries 332 ms against
   fix-forward's 173 (each form's `mfacts`, C627's "left").
 - **The full check**: `check: all passed`, 5 min 26 s (the whole check 169 s, its memos kept); kc-bench's verdicts said, its rows now with each step's phases. The pre-check passed first (36 s).
+
+## C629. kayak-db 7: a shard a chain of segments, a save its deltas (2026-11-30)
+
+The user, of the database: "Let's do steps 1,2,3 that you listed. Don't
+drop the digest yet", then, told that a key index wants lazy nodes and
+saves that copy: "No do bigger and slower". The design:
+`docs/research/db-segments.md`; this is its first two commits as one
+(segments, and deltas written).
+
+- **A segment**: a shard's file, `(kayak-shard 7 NEXT LENGTH KIND NAME
+  ...)`, `KIND` `whole` (every node, as kayak-db 6's one file) or
+  `delta` (the nodes put since the chain was read, `db-put!`'s `touched`,
+  and their keys, at their places, which a chain keeps). A delta names
+  its chain (`chains`, as read or written: not the group's listing, in
+  which files not yet collected would count).
+- **Open**: the chain's whole read as before, the other runs' files put
+  in (C559's union, unchanged), then its deltas laid over it, the oldest
+  first (`delta-applied!`); a delta whose places hold other keys put in
+  as another run's file, the shard then written whole (`wholes`).
+- **Save**: a delta, or a whole where there is no chain, another run's
+  files were put in, or the chain is `chain-most` (9) long (a
+  compaction). A delta drops nothing; a whole drops what it replaces.
+- **tests/kfx/db**: `collect`'s group `a` four files live, none old (x1
+  to x3 deltas over x0's whole); a new `chained-saves`, twelve saves,
+  `ddddddddwddd`, its `total` read back with no body run.
+- **Measured** (`plain` 1000, one run each): a comment's save 82 -> 17
+  ms, a body's 136 -> 12.5, a compaction's 77; a load 10 ms more for
+  each delta in the chain (a changed program's 244 ms with one, 297 with
+  six): what the index (step 1) is for. A warm build over a chain makes
+  the cold build's code.
+- **Left**: the union of runs at once taking each place's newest by
+  revision (the design's step 3; now the later delta's); the index and
+  lazy nodes (step 4); located text (step 5).
+- **The full check**: `check: all passed`, 9 min 30 s (the whole check 424 s). kc-bench's verdicts after it, against C628: every timed row 17% to 46% down (`plain` 1000: comment 590 -> 319 ms, body 915 -> 615; `macros` 300 comment 742 -> 445); bodies beyond the need unchanged (`asm-entry mfacts`). The pre-check passed first (35 s).

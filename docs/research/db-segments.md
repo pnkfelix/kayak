@@ -1,0 +1,80 @@
+# kayak-db 7: a shard in segments (design, 2026-11-30)
+
+The user, after C628's phase timings: "Okay. Let's do steps 1,2,3 that you
+listed", then "No do bigger and slower": (2) a save that costs what
+changed, (1) an open that reads the keys it needs, through an index
+saved, (3) located text made cheaper; the union of runs at once (C559)
+kept working on the new format.
+
+## Why (kc-bench, C628's phases; `perf` of a comment's edit, 1000 procedures)
+
+- A save regenerates its shard whole: `shards-saved` walks every place
+  from 0 to `next`, reads each node's record (`db-node-at`), and writes
+  every key, value, read and record again as text (`nodes-files`): 15% of
+  the run, 80 to 140 ms; `macros` 300, a cold save 2.4 s.
+- An open scans its shard whole at the first look-up: every key
+  interned (`keys-scanned!`), the other groups' reads, every record's
+  offset (`nodes-scanned!`): 14% of the run, ~100 ms of an unchanged
+  program's 129 ms load.
+- Nothing in a shard's file is stable across saves, so a record cannot be
+  copied: the other groups' reads are labelled anew (`@J@`), values'
+  offsets moved (`at O L`), the keys' shared atoms labelled anew (`#n=`).
+
+## The format: a shard is a chain of segments
+
+A **segment** is a file of the shard's group, `gMARKHASH.RUN` as now,
+self-contained: its own values, keys, reads and records, every label in
+it its own (atoms, reads, value offsets), and places (`#L`) the shard's,
+which never change. Its first line:
+
+    (kayak-shard 7 NEXT VLEN KIND NAME ...)
+
+`KIND` is `whole` (every node of the shard, as kayak-db 6's one file) or
+`delta` (only nodes changed since the segments it names were written).
+`NAME`s: its values' own files, and the segments it is made over (a
+delta's chain, newest first) or replaces (a whole's).
+
+- **Save** (step 2): a dirty shard writes a `delta` of the nodes changed
+  since it was read (each `db-put!`, not a quiet re-verification: as
+  today, a quiet change is saved only incidentally), and of new keys:
+  its cost is what changed. A record's value goes in the delta whatever
+  segment held it (its text is in memory, `v-text`, or read from its
+  segment). A **compaction** writes `whole` instead when the chain is
+  long (more than 8 deltas, or the deltas' bytes more than half the
+  base's): the shard as kayak-db 6 writes it, the chain dropped.
+- **Open**: the segments oldest first, each scanned as kayak-db 6's one
+  file is, a later record of a place replacing an earlier: as now, but
+  over a chain. (Step 1 makes this lazy.)
+- **Runs at once** (C559's union): two runs each writing a delta over one
+  base, neither naming the other, are two chains; a reader takes the
+  newest of each place across them (by revision of change, then of
+  verification), and, as now, verification by fingerprints settles what
+  either got wrong. A compaction over both names both.
+
+## The index (step 1, after step 2)
+
+Each segment ends with `(index ...)`: its keys sorted by their texts'
+FNV-1a hashes, fixed width, `HASH PLACE RECORD-OFFSET`, so that a look-up
+binary-searches the text it read without parsing it, and its record is
+read at its offset. An open then scans nothing: `db-id` of a key asks the
+chain's indexes, newest first; a node is put in the maps when first
+asked for. What reads the node map directly (`im-get` of `nodes`) asks
+through `db-node-at`. A save of deltas never needs every key, so it
+reads none it did not use.
+
+## Kept
+
+- Values' own files (C473), fingerprints, durabilities, the head's form
+  (kayak-db 6 heads name no shard: a listing finds them).
+- `models/db.qnt` models revisions, durabilities, verification and runs at
+  once, not files: unchanged; `tests/kfx/db` and `db-verify` gain a chain
+  (saves, a compaction, two runs' deltas over one base).
+
+## Order of commits
+
+1. Segments, `whole` alone (the format's version 7, one file as now),
+   and reading a chain; nothing written as a delta yet.
+2. Deltas written; compaction; the bench's saves measured.
+3. The union of runs at once over chains.
+4. The index; lazy nodes; the bench's opens measured.
+5. (Step 3) located text made cheaper.

@@ -113,6 +113,9 @@
  read, and whether a node of it changed since."
 (define-datatype shard (shard string string string i64 bool bool))
 (define-datatype smap (sm-none) (sm-node smap i64 shard i64 smap))
+"A shard's chain (kayak-db 7): its files, its deltas the newest first, then
+ its whole."
+(define-datatype shard-chain (shard-chain i64 (listof string acyclic)))
 
 "What reads a file of the database by its name (`` the head's): its text,
  or `` if there is none."
@@ -154,7 +157,15 @@
              (why (ref bool @q))
              (whys (ref (listof string acyclic) @q))
              ;; Which queries may read which (`db-guard!`).
-             (guards (ref (listof db-guard acyclic) @q))))
+             (guards (ref (listof db-guard acyclic) @q))
+             ;; The nodes put since read or saved (kayak-db 7, `db-put!`), each
+             ;; a delta's; the shards to be written whole (another run's files
+             ;; put in, C559's union).
+             (touched (ref (listof i64 acyclic) @q))
+             (wholes (ref (listof i64 acyclic) @q))
+             ;; Each shard's chain read or written, its deltas the newest
+             ;; first, then its whole (kayak-db 7).
+             (chains (ref (listof shard-chain acyclic) @q))))
 
 "What runs a query: given the database and a key, its value."
 (define-type runner (subr qe (db sexp) string))
@@ -709,6 +720,11 @@
 
 (define shard-text (subr kfx (shard) string) (lambda (x) (tagcase x (shard (h where text next loaded dirty) text))))
 
+"A shard's file's first line's start (kayak-db 7, `docs/research/db-segments.md`):
+ `(kayak-shard 7 NEXT VLEN KIND NAME ...)`, `KIND` `whole` (every node of
+ the shard) or `delta` (those changed since the segments it names)."
+(define shard-head string "(kayak-shard 7 ")
+
 (define sm-height (subr kfx (smap) i64) (lambda (t) (tagcase t (sm-none () 0) (sm-node (l k x h r) h))))
 (define sm-make (subr kfx (smap i64 shard smap) smap)
   (lambda (l k x r) (sm-node l k x (i64+ 1 (let ((a (sm-height l)) (b (sm-height r))) (if (i64> a b) a b))) r)))
@@ -897,7 +913,7 @@
 (define extra-merged! (subr qe (db i64 string) bool)
   (lambda (d n text)
     (let* ((m (string-length-i64 text))
-           (hd "(kayak-shard 6 ")
+           (hd shard-head)
            (ok (and (i64> m (string-length-i64 hd)) (string=? (substring text 0 (string-length hd)) hd))))
       (if (not ok)
           #f
@@ -909,16 +925,21 @@
                  (rk (keys-remapped! d n (extract kl 1) (km-none) (im-none))))
             (records-merged! d text recs (extract rk 1) (extract rk 2) (extract rt 1) #f))))))
 
-"A shard's file's names (kayak-db 6), in its first line after its counts:
- its values' own files, and the files of its group it replaces, those it
- was made of; `` if it is no shard's."
-(define shard-names (subr kfx (string) (listof string acyclic))
+"A shard's file's kind and names (kayak-db 7), in its first line after
+ its counts: `whole` or `delta`; its values' own files, and the files of
+ its group it replaces (a whole's) or is made over (a delta's); none if it
+ is no shard's."
+(define shard-words (subr kfx (string) (listof string acyclic))
   (lambda (text)
     (let* ((m (string-length-i64 text))
-           (hd "(kayak-shard 6 "))
+           (hd shard-head))
       (if (not (and (i64> m (string-length-i64 hd)) (string=? (substring text 0 (string-length hd)) hd)))
           nil
           (sc-words text (db-nth (sc-ints text (string-length-i64 hd) m 2 nil) 2) m nil)))))
+(define shard-names (subr kfx (string) (listof string acyclic))
+  (lambda (text) (let ((ws (shard-words text))) (if (null? ws) nil (cdr ws)))))
+(define shard-kind (subr kfx (string) string)
+  (lambda (text) (let ((ws (shard-words text))) (if (null? ws) "" (car ws)))))
 
 (define-rec
   (extras-merged! (subr qe (db i64 (listof string acyclic) (listof string acyclic) (listof string acyclic) bool) (tupleof bool (listof string acyclic)))
@@ -941,6 +962,110 @@
                                (onto (filter (lambda ((x string)) (db-prefix? x "v")) names) vals)
                                (or a added))))))))
 
+(define-rec
+  (delta-keys! (subr qe (db i64 (listof key-entry acyclic) imap) (listof imap acyclic))
+    (lambda (d n es keys)
+      "A delta's keys (kayak-db 7), each at its place in the shard, which a
+       chain keeps (a delta is written by a run that read what it is made
+       over): each interned, the shard's next place past it; its keys by
+       label after; none if a place holds another key (two runs' places,
+       C559's: the delta then put in as another run's file)."
+      (if (null? es)
+          (list keys)
+          (tagcase (car es)
+            (key-entry (k key t)
+              (let* ((id (i64+ (i64* n shard-span) k))
+                     (have (km-get (get (extract d ids)) t))
+                     (at (im-get (get (extract d nodes)) id)))
+                (if (or (and (i64>= have 0) (not (i64= have id)))
+                        (and (not (null? at)) (not (string=? (key-text (node-key (car at))) t))))
+                    nil
+                    (begin
+                      (if (i64< have 0) (set (extract d ids) (km-put (get (extract d ids)) t id)) #u)
+                      (tagcase (db-shard d n)
+                        (shard (h w x next loaded dirty)
+                          (if (i64> (i64+ k 1) next) (sm-set! d n (shard h w x (i64+ k 1) loaded dirty)) #u)))
+                      (delta-keys! d n (cdr es) (im-put keys k (node key #f -1 -1 0 nil 0 (v-none)))))))))))))
+
+(define-rec
+  (delta-records! (subr qe (db i64 string (listof (tupleof i64 i64) acyclic) imap imap) unit)
+    (lambda (d n text recs keys foreign)
+      "Each record of a delta put in at its place, the node it was: its reads
+       of its own shard by place, another group's by the delta's own
+       `(reads`; its value, if in the delta, its text (the delta not the
+       shard's text)."
+      (if (null? recs)
+          #u
+          (let* ((k (extract (car recs) 1)) (off (extract (car recs) 2))
+                 (e (im-get keys k))
+                 (x (node-record text off (if (null? e) no-key (node-key (car e))) n foreign)))
+            (tagcase x
+              (node (key inp v c f ds du val)
+                (begin
+                  (set (extract d nodes)
+                       (im-put (get (extract d nodes)) (i64+ (i64* n shard-span) k)
+                               (node key inp v c f ds du
+                                     (tagcase val
+                                       (v-at (sh o len esc)
+                                         (let* ((b (i64+ (shard-values-start text) o))
+                                                (t (substring text (i64->int b) (i64->int (i64+ b len)))))
+                                           (v-text (if esc (ascii-unescaped (string-chars t) nil) t))))
+                                       (else other val)))))
+                  (delta-records! d n text (cdr recs) keys foreign)))))))))
+
+"A delta of shard `n` laid over it (kayak-db 7): its keys and records put
+ in, each at its place, newer than what the shard had; the shard not made
+ dirty by it. Whether it could be: else (two runs' places) it is put in as
+ another run's file is (C559's union), and the shard written whole."
+(define delta-applied! (subr qe (db i64 string) bool)
+  (lambda (d n text)
+    (let* ((m (string-length-i64 text))
+           (counts (sc-ints text (string-length-i64 shard-head) m 2 nil))
+           (k0 (sc-ws text (i64+ (shard-values-start text) (db-nth counts 1)) m))
+           (kl (keys-listed text (i64+ k0 5) m (am-none) nil))
+           (rt (reads-table-into text (i64+ (sc-ws text (extract kl 2) m) 6) m n (im-none)))
+           (recs (records-listed text (i64+ (sc-ws text (extract rt 2) m) 6) m nil))
+           (ks (delta-keys! d n (extract kl 1) (im-none))))
+      (if (null? ks)
+          (begin (extra-merged! d n text) #f)
+          (begin (delta-records! d n text recs (car ks) (extract rt 1)) #t)))))
+
+"A group's files, the newest first, as a chain (kayak-db 7): the deltas
+ newer than its newest whole, the newest first, each its text; that whole's
+ name and text (`` of none); and the files older than it."
+(define-datatype chain (chain (listof string acyclic) string string (listof string acyclic)))
+(define-rec
+  (chain-of (subr qe (db (listof string acyclic) (listof string acyclic)) chain)
+    (lambda (d gs deltas)
+      (if (null? gs)
+          (chain deltas "" "" nil)
+          (let ((t ((get (extract d reads)) (car gs))))
+            (if (string=? (shard-kind t) "delta")
+                (chain-of d (cdr gs) (cons t deltas))
+                (chain (reverse deltas) (car gs) t (cdr gs))))))))
+
+"Shard `n`'s chain, as read or last written (kayak-db 7); none if none."
+(define chain-at (subr qe (db i64) (listof string acyclic))
+  (lambda (d n)
+    (let ((cs (filter (lambda ((c shard-chain)) (tagcase c (shard-chain (k fs) (i64= k n)))) (get (extract d chains)))))
+      (if (null? cs) nil (tagcase (car cs) (shard-chain (k fs) fs))))))
+(define chain-set! (subr qe (db i64 (listof string acyclic)) unit)
+  (lambda (d n fs)
+    (set (extract d chains)
+         (cons (shard-chain n fs) (filter (lambda ((c shard-chain)) (tagcase c (shard-chain (k f2) (not (i64= k n))))) (get (extract d chains)))))))
+
+(define-rec
+  (chain-names (subr kfx ((listof string acyclic) i64 (listof string acyclic)) (listof string acyclic))
+    (lambda (gs k acc)
+      "The first `k` of `gs`, reversed (a chain's deltas' names)."
+      (if (or (i64<= k 0) (null? gs)) acc (chain-names (cdr gs) (i64- k 1) (cons (car gs) acc))))))
+
+(define-rec
+  (deltas-applied! (subr qe (db i64 (listof string acyclic)) bool)
+    (lambda (d n ts)
+      "Each delta of `ts`, the oldest first; whether each could be."
+      (if (null? ts) #t (let ((a (delta-applied! d n (car ts)))) (and (deltas-applied! d n (cdr ts)) a))))))
+
 "Shard `n` read, if the database has it and it is not yet (C472): its
  file's keys numbered, its nodes' records noted, read when asked for. A
  file not there, or not a shard's, has nothing: its numbers stay its own
@@ -955,15 +1080,20 @@
             (shard (h where text0 next loaded dirty)
               (if loaded
                   #u
-                  (let* ((gs (where-files where))
-                         (file (if (null? gs) "" (car gs)))
-                         (text (if (string=? file "") "" ((get (extract d reads)) file)))
+                  (let* ((ch (chain-of d (where-files where) nil))
+                         ;; The chain's whole, read as kayak-db 6's one file was;
+                         ;; its deltas laid over it after (kayak-db 7).
+                         (deltas (tagcase ch (chain (ds f t r) ds)))
+                         (file (tagcase ch (chain (ds f t r) f)))
+                         (gs (tagcase ch (chain (ds f t r) (if (string=? f "") r (cons f r)))))
+                         (text (tagcase ch (chain (ds f t r) t)))
                          (names (shard-names text))
                          (m (string-length-i64 text))
-                         (hd "(kayak-shard 6 ")
+                         (hd shard-head)
                          (ok (and (i64> m (string-length-i64 hd)) (string=? (substring text 0 (string-length hd)) hd)))
                          (counts (if ok (sc-ints text (string-length-i64 hd) m 2 nil) (the (listof i64 acyclic) (list (the i64 0) (the i64 0))))))
                     (begin
+                      (if (string=? file "") #u (chain-set! d n (append (tagcase ch (chain (ds f t r) (reverse (chain-names (where-files where) (size ds) nil)))) (list file))))
                       ;; Its next place, its file's count of its keys (kayak-db 5).
                       (sm-set! d n (shard h where (if ok text "") (if ok (db-nth counts 0) next) #t dirty))
                       (if ok
@@ -987,8 +1117,15 @@
                         (tagcase (db-shard d n)
                           (shard (h2 w2 t2 next2 loaded2 dirty2)
                             (begin
-                              (sm-set! d n (shard h2 (where-of (append gs (extract x 2))) t2 next2 loaded2 (or dirty2 added)))
-                              (if added (set (extract d dirty) #t) #u))))))))))))))
+                              (sm-set! d n (shard h2 (where-of (append (where-files where) (extract x 2))) t2 next2 loaded2 (or dirty2 added)))
+                              (if added (begin (set (extract d dirty) #t) (set (extract d wholes) (cons n (get (extract d wholes))))) #u)
+                              ;; The deltas newer than its whole, the oldest first.
+                              (if (deltas-applied! d n (reverse deltas))
+                                  #u
+                                  (begin (set (extract d dirty) #t)
+                                         (set (extract d wholes) (cons n (get (extract d wholes))))
+                                         (tagcase (db-shard d n)
+                                           (shard (h3 w3 t3 next3 loaded3 dirty3) (sm-set! d n (shard h3 w3 t3 next3 loaded3 #t)))))))))))))))))))
 
 "The shard of group `g`, read; a new one if the database has none."
 (define db-shard-of-group! (subr qe (db string) i64)
@@ -1056,7 +1193,10 @@
              (ran (the (ref sexps @q) (new nil)))
              (why (the (ref bool @q) (new #f)))
              (whys (the (ref (listof string acyclic) @q) (new nil)))
-             (guards (the (ref (listof db-guard acyclic) @q) (new nil))))))
+             (guards (the (ref (listof db-guard acyclic) @q) (new nil)))
+             (touched (the (ref (listof i64 acyclic) @q) (new nil)))
+             (wholes (the (ref (listof i64 acyclic) @q) (new nil)))
+             (chains (the (ref (listof shard-chain acyclic) @q) (new nil))))))
 
 (define db-revision (subr qe (db) i64) (lambda (d) (get (extract d rev))))
 
@@ -1109,6 +1249,7 @@
   (lambda (d i n)
     (begin
       (set (extract d dirty) #t)
+      (set (extract d touched) (cons i (get (extract d touched))))
       (tagcase (db-shard d (shard-of-number i))
         (shard (h where text next loaded dirty) (sm-set! d (shard-of-number i) (shard h where text next loaded #t))))
       (set (extract d nodes) (im-put (get (extract d nodes)) i n)))))
@@ -1417,20 +1558,26 @@
  as they were written. Each file's name but a head's has its mark
  (`db-mark`), so that a listing says whose it is.
 
- - a head, `h.GEN.RUN` (`db-head-name`): `(kayak-db 6 WHOSE GEN REVISION
+ - a head, `h.GEN.RUN` (`db-head-name`): `(kayak-db 7 WHOSE GEN REVISION
    (LAST ...) (PARENT ...))`, whose it is (a compiler's identity), its
    generation, one past its parents', the heads it was made of; and the
    durabilities' revisions. Opening reads those no head there names as a
    parent, put together (`db-opened`); it names no shard, so that what an
    open reads is a head's few words, not each group's line (kayak-db 5's
    heads named every shard, and an open read sixteen of them: TODO §59);
- - a shard's file, `gMARKHASH.RUN`, RUN its save's: `(kayak-shard 6 NEXT
-   LENGTH NAME ...)`, NEXT its count of places, LENGTH its values', the
-   NAMEs its values' own files and the files of its group it was made of
-   (it replaces them: a reader of the group skips them, and they are
-   old). An open finds a group's files by the listing, and its shard is
-   read when a key of it is first asked for: the newest file, and each
-   other there that no file read replaces, put together (C559's union).
+ - a shard's file, a segment (kayak-db 7, `docs/research/db-segments.md`),
+   `gMARKHASH.RUN`, RUN its save's: `(kayak-shard 7 NEXT LENGTH KIND NAME
+   ...)`, NEXT its count of places, LENGTH its values', KIND `whole` or
+   `delta`, the NAMEs its values' own files and the files of its group: a
+   whole's, those it was made of (it replaces them: a reader of the group
+   skips them, and they are old); a delta's, those it is laid over (the
+   nodes put since they were read, and their keys: a save's cost what
+   changed). An open finds a group's files by the listing, and its shard
+   is read when a key of it is first asked for: the newest whole, each
+   other there that no file read replaces put together with it (C559's
+   union), and the deltas newer than it laid over it, the oldest first, at
+   their places. A save writes a delta, or, with no chain there, another
+   run's files put in, or `chain-most` files in the chain, a whole.
    Then its values of `inline-most`
    characters or fewer (C473), one after another, `LENGTH` in all, each
    written with each `\` `\\` and each character past ASCII `\u{HEX}` if
@@ -1456,7 +1603,7 @@
  fingerprint and reads are kept, so that it is verified as any is, and
  made again only when its value is read. Old files are removed by whoever
  saves (`db-collectable`), those not written lately."
-(define db-format string "kayak-db 6")
+(define db-format string "kayak-db 7")
 
 "A file to write: its name, and its text."
 (define-datatype db-file (db-file string string))
@@ -1561,17 +1708,18 @@
                 (in-shard (payload-text t) (not (ascii-only? (string-chars t))))))))))
 
 (define-rec
-  (nodes-files (subr qe (db i64 (listof i64 acyclic) (subr kfx (sexp) bool) made-files) made-files)
-    (lambda (d sh is keep m)
+  (nodes-files (subr qe (db i64 (listof i64 acyclic) (subr kfx (sexp) bool) bool made-files) made-files)
+    (lambda (d sh is keep relocate m)
       "Each node of shard `sh` of `is`, its key into the keys, its record
        into the nodes, its value into the shard's values or a file of its
-       own (C473), and as they have it after."
+       own (C473), and, if `relocate` (a whole's, its file the shard's text
+       after), as they have it after."
       (if (null? is)
           m
           (tagcase m
             (made-files (keys nodes files payload seen labels at fkeys frecs fn)
               (if (null? (db-node-at d (car is)))
-                  (nodes-files d sh (cdr is) keep m)
+                  (nodes-files d sh (cdr is) keep relocate m)
               (let* ((n (car (db-node-at d (car is))))
                      ;; Its place in its shard, its label in the file (kayak-db 5).
                      (place (i64->string (i64- (car is) (i64* sh shard-span))))
@@ -1588,12 +1736,12 @@
                                    (in-file (ts) "file")
                                    (nowhere () "none"))))
                       (begin
-                        (if (null? after)
+                        (if (or (null? after) (not relocate))
                             #u
                             (tagcase n
                               (node (k inp v c f ds du val)
                                 (set (extract d nodes) (im-put (get (extract d nodes)) (car is) (node k inp v c f ds du (car after)))))))
-                        (nodes-files d sh (cdr is) keep
+                        (nodes-files d sh (cdr is) keep relocate
                           (made-files (cons (length-first (string-append (string-list-append (reverse key-parts)) ")")) keys)
                                       (cons (length-first (string-list-append
                                               (list "#" place "# " (if (node-input? n) "1 " "0 ")
@@ -1649,6 +1797,38 @@
                                (v-read (t) (cons (value-file-of (get (extract d mark)) (node-key (car n)) (node-fp (car n))) acc))
                                (else other acc)))))))))
 
+"How long a shard's chain grows, its whole and its deltas, before a save
+ writes it whole again (kayak-db 7, a compaction)."
+(define chain-most i64 9)
+
+(define-rec
+  (i64-member? (subr kfx (i64 (listof i64 acyclic)) bool)
+    (lambda (x xs) (cond ((null? xs) #f) ((i64= (car xs) x) #t) (else (i64-member? x (cdr xs)))))))
+
+(define-rec
+  (ids-split (subr kfx ((listof i64 acyclic) (listof i64 acyclic) (listof i64 acyclic)) (tupleof (listof i64 acyclic) (listof i64 acyclic)))
+    (lambda (xs a b) (if (null? xs) (tuple a b) (ids-split (cdr xs) b (cons (car xs) a)))))
+  (ids-merged (subr kfx ((listof i64 acyclic) (listof i64 acyclic) (listof i64 acyclic)) (listof i64 acyclic))
+    (lambda (a b acc)
+      (cond ((null? a) (onto (reverse acc) b))
+            ((null? b) (onto (reverse acc) a))
+            ((i64= (car a) (car b)) (ids-merged (cdr a) b acc))
+            ((i64< (car a) (car b)) (ids-merged (cdr a) b (cons (car a) acc)))
+            (else (ids-merged a (cdr b) (cons (car b) acc))))))
+  (ids-sorted (subr kfx ((listof i64 acyclic)) (listof i64 acyclic))
+    (lambda (xs)
+      "`xs` ascending, each once (a merge sort: a run may put thousands)."
+      (if (or (null? xs) (null? (cdr xs)))
+          xs
+          (let ((h (ids-split xs nil nil)))
+            (ids-merged (ids-sorted (extract h 1)) (ids-sorted (extract h 2)) nil))))))
+
+"The nodes of shard `n` put since read or saved (`touched`), ascending,
+ each once."
+(define touched-of (subr qe (db i64) (listof i64 acyclic))
+  (lambda (d n)
+    (ids-sorted (filter (lambda ((i i64)) (i64= (shard-of-number i) n)) (get (extract d touched))))))
+
 (define-rec
   (shards-saved (subr qe (db (listof i64 acyclic) (subr kfx (sexp) bool) string (listof db-file acyclic) (listof db-file acyclic) (listof string acyclic))
                       (tupleof (listof db-file acyclic) (listof db-file acyclic) (listof string acyclic)))
@@ -1665,25 +1845,42 @@
             (shard (h where text next loaded dirty)
               (if (not dirty)
                   (shards-saved d (cdr ns) keep run values graphs heads)
-                  (let ((is (numbers-from (i64* (car ns) shard-span) 0 next nil)))
-                    (tagcase (nodes-files d (car ns) is keep (made-files nil nil nil nil (km-none) 0 0 (km-none) nil 0))
+                  (let* ((old (where-files where))
+                         ;; A delta (kayak-db 7) of the nodes put since read, over
+                         ;; the chain there: its cost what changed. Whole where
+                         ;; there is none, another run's files were put in, or
+                         ;; the chain is long (a compaction).
+                         (put (touched-of d (car ns)))
+                         (ch (chain-at d (car ns)))
+                         (delta (and (not (null? ch)) (not (string=? text "")) (not (null? put))
+                                     (not (i64-member? (car ns) (get (extract d wholes))))
+                                     (i64< (size ch) chain-most)))
+                         (is (if delta put (numbers-from (i64* (car ns) shard-span) 0 next nil))))
+                    (tagcase (nodes-files d (car ns) is keep (not delta) (made-files nil nil nil nil (km-none) 0 0 (km-none) nil 0))
                       (made-files (keys nodes files payload seen labels at fkeys frecs fn)
                         (let* ((file (string-append "g" (string-append (get (extract d mark)) (string-append h (string-append "." run)))))
                                (vs (db-value-names d is nil))
-                               (old (where-files where))
                                (t (string-list-append
-                                    (append (list "(kayak-shard 6 " (i64->string next) " " (i64->string at)
-                                                  (string-list-append (map (lambda ((x string)) (string-append " " x)) (append vs old)))
+                                    (append (list shard-head (i64->string next) " " (i64->string at) (if delta " delta" " whole")
+                                                  (string-list-append (map (lambda ((x string)) (string-append " " x)) (append vs (if delta ch old))))
                                                   ")\n" (string-list-append (reverse payload)) "\n(keys")
                                       (append (reverse keys)
                                         (append (list ")\n(reads")
                                           (append (reverse frecs)
                                             (append (list ")\n(nodes") (append (reverse nodes) (list ")\n")))))))))
-                               (w (where-of (cons file vs))))
+                               (w (if delta
+                                      ;; The chain kept, and its values' files.
+                                      (where-of (cons file (append old (append (where-values where) vs))))
+                                      (where-of (cons file vs)))))
                           (begin
-                            (sm-set! d (car ns) (shard h w t next #t #f))
-                            (set (extract d dropped)
-                                 (onto old (onto (filter (lambda ((x string)) (not (string-member? x vs))) (where-values where)) (get (extract d dropped)))))
+                            (chain-set! d (car ns) (if delta (cons file ch) (list file)))
+                            ;; A delta's shard's text the whole's still, which its
+                            ;; nodes not read are read from.
+                            (sm-set! d (car ns) (shard h w (if delta text t) next #t #f))
+                            (if delta
+                                #u
+                                (set (extract d dropped)
+                                     (onto old (onto (filter (lambda ((x string)) (not (string-member? x vs))) (where-values where)) (get (extract d dropped))))))
                             (shards-saved d (cdr ns) keep run (onto (reverse files) values)
                                           (cons (db-file file t) graphs)
                                           heads)))))))))))))
@@ -1717,6 +1914,8 @@
                        (list ") (" (db-words-joined (get (extract d parents))) "))\n"))))))
       (begin
         (set (extract d dirty) #f)
+        (set (extract d touched) nil)
+        (set (extract d wholes) nil)
         (set (extract d gen) g)
         (set (extract d superseded) (get (extract d parents)))
         (set (extract d parents) (list name))
