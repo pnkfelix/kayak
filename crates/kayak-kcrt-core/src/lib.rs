@@ -850,6 +850,181 @@ pub extern "C" fn kcrt_f64_to_string(args: *const u64, block: *mut u64) -> u64 {
     f64_string(args, block).unwrap_or_else(|m| failed(&m))
 }
 
+// ------------------------------------------------------------ floats (C623)
+
+/// An `f32`'s immediate's subtag (Fixpt's: its bits in the word's high
+/// half, the engine's `numbers.kfx`).
+const IMM_F32: u64 = 9;
+
+/// A flonum of `x` in kc's heap: a header of no fields and 8 bytes, frozen,
+/// then the bits (kayak-rt's `HeapWord::flonum`, Fixpt's `make_flonum`).
+fn flonum_in(block: *mut u64, x: f64) -> Result<u64, String> {
+    let at = heap::words(block, 2)?;
+    set(
+        at,
+        layout::value::make_header(KIND_FLONUM as u8, 0, 8) | (1 << 12) | (1 << 13),
+    );
+    set(at + 8, x.to_bits());
+    Ok(at + 8 + TAG_BLOBLET)
+}
+
+fn f64_of(v: u64) -> Result<f64, String> {
+    if v & TAG_MASK == TAG_BLOBLET && kind(v) == KIND_FLONUM {
+        Ok(f64::from_bits(word(v - TAG_BLOBLET)))
+    } else {
+        Err("an f64 expected".to_string())
+    }
+}
+
+fn is_f32(v: u64) -> bool {
+    v & TAG_MASK == TAG_IMMEDIATE && (v >> IMM_SHIFT) & IMM_MASK == IMM_F32
+}
+
+fn f32_word(x: f32) -> u64 {
+    ((x.to_bits() as u64) << 32) | (IMM_F32 << IMM_SHIFT) | TAG_IMMEDIATE
+}
+
+fn f32_of(v: u64) -> Result<f32, String> {
+    if is_f32(v) {
+        Ok(f32::from_bits((v >> 32) as u32))
+    } else {
+        Err("an f32 expected".to_string())
+    }
+}
+
+/// An integer's double, correctly rounded (kayak-rt's `int_to_f64`).
+fn int_f64(v: u64) -> Result<f64, String> {
+    let w = int_wide(v)?;
+    Ok(match w.to_i64() {
+        Some(n) => n as f64,
+        None => w.decimal().parse().unwrap_or(f64::NAN),
+    })
+}
+
+/// An integral double's integer, exact, a bignum past a fixnum (kayak-rt's
+/// `f64_to_int`); else a failure.
+fn f64_int(block: *mut u64, x: f64, what: &str) -> Result<u64, String> {
+    if !(x.is_finite() && x.fract() == 0.0) {
+        return Err(format!("{what}: not an integer"));
+    }
+    let w = if x.abs() < 9.2e18 {
+        Wide::of_i64(x as i64)
+    } else {
+        let bits = x.abs().to_bits();
+        let exponent = ((bits >> 52) & 0x7ff) as i64 - 1075;
+        let mut n = Wide::of_i64(((bits & ((1 << 52) - 1)) | (1 << 52)) as i64);
+        for _ in 0..exponent {
+            n = n.add(&n);
+        }
+        if x < 0.0 { Wide::of_i64(0).sub(&n) } else { n }
+    };
+    int_made(block, &w)
+}
+
+/// FX-26's floats' operations kc's code calls (x64.kfx's `x64-float-ops`),
+/// by number: IEEE's, as kayak-rt's `float.rs` makes them (Fixpt's
+/// `prim.rs` the reference: rounding ties to even; `f64->int` exact).
+/// An `f64` a flonum; an `f32` an immediate. Operand `b` unused by those of
+/// one.
+fn float_op(args: *const u64, block: *mut u64) -> Result<u64, String> {
+    let op = arg(args, 0) >> 3;
+    let (a, b) = (arg(args, 1), arg(args, 2));
+    let d = |x: f64| flonum_in(block, x);
+    match op {
+        0..=11 => {
+            let (x, y) = (f64_of(a)?, f64_of(b)?);
+            match op {
+                0 => d(x + y),
+                1 => d(x - y),
+                2 => d(x * y),
+                3 => d(x / y),
+                4 => d(x.min(y)),
+                5 => d(x.max(y)),
+                6 => Ok(boolean(x < y)),
+                7 => Ok(boolean(x <= y)),
+                8 => Ok(boolean(x > y)),
+                9 => Ok(boolean(x >= y)),
+                10 => Ok(boolean(x == y)),
+                _ => d(x.atan2(y)),
+            }
+        }
+        20..=39 if op != 29 && op != 31 => {
+            let x = f64_of(a)?;
+            match op {
+                20 => d(-x),
+                21 => d(x.abs()),
+                22 => d(x.sqrt()),
+                23 => d(x.floor()),
+                24 => d(x.ceil()),
+                25 => d(x.trunc()),
+                26 => d(x.round_ties_even()),
+                27 => d(x.exp()),
+                28 => f64_int(block, x, "f64->int"),
+                30 => Ok(f32_word(x as f32)),
+                32 => d(x.ln()),
+                33 => d(x.sin()),
+                34 => d(x.cos()),
+                35 => d(x.tan()),
+                36 => d(x.atan()),
+                37 => Ok(boolean(x.is_nan())),
+                38 => Ok(boolean(x.is_infinite())),
+                _ => Ok(boolean(x.is_finite())),
+            }
+        }
+        29 => d(int_f64(a)?),
+        // A literal's text, as Rust reads it, as Fixpt's reader does.
+        31 => d(string_text(a)
+            .parse::<f64>()
+            .map_err(|_| "kc: an f64 literal not read".to_string())?),
+        40..=50 => {
+            let (x, y) = (f32_of(a)?, f32_of(b)?);
+            Ok(match op {
+                40 => f32_word(x + y),
+                41 => f32_word(x - y),
+                42 => f32_word(x * y),
+                43 => f32_word(x / y),
+                44 => f32_word(x.min(y)),
+                45 => f32_word(x.max(y)),
+                46 => boolean(x < y),
+                47 => boolean(x <= y),
+                48 => boolean(x > y),
+                49 => boolean(x >= y),
+                _ => boolean(x == y),
+            })
+        }
+        68 => {
+            // Rounded once, from the integer (kayak-rt's `int_to_f32`).
+            let w = int_wide(a)?;
+            Ok(f32_word(match w.to_i64() {
+                Some(n) => n as f32,
+                None => w.decimal().parse().unwrap_or(f32::NAN),
+            }))
+        }
+        71 => Ok(boolean(is_f32(a))),
+        60..=70 => {
+            let x = f32_of(a)?;
+            match op {
+                60 => Ok(f32_word(-x)),
+                61 => Ok(f32_word(x.abs())),
+                62 => Ok(f32_word(x.sqrt())),
+                63 => Ok(f32_word(x.floor())),
+                64 => Ok(f32_word(x.ceil())),
+                65 => Ok(f32_word(x.trunc())),
+                66 => Ok(f32_word(x.round_ties_even())),
+                67 => f64_int(block, x as f64, "f32->int"),
+                69 => d(x as f64),
+                _ => string_in(block, &kayak_heap::write::f32_text(x)),
+            }
+        }
+        _ => Err(format!("kc: no float operation {op}")),
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kcrt_float_op(args: *const u64, block: *mut u64) -> u64 {
+    float_op(args, block).unwrap_or_else(|m| failed(&m))
+}
+
 /// `(datum-list->vector l)`, Fixpt's `list->vector`: a vector (kind 3) of
 /// `l`'s elements, laid out as Fixpt's `alloc` lays one: the header, the
 /// elements, a trailer, the value past it; none, a header alone. The room
@@ -1347,6 +1522,16 @@ extern "C" fn here_int_to_string(args: *const u64, block: *mut u64) -> u64 {
 
 /// Its value may be 0, a fixnum's (C572: `(- n n)`), so its failure is
 /// said apart, as `%sched`'s is.
+extern "C" fn here_float_op(args: *const u64, block: *mut u64) -> Answered {
+    match float_op(args, block) {
+        Ok(value) => Answered { value, failed: 0 },
+        Err(m) => Answered {
+            value: failed_here(m),
+            failed: 1,
+        },
+    }
+}
+
 extern "C" fn here_int_op(args: *const u64, block: *mut u64) -> Answered {
     match int_op(args, block) {
         Ok(value) => Answered { value, failed: 0 },
@@ -1401,6 +1586,7 @@ pub fn routine(name: &str) -> u64 {
         "kcrt_reverse" => here_reverse as *const (),
         "kcrt_int_to_string" => here_int_to_string as *const (),
         "kcrt_int_op" => here_int_op as *const (),
+        "kcrt_float_op" => here_float_op as *const (),
         "kcrt_char_to_string" => here_char_to_string as *const (),
         "kc_char_whitespace" => kc_char_whitespace as *const (),
         "kc_char_numeric" => kc_char_numeric as *const (),
@@ -1438,6 +1624,8 @@ fn atom(v: u64) -> String {
                 IMM_TRUE => "#t".into(),
                 IMM_NULL => "()".into(),
                 IMM_UNIT => "#u".into(),
+                // An `f32` (C623), as Fixpt writes one.
+                IMM_F32 => kayak_heap::write::f32_text(f32::from_bits((v >> 32) as u32)),
                 IMM_CHAR => {
                     let mut out = String::new();
                     put_char(
@@ -1461,6 +1649,8 @@ fn atom(v: u64) -> String {
             KIND_SYMBOL => string_text(kc_symbol_to_string(v)),
             // A bignum (C572), its decimal digits.
             KIND_BIGNUM => int_wide(v).map_or_else(|m| m, |w| w.decimal()),
+            // An `f64` (C623).
+            KIND_FLONUM => kayak_heap::write::f64_text(f64::from_bits(word(v - TAG_BLOBLET))),
             // A continuation, a closure over its copy (`captured`), as
             // Fixpt writes one (C620).
             KIND_CLOSURE if continuation_closure(v) => "#<continuation>".into(),

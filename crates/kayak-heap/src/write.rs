@@ -65,6 +65,26 @@ pub fn write_f64(x: f64) -> String {
 }
 
 /// `f64->string`: as a value is written, and with `.0` if it would have no
+/// A single as Fixpt writes one (C623; was kayak-rt's `write_f32`): as a
+/// double is, its digits the fewest that read back as the single, and a
+/// point if it has none.
+pub fn f32_text(x: f32) -> String {
+    let s = if x.is_nan() {
+        "+nan.0".to_string()
+    } else if x.is_infinite() {
+        if x > 0.0 { "+inf.0" } else { "-inf.0" }.to_string()
+    } else if x == x.trunc() && x.abs() < 1e21 {
+        format!("{x:.1}")
+    } else {
+        format!("{x}")
+    };
+    if x.is_finite() && !s.contains(['.', 'e', 'E']) {
+        format!("{s}.0")
+    } else {
+        s
+    }
+}
+
 /// point, so that it reads back as a double (Fixpt's `format_flonum`).
 #[inline]
 pub fn f64_text(x: f64) -> String {

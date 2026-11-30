@@ -111,14 +111,14 @@ pub mod kc_l0 {
     pub fn unary_primitives() -> List<Str> {
         static ONCE: std::sync::OnceLock<List<Str>> = std::sync::OnceLock::new();
         once(&ONCE, || {
-            kayak_rt::heap_cons(str_lit!("not"), kayak_rt::heap_cons(str_lit!("null?"), kayak_rt::heap_cons(str_lit!("zero?"), kayak_rt::heap_cons(str_lit!("char->integer"), kayak_rt::heap_cons(str_lit!("integer->char"), kayak_rt::heap_cons(str_lit!("car"), kayak_rt::heap_cons(str_lit!("cdr"), kayak_rt::heap_cons(str_lit!("pair?"), kayak_rt::heap_cons(str_lit!("bitwise-not"), kayak_rt::heap_cons(str_lit!("string-length"), kayak_rt::heap_cons(str_lit!("symbol->string"), kayak_rt::heap_cons(str_lit!("string->symbol"), kayak_rt::heap_cons(str_lit!("string?"), kayak_rt::heap_cons(str_lit!("symbol?"), kayak_rt::heap_cons(str_lit!("array-length"), kayak_rt::heap_cons(str_lit!("new"), kayak_rt::heap_cons(str_lit!("get"), kayak_rt::heap_cons(str_lit!("int?"), kayak_rt::heap_cons(str_lit!("char?"), kayak_rt::heap_cons(str_lit!("bool?"), kayak_rt::heap_cons(str_lit!("procedure?"), kayak_rt::heap_cons(str_lit!("array?"), kayak_rt::heap_cons(str_lit!("ref?"), kayak_rt::heap_cons(str_lit!("sum?"), kayak_rt::heap_cons(str_lit!("product?"), kayak_rt::heap_cons(str_lit!("vector?"), kayak_rt::heap_cons(str_lit!("bytevector?"), kayak_rt::heap_cons(str_lit!("keyword?"), kayak_rt::heap_cons(str_lit!("cwcc"), kayak_rt::heap_cons(str_lit!("current-marks"), kayak_rt::heap_cons(str_lit!("reverse"), kayak_rt::heap_cons(str_lit!("length"), kayak_rt::heap_cons(str_lit!("int->string"), kayak_rt::heap_cons(str_lit!("char->string"), kayak_rt::heap_cons(str_lit!("char-whitespace?"), kayak_rt::heap_cons(str_lit!("char-numeric?"), kayak_rt::heap_cons(str_lit!("string-hash"), kayak_rt::heap_cons(str_lit!("symbol-name-hash"), kayak_rt::heap_cons(str_lit!("f64?"), kayak_rt::heap_cons(str_lit!("f64->string"), kayak_rt::heap_cons(str_lit!("datum-list->vector"), kayak_rt::heap_cons(str_lit!("error"), kayak_rt::heap_cons(str_lit!("bytevector-length"), kayak_rt::heap_cons(str_lit!("u8->int"), kayak_rt::heap_cons(str_lit!("utf8?"), kayak_rt::heap_cons(str_lit!("utf8->string"), kayak_rt::nil()))))))))))))))))))))))))))))))))))))))))))))))
+            kayak_rt::heap_cons(str_lit!("not"), kayak_rt::heap_cons(str_lit!("null?"), kayak_rt::heap_cons(str_lit!("zero?"), kayak_rt::heap_cons(str_lit!("char->integer"), kayak_rt::heap_cons(str_lit!("integer->char"), kayak_rt::heap_cons(str_lit!("car"), kayak_rt::heap_cons(str_lit!("cdr"), kayak_rt::heap_cons(str_lit!("pair?"), kayak_rt::heap_cons(str_lit!("bitwise-not"), kayak_rt::heap_cons(str_lit!("string-length"), kayak_rt::heap_cons(str_lit!("symbol->string"), kayak_rt::heap_cons(str_lit!("string->symbol"), kayak_rt::heap_cons(str_lit!("string?"), kayak_rt::heap_cons(str_lit!("symbol?"), kayak_rt::heap_cons(str_lit!("array-length"), kayak_rt::heap_cons(str_lit!("new"), kayak_rt::heap_cons(str_lit!("get"), kayak_rt::heap_cons(str_lit!("int?"), kayak_rt::heap_cons(str_lit!("char?"), kayak_rt::heap_cons(str_lit!("bool?"), kayak_rt::heap_cons(str_lit!("procedure?"), kayak_rt::heap_cons(str_lit!("array?"), kayak_rt::heap_cons(str_lit!("ref?"), kayak_rt::heap_cons(str_lit!("sum?"), kayak_rt::heap_cons(str_lit!("product?"), kayak_rt::heap_cons(str_lit!("vector?"), kayak_rt::heap_cons(str_lit!("bytevector?"), kayak_rt::heap_cons(str_lit!("keyword?"), kayak_rt::heap_cons(str_lit!("cwcc"), kayak_rt::heap_cons(str_lit!("current-marks"), kayak_rt::heap_cons(str_lit!("reverse"), kayak_rt::heap_cons(str_lit!("length"), kayak_rt::heap_cons(str_lit!("int->string"), kayak_rt::heap_cons(str_lit!("char->string"), kayak_rt::heap_cons(str_lit!("char-whitespace?"), kayak_rt::heap_cons(str_lit!("char-numeric?"), kayak_rt::heap_cons(str_lit!("string-hash"), kayak_rt::heap_cons(str_lit!("symbol-name-hash"), kayak_rt::heap_cons(str_lit!("f64?"), kayak_rt::heap_cons(str_lit!("f64->string"), kayak_rt::heap_cons(str_lit!("datum-list->vector"), kayak_rt::heap_cons(str_lit!("error"), kayak_rt::heap_cons(str_lit!("bytevector-length"), kayak_rt::heap_cons(str_lit!("u8->int"), kayak_rt::heap_cons(str_lit!("utf8?"), kayak_rt::heap_cons(str_lit!("utf8->string"), kayak_rt::heap_cons(str_lit!("f64-neg"), kayak_rt::heap_cons(str_lit!("f64-abs"), kayak_rt::heap_cons(str_lit!("f64-sqrt"), kayak_rt::heap_cons(str_lit!("f64-floor"), kayak_rt::heap_cons(str_lit!("f64-ceiling"), kayak_rt::heap_cons(str_lit!("f64-truncate"), kayak_rt::heap_cons(str_lit!("f64-round"), kayak_rt::heap_cons(str_lit!("f64-exp"), kayak_rt::heap_cons(str_lit!("f64->int"), kayak_rt::heap_cons(str_lit!("int->f64"), kayak_rt::heap_cons(str_lit!("f64->f32"), kayak_rt::heap_cons(str_lit!("f64-log"), kayak_rt::heap_cons(str_lit!("f64-sin"), kayak_rt::heap_cons(str_lit!("f64-cos"), kayak_rt::heap_cons(str_lit!("f64-tan"), kayak_rt::heap_cons(str_lit!("f64-atan"), kayak_rt::heap_cons(str_lit!("f64-nan?"), kayak_rt::heap_cons(str_lit!("f64-infinite?"), kayak_rt::heap_cons(str_lit!("f64-finite?"), kayak_rt::heap_cons(str_lit!("f32-neg"), kayak_rt::heap_cons(str_lit!("f32-abs"), kayak_rt::heap_cons(str_lit!("f32-sqrt"), kayak_rt::heap_cons(str_lit!("f32-floor"), kayak_rt::heap_cons(str_lit!("f32-ceiling"), kayak_rt::heap_cons(str_lit!("f32-truncate"), kayak_rt::heap_cons(str_lit!("f32-round"), kayak_rt::heap_cons(str_lit!("f32->int"), kayak_rt::heap_cons(str_lit!("int->f32"), kayak_rt::heap_cons(str_lit!("f32->f64"), kayak_rt::heap_cons(str_lit!("f32->string"), kayak_rt::heap_cons(str_lit!("f32?"), kayak_rt::nil())))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
         })
     }
 
     pub fn binary_primitives() -> List<Str> {
         static ONCE: std::sync::OnceLock<List<Str>> = std::sync::OnceLock::new();
         once(&ONCE, || {
-            kayak_rt::heap_cons(str_lit!("cons"), kayak_rt::heap_cons(str_lit!("+"), kayak_rt::heap_cons(str_lit!("-"), kayak_rt::heap_cons(str_lit!("*"), kayak_rt::heap_cons(str_lit!("quotient"), kayak_rt::heap_cons(str_lit!("remainder"), kayak_rt::heap_cons(str_lit!("modulo"), kayak_rt::heap_cons(str_lit!("max"), kayak_rt::heap_cons(str_lit!("min"), kayak_rt::heap_cons(str_lit!("="), kayak_rt::heap_cons(str_lit!("<"), kayak_rt::heap_cons(str_lit!("<="), kayak_rt::heap_cons(str_lit!(">"), kayak_rt::heap_cons(str_lit!(">="), kayak_rt::heap_cons(str_lit!("bitwise-and"), kayak_rt::heap_cons(str_lit!("bitwise-ior"), kayak_rt::heap_cons(str_lit!("bitwise-xor"), kayak_rt::heap_cons(str_lit!("arithmetic-shift"), kayak_rt::heap_cons(str_lit!("char=?"), kayak_rt::heap_cons(str_lit!("char<?"), kayak_rt::heap_cons(str_lit!("char<=?"), kayak_rt::heap_cons(str_lit!("char>?"), kayak_rt::heap_cons(str_lit!("char>=?"), kayak_rt::heap_cons(str_lit!("eq?"), kayak_rt::heap_cons(str_lit!("string-ref"), kayak_rt::heap_cons(str_lit!("string=?"), kayak_rt::heap_cons(str_lit!("string<?"), kayak_rt::heap_cons(str_lit!("string-append"), kayak_rt::heap_cons(str_lit!("make-array"), kayak_rt::heap_cons(str_lit!("array-ref"), kayak_rt::heap_cons(str_lit!("set"), kayak_rt::heap_cons(str_lit!("symbol=?"), kayak_rt::heap_cons(str_lit!("bytevector-u8-ref"), kayak_rt::heap_cons(str_lit!("abort-current-continuation"), kayak_rt::heap_cons(str_lit!("escape"), kayak_rt::heap_cons(str_lit!("call-with-composable-continuation"), kayak_rt::heap_cons(str_lit!("call-with-oneshot-continuation"), kayak_rt::heap_cons(str_lit!("first-mark"), kayak_rt::heap_cons(str_lit!("marks-of"), kayak_rt::heap_cons(str_lit!("set-car!"), kayak_rt::heap_cons(str_lit!("set-cdr!"), kayak_rt::nil())))))))))))))))))))))))))))))))))))))))))
+            kayak_rt::heap_cons(str_lit!("cons"), kayak_rt::heap_cons(str_lit!("+"), kayak_rt::heap_cons(str_lit!("-"), kayak_rt::heap_cons(str_lit!("*"), kayak_rt::heap_cons(str_lit!("quotient"), kayak_rt::heap_cons(str_lit!("remainder"), kayak_rt::heap_cons(str_lit!("modulo"), kayak_rt::heap_cons(str_lit!("max"), kayak_rt::heap_cons(str_lit!("min"), kayak_rt::heap_cons(str_lit!("="), kayak_rt::heap_cons(str_lit!("<"), kayak_rt::heap_cons(str_lit!("<="), kayak_rt::heap_cons(str_lit!(">"), kayak_rt::heap_cons(str_lit!(">="), kayak_rt::heap_cons(str_lit!("bitwise-and"), kayak_rt::heap_cons(str_lit!("bitwise-ior"), kayak_rt::heap_cons(str_lit!("bitwise-xor"), kayak_rt::heap_cons(str_lit!("arithmetic-shift"), kayak_rt::heap_cons(str_lit!("char=?"), kayak_rt::heap_cons(str_lit!("char<?"), kayak_rt::heap_cons(str_lit!("char<=?"), kayak_rt::heap_cons(str_lit!("char>?"), kayak_rt::heap_cons(str_lit!("char>=?"), kayak_rt::heap_cons(str_lit!("eq?"), kayak_rt::heap_cons(str_lit!("string-ref"), kayak_rt::heap_cons(str_lit!("string=?"), kayak_rt::heap_cons(str_lit!("string<?"), kayak_rt::heap_cons(str_lit!("string-append"), kayak_rt::heap_cons(str_lit!("make-array"), kayak_rt::heap_cons(str_lit!("array-ref"), kayak_rt::heap_cons(str_lit!("set"), kayak_rt::heap_cons(str_lit!("symbol=?"), kayak_rt::heap_cons(str_lit!("bytevector-u8-ref"), kayak_rt::heap_cons(str_lit!("abort-current-continuation"), kayak_rt::heap_cons(str_lit!("escape"), kayak_rt::heap_cons(str_lit!("call-with-composable-continuation"), kayak_rt::heap_cons(str_lit!("call-with-oneshot-continuation"), kayak_rt::heap_cons(str_lit!("first-mark"), kayak_rt::heap_cons(str_lit!("marks-of"), kayak_rt::heap_cons(str_lit!("set-car!"), kayak_rt::heap_cons(str_lit!("set-cdr!"), kayak_rt::heap_cons(str_lit!("f64+"), kayak_rt::heap_cons(str_lit!("f64-"), kayak_rt::heap_cons(str_lit!("f64*"), kayak_rt::heap_cons(str_lit!("f64/"), kayak_rt::heap_cons(str_lit!("f64-min"), kayak_rt::heap_cons(str_lit!("f64-max"), kayak_rt::heap_cons(str_lit!("f64<"), kayak_rt::heap_cons(str_lit!("f64<="), kayak_rt::heap_cons(str_lit!("f64>"), kayak_rt::heap_cons(str_lit!("f64>="), kayak_rt::heap_cons(str_lit!("f64="), kayak_rt::heap_cons(str_lit!("f64-atan2"), kayak_rt::heap_cons(str_lit!("f32+"), kayak_rt::heap_cons(str_lit!("f32-"), kayak_rt::heap_cons(str_lit!("f32*"), kayak_rt::heap_cons(str_lit!("f32/"), kayak_rt::heap_cons(str_lit!("f32-min"), kayak_rt::heap_cons(str_lit!("f32-max"), kayak_rt::heap_cons(str_lit!("f32<"), kayak_rt::heap_cons(str_lit!("f32<="), kayak_rt::heap_cons(str_lit!("f32>"), kayak_rt::heap_cons(str_lit!("f32>="), kayak_rt::heap_cons(str_lit!("f32="), kayak_rt::nil()))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
         })
     }
 
@@ -182,6 +182,13 @@ pub mod kc_l0 {
         string_append(str_lit!("(bigint \""), string_append(t, str_lit!("\")")))
     }
 
+    // An `f64` literal's term (C623): a flonum of its text, as kcrt reads
+    // it, made where it is met (the back end makes no constant of one).
+    #[inline]
+    pub fn l0_real_term(t: Str) -> Str {
+        string_append(str_lit!("(prim %f64-literal (string "), string_append(kc_datum().call(str(t, str_lit!(""), 0i64)), str_lit!("))")))
+    }
+
     /// A sum's tag as written, as the checker reads it (`label-of`): a
     /// keyword `#:t` the tag `t` (C291), a procedural macro's alias
     /// `%~K.N:t` too (C446), in `sum` and in a `tagcase`'s arm alike (C611).
@@ -206,6 +213,9 @@ pub mod kc_l0 {
         } else if Sexp::__is_Big(tagcase_) {
             let (t, f, p,) = Sexp::__Big(tagcase_);
             l0_bigint_term(t)
+        } else if Sexp::__is_Real(tagcase_) {
+            let (t, f, p,) = Sexp::__Real(tagcase_);
+            l0_real_term(t)
         } else if Sexp::__is_Chr(tagcase_) {
             let (c, f, p,) = Sexp::__Chr(tagcase_);
             string_append(str_lit!("(char "), string_append(i64_to_string(char_to_i64(c)), str_lit!(")")))
@@ -259,12 +269,16 @@ pub mod kc_l0 {
         }
     }
 
-    #[inline]
+    /// Whether `d` holds what kc makes no constant of: a vector, an `f64`
+    /// (C623).
     pub fn l0_has_vector_p(d: kayak_rt::data::DataAt<'static, Sexp>) -> bool {
         let tagcase_ = d;
         if Sexp::__is_Lst(tagcase_) {
             let (ys, f, l, p,) = Sexp::__Lst(tagcase_);
             (head_is_p(d, str_lit!("#vector")) || any_p(kayak_rt::as_proc(l0_has_vector_p), ys))
+        } else if Sexp::__is_Real(tagcase_) {
+            let (t, f, p,) = Sexp::__Real(tagcase_);
+            true
         } else {
             let other = tagcase_;
             false
@@ -837,6 +851,9 @@ pub mod kc_l0 {
             } else if Sexp::__is_Big(tagcase_) {
                 let (t, f, p,) = Sexp::__Big(tagcase_);
                 return l0_made(l0_bigint_term(t), next);
+            } else if Sexp::__is_Real(tagcase_) {
+                let (t, f, p,) = Sexp::__Real(tagcase_);
+                return l0_made(l0_real_term(t), next);
             } else if Sexp::__is_Chr(tagcase_) {
                 let (c, f, p,) = Sexp::__Chr(tagcase_);
                 return l0_made(string_append(str_lit!("(char "), string_append(i64_to_string(char_to_i64(c)), str_lit!(")"))), next);
@@ -1492,7 +1509,7 @@ pub mod kc_l0 {
             let shape = sym_name(car(a));
             let test = if string_eq_p(shape, str_lit!("nil")) {
                 str_lit!("null?")
-            } else if string_member_p(shape, kayak_rt::heap_cons(str_lit!("int"), kayak_rt::heap_cons(str_lit!("char"), kayak_rt::heap_cons(str_lit!("bool"), kayak_rt::heap_cons(str_lit!("pair"), kayak_rt::heap_cons(str_lit!("string"), kayak_rt::heap_cons(str_lit!("symbol"), kayak_rt::heap_cons(str_lit!("procedure"), kayak_rt::heap_cons(str_lit!("sum"), kayak_rt::heap_cons(str_lit!("product"), kayak_rt::heap_cons(str_lit!("vector"), kayak_rt::heap_cons(str_lit!("bytevector"), kayak_rt::heap_cons(str_lit!("keyword"), kayak_rt::nil()))))))))))))) {
+            } else if string_member_p(shape, kayak_rt::heap_cons(str_lit!("int"), kayak_rt::heap_cons(str_lit!("char"), kayak_rt::heap_cons(str_lit!("bool"), kayak_rt::heap_cons(str_lit!("pair"), kayak_rt::heap_cons(str_lit!("string"), kayak_rt::heap_cons(str_lit!("symbol"), kayak_rt::heap_cons(str_lit!("procedure"), kayak_rt::heap_cons(str_lit!("sum"), kayak_rt::heap_cons(str_lit!("product"), kayak_rt::heap_cons(str_lit!("vector"), kayak_rt::heap_cons(str_lit!("bytevector"), kayak_rt::heap_cons(str_lit!("keyword"), kayak_rt::heap_cons(str_lit!("f64"), kayak_rt::heap_cons(str_lit!("f32"), kayak_rt::nil()))))))))))))))) {
                 string_append(shape, str_lit!("?"))
             } else if string_eq_p(shape, str_lit!("bloblet")) {
                 str_lit!("array?")

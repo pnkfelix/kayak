@@ -75,7 +75,13 @@
               ;; A datum's bytevector (C529): its length, a byte a fixnum.
               "bytevector-length" "u8->int"
               ;; A datum's `utf8` (C532): whether one, its text.
-              "utf8?" "utf8->string"))
+              "utf8?" "utf8->string"
+              ;; FX-26's floats (C623), kcrt's `kc_float_op`.
+              "f64-neg" "f64-abs" "f64-sqrt" "f64-floor" "f64-ceiling" "f64-truncate" "f64-round" "f64-exp"
+              "f64->int" "int->f64" "f64->f32" "f64-log" "f64-sin" "f64-cos" "f64-tan" "f64-atan"
+              "f64-nan?" "f64-infinite?" "f64-finite?"
+              "f32-neg" "f32-abs" "f32-sqrt" "f32-floor" "f32-ceiling" "f32-truncate" "f32-round"
+              "f32->int" "int->f32" "f32->f64" "f32->string" "f32?"))
 
       (define binary-primitives (listof string acyclic)
         (list "cons" "+" "-" "*" "quotient" "remainder" "modulo" "max" "min" "=" "<" "<=" ">" ">="
@@ -96,7 +102,10 @@
               ;; A key's innermost mark, or the default; a continuation's (C460).
               "first-mark" "marks-of"
               ;; A pair's fields set (C620), FX-26's.
-              "set-car!" "set-cdr!"))
+              "set-car!" "set-cdr!"
+              ;; FX-26's floats (C623), kcrt's `kc_float_op`.
+              "f64+" "f64-" "f64*" "f64/" "f64-min" "f64-max" "f64<" "f64<=" "f64>" "f64>=" "f64=" "f64-atan2"
+              "f32+" "f32-" "f32*" "f32/" "f32-min" "f32-max" "f32<" "f32<=" "f32>" "f32>=" "f32="))
 
       "The core forms' keywords (C463): at a form's head each is its form,
        as Fixpt has it, a global of its name or not (`(define if ...)`,
@@ -137,6 +146,11 @@
     (define l0-bigint-term (subr kfx (string) string)
       (lambda (t) (string-append "(bigint \"" (string-append t "\")"))))
 
+    "An `f64` literal's term (C623): a flonum of its text, as kcrt reads
+     it, made where it is met (the back end makes no constant of one)."
+    (define l0-real-term (subr kfx (string) string)
+      (lambda (t) (string-append "(prim %f64-literal (string " (string-append (kc-datum (str t "" 0)) "))"))))
+
     (define l0-tag-name (subr kfx (sexp) string)
       (lambda (e)
         "A sum's tag as written, as the checker reads it (`label-of`): a
@@ -156,6 +170,7 @@
           (tagcase d
             (num (k f p) (l0-int-term k))
             (big (t f p) (l0-bigint-term t))
+            (real (t f p) (l0-real-term t))
             (chr (c f p) (string-append "(char " (string-append (i64->string (char->i64 c)) ")")))
             (str (s f p) (string-append "(string " (string-append (kc-datum d) ")")))
             (sym (n f p)
@@ -188,8 +203,11 @@
                 (else (string-list-append (list "(quoted " (l0-quoted (car ys)) " " (l0-quoted-items (cdr ys)) ")"))))))
       (l0-has-vector? (subr kfx (sexp) bool)
         (lambda (d)
+          "Whether `d` holds what kc makes no constant of: a vector, an `f64`
+           (C623)."
           (tagcase d
             (lst (ys f l p) (or (head-is? d "#vector") (any? l0-has-vector? ys)))
+            (real (t f p) #t)
             (else other #f)))))
 
     (define-rec
@@ -385,6 +403,8 @@
               ;; An integer past a fixnum (C572), a bignum: its text.
               (num (k f p) (l0-made (l0-int-term k) next))
               (big (t f p) (l0-made (l0-bigint-term t) next))
+              ;; An `f64` literal (C623): its text, read by kcrt.
+              (real (t f p) (l0-made (l0-real-term t) next))
               (chr (c f p) (l0-made (string-append "(char " (string-append (i64->string (char->i64 c)) ")")) next))
               ;; A string, its text as the reader reads it back (C421).
               (str (t f p) (l0-made (string-append "(string " (string-append (kc-datum e) ")")) next))
@@ -783,7 +803,7 @@
                     (else
                      (let* ((shape (sym-name (car a)))
                             (test (cond ((string=? shape "nil") "null?")
-                                        ((string-member? shape (list "int" "char" "bool" "pair" "string" "symbol" "procedure" "sum" "product" "vector" "bytevector" "keyword")) (string-append shape "?"))
+                                        ((string-member? shape (list "int" "char" "bool" "pair" "string" "symbol" "procedure" "sum" "product" "vector" "bytevector" "keyword" "f64" "f32")) (string-append shape "?"))
                                         ;; Fixpt's names for the rest (`parse.rs`'s `TYPECASE_SHAPES`, C448).
                                         ((string=? shape "bloblet") "array?")
                                         ((string=? shape "box") "ref?")

@@ -569,6 +569,72 @@ pub mod kc_x64 {
         x64_emit_label(c, store)
     }
 
+    // A float operation's number, kcrt's `float_op`'s (C623); -1 of any
+    // other name.
+    #[inline]
+    pub fn x64_float_names() -> List<Str> {
+        static ONCE: std::sync::OnceLock<List<Str>> = std::sync::OnceLock::new();
+        once(&ONCE, || {
+            kayak_rt::heap_cons(str_lit!("f64+"), kayak_rt::heap_cons(str_lit!("f64-"), kayak_rt::heap_cons(str_lit!("f64*"), kayak_rt::heap_cons(str_lit!("f64/"), kayak_rt::heap_cons(str_lit!("f64-min"), kayak_rt::heap_cons(str_lit!("f64-max"), kayak_rt::heap_cons(str_lit!("f64<"), kayak_rt::heap_cons(str_lit!("f64<="), kayak_rt::heap_cons(str_lit!("f64>"), kayak_rt::heap_cons(str_lit!("f64>="), kayak_rt::heap_cons(str_lit!("f64="), kayak_rt::heap_cons(str_lit!("f64-atan2"), kayak_rt::nil()))))))))))))
+        })
+    }
+
+    #[inline]
+    pub fn x64_float_unary_names() -> List<Str> {
+        static ONCE: std::sync::OnceLock<List<Str>> = std::sync::OnceLock::new();
+        once(&ONCE, || {
+            kayak_rt::heap_cons(str_lit!("f64-neg"), kayak_rt::heap_cons(str_lit!("f64-abs"), kayak_rt::heap_cons(str_lit!("f64-sqrt"), kayak_rt::heap_cons(str_lit!("f64-floor"), kayak_rt::heap_cons(str_lit!("f64-ceiling"), kayak_rt::heap_cons(str_lit!("f64-truncate"), kayak_rt::heap_cons(str_lit!("f64-round"), kayak_rt::heap_cons(str_lit!("f64-exp"), kayak_rt::heap_cons(str_lit!("f64->int"), kayak_rt::heap_cons(str_lit!("int->f64"), kayak_rt::heap_cons(str_lit!("f64->f32"), kayak_rt::heap_cons(str_lit!("%f64-literal"), kayak_rt::heap_cons(str_lit!("f64-log"), kayak_rt::heap_cons(str_lit!("f64-sin"), kayak_rt::heap_cons(str_lit!("f64-cos"), kayak_rt::heap_cons(str_lit!("f64-tan"), kayak_rt::heap_cons(str_lit!("f64-atan"), kayak_rt::heap_cons(str_lit!("f64-nan?"), kayak_rt::heap_cons(str_lit!("f64-infinite?"), kayak_rt::heap_cons(str_lit!("f64-finite?"), kayak_rt::nil()))))))))))))))))))))
+        })
+    }
+
+    #[inline]
+    pub fn x64_f32_names() -> List<Str> {
+        static ONCE: std::sync::OnceLock<List<Str>> = std::sync::OnceLock::new();
+        once(&ONCE, || {
+            kayak_rt::heap_cons(str_lit!("f32+"), kayak_rt::heap_cons(str_lit!("f32-"), kayak_rt::heap_cons(str_lit!("f32*"), kayak_rt::heap_cons(str_lit!("f32/"), kayak_rt::heap_cons(str_lit!("f32-min"), kayak_rt::heap_cons(str_lit!("f32-max"), kayak_rt::heap_cons(str_lit!("f32<"), kayak_rt::heap_cons(str_lit!("f32<="), kayak_rt::heap_cons(str_lit!("f32>"), kayak_rt::heap_cons(str_lit!("f32>="), kayak_rt::heap_cons(str_lit!("f32="), kayak_rt::nil())))))))))))
+        })
+    }
+
+    #[inline]
+    pub fn x64_f32_unary_names() -> List<Str> {
+        static ONCE: std::sync::OnceLock<List<Str>> = std::sync::OnceLock::new();
+        once(&ONCE, || {
+            kayak_rt::heap_cons(str_lit!("f32-neg"), kayak_rt::heap_cons(str_lit!("f32-abs"), kayak_rt::heap_cons(str_lit!("f32-sqrt"), kayak_rt::heap_cons(str_lit!("f32-floor"), kayak_rt::heap_cons(str_lit!("f32-ceiling"), kayak_rt::heap_cons(str_lit!("f32-truncate"), kayak_rt::heap_cons(str_lit!("f32-round"), kayak_rt::heap_cons(str_lit!("f32->int"), kayak_rt::heap_cons(str_lit!("int->f32"), kayak_rt::heap_cons(str_lit!("f32->f64"), kayak_rt::heap_cons(str_lit!("f32->string"), kayak_rt::heap_cons(str_lit!("f32?"), kayak_rt::nil()))))))))))))
+        })
+    }
+
+    pub fn x64_index_of(mut n: Str, mut ns: List<Str>, mut i: i64) -> i64 {
+        loop {
+            if null_p(ns) {
+                return the::<i64>(-1i64);
+            } else if string_eq_p(car(ns), n) {
+                return i;
+            } else {
+                (ns, i) = (cdr(ns), i64_plus(i, 1i64));
+                continue;
+            }
+        }
+    }
+
+    pub fn x64_float_op(n: Str) -> i64 {
+        if i64_gt_eq(x64_index_of(n, x64_float_names(), 0i64), 0i64) {
+            x64_index_of(n, x64_float_names(), 0i64)
+        } else if i64_gt_eq(x64_index_of(n, x64_float_unary_names(), 0i64), 0i64) {
+            i64_plus(20i64, x64_index_of(n, x64_float_unary_names(), 0i64))
+        } else if i64_gt_eq(x64_index_of(n, x64_f32_names(), 0i64), 0i64) {
+            i64_plus(40i64, x64_index_of(n, x64_f32_names(), 0i64))
+        } else if i64_gt_eq(x64_index_of(n, x64_f32_unary_names(), 0i64), 0i64) {
+            i64_plus(60i64, x64_index_of(n, x64_f32_unary_names(), 0i64))
+        } else {
+            the::<i64>(-1i64)
+        }
+    }
+
+    #[inline]
+    pub fn x64_float_binary_p(k: i64) -> bool {
+        (i64_lt(k, 20i64) || (i64_gt_eq(k, 40i64) && i64_lt(k, 60i64)))
+    }
+
     // The bloblet kind a predicate tests for (C448).
     pub fn x64_kind_of(n: Str) -> i64 {
         if string_eq_p(n, str_lit!("array?")) {
@@ -1752,7 +1818,9 @@ pub mod kc_x64 {
 
     /// Code that makes `%rax`, the argument, the primitive `n`'s value.
     pub fn x64_emit_unary(c: kayak_rt::data::DataAt<'static, X64Code>, n: Str) -> kayak_rt::data::DataAt<'static, X64Code> {
-        if string_eq_p(n, str_lit!("not")) {
+        if i64_gt_eq(x64_float_op(n), 0i64) {
+            x64_emits(c, kayak_rt::heap_cons(string_append(str_lit!("movl $"), string_append(i64_to_string(i64_star(8i64, x64_float_op(n))), str_lit!(", %edi"))), kayak_rt::heap_cons(str_lit!("movq %rax, %rsi"), kayak_rt::heap_cons(str_lit!("movl $0, %edx"), kayak_rt::heap_cons(str_lit!("call kc_float_op"), kayak_rt::nil())))))
+        } else if string_eq_p(n, str_lit!("not")) {
             x64_boolean_if(x64_emit(c, string_append(str_lit!("cmpq $"), string_append(i64_to_string(x64_word_false()), str_lit!(", %rax")))), str_lit!("e"))
         } else if string_eq_p(n, str_lit!("null?")) {
             x64_boolean_if(x64_emit(c, string_append(str_lit!("cmpq $"), string_append(i64_to_string(x64_word_nil()), str_lit!(", %rax")))), str_lit!("e"))
@@ -2005,6 +2073,12 @@ pub mod kc_x64 {
             x64_emit(c, str_lit!("movq %rdx, %r12"))
         } else if string_eq_p(n, str_lit!("set")) {
             x64_emits(x64_barrier(c, str_lit!("%rax"), str_lit!("%rcx")), kayak_rt::heap_cons(str_lit!("movq %rcx, -20(%rax)"), kayak_rt::heap_cons(str_lit!("movq $27, %rax"), kayak_rt::nil())))
+        } else if i64_gt_eq(x64_float_op(n), 0i64) {
+            x64_emits(c, kayak_rt::heap_cons(string_append(str_lit!("movl $"), string_append(i64_to_string(i64_star(8i64, x64_float_op(n))), str_lit!(", %edi"))), kayak_rt::heap_cons(str_lit!("movq %rax, %rsi"), kayak_rt::heap_cons(if x64_float_binary_p(x64_float_op(n)) {
+                str_lit!("movq %rcx, %rdx")
+            } else {
+                str_lit!("movl $0, %edx")
+            }, kayak_rt::heap_cons(str_lit!("call kc_float_op"), kayak_rt::nil())))))
         } else if (string_eq_p(n, str_lit!("set-car!")) || string_eq_p(n, str_lit!("set-cdr!"))) {
             let c = x64_emits(c, kayak_rt::heap_cons(str_lit!("movq %rax, %rdx"), kayak_rt::heap_cons(str_lit!("andq $7, %rdx"), kayak_rt::heap_cons(str_lit!("cmpq $1, %rdx"), kayak_rt::nil()))));
             let c = x64_failing_if(c, str_lit!("ne"), x64_fail_not_a_pair());
@@ -2407,7 +2481,7 @@ pub mod kc_x64 {
             string_append(str_lit!("    leaq "), string_append(x64_proc_symbol(str_lit!("%phase1-apply")), str_lit!("(%rip), %rax\n")))
         } else {
             str_lit!("    movl $0, %eax\n")
-        }, kayak_rt::heap_cons(str_lit!("    ret\n"), kayak_rt::heap_cons(str_lit!("    .text\n    .globl kc_call2\nkc_call2:\n    pushq %r15\n    pushq %r13\n    pushq %r12\n    movq %r8, %r15\n"), kayak_rt::heap_cons(str_lit!("    movq 680(%r15), %r12\n    movq 696(%r15), %r13\n    movq %rsp, 704(%r15)\n"), kayak_rt::heap_cons(str_lit!("    movq %rsp, 672(%r15)\n"), kayak_rt::heap_cons(str_lit!("    movq %rdi, %rax\n    movq %rsi, %rdi\n    movq %rdx, %rsi\n"), kayak_rt::heap_cons(str_lit!("    call *%rax\n"), kayak_rt::heap_cons(str_lit!("    movq %r12, 680(%r15)\n"), kayak_rt::heap_cons(str_lit!("    popq %r12\n    popq %r13\n    popq %r15\n    ret\n"), kayak_rt::heap_cons(x64_heap_routine(str_lit!("kc_string_append"), str_lit!("kcrt_string_append"), 2i64), kayak_rt::heap_cons(x64_heap_routine(str_lit!("kc_substring"), str_lit!("kcrt_substring"), 3i64), kayak_rt::heap_cons(x64_heap_routine(str_lit!("kc_sched"), str_lit!("kcrt_sched"), 3i64), kayak_rt::heap_cons(x64_heap_routine(str_lit!("kc_append"), str_lit!("kcrt_append"), 2i64), kayak_rt::heap_cons(x64_heap_routine(str_lit!("kc_reverse"), str_lit!("kcrt_reverse"), 1i64), kayak_rt::heap_cons(x64_heap_routine(str_lit!("kc_int_to_string"), str_lit!("kcrt_int_to_string"), 1i64), kayak_rt::heap_cons(x64_heap_routine(str_lit!("kc_int_op"), str_lit!("kcrt_int_op"), 3i64), kayak_rt::heap_cons(x64_heap_routine(str_lit!("kc_utf8_to_string"), str_lit!("kcrt_utf8_to_string"), 1i64), kayak_rt::heap_cons(x64_heap_routine(str_lit!("kc_char_to_string"), str_lit!("kcrt_char_to_string"), 1i64), kayak_rt::heap_cons(x64_heap_routine(str_lit!("kc_f64_to_string"), str_lit!("kcrt_f64_to_string"), 1i64), kayak_rt::heap_cons(x64_heap_routine(str_lit!("kc_list_to_vector"), str_lit!("kcrt_list_to_vector"), 1i64), kayak_rt::heap_cons(x64_heap_routine(str_lit!("kc_given"), str_lit!("kcrt_given"), 1i64), kayak_rt::heap_cons(str_lit!("    .text\n    .globl kc_apply_run\nkc_apply_run:\n    pushq %r15\n    pushq %r13\n    pushq %r12\n    movq %rdi, %r15\n"), kayak_rt::heap_cons(str_lit!("    call kc_apply_address\n    testq %rax, %rax\n    jne .Lkc_apply_have\n    movl $9, %edi\n    call kc_fail\n"), kayak_rt::heap_cons(str_lit!(".Lkc_apply_have:\n    subq $16, %rsp\n    movq %rax, 0(%rsp)\n    movq $0, 8(%rsp)\n"), kayak_rt::heap_cons(str_lit!("    movq 680(%r15), %r12\n    movq 696(%r15), %r13\n"), kayak_rt::heap_cons(str_lit!("    leaq 16(%rsp), %rax\n    movq %rax, 704(%r15)\n"), kayak_rt::heap_cons(str_lit!("    movl $0, %edi\n    call kc_given\n    movq %rax, 8(%rsp)\n    movl $8, %edi\n    call kc_given\n    movq %rax, %rdx\n"), kayak_rt::heap_cons(str_lit!("    movq %r12, 680(%r15)\n"), kayak_rt::heap_cons(str_lit!("    movq 8(%rsp), %rsi\n    movq 0(%rsp), %rdi\n    movl $0, %ecx\n    movq %r15, %r8\n"), kayak_rt::heap_cons(str_lit!("    call kc_call2\n    movq %rax, %rdi\n    call kc_show\n    addq $16, %rsp\n    popq %r12\n    popq %r13\n    popq %r15\n    ret\n"), kayak_rt::nil())))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+        }, kayak_rt::heap_cons(str_lit!("    ret\n"), kayak_rt::heap_cons(str_lit!("    .text\n    .globl kc_call2\nkc_call2:\n    pushq %r15\n    pushq %r13\n    pushq %r12\n    movq %r8, %r15\n"), kayak_rt::heap_cons(str_lit!("    movq 680(%r15), %r12\n    movq 696(%r15), %r13\n    movq %rsp, 704(%r15)\n"), kayak_rt::heap_cons(str_lit!("    movq %rsp, 672(%r15)\n"), kayak_rt::heap_cons(str_lit!("    movq %rdi, %rax\n    movq %rsi, %rdi\n    movq %rdx, %rsi\n"), kayak_rt::heap_cons(str_lit!("    call *%rax\n"), kayak_rt::heap_cons(str_lit!("    movq %r12, 680(%r15)\n"), kayak_rt::heap_cons(str_lit!("    popq %r12\n    popq %r13\n    popq %r15\n    ret\n"), kayak_rt::heap_cons(x64_heap_routine(str_lit!("kc_string_append"), str_lit!("kcrt_string_append"), 2i64), kayak_rt::heap_cons(x64_heap_routine(str_lit!("kc_substring"), str_lit!("kcrt_substring"), 3i64), kayak_rt::heap_cons(x64_heap_routine(str_lit!("kc_sched"), str_lit!("kcrt_sched"), 3i64), kayak_rt::heap_cons(x64_heap_routine(str_lit!("kc_append"), str_lit!("kcrt_append"), 2i64), kayak_rt::heap_cons(x64_heap_routine(str_lit!("kc_reverse"), str_lit!("kcrt_reverse"), 1i64), kayak_rt::heap_cons(x64_heap_routine(str_lit!("kc_int_to_string"), str_lit!("kcrt_int_to_string"), 1i64), kayak_rt::heap_cons(x64_heap_routine(str_lit!("kc_int_op"), str_lit!("kcrt_int_op"), 3i64), kayak_rt::heap_cons(x64_heap_routine(str_lit!("kc_float_op"), str_lit!("kcrt_float_op"), 3i64), kayak_rt::heap_cons(x64_heap_routine(str_lit!("kc_utf8_to_string"), str_lit!("kcrt_utf8_to_string"), 1i64), kayak_rt::heap_cons(x64_heap_routine(str_lit!("kc_char_to_string"), str_lit!("kcrt_char_to_string"), 1i64), kayak_rt::heap_cons(x64_heap_routine(str_lit!("kc_f64_to_string"), str_lit!("kcrt_f64_to_string"), 1i64), kayak_rt::heap_cons(x64_heap_routine(str_lit!("kc_list_to_vector"), str_lit!("kcrt_list_to_vector"), 1i64), kayak_rt::heap_cons(x64_heap_routine(str_lit!("kc_given"), str_lit!("kcrt_given"), 1i64), kayak_rt::heap_cons(str_lit!("    .text\n    .globl kc_apply_run\nkc_apply_run:\n    pushq %r15\n    pushq %r13\n    pushq %r12\n    movq %rdi, %r15\n"), kayak_rt::heap_cons(str_lit!("    call kc_apply_address\n    testq %rax, %rax\n    jne .Lkc_apply_have\n    movl $9, %edi\n    call kc_fail\n"), kayak_rt::heap_cons(str_lit!(".Lkc_apply_have:\n    subq $16, %rsp\n    movq %rax, 0(%rsp)\n    movq $0, 8(%rsp)\n"), kayak_rt::heap_cons(str_lit!("    movq 680(%r15), %r12\n    movq 696(%r15), %r13\n"), kayak_rt::heap_cons(str_lit!("    leaq 16(%rsp), %rax\n    movq %rax, 704(%r15)\n"), kayak_rt::heap_cons(str_lit!("    movl $0, %edi\n    call kc_given\n    movq %rax, 8(%rsp)\n    movl $8, %edi\n    call kc_given\n    movq %rax, %rdx\n"), kayak_rt::heap_cons(str_lit!("    movq %r12, 680(%r15)\n"), kayak_rt::heap_cons(str_lit!("    movq 8(%rsp), %rsi\n    movq 0(%rsp), %rdi\n    movl $0, %ecx\n    movq %r15, %r8\n"), kayak_rt::heap_cons(str_lit!("    call kc_call2\n    movq %rax, %rdi\n    call kc_show\n    addq $16, %rsp\n    popq %r12\n    popq %r13\n    popq %r15\n    ret\n"), kayak_rt::nil()))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
     }
 
     // The runtime's procedures kc's code calls, in order: in process, each
@@ -2415,7 +2489,7 @@ pub mod kc_x64 {
     pub fn x64_services() -> Strings {
         static ONCE: std::sync::OnceLock<Strings> = std::sync::OnceLock::new();
         once(&ONCE, || {
-            kayak_rt::heap_cons(str_lit!("kc_show"), kayak_rt::heap_cons(str_lit!("kc_fail"), kayak_rt::heap_cons(str_lit!("kc_intern"), kayak_rt::heap_cons(str_lit!("kc_string_eq"), kayak_rt::heap_cons(str_lit!("kc_string_lt"), kayak_rt::heap_cons(str_lit!("kcrt_string_append"), kayak_rt::heap_cons(str_lit!("kcrt_substring"), kayak_rt::heap_cons(str_lit!("kc_symbol_to_string"), kayak_rt::heap_cons(str_lit!("kc_is_string"), kayak_rt::heap_cons(str_lit!("kc_is_symbol"), kayak_rt::heap_cons(str_lit!("kc_is_procedure"), kayak_rt::heap_cons(str_lit!("kc_is_kind"), kayak_rt::heap_cons(str_lit!("kcrt_append"), kayak_rt::heap_cons(str_lit!("kc_array_index_fail"), kayak_rt::heap_cons(str_lit!("kc_make_array_fail"), kayak_rt::heap_cons(str_lit!("kc_string_index_fail"), kayak_rt::heap_cons(str_lit!("kc_collect"), kayak_rt::heap_cons(str_lit!("kcrt_given"), kayak_rt::heap_cons(str_lit!("kc_gc_reset"), kayak_rt::heap_cons(str_lit!("kcrt_capture"), kayak_rt::heap_cons(str_lit!("kcrt_resume_copy"), kayak_rt::heap_cons(str_lit!("kcrt_current_marks"), kayak_rt::heap_cons(str_lit!("kcrt_marks_of"), kayak_rt::heap_cons(str_lit!("kcrt_reverse"), kayak_rt::heap_cons(str_lit!("kcrt_int_to_string"), kayak_rt::heap_cons(str_lit!("kcrt_int_op"), kayak_rt::heap_cons(str_lit!("kcrt_char_to_string"), kayak_rt::heap_cons(str_lit!("kc_char_whitespace"), kayak_rt::heap_cons(str_lit!("kc_char_numeric"), kayak_rt::heap_cons(str_lit!("kc_string_hash"), kayak_rt::heap_cons(str_lit!("kc_symbol_hash"), kayak_rt::heap_cons(str_lit!("kcrt_f64_to_string"), kayak_rt::heap_cons(str_lit!("kcrt_list_to_vector"), kayak_rt::heap_cons(str_lit!("kc_error"), kayak_rt::heap_cons(str_lit!("kc_string_search"), kayak_rt::heap_cons(str_lit!("kc_bytevector_length"), kayak_rt::heap_cons(str_lit!("kcrt_bytevector_u8_ref"), kayak_rt::heap_cons(str_lit!("kc_is_utf8"), kayak_rt::heap_cons(str_lit!("kcrt_utf8_to_string"), kayak_rt::heap_cons(str_lit!("kc_remember"), kayak_rt::heap_cons(str_lit!("kcrt_sched"), kayak_rt::heap_cons(str_lit!("kcrt_preempt_due"), kayak_rt::heap_cons(str_lit!("kcrt_preempt_done"), kayak_rt::nil())))))))))))))))))))))))))))))))))))))))))))
+            kayak_rt::heap_cons(str_lit!("kc_show"), kayak_rt::heap_cons(str_lit!("kc_fail"), kayak_rt::heap_cons(str_lit!("kc_intern"), kayak_rt::heap_cons(str_lit!("kc_string_eq"), kayak_rt::heap_cons(str_lit!("kc_string_lt"), kayak_rt::heap_cons(str_lit!("kcrt_string_append"), kayak_rt::heap_cons(str_lit!("kcrt_substring"), kayak_rt::heap_cons(str_lit!("kc_symbol_to_string"), kayak_rt::heap_cons(str_lit!("kc_is_string"), kayak_rt::heap_cons(str_lit!("kc_is_symbol"), kayak_rt::heap_cons(str_lit!("kc_is_procedure"), kayak_rt::heap_cons(str_lit!("kc_is_kind"), kayak_rt::heap_cons(str_lit!("kcrt_append"), kayak_rt::heap_cons(str_lit!("kc_array_index_fail"), kayak_rt::heap_cons(str_lit!("kc_make_array_fail"), kayak_rt::heap_cons(str_lit!("kc_string_index_fail"), kayak_rt::heap_cons(str_lit!("kc_collect"), kayak_rt::heap_cons(str_lit!("kcrt_given"), kayak_rt::heap_cons(str_lit!("kc_gc_reset"), kayak_rt::heap_cons(str_lit!("kcrt_capture"), kayak_rt::heap_cons(str_lit!("kcrt_resume_copy"), kayak_rt::heap_cons(str_lit!("kcrt_current_marks"), kayak_rt::heap_cons(str_lit!("kcrt_marks_of"), kayak_rt::heap_cons(str_lit!("kcrt_reverse"), kayak_rt::heap_cons(str_lit!("kcrt_int_to_string"), kayak_rt::heap_cons(str_lit!("kcrt_int_op"), kayak_rt::heap_cons(str_lit!("kcrt_float_op"), kayak_rt::heap_cons(str_lit!("kcrt_char_to_string"), kayak_rt::heap_cons(str_lit!("kc_char_whitespace"), kayak_rt::heap_cons(str_lit!("kc_char_numeric"), kayak_rt::heap_cons(str_lit!("kc_string_hash"), kayak_rt::heap_cons(str_lit!("kc_symbol_hash"), kayak_rt::heap_cons(str_lit!("kcrt_f64_to_string"), kayak_rt::heap_cons(str_lit!("kcrt_list_to_vector"), kayak_rt::heap_cons(str_lit!("kc_error"), kayak_rt::heap_cons(str_lit!("kc_string_search"), kayak_rt::heap_cons(str_lit!("kc_bytevector_length"), kayak_rt::heap_cons(str_lit!("kcrt_bytevector_u8_ref"), kayak_rt::heap_cons(str_lit!("kc_is_utf8"), kayak_rt::heap_cons(str_lit!("kcrt_utf8_to_string"), kayak_rt::heap_cons(str_lit!("kc_remember"), kayak_rt::heap_cons(str_lit!("kcrt_sched"), kayak_rt::heap_cons(str_lit!("kcrt_preempt_due"), kayak_rt::heap_cons(str_lit!("kcrt_preempt_done"), kayak_rt::nil()))))))))))))))))))))))))))))))))))))))))))))
         })
     }
 
@@ -2441,7 +2515,7 @@ pub mod kc_x64 {
     pub fn x64_may_fail_in_rdx() -> Strings {
         static ONCE: std::sync::OnceLock<Strings> = std::sync::OnceLock::new();
         once(&ONCE, || {
-            kayak_rt::heap_cons(str_lit!("kcrt_sched"), kayak_rt::heap_cons(str_lit!("kcrt_int_op"), kayak_rt::nil()))
+            kayak_rt::heap_cons(str_lit!("kcrt_sched"), kayak_rt::heap_cons(str_lit!("kcrt_int_op"), kayak_rt::heap_cons(str_lit!("kcrt_float_op"), kayak_rt::nil())))
         })
     }
 

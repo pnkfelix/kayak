@@ -291,27 +291,14 @@ pub fn f32_finite_p(x: f32) -> bool {
     x.is_finite()
 }
 
-/// A single as Fixpt writes a value: as a double is, its digits the
-/// fewest that read back as the single.
+/// A single as Fixpt writes a value (`kayak_heap::write::f32_text`, which
+/// kc's runtime writes one by too, C623).
 pub fn write_f32(x: f32) -> String {
-    if x.is_nan() {
-        "+nan.0".into()
-    } else if x.is_infinite() {
-        if x > 0.0 { "+inf.0" } else { "-inf.0" }.into()
-    } else if x == x.trunc() && x.abs() < 1e21 {
-        format!("{x:.1}")
-    } else {
-        format!("{x}")
-    }
+    kayak_heap::write::f32_text(x)
 }
 
 pub fn f32_to_string(x: f32) -> Str {
-    let s = write_f32(x);
-    if x.is_finite() && !s.contains(['.', 'e', 'E']) {
-        leak_string(format!("{s}.0"))
-    } else {
-        leak_string(s)
-    }
+    leak_string(kayak_heap::write::f32_text(x))
 }
 
 /// Correctly rounded: an `i64` by Rust's cast, which rounds to nearest; a

@@ -214,7 +214,7 @@ alike datum/quote-shadowed.fx
 alike datum/quote.fx
 not-yet datum/type-tests.fx
 both-refused datum/union-const-refused.fx
-not-yet datum/union.fx
+alike datum/union.fx
 not-yet diverge/cyclic-list-string.fx
 both-refused diverge/cyclic-reverse.fx
 both-refused diverge/resume.fx
@@ -940,7 +940,7 @@ not-yet native/flat-ints.fx
 not-yet native/flat-keyed.fx
 not-yet native/flat-sums-fail.fx
 not-yet native/flat-sums.fx
-not-yet native/floats.fx
+alike native/floats.fx
 alike native/frozen-made.fx
 alike native/held-slots.fx
 alike native/i64-as-int.fx
@@ -949,12 +949,12 @@ alike native/inlined-extract.fx
 not-yet native/made-native.fx
 not-yet native/many-values.fx
 not-yet native/mixed.fx
-not-yet native/quiet-boxes.fx
+alike native/quiet-boxes.fx
 not-yet native/raw-64.fx
 not-yet native/raw-args-across-forms.fx
-not-yet native/raw-args.fx
+alike native/raw-args.fx
 not-yet native/raw-returns.fx
-not-yet native/raw-slots.fx
+alike native/raw-slots.fx
 not-yet native/raw-tests.fx
 not-yet native/redefined.fx
 alike native/region-cons.fx
@@ -1155,7 +1155,7 @@ not-yet run/deep-handler.fx
 alike run/define-rec.fx
 not-yet run/eqtable.fx
 alike run/evaluator-writes.fx
-not-yet run/f32.fx
+alike run/f32.fx
 both-refused run/fails-car.fx
 both-refused run/fails-error.fx
 both-refused run/fails-integer-char.fx
@@ -1163,7 +1163,7 @@ both-refused run/fails-quotient.fx
 both-refused run/fails-string-ref.fx
 both-refused run/fails-substring.fx
 not-yet run/flat-arrays.fx
-not-yet run/floats.fx
+alike run/floats.fx
 alike run/generative.fx
 both-refused run/gensym.fx
 alike run/icells.fx
@@ -1381,7 +1381,7 @@ both-refused unions/keyword-not-a-procedure.fx
 not-yet unions/latent-alias.fx
 both-refused unions/latent-lambda.fx
 both-refused unions/member-unnarrowed.fx
-not-yet unions/more-shapes.fx
+alike unions/more-shapes.fx
 both-refused unions/narrowed-only-where-it-holds.fx
 both-refused unions/nil-is-not-a-pair.fx
 not-yet unions/nil-or-pair.fx

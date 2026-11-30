@@ -20253,3 +20253,38 @@ TODO §63 step 4.
   `specs/harness-insert` alike; their `-wrong` twins refused by both
   (each an assertion failed); 504 alike.
 - **The full check**: `check: all passed`, 3 min 58 s (the whole check 174 s, its memos kept; kc-steps 0 wrong; kc-parity 504 alike, none moved). The pre-check passed first (35 s).
+
+## C623. Floats, `f64` and `f32`, in kc (2026-11-30)
+
+TODO §63 step 4. An `f64` a flonum (kind 5, its bits its suffix), an
+`f32` an immediate of subtag 9, its bits in the word's high half: Fixpt's
+words, as the engine's (`numbers.kfx`).
+
+- **kcrt's `kc_float_op`**, a heap routine of three words (as
+  `kc_int_op`): an operation's number, its operands. `f64`'s and
+  `f32`'s arithmetic, comparisons, `min`, `max`, `atan2`; `neg`, `abs`,
+  `sqrt`, `floor`, `ceiling`, `truncate`, `round` (ties to even), `exp`,
+  `log`, `sin` ... ; the conversions (`f64->int` exact, else a failure,
+  as kayak-rt's `f64_to_int`; `int->f32` rounded once, from the
+  integer); `f32->string`; `f32?`. As kayak-rt's `float.rs` makes them,
+  Fixpt's `prim.rs` its reference. A flonum made in kc's heap
+  (`flonum_in`, kayak-rt's `HeapWord::flonum`'s header). An answer may
+  be 0 (`f64->int` of 0.0): its failure said in `%rdx`.
+- **l0**: the operations primitives of one or two operands, x64 calling
+  `kc_float_op` by number (`x64-float-op`; the second operand 0 where
+  there is none, as the collector reads the routine's words); an `f64`
+  literal `(prim %f64-literal (string TEXT))`, read by kcrt (Rust's
+  reading, as Fixpt's reader's), made where it is met; a quoted list
+  holding one made when met, as one holding a vector (C622); a
+  `typecase` of the shapes `f64`, `f32`.
+- **kc writes them as Fixpt does**: kc's `kc_show` of a flonum and of an
+  `f32`; kayak-rt's `write_f32` moved to kayak-heap's `write::f32_text`,
+  beside `f64_text`, the two runtimes' one.
+- **Not done**: floats in place (unboxed) in registers or frames, which
+  the engine's register code has: every `f64` operation here allocates a
+  flonum. Fixpt's `native/raw-*` programs ask for none but the answers.
+- kc-parity: `native/floats`, `quiet-boxes`, `raw-args`, `raw-slots`,
+  `run/floats`, `run/f32`, `unions/more-shapes`, `datum/union` alike;
+  512 alike. `native/raw-returns` waits for flat arrays (step 6),
+  `raw-args-across-forms` for `scale`.
+- **The full check**: `check: all passed`, 8 min 53 s (the whole check 468 s; kc-steps 0 wrong; kc-parity 512 alike, none moved). The pre-check passed first (50 s).

@@ -273,6 +273,32 @@
                                        (string-append "popq " o) (string-append "popq " v)))))
             (x64-emit-label c store))))
 
+      "A float operation's number, kcrt's `float_op`'s (C623); -1 of any
+       other name."
+      (define x64-float-names (listof string acyclic)
+        (list "f64+" "f64-" "f64*" "f64/" "f64-min" "f64-max" "f64<" "f64<=" "f64>" "f64>=" "f64=" "f64-atan2"))
+      (define x64-float-unary-names (listof string acyclic)
+        (list "f64-neg" "f64-abs" "f64-sqrt" "f64-floor" "f64-ceiling" "f64-truncate" "f64-round" "f64-exp"
+              "f64->int" "int->f64" "f64->f32" "%f64-literal" "f64-log" "f64-sin" "f64-cos" "f64-tan" "f64-atan"
+              "f64-nan?" "f64-infinite?" "f64-finite?"))
+      (define x64-f32-names (listof string acyclic)
+        (list "f32+" "f32-" "f32*" "f32/" "f32-min" "f32-max" "f32<" "f32<=" "f32>" "f32>=" "f32="))
+      (define x64-f32-unary-names (listof string acyclic)
+        (list "f32-neg" "f32-abs" "f32-sqrt" "f32-floor" "f32-ceiling" "f32-truncate" "f32-round"
+              "f32->int" "int->f32" "f32->f64" "f32->string" "f32?"))
+      (define-rec
+        (x64-index-of (subr kfx (string (listof string acyclic) i64) i64)
+          (lambda (n ns i) (cond ((null? ns) (the i64 -1)) ((string=? (car ns) n) i) (else (x64-index-of n (cdr ns) (i64+ i 1)))))))
+      (define x64-float-op (subr kfx (string) i64)
+        (lambda (n)
+          (cond ((i64>= (x64-index-of n x64-float-names 0) 0) (x64-index-of n x64-float-names 0))
+                ((i64>= (x64-index-of n x64-float-unary-names 0) 0) (i64+ 20 (x64-index-of n x64-float-unary-names 0)))
+                ((i64>= (x64-index-of n x64-f32-names 0) 0) (i64+ 40 (x64-index-of n x64-f32-names 0)))
+                ((i64>= (x64-index-of n x64-f32-unary-names 0) 0) (i64+ 60 (x64-index-of n x64-f32-unary-names 0)))
+                (else (the i64 -1)))))
+      (define x64-float-binary? (subr kfx (i64) bool)
+        (lambda (k) (or (i64< k 20) (and (i64>= k 40) (i64< k 60)))))
+
       "The bloblet kind a predicate tests for (C448)."
       (define x64-kind-of (subr kfx (string) i64)
         (lambda (n)
@@ -1083,7 +1109,11 @@
         (x64-emit-unary (subr kfx (x64-code string) x64-code)
           (lambda (c n)
             "Code that makes `%rax`, the argument, the primitive `n`'s value."
-            (cond ((string=? n "not") (x64-boolean-if (x64-emit c (string-append "cmpq $" (string-append (i64->string x64-word-false) ", %rax"))) "e"))
+            (cond ;; FX-26's floats of one operand (C623): kcrt's `kc_float_op`.
+                  ((i64>= (x64-float-op n) 0)
+                   (x64-emits c (list (string-append "movl $" (string-append (i64->string (i64* 8 (x64-float-op n))) ", %edi"))
+                                      "movq %rax, %rsi" "movl $0, %edx" "call kc_float_op")))
+                  ((string=? n "not") (x64-boolean-if (x64-emit c (string-append "cmpq $" (string-append (i64->string x64-word-false) ", %rax"))) "e"))
                   ((string=? n "null?") (x64-boolean-if (x64-emit c (string-append "cmpq $" (string-append (i64->string x64-word-nil) ", %rax"))) "e"))
                   ((string=? n "zero?") (x64-boolean-if (x64-emit c "testq %rax, %rax") "e"))
                   ;; (c << 8 | 67) >> 5 is c << 3 | 2; the tag bits cleared, a fixnum.
@@ -1321,6 +1351,13 @@
                   ;; The barrier before the store (C579), as `array-set!`'s.
                   ((string=? n "set")
                    (x64-emits (x64-barrier c "%rax" "%rcx") (list "movq %rcx, -20(%rax)" "movq $27, %rax")))
+                  ;; FX-26's floats (C623): kcrt's `kc_float_op`, by number
+                  ;; (`x64-float-op`), its second operand 0 if it takes one.
+                  ((i64>= (x64-float-op n) 0)
+                   (x64-emits c (list (string-append "movl $" (string-append (i64->string (i64* 8 (x64-float-op n))) ", %edi"))
+                                      "movq %rax, %rsi"
+                                      (if (x64-float-binary? (x64-float-op n)) "movq %rcx, %rdx" "movl $0, %edx")
+                                      "call kc_float_op")))
                   ;; A pair's car or cdr set (C620): its slot, -1 or 7 from the
                   ;; value, through the barrier as a ref's, whose slot is -20
                   ;; from its object's word: so that word put 19 or 27 past.
@@ -1659,6 +1696,7 @@
                   (x64-heap-routine "kc_reverse" "kcrt_reverse" 1)
                   (x64-heap-routine "kc_int_to_string" "kcrt_int_to_string" 1)
                   (x64-heap-routine "kc_int_op" "kcrt_int_op" 3)
+                  (x64-heap-routine "kc_float_op" "kcrt_float_op" 3)
                   (x64-heap-routine "kc_utf8_to_string" "kcrt_utf8_to_string" 1)
                   (x64-heap-routine "kc_char_to_string" "kcrt_char_to_string" 1)
                   (x64-heap-routine "kc_f64_to_string" "kcrt_f64_to_string" 1)
@@ -1681,7 +1719,7 @@
             "kcrt_substring" "kc_symbol_to_string" "kc_is_string" "kc_is_symbol" "kc_is_procedure"
             "kc_is_kind" "kcrt_append" "kc_array_index_fail" "kc_make_array_fail" "kc_string_index_fail" "kc_collect"
             "kcrt_given" "kc_gc_reset" "kcrt_capture" "kcrt_resume_copy" "kcrt_current_marks" "kcrt_marks_of"
-            "kcrt_reverse" "kcrt_int_to_string" "kcrt_int_op"
+            "kcrt_reverse" "kcrt_int_to_string" "kcrt_int_op" "kcrt_float_op"
             "kcrt_char_to_string" "kc_char_whitespace" "kc_char_numeric" "kc_string_hash" "kc_symbol_hash"
             "kcrt_f64_to_string" "kcrt_list_to_vector" "kc_error" "kc_string_search"
             "kc_bytevector_length" "kcrt_bytevector_u8_ref" "kc_is_utf8" "kcrt_utf8_to_string"
@@ -1698,7 +1736,7 @@
                                          "kcrt_char_to_string" "kcrt_f64_to_string" "kcrt_list_to_vector" "kcrt_bytevector_u8_ref" "kcrt_utf8_to_string"))
 
       ;; Of these a value may be 0, a fixnum's (`%sched`'s; an `int`'s, C572).
-      (define x64-may-fail-in-rdx strings (list "kcrt_sched" "kcrt_int_op"))
+      (define x64-may-fail-in-rdx strings (list "kcrt_sched" "kcrt_int_op" "kcrt_float_op"))
 
       (define-rec
         (x64-routine-stubs (subr kfx (strings i64 (listof string acyclic)) string)
