@@ -20339,3 +20339,36 @@ C614's cost won back).
   Step 4 done but what bloblets bring (step 6) and a global defined twice
   (TODO §63).
 - **The full check**: `check: all passed`, 8 min 51 s (the whole check 467 s; kc-steps 0 wrong; kc-parity 528 alike, none moved). The pre-check passed first (49 s).
+
+## C626. The incremental bench grown with the language, and its verdicts said (2026-11-30)
+
+The user: "do you have data on how we are currently wrt incrementality?
+Are you tracking that end-to-end as you add more features (and thus change
+where the furthest 'end' you might measure actually lies)?" kc-bench's
+rows had been recorded at each step (C463) and not read: at 1000
+procedures a body's edit went from 332 ms (C607) to 924 ms (C623), a
+comment from 276 to 592 ms; C609's `seen` queries doubled a cold build's
+bodies (3014 to 6018), C614's `mfacts` and located forms made every edit
+dearer, and their "bodies beyond the need" were in the rows unsaid. Then:
+"Finish step 4, then embark on your proposed {1,2,3}": (1) this bench
+grown, (2) its verdicts said, (3) C614's cost won back.
+
+- **Families** (`FAMILIES`): `plain` as it was (100 and 1000 procedures,
+  its history unbroken); `modules` (ten modules, calls through `with`, a
+  functor's module made and opened), `macros` (each body a
+  `syntax-rules` macro's use), `variadic` (each a call of a `vlambda`),
+  at 300 procedures, rows `KIND-300`. Each family's session the same
+  edits; each program's answers Fixpt's at every step (tried by hand,
+  and in each row, kc's beside Fixpt's).
+- **Verdicts** (`verdicts`): each row against the last five commits'
+  median build time (past 15% and 5 ms), the last commit's bodies, and
+  bodies beyond the need, a line each, `kc-bench: verdict: ...`;
+  check-snapshot shows them after kc-bench's run. Nothing gated.
+- **What the families say at once** (300 procedures, one run): `macros`
+  a cold build 4.7 s and 13889 bodies, an unchanged program's build 319
+  ms (an expansion at load, not a query's), a body's edit 163 bodies;
+  `variadic` a body's edit 310 bodies (one per procedure: the edit
+  changes the program's module facts, its `vcall`s, and each form's
+  `mfacts` runs again, C614's design); `modules` an added procedure 318
+  bodies. Each a case for (3) and after.
+- **The full check**: `check: all passed`, 5 min 00 s (the whole check 125 s, its memos kept), kc-bench's first verdicts said by check-snapshot: the families new, `plain`'s bodies beyond the need (`asm-entry mfacts seen`), no time past 15%. The pre-check passed first (10 s).

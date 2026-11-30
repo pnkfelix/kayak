@@ -74,31 +74,84 @@ def fixpt():
     return p if os.path.exists(p) else None
 
 
-def proc(k, body=None):
-    b = body or "(if (< n %d) (* n 2) (- n %d))" % (k, k)
-    return "(define p%d (subr pure (int) int) (lambda (n) %s))\n" % (k, b)
+# The programs' families (C626; the user: "Finish step 4, then embark on
+# your proposed {1,2,3}"): the bench's end moved as kc's language grows,
+# each family the same session of edits. `plain`, the first, as it was;
+# `modules`, its procedures in ten modules, called through `with`, and a
+# functor's module made and opened; `macros`, each body using a
+# `syntax-rules` macro; `variadic`, each calling a `vlambda`.
+FAMILIES = ["plain", "modules", "macros", "variadic"]
+# The size each family other than `plain` is measured at (`plain` at the
+# sizes asked, its rows' history unbroken).
+FAMILY_SIZE = 300
+MODULES = 10
 
 
-def program(n, edits, extra=""):
-    """N procedures, `edits` replacing some bodies, then an expression."""
+def default_body(kind, k):
+    if kind == "macros":
+        return "(if (< n %d) (twice n) (- n %d))" % (k, k)
+    if kind == "variadic":
+        return "(if (< n %d) (first-of n %d) (- n %d))" % (k, k, k)
+    return "(if (< n %d) (* n 2) (- n %d))" % (k, k)
+
+
+def proc(k, body=None, kind="plain"):
+    b = body or default_body(kind, k)
+    # A call of the global `first-of` reads it.
+    eff = "(read (globals first-of))" if kind == "variadic" else "pure"
+    return "(define p%d (subr %s (int) int) (lambda (n) %s))\n" % (k, eff, b)
+
+
+def call(kind, k, arg):
+    """A call of procedure `k` where the program's last expression is."""
+    if kind == "modules":
+        return "(with m%d (p%d %d))" % (k % MODULES, k, arg)
+    return "(p%d %d)" % (k, arg)
+
+
+def program(n, edits, extra="", kind="plain", added=False):
+    """N procedures, `edits` replacing some bodies, then an expression; of
+    `added`, `extra` defines `extra`, which the expression calls."""
     out = []
-    for k in range(n):
-        out.append(proc(k, edits.get(k)))
+    if kind == "macros":
+        out.append("(define-syntax twice (macro (_ expr) expr) (syntax-rules ((_ e) (* 2 e))))\n")
+    if kind == "variadic":
+        out.append("(define first-of (vsubr pure int int) (vlambda xs (if (null? xs) 0 (car xs))))\n")
+    if kind == "modules":
+        for m in range(MODULES):
+            out.append("(define m%d\n  (module\n" % m)
+            for k in range(m, n, MODULES):
+                out.append("    " + proc(k, edits.get(k), kind))
+            out.append("))\n")
+        out.append("(define mk (subr pure (int) (moduleof (val get (subr pure () int))))\n"
+                   "  (lambda (k) (module (define get (subr pure () int) (lambda () k)))))\n")
+    else:
+        for k in range(n):
+            out.append(proc(k, edits.get(k), kind))
     out.append(extra)
-    out.append("(+ (p%d 5) (+ (p%d 7) (p0 3)))\n" % (n - 1, n // 2))
+    last = ("(extra 3)" if added else call(kind, 0, 3))
+    tail = "(+ %s (+ %s %s))" % (call(kind, n - 1, 5), call(kind, n // 2, 7), last)
+    if kind == "modules":
+        tail = "(+ %s (let ((q (mk 1))) (with q (get))))" % tail
+    out.append(tail + "\n")
     return "".join(out)
 
 
-def session(n):
+def session(n, kind="plain"):
     """The edits: (name, text, need), `need` the query bodies the edit needs
-    run at least, as `kc --stats` names them, or None where any will do."""
+    run at least, as `kc --stats` names them, or None where any will do
+    (each of a family but `plain`'s, whose bodies are said, compared with
+    the last commit's, C626)."""
     m = n // 2
-    base = program(n, {})
-    body = program(n, {m: "(+ n 1)"})
-    error = program(n, {m: "(+ n #t)"})
-    fixed = program(n, {m: "(* n 3)"})
-    added = program(n, {m: "(* n 3)"}, "(define extra (subr pure (int) int) (lambda (n) (- n 1)))\n").replace(
-        "(p0 3)))\n", "(extra 3)))\n")
+    base = program(n, {}, kind=kind)
+    body = program(n, {m: "(+ n 1)"}, kind=kind)
+    error = program(n, {m: "(+ n #t)"}, kind=kind)
+    fixed = program(n, {m: "(* n 3)"}, kind=kind)
+    added = program(n, {m: "(* n 3)"}, "(define extra (subr pure (int) int) (lambda (n) (- n 1)))\n", kind=kind, added=True)
+    if kind != "plain":
+        return [("cold", base, None), ("same", base, None), ("comment", "; an edit that means nothing\n" + base, None),
+                ("body", body, None), ("error", error, None), ("undo", body, None), ("error2", error, None),
+                ("fix-forward", fixed, None), ("add", added, None)]
     # The edited form's own queries, and the whole program's: no other
     # form's.
     # (`objects`, C419: what a build is assembled of, by fingerprint.)
@@ -208,8 +261,8 @@ def fixpt_step(fx, path):
     return time.perf_counter() - t0, got[:60]
 
 
-def bench(n, runs, fx):
-    d = os.path.join(WORK, "n%d" % n)
+def bench(n, runs, fx, kind="plain"):
+    d = os.path.join(WORK, "n%d" % n if kind == "plain" else "%s%d" % (kind, n))
     os.makedirs(d, exist_ok=True)
     rows = []
     best = {}
@@ -221,7 +274,7 @@ def bench(n, runs, fx):
             os.remove(db)
         shutil.rmtree(db + ".d", ignore_errors=True)
         server = Serve()
-        for i, (name, text, need) in enumerate(session(n)):
+        for i, (name, text, need) in enumerate(session(n, kind)):
             # One file for kc, one for Fixpt, so that neither's caches are
             # the other's.
             kp, fp = os.path.join(d, "prog.fx"), os.path.join(d, "fixpt", "prog.fx")
@@ -271,20 +324,69 @@ def main():
     fx = fixpt()
     commit = run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT).stdout.strip()
     out = []
-    for n in sizes:
-        print("kc-bench: %d procedures, best of %d (ms)" % (n, runs))
+    for kind, n in [("plain", n) for n in sizes] + [(k, FAMILY_SIZE) for k in FAMILIES if k != "plain"]:
+        label = str(n) if kind == "plain" else "%s-%d" % (kind, n)
+        print("kc-bench: %s, %d procedures, best of %d (ms)" % (kind, n, runs))
         print("  %-12s %8s %8s %8s %8s %7s  %-24s %s" % ("step", "kc", "serve", "+run", "Fixpt", "bodies", "beyond the need", "answers (kc / Fixpt)"))
-        for name, kc_t, link_t, ft, nb, over, kgot, fgot, need, sv_t in bench(n, runs, fx):
+        for name, kc_t, link_t, ft, nb, over, kgot, fgot, need, sv_t in bench(n, runs, fx, kind):
             extra = "-" if need is None else (counted(over) or "none")
             print("  %-12s %8.1f %8.1f %8.1f %8.1f %7d  %-24s %s / %s" % (name, kc_t * 1000, sv_t * 1000, link_t * 1000,
                                                                        ft * 1000, nb, extra, kgot, fgot))
-            out.append("\t".join([commit, str(n), name, "%.1f" % (kc_t * 1000), "%.1f" % (sv_t * 1000), "%.1f" % (link_t * 1000), "%.1f" % (ft * 1000), str(nb), extra]))
+            out.append("\t".join([commit, label, name, "%.1f" % (kc_t * 1000), "%.1f" % (sv_t * 1000), "%.1f" % (link_t * 1000), "%.1f" % (ft * 1000), str(nb), extra]))
+    verdicts(out)
     if record:
         recorded(out)
     if rows:
         # Their commit not made yet: `-`, which `--tag` names.
         with open(rows, "w") as f:
             f.write("".join("-" + r[len(commit):] + "\n" for r in out))
+
+
+def verdicts(out):
+    """Each row against the last commit's of the same family, size and step
+    in bench/kc.tsv (C626; the user asked whether incrementality is tracked
+    end to end, and the rows had been kept, not read: C609's and C614's
+    costs went unsaid): a build's time past 15% (and 5 ms) either way of the
+    median of the last five commits' (a run's own noise is about that: a
+    loaded machine's, a quiet one's), its bodies another count than the
+    last commit's, bodies run beyond the need. Said, a line each,
+    `kc-bench: verdict: ...`, which check-snapshot shows; nothing gated."""
+    prev, last, times = {}, None, {}
+    if os.path.exists(RECORD):
+        rows = [l.split("\t") for l in open(RECORD).read().splitlines()[1:] if l.strip()]
+        if rows:
+            last = rows[-1][0]
+            prev = {(r[1], r[2]): r for r in rows if r[0] == last}
+            commits = []
+            for r in rows:
+                if r[0] not in commits:
+                    commits.append(r[0])
+            recent = set(commits[-5:])
+            for r in rows:
+                if r[0] in recent:
+                    times.setdefault((r[1], r[2]), []).append(float(r[3]))
+    said, new = [], []
+    for line in out:
+        r = line.split("\t")
+        key, p = (r[1], r[2]), prev.get((r[1], r[2]))
+        if r[8] not in ("-", "none"):
+            said.append("%s %s: bodies beyond the need: %s" % (r[1], r[2], r[8]))
+        if p is None:
+            if r[1] not in new:
+                new.append(r[1])
+            continue
+        ts = sorted(times.get(key, [float(p[3])]))
+        t, pt = float(r[3]), ts[len(ts) // 2]
+        if pt > 0 and abs(t - pt) > 5 and abs(t - pt) / pt > 0.15:
+            said.append("%s %s: %.1f ms, the last %d commits' median %.1f (%+.0f%%)" % (r[1], r[2], t, len(ts), pt, 100 * (t - pt) / pt))
+        if r[7] != p[7]:
+            said.append("%s %s: bodies %s -> %s" % (r[1], r[2], p[7], r[7]))
+    for n in new:
+        said.append("%s: new, no row before" % n)
+    if not said:
+        said.append("as %s's: no time past 15%%, no bodies otherwise or beyond the need" % (last or "none"))
+    for l in said:
+        print("kc-bench: verdict: %s (against %s)" % (l, last or "none"))
 
 
 def recorded(out):

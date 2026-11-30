@@ -133,6 +133,8 @@ other=$(cd "$snap" && git status --porcelain --untracked-files=all | grep -v ' t
 if [ "${1-}" != --quick ]; then
     if (cd "$snap" && python3 -I scripts/kc-bench.py --rows "$snap/target/bench-rows") > "$snap/target/bench.log" 2>&1; then
         echo "check-snapshot: kc-bench's rows kept (log $snap/target/bench.log)"
+        # Its verdicts against the last commit's rows (C626): said, not gated.
+        grep '^kc-bench: verdict:' "$snap/target/bench.log" || true
     else
         rm -f "$snap/target/bench-rows"
         echo "check-snapshot: kc-bench failed, no rows (log $snap/target/bench.log)"

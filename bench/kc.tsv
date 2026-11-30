@@ -3023,3 +3023,21 @@ fae87cbc5	1000	add	920.2	632.1	2.4	852.3	15	-
 22157aea2	1000	error2	798.3	409.1	0.0	436.5	1	none
 22157aea2	1000	fix-forward	939.6	698.9	2.2	862.7	7	asm-entry mfacts
 22157aea2	1000	add	956.0	565.2	2.4	858.7	15	-
+5d9cc8f80	100	cold	170.0	147.0	2.1	111.8	720	-
+5d9cc8f80	100	same	14.9	1.0	2.1	112.2	0	none
+5d9cc8f80	100	comment	52.8	35.0	2.0	111.0	0	none
+5d9cc8f80	100	body	130.1	112.1	2.0	110.1	8	asm-entry mfacts seen
+5d9cc8f80	100	error	78.6	76.6	0.0	73.9	1	none
+5d9cc8f80	100	undo	81.6	50.9	2.5	110.7	1	none
+5d9cc8f80	100	error2	82.7	50.1	0.0	74.3	1	none
+5d9cc8f80	100	fix-forward	130.3	95.0	2.4	110.2	7	asm-entry mfacts
+5d9cc8f80	100	add	129.0	115.4	2.0	111.6	15	-
+5d9cc8f80	1000	cold	1230.0	1070.8	3.6	856.6	7020	-
+5d9cc8f80	1000	same	230.6	15.2	2.6	848.0	0	none
+5d9cc8f80	1000	comment	590.2	326.6	2.8	850.5	0	none
+5d9cc8f80	1000	body	914.9	616.6	2.3	846.0	8	asm-entry mfacts seen
+5d9cc8f80	1000	error	795.8	518.8	0.0	430.2	1	none
+5d9cc8f80	1000	undo	814.9	427.2	2.3	858.7	1	none
+5d9cc8f80	1000	error2	790.4	487.3	0.0	429.4	1	none
+5d9cc8f80	1000	fix-forward	912.7	633.8	2.5	848.0	7	asm-entry mfacts
+5d9cc8f80	1000	add	919.7	545.3	2.7	856.7	15	-
