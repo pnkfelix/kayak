@@ -4508,7 +4508,7 @@ pub mod expressions {
                                 proj_base(v, head)
                             } else {
                                 str_lit!("")
-                            }, cdr(xs), void_call(v, false, false, synth_call_of(arguing(v), s, hr, cdr(xs), nil::<i64>(), nil::<kayak_rt::data::DataAt<'static, Ty>>(), effs_union(if head_is_p(head, str_lit!("proj")) {
+                            }, cdr(xs), void_call(v, false, false, synth_call_of(arguing(v), s, res(ht, hes, vcall_noted(v, hs, ht, false)), cdr(xs), nil::<i64>(), nil::<kayak_rt::data::DataAt<'static, Ty>>(), effs_union(if head_is_p(head, str_lit!("proj")) {
                                 cwcc_spin(proj_base(v, head), cdr(xs))
                             } else {
                                 nil::<Str>()
@@ -12105,7 +12105,7 @@ pub mod expressions {
                         h
                     } else {
                         str_lit!("")
-                    }, args, poly_self_application(v, sc, t, knot_free_call(v, synth_call_of(arguing(v), s, res(t, nil::<Str>(), head_unboxed(v, s, h, wher, t)), args, regions, expected, effs_union(if string_eq_p(wher, str_lit!("prim")) {
+                    }, args, poly_self_application(v, sc, t, knot_free_call(v, synth_call_of(arguing(v), s, res(t, nil::<Str>(), vcall_noted(v, head_unboxed(v, s, h, wher, t), t, string_eq_p(wher, str_lit!("prim")))), args, regions, expected, effs_union(if string_eq_p(wher, str_lit!("prim")) {
                         cwcc_spin(h, args)
                     } else {
                         nil::<Str>()
@@ -13528,6 +13528,29 @@ pub mod expressions {
                     }
                 })
             } else { kayak_rt::data::no_variant() }
+        }
+    }
+
+    /// A call of a variadic procedure (`vcall`, C621), for kc, which,
+    /// typing nothing, gives it its arguments' list; not of a standard one
+    /// (`list`, `append`, `string-append`), which kc makes as it is. In
+    /// the callee's state, which the call goes on with.
+    pub fn vcall_noted(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data::DataAt<'static, St>, t: kayak_rt::data::DataAt<'static, Ty>, standard: bool) -> kayak_rt::data::DataAt<'static, St> {
+        if standard {
+            s
+        } else {
+            let tagcase_ = walk_mu(s, t);
+            if Ty::__is_TyData(tagcase_) {
+                let (d, r#as,) = Ty::__TyData(tagcase_);
+                if string_eq_p(d, str_lit!("%vsubr")) {
+                    note_fact(s, cv_file(v), cv_pos(v), str_lit!("vcall"))
+                } else {
+                    s
+                }
+            } else {
+                let other = tagcase_;
+                s
+            }
         }
     }
 

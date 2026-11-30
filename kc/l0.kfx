@@ -438,6 +438,18 @@
                          ;; A call of a procedure the program defines (C407).
                          (tagcase (l0-terms path scope env next (cdr xs) nil)
                            (l0-made (args n1) (l0-made (string-list-append (list "(call " h (if (string=? args "") "" " ") args ")")) n1))))
+                        ;; `(vlambda xs body ...)` (C621): a procedure of one
+                        ;; parameter, the list of what it is given (a call of it
+                        ;; given its arguments' list, `vcall`).
+                        ((and (string=? h "vlambda") (i64>= (size xs) 3) (i64< (l0-number-of "vlambda" env) 0))
+                         (l0-of path scope env next (lst (cons (sym "lambda" f p) (cons (lst (list (second xs)) f l p) (cdr (cdr xs)))) f l p)))
+                        ;; `(apply f xs)` (C621): `f` given the list; `list`'s,
+                        ;; a copy of it, as Fixpt's `datum-list` makes one.
+                        ((and (string=? h "apply") (i64= (size xs) 3) (i64< (l0-number-of "apply" env) 0)
+                              (string=? (l0-global-kind "apply" scope) ""))
+                         (if (and (sym-is? (second xs) "list") (i64< (l0-number-of "list" env) 0) (string=? (l0-global-kind "list" scope) ""))
+                             (l0-of path scope env next (lst (list (sym "append" f p) (third xs) (sym "nil" f p)) f l p))
+                             (l0-of path scope env next (lst (list (second xs) (third xs)) f l p))))
                         ((and (string=? h "lambda") (i64>= (size xs) 3) (tagcase (second xs) (lst (ys f2 l2 p2) #t) (else other #f)))
                          ;; Its parameters numbered after its own number, `next`; what it
                          ;; uses of the binders around it, its free variables (C412).

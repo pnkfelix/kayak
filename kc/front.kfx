@@ -1322,6 +1322,31 @@
                       (tagcase (third i) (str (t f p) (after-prefix t prefix)) (else other ""))
                       (mfact-at (cdr fs) file pos prefix)))))))
 
+      (define standard-variadic? (subr kfx (sexp) bool)
+        (lambda (e)
+          "Whether `e` names a standard variadic operation l0 makes of any
+           count (`list`, `append`, `string-append`), written or as an
+           expansion writes it, `(with #%toplevel list)`, `(with #%fx list)`."
+          (let ((n (tagcase e
+                     (sym (x f p) x)
+                     (lst (ys f l p) (if (and (i64= (size ys) 3) (sym-is? (car ys) "with")
+                                              (or (sym-is? (second ys) "#%toplevel") (sym-is? (second ys) "#%fx")))
+                                         (tagcase (third ys) (sym (x f2 p2) x) (else other ""))
+                                         ""))
+                     (else other ""))))
+            (string-member? n (list "list" "append" "string-append")))))
+
+      (define-rec
+        (mfact-has? (subr kfx (sexps string i64 string) bool)
+          (lambda (fs file pos what)
+            "Whether `fs` has fact `what`, whole, at `file` and `pos` (C621)."
+            (and (not (null? fs))
+                 (let ((i (items (car fs))))
+                   (or (and (tagcase (car i) (str (t f p) (string=? t file)) (else other #f))
+                            (tagcase (second i) (num (k f p) (i64= k pos)) (else other #f))
+                            (tagcase (third i) (str (t f p) (string=? t what)) (else other #f)))
+                       (mfact-has? (cdr fs) file pos what)))))))
+
       (define fact-words (subr kfx (string) strings)
         (lambda (t)
           "A fact's names, a path's tag `~a` (C602) taken off."
@@ -1494,6 +1519,15 @@
                       ;; A module's own module's (C615, `with-names`).
                       ((and (sym-is? (car xs) "with") (i64>= (size xs) 3) (not (string=? (mfact-at fs f p "with-names ") "")))
                        (reshaped (with-made (lowered-all xs fs) (fact-words (mfact-at fs f p "with-names ")) f p) fs f p))
+                      ;; A variadic procedure's call (C621, the checker's
+                      ;; `vcall`): given its arguments' list.
+                      ;; Not the standard ones l0 makes as they are (`list`,
+                      ;; `append`, `string-append`, of any count).
+                      ;; Never a `with`, which an expansion may make at its
+                      ;; call's place, a template's one part made both.
+                      ((and (mfact-has? fs f p "vcall") (not (standard-variadic? (car xs))) (not (sym-is? (car xs) "with")))
+                       (let ((ys (lowered-all xs fs)))
+                         (reshaped (lst (list (car ys) (lst (cons (sym "list" f p) (cdr ys)) f l p)) f l p) fs f p)))
                       (else (reshaped (lst (lowered-all xs fs) f l p) fs f p))))
               (else other (reshaped e fs (kc-atom-file e) (datum-pos e))))))
         (lowered-all (subr kfx (sexps sexps) sexps)
@@ -1703,7 +1737,7 @@
                                                 acc))
                                          ;; A module's facts (C614), as the engine's
                                          ;; generator reads them (fx26/cg.kfx).
-                                         ((or (has-prefix? what "with-spec ") (has-prefix? what "with-names ") (has-prefix? what "module-arg ")
+                                         ((or (string=? what "vcall") (has-prefix? what "with-spec ") (has-prefix? what "with-names ") (has-prefix? what "module-arg ")
                                               (has-prefix? what "module-had ") (has-prefix? what "module-made "))
                                           (cons (string-list-append (list "(%mfact " (kc-datum (str file "" 0)) " " (i64->string pos) " " (kc-datum (str what "" 0)) ")"))
                                                 acc))

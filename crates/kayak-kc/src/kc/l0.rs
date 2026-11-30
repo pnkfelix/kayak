@@ -916,6 +916,17 @@ pub mod kc_l0 {
                             str_lit!(" ")
                         }, kayak_rt::heap_cons(args, kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))))), n1);
                     } else { kayak_rt::data::no_variant() }
+                } else if (string_eq_p(h, str_lit!("vlambda")) && i64_gt_eq(size(xs), 3i64) && i64_lt(l0_number_of(str_lit!("vlambda"), env), 0i64)) {
+                    e = lst(kayak_rt::heap_cons(sym(str_lit!("lambda"), f, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(second(xs), kayak_rt::nil()), f, l, p), cdr(cdr(xs)))), f, l, p);
+                    continue;
+                } else if (string_eq_p(h, str_lit!("apply")) && i64_eq(size(xs), 3i64) && i64_lt(l0_number_of(str_lit!("apply"), env), 0i64) && string_eq_p(l0_global_kind(str_lit!("apply"), scope), str_lit!(""))) {
+                    if (sym_is_p(second(xs), str_lit!("list")) && i64_lt(l0_number_of(str_lit!("list"), env), 0i64) && string_eq_p(l0_global_kind(str_lit!("list"), scope), str_lit!(""))) {
+                        e = lst(kayak_rt::heap_cons(sym(str_lit!("append"), f, p), kayak_rt::heap_cons(third(xs), kayak_rt::heap_cons(sym(str_lit!("nil"), f, p), kayak_rt::nil()))), f, l, p);
+                        continue;
+                    } else {
+                        e = lst(kayak_rt::heap_cons(second(xs), kayak_rt::heap_cons(third(xs), kayak_rt::nil())), f, l, p);
+                        continue;
+                    }
                 } else if (string_eq_p(h, str_lit!("lambda")) && i64_gt_eq(size(xs), 3i64) && {
                     let tagcase_ = second(xs);
                     if Sexp::__is_Lst(tagcase_) {

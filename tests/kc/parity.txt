@@ -923,7 +923,7 @@ both-refused monitors/watcher-type.fx
 alike monitors/worker-fails.fx
 not-yet native/aborts.fx
 not-yet native/adapters.fx
-not-yet native/apply-cyclic.fx
+both-refused native/apply-cyclic.fx
 not-yet native/bloblet-tree.fx
 not-yet native/blobrefs.fx
 not-yet native/bytevector-sum.fx
@@ -965,7 +965,7 @@ not-yet native/small-width-ops.fx
 not-yet native/standard-ops.fx
 not-yet native/string-reads.fx
 not-yet native/variadic-standard.fx
-not-yet native/variadic.fx
+alike native/variadic.fx
 not-yet native/whole-captures.fx
 alike native/wide-frame.fx
 alike places/macro-made.fx
@@ -1136,7 +1136,7 @@ not-yet run/acyclic-in-a-place.fx
 not-yet run/acyclic-lists.fx
 not-yet run/alloc-in-line.fx
 alike run/applied-lambda.fx
-not-yet run/apply-fresh.fx
+alike run/apply-fresh.fx
 alike run/arena.fx
 alike run/array-length.fx
 alike run/big-literals.fx
@@ -1180,7 +1180,7 @@ not-yet run/letfreeze.fx
 not-yet run/letregion.fx
 alike run/lifted-loop.fx
 alike run/lifted.fx
-not-yet run/list-regions.fx
+alike run/list-regions.fx
 not-yet run/list.fx
 alike run/loops.fx
 alike run/map-specialized-inlines.fx
@@ -1214,7 +1214,7 @@ not-yet run/two-regions-one-place.fx
 alike run/unrolled-lists.fx
 both-refused run/utf8-literals.fx
 both-refused run/utf8.fx
-not-yet run/variadic.fx
+alike run/variadic.fx
 alike run/versions.fx
 both-refused run/views.fx
 not-yet run/well-founded.fx

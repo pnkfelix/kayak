@@ -2081,7 +2081,7 @@
                         (res (ht hes hs)
                           (cwcc-masked v head (cdr xs)
                           (mark-lifted v (if (head-is? head "proj") (proj-base v head) "") (cdr xs)
-                          (void-call v #f #f (synth-call-of (arguing v) s hr (cdr xs) nil nil
+                          (void-call v #f #f (synth-call-of (arguing v) s (res ht hes (vcall-noted v hs ht #f)) (cdr xs) nil nil
                                                             (effs-union
                                                               (if (head-is? head "proj") (cwcc-spin (proj-base v head) (cdr xs)) nil)
                                                               (if (or (and (head-is? head "proj") (or (std-prim? v (proj-base v head)) (not (poly-takes-procedure? v hs (projected-name head)))))
@@ -5787,7 +5787,7 @@
                           (void-call v (and (string=? h "error") (string=? wher "prim"))
                                      (and (not (null? expected)) (tagcase (walk s (car expected)) (ty-meta (k) #t) (else other #f)))
                           (mark-lifted v (if (string=? wher "prim") h "") args
-                          (poly-self-application v sc t (knot-free-call v (synth-call-of (arguing v) s (res t nil (head-unboxed v s h wher t)) args regions expected
+                          (poly-self-application v sc t (knot-free-call v (synth-call-of (arguing v) s (res t nil (vcall-noted v (head-unboxed v s h wher t) t (string=? wher "prim"))) args regions expected
                                          (effs-union
                                            (if (string=? wher "prim") (cwcc-spin h args) nil)
                                            (effs-union
@@ -6501,6 +6501,16 @@
                 (tagcase (lambda-effects v s (items (second lam)) (cdr (cdr lam)) (ty-proc nil (list h) a))
                   (res (u es s)
                     (res a es (tagcase e (lst (xs f l p) (noted-lambda (near v f l p) s es)) (else other s)))))))))
+
+      (vcall-noted (subr kfx (cv st ty bool) st)
+        (lambda (v s t standard)
+          "A call of a variadic procedure (`vcall`, C621), for kc, which,
+           typing nothing, gives it its arguments' list; not of a standard one
+           (`list`, `append`, `string-append`), which kc makes as it is. In
+           the callee's state, which the call goes on with."
+          (if standard
+              s
+              (tagcase (walk-mu s t) (ty-data (d as) (if (string=? d "%vsubr") (note-fact s (cv-file v) (cv-pos v) "vcall") s)) (else other s)))))
 
       (synth-call-of (subr kfx (cv st res sexps (listof i64 acyclic) tys strings) res)
         (lambda (v s callee args regions expected more)

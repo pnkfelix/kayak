@@ -20207,3 +20207,29 @@ TODO §63 step 4, the small forms, its first part (step 3 done at C619).
   a call of which l0, untyped, needs the checker to say packs its
   arguments into a list.
 - **The full check**: `check: all passed`, 9 min 41 s (the whole check 512 s; kc-steps 0 wrong; kc-parity 496 alike, none moved). The pre-check passed first (48 s), after clippy found `KIND_ARRAY` used by a test alone (its assertion now of the continuation's kind).
+
+## C621. Variadic procedures and `apply`, in kc (2026-11-30)
+
+TODO §63 step 4. FX-26's `vsubr`: `(vlambda xs body ...)` a procedure
+of the list of what it is given; `(apply f xs)`, a variadic `f` given
+the list `xs` (the checker refuses any other `f`). The engine makes a
+variadic value of a procedure of one list (`%fx26-vlambda`) and gives a
+call's arguments as that list.
+
+- **The checker notes a call of a variadic procedure** (`vcall`, at the
+  call, `vcall-noted`): kc's l0 types nothing, and a call's procedure
+  may be any expression. Not a call of a standard one (`list`, `append`,
+  `string-append`, bound `prim`), which kc makes of any count as it is,
+  so that their many calls make no form's facts. Noted in the callee's
+  state, which the call goes on with (`synth-call-of-plain`): a note in
+  the state given beside it was dropped (found as nothing was noted).
+- **kc**: `vlambda` a `lambda` of its one parameter (l0); a `vcall`
+  given its arguments' `(list ...)` (the facts' lowering, `mfact-has?`;
+  never a `with`, which an expansion may make at its call's place, both
+  of one template part: `step15/procedural-native` found it); `(apply
+  f xs)` `(f xs)`, of `list` a copy, `(append xs nil)`, as Fixpt's
+  `datum-list` makes one.
+- kc-parity: `native/variadic`, `run/variadic`, `run/apply-fresh`,
+  `run/list-regions` alike; `native/apply-cyclic` refused by both; 500
+  alike.
+- **The full check**: `check: all passed`, 8 min 44 s (the whole check 459 s; kc-steps 0 wrong; kc-parity 500 alike, none moved; the engine on Fixpt's programs as before). The pre-check passed first (38 s).

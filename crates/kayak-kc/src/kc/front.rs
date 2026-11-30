@@ -3066,6 +3066,81 @@ pub mod kc_front {
         }
     }
 
+    /// Whether `e` names a standard variadic operation l0 makes of any
+    /// count (`list`, `append`, `string-append`), written or as an
+    /// expansion writes it, `(with #%toplevel list)`, `(with #%fx list)`.
+    pub fn standard_variadic_p(e: kayak_rt::data::DataAt<'static, Sexp>) -> bool {
+        let n = {
+            let tagcase_ = e;
+            if Sexp::__is_Sym(tagcase_) {
+                let (x, f, p,) = Sexp::__Sym(tagcase_);
+                x
+            } else if Sexp::__is_Lst(tagcase_) {
+                let (ys, f, l, p,) = Sexp::__Lst(tagcase_);
+                if (i64_eq(size(ys), 3i64) && sym_is_p(car(ys), str_lit!("with")) && (sym_is_p(second(ys), str_lit!("#%toplevel")) || sym_is_p(second(ys), str_lit!("#%fx")))) {
+                    let tagcase_ = third(ys);
+                    if Sexp::__is_Sym(tagcase_) {
+                        let (x, f2, p2,) = Sexp::__Sym(tagcase_);
+                        x
+                    } else {
+                        let other = tagcase_;
+                        str_lit!("")
+                    }
+                } else {
+                    str_lit!("")
+                }
+            } else {
+                let other = tagcase_;
+                str_lit!("")
+            }
+        };
+        string_member_p(n, kayak_rt::heap_cons(str_lit!("list"), kayak_rt::heap_cons(str_lit!("append"), kayak_rt::heap_cons(str_lit!("string-append"), kayak_rt::nil()))))
+    }
+
+    /// Whether `fs` has fact `what`, whole, at `file` and `pos` (C621).
+    pub fn mfact_has_p(mut fs: Sexps, mut file: Str, mut pos: i64, mut what: Str) -> bool {
+        loop {
+            if not(null_p(fs)) {
+                let i = items(car(fs));
+                if ({
+                    let tagcase_ = car(i);
+                    if Sexp::__is_Str(tagcase_) {
+                        let (t, f, p,) = Sexp::__Str(tagcase_);
+                        string_eq_p(t, file)
+                    } else {
+                        let other = tagcase_;
+                        false
+                    }
+                } && {
+                    let tagcase_ = second(i);
+                    if Sexp::__is_Num(tagcase_) {
+                        let (k, f, p,) = Sexp::__Num(tagcase_);
+                        i64_eq(k, pos)
+                    } else {
+                        let other = tagcase_;
+                        false
+                    }
+                } && {
+                    let tagcase_ = third(i);
+                    if Sexp::__is_Str(tagcase_) {
+                        let (t, f, p,) = Sexp::__Str(tagcase_);
+                        string_eq_p(t, what)
+                    } else {
+                        let other = tagcase_;
+                        false
+                    }
+                }) {
+                    return true;
+                } else {
+                    fs = cdr(fs);
+                    continue;
+                }
+            } else {
+                return false;
+            }
+        }
+    }
+
     /// A fact's names, a path's tag `~a` (C602) taken off.
     pub fn fact_words(t: Str) -> Strings {
         let ws = spaced_words_of(t);
@@ -3325,6 +3400,9 @@ pub mod kc_front {
                 reshaped(with_made(lowered_all(xs, fs), fact_words(mfact_at(fs, f, p, str_lit!("with-spec "))), f, p), fs, f, p)
             } else if (sym_is_p(car(xs), str_lit!("with")) && i64_gt_eq(size(xs), 3i64) && not(string_eq_p(mfact_at(fs, f, p, str_lit!("with-names ")), str_lit!("")))) {
                 reshaped(with_made(lowered_all(xs, fs), fact_words(mfact_at(fs, f, p, str_lit!("with-names "))), f, p), fs, f, p)
+            } else if (mfact_has_p(fs, f, p, str_lit!("vcall")) && not(standard_variadic_p(car(xs))) && not(sym_is_p(car(xs), str_lit!("with")))) {
+                let ys = lowered_all(xs, fs);
+                reshaped(lst(kayak_rt::heap_cons(car(ys), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("list"), f, p), cdr(ys)), f, l, p), kayak_rt::nil())), f, l, p), fs, f, p)
             } else {
                 reshaped(lst(lowered_all(xs, fs), f, l, p), fs, f, p)
             }
@@ -3739,7 +3817,7 @@ pub mod kc_front {
                         let (file, pos, what,) = Fact::__Fact(tagcase_);
                         if has_prefix_p(what, str_lit!("extract-index ")) {
                             kayak_rt::heap_cons(string_list_append(kayak_rt::heap_cons(str_lit!("(%index "), kayak_rt::heap_cons(kc_datum(str(string_append(file, string_append(str_lit!(":"), i64_to_string(pos))), str_lit!(""), 0i64)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(after_prefix(what, str_lit!("extract-index ")), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))))), acc)
-                        } else if (has_prefix_p(what, str_lit!("with-spec ")) || has_prefix_p(what, str_lit!("with-names ")) || has_prefix_p(what, str_lit!("module-arg ")) || has_prefix_p(what, str_lit!("module-had ")) || has_prefix_p(what, str_lit!("module-made "))) {
+                        } else if (string_eq_p(what, str_lit!("vcall")) || has_prefix_p(what, str_lit!("with-spec ")) || has_prefix_p(what, str_lit!("with-names ")) || has_prefix_p(what, str_lit!("module-arg ")) || has_prefix_p(what, str_lit!("module-had ")) || has_prefix_p(what, str_lit!("module-made "))) {
                             kayak_rt::heap_cons(string_list_append(kayak_rt::heap_cons(str_lit!("(%mfact "), kayak_rt::heap_cons(kc_datum(str(file, str_lit!(""), 0i64)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(pos), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(kc_datum(str(what, str_lit!(""), 0i64)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))))))), acc)
                         } else {
                             acc
