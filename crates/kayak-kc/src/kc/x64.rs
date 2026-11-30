@@ -2005,6 +2005,15 @@ pub mod kc_x64 {
             x64_emit(c, str_lit!("movq %rdx, %r12"))
         } else if string_eq_p(n, str_lit!("set")) {
             x64_emits(x64_barrier(c, str_lit!("%rax"), str_lit!("%rcx")), kayak_rt::heap_cons(str_lit!("movq %rcx, -20(%rax)"), kayak_rt::heap_cons(str_lit!("movq $27, %rax"), kayak_rt::nil())))
+        } else if (string_eq_p(n, str_lit!("set-car!")) || string_eq_p(n, str_lit!("set-cdr!"))) {
+            let c = x64_emits(c, kayak_rt::heap_cons(str_lit!("movq %rax, %rdx"), kayak_rt::heap_cons(str_lit!("andq $7, %rdx"), kayak_rt::heap_cons(str_lit!("cmpq $1, %rdx"), kayak_rt::nil()))));
+            let c = x64_failing_if(c, str_lit!("ne"), x64_fail_not_a_pair());
+            let c = x64_emit(c, if string_eq_p(n, str_lit!("set-car!")) {
+                str_lit!("leaq 19(%rax), %rax")
+            } else {
+                str_lit!("leaq 27(%rax), %rax")
+            });
+            x64_emits(x64_barrier(c, str_lit!("%rax"), str_lit!("%rcx")), kayak_rt::heap_cons(str_lit!("movq %rcx, -20(%rax)"), kayak_rt::heap_cons(str_lit!("movq $27, %rax"), kayak_rt::nil())))
         } else if string_eq_p(n, str_lit!("string=?")) {
             x64_calling(c, str_lit!("kc_string_eq"))
         } else if string_eq_p(n, str_lit!("string<?")) {

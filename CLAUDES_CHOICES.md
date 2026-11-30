@@ -20184,3 +20184,26 @@ such limits on itself." (The memory "kc follows FX-26, not KFX".)
 - kc-parity: 2 programs `alike` (`load-parameters`,
   `load-input-argument`); 494 alike, 165 not yet.
 - **The full check**: `check: all passed`, 4 min 00 s (the whole check 176 s, its memos kept; kc-steps 0 wrong; kc-parity 494 alike, none moved). The pre-check passed first (34 s).
+
+## C620. A pair's fields set, and a continuation written as Fixpt writes one, in kc (2026-11-30)
+
+TODO §63 step 4, the small forms, its first part (step 3 done at C619).
+
+- **`set-car!`, `set-cdr!`**: binary primitives of l0; x64's, the pair's
+  tag tested, its slot (-1 or 7 from the value) stored into through the
+  barrier a ref's `set` takes, whose slot is -20 from the object's word,
+  so that word put 19 or 27 past the value. Not Rust's back end's: no
+  KFX program sets a pair's field.
+- **A continuation written `#<continuation>`** (`pldi89/c7`, which a
+  `set-cdr!` let run): kcrt's capture made its copy of the stack a
+  bloblet of kind 32, an array's, and kc wrote its closure
+  `#<procedure>`. The copy is now of the continuation's kind (14, traced
+  as an array's, nothing in kcrt reading its kind), and a closure of one
+  free value of that kind is written `#<continuation>`, as the engine's
+  `show.rs` writes one.
+- kc-parity: `pldi89/c7`, `run/evaluator-writes` alike;
+  `diverge/cyclic-reverse` refused by both (it runs past the limit in
+  both); 496 alike. `apply` with `vlambda` next: a variadic procedure,
+  a call of which l0, untyped, needs the checker to say packs its
+  arguments into a list.
+- **The full check**: `check: all passed`, 9 min 41 s (the whole check 512 s; kc-steps 0 wrong; kc-parity 496 alike, none moved). The pre-check passed first (48 s), after clippy found `KIND_ARRAY` used by a test alone (its assertion now of the continuation's kind).

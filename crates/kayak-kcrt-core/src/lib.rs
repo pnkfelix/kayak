@@ -157,6 +157,15 @@ fn kind(v: u64) -> u64 {
     (header(v) >> 3) & 0xff
 }
 
+/// Whether closure `v` is a continuation's (C620): of one free value, its
+/// copy, a bloblet of the continuation's kind (`captured`).
+fn continuation_closure(v: u64) -> bool {
+    let free = word(v - TAG_BLOBLET - 32);
+    (header(v) >> 14) & 0x3ffff == 4
+        && free & TAG_MASK == TAG_BLOBLET
+        && kind(free) == KIND_CONTINUATION
+}
+
 #[cfg(not(target_endian = "little"))]
 compile_error!(
     "a string's code points are read as one `[u32]`: memory's order on a little-endian machine alone"
@@ -906,7 +915,10 @@ const R_TAG: u64 = 8;
 const R_SP: u64 = 16;
 /// An offset of no record, in a continuation's copy: past its segment.
 const NO_RECORD: u64 = (-8i64) as u64;
-const KIND_ARRAY: u64 = layout::kind("bloblet") as u64;
+/// A continuation's copy's kind (C620): Fixpt's continuation's, traced as
+/// an array's, so that a value is written as Fixpt writes one
+/// (`#<continuation>`, the engine's `show.rs`: a closure over one).
+const KIND_CONTINUATION: u64 = layout::kind("continuation") as u64;
 const ONCE: u64 = 8;
 const RESUMED: u64 = 16;
 const WHOLE: u64 = 32;
@@ -915,7 +927,7 @@ const R_VALUE: u64 = 24;
 /// The most fields a header holds (Fixpt's 18 bits; kc makes no large one).
 const MOST_FIELDS: u64 = layout::H_FIELDS.max();
 
-/// A continuation's copy's word `k` (C459): a bloblet of kind 32, its
+/// A continuation's copy's word `k` (C459): a bloblet of kind 14 (C620), its
 /// fields below its trailer, the first just below it, so that `kc_resume`
 /// reads its bytes at -20 from the value. Its words: the segment's bytes,
 /// the innermost prompt's record's offset in it (or `NO_RECORD`), its
@@ -962,7 +974,10 @@ fn captured(args: *const u64, block: *mut u64) -> Result<u64, String> {
     // collection, so read after.
     let room = heap::words(block, fields + 2 + 5)?;
     let suffix = room + 8 * (fields + 2);
-    set(room, TAG_HEADER | (KIND_ARRAY << 3) | ((fields + 1) << 14));
+    set(
+        room,
+        TAG_HEADER | (KIND_CONTINUATION << 3) | ((fields + 1) << 14),
+    );
     set(suffix - 8, TAG_TRAILER | ((fields + 1) << 3));
     let v = suffix + TAG_BLOBLET;
     for j in 0..len {
@@ -1446,6 +1461,9 @@ fn atom(v: u64) -> String {
             KIND_SYMBOL => string_text(kc_symbol_to_string(v)),
             // A bignum (C572), its decimal digits.
             KIND_BIGNUM => int_wide(v).map_or_else(|m| m, |w| w.decimal()),
+            // A continuation, a closure over its copy (`captured`), as
+            // Fixpt writes one (C620).
+            KIND_CLOSURE if continuation_closure(v) => "#<continuation>".into(),
             KIND_CLOSURE => "#<procedure>".into(),
             // A ref, Fixpt's box, by what it holds (C424).
             KIND_BOX => format!("#<box {}>", written(word(v - TAG_BLOBLET - 16))),
@@ -1593,12 +1611,12 @@ mod layout_tests {
         assert_eq!(
             (
                 KIND_BLOBLET,
-                KIND_ARRAY,
+                KIND_CONTINUATION,
                 KIND_SUM,
                 KIND_PRODUCT,
                 MOST_FIELDS
             ),
-            (32, 32, 36, 37, 0x3_ffff)
+            (32, 14, 36, 37, 0x3_ffff)
         );
     }
 }

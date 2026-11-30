@@ -2811,7 +2811,9 @@ times are. In order:
 2. ~~**The taint check** (§62 item 2): only the edge queries read real
    places, so the features below add no leak.~~ (C612, but its further
    half, §62.)
-3. **Modules in kc**, incremental from the start: `module` (23 programs
+3. ~~**Modules in kc**~~ (C613 to C619; left, not modules': conventions,
+   step 4; three of macros' hygiene, a standard name the program's own
+   hides and a global defined twice), incremental from the start: `module` (23 programs
    stop there), `with`, `include`, `extend`, `import`, paths `m::x`
    (§54's `PATHED`); per-module queries, interfaces as cutoffs. Done:
    3a, a generative type's conversions (C613); 3b, modules as values by

@@ -94,7 +94,9 @@
               ;; procedure: composable, or resumed once at most.
               "call-with-composable-continuation" "call-with-oneshot-continuation"
               ;; A key's innermost mark, or the default; a continuation's (C460).
-              "first-mark" "marks-of"))
+              "first-mark" "marks-of"
+              ;; A pair's fields set (C620), FX-26's.
+              "set-car!" "set-cdr!"))
 
       "The core forms' keywords (C463): at a form's head each is its form,
        as Fixpt has it, a global of its name or not (`(define if ...)`,

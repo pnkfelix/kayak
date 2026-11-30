@@ -1321,6 +1321,14 @@
                   ;; The barrier before the store (C579), as `array-set!`'s.
                   ((string=? n "set")
                    (x64-emits (x64-barrier c "%rax" "%rcx") (list "movq %rcx, -20(%rax)" "movq $27, %rax")))
+                  ;; A pair's car or cdr set (C620): its slot, -1 or 7 from the
+                  ;; value, through the barrier as a ref's, whose slot is -20
+                  ;; from its object's word: so that word put 19 or 27 past.
+                  ((or (string=? n "set-car!") (string=? n "set-cdr!"))
+                   (let* ((c (x64-emits c (list "movq %rax, %rdx" "andq $7, %rdx" "cmpq $1, %rdx")))
+                          (c (x64-failing-if c "ne" x64-fail-not-a-pair))
+                          (c (x64-emit c (if (string=? n "set-car!") "leaq 19(%rax), %rax" "leaq 27(%rax), %rax"))))
+                     (x64-emits (x64-barrier c "%rax" "%rcx") (list "movq %rcx, -20(%rax)" "movq $27, %rax"))))
                   ((string=? n "string=?") (x64-calling c "kc_string_eq"))
                   ((string=? n "string<?") (x64-calling c "kc_string_lt"))
                   ((string=? n "string-append") (x64-calling c "kc_string_append"))

@@ -216,7 +216,7 @@ not-yet datum/type-tests.fx
 both-refused datum/union-const-refused.fx
 not-yet datum/union.fx
 not-yet diverge/cyclic-list-string.fx
-not-yet diverge/cyclic-reverse.fx
+both-refused diverge/cyclic-reverse.fx
 both-refused diverge/resume.fx
 both-refused diverge/spin.fx
 both-refused generative/bad-variance.fx
@@ -971,7 +971,7 @@ alike native/wide-frame.fx
 alike places/macro-made.fx
 both-refused pldi89/c4-argument.fx
 both-refused pldi89/c6.fx
-not-yet pldi89/c7.fx
+alike pldi89/c7.fx
 not-yet preempt/allocating-cellular.fx
 alike preempt/allocating-short.fx
 alike preempt/allocating.fx
@@ -1154,7 +1154,7 @@ not-yet run/conditions.fx
 not-yet run/deep-handler.fx
 alike run/define-rec.fx
 not-yet run/eqtable.fx
-not-yet run/evaluator-writes.fx
+alike run/evaluator-writes.fx
 not-yet run/f32.fx
 both-refused run/fails-car.fx
 both-refused run/fails-error.fx
