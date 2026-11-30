@@ -20046,3 +20046,60 @@ modules kc flattens (C425) and for module values (C614):
 - kc-parity: 31 programs `alike` that were not (476 alike, 173 not yet,
   11 refused, the 2 above among them).
 - **The full check**: `check: all passed`, 8 min 40 s (the whole check 456 s; kc-steps 0 wrong; kc-parity 123 s, 476 alike, none moved). The pre-check passed first (37 s).
+
+## C616. A module's `include` of a module made in place, in kc (2026-11-30)
+
+TODO §63 step 3d, its first part.
+
+- **kfx's `with-loads` made every program kc reads, as the engine's**:
+  kc made it only of a program that loads a file, so a program of none
+  missed what it does besides splicing, `as-module-value` (C171: a
+  module KFX's cannot be, its `include` of a module made in place, a
+  module value, `%module-value`), `hoisted` (C90) and the rest. kc's
+  checker refused `(include (module ...))` ("a name is expected") where
+  the engine's took it as a value.
+- **`%module-value` lowered as `module` is**; an `include` of a module
+  value (the checker's `with-spec` at its expression) made once, hidden,
+  `%include-K`, and each of its values a definition of its field, first
+  (the engine's `include-module`): `includes-made`, before the module's
+  items are lowered, which keeps the places the facts are at.
+- **Each module's slots its own** (`instance-body-in`): a module made
+  in another's named its array of values `instance%env` as the other
+  did, and the other's names, substituted, read the inner one's
+  (`modules/include-bound-once`: "array index out of range"). Each is
+  now named by the module's place.
+- **Kept not yet**: an `include` of a load's module `made--load--K` that
+  kc's front left (in a procedure, C615): the new path would have made
+  it once again (`modules/load-parameters`, 56 not 15).
+- **Tried and taken out**: paths `a::b` expanded by kc as the engine's
+  `forms-pathed?` does. `modules/colons` ran (2 2 3 4), but
+  `colons-outer`, which Fixpt refuses, ran too, as the engine runs it:
+  the expander notes a path's `with` for the checker only for its parts
+  before the last (TODO §63 3d). KFX ⊂ FX-26 first: not taken.
+- kc-parity: 7 programs `alike` (`include-abstract`, `-made`,
+  `-hidden-ok`, `include-bound-once`, `include-two-of-one-type`,
+  `extend-abstract`, `run/keyword-datatype`); 483 alike, 5 refused (the
+  three `#:qualified`/`#:unqualified` parameters' crash, the two paths).
+- **kc-steps says a failed run's output whole enough** (`said`): its start
+  as well as its end when long, where a panic's message is; C616's first
+  full check failed on TODO §64's flake again (`tasks/allocating-short`
+  at a 64-word heap, kcrt's `here_sched`), its message cut off.- **The flake's message** (C616's second full check, the third time):
+  kayak-heap's `lent_back` assertion, "native code's room given back is
+  not the room lent", in a scheduler op. Not found by reading: the
+  scheduler's room is had through kcrt's `heap::words`, which gives back
+  first, and its symbols are not in kc's heap. The assertion now says
+  its addresses (TODO §64).
+- **The flake found** (TODO §64), by the assertion's words on C616's third
+  full check: lent a fresh page, kc's code gave it back 16 bytes past its
+  limit, the page's next word as lent. kc's `kc_gc_call` put the heap's
+  new end in `%r13` but not in the block (word 696), and a heap routine's
+  wrapper (`x64-heap-routine`, `%sched`'s ops) and `kc_capture` read
+  `%r13` back from the block after their call: when the routine made
+  nothing, kc's code went on with the end before the last collection,
+  another page's. Now `kc_gc_call` writes it there too. Under load alone,
+  as when collections fall depends on the incremental marking an idle
+  scheduler does till its next timer (`cycle_idle`, timed). Not found
+  under `rr --chaos` (1200 recordings: rr runs without address
+  randomization, and kc's preemption is by fuel, not time); found by
+  reading what the assertion's addresses said.
+- **The full check**: `check: all passed`, 4 min 04 s (the whole check 169 s, its memos kept; kc-steps 0 wrong, 399 at a heap of 64 words; kc-parity 483 alike, none moved). The pre-check passed first (35 s). Three runs failed before, each on the flake, the third saying its addresses.

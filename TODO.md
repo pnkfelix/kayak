@@ -2826,9 +2826,18 @@ times are. In order:
      before it is set: `module-parameters-qualified`, and since C615,
      reached now, `module-parameters-modules` and
      `dependent-moduleof-param-path-direct`);
-   - paths `m::x` (`colons`, `colons-outer`); the `include-abstract*`
+   - paths `m::x` (`colons`, `colons-outer`): kc expands a program only
+     if it names a macro, the engine also if it writes a path
+     (`forms-pathed?`). Not taken over (2026-11-30): the expander notes a
+     path's `with` for the checker (`#:uses ((m::y 2))`, `uses-wrong`)
+     only for the parts before its last; the outermost `with`, the path's
+     last name, gets none, so the engine runs `modules/colons-outer` (5,
+     where Fixpt refuses: `m` gives no value `y`) and fails
+     `colons-missing` on an unbound `y`, not Fixpt's refusal. Mend that
+     first (the driver's `drive-uses-in` against the expander's
+     `path-from` places), then kc's trigger; ~~the `include-abstract*`
      refusals; `extend-abstract`; `include-bound-once`,
-     `include-two-of-one-type`; `#%toplevel:x`; `same-name-apart`;
+     `include-two-of-one-type`~~ (C616); `#%toplevel:x`; `same-name-apart`;
    - an `include` of a module that is not one kc flattens (a module
      value's): not yet.
 4. **The small forms**: `set-car!`, `set-cdr!`, `apply`, `vlambda`,
@@ -2846,7 +2855,13 @@ times are. In order:
 
 ## 64. Flakes seen, not yet reproduced
 
-- **`tests/kc/tasks/allocating-short.fx` under `kc run --heap 64`**
+- ~~**`tests/kc/tasks/allocating-short.fx` under `kc run --heap 64`**~~
+  (found, C616: kc's `kc_gc_call` kept the heap's new end in `%r13`
+  alone, not in the block's word 696, which a heap routine that made
+  nothing, a `%sched` op's, and `kc_capture` read `%r13` back from: kc's
+  code then bumped past its page by an old end. The assertion's words
+  said so: given back 16 bytes past the page's limit, its next word as
+  lent.)
   (2026-11-30, a full check of C614): a panic in kcrt's `here_sched`,
   `panic_cannot_unwind` (a panic inside an `extern "C"` fn, aborting),
   its message cut off in kc-steps' line; the executable's answer right.
@@ -2855,3 +2870,13 @@ times are. In order:
   heap: a collection at a preemption is the likeliest. Next time: keep
   kc-steps' whole standard error of a failed run, then `rr record` in a
   loop under load (memory "rr available").
+  Again in C616's first full check, the same, the executable's answer
+  right; not in 960 runs at 48 at once under kc-parity's load, fresh
+  databases or warm ones as kc-steps' are. kc-steps now says a long
+  output's start too (`said`, C616), where the panic's message is.
+  Third (C616's second full check): kayak-heap's `lent_back`, "native
+  code's room given back is not the room lent" (space.rs), from
+  `here_sched`: the page's next word moved since kc's code was lent its
+  room, or its limit fell below what the code reached, in a scheduler
+  op. The assertion now says its words (lent from, the page's next,
+  given back to, its limit, its end): which of the two, next time.

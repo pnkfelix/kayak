@@ -259,9 +259,17 @@ pub fn lend(w: usize) -> (usize, usize, bool) {
 #[inline]
 pub fn lent_back(from: usize, next: usize) {
     BUMP.with(|b| {
+        // Its words said (C616, TODO.md §64: seen three times, under a full
+        // check's load alone): whether the page's next word moved since it
+        // was lent, or its limit fell below what native code reached.
         assert!(
             b.at.get().addr() == from && next <= b.limit.get().addr(),
-            "kayak: native code's room given back is not the room lent"
+            "kayak: native code's room given back is not the room lent: lent from {:#x}, the page's next word {:#x}, given back to {:#x}, its limit {:#x}, its end {:#x}",
+            from,
+            b.at.get().addr(),
+            next,
+            b.limit.get().addr(),
+            b.end.get().addr()
         );
         let c = b.chunk.get().expect("lent a page");
         let base = b.at.get();

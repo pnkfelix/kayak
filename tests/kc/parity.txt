@@ -704,7 +704,7 @@ both-refused modules/escape.fx
 both-refused modules/expression-item-pure.fx
 alike modules/extend-abstract-alias.fx
 both-refused modules/extend-abstract-replaced.fx
-refused modules/extend-abstract.fx
+alike modules/extend-abstract.fx
 both-refused modules/extend-not-module.fx
 alike modules/extend-sees-types.fx
 alike modules/extend-sees.fx
@@ -734,13 +734,13 @@ alike modules/import.fx
 alike modules/include-abstract-alias.fx
 both-refused modules/include-abstract-apart.fx
 both-refused modules/include-abstract-escape.fx
-refused modules/include-abstract-hidden-ok.fx
+alike modules/include-abstract-hidden-ok.fx
 both-refused modules/include-abstract-hidden.fx
-refused modules/include-abstract-made.fx
+alike modules/include-abstract-made.fx
 both-refused modules/include-abstract-opaque.fx
 both-refused modules/include-abstract-twice.fx
-refused modules/include-abstract.fx
-refused modules/include-bound-once.fx
+alike modules/include-abstract.fx
+alike modules/include-bound-once.fx
 both-refused modules/include-different-type.fx
 both-refused modules/include-effect-missing.fx
 alike modules/include-effects.fx
@@ -757,7 +757,7 @@ both-refused modules/include-shape-unknown.fx
 both-refused modules/include-twice.fx
 both-refused modules/include-two-made-mixed.fx
 both-refused modules/include-two-of-one-type-mixed.fx
-refused modules/include-two-of-one-type.fx
+alike modules/include-two-of-one-type.fx
 both-refused modules/include-type-missing.fx
 alike modules/include-types-inside.fx
 alike modules/include-types.fx
@@ -1170,7 +1170,7 @@ alike run/icells.fx
 alike run/int-fast.fx
 alike run/keyword-construct-lambda.fx
 alike run/keyword-construct.fx
-not-yet run/keyword-datatype.fx
+alike run/keyword-datatype.fx
 alike run/keyword-tags.fx
 alike run/keywords-printed.fx
 not-yet run/keywords.fx

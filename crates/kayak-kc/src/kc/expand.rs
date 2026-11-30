@@ -34649,7 +34649,7 @@ pub mod kc_expand {
             str_lit!("")
         }, 0i64);
         if not(any_p(kayak_rt::as_proc(loads_p), xs)) {
-            kc_load_forms_x().call(d, path, text, xs, expanded, loaded)
+            kc_load_forms_x().call(d, path, text, with_loads(xs, path, nil::<kayak_rt::data::DataAt<'static, Filed>>()), expanded, loaded)
         } else {
             let ls = loads_own_expanded(d, run, loaded);
             if string_eq_p(loads_refusal(ls), str_lit!("")) {

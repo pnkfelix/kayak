@@ -537,6 +537,12 @@ def fresh(db):
     shutil.rmtree(db + ".d", ignore_errors=True)
 
 
+def said(t):
+    """A run's output for a wrong: its end, and its start too if it is long
+    (C616: a panic's message is at its start, its backtrace after)."""
+    return repr(t) if len(t) <= 600 else "%r ... %r" % (t[:300], t[-300:])
+
+
 def swept(p, db):
     """`p` built, run, run in process and with a tiny heap, against what it
     states: the wrongs, the query bodies ran, and whether it ran in process
@@ -564,15 +570,15 @@ def swept(p, db):
     q = run([KC, "--db", db, "run", p])
     in_process = (q.stdout, q.stderr, q.returncode) == (r.stdout, r.stderr, r.returncode)
     if not in_process:
-        wrong.append("%s: kc run gives %r %r %d, the executable %r %r %d"
-                     % (name, q.stdout[-300:], q.stderr[-300:], q.returncode, r.stdout[-300:], r.stderr[-300:], r.returncode))
+        wrong.append("%s: kc run gives %s %s %d, the executable %s %s %d"
+                     % (name, said(q.stdout), said(q.stderr), q.returncode, said(r.stdout), said(r.stderr), r.returncode))
     # And with a heap of a few words (C453): the collector called at
     # nearly every allocation, the program's answer its executable's.
     q = run([KC, "--db", db, "run", "--heap", str(TINY_HEAP), p])
     collected = (q.stdout, q.stderr, q.returncode) == (r.stdout, r.stderr, r.returncode)
     if not collected:
-        wrong.append("%s: kc run --heap %d gives %r %r %d, the executable %r %r %d"
-                     % (name, TINY_HEAP, q.stdout[-300:], q.stderr[-300:], q.returncode, r.stdout[-300:], r.stderr[-300:], r.returncode))
+        wrong.append("%s: kc run --heap %d gives %s %s %d, the executable %s %s %d"
+                     % (name, TINY_HEAP, said(q.stdout), said(q.stderr), q.returncode, said(r.stdout), said(r.stderr), r.returncode))
     return wrong, ran, in_process, collected
 
 

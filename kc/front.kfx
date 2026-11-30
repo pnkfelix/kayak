@@ -965,26 +965,30 @@
                        its))))
 
       (define-rec
-        (slot-subs (subr kfx (sexps i64 (listof ksub acyclic)) (listof ksub acyclic))
-          (lambda (vs i acc)
+        (slot-subs (subr kfx (sexps i64 (listof ksub acyclic) string) (listof ksub acyclic))
+          (lambda (vs i acc env)
             (if (null? vs)
                 (reverse acc)
                 (slot-subs (cdr vs) (i64+ i 1)
                            (cons (ksub (binder-name (car vs))
-                                       (lst (list (sym "array-ref" "" 0) (sym "instance%env" "" 0) (num i "" 0)) "" 0 0))
-                                 acc))))))
+                                       (lst (list (sym "array-ref" "" 0) (sym env "" 0) (num i "" 0)) "" 0 0))
+                                 acc)
+                           env)))))
 
       (define-rec
-        (slots-set (subr kfx (sexps i64 (listof ksub acyclic) sexps) sexps)
-          (lambda (vs i ss acc)
+        (slots-set (subr kfx (sexps i64 (listof ksub acyclic) sexps string) sexps)
+          (lambda (vs i ss acc env)
             (if (null? vs)
                 (reverse acc)
                 (slots-set (cdr vs) (i64+ i 1) ss
-                           (cons (lst (list (sym "array-set!" "" 0) (sym "instance%env" "" 0) (num i "" 0) (substituted (car (reverse (items (car vs)))) ss)) "" 0 0)
-                                 acc))))))
+                           (cons (lst (list (sym "array-set!" "" 0) (sym env "" 0) (num i "" 0) (substituted (car (reverse (items (car vs)))) ss)) "" 0 0)
+                                 acc)
+                           env)))))
 
-      (define instance-body (subr kfx (sexps (listof string acyclic)) sexp)
-        (lambda (its vals)
+      "`instance-body`, its array named `env` (C616): a module made in
+       another's, its own, which the other's names are not read from."
+      (define instance-body-in (subr kfx (sexps (listof string acyclic) string) sexp)
+        (lambda (its vals env)
           "A module made at each call (C471), its items scoped as a program's
            globals are: each procedure (a value that is a `lambda`) in one
            `letrec`, so that each names any; each other value in a slot of
@@ -996,9 +1000,9 @@
                  (bs (instance-bindings items0))
                  (procs (filter (lambda ((b sexp)) (a-lambda? (car (reverse (items b))))) bs))
                  (values (filter (lambda ((b sexp)) (not (a-lambda? (car (reverse (items b)))))) bs))
-                 (ss (slot-subs values 0 nil))
+                 (ss (slot-subs values 0 nil env))
                  (result (substituted (lst (cons (sym "tuple" "" 0) (map (lambda ((n string)) (sym n "" 0)) vals)) "" 0 0) ss))
-                 (sets (slots-set values 0 ss nil))
+                 (sets (slots-set values 0 ss nil env))
                  (body (lst (cons (sym "begin" "" 0) (onto others (onto sets (list result)))) "" 0 0))
                  (inner (if (null? procs)
                             body
@@ -1007,12 +1011,15 @@
                                        body)
                                  "" 0 0))))
             (lst (list (sym "let" "" 0)
-                       (lst (list (lst (list (sym "instance%env" "" 0)
+                       (lst (list (lst (list (sym env "" 0)
                                              (lst (list (sym "make-array" "" 0) (num (size values) "" 0) (num 0 "" 0)) "" 0 0))
                                        "" 0 0))
                             "" 0 0)
                        inner)
                  "" 0 0))))
+
+      (define instance-body (subr kfx (sexps (listof string acyclic)) sexp)
+        (lambda (its vals) (instance-body-in its vals "instance%env")))
 
       (define instance-made (subr kfx (sexp (listof kmod acyclic) (listof kface acyclic)) sexp)
         (lambda (f ms faces)
@@ -1286,6 +1293,40 @@
       "`n` of a name `M..n` (of `M..N..n` too); else the name."
       (define qualified-base (subr kfx (string) string) (lambda (u) (qualified-base-from u 0)))
 
+      (define-rec
+        (index-list (subr kfx (i64 i64) (listof i64 acyclic))
+          (lambda (i n) (if (i64> i n) nil (cons i (index-list (i64+ i 1) n))))))
+      (define-rec
+        (includes-made-onto (subr kfx (sexps sexps i64 sexps sexps) sexps)
+          (lambda (its fs k front rest)
+            "Each `(include E)` of `its` whose module's values the checker
+             noted (`with-spec` at `E`), `E` made once, `%include-K`, hidden,
+             and each of its values `(define n (extract %include-K i))`,
+             first (the engine's `include-module`): the module's own items
+             see them all; those of a `hide` hidden."
+            (if (null? its)
+                (onto (reverse front) (reverse rest))
+                (let ((it (car its)))
+                  (cond ((and (head-is? it "include") (i64= (size (items it)) 2)
+                              ;; A load's module kc's front left (C615,
+                              ;; `statics-expanded`): not yet.
+                              (not (tagcase (second (items it)) (sym (n f2 p2) (has-prefix? n "made--load--")) (else other #f)))
+                              (not (string=? (mfact-at fs (datum-file (second (items it))) (datum-pos (second (items it))) "with-spec ") "")))
+                         (let* ((e (second (items it)))
+                                (ns (fact-words (mfact-at fs (datum-file e) (datum-pos e) "with-spec ")))
+                                (x (string-append "%include-" (i64->string k)))
+                                (made (lst (list (sym "define" "" 0) (sym x "" 0) e) "" 0 0))
+                                (ds (map2 (lambda ((n string) (i i64)) (lst (list (sym "define" "" 0) (sym n "" 0) (lst (list (sym "extract" "" 0) (sym x "" 0) (num i "" 0)) "" 0 0)) "" 0 0))
+                                          ns (index-list 1 (size ns)))))
+                           (includes-made-onto (cdr its) fs (i64+ k 1)
+                                               (onto (reverse ds) (cons (lst (list (sym "hide" "" 0) made) "" 0 0) front)) rest)))
+                        ((head-is? it "hide")
+                         (let ((inner (includes-made-onto (cdr (items it)) fs (i64+ k 100) nil nil)))
+                           (includes-made-onto (cdr its) fs k front (cons (lst (cons (car (items it)) inner) "" 0 0) rest))))
+                        (else (includes-made-onto (cdr its) fs k front (cons it rest)))))))))
+      (define includes-made (subr kfx (sexps sexps string i64) sexps)
+        (lambda (its fs f p) (includes-made-onto its fs 0 nil nil)))
+
       (define with-made (subr kfx (sexps strings string i64) sexp)
         (lambda (xs ns f p)
           "`(with E BODY ...)`, `E`'s values `ns` (`with-spec`): `E` once,
@@ -1335,12 +1376,14 @@
               (lst (xs f l p)
                 (cond ((null? xs) e)
                       ((or (sym-is? (car xs) "quote") (sym-is? (car xs) "quasiquote")) e)
-                      ((sym-is? (car xs) "module")
-                       ;; Made of the order wanted, or its own type's.
-                       (let* ((its (lowered-all (cdr xs) fs))
+                      ((or (sym-is? (car xs) "module") (sym-is? (car xs) "%module-value"))
+                       ;; Made of the order wanted, or its own type's; a
+                       ;; module kfx's `as-module-value` marked (C171) as any.
+                       (let* ((its (lowered-all (includes-made (cdr xs) fs f p) fs))
                               (arg (mfact-at fs f p "module-arg "))
                               (order (fact-words (if (string=? arg "") (mfact-at fs f p "module-made ") arg))))
-                         (instance-body (value-items its) (if (null? order) (given-names its) order))))
+                         (instance-body-in (value-items its) (if (null? order) (given-names its) order)
+                                           (string-append "instance%env" (i64->string p)))))
                       ;; An `extend` of modules flattened (C615, `statics-expanded`):
                       ;; its tuple, of the order wanted if another.
                       ((and (sym-is? (car xs) "%made") (i64= (size xs) 3))
@@ -1373,7 +1416,7 @@
             (lst (xs f l p)
               (cond ((null? xs) #f)
                     ((or (sym-is? (car xs) "quote") (sym-is? (car xs) "quasiquote")) #f)
-                    ((sym-is? (car xs) "module") #t)
+                    ((or (sym-is? (car xs) "module") (sym-is? (car xs) "%module-value")) #t)
                     (else (any? kc-has-module? xs))))
             (else other #f)))))
 

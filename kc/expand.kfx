@@ -970,7 +970,11 @@
             ;; `--expanded-located` writes, as the engine does.
             (db-set! d (key1 "unspliced" path) (if (any? loads? xs) (if (string=? expanded "") "%read" expanded) "") 0)
             (cond
-              ((not (any? loads? xs)) (kc-load-forms! d path text xs expanded loaded))
+              ;; As kfx's `with-loads` makes a program with none (C616), as the
+              ;; engine's is made: a module KFX's cannot be a module value
+              ;; (`as-module-value`, C171), what modules make in place defined
+              ;; before them (`hoisted`, C90), ...
+              ((not (any? loads? xs)) (kc-load-forms! d path text (with-loads xs path nil) expanded loaded))
               (else
                ;; A loaded file's own macros (C595; refused since C569):
                ;; each such file expanded as Fixpt's parser expands one
