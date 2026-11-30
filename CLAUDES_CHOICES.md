@@ -20003,3 +20003,46 @@ engine's generator does (fx26/cg.kfx's `parse-module`, `parse-with`,
   short), and a case of its own: a module made as a value, its maker
   edited, that item alone.
 - **The full check**: `check: all passed`, 3 min 08 s (the whole check 125 s, its memos kept; kc-steps 399 programs, 0 wrong; kc-parity 123 s, 445 alike, none moved). The pre-check passed first (34 s). Two runs failed before: kc-steps' expected sets one `mfacts` short (above); then `tasks/allocating-short.fx` at a 64-word heap, a panic in kcrt's `here_sched` once, not reproduced in 360 runs since (TODO §64).
+
+## C615. `include`, `import`, `extend` and a module's own modules in kc (2026-11-30)
+
+TODO §63 step 3c. What a module's items are, as Fixpt makes them, for the
+modules kc flattens (C425) and for module values (C614):
+
+- **`include` and `import` of a module kc flattened**, anywhere: in a
+  `hide` (hidden), in a module made as a value, in a module's own
+  module (`statics-expanded`, at load). The included values first,
+  each `(define n M..n)`, as the engine makes the modules included
+  first: the module's own items see them all (`modules/include`'s `z`
+  reads `y`, included last). A name the module's own items define is
+  theirs, not the included one's.
+- **A flattened module's values one group**, a `define-rec`
+  (`defs-grouped`): its items see each other as a `letrec*`'s, made in
+  order (Fixpt's `DONE.md` §37: `modules/forward`, `mutual`).
+- **A module binds its own names**: in a flattened module, a module made
+  inside it is not renamed by the outer one (`renamed`,
+  `module-bound-names`); a `with` of a module value binds `M..n`, a name
+  the outer module renamed, as `n` (`modules/with-local-module`).
+- **A module's own module** (`(define n (module (define m (module ...))
+  (define x (with m x))))`): made as a value; the checker notes
+  `with-names` at a `with` of it (its opened values, in order), a fact
+  kc alone reads (the engine knows its layout), and kc lowers a form
+  that makes a module though no fact names it, in its own order
+  (`kc-has-module?`). `modules/reexport`, `load-reexport`, `load-layers`.
+- **`extend`** of two flattened modules: at the top level flattened too,
+  `c..n` each `b..n` or `a..n`; elsewhere a tuple of its type's order,
+  `(%made NAMES TUPLE)`, reshaped where another is wanted; `(extend a
+  (module ...))`, its module seeing `a`'s names (`c%extended`, `(hide
+  (include a))`). `define*` among a module value's items.
+- **Kept not yet**: in a procedure, an `include` of a load's module
+  `made--load--K`. kfx makes one for a path and its arguments, so a
+  maker's load given its own region would be shared by every call, where
+  FX-26 makes one at each (`modules/load-parameters` gave 56, not 15,
+  before this was kept out).
+- **Worse, and said so**: `modules/module-parameters-modules` and
+  `dependent-moduleof-param-path-direct` stopped at a `not yet`; they now
+  get as far as `module-parameters-qualified` does, and crash as it does
+  (a module parameter `#:unqualified`, kfx's `place-made`, TODO §63 3d).
+- kc-parity: 31 programs `alike` that were not (476 alike, 173 not yet,
+  11 refused, the 2 above among them).
+- **The full check**: `check: all passed`, 8 min 40 s (the whole check 456 s; kc-steps 0 wrong; kc-parity 123 s, 476 alike, none moved). The pre-check passed first (37 s).

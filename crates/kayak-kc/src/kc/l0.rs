@@ -72,6 +72,11 @@ pub mod kc_l0 {
     }
 
     #[inline]
+    pub fn kc_has_module_p() -> kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Sexp>, bool> {
+        kayak_rt::as_proc(kc_front::kc_has_module_p)
+    }
+
+    #[inline]
     pub fn define_value() -> kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::data::DataAt<'static, Sexp>> {
         kayak_rt::as_proc(kc_front::define_value)
     }
@@ -1055,6 +1060,9 @@ pub mod kc_l0 {
                             }, kayak_rt::heap_cons(ts, kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))), n1);
                         } else { kayak_rt::data::no_variant() }
                     }
+                } else if (string_eq_p(h, str_lit!("%made")) && i64_eq(size(xs), 3i64)) {
+                    e = third(xs);
+                    continue;
                 } else if string_eq_p(h, str_lit!("tuple")) {
                     let tagcase_ = l0_terms(path, scope, env, next, cdr(xs), nil::<Str>());
                     if L0Made::__is_L0Made(tagcase_) {
@@ -1681,10 +1689,17 @@ pub mod kc_l0 {
         let path = a_path;
         let key = a_key;
         let fs = kc_mfacts().call(d, run, path, key);
-        let f = if null_p(fs) {
+        let f0 = if null_p(fs) {
             kc_form().call(d, run, path, key)
         } else {
+            lst(nil::<kayak_rt::data::DataAt<'static, Sexp>>(), str_lit!(""), 0i64, 0i64)
+        };
+        let f = if not(null_p(fs)) {
             kc_form_lowered().call(d, run, path, key, fs)
+        } else if kc_has_module_p().call(f0) {
+            kc_form_lowered().call(d, run, path, key, nil::<kayak_rt::data::DataAt<'static, Sexp>>())
+        } else {
+            f0
         };
         let at = key;
         l0_item_of(d, run, path, at, f, if (string_eq_p(form_name().call(f), str_lit!("")) || null_p(lambda_of().call(define_value().call(f)))) {

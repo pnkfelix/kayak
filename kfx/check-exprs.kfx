@@ -3554,7 +3554,16 @@
                             (found-then-fitted v (body (with-binds w (module-type-values w spec)) s (cdr xs) nil) expected)))
                          ((or (null? found) (not (tagcase (car found) (bind (n sc wher) (string=? wher "module")))))
                           (refuse v (string-append "KFX's with opens a module defined at the top level, or a module parameter, by its name: " m)))
-                         (else (with-effs (found-then-fitted v (body (opened v m) s (cdr xs) nil) expected)
+                         (else (with-effs (found-then-fitted v (body (opened v m)
+                                                                     ;; Its values, in order (`with-names`, C615),
+                                                                     ;; which kc reads where it does not flatten
+                                                                     ;; the module (one in a module); the engine
+                                                                     ;; knows its layout.
+                                                                     (let ((names (filter (lambda ((n string)) (and (not (has-prefix? n "%")) (not (string-member? " " (map (lambda ((c char)) (list->string (list c))) (string-chars n))))))
+                                                                                          (map (lambda ((b bind)) (tagcase b (bind (n sc w) n))) (opened-binds m (cv-binds v))))))
+                                                                       (if (null? names) s (note-fact s (cv-file v) (cv-pos v) (string-append "with-names " (words-of names)))))
+                                                                     (cdr xs) nil)
+                                                             expected)
                                           ;; A shared load's module, made once and never written (C288;
                                           ;; Fixpt's `%shared:` globals): reading it is no effect.
                                           (if (has-prefix? m "made--load--") nil (session-effs v (list (string-append "g:" m)))))))))

@@ -47,7 +47,7 @@
 (define kc-l0
   (module
     (hide
-      (import kc-front form-name kc-form kc-mfacts kc-form-lowered define-value lambda-of kc-datum kc-scope-entry type-form? (type qbody)))
+      (import kc-front form-name kc-form kc-mfacts kc-form-lowered kc-has-module? define-value lambda-of kc-datum kc-scope-entry type-form? (type qbody)))
 
     (hide
       (define fixnum-max i64 1152921504606846975)
@@ -486,6 +486,9 @@
                              (l0-made (not-yet path "a product's numbered fields out of order") next)
                              (tagcase (l0-terms path scope env next (map (lambda ((f sexp)) (second (items f))) (cdr xs)) nil)
                                (l0-made (ts n1) (l0-made (string-list-append (list "(product" (if (string=? ts "") "" " ") ts ")")) n1)))))
+                        ;; An `extend` of modules flattened (C615, front.kfx's
+                        ;; `statics-expanded`) no fact reshapes: its tuple.
+                        ((and (string=? h "%made") (i64= (size xs) 3)) (l0-of path scope env next (third xs)))
                         ;; `(tuple E ...)`, Fixpt's `(product (1 E) ...)` (C461; `docs/fx26.md`).
                         ((string=? h "tuple")
                          (tagcase (l0-terms path scope env next (cdr xs) nil)
@@ -876,7 +879,11 @@
                ;; modules made values, of its located form; any other's
                ;; datum alone, so that its layout is no part of it.
                (fs (kc-mfacts d run path key))
-               (f (if (null? fs) (kc-form d run path key) (kc-form-lowered d run path key fs)))
+               (f0 (if (null? fs) (kc-form d run path key) (lst nil "" 0 0)))
+               (f (cond ((not (null? fs)) (kc-form-lowered d run path key fs))
+                        ;; One that makes a module no fact was noted of (C615).
+                        ((kc-has-module? f0) (kc-form-lowered d run path key nil))
+                        (else f0)))
                (at key))
           ;; A procedure's own name in its scope from the first: it may call
           ;; itself, and is no definition before it.

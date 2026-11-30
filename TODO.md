@@ -2813,7 +2813,24 @@ times are. In order:
    half, §62.)
 3. **Modules in kc**, incremental from the start: `module` (23 programs
    stop there), `with`, `include`, `extend`, `import`, paths `m::x`
-   (§54's `PATHED`); per-module queries, interfaces as cutoffs.
+   (§54's `PATHED`); per-module queries, interfaces as cutoffs. Done:
+   3a, a generative type's conversions (C613); 3b, modules as values by
+   the checker's facts (C614); 3c, `include`, `import`, `hide`, `extend`
+   of modules kc flattens, a module's items one group, a module's own
+   modules (C615). Left, 3d:
+   - loads of files of module parameters: kfx makes one `made--load--K`
+     for a path and its arguments, where FX-26 makes one at each call
+     inside a procedure (`modules/load-parameters`: kc refuses an
+     include of one inside a procedure, not yet); a parameter
+     `#:qualified` or `#:unqualified` (kfx's `place-made`, a global read
+     before it is set: `module-parameters-qualified`, and since C615,
+     reached now, `module-parameters-modules` and
+     `dependent-moduleof-param-path-direct`);
+   - paths `m::x` (`colons`, `colons-outer`); the `include-abstract*`
+     refusals; `extend-abstract`; `include-bound-once`,
+     `include-two-of-one-type`; `#%toplevel:x`; `same-name-apart`;
+   - an `include` of a module that is not one kc flattens (a module
+     value's): not yet.
 4. **The small forms**: `set-car!`, `set-cdr!`, `apply`, `vlambda`,
    `assume`, quoted and quasiquoted vectors, `define-convention` and
    conventions, floats (`f64`, `f32`).

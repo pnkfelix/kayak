@@ -7434,7 +7434,24 @@ pub mod expressions {
                 })) {
                     return match refuse(v, string_append(str_lit!("KFX's with opens a module defined at the top level, or a module parameter, by its name: "), m)) {};
                 } else {
-                    return with_effs(found_then_fitted(v, body(opened(v, m), s, cdr(xs), nil::<kayak_rt::data::DataAt<'static, Ty>>()), expected), if has_prefix_p(m, str_lit!("made--load--")) {
+                    return with_effs(found_then_fitted(v, body(opened(v, m), {
+                        let names = filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), n: Str| {
+                            (not(has_prefix_p(n, str_lit!("%"))) && not(string_member_p(str_lit!(" "), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), c: char| {
+                                list_to_string(kayak_rt::heap_cons(c, kayak_rt::nil()))
+                            })), string_chars(n)))))
+                        })), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), b: kayak_rt::data::DataAt<'static, Bind>| {
+                            let tagcase_ = b;
+                            if Bind::__is_Bind(tagcase_) {
+                                let (n, sc, w,) = Bind::__Bind(tagcase_);
+                                n
+                            } else { kayak_rt::data::no_variant() }
+                        })), opened_binds(m, cv_binds(v))));
+                        if null_p(names) {
+                            s
+                        } else {
+                            note_fact(s, cv_file(v), cv_pos(v), string_append(str_lit!("with-names "), words_of(names)))
+                        }
+                    }, cdr(xs), nil::<kayak_rt::data::DataAt<'static, Ty>>()), expected), if has_prefix_p(m, str_lit!("made--load--")) {
                         nil::<Str>()
                     } else {
                         session_effs(v, kayak_rt::heap_cons(string_append(str_lit!("g:"), m), kayak_rt::nil()))

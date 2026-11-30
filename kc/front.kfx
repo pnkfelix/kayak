@@ -576,6 +576,25 @@
         (lambda (b) (tagcase b (sym (n f p) n) (lst (ys f l p) (if (null? ys) "" (tagcase (car ys) (sym (n f2 p2) n) (else other "")))) (else other ""))))
 
       (define-rec
+        (module-bound-names (subr kfx (sexps) (listof string acyclic))
+          (lambda (its)
+            "The names a module's items bind, its own (C615): definitions, a
+             `define-rec`'s members, a datatype's constructors, a generative
+             type's conversions, types; a `hide`'s too."
+            (concat (map (lambda ((it sexp))
+                           (cond ((head-is? it "hide") (module-bound-names (cdr (items it))))
+                                 ((head-is? it "define-rec") (map binder-name (cdr (items it))))
+                                 ((head-is? it "define-datatype")
+                                  (cons (form-name it)
+                                        (map (lambda ((c sexp)) (binder-name c)) (cdr (cdr (items it))))))
+                                 ((head-is? it "define-generative") (list (form-name it) (generative-seal it) (generative-unseal it)))
+                                 ((type-form? it) (list (type-form-name it)))
+                                 ((tagcase it (lst (xs f l p) (and (not (null? xs)) (tagcase (car xs) (sym (n f2 p2) (has-prefix? n "define")) (else other #f)))) (else other #f))
+                                  (list (form-name it)))
+                                 (else nil)))
+                         its)))))
+
+      (define-rec
         (renamed (subr kfx (sexp (listof renaming acyclic)) sexp)
           (lambda (e rs)
             "`e`, each name `rs` renames that no binder in it hides renamed."
@@ -586,6 +605,9 @@
                   (lst (xs f l p)
                     (cond ((null? xs) e)
                           ((sym-is? (car xs) "quote") e)
+                          ;; A module in it binds its own names (C615).
+                          ((sym-is? (car xs) "module")
+                           (lst (cons (car xs) (renamed-all (cdr xs) (renamings-without rs (module-bound-names (cdr xs))))) f l p))
                           ((and (sym-is? (car xs) "lambda") (i64>= (size xs) 3))
                            (lst (cons (car xs) (cons (second xs) (renamed-all (cdr (cdr xs)) (renamings-without rs (map binder-name (items (second xs))))))) f l p))
                           ((and (sym-is? (car xs) "let") (i64>= (size xs) 3) (tagcase (second xs) (lst (ys f2 l2 p2) #t) (else other #f)))
@@ -652,16 +674,138 @@
        `(%loaded ...)`, none; an `(include M)` of a module `ms` knows, each
        of `M`'s names given, `(define n M..n)` (a load's module named, `(define
        s (load-module ...))`, kfx's `(module (include made--load--K))`)."
+      "`(extend a b)` of modules kc flattened (C615, FX-91's): its values'
+       names in its type's order, `a`'s then `b`'s others; and where each
+       is, `b..n` where `b` gives `n`, else `a..n` (the engine's
+       `parse-extend`)."
+      (define-datatype kext (kext (listof string acyclic) (listof string acyclic)))
+      (define extended (subr kfx (sexp sexp (listof kmod acyclic)) (listof kext acyclic))
+        (lambda (a b ms)
+          (let ((ma (tagcase a (sym (n f p) (module-of n ms)) (else other nil)))
+                (mb (tagcase b (sym (n f p) (module-of n ms)) (else other nil))))
+            (if (or (null? ma) (null? mb))
+                nil
+                (tagcase (car ma)
+                  (kmod (an l0)
+                    (tagcase (car mb)
+                      (kmod (bn l1)
+                        (let* ((more (filter (lambda ((n string)) (not (string-member? n l0))) l1))
+                               (q (lambda ((m string) (n string)) (string-append m (string-append ".." n)))))
+                          (the (listof kext acyclic)
+                            (list (kext (onto l0 more)
+                                        (onto (map (lambda ((n string)) (if (string-member? n l1) (q bn n) (q an n))) l0)
+                                              (map (lambda ((n string)) (q bn n)) more))))))))))))))
+
+      (define known-include? (subr kfx (sexp (listof kmod acyclic)) bool)
+        (lambda (it ms)
+          (and (head-is? it "include") (i64= (size (items it)) 2)
+               (tagcase (second (items it)) (sym (n f p) (not (null? (module-of n ms)))) (else other #f)))))
+
+      (define known-import? (subr kfx (sexp (listof kmod acyclic)) bool)
+        (lambda (it ms)
+          (and (head-is? it "import") (i64>= (size (items it)) 2)
+               (tagcase (second (items it)) (sym (n f p) (not (null? (module-of n ms)))) (else other #f)))))
+
+      (define qualified-defines (subr kfx (string (listof string acyclic)) sexps)
+        (lambda (m ns)
+          "Each of `ns`, `(define n m..n)`."
+          (map (lambda ((n string)) (lst (list (sym "define" "" 0) (sym n "" 0) (sym (string-append m (string-append ".." n)) "" 0)) "" 0 0)) ns)))
+
+      (define import-defines (subr kfx (sexp (listof kmod acyclic)) sexps)
+        (lambda (it ms)
+          "An `(import m x ...)` of a module `ms` knows: each value `x`
+           `(define x m..x)`; a `(type t ...)`, an `(effect e ...)`, none."
+          (qualified-defines (sym-name (second (items it)))
+                             (concat (map (lambda ((x sexp)) (tagcase x (sym (n f p) (the strings (list n))) (else other nil))) (cdr (cdr (items it))))))))
+
+      (define-rec
+        (included-front (subr kfx (sexps (listof kmod acyclic) bool) sexps)
+          (lambda (its ms hidden)
+            "The values of the modules `its` includes that `ms` knows, each
+             `(define n M..n)`, in order; those of a `hide` in one."
+            (concat (map (lambda ((it sexp))
+                           (cond ((known-include? it ms)
+                                  (tagcase (car (module-of (sym-name (second (items it))) ms))
+                                    (kmod (m es) (qualified-defines m es))))
+                                 ((head-is? it "hide")
+                                  (let ((ds (included-front (cdr (items it)) ms #t)))
+                                    (if (null? ds) nil (list (lst (cons (sym "hide" "" 0) ds) "" 0 0)))))
+                                 (else nil)))
+                         its))))
+        (included-rest (subr kfx (sexps (listof kmod acyclic)) sexps)
+          (lambda (its ms)
+            "`its` but a load's mark and the includes `included-front` made;
+             an `import` of a module `ms` knows its definitions, where it is."
+            (concat (map (lambda ((it sexp))
+                           (cond ((head-is? it "%loaded") nil)
+                                 ((known-include? it ms) nil)
+                                 ((known-import? it ms) (import-defines it ms))
+                                 ((head-is? it "hide") (list (lst (cons (car (items it)) (included-rest (cdr (items it)) ms)) "" 0 0)))
+                                 (else (list it))))
+                         its)))))
+
+      "A module's items as kc flattens them (C471, C615): a load's mark,
+       `(%loaded ...)`, none; the values of each `(include M)` of a module
+       `ms` knows first, each `(define n M..n)` (a load's module named,
+       `(define s (load-module ...))`, kfx's `(module (include
+       made--load--K))`), as the engine makes the modules included first,
+       its own items seeing them all, a `hide`'s hidden; an `(import M x
+       ...)`'s each `(define x M..x)`."
+      (define-rec
+        (defines-without (subr kfx (sexps (listof string acyclic)) sexps)
+          (lambda (ds ns)
+            "`ds` but a definition of one of `ns`; a `hide`'s too."
+            (concat (map (lambda ((d sexp))
+                           (cond ((head-is? d "hide")
+                                  (let ((inner (defines-without (cdr (items d)) ns)))
+                                    (if (null? inner) nil (list (lst (cons (car (items d)) inner) "" 0 0)))))
+                                 ((string-member? (form-name d) ns) nil)
+                                 (else (list d))))
+                         ds)))))
+
       (define items-included (subr kfx (sexps (listof kmod acyclic)) sexps)
         (lambda (its ms)
-          (concat (map (lambda ((it sexp))
-                         (cond ((head-is? it "%loaded") nil)
-                               ((and (head-is? it "include") (i64= (size (items it)) 2)
-                                     (tagcase (second (items it)) (sym (n f p) (not (null? (module-of n ms)))) (else other #f)))
-                                (tagcase (car (module-of (sym-name (second (items it))) ms))
-                                  (kmod (m es) (map (lambda ((n string)) (lst (list (sym "define" "" 0) (sym n "" 0) (sym (string-append m (string-append ".." n)) "" 0)) "" 0 0)) es))))
-                               (else (list it))))
-                       its))))
+          ;; A name the module's own items define is theirs (C615: `extend`'s
+          ;; module, which sees its base's names, shadows them).
+          (let ((rest (included-rest its ms)))
+            (onto (defines-without (included-front its ms #f) (module-bound-names rest)) rest))))
+
+      (define-rec
+        (statics-expanded (subr kfx (sexp (listof kmod acyclic)) sexp)
+          (lambda (e ms)
+            "Not in a procedure (C615): a load there of a file of parameters
+             given the procedure's own (`((proj (load-module p) r))`) is one
+             module `made--load--K`, which kfx makes once, where FX-26 makes
+             one at each call: an `include` of such a module is left, not
+             yet (TODO §63 step 3d)."
+            (statics-in e ms #f)))
+        (statics-in (subr kfx (sexp (listof kmod acyclic) bool) sexp)
+          (lambda (e ms in-proc)
+            "`e`, each module in it with its includes and imports of modules
+             `ms` knows made definitions (`items-included`), and each
+             `(extend a b)` of two such, the tuple of its values in its
+             type's order, `(%made \"NAMES\" TUPLE)` (C615)."
+            (tagcase e
+              (lst (xs f l p)
+                (cond ((null? xs) e)
+                      ((or (sym-is? (car xs) "quote") (sym-is? (car xs) "quasiquote")) e)
+                      ((sym-is? (car xs) "module")
+                       (let ((ks (if in-proc (filter (lambda ((k kmod)) (tagcase k (kmod (m es) (not (has-prefix? m "made--load--"))))) ms) ms)))
+                         (lst (cons (car xs) (items-included (statics-all-in (cdr xs) ms in-proc) ks)) f l p)))
+                      ((or (sym-is? (car xs) "lambda") (sym-is? (car xs) "plambda"))
+                       (lst (statics-all-in xs ms #t) f l p))
+                      ((and (sym-is? (car xs) "extend") (i64= (size xs) 3) (not (null? (extended (second xs) (third xs) ms))))
+                       (tagcase (car (extended (second xs) (third xs) ms))
+                         (kext (order srcs)
+                           (lst (list (sym "%made" f p) (str (words-of order) f p)
+                                      (lst (cons (sym "tuple" f p) (map (lambda ((n string)) (sym n f p)) srcs)) f l p))
+                                f l p))))
+                      (else (lst (statics-all-in xs ms in-proc) f l p))))
+              (else other e))))
+        (statics-all-in (subr kfx (sexps (listof kmod acyclic) bool) sexps)
+          (lambda (es ms in-proc) (map (lambda ((e sexp)) (statics-in e ms in-proc)) es)))
+        (statics-all (subr kfx (sexps (listof kmod acyclic)) sexps)
+          (lambda (es ms) (statics-all-in es ms #f))))
 
       "A `define-generative`'s conversions (C613), `#:seal`'s and
        `#:unseal`'s, each a procedure that gives its argument (the engine's
@@ -977,6 +1121,18 @@
         (instances-all (subr kfx (sexps (listof kface acyclic) (listof kinst acyclic)) sexps)
           (lambda (es faces env) (map (lambda ((e sexp)) (instances-in e faces env)) es))))
 
+      "A flattened module's definitions (C615): its types first, then its
+       values, `define`s and `define-rec`s, one `define-rec` whose members
+       see each other, as a module's items do (Fixpt's, a `letrec*`'s:
+       `DONE.md` §37), made in order; any other as it is, after them."
+      (define defs-grouped (subr kfx (sexps) sexps)
+        (lambda (ds)
+          (let* ((types (filter type-form? ds))
+                 (vals (filter (lambda ((d sexp)) (and (not (type-form? d)) (or (head-is? d "define") (head-is? d "define-rec")))) ds))
+                 (others (filter (lambda ((d sexp)) (not (or (type-form? d) (head-is? d "define") (head-is? d "define-rec")))) ds))
+                 (members (concat (map (lambda ((d sexp)) (if (head-is? d "define-rec") (cdr (items d)) (list (lst (cdr (items d)) "" 0 0)))) vals))))
+            (onto types (onto (if (null? members) nil (list (lst (cons (sym "define-rec" "" 0) members) "" 0 0))) others)))))
+
       (define-rec
         (modules-expanded (subr kfx (sexps (listof kmod acyclic) sexps (listof kface acyclic)) sexps)
           (lambda (fs ms acc faces)
@@ -985,7 +1141,7 @@
                 (let ((f (car fs)))
                   (cond ((module-form? f)
                          (let* ((m (form-name f))
-                                (its (module-items (items-included (cdr (items (car (reverse (items f))))) ms) #f nil))
+                                (its (module-items (items-included (statics-all (cdr (items (car (reverse (items f))))) ms) ms) #f nil))
                                 (names (filter (lambda ((n string)) (not (string=? n "")))
                                                (concat (map (lambda ((x sexp)) (cons (item-defined (second (items x)))
                                                                                      (onto (rec-member-names (second (items x))) (datatype-constructors (second (items x))))))
@@ -1007,7 +1163,38 @@
                                 (value (lst (list (sym "define" "" 0) (sym m "" 0)
                                                   (lst (cons (sym "product" "" 0) (fields-of-names (map (lambda ((n string)) (string-append m (string-append ".." n))) given) 1 nil)) "" 0 0))
                                             "" 0 0)))
-                           (modules-expanded (cdr fs) (cons (kmod m given) ms) (cons value (onto (reverse defs) acc)) faces)))
+                           (modules-expanded (cdr fs) (cons (kmod m given) ms) (cons value (onto (reverse (defs-grouped defs)) acc)) faces)))
+                        ;; `(define c (extend a (module ITEM ...)))` (C615): the module
+                        ;; `c%extended`, which sees `a`'s names, `(hide (include a))`
+                        ;; its own shadowing them, and `c` the `extend` of the two.
+                        ((and (head-is? f "define") (i64= (size (items f)) 3) (head-is? (third (items f)) "extend")
+                              (i64= (size (items (third (items f)))) 3)
+                              (tagcase (second (items (third (items f)))) (sym (n f2 p2) (not (null? (module-of n ms)))) (else other #f))
+                              (head-is? (third (items (third (items f)))) "module"))
+                         (let* ((c (form-name f)) (x (items (third (items f)))) (e1 (string-append c "%extended"))
+                                (mod (items (third x))))
+                           (modules-expanded
+                             (cons (lst (list (sym "define" "" 0) (sym e1 "" 0)
+                                              (lst (cons (car mod) (cons (lst (list (sym "hide" "" 0) (lst (list (sym "include" "" 0) (second x)) "" 0 0)) "" 0 0) (cdr mod)))
+                                                   (datum-file (third x)) 0 (datum-pos (third x))))
+                                        "" 0 0)
+                                   (cons (lst (list (car (items f)) (second (items f)) (lst (list (car x) (second x) (sym e1 "" 0)) "" 0 0)) (datum-file f) 0 (datum-pos f))
+                                         (cdr fs)))
+                             ms acc faces)))
+                        ;; `(define c (extend a b))` of two it flattened (C615): flattened
+                        ;; too, each of its values `(define c..n b..n)` or `a..n`.
+                        ((and (head-is? f "define") (i64>= (size (items f)) 3) (head-is? (car (reverse (items f))) "extend")
+                              (i64= (size (items (car (reverse (items f))))) 3)
+                              (not (null? (extended (second (items (car (reverse (items f))))) (third (items (car (reverse (items f))))) ms))))
+                         (let ((m (form-name f)) (x (items (car (reverse (items f))))))
+                           (tagcase (car (extended (second x) (third x) ms))
+                             (kext (order srcs)
+                               (let* ((q (lambda ((n string)) (string-append m (string-append ".." n))))
+                                      (defs (map2 (lambda ((n string) (src string)) (lst (list (sym "define" "" 0) (sym (q n) "" 0) (sym src "" 0)) "" 0 0)) order srcs))
+                                      (value (lst (list (sym "define" "" 0) (sym m "" 0)
+                                                        (lst (cons (sym "product" "" 0) (fields-of-names (map q order) 1 nil)) "" 0 0))
+                                                  "" 0 0)))
+                                 (modules-expanded (cdr fs) (cons (kmod m order) ms) (cons value (onto (reverse defs) acc)) faces))))))
                         ((and (head-is? f "import") (i64>= (size (items f)) 2)
                               (tagcase (second (items f)) (sym (n f2 p2) (not (null? (module-of n ms)))) (else other #f)))
                          (let ((m (sym-name (second (items f)))))
@@ -1023,7 +1210,7 @@
                         ((head-is? f "define-generative")
                          (modules-expanded (cdr fs) ms (onto (reverse (cons f (generative-defines f))) acc) faces))
                         ;; Its forms of processes the scheduler's calls (C544).
-                        (else (modules-expanded (cdr fs) ms (cons (withs-expanded (instances-in (instance-made (processes-rewritten f) ms faces) faces nil) ms) acc) faces)))))))))
+                        (else (modules-expanded (cdr fs) ms (cons (withs-expanded (instances-in (instance-made (processes-rewritten (statics-expanded f ms)) ms faces) faces nil) ms) acc) faces)))))))))
 
     (hide
       ;;; ------------------------------------------------------------ modules as values
@@ -1071,6 +1258,8 @@
                                   (map (lambda ((t string)) (second (items (car (read-all t "forms" 1)))))
                                        (reverse (constructors-keyed (cdr (cdr (items it))) nil))))
                                  ((or (head-is? it "define") (head-is? it "define-rec")) (list it))
+                                 ;; A `define*` a `define` (C615): its value's type as written.
+                                 ((head-is? it "define*") (list (lst (cons (sym "define" "" 0) (cdr (items it))) "" 0 0)))
                                  ((or (head-is? it "include") (head-is? it "import"))
                                   (begin (error (string-append "not yet: a module made as a value, its " (if (head-is? it "include") "include" "import"))) nil))
                                  (else nil)))
@@ -1087,6 +1276,16 @@
                                  (else nil)))
                          its)))))
 
+      (define-rec
+        (qualified-base-from (subr kfx (string i64) string)
+          (lambda (u i)
+            (cond ((i64> (i64+ i 2) (string-length-i64 u)) u)
+                  ((and (char=? (string-ref-i64 u i) #\.) (char=? (string-ref-i64 u (i64+ i 1)) #\.))
+                   (qualified-base-from (substring u (i64->int (i64+ i 2)) (string-length u)) 0))
+                  (else (qualified-base-from u (i64+ i 1)))))))
+      "`n` of a name `M..n` (of `M..N..n` too); else the name."
+      (define qualified-base (subr kfx (string) string) (lambda (u) (qualified-base-from u 0)))
+
       (define with-made (subr kfx (sexps strings string i64) sexp)
         (lambda (xs ns f p)
           "`(with E BODY ...)`, `E`'s values `ns` (`with-spec`): `E` once,
@@ -1098,11 +1297,16 @@
                            (cdr (cdr rest0))
                            rest0))
                  (used (names-in-all rest))
-                 (bs (concat (map (lambda ((n string))
-                                    (if (string-member? n used)
-                                        (the sexps (list (lst (list (sym n f p) (lst (list (sym "extract" f p) (sym "%with" f p) (num (i64+ (name-index n ns 0) 1) f p)) f 0 p)) f 0 p)))
-                                        nil))
-                                  ns)))
+                 ;; A name a flattened module's own renamed (`M..n`, C615) is
+                 ;; `n` as written: `E`'s, if `E` has one.
+                 (field (lambda ((n string) (k string))
+                          (lst (list (sym n f p) (lst (list (sym "extract" f p) (sym "%with" f p) (num (i64+ (name-index k ns 0) 1) f p)) f 0 p)) f 0 p)))
+                 (bs (concat (map (lambda ((u string))
+                                    (cond ((string-member? u ns) (the sexps (list (field u u))))
+                                          ((and (string-member? (qualified-base u) ns) (not (string=? (qualified-base u) u)))
+                                           (the sexps (list (field u (qualified-base u)))))
+                                          (else nil)))
+                                  used)))
                  (body (if (null? (cdr rest)) (car rest) (lst (cons (sym "begin" f p) rest) f 0 p))))
             (lst (list (sym "let" f p) (lst (list (lst (list (sym "%with" f p) (second xs)) f 0 p)) f 0 p)
                        (if (null? bs) body (lst (list (sym "let" f p) (lst bs f 0 p) body) f 0 p)))
@@ -1137,12 +1341,41 @@
                               (arg (mfact-at fs f p "module-arg "))
                               (order (fact-words (if (string=? arg "") (mfact-at fs f p "module-made ") arg))))
                          (instance-body (value-items its) (if (null? order) (given-names its) order))))
+                      ;; An `extend` of modules flattened (C615, `statics-expanded`):
+                      ;; its tuple, of the order wanted if another.
+                      ((and (sym-is? (car xs) "%made") (i64= (size xs) 3))
+                       (let ((had (tagcase (second xs) (str (t f2 p2) (spaced-words-of t)) (else other nil)))
+                             (want (fact-words (mfact-at fs f p "module-arg ")))
+                             (x (lowered (third xs) fs)))
+                         (if (or (null? want) (string=? (words-of want) (words-of had)) (any? (lambda ((n string)) (i64< (name-index n had 0) 0)) want))
+                             x
+                             (lst (list (sym "let" f p) (lst (list (lst (list (sym "%reshape" f p) x) f 0 p)) f 0 p)
+                                        (lst (cons (sym "tuple" f p)
+                                                   (map (lambda ((n string)) (lst (list (sym "extract" f p) (sym "%reshape" f p) (num (i64+ (name-index n had 0) 1) f p)) f 0 p)) want))
+                                             f 0 p))
+                                  f 0 p))))
                       ((and (sym-is? (car xs) "with") (i64>= (size xs) 3) (not (string=? (mfact-at fs f p "with-spec ") "")))
                        (reshaped (with-made (lowered-all xs fs) (fact-words (mfact-at fs f p "with-spec ")) f p) fs f p))
+                      ;; A module's own module's (C615, `with-names`).
+                      ((and (sym-is? (car xs) "with") (i64>= (size xs) 3) (not (string=? (mfact-at fs f p "with-names ") "")))
+                       (reshaped (with-made (lowered-all xs fs) (fact-words (mfact-at fs f p "with-names ")) f p) fs f p))
                       (else (reshaped (lst (lowered-all xs fs) f l p) fs f p))))
               (else other (reshaped e fs (kc-atom-file e) (datum-pos e))))))
         (lowered-all (subr kfx (sexps sexps) sexps)
           (lambda (es fs) (map (lambda ((e sexp)) (lowered e fs)) es)))))
+
+    (define-rec
+      (kc-has-module? (subr kfx (sexp) bool)
+        (lambda (e)
+          "Whether `e` makes a module (C615): one the checker may have noted no
+           fact of, made in its own order (a module's own module's)."
+          (tagcase e
+            (lst (xs f l p)
+              (cond ((null? xs) #f)
+                    ((or (sym-is? (car xs) "quote") (sym-is? (car xs) "quasiquote")) #f)
+                    ((sym-is? (car xs) "module") #t)
+                    (else (any? kc-has-module? xs))))
+            (else other #f)))))
 
     "Form `f`, located, its modules made values by its facts `fs` (C614)."
     (define kc-modules-lowered (subr kfx (sexp sexps) sexp)
@@ -1323,7 +1556,7 @@
                                                 acc))
                                          ;; A module's facts (C614), as the engine's
                                          ;; generator reads them (fx26/cg.kfx).
-                                         ((or (has-prefix? what "with-spec ") (has-prefix? what "module-arg ")
+                                         ((or (has-prefix? what "with-spec ") (has-prefix? what "with-names ") (has-prefix? what "module-arg ")
                                               (has-prefix? what "module-had ") (has-prefix? what "module-made "))
                                           (cons (string-list-append (list "(%mfact " (kc-datum (str file "" 0)) " " (i64->string pos) " " (kc-datum (str what "" 0)) ")"))
                                                 acc))
