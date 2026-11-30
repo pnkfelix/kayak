@@ -70,6 +70,8 @@
               "reverse" "length" "int->string"
               ;; `list-length`, `length`'s other name (C624).
               "list-length"
+              ;; A `utf8` of a string, and its bytes (C625), kcrt's.
+              "string->utf8" "utf8->bytes"
               ;; The expander's rest (C470): characters, hashes, `f64`, a
               ;; vector, a failure of the program's words.
               "char->string" "char-whitespace?" "char-numeric?" "string-hash" "symbol-name-hash"
@@ -197,9 +199,10 @@
                     ;; `datum-list->vector` makes it.
                     ((head-is? d "#vector") (string-list-append (list "(prim datum-list->vector " (l0-quoted-items (cdr ys)) ")")))
                     ;; As read, `(#utf8 "…")` and `(#u8 BYTE …)` (kfx/read.kfx):
-                    ;; no list, and kc makes neither constant yet.
-                    ((head-is? d "#utf8") (begin (error "kc: not yet: a quoted `#utf8\"…\"`") ""))
-                    ((head-is? d "#u8") (begin (error "kc: not yet: a quoted bytevector") ""))
+                    ;; no list; each made where it is met (C625), kcrt's.
+                    ((and (head-is? d "#utf8") (i64= (size ys) 2))
+                     (string-list-append (list "(prim %utf8-of " (l0-quoted (second ys)) ")")))
+                    ((head-is? d "#u8") (string-list-append (list "(prim %bytes-of " (l0-quoted-items (cdr ys)) ")")))
                     (else (l0-quoted-items ys))))
             (else other (begin (error "kc: not yet: a quoted datum of this kind") "")))))
       (l0-quoted-items (subr kfx (sexps) string)
@@ -220,7 +223,7 @@
           "Whether `d` holds what kc makes no constant of: a vector, an `f64`
            (C623)."
           (tagcase d
-            (lst (ys f l p) (or (head-is? d "#vector") (any? l0-has-vector? ys)))
+            (lst (ys f l p) (or (head-is? d "#vector") (head-is? d "#utf8") (head-is? d "#u8") (any? l0-has-vector? ys)))
             (real (t f p) #t)
             (else other #f)))))
 
@@ -518,6 +521,9 @@
                         ;; `(vlambda xs body ...)` (C621): a procedure of one
                         ;; parameter, the list of what it is given (a call of it
                         ;; given its arguments' list, `vcall`).
+                        ;; A `#utf8"…"`, a `#u8(…)` written (C625): its constant,
+                        ;; as quoted, the engine's (`lower-quoted`).
+                        ((or (string=? h "#utf8") (string=? h "#u8")) (l0-made (l0-quoted e) next))
                         ((and (string=? h "vlambda") (i64>= (size xs) 3) (i64< (l0-number-of "vlambda" env) 0))
                          (l0-of path scope env next (lst (cons (sym "lambda" f p) (cons (lst (list (second xs)) f l p) (cdr (cdr xs)))) f l p)))
                         ;; `(apply f xs)` (C621): `f` given the list; `list`'s,
@@ -870,8 +876,8 @@
                       ((head-is? d "#vector")
                        (tagcase (l0-quasi-items path scope env next (cdr ys) depth nil)
                          (l0-made (t n1) (l0-made (string-list-append (list "(prim datum-list->vector " t ")")) n1))))
-                      ((head-is? d "#utf8") (l0-made (not-yet path "a quasiquoted `#utf8\"…\"`") next))
-                      ((head-is? d "#u8") (l0-made (not-yet path "a quasiquoted bytevector") next))
+                      ;; Constants, made where met (C625).
+                      ((or (head-is? d "#utf8") (head-is? d "#u8")) (l0-made (l0-quoted d) next))
                       (else (l0-quasi-items path scope env next ys depth nil))))
               (else other (l0-made (l0-quoted d) next)))))
 

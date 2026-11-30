@@ -1020,6 +1020,81 @@ fn float_op(args: *const u64, block: *mut u64) -> Result<u64, String> {
     }
 }
 
+// ------------------------------------------------------------ datums made (C625)
+
+/// A datum a literal writes, made (x64.kfx's `%utf8-of`, `%bytes-of`): of
+/// op 0 a `utf8` of string `a`'s text, kayak-rt's `Utf8::of_str`'s layout
+/// (a header of its bytes, kind utf8 or utf8-ascii, frozen, the bytes); of
+/// op 1 a bytevector of list `a`'s bytes, kayak-rt's `bytes_object`'s (a
+/// header, the count, the bytes); of op 2 a bytevector of `utf8` `a`'s
+/// bytes (`utf8->bytes`). What `a` holds copied out first, as the
+/// room had may move it.
+fn datum_made(args: *const u64, block: *mut u64) -> Result<u64, String> {
+    let op = arg(args, 0) >> 3;
+    let a = arg(args, 1);
+    let (kind, bytes, count_word): (u64, Vec<u8>, bool) = if op == 0 {
+        let t = string_text(a);
+        let k = if t.is_ascii() {
+            KIND_UTF8_ASCII
+        } else {
+            KIND_UTF8
+        };
+        (k, t.into_bytes(), false)
+    } else if op == 2 {
+        // `utf8->bytes`: a `utf8`'s bytes, a bytevector.
+        if !(a & TAG_MASK == TAG_BLOBLET
+            && matches!(kind(a), KIND_UTF8 | KIND_UTF8_ASCII | KIND_UTF8_SLICE))
+        {
+            return Err("utf8->bytes of a value not a utf8".to_string());
+        }
+        (
+            layout::kind("bytevector") as u64,
+            utf8_text(a).into_bytes(),
+            true,
+        )
+    } else {
+        let mut bs = Vec::new();
+        let mut rest = a;
+        while rest != null() {
+            if rest & TAG_MASK != TAG_PAIR {
+                return Err(fail_words(4).to_string());
+            }
+            let (car, cdr) = pair(rest);
+            bs.push(((car as i64) >> 3) as u8);
+            rest = cdr;
+        }
+        (layout::kind("bytevector") as u64, bs, true)
+    };
+    let n = bytes.len();
+    let lead = if count_word { 1 } else { 0 };
+    let words = 1 + lead + n.div_ceil(8);
+    let at = heap::words(block, words as u64)?;
+    let suffix_bytes = if count_word { 8 * (words - 1) } else { n };
+    let frozen_suffix = if count_word { 0 } else { 1 << 13 };
+    set(
+        at,
+        layout::value::make_header(kind as u8, 0, suffix_bytes) | (1 << 12) | frozen_suffix,
+    );
+    if count_word {
+        set(at + 8, n as u64);
+    }
+    for (i, chunk) in bytes.chunks(8).enumerate() {
+        let mut w = [0u8; 8];
+        w[..chunk.len()].copy_from_slice(chunk);
+        set(at + 8 * (1 + lead + i) as u64, u64::from_ne_bytes(w));
+    }
+    Ok(at + 8 + TAG_BLOBLET)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kcrt_datum_made(args: *const u64, block: *mut u64) -> u64 {
+    datum_made(args, block).unwrap_or_else(|m| failed(&m))
+}
+
+extern "C" fn here_datum_made(args: *const u64, block: *mut u64) -> u64 {
+    datum_made(args, block).unwrap_or_else(failed_here)
+}
+
 // ------------------------------------------------------------ conventions (C624)
 
 /// The native convention kayak keeps on this machine, declared, one clause
@@ -1637,6 +1712,7 @@ pub fn routine(name: &str) -> u64 {
         "kcrt_int_op" => here_int_op as *const (),
         "kcrt_float_op" => here_float_op as *const (),
         "kcrt_native_convention" => here_native_convention as *const (),
+        "kcrt_datum_made" => here_datum_made as *const (),
         "kcrt_char_to_string" => here_char_to_string as *const (),
         "kc_char_whitespace" => kc_char_whitespace as *const (),
         "kc_char_numeric" => kc_char_numeric as *const (),
@@ -1701,6 +1777,22 @@ fn atom(v: u64) -> String {
             KIND_BIGNUM => int_wide(v).map_or_else(|m| m, |w| w.decimal()),
             // An `f64` (C623).
             KIND_FLONUM => kayak_heap::write::f64_text(f64::from_bits(word(v - TAG_BLOBLET))),
+            // A `utf8` and a bytevector (C625), as Fixpt writes them.
+            KIND_UTF8 | KIND_UTF8_ASCII | KIND_UTF8_SLICE => {
+                let mut out = String::from("#utf8");
+                put_string(&mut out, &utf8_text(v));
+                out
+            }
+            k if k == layout::kind("bytevector") as u64 => {
+                let n = word(v - TAG_BLOBLET);
+                // SAFETY: a bytevector's `n` bytes, after its count's word,
+                // within its object, alive for the run.
+                let bytes = unsafe {
+                    std::slice::from_raw_parts((v - TAG_BLOBLET + 8) as *const u8, n as usize)
+                };
+                let parts: Vec<String> = bytes.iter().map(|b| b.to_string()).collect();
+                format!("#u8({})", parts.join(" "))
+            }
             // A continuation, a closure over its copy (`captured`), as
             // Fixpt writes one (C620).
             KIND_CLOSURE if continuation_closure(v) => "#<continuation>".into(),

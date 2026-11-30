@@ -2850,7 +2850,12 @@ times are. In order:
      `not-yet` for its message's words "not yet past (C107)");
    - an `include` of a module that is not one kc flattens (a module
      value's): not yet.
-4. **The small forms**: `set-car!`, `set-cdr!`, `apply`, `vlambda`,
+4. ~~**The small forms**~~ (C620 to C625; left, bloblets', step 6: the
+   `made-code-*` programs, `seal-code`, `native-procedure`, and
+   `native-code?` then `#t`; and a global defined twice, its uses after
+   the second the second's (`native/raw-args-across-forms`'s `scale`,
+   `macros/toplevel-redefined`), kc keying a form by its name: filed
+   here, after step 5): `set-car!`, `set-cdr!`, `apply`, `vlambda`,
    `assume`, quoted and quasiquoted vectors, `define-convention` and
    conventions, floats (`f64`, `f32`).
 5. **K8's processes on threads** (`docs/research/k8-threads.md`, its six

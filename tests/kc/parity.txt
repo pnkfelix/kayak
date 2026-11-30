@@ -1144,7 +1144,7 @@ alike run/bignums.fx
 alike run/boolean-tests.fx
 both-refused run/byte-strings.fx
 not-yet run/bytevector-frozen.fx
-not-yet run/bytevector-printed.fx
+alike run/bytevector-printed.fx
 both-refused run/bytevectors.fx
 not-yet run/callbacks.fx
 not-yet run/caller-place.fx
@@ -1191,7 +1191,7 @@ alike run/oneshot-once.fx
 both-refused run/oneshot-twice.fx
 alike run/operand-order.fx
 alike run/prompt-delimits.fx
-not-yet run/quoted-parts.fx
+alike run/quoted-parts.fx
 not-yet run/reap.fx
 alike run/recursion.fx
 not-yet run/redefinition.fx

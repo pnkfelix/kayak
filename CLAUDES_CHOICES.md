@@ -20318,3 +20318,24 @@ TODO §63 step 4.
   `bidirectional/arrow`, ...); 526 alike. The `made-code-*` programs
   wait for bloblets (step 6).
 - **The full check**: `check: all passed`, 9 min 32 s (the whole check 496 s; kc-steps 0 wrong; kc-parity 526 alike, none moved). The pre-check passed first (49 s).
+
+## C625. A `utf8` and a bytevector written, in kc (2026-11-30)
+
+TODO §63 step 4's last part (the user: "Finish step 4, then embark on
+your proposed {1,2,3}", the incremental bench's growth, its verdicts said,
+C614's cost won back).
+
+- **kcrt's `kc_datum_made`** (a heap routine of two words, an operation's
+  number and its operand): op 0 a `utf8` of a string (`string->utf8`,
+  and a literal's `#utf8"…"`), op 1 a bytevector of a list of bytes (a
+  literal's `#u8(…)`), op 2 a `utf8`'s bytes (`utf8->bytes`). Laid out
+  as kayak-rt's `Utf8::of_str` and `bytes_object`; what the operand
+  holds copied out before the room is had, which may move it.
+- **l0**: `#utf8"…"` and `#u8(…)` quoted, quasiquoted or written, made
+  where met; a quoted list holding one made when met (as a vector,
+  C622).
+- **kc writes them as Fixpt does**: `#utf8"…"`, `#u8(…)` (`kc_show`).
+- kc-parity: `run/quoted-parts`, `run/bytevector-printed` alike; 528.
+  Step 4 done but what bloblets bring (step 6) and a global defined twice
+  (TODO §63).
+- **The full check**: `check: all passed`, 8 min 51 s (the whole check 467 s; kc-steps 0 wrong; kc-parity 528 alike, none moved). The pre-check passed first (49 s).
