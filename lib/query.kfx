@@ -31,7 +31,7 @@
        they were (C362), was looked at a character at a time both ways. A
        file of another format gives no memos, as none at all."
 
-      (define memos-format string "kayak memos 3")
+      (define memos-format string "kayak memos 4")
 
       (define memos-head (subr kfx (string) string)
         (lambda (whose) (string-append memos-format (string-append " " (string-append whose "\n")))))

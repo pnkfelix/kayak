@@ -5565,7 +5565,7 @@ pub fn module_order_coded(v: kayak_rt::data::DataAt<'static, Cv>, forms: Sexps) 
             let tagcase_ = it;
             if Mitem::__is_Mitem(tagcase_) {
                 let (f, ns, rs, l,) = Mitem::__Mitem(tagcase_);
-                i64_to_string(i64_minus(datum_pos(f), first_position(forms)))
+                string_list_append(kayak_rt::heap_cons(str_lit!("("), kayak_rt::heap_cons(show_sexp(str(datum_file(f), str_lit!(""), 0i64)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(i64_minus(datum_pos(f), first_position(forms))), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))))
             } else { kayak_rt::data::no_variant() }
         })), g)), str_lit!(")")))
     })), groups)))
@@ -5580,11 +5580,14 @@ pub fn module_order(v: kayak_rt::data::DataAt<'static, Cv>, forms: Sexps) -> Sex
     } else { kayak_rt::data::no_variant() }
 }
 
-pub fn form_at(mut p: i64, mut forms: Sexps) -> Sexps {
+// The form of `forms` at `p` of file `file`: an item is named by both in
+// an order's code (C609), not by its offset alone, as kc's items, each
+// placed in its own form (`%form:K`), may share one.
+pub fn form_at(mut file: Str, mut p: i64, mut forms: Sexps) -> Sexps {
     loop {
         if null_p(forms) {
             return nil::<kayak_rt::data::DataAt<'static, Sexp>>();
-        } else if i64_eq(datum_pos(car(forms)), p) {
+        } else if (i64_eq(datum_pos(car(forms)), p) && string_eq_p(datum_file(car(forms)), file)) {
             return the::<Sexps>(kayak_rt::heap_cons(car(forms), kayak_rt::nil()));
         } else {
             forms = cdr(forms);
@@ -5597,8 +5600,18 @@ pub fn form_at(mut p: i64, mut forms: Sexps) -> Sexps {
 pub fn order_from_code(forms: Sexps, code: Str) -> Sexps {
     onto(first_checked(forms), concat(map(kayak_rt::as_proc(kayak_rt::closure1s((forms,), |(forms,), g: kayak_rt::data::DataAt<'static, Sexp>| {
         let members = concat(map(kayak_rt::as_proc(kayak_rt::closure1s((forms,), |(forms,), p: kayak_rt::data::DataAt<'static, Sexp>| {
+            let ys = items(p);
             form_at({
-                let tagcase_ = p;
+                let tagcase_ = car(ys);
+                if Sexp::__is_Str(tagcase_) {
+                    let (t, f, q,) = Sexp::__Str(tagcase_);
+                    t
+                } else {
+                    let other = tagcase_;
+                    str_lit!("")
+                }
+            }, {
+                let tagcase_ = second(ys);
                 if Sexp::__is_Num(tagcase_) {
                     let (k, f, q,) = Sexp::__Num(tagcase_);
                     i64_plus(k, first_position(forms))

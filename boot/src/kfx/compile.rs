@@ -443,7 +443,7 @@ pub fn compile_units_memo(ss0: Sources, old: Memos, runtime: bool) -> kayak_rt::
     let forms = concat(fss);
     let texts = sources_texts(ss, fss);
     let tagcase_ = {
-        let c = incremental::check_program_memo(forms, texts, old, runtime);
+        let c = incremental::check_program_memo(forms, texts, old, runtime, true);
         restrictions::restrict(forms, {
             let tagcase_ = c;
             if CheckedMemo::__is_CheckedMemo(tagcase_) {

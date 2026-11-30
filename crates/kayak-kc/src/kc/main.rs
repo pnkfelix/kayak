@@ -54,6 +54,26 @@ pub mod kc_driver {
     }
 
     #[inline]
+    pub fn kc_placed() -> kayak_rt::Proc4<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, kayak_rt::Proc2<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, kayak_rt::data::DataAt<'static, Sexp>, Str>, Str, Str, Str> {
+        kayak_rt::as_proc(kc_front::kc_placed)
+    }
+
+    #[inline]
+    pub fn q_fplace() -> kayak_rt::Proc4<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, kayak_rt::Proc2<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, kayak_rt::data::DataAt<'static, Sexp>, Str>, Str, Str, Str> {
+        kayak_rt::as_proc(kc_front::q_fplace)
+    }
+
+    #[inline]
+    pub fn q_checks() -> kayak_rt::Proc4<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, kayak_rt::Proc2<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, kayak_rt::data::DataAt<'static, Sexp>, Str>, Str, Str, Str> {
+        kayak_rt::as_proc(kc_front::q_checks)
+    }
+
+    #[inline]
+    pub fn q_seen() -> kayak_rt::Proc5<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, kayak_rt::Proc2<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, kayak_rt::data::DataAt<'static, Sexp>, Str>, Str, Str, Str, Str> {
+        kayak_rt::as_proc(kc_front::q_seen)
+    }
+
+    #[inline]
     pub fn q_form() -> kayak_rt::Proc4<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, kayak_rt::Proc2<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, kayak_rt::data::DataAt<'static, Sexp>, Str>, Str, Str, Str> {
         kayak_rt::as_proc(kc_front::q_form)
     }
@@ -273,6 +293,11 @@ pub mod kc_driver {
     #[inline]
     pub fn q_file_macros() -> kayak_rt::Proc4<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, kayak_rt::Proc2<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, kayak_rt::data::DataAt<'static, Sexp>, Str>, Str, Str, Str> {
         kayak_rt::as_proc(kc_expand::q_file_macros)
+    }
+
+    #[inline]
+    pub fn q_file_places() -> kayak_rt::Proc4<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, kayak_rt::Proc2<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, kayak_rt::data::DataAt<'static, Sexp>, Str>, Str, Str, Str> {
+        kayak_rt::as_proc(kc_expand::q_file_places)
     }
 
     #[inline]
@@ -1020,7 +1045,7 @@ pub mod kc_driver {
     pub fn phase1_image(d: Db, run: Runner, name: Str, program: Str) -> kayak_rt::data::DataAt<'static, P1> {
         let path = string_append(str_lit!("%phase1-"), string_append(name, str_lit!(".fx")));
         kc_load_file_x().call(d, run, path, program, nil::<kayak_rt::data::DataAt<'static, Filed>>());
-        let refused = kc_refusal().call(db_get(d, run, key1(str_lit!("checked"), path)));
+        let refused = kc_placed().call(d, run, path, kc_refusal().call(db_get(d, run, key1(str_lit!("checked"), path))));
         if not(string_eq_p(refused, str_lit!(""))) {
             p1(nil::<kayak_rt::data::DataAt<'static, kc_native::RunImage>>(), string_append(str_lit!("!"), phase1_unplaced(refused)))
         } else {
@@ -1132,6 +1157,12 @@ pub mod kc_driver {
         let (q, a, b) = (key_query(k), key_arg(k, 0i64), key_arg(k, 1i64));
         if string_eq_p(q, str_lit!("checked")) {
             q_checked().call(d, kayak_rt::as_proc(kc_run), a, b)
+        } else if string_eq_p(q, str_lit!("checks")) {
+            q_checks().call(d, kayak_rt::as_proc(kc_run), a, b)
+        } else if string_eq_p(q, str_lit!("fplace")) {
+            q_fplace().call(d, kayak_rt::as_proc(kc_run), a, b)
+        } else if string_eq_p(q, str_lit!("seen")) {
+            q_seen().call(d, kayak_rt::as_proc(kc_run), a, b, key_arg(k, 2i64))
         } else if string_eq_p(q, str_lit!("kfx")) {
             q_kfx().call(d, kayak_rt::as_proc(kc_run), a, b)
         } else if string_eq_p(q, str_lit!("form")) {
@@ -1194,6 +1225,8 @@ pub mod kc_driver {
             q_ltext().call(d, kayak_rt::as_proc(kc_run), a, b)
         } else if string_eq_p(q, str_lit!("file-macros")) {
             q_file_macros().call(d, kayak_rt::as_proc(kc_run), a, b)
+        } else if string_eq_p(q, str_lit!("file-places")) {
+            q_file_places().call(d, kayak_rt::as_proc(kc_run), a, b)
         } else if string_eq_p(q, str_lit!("phase1")) {
             phase1_asked(d, kayak_rt::as_proc(kc_run), a)
         } else {
@@ -1384,7 +1417,7 @@ pub mod kc_driver {
     pub fn request(d: Db, at: Str, what: Str, file: Str, out: Str) -> kayak_rt::data::DataAt<'static, Answer> {
         let (before, rt) = (db_runs(d), at);
         kc_read_file_x(d, kayak_rt::as_proc(kc_run), file);
-        let refused = kc_refusal().call(db_get(d, kayak_rt::as_proc(kc_run), key1(str_lit!("checked"), file)));
+        let refused = kc_placed().call(d, kayak_rt::as_proc(kc_run), file, kc_refusal().call(db_get(d, kayak_rt::as_proc(kc_run), key1(str_lit!("checked"), file))));
         if (string_eq_p(refused, str_lit!("")) && not(string_eq_p(what, str_lit!("check"))) && not(string_eq_p(what, str_lit!("build")))) {
             let key = key1(if string_eq_p(what, str_lit!("rust")) {
                 str_lit!("rust")
@@ -1571,7 +1604,7 @@ pub mod kc_driver {
                     car(cdr(rest))
                 };
                 kc_read_file_x(d, kayak_rt::as_proc(kc_run), file);
-                let refused = kc_refusal().call(db_get(d, kayak_rt::as_proc(kc_run), key1(str_lit!("checked"), file)));
+                let refused = kc_placed().call(d, kayak_rt::as_proc(kc_run), file, kc_refusal().call(db_get(d, kayak_rt::as_proc(kc_run), key1(str_lit!("checked"), file))));
                 if not(string_eq_p(refused, str_lit!(""))) {
                     if (string_eq_p(dbp, str_lit!("")) || not(db_dirty_p(d))) {
                         ()

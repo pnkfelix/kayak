@@ -160,7 +160,7 @@ pub mod queries {
     // file of another format gives no memos, as none at all.
     #[inline]
     pub fn memos_format() -> Str {
-        str_lit!("kayak memos 3")
+        str_lit!("kayak memos 4")
     }
 
     #[inline]

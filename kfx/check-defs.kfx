@@ -2879,25 +2879,33 @@
                                   groups)))
                (words-of (map (lambda ((g mitems))
                                 (string-append (if (alone? g) "(s " "(r ")
-                                               (string-append (words-of (map (lambda ((it mitem)) (tagcase it (mitem (f ns rs l) (i64->string (i64- (datum-pos f) (first-position forms)))))) g)) ")")))
+                                               (string-append (words-of (map (lambda ((it mitem)) (tagcase it (mitem (f ns rs l) (string-list-append (list "(" (show-sexp (str (datum-file f) "" 0)) " " (i64->string (i64- (datum-pos f) (first-position forms))) ")"))))) g)) ")")))
                               groups))))))
 
 (define module-order (subr kfx (cv sexps) sexps)
   (lambda (v forms) (tagcase (module-order-coded v forms) (ordered (fs code) fs))))
 
+"The form of `forms` at `p` of file `file`: an item is named by both in
+ an order's code (C609), not by its offset alone, as kc's items, each
+ placed in its own form (`%form:K`), may share one."
 (define-rec
-  (form-at (subr kfx (i64 sexps) sexps)
-    (lambda (p forms)
+  (form-at (subr kfx (string i64 sexps) sexps)
+    (lambda (file p forms)
       (cond ((null? forms) nil)
-            ((i64= (datum-pos (car forms)) p) (the sexps (list (car forms))))
-            (else (form-at p (cdr forms)))))))
+            ((and (i64= (datum-pos (car forms)) p) (string=? (datum-file (car forms)) file)) (the sexps (list (car forms))))
+            (else (form-at file p (cdr forms)))))))
 
 (define order-from-code (subr kfx (sexps string) sexps)
   (lambda (forms code)
     "An order kept (`module-order-coded`'s code), made again."
     (onto (first-checked forms)
           (concat (map (lambda ((g sexp))
-                         (let ((members (concat (map (lambda ((p sexp)) (form-at (tagcase p (num (k f q) (i64+ k (first-position forms))) (else other -1)) forms)) (cdr (items g))))))
+                         (let ((members (concat (map (lambda ((p sexp))
+                                                      (let ((ys (items p)))
+                                                        (form-at (tagcase (car ys) (str (t f q) t) (else other ""))
+                                                                 (tagcase (second ys) (num (k f q) (i64+ k (first-position forms))) (else other -1))
+                                                                 forms)))
+                                                    (cdr (items g))))))
                            (onto (if (head-is? g "s") members (rec-of members)) (selected-after forms members))))
                        (read-all code "" 1))))))
 

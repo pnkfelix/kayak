@@ -19716,3 +19716,85 @@ preserves incremental compilation". The design is in docs/research/kc.md,
   value. Not of this step (a plain `include` does it too): in TODO §51,
   and the test's top-level `limit` dropped, its local one kept.
 - **The full check**: `check: all passed`, 87 s, its steps memoized from the runs before. The pre-check passed first (12 s). The run before it failed in `kayak-runner::jobs jobs_run_in_parallel` (1 job at once, not 2), a test this step touches not, while cargo waited on its lock: alone it passed 6 times of 6.
+
+## C609. Places relative to their forms: a form moved is a form unchanged (2026-11-29)
+
+The user, of where a form is reaching what kc keeps: "Why are positions
+part of the expansion? Could we abstract that away?"; then "Yeah I
+really want to avoid these irrelevant artifacts in the incremental
+architecture. I want you to figure out how to get it out of the checker
+too. To be honest I had thought we already went though a round of
+eliminating this stuff"; and, after a question on a form moved to another
+file (TODO §61, filed): "Finish the position plan now."
+
+C414 made each form's datum an input apart from its place, but that was
+one of the ways a place reached kc's values. Measured first, `kc --stats
+--why`, each a form moved and nothing else:
+
+| what moved | what ran again | why |
+|---|---|---|
+| a blank line after `x` | `x`'s `macros-for` and `expansion` | `form-texts` cut a form's text to the next's start |
+| a blank line above `h` | `h`'s `interface`, `l0-item`, `index` | `extracts-placed` wrote `FILE:POS` into the form |
+| a form put first | every later `l0-item` | each compared `position`s itself |
+| anything | `checked` | it read `text` or `expanded`, absolute |
+| a comment atop a loaded file | each use's `expansion` | `file-macros` gave the file's places |
+
+**What kc keeps of a form says where its parts are within it**; where a
+form is, an input read only at the edges (a refusal's message; the
+located output, as before).
+
+- **A form's text ends where its datum does** (incr-check.kfx's
+  `datum-end`, by index, nothing made: depth by `(`, `)`, strings, `#\c`,
+  `;` comments; unsure, the old end). kfx's memos are keyed by it too.
+- **The checker's forms relocated** (front.kfx, `kc-forms-relocated!`):
+  each node of a file's top-level form `K`, of the file `%form:K`
+  (`%form:FILE#K` of a loaded file's), its line and offset from the
+  form's start, an expansion's number kept; `K` the form's name, `~2`
+  for a second, or `#` and a fingerprint of its datum, so a form put
+  before it renames none. Found from a cursor for the program's forms
+  (linear), from the first for a loaded file's (TODO §55 15). The
+  checker's one input is `checks PATH` (`kc-program-forms`,
+  `kc-expansion-refusal`); `text` and `expanded` are read by no query
+  now but the located output. `fplace PATH K`, `(FILE LINE OFFSET)`,
+  is read by `kc-placed` alone, which the driver applies to a refusal:
+  `%form:K:LINE` said `FILE:LINE`. The `form` inputs are of the
+  relocated forms, so an `extract`'s key is `%form:K:OFFSET`.
+- **The memos.** A form's memo key is its located datum (it was its
+  text cut from the file's, or of an expanded file the datum alone, its
+  layout not in it though its facts' places are). A module's items had
+  their texts cut from the form's at their offsets: of kc's texts, not a
+  file's, garbage, and an edited macro's item found its old memo
+  (`check-program-memo`'s new `sliced`: kfx's #t, kc's #f, an item then
+  keyed by its own located datum, `sexp-located`). A module's order
+  named an item by its offset alone, which two items of a loaded file,
+  each at 0 of its own form, shared: replayed, `limit` twice ("a name
+  defined twice in this module"); now by its file and offset
+  (`form-at`), the memos' format 4 so that none of the old is read.
+- **`seen PATH KEY NAME`**, a query (front.kfx): what a name is to a
+  form, its interface if defined before. `l0-item` asks it and reads no
+  position, so a form put first makes the comparisons again (three, of
+  the names `#expr0` mentions), each the same, and no item.
+- **A loaded file's forms packed** (expand.kfx, `kx-file-packed`): each
+  where the one before ends, a form kept as written (a macro, a load) in
+  its own layout, one cut to its name and `0` placed as its text reads;
+  `file-places FILE` says where each is, and `expand-each` says a
+  template's parts there (`kx-unpacked`), and a refusal's line. Its
+  forms stay of one file, a `load-base` band as the driver places them.
+- **The located writer** moved to front.kfx (`kc-located`,
+  `kc-atom-file`), which writes `checks`.
+
+**Measured** (scripts/kc-steps.py's new `moves`): blank lines above every
+form and a comment after one run nothing; a form put first runs its own
+`l0-item` and `asm-item`, `checked`, `asm` and three `seen`s; a comment
+atop a loaded file runs `file-macros` and `file-places`, both cut off, no
+expansion; a blank line in an importing program, nothing; a refusal with
+three blank lines above its form is said at its line. kc-steps' older
+cases: a datum laid out anew runs nothing (was `checked`); a prompt's
+body edited runs a `seen` besides.
+
+**Not yet**: a form put into a loaded file before a macro expands its
+uses again (packed, what follows it moves; the expansions' values differ
+by places alone); a frame's file is one form, packed as one, its name a
+digest of the whole text; a form moved to another file is made again
+whole (TODO §61).
+- **The full check**: `check: all passed`, 6 min 55 s (the whole check 360 s). The pre-check passed first (38 s). The run before it failed at the corpus: tests/kfx/db*/query.rs are of lib/query.kfx, whose memos' format this step moved to 4; blessed again.

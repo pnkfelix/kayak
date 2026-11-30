@@ -47,7 +47,7 @@
 (define kc-l0
   (module
     (hide
-      (import kc-front form-name kc-form define-value lambda-of kc-datum kc-scope-entry kc-position type-form? (type qbody)))
+      (import kc-front form-name kc-form define-value lambda-of kc-datum kc-scope-entry type-form? (type qbody)))
 
     (hide
       (define fixnum-max i64 1152921504606846975)
@@ -823,7 +823,7 @@
                             (l0-made (b n) (string-list-append (list "(proc " (form-name f) " (" ps ") " b ")")))))))))))))
 
       (define-rec
-        (l0-item-of (subr qe (db runner string i64 sexp sexps) string)
+        (l0-item-of (subr qe (db runner string string sexp sexps) string)
           (lambda (d run path at f scope)
             "The item, each name it looks up that `scope` does not say added to
              it, one by one, from the database (C416)."
@@ -844,7 +844,7 @@
         ;; then none) reaches no item whose form is as it was.
         (let* ((path a-path) (key a-key)
                (f (kc-form d run path key))
-               (at (kc-position d run path key)))
+               (at key))
           ;; A procedure's own name in its scope from the first: it may call
           ;; itself, and is no definition before it.
           (l0-item-of d run path at f

@@ -94,6 +94,232 @@
                 ((null? (cdr xs)) (reverse (cons (kc-datum (car xs)) acc)))
                 (else (kc-data-onto (cdr xs) (cons " " (cons (kc-datum (car xs)) acc))))))))
 
+    "A located datum's text, as `kc-unlocated` reads it (C445; here since
+     C609, the checker's forms written so as well as the expander's)."
+    (define kc-atom-file (subr kfx (sexp) string)
+      (lambda (e)
+        (tagcase e (sym (n f p) f) (num (i f p) f) (big (t f p) f) (real (t f p) f) (chr (c f p) f) (str (t f p) f) (lst (xs f l p) f))))
+    (define-rec
+      (kc-located (subr kfx (sexp) string)
+        (lambda (e)
+          (tagcase e
+            (lst (xs f l p) (string-list-append (list "(1 " (kc-datum (str f "" 0)) " " (i64->string l) " " (i64->string p) (located-nodes xs) ")")))
+            (else other (string-list-append (list "(0 " (kc-datum (str (kc-atom-file e) "" 0)) " 0 " (i64->string (datum-pos e)) " " (kc-datum e) ")"))))))
+      (located-nodes (subr kfx (sexps) string)
+        (lambda (xs)
+          "Each of `xs` located, after a space, joined once (C524): a loop,
+           not a frame for each (each holding its text, pinning a page as
+           a collection runs: kc's deepest), nor a copy of the rest for each."
+          (string-list-append (located-onto xs nil))))
+      (located-onto (subr kfx (sexps strings) strings)
+        (lambda (xs acc) (if (null? xs) (reverse acc) (located-onto (cdr xs) (cons (kc-located (car xs)) (cons " " acc)))))))
+
+    (hide
+      ;;; ------------------------------------------------------------ places, relative
+      "Places relative to their forms (C609): what kc keeps of a form says
+       where its parts are within it, not where it is, so that a form moved
+       (a blank line above it, a form put before it, in its file or in a
+       file it loads) is a form as it was, and nothing made of it is made
+       again. A node of a file's top-level form `K` is of the file
+       `%form:K` (`%form:FILE#K`, of a file the program loads), its line
+       from the form's first, 1, and its offset from the form's start; an
+       expansion's number (above `kc-expansion-span`, C557) kept. `K` the
+       form's name, as it defines one (`~2` after, of its second), or
+       `#` and a fingerprint of its datum: of what it is, so that another
+       form put before it is no change of it. Where each form is, `fplace
+       PATH K` (`(FILE LINE OFFSET)`), an input that only a refusal's
+       message reads (`kc-placed`), where it is said."
+      (define-datatype kc-top (kc-top string i64 i64 i64))
+      (define-datatype kc-tops (kc-tops string (listof kc-top acyclic)))
+      (define-datatype kc-base (kc-base string string i64 i64 i64))
+
+      (define kc-expansion-span i64 4294967296)
+
+      (define kc-name-part (subr kfx (string) string)
+        (lambda (s)
+          "`s` as part of a place's file: `:`, `~`, `#`, `%` escaped, so that
+           `%form:K:LINE` ends its `K` at its first `:`."
+          (string-list-append (map (lambda ((c char)) (cond ((char=? c #\:) "%c") ((char=? c #\~) "%t") ((char=? c #\#) "%h") ((char=? c #\%) "%p") (else (list->string (list c)))))
+                                   (string-chars s)))))
+
+      (define kc-top-name (subr kfx (sexp) string)
+        (lambda (f)
+          "The name a top-level form defines (`define`'s, `define-syntax`'s,
+           a `define-rec`'s first, ...), or ``."
+          (tagcase f
+            (lst (xs fl l p)
+              (if (and (i64>= (size xs) 2) (tagcase (car xs) (sym (h f2 p2) (has-prefix? h "define")) (else other #f)))
+                  (tagcase (second xs)
+                    (sym (n f2 p2) n)
+                    (lst (ys f2 l2 p2) (if (null? ys) "" (tagcase (car ys) (sym (n f3 p3) n) (else other ""))))
+                    (else other ""))
+                  ""))
+            (else other ""))))
+
+      (define-rec
+        (kc-lines-before (subr kfx (string i64 i64 i64) i64)
+          (lambda (t i at n) (if (i64>= i at) n (kc-lines-before t (i64+ i 1) at (if (char=? (string-ref-i64 t i) #\newline) (i64+ n 1) n))))))
+
+      (define-rec
+        (kc-tops-of (subr kfx (string string sexps fmap (listof kc-top acyclic)) (listof kc-top acyclic))
+          (lambda (prefix text fs seen acc)
+            "Each of a file's top-level forms `fs`: its name, start, line and
+             end (the next's start), in order."
+            (if (null? fs)
+                (reverse acc)
+                (let* ((n (kc-top-name (car fs)))
+                       (base (string-append prefix (if (string=? n "")
+                                                       (string-append "#" (i64->string ((with queries fnv-string) (kc-datum (car fs)) (with queries fnv-offset))))
+                                                       (kc-name-part n))))
+                       (c ((with queries fmap-get) seen base))
+                       (name (if (i64= c 0) base (string-append base (string-append "~" (i64->string (i64+ c 1))))))
+                       (start (datum-pos (car fs)))
+                       (end (if (null? (cdr fs)) (the i64 9223372036854775807) (datum-pos (second fs))))
+                       (line (tagcase (car fs) (lst (xs f l p) l) (else other (kc-lines-before text 0 start 1)))))
+                  (kc-tops-of prefix text (cdr fs) ((with queries fmap-put) seen base (i64+ c 1))
+                              (cons (kc-top name start line end) acc)))))))
+
+      (define kc-file-tops (subr kfx (string string string) kc-tops)
+        (lambda (file prefix text)
+          (kc-tops file (kc-tops-of prefix text (read-all text file 1) (fm-none) nil))))
+
+      (define-rec
+        (kc-tops-for (subr kfx (string (listof kc-tops acyclic)) (listof kc-top acyclic))
+          (lambda (f ts)
+            (cond ((null? ts) nil)
+                  ((tagcase (car ts) (kc-tops (g xs) (string=? f g))) (tagcase (car ts) (kc-tops (g xs) xs)))
+                  (else (kc-tops-for f (cdr ts)))))))
+
+      (define-rec
+        (kc-tops-from (subr kfx ((listof kc-top acyclic) i64) (listof kc-top acyclic))
+          (lambda (ts p)
+            "`ts` from the form that holds offset `p`, ascending; `()` if
+             none does. Linear in how far it goes: from a cursor, a
+             program's forms walked in order are each found at once; from
+             the first, a loaded file's (each a node of its file met in
+             another's) in as many steps as forms before it (K8: an index
+             by offset, if a file's forms are many)."
+            (cond ((null? ts) nil)
+                  ((tagcase (car ts) (kc-top (n s l e) (i64< p s))) nil)
+                  ((tagcase (car ts) (kc-top (n s l e) (i64< p e))) ts)
+                  (else (kc-tops-from (cdr ts) p))))))
+
+      (define kc-low (subr kfx (i64) i64)
+        (lambda (p) (if (i64< p 0) p (i64-remainder p kc-expansion-span))))
+
+      (define kc-base-of (subr kfx (string (listof kc-top acyclic)) (listof kc-base acyclic))
+        (lambda (f ts)
+          (if (null? ts) nil (tagcase (car ts) (kc-top (n s l e) (list (kc-base f (string-append "%form:" n) s l e)))))))
+
+      (define-rec
+        (kc-relocated (subr kfx (sexp (listof kc-tops acyclic) (listof kc-base acyclic)) sexp)
+          (lambda (e ts cur)
+            "`e`, each node of a file of `ts` relative to the form that holds
+             it; `cur`, where its parent's form is, kept while its nodes are
+             of the form."
+            (let* ((f (kc-atom-file e))
+                   (lo (kc-low (datum-pos e)))
+                   (holds (if (null? cur) #f (tagcase (car cur) (kc-base (bf n s l en) (and (string=? bf f) (i64<= s lo) (i64< lo en))))))
+                   (b (if holds cur (kc-base-of f (kc-tops-from (kc-tops-for f ts) lo)))))
+              (if (null? b)
+                  (tagcase e (lst (xs f2 l p) (lst (map (lambda ((x sexp)) (kc-relocated x ts cur)) xs) f2 l p)) (else other e))
+                  (tagcase (car b)
+                    (kc-base (bf file s l0 en)
+                      (let ((q (i64+ (i64- (datum-pos e) lo) (i64- lo s))))
+                        (tagcase e
+                          (lst (xs f2 l p) (lst (map (lambda ((x sexp)) (kc-relocated x ts b)) xs) file (i64+ (i64- l l0) 1) q))
+                          (sym (x f2 p) (sym x file q))
+                          (num (x f2 p) (num x file q))
+                          (big (x f2 p) (big x file q))
+                          (real (x f2 p) (real x file q))
+                          (chr (x f2 p) (chr x file q))
+                          (str (x f2 p) (str x file q)))))))))))
+
+      (define-rec
+        (kc-relocated-tops (subr kfx (sexps string (listof kc-tops acyclic) (listof kc-top acyclic) sexps) sexps)
+          (lambda (fs path ts cursor acc)
+            "Each of the forms `fs` relocated; a form of `path`'s own found
+             from `cursor`, the forms of `path` from the last found."
+            (if (null? fs)
+                (reverse acc)
+                (let* ((f (car fs))
+                       (here (if (string=? (kc-atom-file f) path) (kc-tops-from cursor (kc-low (datum-pos f))) nil))
+                       (from (if (null? here) (kc-tops-from (kc-tops-for path ts) (kc-low (datum-pos f))) here)))
+                  (kc-relocated-tops (cdr fs) path ts (if (null? from) cursor from)
+                                     (cons (kc-relocated f ts (if (string=? (kc-atom-file f) path) (kc-base-of path from) nil)) acc)))))))
+
+      (define-rec
+        (kc-fplaces-set! (subr qe (db string (listof kc-tops acyclic)) unit)
+          (lambda (d path ts)
+            (if (null? ts)
+                #u
+                (tagcase (car ts)
+                  (kc-tops (f xs)
+                    (begin
+                      (kc-fplace-set! d path f xs)
+                      (kc-fplaces-set! d path (cdr ts))))))))
+        (kc-fplace-set! (subr qe (db string string (listof kc-top acyclic)) unit)
+          (lambda (d path f xs)
+            (if (null? xs)
+                #u
+                (tagcase (car xs)
+                  (kc-top (n s l e)
+                    (begin
+                      (db-set! d (key2 "fplace" path n) (string-list-append (list "(" (kc-datum (str f "" 0)) " " (i64->string l) " " (i64->string s) ")")) 0)
+                      (kc-fplace-set! d path f (cdr xs))))))))))
+
+    "`forms`, of the file `path` and the files it loads (`loaded`), each node
+     relative to its form (C609); each form's place set as `fplace PATH K`."
+    (define kc-forms-relocated! (subr qe (db string string sexps fileds) sexps)
+      (lambda (d path text forms loaded)
+        (let ((ts (cons (kc-file-tops path "" text)
+                        (map (lambda ((x filed)) (tagcase x (filed (n t) (kc-file-tops n (string-append (kc-name-part n) "#") t)))) loaded))))
+          (begin
+            (kc-fplaces-set! d path ts)
+            (kc-relocated-tops forms path ts (kc-tops-for path ts) nil)))))
+
+    (hide
+      (define-rec
+        (kc-search (subr kfx (string string i64) i64)
+          (lambda (s pat i)
+            "Where `pat` is first in `s` from `i`; -1 if it is not."
+            (cond ((i64> (i64+ i (string-length-i64 pat)) (string-length-i64 s)) (the i64 -1))
+                  ((string=? (substring s (i64->int i) (i64->int (i64+ i (string-length-i64 pat)))) pat) i)
+                  (else (kc-search s pat (i64+ i 1))))))
+        (kc-digits-end (subr kfx (string i64) i64)
+          (lambda (s i)
+            (if (and (i64< i (string-length-i64 s)) (char-numeric? (string-ref-i64 s i))) (kc-digits-end s (i64+ i 1)) i))))
+
+      (define-rec
+        (kc-placed-from (subr qe (db runner string string i64 strings) string)
+          (lambda (d run path m i acc)
+            (let ((j (kc-search m "%form:" i)))
+              (if (i64< j 0)
+                  (string-list-append (reverse (cons (substring m (i64->int i) (string-length m)) acc)))
+                  (let* ((k (kc-search m ":" (i64+ j 6)))
+                         (e (if (i64< k 0) (the i64 -1) (kc-digits-end m (i64+ k 1))))
+                         (at (if (or (i64< k 0) (i64= e (i64+ k 1))) "" (db-get d run (key2 "fplace" path (substring m (i64->int (i64+ j 6)) (i64->int k)))))))
+                    (if (string=? at "")
+                        (kc-placed-from d run path m (i64+ j 6) (cons (substring m (i64->int i) (i64->int (i64+ j 6))) acc))
+                        (let* ((xs (items (car (read-all at "fplace" 1))))
+                               (file (tagcase (car xs) (str (t f p) t) (else other "")))
+                               (line (tagcase (second xs) (num (n f p) n) (else other (the i64 1))))
+                               (rel (string->i64 (substring m (i64->int (i64+ k 1)) (i64->int e)))))
+                          (kc-placed-from d run path m e
+                                          (cons (string-append file (string-append ":" (i64->string (i64+ line (i64- rel 1)))))
+                                                (cons (substring m (i64->int i) (i64->int j)) acc))))))))))))
+
+    "A message of a check of relative places (C609), each `%form:K:LINE` in it
+     where it is: `FILE:LINE`, as `fplace PATH K` says."
+    (define kc-placed (subr qe (db runner string string) string)
+      (lambda (d run path m) (kc-placed-from d run path m 0 nil)))
+
+    "`fplace PATH K` of a form `kc-forms-relocated!` set none of: ``."
+    (define q-fplace qbody (lambda (d run a-path a-key) ""))
+
+    "`checks PATH` of a file loaded none of: ``."
+    (define q-checks qbody (lambda (d run a-path a-key) ""))
+
     (hide
       ;;; ------------------------------------------------------------ the forms
       "Each of `ks` asked of the database as `(QUERY PATH KEY)`, in order: their
@@ -731,11 +957,15 @@
      to what it was is no change (`db-set!`), so a run with the text as it
      was changes nothing. `forms` are as read, or, of a file that defines a
      macro, as kc expanded them (C445, `kc/expand.kfx`), `expanded`, the
-     `expanded PATH` input, says so (`kc-program-forms`): `` of a file that
-     defines none."
-    (define kc-load-forms! (subr qe (db string string sexps string) unit)
-      (lambda (d path text forms expanded)
-        (let* ((kd (lambda ((x sexp)) (tagcase (car (items x)) (sym (n f p) n) (else other ""))))
+     `expanded PATH` input, says so: `` of a file that defines none. What
+     the checker is given (`checks PATH`, `kc-program-forms`) and each form's
+     datum are of `forms` relocated (C609, `kc-forms-relocated!`): each node
+     where it is in its form, so that a form moved is a form unchanged; of
+     the files `loaded` too, whose nodes a program's forms have."
+    (define kc-load-forms! (subr qe (db string string sexps string fileds) unit)
+      (lambda (d path text forms0 expanded loaded)
+        (let* ((forms (kc-forms-relocated! d path text forms0 loaded))
+               (kd (lambda ((x sexp)) (tagcase (car (items x)) (sym (n f p) n) (else other ""))))
                (keyed (map (lambda ((t string)) (car (read-all t "forms" 1))) (reverse (forms-keyed (map extracts-placed (modules-expanded (if (any? (lambda ((f sexp)) (and (head-is? f "define") (tagcase f (lst (ys f2 l2 p2) (and (not (null? (cdr ys))) (sym-is? (second ys) "%processes"))) (else other #f)))) forms)
                                                                                   (map io-parked forms)
                                                                                   forms)
@@ -749,6 +979,7 @@
           (begin
             (db-set! d (key1 "text" path) text 0)
             (db-set! d (key1 "expanded" path) expanded 0)
+            (db-set! d (key1 "checks" path) (if (has-prefix? expanded "(refused ") expanded (words-of (map kc-located forms))) 0)
             (kc-set-forms! d path keyed 0)
             (if (and (not (null? old)) (not (string=? (node-value d (car old)) keys-text)))
                 (kc-unset-forms! d path (filter (lambda ((k string)) (not (string-member? k keys))) old-keys))
@@ -759,7 +990,7 @@
      inputs, as read (`kc-load-forms!`)."
     (define kc-load! (subr qe (db runner string string) unit)
       (lambda (d run path text)
-        (if (kc-text-as-was? d path text) #u (kc-load-forms! d path text (read-all text path 1) ""))))
+        (if (kc-text-as-was? d path text) #u (kc-load-forms! d path text (read-all text path 1) "" nil))))
 
     "`expanded PATH` of a file `kc-load-forms!` set none of: ``."
     (define q-expanded qbody (lambda (d run a-path a-key) ""))
@@ -790,22 +1021,20 @@
 
     (hide
       "A file's forms, as read; of a file that defines a macro, as kc
-       expanded them (C445): `expanded PATH`, the forms' located data, or
-       `(refused MESSAGE)`; `` of one that defines none."
+       expanded them (C445): `checks PATH`, the forms' located data, their
+       places relative (C609), or `(refused MESSAGE)`."
       (define kc-program-forms (subr qe (db runner string) sexps)
         (lambda (d run path)
-          (let ((x (db-get d run (key1 "expanded" path))))
-            (cond ((string=? x "") (read-all (db-get d run (key1 "text" path)) path 1))
-                  ;; Refused (`kc-expansion-refusal`): no forms.
-                  ((has-prefix? x "(refused ") nil)
-                  (else (map kc-unlocated (read-all x "expanded" 1))))))))
+          (let ((x (db-get d run (key1 "checks" path))))
+            ;; Refused (`kc-expansion-refusal`): no forms.
+            (if (has-prefix? x "(refused ") nil (map kc-unlocated (read-all x "checks" 1)))))))
 
     "The refusal an expansion came to (C445), or ``."
     (define kc-expansion-refusal (subr qe (db runner string) string)
       (lambda (d run path)
-        (let ((x (db-get d run (key1 "expanded" path))))
+        (let ((x (db-get d run (key1 "checks" path))))
           (if (has-prefix? x "(refused ")
-              (tagcase (second (items (car (read-all x "expanded" 1)))) (str (m f p) m) (else other "?"))
+              (tagcase (second (items (car (read-all x "checks" 1)))) (str (m f p) m) (else other "?"))
               ""))))
 
     (define kc-keys (subr qe (db runner string) (listof string acyclic))
@@ -857,17 +1086,23 @@
       (lambda (d run path key)
         (string->i64 (db-get d run (key2 "position" path key)))))
 
-    "What `name` is to the form at `at` (C414, C416): its definition's
+    "What `name` is to the form `key` (C414, C416): its definition's
      interface, `(proc NAME ARITY)` or `(value NAME)`, if one comes before;
-     else `(none NAME)`. A name's interface read, and its position if it is
-     defined, and nothing else: so that a form depends on the names it looks
-     up, each alone."
-    (define kc-scope-entry (subr qe (db runner string i64 string) sexp)
-      (lambda (d run path at name)
+     else `(none NAME)`. A query of its own, `seen PATH KEY NAME` (C609):
+     the forms' positions read there, and nothing of them by the item that
+     asks, so that a form put before both, which moves each, makes the
+     comparison again, and no item: its answer is as it was."
+    (define q-seen (subr qe (db runner string string string) string)
+      (lambda (d run path key name)
         (let ((i (car (read-all (db-get d run (key2 "interface" path name)) "scope" 1))))
-          (if (and (or (sym-is? (car (items i)) "proc") (sym-is? (car (items i)) "value")) (i64<= (kc-position d run path name) at))
-              i
-              (lst (list (sym "none" "" 0) (sym name "" 0)) "" 0 0)))))
+          (if (and (or (sym-is? (car (items i)) "proc") (sym-is? (car (items i)) "value"))
+                   (i64<= (kc-position d run path name) (kc-position d run path key)))
+              (kc-datum i)
+              (string-append "(none " (string-append name ")"))))))
+
+    (define kc-scope-entry (subr qe (db runner string string string) sexp)
+      (lambda (d run path key name)
+        (car (read-all (db-get d run (lst (list (sym "seen" "" 0) (str path "" 0) (str key "" 0) (str name "" 0)) "" 0 0)) "scope" 1))))
 
     ;;; ------------------------------------------------------------ checking
     (hide
@@ -877,7 +1112,7 @@
 
       (define check-outcome-of (subr kfx (string sexps strings memos) check-outcome)
         (lambda (path forms texts old)
-          (tagcase (with incremental-check (check-program-memo forms texts old #f))
+          (tagcase (with incremental-check (check-program-memo forms texts old #f #f))
             (checked-memo (done found made)
               (begin
                 (if (string=? (kc-language path) "kfx") (with restrictions (restrict forms (cv-facts done))) #u)
@@ -916,16 +1151,14 @@
         ;; forms before it, are as they were, is not checked again, its
         ;; change to the checker's state replayed. Content-addressed, the
         ;; memos are no input: they spare work, and change no value.
-        (let* ((text (db-get d run (key1 "text" path)))
-               (expanded (db-get d run (key1 "expanded" path)))
-               ;; FX-26's `import` expanded as it is read, as kfx's `with-loads`
+        (let* (;; FX-26's `import` expanded as it is read, as kfx's `with-loads`
                ;; does (C425).
                (forms (import-items (kc-program-forms d run path)))
-               ;; A form's memo is addressed by its text: as written, its
-               ;; file's; as expanded (C445), the datum's.
-               (texts (if (string=? expanded "")
-                          (with incremental-check (form-texts text (string-length-i64 text) (map datum-pos forms)))
-                          (map kc-datum forms)))
+               ;; A form's memo is addressed by its text: its located datum,
+               ;; its places relative to it (C609), so that a form moved is
+               ;; found, and one laid out anew is not (its facts' places
+               ;; are of its layout).
+               (texts (map kc-located forms))
                (side (string-append "check-memos " path))
                (old ((with queries memos-of-text) (db-side d side) "kc")))
           ;; The checker's refusal, an `error`, caught (FX-26's `attempt`): the

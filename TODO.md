@@ -2563,6 +2563,15 @@ of it chosen in C448–C464:
     have), and kc's programs make few large objects once they are freed
     (55 MB at `expander-facts.fx`'s peak).
 
+15. **A loaded file's forms found by offset, a walk** (C609):
+    `kc-tops-from` finds the top-level form holding a node of a loaded
+    file from the file's first form, so that relocating a program that
+    loads a file of n forms, each met in another file's forms, takes
+    n²/2 steps (a program's own, walked in order from a cursor, n). Not
+    of parallelism but of K8's scalable way: an index by offset (a
+    sorted array, searched by halves, as fx26/macros-driver.kfx's
+    `drive-search` does) when a loaded file's forms are many.
+
 Order: 1 and 7, each a step of its own size, before kc grows more; 3 a
 table the process shares now (which is right under any design: kcrt's
 symbols are outside kc's heap today), moved into the shared heap with
@@ -2691,3 +2700,26 @@ an edit makes again only what it changes, with early cutoff (a step whose
 output is as it was stops there: today a comment's edit runs regen's 95 s
 whole), and the order is the queries' own, not a list kept by hand. Then
 gen.py's steps are the queries' bodies, and the pre-check asks them.
+
+## 61. kc's derived values by content: a move between files cached (the user, 2026-11-29)
+
+The user: "will a refactoring that moves content from one file to another
+but conceptually keeps the same structure and expressions ... end up
+causing all downstream content to be recompiled?" Today, yes for the moved
+forms: each query is keyed by identity, `(PATH, KEY)` (`form`, `l0-item`,
+`asm-item`, `expansion`), and the database cuts off only where a key's
+value is as it was; a new key's value equal to an old key's is not seen.
+(C415's checker memos are content-addressed, but by the chain of forms
+before too, so they miss.) The way, as Bazel, ccache and Nix do it, in a
+salsa-like engine: a second layer keyed by content. `l0-item PATH KEY` a
+thin query that makes a digest of all the item really depends on (its
+datum in relative coordinates, C609; the *resolved* interfaces of the
+names it mentions) and asks `l0-of DIGEST`, the costly part, by content;
+likewise `expansion` and `asm-item`. For that, no derived value may hold
+its file: identities `%form:#n`, not `%form:PATH#KEY`, and link names
+(`kcg_x`) a parameter applied at the edge, as places are (C609). A move
+that changes what a name resolves to (into a module, another name, an
+effect naming the global) is a different digest, rightly. Measure first:
+a kc-steps case "a definition moved to a loaded file", what runs; the
+database's storage of values by digest (and their collection, C563) is
+the larger part of the work.

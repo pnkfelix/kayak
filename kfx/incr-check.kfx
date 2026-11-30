@@ -551,21 +551,38 @@
                       (q (item-start (car members) positions -1)))
                   (if (or (i64< q 0) (any? (lambda ((r i64)) (i64= r q)) rest)) rest (onto rest (list q))))))))
 
+      "A datum with its places, as text (C609): each list `(1 FILE LINE POS
+       ...)`, each atom `(0 FILE POS ATOM)`; an item's memo's key, of texts
+       not cut from a file's."
       (define-rec
-        (check-items-memo (subr kfx (cv string sexps memos reads typeds memos string i64 (listof i64 acyclic) i64) checked-memo)
-          (lambda (v m its old r found made src from positions end)
+        (sexp-located (subr kfx (sexp) string)
+          (lambda (e)
+            (tagcase e
+              (lst (xs f l p)
+                (string-list-append
+                  (onto (list "(1 " (quoted f) " " (i64->string l) " " (i64->string p))
+                        (onto (map (lambda ((x sexp)) (string-append " " (sexp-located x))) xs) (list ")")))))
+              (else other (string-list-append (list "(0 " (quoted (datum-file e)) " " (i64->string (datum-pos e)) " " (show-sexp e) ")")))))))
+
+      (define-rec
+        (check-items-memo (subr kfx (cv string sexps memos reads typeds memos string i64 (listof i64 acyclic) i64 bool) checked-memo)
+          (lambda (v m its old r found made src from positions end sliced)
             "A module's items, as `check-items` (check-defs.kfx), each its memo's
-             change if it has one, keyed by its printed form and the chain."
+             change if it has one, keyed by its printed form and the chain. Of
+             texts not cut from a file's (`sliced` false: kc's, each form's
+             located datum, its places its own, C609), an item's text is its
+             located datum, not the form's text cut at its offsets: those are
+             of the item's own form, not of the text."
             (if (null? its)
                 (checked-memo v found made)
                 (let* ((it (car its))
                        (file (datum-file it))
                        (start (datum-pos it))
                        (slice (lambda ((p i64)) (text-between src from p (position-after p positions end))))
-                       (placed (and (i64>= start from) (i64< start end)))
+                       (placed (and sliced (i64>= start from) (i64< start end)))
                        ;; A `define-rec` the order made (`rec-of`): every item's text in it.
                        (ss (if placed (starts-of start (if (head-is? it "define-rec") (map datum-pos (cdr (items it))) nil) positions) nil))
-                       (own (if placed (string-list-append (map slice ss)) (show-sexp it)))
+                       (own (cond (placed (string-list-append (map slice ss))) (sliced (show-sexp it)) (else (sexp-located it))))
                        ;; Each item's span, for its facts, kept at offsets from its own
                        ;; start (C360): the memo's key its text alone, so that an edit to
                        ;; an item between two of the group's, which moves the later, still
@@ -580,16 +597,16 @@
                         (memo (h text)
                           (tagcase (change-applied v text (if placed (lambda ((e fact-rec)) (code-fact-at file ss e)) (lambda ((e fact-rec)) (code-fact file start e))))
                             (redone (v2 more ambient)
-                              (check-items-memo v2 m (cdr its) old (reads-after r v2 ambient) (onto more found) (cons (car hit) made) src from positions end)))))
+                              (check-items-memo v2 m (cdr its) old (reads-after r v2 ambient) (onto more found) (cons (car hit) made) src from positions end sliced)))))
                       (tagcase (check-item v m it)
                         (elab (v2 more)
                           (tagcase (change-of v v2 more (if placed (lambda ((x fact)) (fact-code-at file ss es x)) (lambda ((x fact)) (fact-code file start x))))
                             (change (text2 ambient)
-                              (check-items-memo v2 m (cdr its) old (reads-after r v2 ambient) (onto more found) (cons (memo key text2) made) src from positions end)))))))))))
+                              (check-items-memo v2 m (cdr its) old (reads-after r v2 ambient) (onto more found) (cons (memo key text2) made) src from positions end sliced)))))))))))
 
       (define-rec
-        (check-tops-memo (subr kfx (cv sexps strings memos reads typeds memos) checked-memo)
-          (lambda (v0 forms texts old r found made)
+        (check-tops-memo (subr kfx (cv sexps strings memos reads typeds memos bool) checked-memo)
+          (lambda (v0 forms texts old r found made sliced)
             (if (null? forms)
                 (checked-memo v0 found made)
                 (let* ((v (toplevel-marked v0))
@@ -618,19 +635,20 @@
                                                           (reads-anew r inner (i64->string scope)) nil (order-memo-made ordering)
                                                     (car texts) start
                                                     (sorted-positions (map datum-pos (unhidden (module-written form))) nil)
-                                                    (if (null? (cdr texts)) end-of-file (i64+ start (string-length-i64 (car texts)))))
+                                                    (if (null? (cdr texts)) end-of-file (i64+ start (string-length-i64 (car texts))))
+                                                    sliced)
                                  (checked-memo (done items-found made2)
                                    (tagcase (module-finish p (elab done items-found))
                                      (elab (v2 more)
-                                       (check-tops-memo (at v2 "" nil) (cdr forms) (cdr texts) old (reads-anew r v2 (ambient-of v v2)) (onto more found) made2)))))))
-                           (else other (check-tops-memo v (cdr forms) (cdr texts) old r found made))))
+                                       (check-tops-memo (at v2 "" nil) (cdr forms) (cdr texts) old (reads-anew r v2 (ambient-of v v2)) (onto more found) made2 sliced)))))))
+                           (else other (check-tops-memo v (cdr forms) (cdr texts) old r found made sliced))))
                         ((not (null? hit))
                          (tagcase (car hit)
                            (memo (h text)
                              (tagcase (change-applied v text (lambda ((e fact-rec)) (code-fact file start e)))
                                (redone (v2 more ambient)
                                  (check-tops-memo v2 (cdr forms) (cdr texts) old (reads-after (keyed-reads kd) v2 ambient) (onto more found)
-                                                  (cons (car hit) made)))))))
+                                                  (cons (car hit) made) sliced))))))
                         (else
                          (let* ((done (if (untyped? form)
                                           (tagcase form
@@ -644,22 +662,85 @@
                                (tagcase (change-of v v2 more (lambda ((x fact)) (fact-code file start x)))
                                  (change (text ambient)
                                    (check-tops-memo v2 (cdr forms) (cdr texts) old (reads-after (keyed-reads kd) v2 ambient) (onto more found)
-                                                    (cons (memo key text) made)))))))))))))))
+                                                    (cons (memo key text) made) sliced))))))))))))))
+
+    (hide
+      "Where a datum that begins at offset `i` of `t` ends, before `q`, the
+       next's start (C609): its last character's offset and one, so that what
+       follows it to the next (whitespace, comments) is no part of its text,
+       and a blank line after a form leaves the form's text as it was. By
+       index, a character at a time, nothing made: only what the reader
+       counts depth by (`(`, `)`, a string, `#\\c`, a `;` comment); a
+       prefix (`'`, `#u8`, `#Ltag`) written against its `(` or `\"` goes on
+       to it. Unsure (a prefix and a space, a `(` not closed by `q`): `q`,
+       the text to the next's start, as before."
+      (define-rec
+        (datum-end (subr kfx (string i64 i64 i64) i64)
+          (lambda (t i q d)
+            (if (i64>= i q)
+                q
+                (let ((c (string-ref-i64 t i)))
+                  (cond ((char=? c #\() (datum-end t (i64+ i 1) q (i64+ d 1)))
+                        ((char=? c #\)) (if (i64<= d 1) (i64+ i 1) (datum-end t (i64+ i 1) q (i64- d 1))))
+                        ((char=? c #\") (let ((j (string-end t (i64+ i 1) q))) (if (i64= d 0) j (datum-end t j q d))))
+                        ((char=? c #\;) (if (i64= d 0) q (datum-end t (line-end t i q) q d)))
+                        ((char-whitespace? c) (if (i64= d 0) q (datum-end t (i64+ i 1) q d)))
+                        (else
+                         (let ((j (token-end t i q)))
+                           (cond ((i64> d 0) (datum-end t j q d))
+                                 ((and (i64< j q) (or (char=? (string-ref-i64 t j) #\() (char=? (string-ref-i64 t j) #\")))
+                                  (datum-end t j q d))
+                                 ((i64< j q) (if (prefix-only? t i j) q j))
+                                 (else j)))))))))
+        (string-end (subr kfx (string i64 i64) i64)
+          (lambda (t i q)
+            (cond ((i64>= i q) q)
+                  ((char=? (string-ref-i64 t i) #\\) (string-end t (i64+ i 2) q))
+                  ((char=? (string-ref-i64 t i) #\") (i64+ i 1))
+                  (else (string-end t (i64+ i 1) q)))))
+        (line-end (subr kfx (string i64 i64) i64)
+          (lambda (t i q)
+            (cond ((i64>= i q) q)
+                  ((char=? (string-ref-i64 t i) #\newline) i)
+                  (else (line-end t (i64+ i 1) q)))))
+        (token-end (subr kfx (string i64 i64) i64)
+          (lambda (t i q)
+            "A token's end, as the reader's `token-at`: to a delimiter; `#\\`
+             and the character after it, whatever it is, the reader's
+             character (`#\\(`)."
+            (cond ((i64>= i q) q)
+                  ((and (char=? (string-ref-i64 t i) #\#) (i64< (i64+ i 2) q) (char=? (string-ref-i64 t (i64+ i 1)) #\\))
+                   (token-end t (i64+ i 3) q))
+                  ((let ((c (string-ref-i64 t i)))
+                     (or (char-whitespace? c) (char=? c #\() (char=? c #\)) (char=? c #\") (char=? c #\;)))
+                   i)
+                  (else (token-end t (i64+ i 1) q)))))
+        (prefix-only? (subr kfx (string i64 i64) bool)
+          (lambda (t i j)
+            "A token of quoting's characters alone (`'`, `` ` ``, `,`, `,@`),
+             its datum after a space."
+            (cond ((i64>= i j) #t)
+                  ((let ((c (string-ref-i64 t i))) (or (i64= (char->i64 c) 39) (i64= (char->i64 c) 96) (i64= (char->i64 c) 44) (char=? c #\@)))
+                   (prefix-only? t (i64+ i 1) j))
+                  (else #f))))))
 
     (define-rec
       (form-texts (subr kfx (string i64 (listof i64 acyclic)) strings)
         (lambda (text n starts)
           "`starts`, the forms' offsets in order, in `text`, of `n` characters:
-           each form's text, to the next's start, a `substring` (C363)."
+           each form's text, from its start to its end (`datum-end`, C609),
+           a `substring` (C363)."
           (if (null? starts)
               nil
-              (cons (substring text (i64->int (car starts)) (i64->int (if (null? (cdr starts)) n (car (cdr starts)))))
-                    (form-texts text n (cdr starts)))))))
+              (let ((q (if (null? (cdr starts)) n (car (cdr starts)))))
+                (cons (substring text (i64->int (car starts)) (i64->int (datum-end text (car starts) q 0)))
+                      (form-texts text n (cdr starts))))))))
 
-    (define check-program-memo (subr kfx (sexps strings memos bool) checked-memo)
-      (lambda (forms texts old runtime)
+    (define check-program-memo (subr kfx (sexps strings memos bool bool) checked-memo)
+      (lambda (forms texts old runtime sliced)
         "As `check-program-as` (check-defs.kfx), with memos; the passes before
-         the forms' run always."
+         the forms' run always. `sliced`: whether `texts` are each form's text
+         cut from its file's (kfx's), or a text of its own (kc's, C609)."
         (let* ((empty (cv nil nil nil nil "a type" nil "the program" 0 nil nil 0 (bempty) nil))
                (declared (declare-types empty forms nil))
                (start (cv nil nil (if runtime (cons (alias "%syscalls" nil (sym "#t" "" 0)) declared) declared) nil "a type" nil "the program" 0 nil nil 0 (bempty) nil))
@@ -667,4 +748,4 @@
                (named (tagcase start (cv (bs ds als es here group file line fs tv at ix mk) (cv bs (datatype-names start forms nil) als es here group file line fs tv at ix mk))))
                (typed (tagcase named (cv (bs ds als es here group file line fs tv at ix mk) (cv bs (declare-datatypes named forms nil) als es here group file line fs tv at ix mk))))
                (v (with-binds typed (prim-binds typed))))
-          (check-tops-memo v forms texts old (reads-start v (cv-unnamed-fingerprint v)) nil nil))))))
+          (check-tops-memo v forms texts old (reads-start v (cv-unnamed-fingerprint v)) nil nil sliced))))))

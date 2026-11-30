@@ -214,7 +214,7 @@
            (fss (units-forms ss loaded nil))
            (forms (concat fss))
            (texts (sources-texts ss fss)))
-      (tagcase (let ((c (with incremental (check-program-memo forms texts old runtime)))) (begin (with restrictions (restrict forms (tagcase c (checked-memo (done found checks) (cv-facts done))))) c))
+      (tagcase (let ((c (with incremental (check-program-memo forms texts old runtime #t)))) (begin (with restrictions (restrict forms (tagcase c (checked-memo (done found checks) (cv-facts done))))) c))
         (checked-memo (done found checks)
           (let ((c (with emitter (collect forms (ctx nil nil nil nil found (cv-facts done) (fidx-of (cv-facts done)) nil nil nil)))))
             (tagcase (memo-modules c (cv-facts done) (with incremental (emit-reads c 0)) old ss fss nil checks)

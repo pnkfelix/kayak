@@ -1238,9 +1238,29 @@ pub mod incremental_check {
         }
     }
 
+    // A datum with its places, as text (C609): each list `(1 FILE LINE POS
+    // ...)`, each atom `(0 FILE POS ATOM)`; an item's memo's key, of texts
+    // not cut from a file's.
+    pub fn sexp_located(e: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
+        let tagcase_ = e;
+        if Sexp::__is_Lst(tagcase_) {
+            let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
+            string_list_append(onto(kayak_rt::heap_cons(str_lit!("(1 "), kayak_rt::heap_cons(quoted(f), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(l), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(p), kayak_rt::nil())))))), onto(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
+                string_append(str_lit!(" "), sexp_located(x))
+            })), xs), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))
+        } else {
+            let other = tagcase_;
+            string_list_append(kayak_rt::heap_cons(str_lit!("(0 "), kayak_rt::heap_cons(quoted(datum_file(e)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(datum_pos(e)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(show_sexp(e), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))))))
+        }
+    }
+
     /// A module's items, as `check-items` (check-defs.kfx), each its memo's
-    /// change if it has one, keyed by its printed form and the chain.
-    pub fn check_items_memo(v: kayak_rt::data::DataAt<'static, Cv>, m: Str, its: Sexps, old: Memos, r: kayak_rt::data::DataAt<'static, Reads>, found: Typeds, made: Memos, src: Str, from: i64, positions: List<i64>, end: i64) -> kayak_rt::data::DataAt<'static, CheckedMemo> {
+    /// change if it has one, keyed by its printed form and the chain. Of
+    /// texts not cut from a file's (`sliced` false: kc's, each form's
+    /// located datum, its places its own, C609), an item's text is its
+    /// located datum, not the form's text cut at its offsets: those are
+    /// of the item's own form, not of the text.
+    pub fn check_items_memo(v: kayak_rt::data::DataAt<'static, Cv>, m: Str, its: Sexps, old: Memos, r: kayak_rt::data::DataAt<'static, Reads>, found: Typeds, made: Memos, src: Str, from: i64, positions: List<i64>, end: i64, sliced: bool) -> kayak_rt::data::DataAt<'static, CheckedMemo> {
         if null_p(its) {
             checked_memo(v, found, made)
         } else {
@@ -1250,7 +1270,7 @@ pub mod incremental_check {
             let slice = kayak_rt::closure1s((src, from, positions, end,), |(src, from, positions, end,), p: i64| {
                 text_between(src, from, p, position_after(p, positions, end))
             });
-            let placed = (i64_gt_eq(start, from) && i64_lt(start, end));
+            let placed = (sliced && i64_gt_eq(start, from) && i64_lt(start, end));
             let ss = if placed {
                 starts_of(start, if head_is_p(it, str_lit!("define-rec")) {
                     map(kayak_rt::as_proc(datum_pos), cdr(items(it)))
@@ -1262,8 +1282,10 @@ pub mod incremental_check {
             };
             let own = if placed {
                 string_list_append(map(slice, ss))
-            } else {
+            } else if sliced {
                 show_sexp(it)
+            } else {
+                sexp_located(it)
             };
             let es = map(kayak_rt::as_proc(kayak_rt::closure1s((positions, end,), |(positions, end,), q: i64| {
                 position_after(q, positions, end)
@@ -1287,7 +1309,7 @@ pub mod incremental_check {
                     });
                     if Redone::__is_Redone(tagcase_) {
                         let (v2, more, ambient,) = Redone::__Redone(tagcase_);
-                        check_items_memo(v2, m, cdr(its), old, reads_after(r, v2, ambient), onto(more, found), kayak_rt::heap_cons(car(hit), made), src, from, positions, end)
+                        check_items_memo(v2, m, cdr(its), old, reads_after(r, v2, ambient), onto(more, found), kayak_rt::heap_cons(car(hit), made), src, from, positions, end, sliced)
                     } else { kayak_rt::data::no_variant() }
                 } else { kayak_rt::data::no_variant() }
             } else {
@@ -1305,14 +1327,14 @@ pub mod incremental_check {
                     });
                     if Change::__is_Change(tagcase_) {
                         let (text2, ambient,) = Change::__Change(tagcase_);
-                        check_items_memo(v2, m, cdr(its), old, reads_after(r, v2, ambient), onto(more, found), kayak_rt::heap_cons(memo(key, text2), made), src, from, positions, end)
+                        check_items_memo(v2, m, cdr(its), old, reads_after(r, v2, ambient), onto(more, found), kayak_rt::heap_cons(memo(key, text2), made), src, from, positions, end, sliced)
                     } else { kayak_rt::data::no_variant() }
                 } else { kayak_rt::data::no_variant() }
             }
         }
     }
 
-    pub fn check_tops_memo(mut v0: kayak_rt::data::DataAt<'static, Cv>, mut forms: Sexps, mut texts: Strings, mut old: Memos, mut r: kayak_rt::data::DataAt<'static, Reads>, mut found: Typeds, mut made: Memos) -> kayak_rt::data::DataAt<'static, CheckedMemo> {
+    pub fn check_tops_memo(mut v0: kayak_rt::data::DataAt<'static, Cv>, mut forms: Sexps, mut texts: Strings, mut old: Memos, mut r: kayak_rt::data::DataAt<'static, Reads>, mut found: Typeds, mut made: Memos, mut sliced: bool) -> kayak_rt::data::DataAt<'static, CheckedMemo> {
         loop {
             if null_p(forms) {
                 return checked_memo(v0, found, made);
@@ -1347,7 +1369,7 @@ pub mod incremental_check {
                             end_of_file()
                         } else {
                             i64_plus(start, string_length_i64(car(texts)))
-                        });
+                        }, sliced);
                         if CheckedMemo::__is_CheckedMemo(tagcase_) {
                             let (done, items_found, made2,) = CheckedMemo::__CheckedMemo(tagcase_);
                             let tagcase_ = module_finish(p, elab(done, items_found));
@@ -1409,23 +1431,164 @@ pub mod incremental_check {
         }
     }
 
+    // Where a datum that begins at offset `i` of `t` ends, before `q`, the
+    // next's start (C609): its last character's offset and one, so that what
+    // follows it to the next (whitespace, comments) is no part of its text,
+    // and a blank line after a form leaves the form's text as it was. By
+    // index, a character at a time, nothing made: only what the reader
+    // counts depth by (`(`, `)`, a string, `#\c`, a `;` comment); a
+    // prefix (`'`, `#u8`, `#Ltag`) written against its `(` or `"` goes on
+    // to it. Unsure (a prefix and a space, a `(` not closed by `q`): `q`,
+    // the text to the next's start, as before.
+    pub fn datum_end(mut t: Str, mut i: i64, mut q: i64, mut d: i64) -> i64 {
+        loop {
+            if i64_gt_eq(i, q) {
+                return q;
+            } else {
+                let c = string_ref_i64(t, i);
+                if char_eq_p(c, '(') {
+                    (i, d) = (i64_plus(i, 1i64), i64_plus(d, 1i64));
+                    continue;
+                } else if char_eq_p(c, ')') {
+                    if i64_lt_eq(d, 1i64) {
+                        return i64_plus(i, 1i64);
+                    } else {
+                        (i, d) = (i64_plus(i, 1i64), i64_minus(d, 1i64));
+                        continue;
+                    }
+                } else if char_eq_p(c, '"') {
+                    let j = string_end(t, i64_plus(i, 1i64), q);
+                    if i64_eq(d, 0i64) {
+                        return j;
+                    } else {
+                        i = j;
+                        continue;
+                    }
+                } else if char_eq_p(c, ';') {
+                    if i64_eq(d, 0i64) {
+                        return q;
+                    } else {
+                        i = line_end(t, i, q);
+                        continue;
+                    }
+                } else if char_whitespace_p(c) {
+                    if i64_eq(d, 0i64) {
+                        return q;
+                    } else {
+                        i = i64_plus(i, 1i64);
+                        continue;
+                    }
+                } else {
+                    let j = token_end(t, i, q);
+                    if i64_gt(d, 0i64) {
+                        i = j;
+                        continue;
+                    } else if (i64_lt(j, q) && (char_eq_p(string_ref_i64(t, j), '(') || char_eq_p(string_ref_i64(t, j), '"'))) {
+                        i = j;
+                        continue;
+                    } else if i64_lt(j, q) {
+                        if prefix_only_p(t, i, j) {
+                            return q;
+                        } else {
+                            return j;
+                        }
+                    } else {
+                        return j;
+                    }
+                }
+            }
+        }
+    }
+
+    pub fn string_end(mut t: Str, mut i: i64, mut q: i64) -> i64 {
+        loop {
+            if i64_gt_eq(i, q) {
+                return q;
+            } else if char_eq_p(string_ref_i64(t, i), '\\') {
+                i = i64_plus(i, 2i64);
+                continue;
+            } else if char_eq_p(string_ref_i64(t, i), '"') {
+                return i64_plus(i, 1i64);
+            } else {
+                i = i64_plus(i, 1i64);
+                continue;
+            }
+        }
+    }
+
+    pub fn line_end(mut t: Str, mut i: i64, mut q: i64) -> i64 {
+        loop {
+            if i64_gt_eq(i, q) {
+                return q;
+            } else if char_eq_p(string_ref_i64(t, i), '\n') {
+                return i;
+            } else {
+                i = i64_plus(i, 1i64);
+                continue;
+            }
+        }
+    }
+
+    /// A token's end, as the reader's `token-at`: to a delimiter; `#\`
+    /// and the character after it, whatever it is, the reader's
+    /// character (`#\(`).
+    pub fn token_end(mut t: Str, mut i: i64, mut q: i64) -> i64 {
+        loop {
+            if i64_gt_eq(i, q) {
+                return q;
+            } else if (char_eq_p(string_ref_i64(t, i), '#') && i64_lt(i64_plus(i, 2i64), q) && char_eq_p(string_ref_i64(t, i64_plus(i, 1i64)), '\\')) {
+                i = i64_plus(i, 3i64);
+                continue;
+            } else if {
+                let c = string_ref_i64(t, i);
+                (char_whitespace_p(c) || char_eq_p(c, '(') || char_eq_p(c, ')') || char_eq_p(c, '"') || char_eq_p(c, ';'))
+            } {
+                return i;
+            } else {
+                i = i64_plus(i, 1i64);
+                continue;
+            }
+        }
+    }
+
+    /// A token of quoting's characters alone (`'`, `` ` ``, `,`, `,@`),
+    /// its datum after a space.
+    pub fn prefix_only_p(mut t: Str, mut i: i64, mut j: i64) -> bool {
+        loop {
+            if i64_gt_eq(i, j) {
+                return true;
+            } else if {
+                let c = string_ref_i64(t, i);
+                (i64_eq(char_to_i64(c), 39i64) || i64_eq(char_to_i64(c), 96i64) || i64_eq(char_to_i64(c), 44i64) || char_eq_p(c, '@'))
+            } {
+                i = i64_plus(i, 1i64);
+                continue;
+            } else {
+                return false;
+            }
+        }
+    }
+
     /// `starts`, the forms' offsets in order, in `text`, of `n` characters:
-    /// each form's text, to the next's start, a `substring` (C363).
+    /// each form's text, from its start to its end (`datum-end`, C609),
+    /// a `substring` (C363).
     pub fn form_texts(text: Str, n: i64, starts: List<i64>) -> Strings {
         if null_p(starts) {
             nil::<Str>()
         } else {
-            kayak_rt::heap_cons(substring(text, i64_to_int(car(starts)), i64_to_int(if null_p(cdr(starts)) {
+            let q = if null_p(cdr(starts)) {
                 n
             } else {
                 car(cdr(starts))
-            })), form_texts(text, n, cdr(starts)))
+            };
+            kayak_rt::heap_cons(substring(text, i64_to_int(car(starts)), i64_to_int(datum_end(text, car(starts), q, 0i64))), form_texts(text, n, cdr(starts)))
         }
     }
 
     /// As `check-program-as` (check-defs.kfx), with memos; the passes before
-    /// the forms' run always.
-    pub fn check_program_memo(forms: Sexps, texts: Strings, old: Memos, runtime: bool) -> kayak_rt::data::DataAt<'static, CheckedMemo> {
+    /// the forms' run always. `sliced`: whether `texts` are each form's text
+    /// cut from its file's (kfx's), or a text of its own (kc's, C609).
+    pub fn check_program_memo(forms: Sexps, texts: Strings, old: Memos, runtime: bool, sliced: bool) -> kayak_rt::data::DataAt<'static, CheckedMemo> {
         let empty = cv(nil::<kayak_rt::data::DataAt<'static, Bind>>(), nil::<kayak_rt::data::DataAt<'static, Dt>>(), nil::<kayak_rt::data::DataAt<'static, Alias>>(), nil::<kayak_rt::data::DataAt<'static, Effdef>>(), str_lit!("a type"), nil::<Str>(), str_lit!("the program"), 0i64, nil::<kayak_rt::data::DataAt<'static, Fact>>(), nil::<Str>(), 0i64, bempty(), nil::<kayak_rt::data::DataAt<'static, Bind>>());
         let declared = declare_types(empty, forms, nil::<kayak_rt::data::DataAt<'static, Alias>>());
         let start = cv(nil::<kayak_rt::data::DataAt<'static, Bind>>(), nil::<kayak_rt::data::DataAt<'static, Dt>>(), if runtime {
@@ -1449,7 +1612,7 @@ pub mod incremental_check {
             } else { kayak_rt::data::no_variant() }
         };
         let v = with_binds(typed, prim_binds(typed));
-        check_tops_memo(v, forms, texts, old, reads_start(v, cv_unnamed_fingerprint(v)), nil::<kayak_rt::data::DataAt<'static, Typed>>(), nil::<kayak_rt::data::DataAt<'static, Memo>>())
+        check_tops_memo(v, forms, texts, old, reads_start(v, cv_unnamed_fingerprint(v)), nil::<kayak_rt::data::DataAt<'static, Typed>>(), nil::<kayak_rt::data::DataAt<'static, Memo>>(), sliced)
     }
 }
 

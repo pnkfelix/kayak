@@ -44,7 +44,7 @@
 (define kc-driver
   (module
     (hide
-      (import kc-front kc-refusal q-form q-position q-interface q-checked q-type q-index q-kfx)
+      (import kc-front kc-refusal kc-placed q-fplace q-checks q-seen q-form q-position q-interface q-checked q-type q-index q-kfx)
       (import kc-l0 q-l0-item)
       (import kc-rust q-rust-item q-rust)
       (import kc-x64 q-asm-item q-asm q-asm-entry q-objects x64-object-text x64-run-support x64-services)
@@ -52,7 +52,7 @@
       (import kc-native native-run native-routines native-sealed native-call native-output native-freed (type run-image))
       (import kc-expand kc-load-file! kc-expanded-lines q-expansion q-macros-for q-macro-in q-made q-global-in q-entry
               q-written q-wseen q-wpos q-wkeys q-syntax-at q-defines-at q-wnames q-wforsyntax
-              q-lpaths q-ltext q-file-macros)
+              q-lpaths q-ltext q-file-macros q-file-places)
       (import kc-front q-expanded))
 
     (define-effect driving (maxeff qe (io args) (io stdin) (io fs-read) (io fs-write) (io stdout) (io stderr) (io exit) (io process) (io native) (io sys) (alloc @io) (read @io)))
@@ -391,7 +391,7 @@
               ;; Its inputs made inside this query (C449): fresh keys, which
               ;; no one has read, set at no new revision (`db-set!`).
               (kc-load-file! d run path program nil)
-              (let ((refused (kc-refusal (db-get d run (key1 "checked" path)))))
+              (let ((refused (kc-placed d run path (kc-refusal (db-get d run (key1 "checked" path))))))
                 (if (not (string=? refused ""))
                     (p1 nil (string-append "!" (phase1-unplaced refused)))
                     (p1 (list (native-sealed (asm-image (string-append (x64-run-support (native-routines x64-services)) (db-get d run (key1 "asm" path))))
@@ -473,6 +473,9 @@
             ;; A key is `(QUERY PATH)` or `(QUERY PATH KEY)` (C417).
             (let ((q (key-query k)) (a (key-arg k 0)) (b (key-arg k 1)))
               (cond ((string=? q "checked") (q-checked d kc-run a b))
+                    ((string=? q "checks") (q-checks d kc-run a b))
+                    ((string=? q "fplace") (q-fplace d kc-run a b))
+                    ((string=? q "seen") (q-seen d kc-run a b (key-arg k 2)))
                     ((string=? q "kfx") (q-kfx d kc-run a b))
                     ((string=? q "form") (q-form d kc-run a b))
                     ((string=? q "interface") (q-interface d kc-run a b))
@@ -508,6 +511,7 @@
                     ((string=? q "lpaths") (q-lpaths d kc-run a b))
                     ((string=? q "ltext") (q-ltext d kc-run a b))
                     ((string=? q "file-macros") (q-file-macros d kc-run a b))
+                    ((string=? q "file-places") (q-file-places d kc-run a b))
                     ;; A transformer's answer (C446), an input.
                     ;; A transformer's answer (C449): a query whose body runs it.
                     ((string=? q "phase1") (phase1-asked d kc-run a))
@@ -567,7 +571,7 @@
           (let ((before (db-runs d)) (rt at))
             (begin
               (kc-read-file! d kc-run file)
-              (let ((refused (kc-refusal (db-get d kc-run (key1 "checked" file)))))
+              (let ((refused (kc-placed d kc-run file (kc-refusal (db-get d kc-run (key1 "checked" file))))))
                 (begin
                   ;; Written only if it is new (C417): an output as it was is left as
                   ;; it was, its file's time too, so that what builds from it
@@ -664,7 +668,7 @@
                             (file (if sized (car (cdr (cdr (cdr rest)))) (car (cdr rest)))))
                        (begin
                          (kc-read-file! d kc-run file)
-                         (let ((refused (kc-refusal (db-get d kc-run (key1 "checked" file)))))
+                         (let ((refused (kc-placed d kc-run file (kc-refusal (db-get d kc-run (key1 "checked" file))))))
                            (if (not (string=? refused ""))
                                (begin
                                  (if (or (string=? dbp "") (not (db-dirty? d))) #u (save-db d dbp))

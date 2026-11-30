@@ -110,6 +110,54 @@ TWO = """(define inc (subr pure (int) int) (lambda (n) %s))
 """
 
 
+def moves():
+    """Forms moved (C609): the wrongs found."""
+    wrong = []
+    p = os.path.join(WORK, "moves.fx")
+    db = os.path.join(WORK, "moves.db")
+    s = os.path.join(WORK, "moves.s")
+    fresh(db)
+    for (pre, mid), want, why in [(("", ""), None, "cold"),
+                                  (("\n\n", ""), [], "blank lines above every form"),
+                                  (("\n\n", "\n  ; a comment\n"), [], "a comment after a form"),
+                                  (("(define zz int 1)\n", "\n  ; a comment\n"),
+                                   ["asm", "asm-item", "checked", "l0-item", "seen", "seen", "seen"], "a form put first: it alone, and `seen`")]:
+        open(p, "w").write(MOVES % (pre, mid))
+        r = run([KC, "--db", db, "--stats", "--asm", p, s])
+        got = bodies_ran(r.stderr)
+        if r.returncode != 0:
+            wrong.append("moves: %s: kc --asm: %s" % (why, r.stderr.strip()[-300:]))
+        elif want is not None and got != want:
+            wrong.append("moves: %s: ran %s, not %s" % (why, got, want))
+    # A file's macros imported (C608), the file's forms moved: `file-macros`
+    # packs them (each where the one before ends), its value as it was, so
+    # no expansion again; `file-places` says where they are.
+    main = os.path.join(WORK, "moves-imports.fx")
+    lib = os.path.join(WORK, "moves-imports-lib.fx")
+    fresh(db)
+    for pre, mid, want, why in [("", "", None, "an import, cold"),
+                                (";; a comment\n\n", "", ["file-macros", "file-places"], "an import, the loaded file's forms moved"),
+                                (";; a comment\n\n", "\n\n", [], "an import, a blank line in the program")]:
+        open(lib, "w").write(pre + IMPORTS_LIB % (">", "2"))
+        open(main, "w").write(IMPORTS.replace('"imports-lib.fx"', '"moves-imports-lib.fx"').replace("(define y", mid + "(define y"))
+        r = run([KC, "--db", db, "--stats", "--check", main])
+        got = bodies_ran(r.stderr)
+        if r.returncode != 0:
+            wrong.append("moves: %s: kc --check: %s" % (why, r.stderr.strip()[-300:]))
+        elif want is not None and got != want:
+            wrong.append("moves: %s: ran %s, not %s" % (why, got, want))
+    # A refusal said where it is, its form moved: a form's places are its
+    # own, `fplace` says where it is (`kc-placed`).
+    fresh(db)
+    for pre in ["", "\n\n\n"]:
+        open(p, "w").write(pre + "(define a int 1)\n(define b int (+ a #t))\n")
+        r = run([KC, "--db", db, "--check", p])
+        line = 2 + len(pre)
+        if "%s:%d:" % (p, line) not in r.stderr:
+            wrong.append("moves: a refusal after %d blank lines: not said at line %d: %s" % (len(pre), line, r.stderr.strip()[-300:]))
+    return wrong
+
+
 def cutoff():
     """What runs again after edits: the wrongs found."""
     p = os.path.join(WORK, "cutoff.fx")
@@ -122,9 +170,11 @@ def cutoff():
     # program's assembly is not kept in the database's files (C417): the
     # file it was written to is, its fingerprint the one the database has.
     for text, want in [("42\n", ["asm", "asm-item", "checked", "l0-item"]),
-                       # The same datum: the forms' inputs the same, all else spared.
-                       ("  42   ; the same value, written otherwise\n", ["checked"]),
-                       ("42\n", ["checked"]),
+                       # The same datum: the forms' inputs the same, all else
+                       # spared; the check too, its forms' places their own
+                       # (C609), a form laid out anew where it was.
+                       ("  42   ; the same value, written otherwise\n", []),
+                       ("42\n", []),
                        ("43\n", ["asm", "asm-item", "checked", "l0-item"]),
                        ("43\n", []),
                        # Two procedures and a call: one body edited, the other's
@@ -206,7 +256,8 @@ LOADS = [
 # cut off; the datatype's own code made again. A module's value, a
 # captured global's: that item alone. A prompt's body made an abort: that
 # item, and `abort-current-continuation` looked up as a global's name
-# (unlike a keyword, a program may define one).
+# (unlike a keyword, a program may define one), whether one comes before
+# it a query of its own (`seen`, C609).
 GROWN = [
     ("a datatype", """(define-datatype shape (circle int) (square %s))
 (define area (subr pure (shape) int) (lambda (s) (tagcase s (circle (r) (* 3 (* r r))) (else x 0))))
@@ -227,8 +278,19 @@ GROWN = [
 (define dbl (subr pure (int) int) (lambda (n) %s))
 (+ (f 3) (dbl 3))
 """, {"a": "(+ n 1)", "b": "(abort-current-continuation t n)"},
-     ["asm", "asm-item", "checked", "form", "interface", "interface", "l0-item"]),
+     ["asm", "asm-item", "checked", "form", "interface", "interface", "l0-item", "seen"]),
 ]
+
+
+# Forms moved, and nothing else (C609): what kc keeps of a form says where
+# its parts are within it, so a form moved is a form as it was. Each step:
+# the program and the loaded file, what may run (`seen`, whether a name
+# comes before a form, as positions move, cut off there) and what must not.
+MOVES = """%s(define inc (subr pure (int) int) (lambda (n) (+ n 1)))
+(define h (subr pure ((productof (#:w int) (#:h int))) int) (lambda (r) (extract r #:h)))
+(define dbl (subr pure (int) int) (lambda (n) (* n 2)))%s
+(dbl (inc (h (product (#:w 1) (#:h 2)))))
+"""
 
 
 MACROS = """(define-syntax inc
@@ -632,7 +694,7 @@ def main():
         # Beside the sweep: Fixpt's answers, the edits, the convention, the
         # crate, none sharing a database with another.
         said = [ex.submit(fixpt_gives, fx, p) for p in ps] if fx else []
-        edits = [ex.submit(f) for f in (cutoff, expansions, convention)]
+        edits = [ex.submit(f) for f in (cutoff, moves, expansions, convention)]
         crate = ex.submit(rust, ps)
         totals = sweep(ps)
         wrong = totals["wrong"]

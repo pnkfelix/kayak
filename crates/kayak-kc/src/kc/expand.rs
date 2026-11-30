@@ -32244,7 +32244,17 @@ pub mod kc_expand {
     }
 
     #[inline]
-    pub fn kc_load_forms_x() -> kayak_rt::Proc5<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, Str, Str, List<kayak_rt::data::DataAt<'static, Sexp>>, Str, ()> {
+    pub fn kc_located() -> kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Sexp>, Str> {
+        kayak_rt::as_proc(kc_front::kc_located)
+    }
+
+    #[inline]
+    pub fn kc_atom_file() -> kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Sexp>, Str> {
+        kayak_rt::as_proc(kc_front::kc_atom_file)
+    }
+
+    #[inline]
+    pub fn kc_load_forms_x() -> kayak_rt::Proc6<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, Str, Str, List<kayak_rt::data::DataAt<'static, Sexp>>, Str, List<kayak_rt::data::DataAt<'static, Filed>>, ()> {
         kayak_rt::as_proc(kc_front::kc_load_forms_x)
     }
 
@@ -32347,63 +32357,6 @@ pub mod kc_expand {
             the::<kayak_rt::value::Value>(kayak_rt::value::Value::Nil)
         } else {
             the::<kayak_rt::value::Value>(kayak_rt::value::cons(sexp_datum(car(xs)), sexps_datum(cdr(xs))))
-        }
-    }
-
-    // A located datum's text, as `kc-unlocated` reads it.
-    pub fn atom_file(e: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
-        let tagcase_ = e;
-        if Sexp::__is_Sym(tagcase_) {
-            let (n, f, p,) = Sexp::__Sym(tagcase_);
-            f
-        } else if Sexp::__is_Num(tagcase_) {
-            let (i, f, p,) = Sexp::__Num(tagcase_);
-            f
-        } else if Sexp::__is_Big(tagcase_) {
-            let (t, f, p,) = Sexp::__Big(tagcase_);
-            f
-        } else if Sexp::__is_Real(tagcase_) {
-            let (t, f, p,) = Sexp::__Real(tagcase_);
-            f
-        } else if Sexp::__is_Chr(tagcase_) {
-            let (c, f, p,) = Sexp::__Chr(tagcase_);
-            f
-        } else if Sexp::__is_Str(tagcase_) {
-            let (t, f, p,) = Sexp::__Str(tagcase_);
-            f
-        } else if Sexp::__is_Lst(tagcase_) {
-            let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
-            f
-        } else { kayak_rt::data::no_variant() }
-    }
-
-    pub fn located(e: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
-        let tagcase_ = e;
-        if Sexp::__is_Lst(tagcase_) {
-            let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
-            string_list_append(kayak_rt::heap_cons(str_lit!("(1 "), kayak_rt::heap_cons(kc_datum().call(str(f, str_lit!(""), 0i64)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(l), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(p), kayak_rt::heap_cons(located_nodes(xs), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))))))))
-        } else {
-            let other = tagcase_;
-            string_list_append(kayak_rt::heap_cons(str_lit!("(0 "), kayak_rt::heap_cons(kc_datum().call(str(atom_file(e), str_lit!(""), 0i64)), kayak_rt::heap_cons(str_lit!(" 0 "), kayak_rt::heap_cons(i64_to_string(datum_pos(e)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(kc_datum().call(e), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))))))
-        }
-    }
-
-    /// Each of `xs` located, after a space, joined once (C524): a loop,
-    /// not a frame for each (each holding its text, pinning a page as
-    /// a collection runs: kc's deepest), nor a copy of the rest for each.
-    #[inline]
-    pub fn located_nodes(xs: Sexps) -> Str {
-        string_list_append(located_onto(xs, nil::<Str>()))
-    }
-
-    pub fn located_onto(mut xs: Sexps, mut acc: Strings) -> Strings {
-        loop {
-            if null_p(xs) {
-                return reverse(acc);
-            } else {
-                (xs, acc) = (cdr(xs), kayak_rt::heap_cons(located(car(xs)), kayak_rt::heap_cons(str_lit!(" "), acc)));
-                continue;
-            }
         }
     }
 
@@ -32778,23 +32731,298 @@ pub mod kc_expand {
         texts_read(d, run, onto(frame_param_paths(forms, dir), frame_files_at(d, run, frame_include_paths(forms, dir))))
     }
 
-    // `file-macros FILE`: of its `ltext`, each of its forms, framed, as an
-    // `import-with-syntax` reads it (`form-reduced`), located; `` of a file
-    // not read. (A file with a frame names it by a digest of its text, as
-    // Fixpt's `frame_text` does, which its importers' expansions write: an
-    // edit of it anywhere expands again what uses its macros.)
-    pub fn q_file_macros(d: Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, run: kayak_rt::Proc2<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, kayak_rt::data::DataAt<'static, Sexp>, Str>, path: Str, a_key: Str) -> Str {
+    // A file's forms as `file-macros` gives them (C609), packed: each where
+    // the one before it ends, its places from its own start, so that a form
+    // moved (a comment above it, a body before it made longer) is a form as
+    // it was, and no expansion of its macros is made again. A form kept as
+    // written (a macro, a load) keeps its layout; one reduced
+    // (`form-reduced`: a value's definition, its name and `0`) is placed as
+    // its text reads, whatever its body was. Each `(PACKED PEND PLINE
+    // PLEND START LINE KEPT)`: where it is packed, its last place and
+    // lines; where it is; whether its layout is its own. The places below
+    // `kc-expansion-span`'s number are a file's as a load's are, a
+    // `load-base` apart (fx26/macros-driver.kfx).
+    #[derive(Clone, Copy)]
+    pub enum KxPacked {
+        KxPacked(i64, i64, i64, i64, i64, i64, bool),
+    }
+
+    impl kayak_rt::data::Variant<0> for KxPacked {
+        type Fields = (i64, i64, i64, i64, i64, i64, bool,);
+        #[inline(always)]
+        fn tag() -> &'static kayak_rt::SymObj {
+            kayak_rt::tag_lit!("kx-packed")
+        }
+    }
+
+    #[allow(non_snake_case)]
+    impl KxPacked {
+        #[inline(always)]
+        pub fn __is_KxPacked(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+            w.is::<0>()
+        }
+        #[inline(always)]
+        pub fn __KxPacked(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
+            w.fields::<0>()
+        }
+    }
+
+    impl kayak_rt::data::Datatype for KxPacked {
+        #[inline]
+        fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
+            if w.is::<0>() {
+                let (f0, f1, f2, f3, f4, f5, f6,) = w.fields::<0>();
+                Self::KxPacked(f0, f1, f2, f3, f4, f5, f6)
+            } else {
+                kayak_rt::data::no_variant()
+            }
+        }
+        fn reach<'a>(w: kayak_rt::data::DataAt<'a, Self>, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
+            if w.is::<0>() { return t.reach(w.obj::<0>()); }
+        }
+        fn has(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+            if w.is::<0>() { return true; }
+            let _ = w;
+            false
+        }
+    }
+
+    pub fn kx_packed(f0: i64, f1: i64, f2: i64, f3: i64, f4: i64, f5: i64, f6: bool) -> kayak_rt::data::DataAt<'static, KxPacked> {
+        kayak_rt::data::data_heap::<KxPacked, 0>((f0, f1, f2, f3, f4, f5, f6,))
+    }
+
+    #[derive(Clone, Copy)]
+    pub enum KxPack {
+        KxPack(Sexps, List<kayak_rt::data::DataAt<'static, KxPacked>>),
+    }
+
+    impl kayak_rt::data::Variant<0> for KxPack {
+        type Fields = (Sexps, List<kayak_rt::data::DataAt<'static, KxPacked>>,);
+        #[inline(always)]
+        fn tag() -> &'static kayak_rt::SymObj {
+            kayak_rt::tag_lit!("kx-pack")
+        }
+    }
+
+    #[allow(non_snake_case)]
+    impl KxPack {
+        #[inline(always)]
+        pub fn __is_KxPack(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+            w.is::<0>()
+        }
+        #[inline(always)]
+        pub fn __KxPack(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
+            w.fields::<0>()
+        }
+    }
+
+    impl kayak_rt::data::Datatype for KxPack {
+        #[inline]
+        fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
+            if w.is::<0>() {
+                let (f0, f1,) = w.fields::<0>();
+                Self::KxPack(f0, f1)
+            } else {
+                kayak_rt::data::no_variant()
+            }
+        }
+        fn reach<'a>(w: kayak_rt::data::DataAt<'a, Self>, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
+            if w.is::<0>() { return t.reach(w.obj::<0>()); }
+        }
+        fn has(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+            if w.is::<0>() { return true; }
+            let _ = w;
+            false
+        }
+    }
+
+    pub fn kx_pack(f0: Sexps, f1: List<kayak_rt::data::DataAt<'static, KxPacked>>) -> kayak_rt::data::DataAt<'static, KxPack> {
+        kayak_rt::data::data_heap::<KxPack, 0>((f0, f1,))
+    }
+
+    #[inline]
+    pub fn kx_low(p: i64) -> i64 {
+        if i64_lt(p, 0i64) {
+            p
+        } else {
+            i64_remainder(p, 4294967296i64)
+        }
+    }
+
+    pub fn kx_shifted(e: kayak_rt::data::DataAt<'static, Sexp>, dp: i64, dl: i64) -> kayak_rt::data::DataAt<'static, Sexp> {
+        let q = i64_plus(datum_pos(e), dp);
+        let tagcase_ = e;
+        if Sexp::__is_Lst(tagcase_) {
+            let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
+            lst(map(kayak_rt::as_proc(kayak_rt::closure1s((dp, dl,), |(dp, dl,), x: kayak_rt::data::DataAt<'static, Sexp>| {
+                kx_shifted(x, dp, dl)
+            })), xs), f, i64_plus(l, dl), q)
+        } else if Sexp::__is_Sym(tagcase_) {
+            let (x, f, p,) = Sexp::__Sym(tagcase_);
+            sym(x, f, q)
+        } else if Sexp::__is_Num(tagcase_) {
+            let (x, f, p,) = Sexp::__Num(tagcase_);
+            num(x, f, q)
+        } else if Sexp::__is_Big(tagcase_) {
+            let (x, f, p,) = Sexp::__Big(tagcase_);
+            big(x, f, q)
+        } else if Sexp::__is_Real(tagcase_) {
+            let (x, f, p,) = Sexp::__Real(tagcase_);
+            real(x, f, q)
+        } else if Sexp::__is_Chr(tagcase_) {
+            let (x, f, p,) = Sexp::__Chr(tagcase_);
+            chr(x, f, q)
+        } else if Sexp::__is_Str(tagcase_) {
+            let (x, f, p,) = Sexp::__Str(tagcase_);
+            str(x, f, q)
+        } else { kayak_rt::data::no_variant() }
+    }
+
+    pub fn kx_most_pos(e: kayak_rt::data::DataAt<'static, Sexp>, m: i64) -> i64 {
+        let m2 = if i64_gt(kx_low(datum_pos(e)), m) {
+            kx_low(datum_pos(e))
+        } else {
+            m
+        };
+        let tagcase_ = e;
+        if Sexp::__is_Lst(tagcase_) {
+            let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
+            kx_most_pos_all(xs, m2)
+        } else {
+            let other = tagcase_;
+            m2
+        }
+    }
+
+    pub fn kx_most_pos_all(mut xs: Sexps, mut m: i64) -> i64 {
+        loop {
+            if null_p(xs) {
+                return m;
+            } else {
+                (xs, m) = (cdr(xs), kx_most_pos(car(xs), m));
+                continue;
+            }
+        }
+    }
+
+    pub fn kx_most_line(e: kayak_rt::data::DataAt<'static, Sexp>, m: i64) -> i64 {
+        let tagcase_ = e;
+        if Sexp::__is_Lst(tagcase_) {
+            let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
+            kx_most_line_all(xs, if i64_gt(l, m) {
+                l
+            } else {
+                m
+            })
+        } else {
+            let other = tagcase_;
+            m
+        }
+    }
+
+    pub fn kx_most_line_all(mut xs: Sexps, mut m: i64) -> i64 {
+        loop {
+            if null_p(xs) {
+                return m;
+            } else {
+                (xs, m) = (cdr(xs), kx_most_line(car(xs), m));
+                continue;
+            }
+        }
+    }
+
+    pub fn kx_packed_onto(mut fs: Sexps, mut ms: Strings, mut path: Str, mut at: i64, mut line: i64, mut out: Sexps, mut places: List<kayak_rt::data::DataAt<'static, KxPacked>>) -> kayak_rt::data::DataAt<'static, KxPack> {
+        loop {
+            if null_p(fs) {
+                return kx_pack(reverse(out), reverse(places));
+            } else {
+                let f = car(fs);
+                let r = form_reduced(f, ms);
+                let kept = ({
+                    let tagcase_ = f;
+                    if Sexp::__is_Lst(tagcase_) {
+                        let (xs, fl, l, p,) = Sexp::__Lst(tagcase_);
+                        true
+                    } else {
+                        let other = tagcase_;
+                        false
+                    }
+                } && string_eq_p(kc_datum().call(r), kc_datum().call(f)));
+                let start = kx_low(datum_pos(f));
+                let fline = {
+                    let tagcase_ = f;
+                    if Sexp::__is_Lst(tagcase_) {
+                        let (xs, fl, l, p,) = Sexp::__Lst(tagcase_);
+                        l
+                    } else {
+                        let other = tagcase_;
+                        the::<i64>(1i64)
+                    }
+                };
+                let x = if kept {
+                    kx_shifted(r, i64_minus(at, start), i64_minus(line, fline))
+                } else {
+                    kx_shifted(car(read_all(kc_datum().call(r), path, line)), at, 0i64)
+                };
+                let pend = kx_most_pos(x, at);
+                let plend = kx_most_line(x, line);
+                (fs, at, line, out, places) = (cdr(fs), i64_plus(pend, 2i64), i64_plus(plend, 1i64), kayak_rt::heap_cons(x, out), kayak_rt::heap_cons(kx_packed(at, pend, line, plend, start, fline, kept), places));
+                continue;
+            }
+        }
+    }
+
+    pub fn kx_file_packed(d: Db, run: Runner, path: Str) -> kayak_rt::data::DataAt<'static, KxPack> {
         let t = db_get(d, run, key1(str_lit!("ltext"), path));
         if string_eq_p(t, str_lit!("")) {
-            str_lit!("")
+            kx_pack(nil::<kayak_rt::data::DataAt<'static, Sexp>>(), nil::<kayak_rt::data::DataAt<'static, kc_expand::KxPacked>>())
         } else {
             let forms = read_all(t, path, 1i64);
             let framed = framed_forms(forms, t, path, kc_frame_params(d, run, forms, directory_of(path)));
             let ms = syntax_names_of(framed, nil::<Str>());
-            words_of(map(kayak_rt::as_proc(kayak_rt::closure1s((ms,), |(ms,), f: kayak_rt::data::DataAt<'static, Sexp>| {
-                located(form_reduced(f, ms))
-            })), framed))
+            kx_packed_onto(framed, ms, path, the::<i64>(0i64), the::<i64>(1i64), nil::<kayak_rt::data::DataAt<'static, Sexp>>(), nil::<kayak_rt::data::DataAt<'static, kc_expand::KxPacked>>())
         }
+    }
+
+    // `file-macros FILE`: of its `ltext`, each of its forms, framed, as an
+    // `import-with-syntax` reads it (`form-reduced`), located, packed (C609,
+    // `kx-file-packed`): where it is in its file not said, `file-places`
+    // says it; `` of a file not read. (A file with a frame names it by a
+    // digest of its text, as Fixpt's `frame_text` does, which its importers'
+    // expansions write: an edit of it anywhere expands again what uses its
+    // macros; and the frame is one form, packed as one.)
+    pub fn q_file_macros(d: Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, run: kayak_rt::Proc2<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, kayak_rt::data::DataAt<'static, Sexp>, Str>, path: Str, a_key: Str) -> Str {
+        if string_eq_p(db_get(d, run, key1(str_lit!("ltext"), path)), str_lit!("")) {
+            str_lit!("")
+        } else {
+            let tagcase_ = kx_file_packed(d, run, path);
+            if KxPack::__is_KxPack(tagcase_) {
+                let (xs, ps,) = KxPack::__KxPack(tagcase_);
+                words_of(map(kc_located(), xs))
+            } else { kayak_rt::data::no_variant() }
+        }
+    }
+
+    // `file-places FILE`: where each form `file-macros` packs is (C609), each
+    // `(PACKED PEND PLINE PLEND START LINE KEPT)`; read only where an
+    // expansion's parts are said where they are (`expand-each`), not by any
+    // expansion, so that a form moved makes none again.
+    pub fn q_file_places(d: Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, run: kayak_rt::Proc2<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>>, kayak_rt::data::DataAt<'static, Sexp>, Str>, path: Str, a_key: Str) -> Str {
+        let tagcase_ = kx_file_packed(d, run, path);
+        if KxPack::__is_KxPack(tagcase_) {
+            let (xs, ps,) = KxPack::__KxPack(tagcase_);
+            string_append(str_lit!("("), string_append(words_of(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, KxPacked>| {
+                let tagcase_ = x;
+                if KxPacked::__is_KxPacked(tagcase_) {
+                    let (a, b, c, e, f, g, k,) = KxPacked::__KxPacked(tagcase_);
+                    string_list_append(kayak_rt::heap_cons(str_lit!("("), kayak_rt::heap_cons(i64_to_string(a), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(b), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(c), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(e), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(f), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(g), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(if k {
+                        str_lit!("#t")
+                    } else {
+                        str_lit!("#f")
+                    }, kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))))))))))))))
+                } else { kayak_rt::data::no_variant() }
+            })), ps)), str_lit!(")")))
+        } else { kayak_rt::data::no_variant() }
     }
 
     // The macros' definitions form `key` needs, by name, to a fixed point:
@@ -33179,7 +33407,7 @@ pub mod kc_expand {
         if pair_p(r.1) {
             string_append(str_lit!("(refused "), string_append(kc_data().call(items(datum_sexp(r.1, str_lit!(""), 0i64, 0i64))), str_lit!(")")))
         } else {
-            string_list_append(kayak_rt::heap_cons(str_lit!("(ok ("), kayak_rt::heap_cons(words_of(map(kayak_rt::as_proc(located), located_sexps(r.0))), kayak_rt::heap_cons(str_lit!(") ("), kayak_rt::heap_cons(words_of(map(kc_datum(), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), e: kayak_rt::value::Value| {
+            string_list_append(kayak_rt::heap_cons(str_lit!("(ok ("), kayak_rt::heap_cons(words_of(map(kc_located(), located_sexps(r.0))), kayak_rt::heap_cons(str_lit!(") ("), kayak_rt::heap_cons(words_of(map(kc_datum(), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), e: kayak_rt::value::Value| {
                 datum_sexp(e, str_lit!(""), 0i64, 0i64)
             })), datum_items(r.2)))), kayak_rt::heap_cons(str_lit!("))"), kayak_rt::nil()))))))
         }
@@ -33657,7 +33885,7 @@ pub mod kc_expand {
     // A node an expansion made, where it is in the file: of a form read
     // alone (`%form:KEY`), its line and offset moved by its form's.
     pub fn moved(e: kayak_rt::data::DataAt<'static, Sexp>, path: Str, ps: List<kayak_rt::data::DataAt<'static, KxPlace>>) -> kayak_rt::data::DataAt<'static, Sexp> {
-        let f = atom_file(e);
+        let f = kc_atom_file().call(e);
         let at = if has_prefix_p(f, str_lit!("%form:")) {
             place_of(substring(f, int_lit(6), string_length(f)), ps)
         } else {
@@ -33938,6 +34166,212 @@ pub mod kc_expand {
         }
     }
 
+    // Where a loaded file's forms are (C609, `file-places`), by file: its
+    // parts an expansion made from it (a template's) said where they are,
+    // as `moved` says a program's form's.
+    #[derive(Clone, Copy)]
+    pub enum KxLplace {
+        KxLplace(Str, List<kayak_rt::data::DataAt<'static, KxPacked>>),
+    }
+
+    impl kayak_rt::data::Variant<0> for KxLplace {
+        type Fields = (Str, List<kayak_rt::data::DataAt<'static, KxPacked>>,);
+        #[inline(always)]
+        fn tag() -> &'static kayak_rt::SymObj {
+            kayak_rt::tag_lit!("kx-lplace")
+        }
+    }
+
+    #[allow(non_snake_case)]
+    impl KxLplace {
+        #[inline(always)]
+        pub fn __is_KxLplace(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+            w.is::<0>()
+        }
+        #[inline(always)]
+        pub fn __KxLplace(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
+            w.fields::<0>()
+        }
+    }
+
+    impl kayak_rt::data::Datatype for KxLplace {
+        #[inline]
+        fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
+            if w.is::<0>() {
+                let (f0, f1,) = w.fields::<0>();
+                Self::KxLplace(f0, f1)
+            } else {
+                kayak_rt::data::no_variant()
+            }
+        }
+        fn reach<'a>(w: kayak_rt::data::DataAt<'a, Self>, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
+            if w.is::<0>() { return t.reach(w.obj::<0>()); }
+        }
+        fn has(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+            if w.is::<0>() { return true; }
+            let _ = w;
+            false
+        }
+    }
+
+    pub fn kx_lplace(f0: Str, f1: List<kayak_rt::data::DataAt<'static, KxPacked>>) -> kayak_rt::data::DataAt<'static, KxLplace> {
+        kayak_rt::data::data_heap::<KxLplace, 0>((f0, f1,))
+    }
+
+    pub fn kx_packed_of(x: kayak_rt::data::DataAt<'static, Sexp>) -> kayak_rt::data::DataAt<'static, KxPacked> {
+        let ys = items(x);
+        let n = kayak_rt::closure1s((), |(), e: kayak_rt::data::DataAt<'static, Sexp>| {
+            let tagcase_ = e;
+            if Sexp::__is_Num(tagcase_) {
+                let (i, f, p,) = Sexp::__Num(tagcase_);
+                i
+            } else {
+                let other = tagcase_;
+                the::<i64>(0i64)
+            }
+        });
+        kx_packed(n.call(car(ys)), n.call(second(ys)), n.call(third(ys)), n.call(fourth(ys)), n.call(car(cdr(cdr(cdr(cdr(ys)))))), n.call(car(cdr(cdr(cdr(cdr(cdr(ys))))))), sym_is_p(car(cdr(cdr(cdr(cdr(cdr(cdr(ys))))))), str_lit!("#t")))
+    }
+
+    pub fn kx_lplaces(d: Db, run: Runner, ns: Strings) -> List<kayak_rt::data::DataAt<'static, KxLplace>> {
+        if null_p(ns) {
+            nil::<kayak_rt::data::DataAt<'static, kc_expand::KxLplace>>()
+        } else {
+            kayak_rt::heap_cons(kx_lplace(car(ns), map(kayak_rt::as_proc(kx_packed_of), items(car(read_all(db_get(d, run, key1(str_lit!("file-places"), car(ns))), str_lit!("file-places"), 1i64))))), kx_lplaces(d, run, cdr(ns)))
+        }
+    }
+
+    pub fn kx_lplace_of(mut f: Str, mut ls: List<kayak_rt::data::DataAt<'static, KxLplace>>) -> List<kayak_rt::data::DataAt<'static, KxPacked>> {
+        loop {
+            if null_p(ls) {
+                return nil::<kayak_rt::data::DataAt<'static, kc_expand::KxPacked>>();
+            } else if {
+                let tagcase_ = car(ls);
+                if KxLplace::__is_KxLplace(tagcase_) {
+                    let (g, ps,) = KxLplace::__KxLplace(tagcase_);
+                    string_eq_p(f, g)
+                } else { kayak_rt::data::no_variant() }
+            } {
+                let tagcase_ = car(ls);
+                if KxLplace::__is_KxLplace(tagcase_) {
+                    let (g, ps,) = KxLplace::__KxLplace(tagcase_);
+                    return ps;
+                } else { kayak_rt::data::no_variant() }
+            } else {
+                ls = cdr(ls);
+                continue;
+            }
+        }
+    }
+
+    pub fn kx_packed_at(mut ps: List<kayak_rt::data::DataAt<'static, KxPacked>>, mut lo: i64) -> List<kayak_rt::data::DataAt<'static, KxPacked>> {
+        loop {
+            if null_p(ps) {
+                return nil::<kayak_rt::data::DataAt<'static, kc_expand::KxPacked>>();
+            } else if {
+                let tagcase_ = car(ps);
+                if KxPacked::__is_KxPacked(tagcase_) {
+                    let (a, b, c, e, f, g, k,) = KxPacked::__KxPacked(tagcase_);
+                    (i64_lt_eq(a, lo) && i64_lt_eq(lo, b))
+                } else { kayak_rt::data::no_variant() }
+            } {
+                return kayak_rt::heap_cons(car(ps), kayak_rt::nil());
+            } else {
+                ps = cdr(ps);
+                continue;
+            }
+        }
+    }
+
+    /// A line packed, where it is: of the form packed there.
+    pub fn kx_packed_line(mut ps: List<kayak_rt::data::DataAt<'static, KxPacked>>, mut l: i64) -> i64 {
+        loop {
+            if null_p(ps) {
+                return l;
+            } else if {
+                let tagcase_ = car(ps);
+                if KxPacked::__is_KxPacked(tagcase_) {
+                    let (a, b, c, e, f, g, k,) = KxPacked::__KxPacked(tagcase_);
+                    (i64_lt_eq(c, l) && i64_lt_eq(l, e))
+                } else { kayak_rt::data::no_variant() }
+            } {
+                let tagcase_ = car(ps);
+                if KxPacked::__is_KxPacked(tagcase_) {
+                    let (a, b, c, e, f, g, k,) = KxPacked::__KxPacked(tagcase_);
+                    if k {
+                        return i64_plus(g, i64_minus(l, c));
+                    } else {
+                        return g;
+                    }
+                } else { kayak_rt::data::no_variant() }
+            } else {
+                ps = cdr(ps);
+                continue;
+            }
+        }
+    }
+
+    pub fn kx_unpacked(e: kayak_rt::data::DataAt<'static, Sexp>, ls: List<kayak_rt::data::DataAt<'static, KxLplace>>) -> kayak_rt::data::DataAt<'static, Sexp> {
+        let ps = kx_lplace_of(kc_atom_file().call(e), ls);
+        let lo = kx_low(datum_pos(e));
+        let at = if null_p(ps) {
+            nil::<kayak_rt::data::DataAt<'static, kc_expand::KxPacked>>()
+        } else {
+            kx_packed_at(ps, lo)
+        };
+        if null_p(at) {
+            let tagcase_ = e;
+            if Sexp::__is_Lst(tagcase_) {
+                let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
+                lst(map(kayak_rt::as_proc(kayak_rt::closure1s((ls,), |(ls,), x: kayak_rt::data::DataAt<'static, Sexp>| {
+                    kx_unpacked(x, ls)
+                })), xs), f, l, p)
+            } else {
+                let other = tagcase_;
+                e
+            }
+        } else {
+            let tagcase_ = car(at);
+            if KxPacked::__is_KxPacked(tagcase_) {
+                let (a, b, c, pl, start, fline, k,) = KxPacked::__KxPacked(tagcase_);
+                let q = i64_plus(i64_minus(datum_pos(e), lo), if k {
+                    i64_plus(start, i64_minus(lo, a))
+                } else {
+                    start
+                });
+                let tagcase_ = e;
+                if Sexp::__is_Lst(tagcase_) {
+                    let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
+                    lst(map(kayak_rt::as_proc(kayak_rt::closure1s((ls,), |(ls,), x: kayak_rt::data::DataAt<'static, Sexp>| {
+                        kx_unpacked(x, ls)
+                    })), xs), f, if k {
+                        i64_plus(fline, i64_minus(l, c))
+                    } else {
+                        fline
+                    }, q)
+                } else if Sexp::__is_Sym(tagcase_) {
+                    let (x, f, p,) = Sexp::__Sym(tagcase_);
+                    sym(x, f, q)
+                } else if Sexp::__is_Num(tagcase_) {
+                    let (x, f, p,) = Sexp::__Num(tagcase_);
+                    num(x, f, q)
+                } else if Sexp::__is_Big(tagcase_) {
+                    let (x, f, p,) = Sexp::__Big(tagcase_);
+                    big(x, f, q)
+                } else if Sexp::__is_Real(tagcase_) {
+                    let (x, f, p,) = Sexp::__Real(tagcase_);
+                    real(x, f, q)
+                } else if Sexp::__is_Chr(tagcase_) {
+                    let (x, f, p,) = Sexp::__Chr(tagcase_);
+                    chr(x, f, q)
+                } else if Sexp::__is_Str(tagcase_) {
+                    let (x, f, p,) = Sexp::__Str(tagcase_);
+                    str(x, f, q)
+                } else { kayak_rt::data::no_variant() }
+            } else { kayak_rt::data::no_variant() }
+        }
+    }
+
     #[derive(Clone, Copy)]
     pub enum KxExpanded {
         ExpandedForms(Sexps),
@@ -34019,7 +34453,7 @@ pub mod kc_expand {
 
     // Each form's expansion, in order: what they make, moved where they are,
     // or the first refusal.
-    pub fn expand_each(mut d: Db, mut run: Runner, mut path: Str, mut ks: Strings, mut fs: List<kayak_rt::data::DataAt<'static, KxFact>>, mut forms: Sexps, mut ps: List<kayak_rt::data::DataAt<'static, KxPlace>>, mut i: i64, mut ds: List<kayak_rt::data::DataAt<'static, KxDefd>>, mut out: Sexps) -> kayak_rt::data::DataAt<'static, KxExpanded> {
+    pub fn expand_each(mut d: Db, mut run: Runner, mut path: Str, mut ks: Strings, mut fs: List<kayak_rt::data::DataAt<'static, KxFact>>, mut forms: Sexps, mut ps: List<kayak_rt::data::DataAt<'static, KxPlace>>, mut lps: List<kayak_rt::data::DataAt<'static, KxLplace>>, mut i: i64, mut ds: List<kayak_rt::data::DataAt<'static, KxDefd>>, mut out: Sexps) -> kayak_rt::data::DataAt<'static, KxExpanded> {
         loop {
             if null_p(ks) {
                 return expanded_forms(reverse(out));
@@ -34067,7 +34501,7 @@ pub mod kc_expand {
                                 }
                             };
                             let line = if null_p(at) {
-                                l
+                                kx_packed_line(kx_lplace_of(f, lps), l)
                             } else {
                                 let tagcase_ = car(at);
                                 if KxPlace::__is_KxPlace(tagcase_) {
@@ -34093,8 +34527,8 @@ pub mod kc_expand {
                         } else if not(string_eq_p(taken_why(items(third(items(v))), ds), str_lit!(""))) {
                             return expanded_refused(string_list_append(kayak_rt::heap_cons(str_lit!("kfx: "), kayak_rt::heap_cons(path, kayak_rt::heap_cons(str_lit!(":"), kayak_rt::heap_cons(i64_to_string(here), kayak_rt::heap_cons(str_lit!(": "), kayak_rt::heap_cons(taken_why(items(third(items(v))), ds), kayak_rt::nil()))))))));
                         } else {
-                            (ks, fs, forms, i, ds, out) = (cdr(ks), cdr(fs), cdr(forms), i64_plus(i, 1i64), defined_onto(items(third(items(v))), names, i, ds), onto(reverse(map(kayak_rt::as_proc(kayak_rt::closure1s((path, ps,), |(path, ps,), x: kayak_rt::data::DataAt<'static, Sexp>| {
-                                moved(kc_unlocated().call(x), path, ps)
+                            (ks, fs, forms, i, ds, out) = (cdr(ks), cdr(fs), cdr(forms), i64_plus(i, 1i64), defined_onto(items(third(items(v))), names, i, ds), onto(reverse(map(kayak_rt::as_proc(kayak_rt::closure1s((path, ps, lps,), |(path, ps, lps,), x: kayak_rt::data::DataAt<'static, Sexp>| {
+                                kx_unpacked(moved(kc_unlocated().call(x), path, ps), lps)
                             })), items(second(items(v))))), out));
                             continue;
                         }
@@ -34215,14 +34649,14 @@ pub mod kc_expand {
             str_lit!("")
         }, 0i64);
         if not(any_p(kayak_rt::as_proc(loads_p), xs)) {
-            kc_load_forms_x().call(d, path, text, xs, expanded)
+            kc_load_forms_x().call(d, path, text, xs, expanded, loaded)
         } else {
             let ls = loads_own_expanded(d, run, loaded);
             if string_eq_p(loads_refusal(ls), str_lit!("")) {
                 let ys = with_loads(includes_imported(xs, directory_of(path), ls, nil::<Product_11_12<Str, Str>>()), path, ls);
-                kc_load_forms_x().call(d, path, text, ys, words_of(map(kayak_rt::as_proc(located), ys)))
+                kc_load_forms_x().call(d, path, text, ys, words_of(map(kc_located(), ys)), loaded)
             } else {
-                kc_load_forms_x().call(d, path, text, nil::<kayak_rt::data::DataAt<'static, Sexp>>(), string_append(str_lit!("(refused "), string_append(kc_datum().call(str(loads_refusal(ls), str_lit!(""), 0i64)), str_lit!(")"))))
+                kc_load_forms_x().call(d, path, text, nil::<kayak_rt::data::DataAt<'static, Sexp>>(), string_append(str_lit!("(refused "), string_append(kc_datum().call(str(loads_refusal(ls), str_lit!(""), 0i64)), str_lit!(")"))), nil::<kayak_rt::data::DataAt<'static, Filed>>())
             }
         }
     }
@@ -34418,15 +34852,15 @@ pub mod kc_expand {
             })), map2(kayak_rt::as_proc(kayak_rt::closure2s((), |(), k: Str, f: kayak_rt::data::DataAt<'static, Sexp>| {
                 Product_11_12(k, f)
             })), ks, forms)))), 0i64);
-            let tagcase_ = expand_each(d, run, path, ks, fs, forms, ps, 0i64, nil::<kayak_rt::data::DataAt<'static, kc_expand::KxDefd>>(), nil::<kayak_rt::data::DataAt<'static, Sexp>>());
+            let tagcase_ = expand_each(d, run, path, ks, fs, forms, ps, kx_lplaces(d, run, keys_in(d, run, key1(str_lit!("lpaths"), path))), 0i64, nil::<kayak_rt::data::DataAt<'static, kc_expand::KxDefd>>(), nil::<kayak_rt::data::DataAt<'static, Sexp>>());
             if KxExpanded::__is_ExpandedForms(tagcase_) {
                 let (xs0,) = KxExpanded::__ExpandedForms(tagcase_);
                 let xs = expansions_renumbered(xs0, 0i64);
-                kc_set_spliced_x(d, run, path, text, xs, loaded, words_of(map(kayak_rt::as_proc(located), xs)));
+                kc_set_spliced_x(d, run, path, text, xs, loaded, words_of(map(kc_located(), xs)));
                 ()
             } else if KxExpanded::__is_ExpandedRefused(tagcase_) {
                 let (m,) = KxExpanded::__ExpandedRefused(tagcase_);
-                kc_load_forms_x().call(d, path, text, nil::<kayak_rt::data::DataAt<'static, Sexp>>(), string_append(str_lit!("(refused "), string_append(kc_datum().call(str(m, str_lit!(""), 0i64)), str_lit!(")"))));
+                kc_load_forms_x().call(d, path, text, nil::<kayak_rt::data::DataAt<'static, Sexp>>(), string_append(str_lit!("(refused "), string_append(kc_datum().call(str(m, str_lit!(""), 0i64)), str_lit!(")"))), nil::<kayak_rt::data::DataAt<'static, Filed>>());
                 ()
             } else { kayak_rt::data::no_variant() }
         }
