@@ -19952,3 +19952,54 @@ values; paths, the 9 refused, loads' modules.
   `modules/select`, `counter`, `mismatch`, `load`, `top-include/*`, …),
   none the other way: 419 alike, 233 not yet.
 - **The full check**: `check: all passed`, 3 min 39 s (the whole check 166 s, its memos kept; kc-parity 123 s, 419 alike, none moved). The pre-check passed first (35 s).
+
+## C614. Modules as values in kc (2026-11-30)
+
+TODO §63 step 3's second part. A module kc does not flatten (a top-level
+one it does, since C425) is a value, made, opened and reshaped as the
+engine's generator does (fx26/cg.kfx's `parse-module`, `parse-with`,
+`module-narrowed`), by the checker's facts.
+
+- **The facts to l0**, as `extract-index` came in C545: `checked` holds
+  each `with-spec`, `module-arg`, `module-had` and `module-made` as
+  `(%mfact FILE POS WHAT)`; a query of its own, `mfacts PATH KEY`, those
+  of the files of the form's nodes (`%form:K`, C609), so that a form
+  moved, or another changed, gives the same. A form's located datum is
+  kept as an input of its own, `lform PATH KEY` (forms are keyed located
+  now, `form PATH KEY` their datum alone), read only by a form `mfacts`
+  has some of: no other is made again when its layout changes.
+- **The lowering** (`kc-modules-lowered`, in `l0-item`):
+  - `(module ITEM ...)`: C471's `instance-body` (procedures in one
+    `letrec`, other values in slots, then a tuple), of the order wanted
+    (`module-arg`) or its own type's (`module-made`); a generative type's
+    conversions and a datatype's constructors among its items; an
+    `include` or `import` in it, not yet;
+  - `(with E BODY ...)`: `E` once, each of its values `BODY` names bound
+    to its field, by `with-spec`'s order;
+  - where `module-arg` and `module-had` differ, a tuple of the order wanted.
+- **The checker** (kfx/check-exprs.kfx) notes `module-had` where it did
+  not: a top-level module given for a module parameter
+  (`module-argument`), `(the (modnames ...) e)`, a variable where a
+  module is wanted (`check`). The engine reads a variable's layout first,
+  so its code is as it was.
+- **Found on the way**:
+  - kc's flattened modules gave no `define-rec` member (`given` held only
+    `define`s): `higher-kinds/container-functor`'s `lists` was a module of
+    `wrap` alone (`rec-member-names`).
+  - An `allof` whose members compile apart was refused by the engine, not
+    by kc: `allof-compiled?` left out every fact of a file named `%`,
+    meaning the checker's own marks, and since C609 each of kc's nodes is
+    of `%form:K`. A file `%form:` is now a program's
+    (`allof/compiled-apart`, both refuse it, as Fixpt does).
+- kc-parity: 26 programs `alike` that stopped at a `not yet` (local
+  modules, functors, module parameters, `modules/width`, `reorder`,
+  `modnames-*`, …); 445 alike, 206 not yet.
+- **What runs again**: an item asks its form's `mfacts`, which reads
+  `mfacts-all PATH` (the program's module facts, the few there are, made
+  once a check) and the form's `lform`: so an edit runs the edited
+  form's `mfacts` again (its located form another), and none else's,
+  unless the program's module facts changed. kc-steps' expected sets
+  say so (a first full check failed there, each set one `mfacts`
+  short), and a case of its own: a module made as a value, its maker
+  edited, that item alone.
+- **The full check**: `check: all passed`, 3 min 08 s (the whole check 125 s, its memos kept; kc-steps 399 programs, 0 wrong; kc-parity 123 s, 445 alike, none moved). The pre-check passed first (34 s). Two runs failed before: kc-steps' expected sets one `mfacts` short (above); then `tasks/allocating-short.fx` at a 64-word heap, a panic in kcrt's `here_sched` once, not reproduced in 360 runs since (TODO §64).

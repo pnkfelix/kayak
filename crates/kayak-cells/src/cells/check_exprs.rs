@@ -5033,19 +5033,18 @@ pub mod expressions {
     /// a compound one's effect masked (C182); a module value where a
     /// module's type is, the values that type names noted, in its order
     /// (`module-arg`, C216: Fixpt's `k-reshape-at`), for the generator
-    /// to reshape it.
+    /// to reshape it; a variable's own order too (`module-had`, C614),
+    /// which kc reads where the engine knows the layout it was made with.
     pub fn check(v: kayak_rt::data::DataAt<'static, Cv>, s0: kayak_rt::data::DataAt<'static, St>, e: kayak_rt::data::DataAt<'static, Sexp>, expected: kayak_rt::data::DataAt<'static, Ty>) -> kayak_rt::data::DataAt<'static, Res> {
-        let s = {
-            let order = if string_eq_p(datum_file(e), str_lit!("")) {
-                nil::<Str>()
-            } else {
-                module_value_order(v, s0, expected)
-            };
-            if null_p(order) {
-                s0
-            } else {
-                note_fact(s0, datum_file(e), datum_pos(e), string_append(str_lit!("module-arg "), words_of(order)))
-            }
+        let order = if string_eq_p(datum_file(e), str_lit!("")) {
+            nil::<Str>()
+        } else {
+            module_value_order(v, s0, expected)
+        };
+        let s = if null_p(order) {
+            s0
+        } else {
+            note_fact(s0, datum_file(e), datum_pos(e), string_append(str_lit!("module-arg "), words_of(order)))
         };
         let tagcase_ = {
             let tagcase_ = e;
@@ -5063,7 +5062,29 @@ pub mod expressions {
         };
         if Res::__is_Res(tagcase_) {
             let (t, es, s1,) = Res::__Res(tagcase_);
-            let s = s1;
+            let s = if (not(null_p(order)) && {
+                let tagcase_ = e;
+                if Sexp::__is_Sym(tagcase_) {
+                    let (n, f, p,) = Sexp::__Sym(tagcase_);
+                    true
+                } else {
+                    let other = tagcase_;
+                    false
+                }
+            }) {
+                let tagcase_ = synth(v, s1, e);
+                if Res::__is_Res(tagcase_) {
+                    let (t2, es2, s2,) = Res::__Res(tagcase_);
+                    let had = module_value_order(v, s1, t2);
+                    if null_p(had) {
+                        s1
+                    } else {
+                        note_fact(s1, datum_file(e), datum_pos(e), string_append(str_lit!("module-had "), words_of(had)))
+                    }
+                } else { kayak_rt::data::no_variant() }
+            } else {
+                s1
+            };
             if (valued_p(s, expected) && not(valued_p(s, t))) {
                 res(expected, es, coerced(v, s, datum_file(e), datum_pos(e), t, expected))
             } else {
@@ -5153,12 +5174,14 @@ pub mod expressions {
 
     /// A fact the compilers read, not the checker's own (`%`) or a mark, nor
     /// one only KFX's emitter reads (`allof-emitter-only`), which no `allof`
-    /// reaches: KFX has none (the restriction pass).
+    /// reaches: KFX has none (the restriction pass). A node of kc's form,
+    /// its file `%form:K` (C609), is a program's: kc refused nothing here
+    /// till C614, which found it.
     pub fn allof_compiled_p(f: kayak_rt::data::DataAt<'static, Fact>) -> bool {
         let tagcase_ = f;
         if Fact::__is_Fact(tagcase_) {
             let (fl, p, w,) = Fact::__Fact(tagcase_);
-            (not(string_eq_p(fl, str_lit!(""))) && not(has_prefix_p(fl, str_lit!("%"))) && not(has_prefix_p(w, str_lit!("%"))) && not(any_p(kayak_rt::as_proc(kayak_rt::closure1s((w,), |(w,), k: Str| {
+            (not(string_eq_p(fl, str_lit!(""))) && (not(has_prefix_p(fl, str_lit!("%"))) || has_prefix_p(fl, str_lit!("%form:"))) && not(has_prefix_p(w, str_lit!("%"))) && not(any_p(kayak_rt::as_proc(kayak_rt::closure1s((w,), |(w,), k: Str| {
                 has_prefix_p(w, k)
             })), allof_emitter_only())))
         } else { kayak_rt::data::no_variant() }
@@ -6670,6 +6693,16 @@ pub mod expressions {
                             s
                         } else {
                             note_fact(s, datum_file(e2), datum_pos(e2), string_append(str_lit!("module-arg "), words_of(order)))
+                        };
+                        let had = if null_p(order) {
+                            nil::<Str>()
+                        } else {
+                            module_value_order(v, s, t)
+                        };
+                        let s = if null_p(had) {
+                            s
+                        } else {
+                            note_fact(s, datum_file(e2), datum_pos(e2), string_append(str_lit!("module-had "), words_of(had)))
                         };
                         return res(want, es, fits(v, s, t, want));
                     }
@@ -13960,16 +13993,30 @@ pub mod expressions {
         })) {
             match refuse(v, str_lit!("KFX's module argument is a module defined at the top level, by its name")) {}
         } else {
-            res(t, kayak_rt::heap_cons(string_append(str_lit!("g:"), name), kayak_rt::nil()), note_fact(conforms(v, s, name, {
-                let tagcase_ = t;
-                if Ty::__is_TyData(tagcase_) {
-                    let (d, args,) = Ty::__TyData(tagcase_);
-                    after_prefix(d, str_lit!("%module "))
+            res(t, kayak_rt::heap_cons(string_append(str_lit!("g:"), name), kayak_rt::nil()), {
+                let s1 = note_fact(conforms(v, s, name, {
+                    let tagcase_ = t;
+                    if Ty::__is_TyData(tagcase_) {
+                        let (d, args,) = Ty::__TyData(tagcase_);
+                        after_prefix(d, str_lit!("%module "))
+                    } else {
+                        let other = tagcase_;
+                        str_lit!("")
+                    }
+                }, car(module_spec(v, t))), datum_file(arg), datum_pos(arg), string_append(str_lit!("module-arg "), spec_value_words(car(module_spec(v, t)))));
+                let had = {
+                    let tagcase_ = synth(v, s1, arg);
+                    if Res::__is_Res(tagcase_) {
+                        let (t2, es2, s2,) = Res::__Res(tagcase_);
+                        module_value_order(v, s1, t2)
+                    } else { kayak_rt::data::no_variant() }
+                };
+                if null_p(had) {
+                    s1
                 } else {
-                    let other = tagcase_;
-                    str_lit!("")
+                    note_fact(s1, datum_file(arg), datum_pos(arg), string_append(str_lit!("module-had "), words_of(had)))
                 }
-            }, car(module_spec(v, t))), datum_file(arg), datum_pos(arg), string_append(str_lit!("module-arg "), spec_value_words(car(module_spec(v, t))))))
+            })
         }
     }
 

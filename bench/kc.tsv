@@ -2807,3 +2807,21 @@ f2c1b7505	1000	add	697.3	454.1	2.1	851.5	13	-
 104313d7e	1000	error2	526.7	322.5	0.0	427.8	1	none
 104313d7e	1000	fix-forward	696.6	434.5	2.0	847.8	6	asm-entry
 104313d7e	1000	add	696.5	517.8	1.9	842.4	13	-
+c9d856cff	100	cold	144.9	122.5	1.9	109.2	618	-
+c9d856cff	100	same	13.0	1.1	2.1	110.3	0	none
+c9d856cff	100	comment	34.3	14.5	2.0	108.9	0	none
+c9d856cff	100	body	107.1	103.5	2.0	108.9	7	asm-entry seen
+c9d856cff	100	error	63.0	59.4	0.0	72.9	1	none
+c9d856cff	100	undo	64.6	38.1	2.1	108.2	1	none
+c9d856cff	100	error2	63.0	46.9	0.0	72.1	1	none
+c9d856cff	100	fix-forward	107.2	79.1	1.7	108.8	6	asm-entry
+c9d856cff	100	add	106.3	94.0	2.2	108.8	13	-
+c9d856cff	1000	cold	983.2	834.7	3.0	853.6	6018	-
+c9d856cff	1000	same	161.1	14.9	2.5	849.0	0	none
+c9d856cff	1000	comment	354.3	114.2	1.9	844.8	0	none
+c9d856cff	1000	body	688.3	496.5	2.1	849.3	7	asm-entry seen
+c9d856cff	1000	error	520.4	343.4	0.0	426.3	1	none
+c9d856cff	1000	undo	543.0	284.8	2.1	844.4	1	none
+c9d856cff	1000	error2	518.9	370.6	0.0	428.5	1	none
+c9d856cff	1000	fix-forward	690.7	453.9	1.9	841.5	6	asm-entry
+c9d856cff	1000	add	698.4	385.3	2.0	847.0	13	-

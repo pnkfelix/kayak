@@ -47,7 +47,7 @@
 (define kc-l0
   (module
     (hide
-      (import kc-front form-name kc-form define-value lambda-of kc-datum kc-scope-entry type-form? (type qbody)))
+      (import kc-front form-name kc-form kc-mfacts kc-form-lowered define-value lambda-of kc-datum kc-scope-entry type-form? (type qbody)))
 
     (hide
       (define fixnum-max i64 1152921504606846975)
@@ -872,7 +872,11 @@
         ;; (C415). Not read here, so that a check's value changing (a refusal,
         ;; then none) reaches no item whose form is as it was.
         (let* ((path a-path) (key a-key)
-               (f (kc-form d run path key))
+               ;; A form the checker noted a module's facts in (C614): its
+               ;; modules made values, of its located form; any other's
+               ;; datum alone, so that its layout is no part of it.
+               (fs (kc-mfacts d run path key))
+               (f (if (null? fs) (kc-form d run path key) (kc-form-lowered d run path key fs)))
                (at key))
           ;; A procedure's own name in its scope from the first: it may call
           ;; itself, and is no definition before it.

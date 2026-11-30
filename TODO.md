@@ -2826,3 +2826,15 @@ times are. In order:
 7. **The incremental speedups**, the language whole: `checked` a query a
    form (an order query, as `seen` is), the database's durability
    shortcut, `asm` and the link by parts, §61's content-addressed layer.
+
+## 64. Flakes seen, not yet reproduced
+
+- **`tests/kc/tasks/allocating-short.fx` under `kc run --heap 64`**
+  (2026-11-30, a full check of C614): a panic in kcrt's `here_sched`,
+  `panic_cannot_unwind` (a panic inside an `extern "C"` fn, aborting),
+  its message cut off in kc-steps' line; the executable's answer right.
+  The program has no module, its code as before C614. Not again in 40
+  runs alone nor 320 at 32 at once. A preempting program at a 64-word
+  heap: a collection at a preemption is the likeliest. Next time: keep
+  kc-steps' whole standard error of a failed run, then `rr record` in a
+  loop under load (memory "rr available").

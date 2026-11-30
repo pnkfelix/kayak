@@ -114,6 +114,30 @@
       (located-onto (subr kfx (sexps strings) strings)
         (lambda (xs acc) (if (null? xs) (reverse acc) (located-onto (cdr xs) (cons (kc-located (car xs)) (cons " " acc)))))))
 
+    "A located datum's text (C445), as kc's `expanded PATH` and `expansion
+     PATH KEY` keep a form's: `(1 file line pos node ...)`, a list,
+     `(0 file line pos atom)`, an atom, each where it is; read as the
+     reader's datum, there."
+    (define-rec
+      (kc-unlocated (subr kfx (sexp) sexp)
+        (lambda (n)
+          (let* ((xs (items n))
+                 (at (lambda ((e sexp)) (tagcase e (num (i f p) i) (else other (the i64 0)))))
+                 (f (tagcase (second xs) (str (t f2 p2) t) (else other "")))
+                 (l (at (third xs)))
+                 (p (at (fourth xs)))
+                 (rest (cdr (cdr (cdr (cdr xs))))))
+            (if (i64= (at (car xs)) 1)
+                (lst (map kc-unlocated rest) f l p)
+                (tagcase (car rest)
+                  (sym (x f2 p2) (sym x f p))
+                  (num (i f2 p2) (num i f p))
+                  (big (t f2 p2) (big t f p))
+                  (real (t f2 p2) (real t f p))
+                  (chr (c f2 p2) (chr c f p))
+                  (str (t f2 p2) (str t f p))
+                  (lst (ys f2 l2 p2) (lst ys f l p))))))))
+
     (hide
       ;;; ------------------------------------------------------------ places, relative
       "Places relative to their forms (C609): what kc keeps of a form says
@@ -395,7 +419,7 @@
                 acc
                 (let* ((xs (items (car ms))) (n (tagcase (car xs) (sym (s f p) s) (else other "?"))))
                   (rec-members-keyed (cdr ms) #t
-                    (cons (string-list-append (list "(" n " " (kc-datum (lst (cons (sym "define" "" 0) xs) "" 0 0)) (if same " same)" ")"))) acc)))))))
+                    (cons (string-list-append (list "(" n " " (kc-located (lst (cons (sym "define" "" 0) xs) "" 0 0)) (if same " same)" ")"))) acc)))))))
 
       "A task's read or write, parked if it would block (C547): it gives
        the runtime an I-cell, which the runtime fills once the descriptor is
@@ -459,6 +483,14 @@
                       (else (lst (map extracts-placed xs) f l p))))
               (else other e)))))
 
+      "Whether `x` is a datum as `kc-located` writes it, read: `(1 FILE LINE
+       POS NODE ...)` or `(0 FILE 0 POS ATOM)` (C614); a constructor's form
+       is not (`constructors-keyed`)."
+      (define kc-located? (subr kfx (sexp) bool)
+        (lambda (x) (tagcase x (lst (xs f l p) (and (not (null? xs)) (tagcase (car xs) (num (i f2 p2) #t) (else other #f)))) (else other #f))))
+      (define kc-form-of (subr kfx (sexp) sexp)
+        (lambda (x) (if (kc-located? x) (kc-unlocated x) x)))
+
       (define-rec
         (forms-keyed (subr kfx (sexps i64 (listof string acyclic)) (listof string acyclic))
           (lambda (fs k acc)
@@ -479,15 +511,19 @@
                          ;; (C426).
                          (forms-keyed (cdr fs) k (rec-members-keyed (cdr (items (car fs))) #f acc)))
                         ((string=? n "")
-                         (forms-keyed (cdr fs) (i64+ k 1) (cons (string-list-append (list "(#expr" (i64->string k) " " (kc-datum (car fs)) ")")) acc)))
-                        (else (forms-keyed (cdr fs) k (cons (string-list-append (list "(" n " " (kc-datum (car fs)) ")")) acc)))))))))
+                         (forms-keyed (cdr fs) (i64+ k 1) (cons (string-list-append (list "(#expr" (i64->string k) " " (kc-located (car fs)) ")")) acc)))
+                        (else (forms-keyed (cdr fs) k (cons (string-list-append (list "(" n " " (kc-located (car fs)) ")")) acc)))))))))
 
       (define-rec
         (kc-set-forms! (subr qe (db string sexps i64) unit)
           (lambda (d path keyed i)
             "Each `(KEY DATUM)`'s inputs, `i` its position; `(KEY DATUM same)`
              at the position of the one before, a `define-rec`'s member
-             (C426), so that its group's members see each other."
+             (C426), so that its group's members see each other. A DATUM
+             located (`kc-located`, C614), its places relative to its form,
+             set as `lform PATH KEY` too, read only by a form the checker
+             noted a module's fact in (`mfacts`), so that no other is made
+             again when its layout changes: `form PATH KEY` its datum alone."
             (if (null? keyed)
                 #u
                 (let* ((x (items (car keyed)))
@@ -495,7 +531,8 @@
                        (same (i64= (size x) 3))
                        (at (if same (i64- i 1) i)))
                   (begin
-                    (db-set! d (key2 "form" path k) (kc-datum (second x)) 0)
+                    (db-set! d (key2 "form" path k) (kc-datum (kc-form-of (second x))) 0)
+                    (db-set! d (key2 "lform" path k) (if (kc-located? (second x)) (kc-datum (second x)) "") 0)
                     (db-set! d (key2 "position" path k) (i64->string at) 0)
                     (kc-set-forms! d path (cdr keyed) (i64+ at 1))))))))
 
@@ -668,6 +705,13 @@
           (if (head-is? it "define-datatype")
               (concat (map (lambda ((c sexp)) (tagcase c (lst (ys f l p) (if (null? ys) nil (tagcase (car ys) (sym (n f2 p2) (the strings (list n))) (else other nil)))) (else other nil)))
                            (cdr (cdr (items it)))))
+              nil)))
+
+      (define rec-member-names (subr kfx (sexp) (listof string acyclic))
+        (lambda (it)
+          "A `define-rec`'s members' names (C614)."
+          (if (head-is? it "define-rec")
+              (map (lambda ((b sexp)) (tagcase b (lst (ys f l p) (if (null? ys) "" (tagcase (car ys) (sym (n f2 p2) n) (else other "")))) (else other ""))) (cdr (items it)))
               nil)))
 
       (define module-form? (subr kfx (sexp) bool)
@@ -943,9 +987,13 @@
                          (let* ((m (form-name f))
                                 (its (module-items (items-included (cdr (items (car (reverse (items f))))) ms) #f nil))
                                 (names (filter (lambda ((n string)) (not (string=? n "")))
-                                               (concat (map (lambda ((x sexp)) (cons (item-defined (second (items x))) (datatype-constructors (second (items x))))) its))))
+                                               (concat (map (lambda ((x sexp)) (cons (item-defined (second (items x)))
+                                                                                     (onto (rec-member-names (second (items x))) (datatype-constructors (second (items x))))))
+                                                            its))))
+                                ;; A `define-rec`'s members each (C614: none were given).
                                 (given (concat (map (lambda ((x sexp)) (cond ((not (sym-is? (car (items x)) "given")) nil)
                                                                              ((head-is? (second (items x)) "define") (the strings (list (form-name (second (items x))))))
+                                                                             ((head-is? (second (items x)) "define-rec") (rec-member-names (second (items x))))
                                                                              (else (datatype-constructors (second (items x))))))
                                                     its)))
                                 (rs (qualified m names))
@@ -971,11 +1019,134 @@
                                                          (cdr (cdr (items f))))))
                                    acc)
                              faces)))
-                        ;; Its forms of processes the scheduler's calls (C544).
                         ;; A generative type's conversions after it (C613).
                         ((head-is? f "define-generative")
                          (modules-expanded (cdr fs) ms (onto (reverse (cons f (generative-defines f))) acc) faces))
+                        ;; Its forms of processes the scheduler's calls (C544).
                         (else (modules-expanded (cdr fs) ms (cons (withs-expanded (instances-in (instance-made (processes-rewritten f) ms faces) faces nil) ms) acc) faces)))))))))
+
+    (hide
+      ;;; ------------------------------------------------------------ modules as values
+      "Modules as values (C614): where a module is no top-level one kc
+       flattens (`modules-expanded`), a functor's, one made in a procedure,
+       a local one, a parameter, it is made, opened and reshaped as the
+       engine's generator does (fx26/cg.kfx's `parse-module`, `parse-with`,
+       `module-narrowed`), by the checker's facts at its places (`mfacts`):
+       a value whose fields are its type's values, in that type's order."
+      (define-rec
+        (mfact-at (subr kfx (sexps string i64 string) string)
+          (lambda (fs file pos prefix)
+            "The newest fact of `fs` at `file` and `pos` beginning `prefix`,
+             past it; or ``."
+            (if (null? fs)
+                ""
+                (let ((i (items (car fs))))
+                  (if (and (tagcase (car i) (str (t f p) (string=? t file)) (else other #f))
+                           (tagcase (second i) (num (k f p) (i64= k pos)) (else other #f))
+                           (tagcase (third i) (str (t f p) (has-prefix? t prefix)) (else other #f)))
+                      (tagcase (third i) (str (t f p) (after-prefix t prefix)) (else other ""))
+                      (mfact-at (cdr fs) file pos prefix)))))))
+
+      (define fact-words (subr kfx (string) strings)
+        (lambda (t)
+          "A fact's names, a path's tag `~a` (C602) taken off."
+          (let ((ws (spaced-words-of t)))
+            (if (and (not (null? ws)) (has-prefix? (car ws) "~")) (cdr ws) ws))))
+
+      (define-rec
+        (name-index (subr kfx (string strings i64) i64)
+          (lambda (n ns i) (cond ((null? ns) (the i64 -1)) ((string=? (car ns) n) i) (else (name-index n (cdr ns) (i64+ i 1)))))))
+
+      (define-rec
+        (value-items (subr kfx (sexps) sexps)
+          (lambda (its)
+            "A module's items as its value is made of them (`instance-body`):
+             `hide`s opened; a generative type's conversions, a datatype's
+             constructors, each a definition; a type, an effect, a comment,
+             a load's mark, none. An `include`, an `import`: not yet."
+            (concat (map (lambda ((it sexp))
+                           (cond ((head-is? it "hide") (value-items (cdr (items it))))
+                                 ((head-is? it "define-generative") (generative-defines it))
+                                 ((head-is? it "define-datatype")
+                                  (map (lambda ((t string)) (second (items (car (read-all t "forms" 1)))))
+                                       (reverse (constructors-keyed (cdr (cdr (items it))) nil))))
+                                 ((or (head-is? it "define") (head-is? it "define-rec")) (list it))
+                                 ((or (head-is? it "include") (head-is? it "import"))
+                                  (begin (error (string-append "not yet: a module made as a value, its " (if (head-is? it "include") "include" "import"))) nil))
+                                 (else nil)))
+                         its)))))
+
+      (define-rec
+        (given-names (subr kfx (sexps) strings)
+          (lambda (its)
+            "The values a module's items give, in order: none of a `hide`'s."
+            (concat (map (lambda ((it sexp))
+                           (cond ((or (head-is? it "define") (head-is? it "define*")) (the strings (list (form-name it))))
+                                 ((head-is? it "define-rec") (rec-member-names it))
+                                 ((head-is? it "define-datatype") (datatype-constructors it))
+                                 (else nil)))
+                         its)))))
+
+      (define with-made (subr kfx (sexps strings string i64) sexp)
+        (lambda (xs ns f p)
+          "`(with E BODY ...)`, `E`'s values `ns` (`with-spec`): `E` once,
+           each of its values `BODY` names bound to its field."
+          (let* ((rest0 (cdr (cdr xs)))
+                 ;; What the expander read the module to give (C440), the
+                 ;; checker's alone.
+                 (rest (if (and (not (null? rest0)) (not (null? (cdr rest0))) (or (sym-is? (car rest0) "#:relied") (sym-is? (car rest0) "#:uses")))
+                           (cdr (cdr rest0))
+                           rest0))
+                 (used (names-in-all rest))
+                 (bs (concat (map (lambda ((n string))
+                                    (if (string-member? n used)
+                                        (the sexps (list (lst (list (sym n f p) (lst (list (sym "extract" f p) (sym "%with" f p) (num (i64+ (name-index n ns 0) 1) f p)) f 0 p)) f 0 p)))
+                                        nil))
+                                  ns)))
+                 (body (if (null? (cdr rest)) (car rest) (lst (cons (sym "begin" f p) rest) f 0 p))))
+            (lst (list (sym "let" f p) (lst (list (lst (list (sym "%with" f p) (second xs)) f 0 p)) f 0 p)
+                       (if (null? bs) body (lst (list (sym "let" f p) (lst bs f 0 p) body) f 0 p)))
+                 f 0 p))))
+
+      (define reshaped (subr kfx (sexp sexps string i64) sexp)
+        (lambda (e fs f p)
+          "`e`, a module where a module's type of another order is wanted
+           (`module-arg`, its own `module-had`), made of that order's values
+           (the engine's `x-reshape`, Fixpt's `k-reshape-at`)."
+          (let ((want (fact-words (mfact-at fs f p "module-arg ")))
+                (had (fact-words (mfact-at fs f p "module-had "))))
+            (if (or (null? want) (null? had) (string=? (words-of want) (words-of had))
+                    (any? (lambda ((n string)) (i64< (name-index n had 0) 0)) want))
+                e
+                (lst (list (sym "let" f p) (lst (list (lst (list (sym "%reshape" f p) e) f 0 p)) f 0 p)
+                           (lst (cons (sym "tuple" f p)
+                                      (map (lambda ((n string)) (lst (list (sym "extract" f p) (sym "%reshape" f p) (num (i64+ (name-index n had 0) 1) f p)) f 0 p)) want))
+                                f 0 p))
+                     f 0 p)))))
+
+      (define-rec
+        (lowered (subr kfx (sexp sexps) sexp)
+          (lambda (e fs)
+            (tagcase e
+              (lst (xs f l p)
+                (cond ((null? xs) e)
+                      ((or (sym-is? (car xs) "quote") (sym-is? (car xs) "quasiquote")) e)
+                      ((sym-is? (car xs) "module")
+                       ;; Made of the order wanted, or its own type's.
+                       (let* ((its (lowered-all (cdr xs) fs))
+                              (arg (mfact-at fs f p "module-arg "))
+                              (order (fact-words (if (string=? arg "") (mfact-at fs f p "module-made ") arg))))
+                         (instance-body (value-items its) (if (null? order) (given-names its) order))))
+                      ((and (sym-is? (car xs) "with") (i64>= (size xs) 3) (not (string=? (mfact-at fs f p "with-spec ") "")))
+                       (reshaped (with-made (lowered-all xs fs) (fact-words (mfact-at fs f p "with-spec ")) f p) fs f p))
+                      (else (reshaped (lst (lowered-all xs fs) f l p) fs f p))))
+              (else other (reshaped e fs (kc-atom-file e) (datum-pos e))))))
+        (lowered-all (subr kfx (sexps sexps) sexps)
+          (lambda (es fs) (map (lambda ((e sexp)) (lowered e fs)) es)))))
+
+    "Form `f`, located, its modules made values by its facts `fs` (C614)."
+    (define kc-modules-lowered (subr kfx (sexp sexps) sexp)
+      (lambda (f fs) (lowered f fs)))
 
     "Whether the file `PATH`'s text is as it was (C417): its forms' inputs
      are too, not read again."
@@ -1028,29 +1199,6 @@
     "`expanded PATH` of a file `kc-load-forms!` set none of: ``."
     (define q-expanded qbody (lambda (d run a-path a-key) ""))
 
-    "A located datum's text (C445), as kc's `expanded PATH` and `expansion
-     PATH KEY` keep a form's: `(1 file line pos node ...)`, a list,
-     `(0 file line pos atom)`, an atom, each where it is; read as the
-     reader's datum, there."
-    (define-rec
-      (kc-unlocated (subr kfx (sexp) sexp)
-        (lambda (n)
-          (let* ((xs (items n))
-                 (at (lambda ((e sexp)) (tagcase e (num (i f p) i) (else other (the i64 0)))))
-                 (f (tagcase (second xs) (str (t f2 p2) t) (else other "")))
-                 (l (at (third xs)))
-                 (p (at (fourth xs)))
-                 (rest (cdr (cdr (cdr (cdr xs))))))
-            (if (i64= (at (car xs)) 1)
-                (lst (map kc-unlocated rest) f l p)
-                (tagcase (car rest)
-                  (sym (x f2 p2) (sym x f p))
-                  (num (i f2 p2) (num i f p))
-                  (big (t f2 p2) (big t f p))
-                  (real (t f2 p2) (real t f p))
-                  (chr (c f2 p2) (chr c f p))
-                  (str (t f2 p2) (str t f p))
-                  (lst (ys f2 l2 p2) (lst ys f l p))))))))
 
     (hide
       "A file's forms, as read; of a file that defines a macro, as kc
@@ -1079,6 +1227,9 @@
     (define q-form qbody (lambda (d run a-path a-key) "()"))
 
     (define q-position qbody (lambda (d run a-path a-key) "-1"))
+
+    "`lform PATH KEY` of a key `kc-load!` set none of: `` (C614)."
+    (define q-lform qbody (lambda (d run a-path a-key) ""))
 
     (hide
       "A file's forms, as read, or as expanded (C445)."
@@ -1166,11 +1317,17 @@
                 (check-indices (cdr fs)
                                (tagcase (car fs)
                                  (fact (file pos what)
-                                   (if (has-prefix? what "extract-index ")
-                                       (cons (string-list-append (list "(%index " (kc-datum (str (string-append file (string-append ":" (i64->string pos))) "" 0))
-                                                                       " " (after-prefix what "extract-index ") ")"))
-                                             acc)
-                                       acc)))))))))
+                                   (cond ((has-prefix? what "extract-index ")
+                                          (cons (string-list-append (list "(%index " (kc-datum (str (string-append file (string-append ":" (i64->string pos))) "" 0))
+                                                                          " " (after-prefix what "extract-index ") ")"))
+                                                acc))
+                                         ;; A module's facts (C614), as the engine's
+                                         ;; generator reads them (fx26/cg.kfx).
+                                         ((or (has-prefix? what "with-spec ") (has-prefix? what "module-arg ")
+                                              (has-prefix? what "module-had ") (has-prefix? what "module-made "))
+                                          (cons (string-list-append (list "(%mfact " (kc-datum (str file "" 0)) " " (i64->string pos) " " (kc-datum (str what "" 0)) ")"))
+                                                acc))
+                                         (else acc))))))))))
 
     "`checked PATH`: the file checked, as FX-26, or as KFX for a `.kfx` file:
      `(ok (NAME TYPE) ...)`, the types the checker found of the definitions
@@ -1245,6 +1402,54 @@
                                  (and (sym-is? (car i) "%index") (tagcase (second i) (str (t f p) (string=? t a-key)) (else other #f)))))
                              (kc-checked-types d run a-path))))
           (if (null? found) "-1" (kc-datum (third (items (car found))))))))
+
+    (hide
+      (define-rec
+        (files-onto (subr kfx (sexp strings) strings)
+          (lambda (e acc)
+            (let ((f (kc-atom-file e)))
+              (let ((acc2 (if (or (string=? f "") (string-member? f acc)) acc (cons f acc))))
+                (tagcase e (lst (xs f2 l p) (files-all-onto xs acc2)) (else other acc2))))))
+        (files-all-onto (subr kfx (sexps strings) strings)
+          (lambda (es acc) (if (null? es) acc (files-all-onto (cdr es) (files-onto (car es) acc))))))
+
+      "A form as `lform PATH KEY` keeps it, located (C614); `()` of one not
+       located."
+      (define kc-lform (subr qe (db runner string string) sexp)
+        (lambda (d run path key)
+          (let ((t (db-get d run (key2 "lform" path key))))
+            (if (string=? t "") (lst nil "" 0 0) (kc-unlocated (car (read-all t "lform" 1))))))))
+
+    "`mfacts PATH KEY`: the checker's facts of modules (C614: `with-spec`,
+     `module-arg`, `module-had`, `module-made`) in the form `KEY`, each
+     `(FILE POS WHAT)`, the newest first, as `checked` has them: of the
+     files its nodes are of (`%form:K`), not of where it is, so that a form
+     moved, or another changed, is as it was; `()` of most."
+    (define q-mfacts qbody
+      (lambda (d run a-path a-key)
+        (let* ((fs (files-onto (kc-lform d run a-path a-key) nil))
+               (found (filter (lambda ((x sexp))
+                                (tagcase (car (items x)) (str (t f p) (string-member? t fs)) (else other #f)))
+                              (if (null? fs) nil (items (car (read-all (db-get d run (key1 "mfacts-all" a-path)) "mfacts" 1)))))))
+          (string-append "(" (string-append (words-of (map kc-datum found)) ")")))))
+
+    "`mfacts-all PATH`: every module fact `checked` holds (`mfacts`), the
+     few a program has: made once a check, so that each form's `mfacts`
+     reads them, not all `checked` holds, and is cut off when they are as
+     they were (a type of another form changed)."
+    (define q-mfacts-all qbody
+      (lambda (d run a-path a-key)
+        (let ((found (filter (lambda ((x sexp)) (sym-is? (car (items x)) "%mfact")) (kc-checked-types d run a-path))))
+          (string-append "(" (string-append (words-of (map (lambda ((x sexp)) (kc-datum (lst (cdr (items x)) "" 0 0))) found)) ")")))))
+
+    "A form's module facts, `mfacts PATH KEY`'s, read."
+    (define kc-mfacts (subr qe (db runner string string) sexps)
+      (lambda (d run path key) (items (car (read-all (db-get d run (key2 "mfacts" path key)) "mfacts" 1)))))
+
+    "The form `KEY`, located, its modules made values (C614,
+     `kc-modules-lowered`) by its facts `fs`."
+    (define kc-form-lowered (subr qe (db runner string string sexps) sexp)
+      (lambda (d run path key fs) (kc-modules-lowered (kc-lform d run path key) fs)))
 
     (define kc-type (subr qe (db runner string string) sexp)
       (lambda (d run path name) (car (read-all (db-get d run (key2 "type" path name)) "type" 1))))
