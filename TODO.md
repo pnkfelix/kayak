@@ -2495,7 +2495,12 @@ of it chosen in C448–C464:
 10. **No concurrency in kc at all**: kc refuses `spawn`, `send`,
     `receive`, `par`, I-cells, `pselect` and `race`; nothing above has
     been run on threads. Each item, once done, gets a program run with
-    processes on threads of their own (K8).
+    processes on threads of their own (K8). Since C544 kc compiles them all,
+    as Fixpt runs them: green threads on one OS thread (`%sched`). How
+    they go onto threads was decided 2026-11-30
+    (`docs/research/k8-threads.md`): M:N, a heap per worker; I-cells and
+    mailboxes in a shared heap, collected; frozen data copied; a `par`'s
+    worker yielding, its heap held. Its six steps are there.
 11. **A file of a place, one item to kc's database** (C471,
     incrementality): kc lowers a file of a place as its maker, one form,
     whose body holds every procedure of the file (each instance's items
@@ -2571,6 +2576,15 @@ of it chosen in C448–C464:
     of parallelism but of K8's scalable way: an index by offset (a
     sorted array, searched by halves, as fx26/macros-driver.kfx's
     `drive-search` does) when a loaded file's forms are many.
+
+16. **Frozen data copied at every crossing** (2026-11-30,
+    `k8-threads.md`, as Fixpt's H3 decided): a large frozen message costs
+    its copy, nine tenths of which sharing would save. When a measured
+    program sends thousands of words often: frozen data past a size in
+    the shared heap, sent by reference.
+17. **kayak-rt's I-cells and mailboxes leaked** (`leak_shared`, never
+    freed): a server making an I-cell a request grows without bound.
+    The shared heap's first step (`k8-threads.md`) frees them.
 
 Order: 1 and 7, each a step of its own size, before kc grows more; 3 a
 table the process shares now (which is right under any design: kcrt's
@@ -2723,3 +2737,41 @@ effect naming the global) is a different digest, rightly. Measure first:
 a kc-steps case "a definition moved to a loaded file", what runs; the
 database's storage of values by digest (and their collection, C563) is
 the larger part of the work.
+
+## 62. Guards against what is no part of a form's meaning (the user, 2026-11-29)
+
+The user, after C609 found places leaking into kc's derived values a
+second time (C414 and C420 were the first round): "how are we going to
+prevent that sort of design mistake going forward?" Then: "file all
+these as potential todo's. For now we will just need to sanity check
+things periodically." Why the first round did not hold: kc-steps asks
+what an edit runs again, never what a change of nothing that matters
+runs; and its expected sets were written from what ran, so a leak became
+the expected answer (the `42` case expected `checked`, until C609). The
+candidates, in order of worth:
+
+1. **An invariance fuzzer** (a metamorphic test): over the corpus
+   programs, changes that keep a program's meaning (blank lines and
+   comments between forms, whitespace inside one, independent forms
+   reordered, a form moved to a loaded file once §61 is done, a file
+   renamed), each run incrementally with `--stats --why`, and the bodies
+   run checked against what that kind of change may run. The allowed set
+   is written once for each kind, with the reason, never blessed from
+   what ran. A fixed seed's sample in the full check, more under `--all`.
+2. **A taint check in the engine**: debug mode asserts that only an
+   allowlist of edge queries reads the inputs that hold real places
+   (`fplace`, `text`; today `kc-placed` and `file-places`), so a new
+   reader fails where it is added, naming the query. Further: no value
+   outside the edge set holds a file name but `%form:…`, or an
+   expansion number below the span.
+3. **A rule in CLAUDE.md or memory**: a query that needs a real place
+   goes on the allowlist of (2), with its reason. A pointer to (1) and
+   (2), not a guard of its own.
+4. **An adversarial audit, once**: an agent looking for other things
+   that are no part of a program's meaning reaching derived values, each
+   found a new change for (1): gensym counters, the order of fmap and
+   hash iteration, interning ids, the order of memos, the order files
+   load in. Not a gate: costly, and its answers vary.
+
+Until then: sanity checks now and then, by hand, with `--stats --why`
+on such changes.

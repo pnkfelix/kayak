@@ -19798,3 +19798,32 @@ by places alone); a frame's file is one form, packed as one, its name a
 digest of the whole text; a form moved to another file is made again
 whole (TODO §61).
 - **The full check**: `check: all passed`, 6 min 55 s (the whole check 360 s). The pre-check passed first (38 s). The run before it failed at the corpus: tests/kfx/db*/query.rs are of lib/query.kfx, whose memos' format this step moved to 4; blessed again.
+
+## C610. K8's threads settled; guards against irrelevant artifacts filed (2026-11-30)
+
+The user, after C609: "how are we going to prevent that sort of design
+mistake going forward?", then "Just file all these as potential todo's.
+For now we will just need to sanity check things periodically": TODO §62
+(an invariance fuzzer, a taint check in the engine, a rule, an audit
+once). Then, after a survey (kc and the engine on the pinned Fixpt's 1405
+programs: of the 636 the engine runs, kc runs 383 alike, stops at a `not
+yet` in 234, refuses 15, answers 4 otherwise; it runs 3 the engine
+refuses), and the advice to settle K8's model before regions, cellular
+code and concurrency: "Can we try to Settle the K8 threading and heap
+model now?" Four questions put; the user took each recommendation
+(`docs/research/k8-threads.md`):
+- **M:N, a heap per worker**: a worker per core, its own kayak-heap heap
+  and `%sched`; a process on the worker that spawned it, a parked one
+  taken by an idle worker, copied. Not a heap per process (a rework of
+  kayak-heap, a page each) nor a thread per process.
+- **I-cells and mailboxes in a shared heap, collected**: pointing into no
+  worker's heap, its roots each worker's pointers into it, a cycle across
+  workers stop-the-world first, then incremental and moving; it frees
+  kayak-rt's leaked ones too (TODO §55 item 17).
+- **Frozen data copied**, as Fixpt's H3 decided; sharing past a size when
+  a measured program needs it (§55 item 16).
+- **`par`**: the maker's worker gives its other processes away and moves
+  nothing of its heap while the branches, on other workers, read it.
+Six steps follow, in the note; §55 item 10 brought up to date (kc
+compiles processes since C544).
+- **The full check**: `check: all passed`, 91 s (the whole check 39 s; docs alone, the memo kept the rest). The pre-check passed first (14 s).
