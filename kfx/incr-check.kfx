@@ -624,7 +624,7 @@
                           forms after the module as they were."
                          (tagcase form
                            (lst (xs src-file src-line src-pos)
-                             (let* ((p (module-prep (near v src-file src-line src-pos) form))
+                             (let* ((p (module-stars-checked (near v src-file src-line src-pos) (module-prep (near v src-file src-line src-pos) form)))
                                     (inner (prep-inner p))
                                     (ordering (module-order-memo inner (prep-forms p) (car texts) old made))
                               (scope (fnv-strings (cons (prep-name p)

@@ -1551,14 +1551,27 @@ pub mod kc_front {
     }
 
     /// A module's items, `hide`s opened, each marked hidden or not:
-    /// `(hidden ITEM)`, `(given ITEM)`.
+    /// `(hidden ITEM)`, `(given ITEM)`; a string a comment, no item
+    /// (Fixpt's `docs/fx26.md`, Modules).
     pub fn module_items(mut its: Sexps, mut hidden: bool, mut acc: List<kayak_rt::data::DataAt<'static, Sexp>>) -> Sexps {
         loop {
             if null_p(its) {
                 return reverse(acc);
             } else {
                 let it = car(its);
-                if head_is_p(it, str_lit!("hide")) {
+                if {
+                    let tagcase_ = it;
+                    if Sexp::__is_Str(tagcase_) {
+                        let (t, f, p,) = Sexp::__Str(tagcase_);
+                        true
+                    } else {
+                        let other = tagcase_;
+                        false
+                    }
+                } {
+                    its = cdr(its);
+                    continue;
+                } else if head_is_p(it, str_lit!("hide")) {
                     (its, acc) = (cdr(its), onto(reverse(module_items(cdr(items(it)), true, nil::<kayak_rt::data::DataAt<'static, Sexp>>())), acc));
                     continue;
                 } else {
@@ -1583,6 +1596,36 @@ pub mod kc_front {
             } else {
                 str_lit!("")
             }
+        }
+    }
+
+    /// A `define-datatype`'s constructors' names (C611): a module's items
+    /// too, qualified as its definitions are.
+    pub fn datatype_constructors(it: kayak_rt::data::DataAt<'static, Sexp>) -> List<Str> {
+        if head_is_p(it, str_lit!("define-datatype")) {
+            concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), c: kayak_rt::data::DataAt<'static, Sexp>| {
+                let tagcase_ = c;
+                if Sexp::__is_Lst(tagcase_) {
+                    let (ys, f, l, p,) = Sexp::__Lst(tagcase_);
+                    if null_p(ys) {
+                        nil::<Str>()
+                    } else {
+                        let tagcase_ = car(ys);
+                        if Sexp::__is_Sym(tagcase_) {
+                            let (n, f2, p2,) = Sexp::__Sym(tagcase_);
+                            the::<Strings>(kayak_rt::heap_cons(n, kayak_rt::nil()))
+                        } else {
+                            let other = tagcase_;
+                            nil::<Str>()
+                        }
+                    }
+                } else {
+                    let other = tagcase_;
+                    nil::<Str>()
+                }
+            })), cdr(cdr(items(it)))))
+        } else {
+            nil::<Str>()
         }
     }
 
@@ -2257,14 +2300,16 @@ pub mod kc_front {
                     let its = module_items(items_included(cdr(items(car(reverse(items(f))))), ms), false, nil::<kayak_rt::data::DataAt<'static, Sexp>>());
                     let names = filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), n: Str| {
                         not(string_eq_p(n, str_lit!("")))
-                    })), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
-                        item_defined(second(items(x)))
-                    })), its));
+                    })), concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
+                        kayak_rt::heap_cons(item_defined(second(items(x))), datatype_constructors(second(items(x))))
+                    })), its)));
                     let given = concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
-                        if (sym_is_p(car(items(x)), str_lit!("given")) && head_is_p(second(items(x)), str_lit!("define"))) {
+                        if not(sym_is_p(car(items(x)), str_lit!("given"))) {
+                            nil::<Str>()
+                        } else if head_is_p(second(items(x)), str_lit!("define")) {
                             the::<Strings>(kayak_rt::heap_cons(form_name(second(items(x))), kayak_rt::nil()))
                         } else {
-                            nil::<Str>()
+                            datatype_constructors(second(items(x)))
                         }
                     })), its));
                     let rs = qualified(m, names);

@@ -136,6 +136,9 @@ engine_job engine-programs --path tests --except tests/kc --path kfx --path fx26
 # kc's expansion, a form at a time, against the engine's, a program at a
 # time (C445): each of Fixpt's programs that defines a macro.
 job kc-expanded step python3 -I scripts/kc-expanded.py
+# kc against the engine on every one of Fixpt's programs (C611, TODO §63):
+# each program's status as tests/kc/parity.txt has it.
+job kc-parity step python3 -I scripts/kc-parity.py
 # The models (C400): Quint's simulator, the fixed holding, the unfixed not.
 job models step python3 -I scripts/models.py
 # The REPL's sessions; C103's REPL, kept to compare with C111's: the same

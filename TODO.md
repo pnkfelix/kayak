@@ -2775,3 +2775,48 @@ candidates, in order of worth:
 
 Until then: sanity checks now and then, by hand, with `--stats --why`
 on such changes.
+
+## 63. kc toward Fixpt's FX-26: the order of work (the user, 2026-11-30)
+
+The user, after a survey (C610: kc and the engine on the pinned Fixpt's
+1405 programs; of the 636 the engine runs, kc runs 383 alike, stops at a
+`not yet` in 234, refuses 15, answers 4 otherwise, and runs 3 the engine
+refuses) and the advice to put the language before the incremental
+foundations: "go back to the suggested order". The survey's script is to
+become a check step, its count of programs alike tracked as kc-bench's
+times are. In order:
+
+1. ~~**kc's wrong answers**~~ (done, C611, but the modules' refusals,
+   moved to 3: `modules/colons-outer`, `colons`, `extend-abstract`, the
+   five `include-*`, and `module-parameters-qualified`, whose
+   `#:qualified` parameter's `(import m-base twice)` kfx's `place-made`
+   makes a definition of itself, read before it is set, a crash in kc's
+   code; `scripts/kc-parity.py` the check's step, `tests/kc/parity.txt`
+   each program's status): the 4 answered otherwise
+   (`datum/quote-identity`, `macros/tagcase-label-tag`, `modules/strings`,
+   `run/case`), the 15 refused (`macros/tagcase`, `modules/colons-outer`,
+   `modules/colons`, `modules/datatype`, `modules/extend-abstract`,
+   `modules/include-abstract-hidden-ok`, `modules/include-abstract-made`,
+   `modules/include-abstract`, `modules/include-bound-once`,
+   `modules/include-two-of-one-type`, `modules/module-parameters-qualified`,
+   `native/i64-as-int`, `procedural/renamed-type-label-quote`,
+   `run/keyword-tags`, `run/sum-join`), and the 3 the engine refuses
+   (`arrows/star-module-value`, `native/deep-control`, `preempt/spinner`:
+   refusals, under KFX ⊂ FX-26, or failures at run time).
+2. **The taint check** (§62 item 2): only the edge queries read real
+   places, so the features below add no leak.
+3. **Modules in kc**, incremental from the start: `module` (23 programs
+   stop there), `with`, `include`, `extend`, `import`, paths `m::x`
+   (§54's `PATHED`); per-module queries, interfaces as cutoffs.
+4. **The small forms**: `set-car!`, `set-cdr!`, `apply`, `vlambda`,
+   `assume`, quoted and quasiquoted vectors, `define-convention` and
+   conventions, floats (`f64`, `f32`).
+5. **K8's processes on threads** (`docs/research/k8-threads.md`, its six
+   steps): the shared heap, `%sched` per worker, workers, migration,
+   `par`, the shared heap's collection incremental.
+6. **Regions, bloblets, cellular code and the rest of concurrency** on
+   that model: `letregion`, `rlambda`, `rnew`, `letfreeze`, the `up-*`
+   forms, `make-bloblet` and blobrefs, `stay-cellular`.
+7. **The incremental speedups**, the language whole: `checked` a query a
+   form (an order query, as `seen` is), the database's durability
+   shortcut, `asm` and the link by parts, §61's content-addressed layer.

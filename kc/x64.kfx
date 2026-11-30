@@ -488,6 +488,10 @@
       (define x64-data (subr kfx (x64-code string) x64-code)
         (lambda (c text) (tagcase c (x64-code (ls n k fs px) (x64-code ls n k (cons text fs) px)))))
 
+      (define-rec
+        (x64-data-all (subr kfx (x64-code (listof string acyclic)) x64-code)
+          (lambda (c ts) (if (null? ts) c (x64-data-all (x64-data c (car ts)) (cdr ts))))))
+
       (define x64-calling (subr kfx (x64-code string) x64-code)
         (lambda (c f)
           "`%rax`, then `%rcx`, given to the runtime's `f`, its answer in `%rax`."
@@ -531,6 +535,90 @@
                  (c (x64-emit c "call kc_intern"))
                  (c (x64-emit-lines c (x64-cell-stored "%rax" cell))))
             (x64-emit-label c done))))
+
+      "A quoted datum's constant pair, `(quoted CAR CDR)` (C611): made once,
+       in `.data`, named by a fingerprint of its term, so that equal quotes,
+       in any item of the program, are one pair, as Fixpt interns them
+       (`datum/quote-identity.fx`). Two words, as `cons` makes a pair; its
+       value its label + 1 (tag 1). A field a constant's word; any other
+       (a string's or a bignum's data beside it, another pair, a symbol,
+       interned) 0 until the quote is first met, then set (`x64-quote-init`):
+       kc's assembler in process writes no address into data."
+      (define x64-quote-label (subr kfx (sexp) string)
+        (lambda (t)
+          (string-append "kcq_" (kc-hex (i64-and ((with queries fnv-string) (kc-datum t) (with queries fnv-offset)) 9223372036854775807) ""))))
+
+      (define x64-quote-set? (subr kfx (sexp) bool)
+        (lambda (x) (string-member? (term-head x) (list "string" "bigint" "symbol" "quoted"))))
+
+      (define x64-quote-field (subr kfx (sexp string) string)
+        (lambda (x lab)
+          "Field `x`'s word as written, a constant's; 0 for one set at first use."
+          (if (x64-quote-set? x) "0" (i64->string (x64-constant-of x)))))
+
+      (define x64-quote-extra (subr kfx (sexp string) string)
+        (lambda (x lab)
+          (let ((h (term-head x)))
+            (cond ((string=? h "string") (x64-string-data lab (term-text x)))
+                  ((string=? h "bigint") (x64-bignum-data lab (term-text x)))
+                  (else "")))))
+
+      (define x64-quote-marker string "#kcq\n")
+
+      (define x64-quote-block? (subr kfx (string) bool) (lambda (x) (has-prefix? x x64-quote-marker)))
+
+      (define-rec
+        (x64-quote-blocks (subr kfx (sexp (listof string acyclic)) (listof string acyclic))
+          (lambda (t acc)
+            "The data of quote `t` and of each pair it holds, each a block of
+             its own, marked, for `asm` to write once (`x64-quotes-of`)."
+            (let* ((l (x64-quote-label t)) (a (second (items t))) (b (third (items t)))
+                   (blk (string-list-append
+                          (list x64-quote-marker "    .data\n    .p2align 3\n    .globl " l "\n" l ":\n    .quad " (x64-quote-field a (string-append l "_a"))
+                                "\n    .quad " (x64-quote-field b (string-append l "_d")) "\n    .text\n"
+                                (x64-quote-extra a (string-append l "_a")) (x64-quote-extra b (string-append l "_d")))))
+                   (acc (cons blk acc))
+                   (acc (if (string=? (term-head a) "quoted") (x64-quote-blocks a acc) acc)))
+              (if (string=? (term-head b) "quoted") (x64-quote-blocks b acc) acc)))))
+
+
+      (define-rec
+        (x64-quote-init (subr kfx (x64-code sexp) x64-code)
+          (lambda (c t)
+            "Each symbol field of quote `t`, and of the pairs it holds, set."
+            (let* ((l (x64-quote-label t))
+                   (c (x64-quote-init-field c (second (items t)) l (string-append l "_a")))
+                   (c (x64-quote-init-field c (third (items t)) (string-append l "+8") (string-append l "_d"))))
+              c)))
+        (x64-quote-init-field (subr kfx (x64-code sexp string string) x64-code)
+          (lambda (c x slot data)
+            (let ((h (term-head x)))
+              (cond ((string=? h "symbol") (x64-emit-lines (x64-emit-symbol c (term-text x)) (x64-cell-stored "%rax" slot)))
+                    ((or (string=? h "string") (string=? h "bigint"))
+                     (x64-emit-lines (x64-emit c (string-list-append (list "leaq " data "+4(%rip), %rax")))
+                                     (x64-cell-stored "%rax" slot)))
+                    ((string=? h "quoted")
+                     (x64-emit-lines (x64-emit (x64-quote-init c x) (string-list-append (list "leaq " (x64-quote-label x) "+1(%rip), %rax")))
+                                     (x64-cell-stored "%rax" slot)))
+                    (else c))))))
+
+      (define x64-emit-quoted (subr kfx (x64-code sexp) x64-code)
+        (lambda (c t)
+          (let* ((l (x64-quote-label t))
+                 (c (x64-data-all c (x64-quote-blocks t nil)))
+                 (c (if #t
+                        (let* ((k (x64-fresh-label c)) (done (x64-label c "quo" k)) (c (x64-labelled c))
+                               (flag (string-append "kcqi_" (after-prefix l "kcq_")))
+                               (c (x64-data c (string-append "    .comm " (string-append flag ",8,8\n"))))
+                               (c (x64-emit c (string-append "movq " (string-append flag "(%rip), %rax"))))
+                               (c (x64-emit c "testq %rax, %rax"))
+                               (c (x64-emit c (string-append "jne " done)))
+                               (c (x64-quote-init c t))
+                               (c (x64-emit c "movq $8, %rax"))
+                               (c (x64-emit-lines c (x64-cell-stored "%rax" flag))))
+                          (x64-emit-label c done))
+                        c)))
+            (x64-emit c (string-append "leaq " (string-append l "+1(%rip), %rax"))))))
 
       "A bloblet of kind `kind` of the `n` values in the slots from `si`, in
        order, and a trailer, from the heap, in `%rax` (C423; Fixpt's sums,
@@ -686,6 +774,7 @@
                             (c (x64-data c (x64-bignum-data l (term-text t)))))
                        (x64-emit c (string-append "leaq " (string-append l "+4(%rip), %rax")))))
                     ((string=? h "symbol") (x64-emit-symbol c (term-text t)))
+                    ((string=? h "quoted") (x64-emit-quoted c t))
                     ;; Products, sums, `extract`, `tagcase` (C423).
                     ((string=? h "product")
                      (let* ((args (cdr (items t))) (c (x64-emit-args c args si env)))
@@ -792,9 +881,10 @@
                                           (cons (string-list-append
                                                   (append (list "    .p2align 4\n" sym ":\n    subq $" fr ", %rsp\n" (x64-entry-checks sym) (x64-frame-zeroed frame 0 nil))
                                                           (append (reverse ls2)
-                                                                  (append (reverse fs2)
+                                                                  (append (reverse (filter (lambda ((x string)) (not (x64-quote-block? x))) fs2))
                                                                           (list (x64-entry-calls sym) "    .set " fr ", " (i64->string frame) "\n")))))
-                                                fs)
+                                                ;; Its quotes' data kept apart, each a block (C611).
+                                                (onto (reverse (filter x64-quote-block? fs2)) fs))
                                           px)
                                 sym
                                 (map (lambda ((v sexp)) (x64-slot-of (tagcase (car (items v)) (num (j f p) j) (else other -1)) env)) fv))))))))))))
@@ -1101,8 +1191,8 @@
                           (c (x64-emit c (string-append "movq $" (string-append (i64->string x64-word-true) ", %rax"))))
                           (c (x64-emit-label c done)))
                      c))
-                  ;; An `int`'s low 64 bits, kc's `i64` (a fixnum as yet): a fixnum
-                  ;; itself; a bignum's, kcrt's (C572), failing past a fixnum.
+                  ;; An `int`'s low 64 bits, an `i64`: a fixnum itself; a bignum's,
+                  ;; kcrt's (C572), a bignum past a fixnum (C611).
                   ((string=? n "int->i64")
                    (let* ((k (x64-fresh-label c)) (done (x64-label c "toi64" k))
                           (c (x64-labelled c))
@@ -1151,9 +1241,13 @@
                   ((string=? n "-") (x64-int-arith c 1 (list "movq %rax, %rdx" "subq %rcx, %rdx")))
                   ((string=? n "*") (x64-int-arith c 2 (list "movq %rax, %rdx" "sarq $3, %rdx" "imulq %rcx, %rdx")))
                   ;; An `i64`'s, kc's a fixnum as yet (l0.kfx): past one, a failure.
-                  ((string=? n "i64+") (x64-failing-if (x64-emit c "addq %rcx, %rax") "o" x64-fail-past-fixnum))
-                  ((string=? n "i64-") (x64-failing-if (x64-emit c "subq %rcx, %rax") "o" x64-fail-past-fixnum))
-                  ((string=? n "i64*") (x64-failing-if (x64-emit (x64-emit c "sarq $3, %rax") "imulq %rcx, %rax") "o" x64-fail-past-fixnum))
+                  ;; An `i64`'s, which wraps at 64 bits and is the integer it
+                  ;; stands for, a bignum past a fixnum (Fixpt's `docs/fx26.md`,
+                  ;; "Fixed-width integers"; C611): a fixnum's in line, past one
+                  ;; or of a bignum, kcrt's.
+                  ((string=? n "i64+") (x64-int-arith c 14 (list "movq %rax, %rdx" "addq %rcx, %rdx")))
+                  ((string=? n "i64-") (x64-int-arith c 15 (list "movq %rax, %rdx" "subq %rcx, %rdx")))
+                  ((string=? n "i64*") (x64-int-arith c 16 (list "movq %rax, %rdx" "sarq $3, %rdx" "imulq %rcx, %rdx")))
                   ;; Two words from the heap, `%r12` its next free one and `%r13` its
                   ;; end; past it, the collector called, the car and cdr kept on
                   ;; the stack for it (C453).
@@ -1254,9 +1348,20 @@
                           (c (if (string=? n "quotient")
                                  (x64-emit (x64-emit c "cmpq $-8, %rcx") (string-append "je " (extract g 2)))
                                  c)))
-                     (x64-emit-label (x64-emit-binary c (string-append "i64-" n)) (extract g 3))))
+                     (x64-emit-label (x64-emit-binary c (string-append "fx-" n)) (extract g 3))))
                   ((or (string=? n "i64-quotient") (string=? n "i64-remainder") (string=? n "i64-modulo"))
-                   (let* ((n (after-prefix n "i64-"))
+                   ;; An `i64`'s (C611): as an `int`'s, its slow path wrapping.
+                   (let* ((m (after-prefix n "i64-"))
+                          (op (the i64 (cond ((string=? m "quotient") 17) ((string=? m "remainder") 18) (else 19))))
+                          (g (x64-int-guarded c op ""))
+                          (c (extract g 1))
+                          (c (if (string=? m "quotient")
+                                 (x64-emit (x64-emit c "cmpq $-8, %rcx") (string-append "je " (extract g 2)))
+                                 c)))
+                     (x64-emit-label (x64-emit-binary c (string-append "fx-" m)) (extract g 3))))
+                  ;; Two fixnums' quotient, remainder or modulo, in line.
+                  ((or (string=? n "fx-quotient") (string=? n "fx-remainder") (string=? n "fx-modulo"))
+                   (let* ((n (after-prefix n "fx-"))
                           (c (x64-emit c "testq %rcx, %rcx"))
                           (c (x64-failing-if c "e" x64-fail-division))
                           (c (x64-emit c "sarq $3, %rax"))
@@ -1303,10 +1408,14 @@
        given to the runtime's `kc_show`, which writes it); its failures' calls."
       (define x64-asm-item-text (subr kfx (i64 (listof string acyclic) (listof string acyclic)) string)
         (lambda (slots ls fails)
-          (string-list-append
-            (list "(asm " (i64->string slots) " "
-                  (kc-datum (str (string-list-append (reverse ls)) "" 0)) " "
-                  (kc-datum (str (string-list-append (reverse fails)) "" 0)) ")")))))
+          "`(asm SLOTS CODE FAILS (QUOTE ...))`: its quotes' data apart (C611),
+           for `asm` to write each once."
+          (let ((quote? (lambda ((x string)) (has-prefix? x x64-quote-marker))))
+            (string-list-append
+              (list "(asm " (i64->string slots) " "
+                    (kc-datum (str (string-list-append (reverse ls)) "" 0)) " "
+                    (kc-datum (str (string-list-append (reverse (filter (lambda ((x string)) (not (quote? x))) fails))) "" 0)) " ("
+                    (words-of (map (lambda ((x string)) (kc-datum (str (after-prefix x x64-quote-marker) "" 0))) (reverse (filter quote? fails)))) "))"))))))
 
     (define q-asm-item qbody
       (lambda (d run a-path a-key)
@@ -1345,6 +1454,27 @@
 
       (define x64-part (subr kfx (sexp i64) string)
         (lambda (x i) (tagcase (sexp-at (items x) i) (str (s f p) s) (else other ""))))
+
+      (define x64-quotes-of (subr kfx (sexp) (listof string acyclic))
+        (lambda (x)
+          (if (i64> (size (items x)) 4)
+              (tagcase (sexp-at (items x) 4)
+                (lst (ys f l p) (map (lambda ((y sexp)) (tagcase y (str (s f2 p2) s) (else other ""))) ys))
+                (else other nil))
+              nil)))
+
+      (define-rec
+        (x64-unique (subr kfx ((listof string acyclic) fmap (listof string acyclic)) (listof string acyclic))
+          (lambda (xs seen acc)
+            "`xs`, each once, in order."
+            (cond ((null? xs) (reverse acc))
+                  ((i64= ((with queries fmap-get) seen (car xs)) 1) (x64-unique (cdr xs) seen acc))
+                  (else (x64-unique (cdr xs) ((with queries fmap-put) seen (car xs) 1) (cons (car xs) acc)))))))
+
+      (define x64-quotes-text (subr kfx ((listof sexp acyclic)) string)
+        (lambda (its)
+          "Every quote's data of the items `its`, each once (C611)."
+          (string-list-append (x64-unique (concat (map x64-quotes-of its)) (fm-none) nil))))
 
       (define x64-slots-of (subr kfx (sexp) i64)
         (lambda (x) (tagcase (second (items x)) (num (k f p) k) (else other 0))))
@@ -1659,7 +1789,7 @@
                  (append (map2 (lambda ((k string) (x sexp)) (if (string=? k "proc") "" (x64-part x 2))) kinds its)
                   (append (list "    movq %r12, 680(%r15)\n" "    addq $" (i64->string frame) ", %rsp\n    popq %r12\n    popq %r13\n    popq %r14\n    popq %r15\n    ret\n")
                    (append (map2 (lambda ((k string) (x sexp)) (if (string=? k "proc") "" (x64-part x 3))) kinds its)
-                           (list (x64-entry-support (x64-applies? kinds names)) "    .section .note.GNU-stack,\"\",@progbits\n")))))))))))))
+                           (list (x64-quotes-text its) (x64-entry-support (x64-applies? kinds names)) "    .section .note.GNU-stack,\"\",@progbits\n")))))))))))))
 
     "`asm-entry PATH` (C419): the object of what is no procedure's: each
      global's cell; `kc_entry`, which keeps the heap in `%r12` and `%r13` and
@@ -1674,6 +1804,9 @@
                (names (map item-name ifs))
                (rest (x64-not-procs keys kinds nil))
                (its (kc-items-of d run "asm-item" path rest))
+               ;; Every item's quotes, the procedures' too, which their objects
+               ;; name (C611).
+               (quotes (x64-quotes-text (kc-items-of d run "asm-item" path keys)))
                (frame (x64-frame (x64-max-slots (filter (lambda ((x sexp)) (i64> (x64-slots-of x) -1)) its) 0))))
           (string-list-append
             (append (list "# Made by kc (docs/research/kc.md) from " path ".\n    .bss\n    .p2align 3\nkc_cells_lo:\n")
@@ -1684,7 +1817,7 @@
                (append (map (lambda ((x sexp)) (x64-part x 2)) its)
                 (append (list "    movq %r12, 680(%r15)\n" "    addq $" (i64->string frame) ", %rsp\n    popq %r12\n    popq %r13\n    popq %r14\n    popq %r15\n    ret\n")
                  (append (map (lambda ((x sexp)) (x64-part x 3)) its)
-                         (list (x64-entry-support (x64-applies? kinds names)) "    .section .note.GNU-stack,\"\",@progbits\n")))))))))))
+                         (list quotes (x64-entry-support (x64-applies? kinds names)) "    .section .note.GNU-stack,\"\",@progbits\n")))))))))))
 
     "A procedure's object's assembly (C419), of its `asm-item`."
     (define x64-object-text (subr kfx (sexp) string)

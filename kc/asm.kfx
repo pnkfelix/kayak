@@ -951,6 +951,16 @@
                 (let ((here (i64+ at (padding at (if (i64>= (extract (car cs) 3) 16) 4 3)))))
                   (commons-placed (cdr cs) (i64+ here (extract (car cs) 2)) (cons (tuple (extract (car cs) 1) here) acc))))))))
 
+    (define-rec
+      (labels-once (subr kfx ((listof (tupleof string i64) acyclic) fmap) bool)
+        (lambda (ls seen)
+          "Each label defined once (C611): `as` refuses one defined again, and a
+           second definition would be taken silently for the first."
+          (cond ((null? ls) #t)
+                ((i64= ((with queries fmap-get) seen (extract (car ls) 1)) 1)
+                 (begin (error (string-append "kc: the assembler: a label defined twice: " (extract (car ls) 1))) #f))
+                (else (labels-once (cdr ls) ((with queries fmap-put) seen (extract (car ls) 1) 1)))))))
+
     "`asm-image TEXT` (C451): assembly `TEXT` made one image to run in
      process (`kc run`), as `asm-object` makes its sections: `.text` from
      0, then `.rodata`, `.data` and `.bss` (its commons after), each from a
@@ -960,7 +970,8 @@
       (lambda (text)
         (tagcase (text-read (reading (list nil nil nil nil nil) 0 nil nil nil nil) text 0 (string-length-i64 text))
           (reading (ss0 cur gs commons sets labels)
-            (let* ((ss (map (lambda ((ps pieces)) (rev-onto-pieces ps nil)) ss0))
+            (let* ((labels-ok (labels-once labels (fm-none)))
+                   (ss (map (lambda ((ps pieces)) (rev-onto-pieces ps nil)) ss0))
                    (longs (map (lambda ((ps pieces)) (settled #f ps (branches-of ps nil))) ss))
                    (syms (concat (map (lambda ((k i64))
                                         (map (lambda ((x (tupleof string i64)))
@@ -994,7 +1005,8 @@
       (lambda (gnu-as-layout text)
         (tagcase (text-read (reading (list nil nil nil nil nil) 0 nil nil nil nil) text 0 (string-length-i64 text))
           (reading (ss0 cur gs commons sets labels)
-            (let* ((ss (map (lambda ((ps pieces)) (rev-onto-pieces ps nil)) ss0))
+            (let* ((labels-ok (labels-once labels (fm-none)))
+                   (ss (map (lambda ((ps pieces)) (rev-onto-pieces ps nil)) ss0))
                    (longs (map (lambda ((ps pieces)) (settled gnu-as-layout ps (branches-of ps nil))) ss))
                    (syms (concat (map (lambda ((k i64))
                                         (map (lambda ((x (tupleof string i64)))

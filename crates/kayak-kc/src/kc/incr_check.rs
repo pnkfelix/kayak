@@ -1355,7 +1355,7 @@ pub mod incremental_check {
                     let tagcase_ = form;
                     if Sexp::__is_Lst(tagcase_) {
                         let (xs, src_file, src_line, src_pos,) = Sexp::__Lst(tagcase_);
-                        let p = module_prep(near(v, src_file, src_line, src_pos), form);
+                        let p = module_stars_checked(near(v, src_file, src_line, src_pos), module_prep(near(v, src_file, src_line, src_pos), form));
                         let inner = prep_inner(p);
                         let ordering = module_order_memo(inner, prep_forms(p), car(texts), old, made);
                         let scope = fnv_strings(kayak_rt::heap_cons(prep_name(p), concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), f: kayak_rt::data::DataAt<'static, Sexp>| {

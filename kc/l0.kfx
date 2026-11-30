@@ -135,6 +135,13 @@
     (define l0-bigint-term (subr kfx (string) string)
       (lambda (t) (string-append "(bigint \"" (string-append t "\")"))))
 
+    (define l0-tag-name (subr kfx (sexp) string)
+      (lambda (e)
+        "A sum's tag as written, as the checker reads it (`label-of`): a
+         keyword `#:t` the tag `t` (C291), a procedural macro's alias
+         `%~K.N:t` too (C446), in `sum` and in a `tagcase`'s arm alike (C611)."
+        (label-of e)))
+
     (define not-yet (subr kfx (string string) string)
       (lambda (path what) (begin (error (string-append "kc: " (string-append path (string-append ": not yet: " what)))) "")))
 
@@ -164,11 +171,26 @@
             (else other (begin (error "kc: not yet: a quoted datum of this kind") "")))))
       (l0-quoted-items (subr kfx (sexps) string)
         (lambda (ys)
-          "A quoted list's items: `cons`es onto `nil`, or, after a `.`, onto its
-           last item (C448: a dotted datum)."
+          "A quoted list's items: constant pairs, `(quoted CAR CDR)`, onto
+           `nil`, or, after a `.`, onto its last item (C448: a dotted datum).
+           A constant pair is made once, and equal ones are one (C611; Fixpt's
+           quotes are interned, `datum/quote-identity.fx`): the back end's."
           (cond ((null? ys) "(nil)")
                 ((and (sym-is? (car ys) ".") (not (null? (cdr ys))) (null? (cdr (cdr ys)))) (l0-quoted (second ys)))
-                (else (string-list-append (list "(prim cons " (l0-quoted (car ys)) " " (l0-quoted-items (cdr ys)) ")"))))))))
+                (else (string-list-append (list "(quoted " (l0-quoted (car ys)) " " (l0-quoted-items (cdr ys)) ")")))))))
+
+    (define-rec
+      (l0-quasi-constant? (subr kfx (sexp) bool)
+        (lambda (d)
+          "Whether a quasiquoted datum is constant: no `unquote`,
+           `unquote-splicing` or `quasiquote` in it, and no vector nor
+           bytevector (which kc makes neither of as a constant)."
+          (tagcase d
+            (sym (n f p) (not (or (string=? n "unquote") (string=? n "unquote-splicing") (string=? n "quasiquote"))))
+            (lst (ys f l p)
+              (and (not (head-is? d "#vector")) (not (head-is? d "#utf8")) (not (head-is? d "#u8"))
+                   (all? l0-quasi-constant? ys)))
+            (else other #t))))))
 
     (hide
       "Names in scope while a term is made: each bound name, innermost first,
@@ -489,7 +511,7 @@
                         ((keyword-name? h) (l0-of path scope env next (keyword-constructed e)))
                         ((and (string=? h "sum") (i64= (size xs) 3))
                          (tagcase (l0-of path scope env next (third xs))
-                           (l0-made (t n1) (l0-made (string-list-append (list "(sum " (kc-datum (str (sym-name (second xs)) "" 0)) " " t ")")) n1))))
+                           (l0-made (t n1) (l0-made (string-list-append (list "(sum " (kc-datum (str (l0-tag-name (second xs)) "" 0)) " " t ")")) n1))))
                         ((and (string=? h "tagcase") (i64>= (size xs) 3))
                          (tagcase (l0-of path scope env next (second xs))
                            (l0-made (t n1)
@@ -651,7 +673,8 @@
             (if (null? arms)
                 (l0-made (words-of (reverse done)) next)
                 (let* ((a (items (car arms)))
-                       (tag (sym-name (car a)))
+                       ;; A tag written as a keyword, `#:t`, is `t` (C291).
+                       (tag (l0-tag-name (car a)))
                        (head (cond ((string=? tag "else") "else")
                                    ((tagcase (second a) (lst (ys f l p) #t) (else other #f)) "parts")
                                    (else "whole")))
@@ -692,9 +715,9 @@
                                             (map (lambda ((d sexp))
                                                    ;; Each datum by its own kind's equality, and
                                                    ;; quoted: a datum, never a variable's name.
-                                                   (lst (list (sym (tagcase d (num (k f2 p2) "=") (chr (ch f2 p2) "char=?") (str (s f2 p2) "string=?") (else other "eq?")) f p)
+                                                   (lst (list (sym (tagcase d (num (k f2 p2) "=") (big (t f2 p2) "=") (chr (ch f2 p2) "char=?") (str (s f2 p2) "string=?") (else other "eq?")) f p)
                                                               (sym key f p)
-                                                              (tagcase d (num (k f2 p2) d) (chr (ch f2 p2) d) (str (s f2 p2) d) (else other (lst (list (sym "quote" f p) d) f l p))))
+                                                              (tagcase d (num (k f2 p2) d) (big (t f2 p2) d) (chr (ch f2 p2) d) (str (s f2 p2) d) (else other (lst (list (sym "quote" f p) d) f l p))))
                                                         f l p))
                                                  (items (car c))))
                                       f l p)
@@ -732,6 +755,8 @@
             (tagcase d
               (lst (ys f l p)
                 (cond ((null? ys) (l0-made "(nil)" next))
+                      ;; A constant part the quote it reads as (C611).
+                      ((l0-quasi-constant? d) (l0-made (l0-quoted d) next))
                       ((and (i64= (size ys) 2) (sym-is? (car ys) "unquote"))
                        (if (i64= depth 1)
                            (l0-of path scope env next (second ys))
@@ -755,9 +780,13 @@
           (lambda (path scope env next ys depth done)
             "A list's items, each made in turn (`done`, the newest first, each
              `cons` or `,@`'s `append` open), then closed onto `nil`."
-            (if (or (null? ys) (and (sym-is? (car ys) ".") (not (null? (cdr ys))) (null? (cdr (cdr ys)))))
-                ;; Closed onto `nil`, or, after a `.`, onto its last item (C448).
-                (tagcase (if (null? ys) (l0-made "(nil)" next) (l0-quasi path scope env next (second ys) depth))
+            (if (or (null? ys) (and (sym-is? (car ys) ".") (not (null? (cdr ys))) (null? (cdr (cdr ys))))
+                    (all? l0-quasi-constant? ys))
+                ;; Closed onto `nil`, or, after a `.`, onto its last item (C448);
+                ;; or onto the rest, constant, its quote (C611).
+                (tagcase (cond ((null? ys) (l0-made "(nil)" next))
+                               ((all? l0-quasi-constant? ys) (l0-made (l0-quoted-items ys) next))
+                               (else (l0-quasi path scope env next (second ys) depth)))
                   (l0-made (tail n1)
                     (l0-made (string-append (string-list-append (reverse (map (lambda ((s string)) (string-append "(prim " s)) done)))
                                             (string-append (string-append " " tail) (string-list-append (map (lambda ((s string)) ")") done))))

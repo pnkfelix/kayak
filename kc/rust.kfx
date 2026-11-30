@@ -132,6 +132,10 @@
                   ;; kayak-rt's heap; `pair?` of a list, that it is not empty (C406).
                   ((and (string=? h "prim") (string=? (prim-name t) "cons"))
                    (string-list-append (list "heap_cons(" (rust-args (prim-args t)) ")")))
+                  ;; A quote's constant pair (C611), made each time here: Rust's
+                  ;; back end does not intern quotes.
+                  ((string=? h "quoted")
+                   (string-list-append (list "heap_cons(" (rust-args (cdr (items t))) ")")))
                   ;; An `i64` an `Int` here (C572): `int->i64` nothing.
                   ((and (string=? h "prim") (string=? (prim-name t) "int->i64")) (rust-of (car (prim-args t))))
                   ((and (string=? h "prim") (string=? (prim-name t) "pair?"))

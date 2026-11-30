@@ -19827,3 +19827,67 @@ model now?" Four questions put; the user took each recommendation
 Six steps follow, in the note; §55 item 10 brought up to date (kc
 compiles processes since C544).
 - **The full check**: `check: all passed`, 91 s (the whole check 39 s; docs alone, the memo kept the rest). The pre-check passed first (14 s).
+
+## C611. kc's wrong answers on Fixpt's programs mended, and kept so by the check (2026-11-30)
+
+The user, after C610: "go back to the suggested order, starting with 1.
+The 4 different outputs, the 15 wrong refusals, and the 3
+accepted-but-refused programs. (And file the other six after that as
+explicit todos to tackle next)": TODO §63 (the seven steps), and the
+memory "kc order of work". Of the pinned Fixpt's 1405 programs, kc and
+the engine now: 393 alike (383 before), 9 kc refuses (15), none answered
+otherwise (4), 2 kc runs that the engine does not (3), 259 at a `not
+yet`. What was wrong, each found by the program that showed it:
+- **`case` of a bignum** (`run/case.fx`): a datum past a fixnum is read as
+  `big`, not `num`, so `case` compared it by `eq?`; now by `=`.
+- **A module's strings** (`modules/strings.fx`): a string among a module's
+  items is a comment (Fixpt's `docs/fx26.md`, Modules); kc made each a
+  top-level expression and wrote it. `module-items` drops them.
+- **A tag written as a keyword or a macro's alias**
+  (`macros/tagcase-label-tag.fx`, `procedural/renamed-type-label-quote.fx`,
+  and so `macros/tagcase`, `run/keyword-tags`, `run/sum-join`): `sum` and a
+  `tagcase`'s arm each took the tag as written, `#:t` or `%~K.N:t`;
+  both now as the checker reads a label (`label-of`, l0's `l0-tag-name`).
+- **Quotes interned** (`datum/quote-identity.fx`): Fixpt makes equal quotes
+  one value, a quasiquote's constant part too. A quoted list's term is now
+  constant pairs, `(quoted CAR CDR)` (and a quasiquote's constant part
+  its quote, `l0-quasi-constant?`); x64 makes each pair once, in `.data`,
+  named by a fingerprint of its term (`kcq_…`), so equal ones in any
+  items are one, written once by `asm` and `asm-entry` (an asm-item's
+  fifth part, its quotes' blocks, kept apart from a lambda's code too).
+  kc's assembler in process writes no address into data, so a pair's
+  fields but constants' words are 0 until the quote is first met, then
+  set (strings', bignums', pairs', symbols'), behind a flag of its own
+  (`kcqi_…`). Rust's back end makes each pair each time, as before.
+- **A module's `define-datatype`** (`modules/datatype.fx`): its
+  constructors were not qualified with the module's name, so the
+  program's `(define rect (with geometry rect))` and the constructor were
+  both `kcg_rect`, and kc's assembler took the second definition for the
+  first: a crash. The constructors are now the module's names and its
+  interface's. And **kc's assembler refuses a label defined twice**
+  (`labels-once`), as `as` does; it found the quotes' blocks written twice
+  at once.
+- **`i64` as Fixpt has it** (`native/i64-as-int.fx`): an `i64` wraps at 64
+  bits and is the integer it stands for, a bignum past a fixnum; kc's
+  `i64+`, `i64-` and `i64*` failed past a fixnum, and read a bignum operand
+  as a fixnum (a crash). Now an `int`'s fast path, and past it kcrt's
+  `kc_int_op` (`i64+` … `i64-modulo`, wrapping); `int->i64` past a fixnum
+  a bignum, no `not yet`.
+- **`->*` in a module refused** (`arrows/star-module-value.fx`), as Fixpt
+  refuses it: `check-module` did, but the memos' check of a module
+  (incr-check.kfx, kc's and kfx's own) did not, so kc accepted what Fixpt
+  refuses (KFX ⊂ FX-26). One test, `module-stars-checked`, for both.
+
+Two the engine fails that kc runs: `native/deep-control.fx` (the engine's
+stack; kc writes Fixpt's native answers) and `preempt/spinner.fx` (the
+engine runs past a minute; kc writes Fixpt's answer): the engine's, not
+kc's. The 9 kc still refuses are all modules (`m::x` paths, `include` of
+a module made, `extend` of one, a `#:qualified` parameter's import), TODO
+§63 step 3.
+
+**The check**: `scripts/kc-parity.py`, a step of the full check (about 2
+minutes on all cores): each program's status (`alike`, `differs`,
+`refused`, `not-yet`, `accepted`, `both-refused`) against
+`tests/kc/parity.txt`; any moved fails it, `--bless` after a step that
+moves programs on.
+- **The full check**: `check: all passed`, 8 min 36 s (the whole check 462 s; kc-parity 122 s of it, 393 alike, none moved). The pre-check passed first (48 s).

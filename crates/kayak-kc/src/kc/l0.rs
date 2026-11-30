@@ -167,6 +167,14 @@ pub mod kc_l0 {
         string_append(str_lit!("(bigint \""), string_append(t, str_lit!("\")")))
     }
 
+    /// A sum's tag as written, as the checker reads it (`label-of`): a
+    /// keyword `#:t` the tag `t` (C291), a procedural macro's alias
+    /// `%~K.N:t` too (C446), in `sum` and in a `tagcase`'s arm alike (C611).
+    #[inline]
+    pub fn l0_tag_name(e: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
+        label_of(e)
+    }
+
     #[inline]
     pub fn not_yet(path: Str, what: Str) -> Str {
         error(string_append(str_lit!("kc: "), string_append(path, string_append(str_lit!(": not yet: "), what))));
@@ -221,15 +229,34 @@ pub mod kc_l0 {
         }
     }
 
-    /// A quoted list's items: `cons`es onto `nil`, or, after a `.`, onto its
-    /// last item (C448: a dotted datum).
+    /// A quoted list's items: constant pairs, `(quoted CAR CDR)`, onto
+    /// `nil`, or, after a `.`, onto its last item (C448: a dotted datum).
+    /// A constant pair is made once, and equal ones are one (C611; Fixpt's
+    /// quotes are interned, `datum/quote-identity.fx`): the back end's.
     pub fn l0_quoted_items(ys: Sexps) -> Str {
         if null_p(ys) {
             str_lit!("(nil)")
         } else if (sym_is_p(car(ys), str_lit!(".")) && not(null_p(cdr(ys))) && null_p(cdr(cdr(ys)))) {
             l0_quoted(second(ys))
         } else {
-            string_list_append(kayak_rt::heap_cons(str_lit!("(prim cons "), kayak_rt::heap_cons(l0_quoted(car(ys)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(l0_quoted_items(cdr(ys)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))))
+            string_list_append(kayak_rt::heap_cons(str_lit!("(quoted "), kayak_rt::heap_cons(l0_quoted(car(ys)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(l0_quoted_items(cdr(ys)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))))
+        }
+    }
+
+    /// Whether a quasiquoted datum is constant: no `unquote`,
+    /// `unquote-splicing` or `quasiquote` in it, and no vector nor
+    /// bytevector (which kc makes neither of as a constant).
+    pub fn l0_quasi_constant_p(d: kayak_rt::data::DataAt<'static, Sexp>) -> bool {
+        let tagcase_ = d;
+        if Sexp::__is_Sym(tagcase_) {
+            let (n, f, p,) = Sexp::__Sym(tagcase_);
+            not((string_eq_p(n, str_lit!("unquote")) || string_eq_p(n, str_lit!("unquote-splicing")) || string_eq_p(n, str_lit!("quasiquote"))))
+        } else if Sexp::__is_Lst(tagcase_) {
+            let (ys, f, l, p,) = Sexp::__Lst(tagcase_);
+            (not(head_is_p(d, str_lit!("#vector"))) && not(head_is_p(d, str_lit!("#utf8"))) && not(head_is_p(d, str_lit!("#u8"))) && all_p(kayak_rt::as_proc(l0_quasi_constant_p), ys))
+        } else {
+            let other = tagcase_;
+            true
         }
     }
 
@@ -1066,7 +1093,7 @@ pub mod kc_l0 {
                     let tagcase_ = l0_of(path, scope, env, next, third(xs));
                     if L0Made::__is_L0Made(tagcase_) {
                         let (t, n1,) = L0Made::__L0Made(tagcase_);
-                        return l0_made(string_list_append(kayak_rt::heap_cons(str_lit!("(sum "), kayak_rt::heap_cons(kc_datum().call(str(sym_name(second(xs)), str_lit!(""), 0i64)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(t, kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))))), n1);
+                        return l0_made(string_list_append(kayak_rt::heap_cons(str_lit!("(sum "), kayak_rt::heap_cons(kc_datum().call(str(l0_tag_name(second(xs)), str_lit!(""), 0i64)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(t, kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))))), n1);
                     } else { kayak_rt::data::no_variant() }
                 } else if (string_eq_p(h, str_lit!("tagcase")) && i64_gt_eq(size(xs), 3i64)) {
                     let tagcase_ = l0_of(path, scope, env, next, second(xs));
@@ -1287,7 +1314,7 @@ pub mod kc_l0 {
                 return l0_made(words_of(reverse(done)), next);
             } else {
                 let a = items(car(arms));
-                let tag = sym_name(car(a));
+                let tag = l0_tag_name(car(a));
                 let head = if string_eq_p(tag, str_lit!("else")) {
                     str_lit!("else")
                 } else if {
@@ -1358,6 +1385,9 @@ pub mod kc_l0 {
                         if Sexp::__is_Num(tagcase_) {
                             let (k, f2, p2,) = Sexp::__Num(tagcase_);
                             str_lit!("=")
+                        } else if Sexp::__is_Big(tagcase_) {
+                            let (t, f2, p2,) = Sexp::__Big(tagcase_);
+                            str_lit!("=")
                         } else if Sexp::__is_Chr(tagcase_) {
                             let (ch, f2, p2,) = Sexp::__Chr(tagcase_);
                             str_lit!("char=?")
@@ -1372,6 +1402,9 @@ pub mod kc_l0 {
                         let tagcase_ = d;
                         if Sexp::__is_Num(tagcase_) {
                             let (k, f2, p2,) = Sexp::__Num(tagcase_);
+                            d
+                        } else if Sexp::__is_Big(tagcase_) {
+                            let (t, f2, p2,) = Sexp::__Big(tagcase_);
                             d
                         } else if Sexp::__is_Chr(tagcase_) {
                             let (ch, f2, p2,) = Sexp::__Chr(tagcase_);
@@ -1426,6 +1459,8 @@ pub mod kc_l0 {
             let (ys, f, l, p,) = Sexp::__Lst(tagcase_);
             if null_p(ys) {
                 l0_made(str_lit!("(nil)"), next)
+            } else if l0_quasi_constant_p(d) {
+                l0_made(l0_quoted(d), next)
             } else if (i64_eq(size(ys), 2i64) && sym_is_p(car(ys), str_lit!("unquote"))) {
                 if i64_eq(depth, 1i64) {
                     l0_of(path, scope, env, next, second(ys))
@@ -1462,9 +1497,11 @@ pub mod kc_l0 {
     /// `cons` or `,@`'s `append` open), then closed onto `nil`.
     pub fn l0_quasi_items(mut path: Str, mut scope: Sexps, mut env: List<kayak_rt::data::DataAt<'static, L0Bound>>, mut next: i64, mut ys: Sexps, mut depth: i64, mut done: List<Str>) -> kayak_rt::data::DataAt<'static, L0Made> {
         loop {
-            if (null_p(ys) || (sym_is_p(car(ys), str_lit!(".")) && not(null_p(cdr(ys))) && null_p(cdr(cdr(ys))))) {
+            if (null_p(ys) || (sym_is_p(car(ys), str_lit!(".")) && not(null_p(cdr(ys))) && null_p(cdr(cdr(ys)))) || all_p(kayak_rt::as_proc(l0_quasi_constant_p), ys)) {
                 let tagcase_ = if null_p(ys) {
                     l0_made(str_lit!("(nil)"), next)
+                } else if all_p(kayak_rt::as_proc(l0_quasi_constant_p), ys) {
+                    l0_made(l0_quoted_items(ys), next)
                 } else {
                     l0_quasi(path, scope, env, next, second(ys), depth)
                 };

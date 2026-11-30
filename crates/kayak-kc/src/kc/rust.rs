@@ -353,6 +353,8 @@ pub mod kc_rust {
                 })), rust_but_last(seq_terms().call(t))), kayak_rt::heap_cons(rust_of(car(reverse(seq_terms().call(t)))), kayak_rt::heap_cons(str_lit!(" }"), kayak_rt::nil())))));
             } else if (string_eq_p(h, str_lit!("prim")) && string_eq_p(prim_name().call(t), str_lit!("cons"))) {
                 return string_list_append(kayak_rt::heap_cons(str_lit!("heap_cons("), kayak_rt::heap_cons(rust_args(prim_args().call(t)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))));
+            } else if string_eq_p(h, str_lit!("quoted")) {
+                return string_list_append(kayak_rt::heap_cons(str_lit!("heap_cons("), kayak_rt::heap_cons(rust_args(cdr(items(t))), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))));
             } else if (string_eq_p(h, str_lit!("prim")) && string_eq_p(prim_name().call(t), str_lit!("int->i64"))) {
                 t = car(prim_args().call(t));
                 continue;

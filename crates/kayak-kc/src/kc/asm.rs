@@ -2560,6 +2560,22 @@ pub mod kc_asm {
         }
     }
 
+    /// Each label defined once (C611): `as` refuses one defined again, and a
+    /// second definition would be taken silently for the first.
+    pub fn labels_once(mut ls: List<Product_11_12<Str, i64>>, mut seen: kayak_rt::data::DataAt<'static, Fmap>) -> bool {
+        loop {
+            if null_p(ls) {
+                return true;
+            } else if i64_eq(queries::fmap_get(seen, car(ls).0), 1i64) {
+                error(string_append(str_lit!("kc: the assembler: a label defined twice: "), car(ls).0));
+                return false;
+            } else {
+                (ls, seen) = (cdr(ls), queries::fmap_put(seen, car(ls).0, 1i64));
+                continue;
+            }
+        }
+    }
+
     // `asm-image TEXT` (C451): assembly `TEXT` made one image to run in
     // process (`kc run`), as `asm-object` makes its sections: `.text` from
     // 0, then `.rodata`, `.data` and `.bss` (its commons after), each from a
@@ -2569,6 +2585,7 @@ pub mod kc_asm {
         let tagcase_ = text_read(reading(kayak_rt::heap_cons(nil::<kayak_rt::data::DataAt<'static, kc_asm::Piece>>(), kayak_rt::heap_cons(nil::<kayak_rt::data::DataAt<'static, kc_asm::Piece>>(), kayak_rt::heap_cons(nil::<kayak_rt::data::DataAt<'static, kc_asm::Piece>>(), kayak_rt::heap_cons(nil::<kayak_rt::data::DataAt<'static, kc_asm::Piece>>(), kayak_rt::heap_cons(nil::<kayak_rt::data::DataAt<'static, kc_asm::Piece>>(), kayak_rt::nil()))))), 0i64, nil::<Str>(), nil::<Product_11_12_13<Str, i64, i64>>(), nil::<Product_11_12<Str, i64>>(), nil::<Product_11_12<Str, i64>>()), text, 0i64, string_length_i64(text));
         if Reading::__is_Reading(tagcase_) {
             let (ss0, cur, gs, commons, sets, labels,) = Reading::__Reading(tagcase_);
+            let labels_ok = labels_once(labels, fm_none());
             let ss = map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), ps: Pieces| {
                 rev_onto_pieces(ps, nil::<kayak_rt::data::DataAt<'static, kc_asm::Piece>>())
             })), ss0);
@@ -2659,6 +2676,7 @@ pub mod kc_asm {
         let tagcase_ = text_read(reading(kayak_rt::heap_cons(nil::<kayak_rt::data::DataAt<'static, kc_asm::Piece>>(), kayak_rt::heap_cons(nil::<kayak_rt::data::DataAt<'static, kc_asm::Piece>>(), kayak_rt::heap_cons(nil::<kayak_rt::data::DataAt<'static, kc_asm::Piece>>(), kayak_rt::heap_cons(nil::<kayak_rt::data::DataAt<'static, kc_asm::Piece>>(), kayak_rt::heap_cons(nil::<kayak_rt::data::DataAt<'static, kc_asm::Piece>>(), kayak_rt::nil()))))), 0i64, nil::<Str>(), nil::<Product_11_12_13<Str, i64, i64>>(), nil::<Product_11_12<Str, i64>>(), nil::<Product_11_12<Str, i64>>()), text, 0i64, string_length_i64(text));
         if Reading::__is_Reading(tagcase_) {
             let (ss0, cur, gs, commons, sets, labels,) = Reading::__Reading(tagcase_);
+            let labels_ok = labels_once(labels, fm_none());
             let ss = map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), ps: Pieces| {
                 rev_onto_pieces(ps, nil::<kayak_rt::data::DataAt<'static, kc_asm::Piece>>())
             })), ss0);

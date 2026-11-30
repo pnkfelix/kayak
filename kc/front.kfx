@@ -630,16 +630,28 @@
         (module-items (subr kfx (sexps bool (listof sexp acyclic)) sexps)
           (lambda (its hidden acc)
             "A module's items, `hide`s opened, each marked hidden or not:
-             `(hidden ITEM)`, `(given ITEM)`."
+             `(hidden ITEM)`, `(given ITEM)`; a string a comment, no item
+             (Fixpt's `docs/fx26.md`, Modules)."
             (if (null? its)
                 (reverse acc)
                 (let ((it (car its)))
-                  (if (head-is? it "hide")
-                      (module-items (cdr its) hidden (onto (reverse (module-items (cdr (items it)) #t nil)) acc))
-                      (module-items (cdr its) hidden (cons (lst (list (sym (if hidden "hidden" "given") "" 0) it) "" 0 0) acc))))))))
+                  (cond
+                    ((tagcase it (str (t f p) #t) (else other #f)) (module-items (cdr its) hidden acc))
+                    ((head-is? it "hide")
+                     (module-items (cdr its) hidden (onto (reverse (module-items (cdr (items it)) #t nil)) acc)))
+                    (else (module-items (cdr its) hidden (cons (lst (list (sym (if hidden "hidden" "given") "" 0) it) "" 0 0) acc)))))))))
 
       (define item-defined (subr kfx (sexp) string)
         (lambda (it) (if (head-is? it "define") (form-name it) (if (type-form? it) (type-form-name it) ""))))
+
+      (define datatype-constructors (subr kfx (sexp) (listof string acyclic))
+        (lambda (it)
+          "A `define-datatype`'s constructors' names (C611): a module's items
+           too, qualified as its definitions are."
+          (if (head-is? it "define-datatype")
+              (concat (map (lambda ((c sexp)) (tagcase c (lst (ys f l p) (if (null? ys) nil (tagcase (car ys) (sym (n f2 p2) (the strings (list n))) (else other nil)))) (else other nil)))
+                           (cdr (cdr (items it)))))
+              nil)))
 
       (define module-form? (subr kfx (sexp) bool)
         (lambda (f) (and (head-is? f "define") (i64>= (size (items f)) 3) (head-is? (car (reverse (items f))) "module"))))
@@ -913,10 +925,11 @@
                   (cond ((module-form? f)
                          (let* ((m (form-name f))
                                 (its (module-items (items-included (cdr (items (car (reverse (items f))))) ms) #f nil))
-                                (names (filter (lambda ((n string)) (not (string=? n ""))) (map (lambda ((x sexp)) (item-defined (second (items x)))) its)))
-                                (given (concat (map (lambda ((x sexp)) (if (and (sym-is? (car (items x)) "given") (head-is? (second (items x)) "define"))
-                                                                          (the strings (list (form-name (second (items x)))))
-                                                                          nil))
+                                (names (filter (lambda ((n string)) (not (string=? n "")))
+                                               (concat (map (lambda ((x sexp)) (cons (item-defined (second (items x))) (datatype-constructors (second (items x))))) its))))
+                                (given (concat (map (lambda ((x sexp)) (cond ((not (sym-is? (car (items x)) "given")) nil)
+                                                                             ((head-is? (second (items x)) "define") (the strings (list (form-name (second (items x))))))
+                                                                             (else (datatype-constructors (second (items x))))))
                                                     its)))
                                 (rs (qualified m names))
                                 (defs (map (lambda ((x sexp))

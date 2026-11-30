@@ -5861,6 +5861,24 @@ pub fn module_prep(v: kayak_rt::data::DataAt<'static, Cv>, form: kayak_rt::data:
     mprep(outer, v, inner, m, made, written, loaded, forms, hidden, hidden_types, names, conversions)
 }
 
+/// Module `p`, refused if a value names a `->*` procedure of the module as
+/// it is made (Fixpt's, C438), whose effect is found only after the
+/// module's values are made; by `check-module` and the memos' check of a
+/// module alike (C611: the memos' had not refused it).
+pub fn module_stars_checked(v: kayak_rt::data::DataAt<'static, Cv>, p: kayak_rt::data::DataAt<'static, Mprep>) -> kayak_rt::data::DataAt<'static, Mprep> {
+    let stars = star_items(prep_forms(p));
+    if any_p(kayak_rt::as_proc(kayak_rt::closure1s((stars,), |(stars,), f: kayak_rt::data::DataAt<'static, Sexp>| {
+        (head_is_p(f, str_lit!("define")) && i64_eq(size(items(f)), 4i64) && not(lambda_form_p(fourth(items(f)))) && any_p(kayak_rt::as_proc(kayak_rt::closure1s((stars,), |(stars,), n: Str| {
+            string_member_p(n, stars)
+        })), names_named_onto(fourth(items(f)), nil::<Str>())))
+    })), prep_forms(p)) {
+        match refuse(v, str_lit!("a module's value names a `->*` procedure of the module, whose effect is found only after the module's values are made (Fixpt's)")) {};
+        p
+    } else {
+        p
+    }
+}
+
 pub fn nested_modules(forms: Sexps) -> Strings {
     concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), f: kayak_rt::data::DataAt<'static, Sexp>| {
         if module_def_p(f) {
@@ -6137,17 +6155,8 @@ pub fn check_items(mut v: kayak_rt::data::DataAt<'static, Cv>, mut m: Str, mut f
 }
 
 pub fn check_module(v: kayak_rt::data::DataAt<'static, Cv>, form: kayak_rt::data::DataAt<'static, Sexp>) -> kayak_rt::data::DataAt<'static, Elab> {
-    let p = module_prep(v, form);
-    let stars = star_items(prep_forms(p));
-    if any_p(kayak_rt::as_proc(kayak_rt::closure1s((stars,), |(stars,), f: kayak_rt::data::DataAt<'static, Sexp>| {
-        (head_is_p(f, str_lit!("define")) && i64_eq(size(items(f)), 4i64) && not(lambda_form_p(fourth(items(f)))) && any_p(kayak_rt::as_proc(kayak_rt::closure1s((stars,), |(stars,), n: Str| {
-            string_member_p(n, stars)
-        })), names_named_onto(fourth(items(f)), nil::<Str>())))
-    })), prep_forms(p)) {
-        match refuse(v, str_lit!("a module's value names a `->*` procedure of the module, whose effect is found only after the module's values are made (Fixpt's)")) {}
-    } else {
-        module_finish(p, check_items(prep_inner(p), prep_name(p), module_order(prep_inner(p), prep_forms(p)), nil::<kayak_rt::data::DataAt<'static, Typed>>()))
-    }
+    let p = module_stars_checked(v, module_prep(v, form));
+    module_finish(p, check_items(prep_inner(p), prep_name(p), module_order(prep_inner(p), prep_forms(p)), nil::<kayak_rt::data::DataAt<'static, Typed>>()))
 }
 
 /// The forms in order; `found`, the types elaborated so far. Each checked

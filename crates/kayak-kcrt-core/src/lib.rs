@@ -639,7 +639,7 @@ fn int_made(block: *mut u64, w: &Wide) -> Result<u64, String> {
 /// The operations kc's code calls past a fixnum (x64.kfx's `x64-int-op`),
 /// by number, as their fixnums' fast paths cannot: an operand a bignum, or
 /// a result past a fixnum.
-const INT_OPS: [&str; 14] = [
+const INT_OPS: [&str; 20] = [
     "+",
     "-",
     "*",
@@ -654,6 +654,15 @@ const INT_OPS: [&str; 14] = [
     "bitwise-ior",
     "bitwise-xor",
     "arithmetic-shift",
+    // An `i64`'s (C611): wrapping at 64 bits, each operand the integer it
+    // stands for, a fixnum or a bignum (Fixpt's `docs/fx26.md`,
+    // "Fixed-width integers").
+    "i64+",
+    "i64-",
+    "i64*",
+    "i64-quotient",
+    "i64-remainder",
+    "i64-modulo",
 ];
 
 /// `(OP a b)` of ints, operation `OP` its number in `INT_OPS`: its value
@@ -692,13 +701,27 @@ fn int_op(args: *const u64, block: *mut u64) -> Result<u64, String> {
                 arg(args, 1)
             });
         }
-        Some("int->i64") => {
-            // kc's `i64` is a fixnum as yet (l0.kfx): one past it, not yet.
-            let v = a.wrapped_i64();
-            return Wide::of_i64(v)
-                .to_fixnum()
-                .map(fixnum)
-                .ok_or_else(|| "kc: not yet: an i64 past a fixnum".to_string());
+        // An `i64` past a fixnum a bignum (C611), as Fixpt's.
+        Some("int->i64") => Wide::of_i64(a.wrapped_i64()),
+        Some(o) if o.starts_with("i64") => {
+            let (x, y) = (a.wrapped_i64(), b.wrapped_i64());
+            let zero = || "division by zero".to_string();
+            Wide::of_i64(match o {
+                "i64+" => x.wrapping_add(y),
+                "i64-" => x.wrapping_sub(y),
+                "i64*" => x.wrapping_mul(y),
+                _ if y == 0 => return Err(zero()),
+                "i64-quotient" => x.wrapping_div(y),
+                "i64-remainder" => x.wrapping_rem(y),
+                _ => {
+                    let r = x.wrapping_rem(y);
+                    if r != 0 && (r < 0) != (y < 0) {
+                        r.wrapping_add(y)
+                    } else {
+                        r
+                    }
+                }
+            })
         }
         // Two's complement of any size (C573), as kayak-rt's.
         Some("bitwise-and") => a.bitwise(&b, |p, q| p & q),
