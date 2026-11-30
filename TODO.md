@@ -2821,7 +2821,10 @@ times are. In order:
    - ~~a parameter `#:qualified`/`#:unqualified`'s crash~~ and ~~paths~~
      (C617: a flattened module's `define*`s were no definitions to kc; a
      path's last `with`, a whole top-level form, lost its note);
-   - loads of files of module parameters: kfx makes one `made--load--K`
+   - ~~loads of files of module parameters made once~~ (C619: an
+     instance a procedure includes made at each include, its maker
+     called; the user: kc follows FX-26, not KFX's limits);
+   - (was:) loads of files of module parameters: kfx makes one `made--load--K`
      for a path and its arguments, where FX-26 makes one at each call
      inside a procedure (`modules/load-parameters`: kc refuses an
      include of one inside a procedure, not yet); a parameter

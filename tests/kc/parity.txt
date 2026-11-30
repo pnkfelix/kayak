@@ -774,7 +774,7 @@ both-refused modules/load-cycle.fx
 both-refused modules/load-deep-missing.fx
 both-refused modules/load-deep.fx
 both-refused modules/load-defined-twice.fx
-not-yet modules/load-input-argument.fx
+alike modules/load-input-argument.fx
 alike modules/load-input-built-in.fx
 both-refused modules/load-input-two.fx
 alike modules/load-input.fx
@@ -788,7 +788,7 @@ both-refused modules/load-moduleof.fx
 alike modules/load-nested.fx
 alike modules/load-param-datatype.fx
 both-refused modules/load-parameters-bad.fx
-not-yet modules/load-parameters.fx
+alike modules/load-parameters.fx
 alike modules/load-reexport.fx
 both-refused modules/load-shared-named.fx
 both-refused modules/load-shared.fx

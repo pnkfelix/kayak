@@ -20151,3 +20151,36 @@ alike. Left of the kind: a standard name the program's own hides
 (`macros/toplevel-standard`, `-shadowed-standard`) and a global defined
 twice (`toplevel-redefined`), not modules'.
 - **The full check**: `check: all passed`, 4 min 09 s (the whole check 186 s, its memos kept; kc-steps 0 wrong; kc-parity 492 alike, none moved). The pre-check passed first (39 s).
+
+## C619. An instance of a file of parameters made at each call, in kc (2026-11-30)
+
+TODO §63 step 3d. The user, asked whether to depart from kfx's splice
+here: "Kc should follow Fixpt's (and thus FX26) semantics. KFX is
+deliberately a sub language with its own specific limitations so that it
+can be readily transpiled to Rust; kc is not supposed to be imposing
+such limits on itself." (The memory "kc follows FX-26, not KFX".)
+
+- **What FX-26 does**: a file of `module-parameters` is a maker; each
+  call makes an instance (`modules/load-parameters`: two calls, two
+  counts, 15). kfx's splice makes one module for a path and its
+  arguments, `made--load--K` (C116, KFX's modules being Rust's), so a
+  maker's load given its own region was one instance for all calls (kc
+  gave 56, then was kept `not yet`, C615). The engine makes such an
+  instance again where it is named (`cg-made`, `instance-load?`).
+- **kc's** (front.kfx, at load): each instance a procedure includes,
+  and each one such an instance includes in turn (`instances-from`, to
+  a fixpoint), is marked (`instances-marked`); its definition becomes
+  its maker, `(define N%make (lambda () (module ...)))`, its values in
+  order kept (`%given N`); each `(include N)` in a procedure
+  `(include (%made "VALUES" (N%make)))`, which the module's lowering
+  makes once at that include, each value bound to its field
+  (`includes-made`).
+- **Found on the way** (`modules/load-input-argument`): a hidden global
+  a `load-input` defines first has its root, its `define` and its name
+  at the place of the load in the form after it, an argument the
+  checker noted a reshape at; kc reshaped the `define` itself. A
+  definition's keyword and name are now kept as they are
+  (`kc-modules-lowered`); its value lowered.
+- kc-parity: 2 programs `alike` (`load-parameters`,
+  `load-input-argument`); 494 alike, 165 not yet.
+- **The full check**: `check: all passed`, 4 min 00 s (the whole check 176 s, its memos kept; kc-steps 0 wrong; kc-parity 494 alike, none moved). The pre-check passed first (34 s).

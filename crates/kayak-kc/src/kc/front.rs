@@ -1912,6 +1912,24 @@ pub mod kc_front {
                 e
             } else if (sym_is_p(car(xs), str_lit!("quote")) || sym_is_p(car(xs), str_lit!("quasiquote"))) {
                 e
+            } else if (sym_is_p(car(xs), str_lit!("include")) && i64_eq(size(xs), 2i64) && {
+                let tagcase_ = second(xs);
+                if Sexp::__is_Sym(tagcase_) {
+                    let (n, f2, p2,) = Sexp::__Sym(tagcase_);
+                    (instance_marked_p(n, ms) && not(null_p(module_of(string_append(str_lit!("%given "), n), ms))))
+                } else {
+                    let other = tagcase_;
+                    false
+                }
+            }) {
+                let (n, f2, p2) = (sym_name(second(xs)), datum_file(second(xs)), datum_pos(second(xs)));
+                lst(kayak_rt::heap_cons(car(xs), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("%made"), f2, p2), kayak_rt::heap_cons(str(words_of({
+                    let tagcase_ = car(module_of(string_append(str_lit!("%given "), n), ms));
+                    if Kmod::__is_Kmod(tagcase_) {
+                        let (m, es,) = Kmod::__Kmod(tagcase_);
+                        es
+                    } else { kayak_rt::data::no_variant() }
+                }), f2, p2), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(string_append(n, str_lit!("%make")), f2, p2), kayak_rt::nil()), f2, 0i64, p2), kayak_rt::nil()))), f2, 0i64, p2), kayak_rt::nil())), f, l, p)
             } else if sym_is_p(car(xs), str_lit!("module")) {
                 let ks = if in_proc {
                     filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), k: kayak_rt::data::DataAt<'static, Kmod>| {
@@ -2779,13 +2797,118 @@ pub mod kc_front {
         }, others))
     }
 
+    // Whether `e` is the module a load of a file of parameters made, `(module
+    // (%loaded path %instance ...) ...)` (C619; the engine's `instance-load?`).
+    pub fn instance_module_p(e: kayak_rt::data::DataAt<'static, Sexp>) -> bool {
+        (head_is_p(e, str_lit!("module")) && i64_gt_eq(size(items(e)), 2i64) && head_is_p(second(items(e)), str_lit!("%loaded")) && any_p(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
+            sym_is_p(x, str_lit!("%instance"))
+        })), items(second(items(e)))))
+    }
+
+    /// The loads' modules (`made--load--K`) a procedure in `e` includes.
+    pub fn proc_includes_onto(e: kayak_rt::data::DataAt<'static, Sexp>, in_proc: bool, acc: Strings) -> Strings {
+        let tagcase_ = e;
+        if Sexp::__is_Lst(tagcase_) {
+            let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
+            if null_p(xs) {
+                acc
+            } else if (sym_is_p(car(xs), str_lit!("quote")) || sym_is_p(car(xs), str_lit!("quasiquote"))) {
+                acc
+            } else if (in_proc && sym_is_p(car(xs), str_lit!("include")) && i64_eq(size(xs), 2i64) && {
+                let tagcase_ = second(xs);
+                if Sexp::__is_Sym(tagcase_) {
+                    let (n, f2, p2,) = Sexp::__Sym(tagcase_);
+                    has_prefix_p(n, str_lit!("made--load--"))
+                } else {
+                    let other = tagcase_;
+                    false
+                }
+            }) {
+                kayak_rt::heap_cons(sym_name(second(xs)), acc)
+            } else {
+                proc_includes_all(xs, (in_proc || sym_is_p(car(xs), str_lit!("lambda")) || sym_is_p(car(xs), str_lit!("plambda"))), acc)
+            }
+        } else {
+            let other = tagcase_;
+            acc
+        }
+    }
+
+    pub fn proc_includes_all(mut es: Sexps, mut in_proc: bool, mut acc: Strings) -> Strings {
+        loop {
+            if null_p(es) {
+                return acc;
+            } else {
+                (es, acc) = (cdr(es), proc_includes_onto(car(es), in_proc, acc));
+                continue;
+            }
+        }
+    }
+
+    // Each instance of a file of parameters a procedure includes, marked
+    // among the modules kc knows, `(kmod "%instance N" ())` (C619): made
+    // at each include, not once. FX-26 makes one each time its maker is
+    // called (Fixpt's; the engine's `cg-made`, an instance made again where
+    // it is named); kfx's splice makes one module for a path and its
+    // arguments, a KFX limit (its modules Rust's) kc does not take on.
+    /// `ns`, the instances made at each include so far, and those an
+    /// instance among them includes, its module made in its maker: till
+    /// no more are.
+    pub fn instances_from(mut fs: Sexps, mut ns: Strings) -> Strings {
+        loop {
+            let marked = filter(kayak_rt::as_proc(kayak_rt::closure1s((ns,), |(ns,), f: kayak_rt::data::DataAt<'static, Sexp>| {
+                (module_form_p(f) && string_member_p(form_name(f), ns) && instance_module_p(car(reverse(items(f)))))
+            })), fs);
+            let more = filter(kayak_rt::as_proc(kayak_rt::closure1s((ns,), |(ns,), n: Str| {
+                not(string_member_p(n, ns))
+            })), proc_includes_all(marked, true, nil::<Str>()));
+            if null_p(more) {
+                return ns;
+            } else {
+                ns = onto(more, ns);
+                continue;
+            }
+        }
+    }
+
+    pub fn instances_marked(fs: Sexps) -> List<kayak_rt::data::DataAt<'static, Kmod>> {
+        let ns = instances_from(fs, proc_includes_all(fs, false, nil::<Str>()));
+        concat(map(kayak_rt::as_proc(kayak_rt::closure1s((ns,), |(ns,), f: kayak_rt::data::DataAt<'static, Sexp>| {
+            if (module_form_p(f) && string_member_p(form_name(f), ns) && instance_module_p(car(reverse(items(f))))) {
+                the::<List<kayak_rt::data::DataAt<'static, Kmod>>>(kayak_rt::heap_cons(kmod(string_append(str_lit!("%instance "), form_name(f)), nil::<Str>()), kayak_rt::nil()))
+            } else {
+                nil::<kayak_rt::data::DataAt<'static, kc_front::Kmod>>()
+            }
+        })), fs))
+    }
+
+    #[inline]
+    pub fn instance_marked_p(n: Str, ms: List<kayak_rt::data::DataAt<'static, Kmod>>) -> bool {
+        not(null_p(module_of(string_append(str_lit!("%instance "), n), ms)))
+    }
+
     pub fn modules_expanded(mut fs: Sexps, mut ms: List<kayak_rt::data::DataAt<'static, Kmod>>, mut acc: Sexps, mut faces: List<kayak_rt::data::DataAt<'static, Kface>>) -> Sexps {
         loop {
             if null_p(fs) {
                 return reverse(acc);
             } else {
                 let f = car(fs);
-                if module_form_p(f) {
+                if (module_form_p(f) && instance_marked_p(form_name(f), ms)) {
+                    let its = module_items(items_included(statics_all(cdr(items(car(reverse(items(f))))), ms), ms), false, nil::<kayak_rt::data::DataAt<'static, Sexp>>());
+                    let given = concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
+                        if not(sym_is_p(car(items(x)), str_lit!("given"))) {
+                            nil::<Str>()
+                        } else if (head_is_p(second(items(x)), str_lit!("define")) || head_is_p(second(items(x)), str_lit!("define*"))) {
+                            the::<Strings>(kayak_rt::heap_cons(form_name(second(items(x))), kayak_rt::nil()))
+                        } else if head_is_p(second(items(x)), str_lit!("define-rec")) {
+                            rec_member_names(second(items(x)))
+                        } else {
+                            datatype_constructors(second(items(x)))
+                        }
+                    })), its));
+                    (fs, ms) = (kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("define"), str_lit!(""), 0i64), kayak_rt::heap_cons(sym(string_append(form_name(f), str_lit!("%make")), str_lit!(""), 0i64), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("lambda"), str_lit!(""), 0i64), kayak_rt::heap_cons(lst(nil::<kayak_rt::data::DataAt<'static, Sexp>>(), str_lit!(""), 0i64, 0i64), kayak_rt::heap_cons(car(reverse(items(f))), kayak_rt::nil()))), str_lit!(""), 0i64, 0i64), kayak_rt::nil()))), datum_file(f), 0i64, datum_pos(f)), cdr(fs)), kayak_rt::heap_cons(kmod(string_append(str_lit!("%given "), form_name(f)), given), ms));
+                    continue;
+                } else if module_form_p(f) {
                     let m = form_name(f);
                     let its = module_items(items_included(statics_all(cdr(items(car(reverse(items(f))))), ms), ms), false, nil::<kayak_rt::data::DataAt<'static, Sexp>>());
                     let names = filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), n: Str| {
@@ -3052,7 +3175,26 @@ pub mod kc_front {
                 return onto(reverse(front), reverse(rest));
             } else {
                 let it = car(its);
-                if (head_is_p(it, str_lit!("include")) && i64_eq(size(items(it)), 2i64) && not({
+                if (head_is_p(it, str_lit!("include")) && i64_eq(size(items(it)), 2i64) && head_is_p(second(items(it)), str_lit!("%made"))) {
+                    let e = third(items(second(items(it))));
+                    let ns = {
+                        let tagcase_ = second(items(second(items(it))));
+                        if Sexp::__is_Str(tagcase_) {
+                            let (t, f2, p2,) = Sexp::__Str(tagcase_);
+                            spaced_words_of(t)
+                        } else {
+                            let other = tagcase_;
+                            nil::<Str>()
+                        }
+                    };
+                    let x = string_append(str_lit!("%include-"), i64_to_string(k));
+                    let made = lst(kayak_rt::heap_cons(sym(str_lit!("define"), str_lit!(""), 0i64), kayak_rt::heap_cons(sym(x, str_lit!(""), 0i64), kayak_rt::heap_cons(e, kayak_rt::nil()))), str_lit!(""), 0i64, 0i64);
+                    let ds = map2(kayak_rt::as_proc(kayak_rt::closure2s((x,), |(x,), n: Str, i: i64| {
+                        lst(kayak_rt::heap_cons(sym(str_lit!("define"), str_lit!(""), 0i64), kayak_rt::heap_cons(sym(n, str_lit!(""), 0i64), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("extract"), str_lit!(""), 0i64), kayak_rt::heap_cons(sym(x, str_lit!(""), 0i64), kayak_rt::heap_cons(num(i, str_lit!(""), 0i64), kayak_rt::nil()))), str_lit!(""), 0i64, 0i64), kayak_rt::nil()))), str_lit!(""), 0i64, 0i64)
+                    })), ns, index_list(1i64, size(ns)));
+                    (its, k, front) = (cdr(its), i64_plus(k, 1i64), onto(reverse(ds), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("hide"), str_lit!(""), 0i64), kayak_rt::heap_cons(made, kayak_rt::nil())), str_lit!(""), 0i64, 0i64), front)));
+                    continue;
+                } else if (head_is_p(it, str_lit!("include")) && i64_eq(size(items(it)), 2i64) && not({
                     let tagcase_ = second(items(it));
                     if Sexp::__is_Sym(tagcase_) {
                         let (n, f2, p2,) = Sexp::__Sym(tagcase_);
@@ -3221,9 +3363,30 @@ pub mod kc_front {
     }
 
     // Form `f`, located, its modules made values by its facts `fs` (C614).
-    #[inline]
     pub fn kc_modules_lowered(f: kayak_rt::data::DataAt<'static, Sexp>, fs: Sexps) -> kayak_rt::data::DataAt<'static, Sexp> {
-        lowered(f, fs)
+        let tagcase_ = f;
+        if Sexp::__is_Lst(tagcase_) {
+            let (xs, fl, l, p,) = Sexp::__Lst(tagcase_);
+            if null_p(xs) {
+                f
+            } else if (not(null_p(cdr(xs))) && {
+                let tagcase_ = car(xs);
+                if Sexp::__is_Sym(tagcase_) {
+                    let (n, f2, p2,) = Sexp::__Sym(tagcase_);
+                    has_prefix_p(n, str_lit!("define"))
+                } else {
+                    let other = tagcase_;
+                    false
+                }
+            }) {
+                lst(kayak_rt::heap_cons(car(xs), kayak_rt::heap_cons(second(xs), lowered_all(cdr(cdr(xs)), fs))), fl, l, p)
+            } else {
+                lowered(f, fs)
+            }
+        } else {
+            let other = tagcase_;
+            lowered(f, fs)
+        }
     }
 
     // Whether the file `PATH`'s text is as it was (C417): its forms' inputs
@@ -3273,7 +3436,7 @@ pub mod kc_front {
             map(kayak_rt::as_proc(io_parked), forms)
         } else {
             forms
-        }, nil::<kayak_rt::data::DataAt<'static, kc_front::Kmod>>(), nil::<kayak_rt::data::DataAt<'static, Sexp>>(), faces_of(forms))), 0i64, nil::<Str>())));
+        }, instances_marked(forms), nil::<kayak_rt::data::DataAt<'static, Sexp>>(), faces_of(forms))), 0i64, nil::<Str>())));
         let keys = map(kd, keyed);
         let keys_text = string_append(str_lit!("("), string_append(words_of(keys), str_lit!(")")));
         let old = db_node(d, key1(str_lit!("keys"), path));

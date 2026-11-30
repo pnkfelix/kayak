@@ -789,6 +789,16 @@
               (lst (xs f l p)
                 (cond ((null? xs) e)
                       ((or (sym-is? (car xs) "quote") (sym-is? (car xs) "quasiquote")) e)
+                      ;; An instance's include, its maker called (C619).
+                      ((and (sym-is? (car xs) "include") (i64= (size xs) 2)
+                            (tagcase (second xs) (sym (n f2 p2) (and (instance-marked? n ms) (not (null? (module-of (string-append "%given " n) ms))))) (else other #f)))
+                       (let ((n (sym-name (second xs))) (f2 (datum-file (second xs))) (p2 (datum-pos (second xs))))
+                         (lst (list (car xs)
+                                    (lst (list (sym "%made" f2 p2)
+                                               (str (words-of (tagcase (car (module-of (string-append "%given " n) ms)) (kmod (m es) es))) f2 p2)
+                                               (lst (list (sym (string-append n "%make") f2 p2)) f2 0 p2))
+                                         f2 0 p2))
+                              f l p)))
                       ((sym-is? (car xs) "module")
                        (let ((ks (if in-proc (filter (lambda ((k kmod)) (tagcase k (kmod (m es) (not (has-prefix? m "made--load--"))))) ms) ms)))
                          (lst (cons (car xs) (items-included (statics-all-in (cdr xs) ms in-proc) ks)) f l p)))
@@ -1141,13 +1151,80 @@
                  (members (concat (map (lambda ((d sexp)) (if (head-is? d "define-rec") (cdr (items d)) (list (lst (cdr (items d)) "" 0 0)))) vals))))
             (onto types (onto (if (null? members) nil (list (lst (cons (sym "define-rec" "" 0) members) "" 0 0))) others)))))
 
+      "Whether `e` is the module a load of a file of parameters made, `(module
+       (%loaded path %instance ...) ...)` (C619; the engine's `instance-load?`)."
+      (define instance-module? (subr kfx (sexp) bool)
+        (lambda (e)
+          (and (head-is? e "module") (i64>= (size (items e)) 2) (head-is? (second (items e)) "%loaded")
+               (any? (lambda ((x sexp)) (sym-is? x "%instance")) (items (second (items e)))))))
+
+      (define-rec
+        (proc-includes-onto (subr kfx (sexp bool strings) strings)
+          (lambda (e in-proc acc)
+            "The loads' modules (`made--load--K`) a procedure in `e` includes."
+            (tagcase e
+              (lst (xs f l p)
+                (cond ((null? xs) acc)
+                      ((or (sym-is? (car xs) "quote") (sym-is? (car xs) "quasiquote")) acc)
+                      ((and in-proc (sym-is? (car xs) "include") (i64= (size xs) 2)
+                            (tagcase (second xs) (sym (n f2 p2) (has-prefix? n "made--load--")) (else other #f)))
+                       (cons (sym-name (second xs)) acc))
+                      (else (proc-includes-all xs (or in-proc (sym-is? (car xs) "lambda") (sym-is? (car xs) "plambda")) acc))))
+              (else other acc))))
+        (proc-includes-all (subr kfx (sexps bool strings) strings)
+          (lambda (es in-proc acc) (if (null? es) acc (proc-includes-all (cdr es) in-proc (proc-includes-onto (car es) in-proc acc))))))
+
+      "Each instance of a file of parameters a procedure includes, marked
+       among the modules kc knows, `(kmod \"%instance N\" ())` (C619): made
+       at each include, not once. FX-26 makes one each time its maker is
+       called (Fixpt's; the engine's `cg-made`, an instance made again where
+       it is named); kfx's splice makes one module for a path and its
+       arguments, a KFX limit (its modules Rust's) kc does not take on."
+      (define-rec
+        (instances-from (subr kfx (sexps strings) strings)
+          (lambda (fs ns)
+            "`ns`, the instances made at each include so far, and those an
+             instance among them includes, its module made in its maker: till
+             no more are."
+            (let* ((marked (filter (lambda ((f sexp)) (and (module-form? f) (string-member? (form-name f) ns) (instance-module? (car (reverse (items f)))))) fs))
+                   (more (filter (lambda ((n string)) (not (string-member? n ns))) (proc-includes-all marked #t nil))))
+              (if (null? more) ns (instances-from fs (onto more ns)))))))
+
+      (define instances-marked (subr kfx (sexps) (listof kmod acyclic))
+        (lambda (fs)
+          (let ((ns (instances-from fs (proc-includes-all fs #f nil))))
+            (concat (map (lambda ((f sexp))
+                           (if (and (module-form? f) (string-member? (form-name f) ns) (instance-module? (car (reverse (items f)))))
+                               (the (listof kmod acyclic) (list (kmod (string-append "%instance " (form-name f)) nil)))
+                               nil))
+                         fs)))))
+
+      (define instance-marked? (subr kfx (string (listof kmod acyclic)) bool)
+        (lambda (n ms) (not (null? (module-of (string-append "%instance " n) ms)))))
+
       (define-rec
         (modules-expanded (subr kfx (sexps (listof kmod acyclic) sexps (listof kface acyclic)) sexps)
           (lambda (fs ms acc faces)
             (if (null? fs)
                 (reverse acc)
                 (let ((f (car fs)))
-                  (cond ((module-form? f)
+                  (cond ;; An instance made at each include (C619): its maker.
+                        ;; Its values, in order, kept (`%given N`) for each include.
+                        ((and (module-form? f) (instance-marked? (form-name f) ms))
+                         (let* ((its (module-items (items-included (statics-all (cdr (items (car (reverse (items f))))) ms) ms) #f nil))
+                                (given (concat (map (lambda ((x sexp)) (cond ((not (sym-is? (car (items x)) "given")) nil)
+                                                                             ((or (head-is? (second (items x)) "define") (head-is? (second (items x)) "define*"))
+                                                                              (the strings (list (form-name (second (items x))))))
+                                                                             ((head-is? (second (items x)) "define-rec") (rec-member-names (second (items x))))
+                                                                             (else (datatype-constructors (second (items x))))))
+                                                    its))))
+                           (modules-expanded
+                             (cons (lst (list (sym "define" "" 0) (sym (string-append (form-name f) "%make") "" 0)
+                                              (lst (list (sym "lambda" "" 0) (lst nil "" 0 0) (car (reverse (items f)))) "" 0 0))
+                                        (datum-file f) 0 (datum-pos f))
+                                   (cdr fs))
+                             (cons (kmod (string-append "%given " (form-name f)) given) ms) acc faces)))
+                        ((module-form? f)
                          (let* ((m (form-name f))
                                 (its (module-items (items-included (statics-all (cdr (items (car (reverse (items f))))) ms) ms) #f nil))
                                 (names (filter (lambda ((n string)) (not (string=? n "")))
@@ -1311,7 +1388,18 @@
             (if (null? its)
                 (onto (reverse front) (reverse rest))
                 (let ((it (car its)))
-                  (cond ((and (head-is? it "include") (i64= (size (items it)) 2)
+                  (cond ;; An instance made at each include (C619): its maker's call,
+                        ;; its values as kc's front kept them.
+                        ((and (head-is? it "include") (i64= (size (items it)) 2) (head-is? (second (items it)) "%made"))
+                         (let* ((e (third (items (second (items it)))))
+                                (ns (tagcase (second (items (second (items it)))) (str (t f2 p2) (spaced-words-of t)) (else other nil)))
+                                (x (string-append "%include-" (i64->string k)))
+                                (made (lst (list (sym "define" "" 0) (sym x "" 0) e) "" 0 0))
+                                (ds (map2 (lambda ((n string) (i i64)) (lst (list (sym "define" "" 0) (sym n "" 0) (lst (list (sym "extract" "" 0) (sym x "" 0) (num i "" 0)) "" 0 0)) "" 0 0))
+                                          ns (index-list 1 (size ns)))))
+                           (includes-made-onto (cdr its) fs (i64+ k 1)
+                                               (onto (reverse ds) (cons (lst (list (sym "hide" "" 0) made) "" 0 0) front)) rest)))
+                        ((and (head-is? it "include") (i64= (size (items it)) 2)
                               ;; A load's module kc's front left (C615,
                               ;; `statics-expanded`): not yet.
                               (not (tagcase (second (items it)) (sym (n f2 p2) (has-prefix? n "made--load--")) (else other #f)))
@@ -1426,7 +1514,19 @@
 
     "Form `f`, located, its modules made values by its facts `fs` (C614)."
     (define kc-modules-lowered (subr kfx (sexp sexps) sexp)
-      (lambda (f fs) (lowered f fs)))
+      (lambda (f fs)
+        ;; The form itself no expression, never reshaped (C619): a hidden
+        ;; global a `load-input` defines first is at the place of the load
+        ;; in the form after it, an argument the checker noted a reshape of
+        ;; (`modules/load-input-argument`).
+        (tagcase f
+          (lst (xs fl l p)
+            (cond ((null? xs) f)
+                  ;; A definition's keyword and name, its own, as they are.
+                  ((and (not (null? (cdr xs))) (tagcase (car xs) (sym (n f2 p2) (has-prefix? n "define")) (else other #f)))
+                   (lst (cons (car xs) (cons (second xs) (lowered-all (cdr (cdr xs)) fs))) fl l p))
+                  (else (lowered f fs))))
+          (else other (lowered f fs)))))
 
     "Whether the file `PATH`'s text is as it was (C417): its forms' inputs
      are too, not read again."
@@ -1453,7 +1553,7 @@
                (keyed (map (lambda ((t string)) (car (read-all t "forms" 1))) (reverse (forms-keyed (map extracts-placed (modules-expanded (if (any? (lambda ((f sexp)) (and (head-is? f "define") (tagcase f (lst (ys f2 l2 p2) (and (not (null? (cdr ys))) (sym-is? (second ys) "%processes"))) (else other #f)))) forms)
                                                                                   (map io-parked forms)
                                                                                   forms)
-                                                                              nil nil (faces-of forms))) 0 nil))))
+                                                                              (instances-marked forms) nil (faces-of forms))) 0 nil))))
                (keys (map kd keyed))
                (keys-text (string-append "(" (string-append (words-of keys) ")")))
                (old (db-node d (key1 "keys" path)))
