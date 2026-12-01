@@ -1582,22 +1582,6 @@
               nil
               (cons (lst (list (sym (car ls) "" 0) (ty-sexp v s (car ts))) "" 0 0) (fields-sexp v s (cdr ls) (cdr ts)))))))
 
-    (define settle-facts (subr kfx (st) facts)
-      (lambda (s)
-        "A definition's facts, those of types settled: `%metas what ?k ...`
-         is `what T ...`."
-        (map (lambda ((f fact))
-               (tagcase f
-                 (fact (file pos what)
-                   (if (has-prefix? what "%metas ")
-                       (let ((ws (read-all (after-prefix what "%metas ") "" 1)))
-                         (fact file pos
-                               (string-append (sym-name (car ws))
-                                 (string-append " "
-                                   (words-of (map (lambda ((m sexp)) (show-sexp (settled-sexp s (ty-meta (meta-number (sym-name m))) #f)))
-                                                  (cdr ws)))))))
-                       f))))
-             (st-facts s))))
 
     (define module-scope (subr kfx (cv sexp string string) cv)
       (lambda (v spec m actual)
@@ -1750,6 +1734,45 @@
       (untransmissible-all (subr kfx (cv st tys strings strings) string)
         (lambda (v s ts bound seen)
           (if (null? ts) "" (or-else (untransmissible v s (car ts) bound seen) (untransmissible-all v s (cdr ts) bound seen))))))
+
+    (define icell-transmissible? (subr kfx (cv st ty) bool)
+      (lambda (v s t)
+        "Whether the I-cells of `make-icell`'s type `t`, settled, `(subr E ()
+         (icell T R))`, are transmissible: `T` is (a binder of kind
+         `sendable` is; one of kind `type`, which could be anything, is not:
+         none counted bound)."
+        (tagcase (walk s t)
+          (ty-proc (es ps r)
+            (tagcase (walk s r)
+              (ty-data (d args) (and (string=? d "%icell") (not (null? args)) (string=? (untransmissible v s (car args) nil nil) "")))
+              (else other #f)))
+          (else other #f))))
+
+    (define settle-facts (subr kfx (cv st) facts)
+      (lambda (v s)
+        "A definition's facts, those of types settled: `%metas what ?k ...`
+         is `what T ...`; and `%metas %icell ?k`, a `make-icell`'s type,
+         `icell-shared` if its I-cell's values are transmissible, else
+         `icell-local` (K8, `docs/research/k8-threads.md`: an I-cell that may
+         cross into another process made in the shared heap, one that may
+         not where Fixpt makes it, its value shared, `eq?` exact)."
+        (map (lambda ((f fact))
+               (tagcase f
+                 (fact (file pos what)
+                   (if (has-prefix? what "%metas %icell ")
+                       (fact file pos
+                             (if (icell-transmissible? v s (ty-meta (meta-number (after-prefix what "%metas %icell "))))
+                                 "icell-shared"
+                                 "icell-local"))
+                   (if (has-prefix? what "%metas ")
+                       (let ((ws (read-all (after-prefix what "%metas ") "" 1)))
+                         (fact file pos
+                               (string-append (sym-name (car ws))
+                                 (string-append " "
+                                   (words-of (map (lambda ((m sexp)) (show-sexp (settled-sexp s (ty-meta (meta-number (sym-name m))) #f)))
+                                                  (cdr ws)))))))
+                       f)))))
+             (st-facts s))))
 
 
     (define-rec
@@ -5787,7 +5810,7 @@
                           (void-call v (and (string=? h "error") (string=? wher "prim"))
                                      (and (not (null? expected)) (tagcase (walk s (car expected)) (ty-meta (k) #t) (else other #f)))
                           (mark-lifted v (if (string=? wher "prim") h "") args
-                          (poly-self-application v sc t (knot-free-call v (synth-call-of (arguing v) s (res t nil (vcall-noted v (head-unboxed v s h wher t) t (string=? wher "prim"))) args regions expected
+                          (poly-self-application v sc t (knot-free-call v (synth-call-of (arguing v) s (res t nil (icell-noted v (vcall-noted v (head-unboxed v s h wher t) t (string=? wher "prim")) h wher t)) args regions expected
                                          (effs-union
                                            (if (string=? wher "prim") (cwcc-spin h args) nil)
                                            (effs-union
@@ -6501,6 +6524,14 @@
                 (tagcase (lambda-effects v s (items (second lam)) (cdr (cdr lam)) (ty-proc nil (list h) a))
                   (res (u es s)
                     (res a es (tagcase e (lst (xs f l p) (noted-lambda (near v f l p) s es)) (else other s)))))))))
+
+      (icell-noted (subr kfx (cv st string string ty) st)
+        (lambda (v s h wher t)
+          "A `make-icell`'s type, to be settled with its definition's
+           (`settle-facts`): whether its I-cells may cross (K8)."
+          (if (and (string=? wher "prim") (string=? h "make-icell"))
+              (note-types s (cv-file v) (cv-pos v) "%icell" (list t))
+              s)))
 
       (vcall-noted (subr kfx (cv st ty bool) st)
         (lambda (v s t standard)

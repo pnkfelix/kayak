@@ -3520,25 +3520,6 @@ pub mod expressions {
         }
     }
 
-    /// A definition's facts, those of types settled: `%metas what ?k ...`
-    /// is `what T ...`.
-    pub fn settle_facts(s: kayak_rt::data::DataAt<'static, St>) -> Facts {
-        map(kayak_rt::as_proc(kayak_rt::closure1s((s,), |(s,), f: kayak_rt::data::DataAt<'static, Fact>| {
-            let tagcase_ = f;
-            if Fact::__is_Fact(tagcase_) {
-                let (file, pos, what,) = Fact::__Fact(tagcase_);
-                if has_prefix_p(what, str_lit!("%metas ")) {
-                    let ws = read_all(after_prefix(what, str_lit!("%metas ")), str_lit!(""), 1i64);
-                    fact(file, pos, string_append(sym_name(car(ws)), string_append(str_lit!(" "), words_of(map(kayak_rt::as_proc(kayak_rt::closure1s((s,), |(s,), m: kayak_rt::data::DataAt<'static, Sexp>| {
-                        show_sexp(settled_sexp(s, ty_meta(meta_number(sym_name(m))), false))
-                    })), cdr(ws))))))
-                } else {
-                    f
-                }
-            } else { kayak_rt::data::no_variant() }
-        })), st_facts(s))
-    }
-
     /// `v`, where a moduleof's type names are in scope: an abstract type
     /// `m..t` if `m` names a parameter, the module `actual`'s type `t` if one
     /// is given, or else a type of no representation, for reading the
@@ -3880,6 +3861,59 @@ pub mod expressions {
         } else {
             or_else(untransmissible(v, s, car(ts), bound, seen), untransmissible_all(v, s, cdr(ts), bound, seen))
         }
+    }
+
+    /// Whether the I-cells of `make-icell`'s type `t`, settled, `(subr E ()
+    /// (icell T R))`, are transmissible: `T` is (a binder of kind
+    /// `sendable` is; one of kind `type`, which could be anything, is not:
+    /// none counted bound).
+    pub fn icell_transmissible_p(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data::DataAt<'static, St>, t: kayak_rt::data::DataAt<'static, Ty>) -> bool {
+        let tagcase_ = walk(s, t);
+        if Ty::__is_TyProc(tagcase_) {
+            let (es, ps, r,) = Ty::__TyProc(tagcase_);
+            let tagcase_ = walk(s, r);
+            if Ty::__is_TyData(tagcase_) {
+                let (d, args,) = Ty::__TyData(tagcase_);
+                (string_eq_p(d, str_lit!("%icell")) && not(null_p(args)) && string_eq_p(untransmissible(v, s, car(args), nil::<Str>(), nil::<Str>()), str_lit!("")))
+            } else {
+                let other = tagcase_;
+                false
+            }
+        } else {
+            let other = tagcase_;
+            false
+        }
+    }
+
+    /// A definition's facts, those of types settled: `%metas what ?k ...`
+    /// is `what T ...`; and `%metas %icell ?k`, a `make-icell`'s type,
+    /// `icell-shared` if its I-cell's values are transmissible, else
+    /// `icell-local` (K8, `docs/research/k8-threads.md`: an I-cell that may
+    /// cross into another process made in the shared heap, one that may
+    /// not where Fixpt makes it, its value shared, `eq?` exact).
+    pub fn settle_facts(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data::DataAt<'static, St>) -> Facts {
+        map(kayak_rt::as_proc(kayak_rt::closure1s((v, s,), |(v, s,), f: kayak_rt::data::DataAt<'static, Fact>| {
+            let tagcase_ = f;
+            if Fact::__is_Fact(tagcase_) {
+                let (file, pos, what,) = Fact::__Fact(tagcase_);
+                if has_prefix_p(what, str_lit!("%metas %icell ")) {
+                    fact(file, pos, if icell_transmissible_p(v, s, ty_meta(meta_number(after_prefix(what, str_lit!("%metas %icell "))))) {
+                        str_lit!("icell-shared")
+                    } else {
+                        str_lit!("icell-local")
+                    })
+                } else {
+                    if has_prefix_p(what, str_lit!("%metas ")) {
+                        let ws = read_all(after_prefix(what, str_lit!("%metas ")), str_lit!(""), 1i64);
+                        fact(file, pos, string_append(sym_name(car(ws)), string_append(str_lit!(" "), words_of(map(kayak_rt::as_proc(kayak_rt::closure1s((s,), |(s,), m: kayak_rt::data::DataAt<'static, Sexp>| {
+                            show_sexp(settled_sexp(s, ty_meta(meta_number(sym_name(m))), false))
+                        })), cdr(ws))))))
+                    } else {
+                        f
+                    }
+                }
+            } else { kayak_rt::data::no_variant() }
+        })), st_facts(s))
     }
 
     /// Whether a value of type `t` is, in Rust, `Send` and `Sync` (C102): a
@@ -12105,7 +12139,7 @@ pub mod expressions {
                         h
                     } else {
                         str_lit!("")
-                    }, args, poly_self_application(v, sc, t, knot_free_call(v, synth_call_of(arguing(v), s, res(t, nil::<Str>(), vcall_noted(v, head_unboxed(v, s, h, wher, t), t, string_eq_p(wher, str_lit!("prim")))), args, regions, expected, effs_union(if string_eq_p(wher, str_lit!("prim")) {
+                    }, args, poly_self_application(v, sc, t, knot_free_call(v, synth_call_of(arguing(v), s, res(t, nil::<Str>(), icell_noted(v, vcall_noted(v, head_unboxed(v, s, h, wher, t), t, string_eq_p(wher, str_lit!("prim"))), h, wher, t)), args, regions, expected, effs_union(if string_eq_p(wher, str_lit!("prim")) {
                         cwcc_spin(h, args)
                     } else {
                         nil::<Str>()
@@ -13528,6 +13562,16 @@ pub mod expressions {
                     }
                 })
             } else { kayak_rt::data::no_variant() }
+        }
+    }
+
+    /// A `make-icell`'s type, to be settled with its definition's
+    /// (`settle-facts`): whether its I-cells may cross (K8).
+    pub fn icell_noted(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data::DataAt<'static, St>, h: Str, wher: Str, t: kayak_rt::data::DataAt<'static, Ty>) -> kayak_rt::data::DataAt<'static, St> {
+        if (string_eq_p(wher, str_lit!("prim")) && string_eq_p(h, str_lit!("make-icell"))) {
+            note_types(s, cv_file(v), cv_pos(v), str_lit!("%icell"), kayak_rt::heap_cons(t, kayak_rt::nil()))
+        } else {
+            s
         }
     }
 

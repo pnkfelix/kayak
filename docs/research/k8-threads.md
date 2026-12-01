@@ -53,6 +53,25 @@ what was already settled, what was decided, and the steps.
      them, so they live outside every worker's heap. They live in one
      shared heap, which points into no worker's heap. An I-cell's value
      is kept in a fragment of its own, as now.
+   - **Amended (2026-11-30, C633): which I-cells, by type.** FX-26 lets an
+     I-cell that never leaves its process hold anything (`(make-icell)` is
+     `(icell t r)` for any `t`): a reference, an array, where `eq?` is
+     exact, so a copy of its value would change an answer at one worker.
+     But an I-cell may cross into another process only if its values are
+     transmissible (fx26.md, "What a process may hold"), and copying
+     those is sound (`eq?` of immutable data may say `#f` of a copy). So
+     the checker settles each `make-icell`'s type with its definition's
+     (`settle-facts`): `icell-shared` if its values are transmissible (a
+     concrete transmissible type, or a binder of kind `sendable`), made in
+     the shared heap, its value copied into a fragment at its fill; else
+     made in the worker's heap, as Fixpt makes it, its value shared. No
+     I-cell is promoted later: one that may cross is shared from its
+     making. (The user, of the alternatives, promoting on crossing or on
+     each fill: I-cells are how processes on two workers answer each
+     other, so the shared case is the common one, not a rare one.)
+   - A `par` branch on another worker may fill a local I-cell of its
+     maker's (decision 4: the maker's heap held, read in place): `par`'s
+     step (5) says how.
    - Its collection is a cycle across the workers. Its roots are each
      worker's pointers into it: the barrier's store buffer, the stacks,
      and the `%sched` states.
@@ -105,8 +124,11 @@ what was already settled, what was decided, and the steps.
 ## The steps, each a commit with its tests
 
 1. **The shared heap, one worker.**
+   - Which I-cells (C633): the checker's `icell-shared`, kc's `%sched`
+     operation 107 (`MAKE_SHARED_ICELL`), made as before until the space
+     holds them.
    - kayak-heap's `shared` space, holding I-cells and mailboxes.
-   - kc's `make-icell` and mailboxes made there, and kayak-rt's
+   - kc's shared I-cells and mailboxes made there, and kayak-rt's
      `leak_shared` ones too.
    - Its collection stop-the-world from every thread's roots, checked by
      the verifier: nothing in it points into a thread's heap, and every

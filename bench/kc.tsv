@@ -3311,3 +3311,48 @@ daf1b5935	variadic-300	add	285.8	220.3	2.1	282.8	14	-
 4b41c97ea	variadic-300	error2	156.3	137.9	0.0	157.7	1	-
 4b41c97ea	variadic-300	fix-forward	280.0	217.4	1.9	278.7	9	-
 4b41c97ea	variadic-300	add	291.1	267.9	2.2	281.7	14	-
+d4af32dc4	100	cold	142.4	119.1	2.3	109.5	419	-
+d4af32dc4	100	same	8.7	1.1	2.5	109.9	0	none
+d4af32dc4	100	comment	27.1	13.5	2.0	109.0	0	none
+d4af32dc4	100	body	96.6	95.0	2.0	109.7	7	asm-entry mfacts
+d4af32dc4	100	error	50.0	52.4	0.0	74.1	1	none
+d4af32dc4	100	undo	51.0	44.8	2.1	110.1	1	none
+d4af32dc4	100	error2	50.4	30.3	0.0	73.3	1	none
+d4af32dc4	100	fix-forward	99.0	91.3	1.7	110.5	7	asm-entry mfacts
+d4af32dc4	100	add	98.6	96.3	2.2	111.4	14	-
+d4af32dc4	1000	cold	890.4	740.6	3.5	849.9	4019	-
+d4af32dc4	1000	same	49.1	14.5	2.9	849.4	0	none
+d4af32dc4	1000	comment	192.7	99.9	2.2	851.7	0	none
+d4af32dc4	1000	body	449.6	326.1	1.7	855.2	7	asm-entry mfacts
+d4af32dc4	1000	error	297.6	248.3	0.0	430.3	1	none
+d4af32dc4	1000	undo	341.7	288.9	2.6	848.5	1	none
+d4af32dc4	1000	error2	304.5	196.0	0.0	431.7	1	none
+d4af32dc4	1000	fix-forward	451.1	374.9	2.0	857.9	7	asm-entry mfacts
+d4af32dc4	1000	add	520.3	362.3	2.2	851.0	14	-
+d4af32dc4	modules-300	cold	418.3	361.3	2.6	139.0	1566	-
+d4af32dc4	modules-300	same	19.9	2.9	2.3	141.2	0	-
+d4af32dc4	modules-300	comment	63.6	28.6	2.2	140.4	0	-
+d4af32dc4	modules-300	body	227.2	178.2	2.2	140.2	21	-
+d4af32dc4	modules-300	error	98.1	83.9	0.0	31.5	1	-
+d4af32dc4	modules-300	undo	128.3	120.8	2.6	139.2	1	-
+d4af32dc4	modules-300	error2	96.7	66.1	0.0	30.4	1	-
+d4af32dc4	modules-300	fix-forward	210.6	159.4	2.4	141.0	7	-
+d4af32dc4	modules-300	add	254.7	225.2	2.0	140.1	317	-
+d4af32dc4	macros-300	cold	4152.1	3624.8	4.1	294.6	12988	-
+d4af32dc4	macros-300	same	60.4	7.7	3.3	293.4	0	-
+d4af32dc4	macros-300	comment	199.6	148.2	2.5	295.3	0	-
+d4af32dc4	macros-300	body	503.8	412.8	2.1	293.1	162	-
+d4af32dc4	macros-300	error	390.3	283.2	0.0	174.4	9	-
+d4af32dc4	macros-300	undo	403.1	578.6	2.2	294.7	5	-
+d4af32dc4	macros-300	error2	405.3	271.6	0.0	175.1	5	-
+d4af32dc4	macros-300	fix-forward	488.2	376.2	2.1	295.1	11	-
+d4af32dc4	macros-300	add	867.0	766.1	2.4	292.2	346	-
+d4af32dc4	variadic-300	cold	539.8	458.9	2.8	275.5	1533	-
+d4af32dc4	variadic-300	same	21.0	5.3	2.3	274.9	0	-
+d4af32dc4	variadic-300	comment	71.1	45.7	2.0	277.9	0	-
+d4af32dc4	variadic-300	body	385.1	359.0	2.3	271.7	309	-
+d4af32dc4	variadic-300	error	106.9	73.3	0.0	157.3	1	-
+d4af32dc4	variadic-300	undo	128.3	80.7	2.2	278.2	1	-
+d4af32dc4	variadic-300	error2	116.0	73.7	0.0	157.8	1	-
+d4af32dc4	variadic-300	fix-forward	217.5	188.3	1.7	278.7	9	-
+d4af32dc4	variadic-300	add	243.8	155.6	2.1	277.4	14	-

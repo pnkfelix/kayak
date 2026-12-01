@@ -1284,6 +1284,8 @@ pub mod kc_l0 {
                     return l0_made(str_lit!("(prim new (unit))"), next);
                 } else if (null_p(cdr(xs)) && string_eq_p(h, str_lit!("make-icell"))) {
                     return l0_made(str_lit!("(prim %sched (int 100) (unit) (unit))"), next);
+                } else if (null_p(cdr(xs)) && string_eq_p(h, str_lit!("%make-shared-icell"))) {
+                    return l0_made(str_lit!("(prim %sched (int 107) (unit) (unit))"), next);
                 } else if (string_eq_p(h, str_lit!("rcons")) && i64_eq(size(xs), 4i64)) {
                     e = lst(kayak_rt::heap_cons(sym(str_lit!("cons"), f, p), kayak_rt::heap_cons(third(xs), kayak_rt::heap_cons(fourth(xs), kayak_rt::nil()))), f, l, p);
                     continue;

@@ -20554,3 +20554,35 @@ edit's run, `kc-program-forms` reading `checks` back 23%.
   each a look-up (the per-file digest of forms, kept for later, would
   set only those that changed).
 - **The full check**: `check: all passed`, 9 min 09 s (the whole check 425 s). kc-bench's verdicts against C631 (and C631's own rows, recorded by this check, against C630): `plain` 1000 unchanged 188 -> 52 -> 49 ms, comment 353 -> 249 -> 193, body 672 -> 604 -> 450, cold 1131 -> 1143 -> 890; `macros` 300 unchanged 301 -> 59 (C631). The pre-check passed first (35 s).
+
+## C633. K8: an I-cell shared by its type (2026-11-30)
+
+The user, after C632: "Back to Fixpt fidelity then"; told that none of
+kc-parity's 127 `not yet`s is of §63 step 5 (they stop at bloblets,
+regions, `letfreeze`, `stay-cellular`, a global defined twice and small
+forms), kept §63's order: K8's threads first. Its step 1, the shared
+heap, began with a question its design had not settled.
+
+- **The problem**: decision 2 put every I-cell in the shared heap, its
+  value copied into a fragment. But `(make-icell)` is `(icell t r)` for
+  any `t`: an I-cell that never leaves its process may hold a reference,
+  where `eq?` is exact, and a copy changes an answer at one worker,
+  against K8's yardstick. Fixpt's `icell_fill` shares the value.
+- **The choice** (the user's, after promoting on crossing and promoting
+  at each fill were weighed; "one of the whole reasons for I-cells is to
+  be a way for two workers to communicate"): by type. An I-cell may
+  cross only if its values are transmissible, and copying those is
+  sound. The checker notes each `make-icell`'s type (`icell-noted`, at
+  the call, as `vcall`) and settles it with its definition's facts
+  (`settle-facts`, which takes the checker's `cv` now):
+  `icell-shared` if `untransmissible` finds nothing (a binder of kind
+  `sendable` counts; one of kind `type` does not), else `icell-local`.
+  kc lowers a shared one's `make-icell` to `%make-shared-icell`, the
+  scheduler's operation 107 (`MAKE_SHARED_ICELL`), made as operation
+  100's until the shared space holds them. `docs/research/k8-threads.md`
+  amended (decision 2, step 1); TODO §63 step 5 notes the survey.
+- **Tests**: `tests/kc/tasks/icell-kinds.fx` (42, Fixpt's too): an `int`
+  reply through a server of a `sendable` message type, and a cell of a
+  reference, written through and `eq?` to what was put. kc-steps'
+  `icells`: its code makes one I-cell by operation 107.
+- **The full check**: `check: all passed`, 10 min 08 s (the whole check 481 s). The pre-check passed first (51 s).

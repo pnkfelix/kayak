@@ -2861,6 +2861,13 @@ times are. In order:
 5. **K8's processes on threads** (`docs/research/k8-threads.md`, its six
    steps): the shared heap, `%sched` per worker, workers, migration,
    `par`, the shared heap's collection incremental.
+   (2026-11-30: no `not yet` of kc-parity's 127 is of this step; they
+   stop at bloblets (~39), regions (~17), `letfreeze` (10),
+   `stay-cellular` (10), a global defined twice (7), and small forms
+   (~17: `u32`/`u64` operations, `list->string`, `confirm-length`,
+   `read-line`, `read-file`, `read-bytes`, `terminal-raw`,
+   `process-status`, `map1`). The user kept this order. Its decision 2
+   amended, C633: an I-cell shared by its type.)
 6. **Regions, bloblets, cellular code and the rest of concurrency** on
    that model: `letregion`, `rlambda`, `rnew`, `letfreeze`, the `up-*`
    forms, `make-bloblet` and blobrefs, `stay-cellular`.

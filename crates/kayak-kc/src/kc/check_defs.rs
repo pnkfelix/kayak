@@ -1097,7 +1097,7 @@ pub fn check_procedure(v: kayak_rt::data::DataAt<'static, Cv>, defined0: kayak_r
             let tagcase_ = expressions::check(v, new_state(), defined, t);
             if Res::__is_Res(tagcase_) {
                 let (u, es, s,) = Res::__Res(tagcase_);
-                with_facts(v, expressions::settle_facts(s))
+                with_facts(v, expressions::settle_facts(v, s))
             } else { kayak_rt::data::no_variant() }
         } else {
             if (head_is_p(defined, str_lit!("plambda")) && not(lambda_form_p(third(items(defined))))) {
@@ -1107,13 +1107,13 @@ pub fn check_procedure(v: kayak_rt::data::DataAt<'static, Cv>, defined0: kayak_r
                     plambda_body_pure(v, third(items(defined)), map(kayak_rt::as_proc(kayak_rt::closure1s((s,), |(s,), a: Str| {
                         resolve_atom(s, a)
                     })), es));
-                    with_facts(v, expressions::settle_facts(s))
+                    with_facts(v, expressions::settle_facts(v, s))
                 } else { kayak_rt::data::no_variant() }
             } else {
                 let tagcase_ = expressions::check_lambda(saying_here(with_tvars(v, onto(place_marks_of(t), tvars)), declared_said(v, t)), new_state(), items(second(lam)), cdr(cdr(lam)), t);
                 if Res::__is_Res(tagcase_) {
                     let (u, es, s,) = Res::__Res(tagcase_);
-                    with_facts(v, expressions::settle_facts(s))
+                    with_facts(v, expressions::settle_facts(v, s))
                 } else { kayak_rt::data::no_variant() }
             }
         }
@@ -1383,7 +1383,7 @@ pub fn check_define_star(v: kayak_rt::data::DataAt<'static, Cv>, xs: Sexps, src_
                     let tagcase_ = found;
                     if Res::__is_Res(tagcase_) {
                         let (u, es, s,) = Res::__Res(tagcase_);
-                        expressions::settle_facts(s)
+                        expressions::settle_facts(v, s)
                     } else { kayak_rt::data::no_variant() }
                 };
                 if effs_within_p(es, effs_union(kayak_rt::heap_cons(str_lit!("@globals"), kayak_rt::nil()), declared)) {
@@ -2700,7 +2700,7 @@ pub fn check_top_found(v: kayak_rt::data::DataAt<'static, Cv>, form: kayak_rt::d
                             let tagcase_ = expressions::check(saying(v, fourth(xs), declared_said(v, t)), new_state(), fourth(xs), t);
                             if Res::__is_Res(tagcase_) {
                                 let (u, es, s,) = Res::__Res(tagcase_);
-                                with_facts(named, expressions::settle_facts(constant_made(v, s, fourth(xs), es, t)))
+                                with_facts(named, expressions::settle_facts(v, constant_made(v, s, fourth(xs), es, t)))
                             } else { kayak_rt::data::no_variant() }
                         } else {
                             match refuse(v, str_lit!("a poly constant: only a procedure may be poly")) {}
@@ -2716,7 +2716,7 @@ pub fn check_top_found(v: kayak_rt::data::DataAt<'static, Cv>, form: kayak_rt::d
             let tagcase_ = expressions::synth(at(v, str_lit!("a top-level expression"), nil::<Str>()), new_state(), form);
             if Res::__is_Res(tagcase_) {
                 let (t, es, s,) = Res::__Res(tagcase_);
-                with_facts(v, expressions::settle_facts({
+                with_facts(v, expressions::settle_facts(v, {
                     let s = if suspends_p(es) {
                         note_fact(s, src_file, src_pos, str_lit!("suspends"))
                     } else {
@@ -2737,7 +2737,7 @@ pub fn check_top_found(v: kayak_rt::data::DataAt<'static, Cv>, form: kayak_rt::d
         let tagcase_ = expressions::synth(at(v, str_lit!("a top-level expression"), nil::<Str>()), new_state(), form);
         if Res::__is_Res(tagcase_) {
             let (t, es, s,) = Res::__Res(tagcase_);
-            with_facts(v, expressions::settle_facts(if proc_type_p(s, t) {
+            with_facts(v, expressions::settle_facts(v, if proc_type_p(s, t) {
                 note_fact(s, datum_file(form), datum_pos(form), str_lit!("procedure"))
             } else {
                 s
@@ -3635,7 +3635,7 @@ pub fn check_untyped(v: kayak_rt::data::DataAt<'static, Cv>, form: kayak_rt::dat
                 } else {
                     s
                 };
-                elab(with_facts(with_binds(v, kayak_rt::heap_cons(global(v, name, scheme(nil::<Str>(), zonk(s, t))), kayak_rt::nil())), expressions::settle_facts(s)), kayak_rt::heap_cons(typed(name, written), kayak_rt::nil()))
+                elab(with_facts(with_binds(v, kayak_rt::heap_cons(global(v, name, scheme(nil::<Str>(), zonk(s, t))), kayak_rt::nil())), expressions::settle_facts(v, s)), kayak_rt::heap_cons(typed(name, written), kayak_rt::nil()))
             } else { kayak_rt::data::no_variant() }
         }
     }

@@ -49,6 +49,7 @@ heap many times over.
 import concurrent.futures
 import os
 import queue
+import re
 import shutil
 import subprocess
 import sys
@@ -501,6 +502,22 @@ def convention():
     return wrong
 
 
+def icells():
+    """Where an I-cell is made (K8, C633): of transmissible values by the
+    scheduler's operation 107 (the checker's `icell-shared`), of others by
+    100, as Fixpt makes them; `tests/kc/tasks/icell-kinds.fx`'s one of each
+    (its `int` reply's, its reference's), the scheduler's own besides."""
+    p = os.path.join(TESTS, "tasks", "icell-kinds.fx")
+    db = os.path.join(WORK, "icells.db")
+    fresh(db)
+    s = os.path.join(WORK, "icells.s")
+    r = run([KC, "--db", db, "--asm", p, s])
+    if r.returncode != 0:
+        return ["icells: kc --asm: %s" % r.stderr.strip()[-300:]]
+    shared = sum(1 for line in open(s) if re.search(r"\$856\b", line))
+    return [] if shared == 1 else ["icells: %d made shared (operation 107), not 1" % shared]
+
+
 # How many programs are swept at once (C551), each worker with a database
 # of its own: a program's cold build compiles what it shares with the others
 # (the runtime's routines, the prelude's items) once in each.
@@ -712,7 +729,7 @@ def main():
         # Beside the sweep: Fixpt's answers, the edits, the convention, the
         # crate, none sharing a database with another.
         said = [ex.submit(fixpt_gives, fx, p) for p in ps] if fx else []
-        edits = [ex.submit(f) for f in (cutoff, moves, expansions, convention)]
+        edits = [ex.submit(f) for f in (cutoff, moves, expansions, convention, icells)]
         crate = ex.submit(rust, ps)
         totals = sweep(ps)
         wrong = totals["wrong"]
