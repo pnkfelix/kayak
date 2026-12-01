@@ -70,6 +70,17 @@
                   (kc-escaped (cdr cs) (cons w acc))))))))
 
     (define-rec
+      (kc-plain? (subr kfx (string i64 i64) bool)
+        (lambda (s i n)
+          "Whether `s` from `i` has no character `kc-escaped` writes otherwise
+           than as it is: written so, no list of its characters made (each
+           located node's file's name is, C631's step 3)."
+          (if (i64>= i n)
+              #t
+              (let ((k (char->i64 (string-ref-i64 s i))))
+                (and (i64>= k 32) (not (i64= k 34)) (not (i64= k 92)) (kc-plain? s (i64+ i 1) n)))))))
+
+    (define-rec
       (kc-datum (subr kfx (sexp) string)
         (lambda (e)
           "A datum as text the reader reads back as it: a character by its code
@@ -80,7 +91,7 @@
             (big (text f p) text)
             (real (t f p) t)
             (chr (c f p) (string-append "#\\x" (kc-hex (char->i64 c) "")))
-            (str (s f p) (string-append "\"" (string-append (string-list-append (reverse (kc-escaped (string-chars s) nil))) "\"")))
+            (str (s f p) (string-append "\"" (string-append (if (kc-plain? s 0 (string-length-i64 s)) s (string-list-append (reverse (kc-escaped (string-chars s) nil)))) "\"")))
             (lst (xs f l p) (string-append "(" (string-append (kc-data xs) ")"))))))
       (kc-data (subr kfx (sexps) string)
         (lambda (xs)
@@ -100,35 +111,57 @@
       (lambda (e)
         (tagcase e (sym (n f p) f) (num (i f p) f) (big (t f p) f) (real (t f p) f) (chr (c f p) f) (str (t f p) f) (lst (xs f l p) f))))
     (define-rec
-      (kc-located (subr kfx (sexp) string)
-        (lambda (e)
-          (tagcase e
-            (lst (xs f l p) (string-list-append (list "(1 " (kc-datum (str f "" 0)) " " (i64->string l) " " (i64->string p) (located-nodes xs) ")")))
-            (else other (string-list-append (list "(0 " (kc-datum (str (kc-atom-file e) "" 0)) " 0 " (i64->string (datum-pos e)) " " (kc-datum e) ")"))))))
-      (located-nodes (subr kfx (sexps) string)
-        (lambda (xs)
+      (located-in (subr kfx (sexp string string bool) string)
+        (lambda (e pf pt short)
+          "`e` located, `pt` the text of its parent's file `pf`: its own
+           file's, if that is it (most are), not written again; and, if
+           `short`, not written at all: `(2 line pos node ...)`, a list,
+           `(3 pos atom)`, an atom, of the parent's file (C632: what kc
+           alone reads back, `checks` and `lform`, not the expander's
+           text, which the engine's is compared with)."
+          (let* ((f (kc-atom-file e))
+                 (same (string=? f pf))
+                 (ft (if same pt (kc-datum (str f "" 0)))))
+            (tagcase e
+              (lst (xs f2 l p)
+                (string-list-append
+                  (list (if (and short same) "(2" (string-append "(1 " ft)) " " (i64->string l) " " (i64->string p) (located-nodes xs f ft short) ")")))
+              (else other
+                (string-list-append
+                  (list (if (and short same) "(3" (string-append "(0 " ft " 0")) " " (i64->string (datum-pos e)) " " (kc-datum e) ")")))))))
+      (located-nodes (subr kfx (sexps string string bool) string)
+        (lambda (xs pf pt short)
           "Each of `xs` located, after a space, joined once (C524): a loop,
            not a frame for each (each holding its text, pinning a page as
            a collection runs: kc's deepest), nor a copy of the rest for each."
-          (string-list-append (located-onto xs nil))))
-      (located-onto (subr kfx (sexps strings) strings)
-        (lambda (xs acc) (if (null? xs) (reverse acc) (located-onto (cdr xs) (cons (kc-located (car xs)) (cons " " acc)))))))
+          (string-list-append (located-onto xs pf pt short nil))))
+      (located-onto (subr kfx (sexps string string bool strings) strings)
+        (lambda (xs pf pt short acc) (if (null? xs) (reverse acc) (located-onto (cdr xs) pf pt short (cons (located-in (car xs) pf pt short) (cons " " acc)))))))
+    (define kc-located (subr kfx (sexp) string) (lambda (e) (located-in e "" "\"\"" #f)))
+    (define kc-located-short (subr kfx (sexp) string) (lambda (e) (located-in e "" "\"\"" #t)))
 
     "A located datum's text (C445), as kc's `expanded PATH` and `expansion
      PATH KEY` keep a form's: `(1 file line pos node ...)`, a list,
      `(0 file line pos atom)`, an atom, each where it is; read as the
      reader's datum, there."
     (define-rec
-      (kc-unlocated (subr kfx (sexp) sexp)
-        (lambda (n)
+      (unlocated-all (subr kfx (sexps string (listof sexp acyclic)) (listof sexp acyclic))
+        (lambda (xs pf acc) (if (null? xs) (reverse acc) (unlocated-all (cdr xs) pf (cons (unlocated-in (car xs) pf) acc)))))
+      (unlocated-in (subr kfx (sexp string) sexp)
+        (lambda (n pf)
+          "`n` read back, `pf` its parent's file, its own if it says none
+           (`kc-located-short`'s tags 2 and 3)."
           (let* ((xs (items n))
                  (at (lambda ((e sexp)) (tagcase e (num (i f p) i) (else other (the i64 0)))))
-                 (f (tagcase (second xs) (str (t f2 p2) t) (else other "")))
-                 (l (at (third xs)))
-                 (p (at (fourth xs)))
-                 (rest (cdr (cdr (cdr (cdr xs))))))
-            (if (i64= (at (car xs)) 1)
-                (lst (map kc-unlocated rest) f l p)
+                 (tag (at (car xs)))
+                 (short (i64>= tag 2))
+                 (ys (if short (cons (car xs) (cons (str pf "" 0) (if (i64= tag 3) (cons (num 0 "" 0) (cdr xs)) (cdr xs)))) xs))
+                 (f (tagcase (second ys) (str (t f2 p2) t) (else other "")))
+                 (l (at (third ys)))
+                 (p (at (fourth ys)))
+                 (rest (cdr (cdr (cdr (cdr ys))))))
+            (if (or (i64= tag 1) (i64= tag 2))
+                (lst (unlocated-all rest f nil) f l p)
                 (tagcase (car rest)
                   (sym (x f2 p2) (sym x f p))
                   (num (i f2 p2) (num i f p))
@@ -137,6 +170,7 @@
                   (chr (c f2 p2) (chr c f p))
                   (str (t f2 p2) (str t f p))
                   (lst (ys f2 l2 p2) (lst ys f l p))))))))
+    (define kc-unlocated (subr kfx (sexp) sexp) (lambda (n) (unlocated-in n "")))
 
     (hide
       ;;; ------------------------------------------------------------ places, relative
@@ -538,7 +572,7 @@
                        (at (if same (i64- i 1) i)))
                   (begin
                     (db-set! d (key2 "form" path k) (kc-datum (second x)) 0)
-                    (db-set! d (key2 "lform" path k) (kc-located (second x)) 0)
+                    (db-set! d (key2 "lform" path k) (kc-located-short (second x)) 0)
                     (db-set! d (key2 "position" path k) (i64->string at) 0)
                     (kc-set-forms! d path (cdr keyed) (i64+ at 1))))))))
 
@@ -1572,8 +1606,9 @@
      are too, not read again."
     (define kc-text-as-was? (subr qe (db string string) bool)
       (lambda (d path text)
-        (let ((t (db-node d (key1 "text" path))))
-          (and (not (null? t)) (string=? (node-value d (car t)) text)))))
+        ;; By its fingerprint, as `db-set!` finds an input unchanged (C631's
+        ;; step 3): its value file not read.
+        (db-input-is? d (key1 "text" path) text)))
 
     "`kc-load-forms! PATH TEXT FORMS EXPANDED`: the file `PATH`'s text, and
      the inputs made of its forms `forms` (C414): each form's datum and
@@ -1603,7 +1638,7 @@
           (begin
             (db-set! d (key1 "text" path) text 0)
             (db-set! d (key1 "expanded" path) expanded 0)
-            (db-set! d (key1 "checks" path) (if (has-prefix? expanded "(refused ") expanded (words-of (map kc-located forms))) 0)
+            (db-set! d (key1 "checks" path) (if (has-prefix? expanded "(refused ") expanded (words-of (map kc-located-short forms))) 0)
             (kc-set-forms! d path keyed 0)
             (if (and (not (null? old)) (not (string=? (node-value d (car old)) keys-text)))
                 (kc-unset-forms! d path (filter (lambda ((k string)) (not (string-member? k keys))) old-keys))
@@ -1775,7 +1810,7 @@
                ;; its places relative to it (C609), so that a form moved is
                ;; found, and one laid out anew is not (its facts' places
                ;; are of its layout).
-               (texts (map kc-located forms))
+               (texts (map kc-located-short forms))
                (side (string-append "check-memos " path))
                (old ((with queries memos-of-text) (db-side d side) "kc")))
           ;; The checker's refusal, an `error`, caught (FX-26's `attempt`): the

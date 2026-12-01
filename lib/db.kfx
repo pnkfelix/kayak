@@ -1616,6 +1616,14 @@
                                             r 0))
               (db-put! d i (node k #t r r fp nil du (v-text text))))))))))
 
+"Whether input `k` is `text`, by its fingerprint, as `db-set!` finds it
+ so: its value not read."
+(define db-input-is? (subr qe (db sexp string) bool)
+  (lambda (d k text)
+    (let ((old (db-node d k)))
+      (and (not (null? old)) (node-input? (car old))
+           (i64= (node-fp (car old)) ((with queries fnv-string) text (with queries fnv-offset)))))))
+
 "That the innermost query being run read `i`, of durability `du`, its
  fingerprint `fp` (kayak-db 4)."
 (define note-read! (subr qe (db i64 i64 i64) unit)

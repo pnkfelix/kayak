@@ -20522,3 +20522,35 @@ The user: "Go ahead", the design's step 1, the key index
 - **Left**: a changed program's load is now mostly the forms' inputs set
   (`kc-load-forms!`, located text: step 3), and grows with the chain.
 - **The full check**: `check: all passed`, 10 min 31 s (the whole check 478 s); kc-bench's verdicts against C630: within 15% of the last five's medians but `variadic`-300 error2 (-23%). The pre-check passed first (36 s).
+
+## C632. Located text made cheaper (2026-11-30)
+
+The user: "Go ahead and do step 3", the last of the database rework
+(`docs/research/db-segments.md`). Profiled first (`plain` 1000): of a
+changed program's load, `kc-load-forms!` 34% (`kc-located` 20%,
+`kc-datum` 16%), `kc-text-as-was?` 11%, `kc-escaped` 7.5%; of a body
+edit's run, `kc-program-forms` reading `checks` back 23%.
+
+- **A plain string written as it is** (`kc-plain?`): `kc-datum` of a
+  string made a list of its characters and a string of each to escape
+  them, every located node's file's name so.
+- **A node's file's text its parent's** where its file is (`located-in`):
+  not written anew for each node.
+- **`kc-located-short`**, for what kc alone reads back (`checks`, `lform`,
+  and the checker's memos' texts): `(2 LINE POS NODE ...)`, `(3 POS
+  ATOM)`, a node of its parent's file, which it does not name;
+  `kc-unlocated` reads both. The expander's texts keep the long form, the
+  engine's being compared with them (kc-expanded). The memos' texts
+  changing, each memo is missed once.
+- **`kc-text-as-was?` by fingerprint** (`db-input-is?`), as `db-set!`
+  finds an input unchanged: the old text's value file not read.
+- **Not done**: one located text for both `checks` and a form's `lform`:
+  a keyed datum is made anew (`extracts-placed`), so not found by
+  identity; sharing them would change what `checks` is.
+- **Measured** (one run each, against C631): a changed program's load
+  166 -> 131 ms; a body edit's queries 336 -> 287; a cold build's queries
+  625 -> 553. What is left of a changed program's load: reading the
+  program, each form's datum and located text, and setting its inputs,
+  each a look-up (the per-file digest of forms, kept for later, would
+  set only those that changed).
+- **The full check**: `check: all passed`, 9 min 09 s (the whole check 425 s). kc-bench's verdicts against C631 (and C631's own rows, recorded by this check, against C630): `plain` 1000 unchanged 188 -> 52 -> 49 ms, comment 353 -> 249 -> 193, body 672 -> 604 -> 450, cold 1131 -> 1143 -> 890; `macros` 300 unchanged 301 -> 59 (C631). The pre-check passed first (35 s).

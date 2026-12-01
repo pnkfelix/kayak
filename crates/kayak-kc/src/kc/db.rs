@@ -3995,6 +3995,13 @@ pub fn db_set_x(d: Db, k: kayak_rt::data::DataAt<'static, Sexp>, text: Str, du: 
     }
 }
 
+// Whether input `k` is `text`, by its fingerprint, as `db-set!` finds it
+// so: its value not read.
+pub fn db_input_is_p(d: Db, k: kayak_rt::data::DataAt<'static, Sexp>, text: Str) -> bool {
+    let old = db_node(d, k);
+    (not(null_p(old)) && node_input_p(car(old)) && i64_eq(node_fp(car(old)), queries::fnv_string(text, queries::fnv_offset())))
+}
+
 // That the innermost query being run read `i`, of durability `du`, its
 // fingerprint `fp` (kayak-db 4).
 pub fn note_read_x(d: Db, i: i64, du: i64, fp: i64) -> () {

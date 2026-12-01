@@ -96,6 +96,33 @@ pub mod kc_front {
         }
     }
 
+    /// Whether `s` from `i` has no character `kc-escaped` writes otherwise
+    /// than as it is: written so, no list of its characters made (each
+    /// located node's file's name is, C631's step 3).
+    pub fn kc_plain_p(mut s: Str, mut i: i64, mut n: i64) -> bool {
+        loop {
+            if i64_gt_eq(i, n) {
+                return true;
+            } else {
+                let k = char_to_i64(string_ref_i64(s, i));
+                if i64_gt_eq(k, 32i64) {
+                    if not(i64_eq(k, 34i64)) {
+                        if not(i64_eq(k, 92i64)) {
+                            i = i64_plus(i, 1i64);
+                            continue;
+                        } else {
+                            return false;
+                        }
+                    } else {
+                        return false;
+                    }
+                } else {
+                    return false;
+                }
+            }
+        }
+    }
+
     /// A datum as text the reader reads back as it: a character by its code
     /// (`#\x20`), a string with its escapes (C407).
     pub fn kc_datum(e: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
@@ -117,7 +144,11 @@ pub mod kc_front {
             string_append(str_lit!("#\\x"), kc_hex(char_to_i64(c), str_lit!("")))
         } else if Sexp::__is_Str(tagcase_) {
             let (s, f, p,) = Sexp::__Str(tagcase_);
-            string_append(str_lit!("\""), string_append(string_list_append(reverse(kc_escaped(string_chars(s), nil::<Str>()))), str_lit!("\"")))
+            string_append(str_lit!("\""), string_append(if kc_plain_p(s, 0i64, string_length_i64(s)) {
+                s
+            } else {
+                string_list_append(reverse(kc_escaped(string_chars(s), nil::<Str>())))
+            }, str_lit!("\"")))
         } else if Sexp::__is_Lst(tagcase_) {
             let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
             string_append(str_lit!("("), string_append(kc_data(xs), str_lit!(")")))
@@ -173,14 +204,35 @@ pub mod kc_front {
         } else { kayak_rt::data::no_variant() }
     }
 
-    pub fn kc_located(e: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
+    /// `e` located, `pt` the text of its parent's file `pf`: its own
+    /// file's, if that is it (most are), not written again; and, if
+    /// `short`, not written at all: `(2 line pos node ...)`, a list,
+    /// `(3 pos atom)`, an atom, of the parent's file (C632: what kc
+    /// alone reads back, `checks` and `lform`, not the expander's
+    /// text, which the engine's is compared with).
+    pub fn located_in(e: kayak_rt::data::DataAt<'static, Sexp>, pf: Str, pt: Str, short: bool) -> Str {
+        let f = kc_atom_file(e);
+        let same = string_eq_p(f, pf);
+        let ft = if same {
+            pt
+        } else {
+            kc_datum(str(f, str_lit!(""), 0i64))
+        };
         let tagcase_ = e;
         if Sexp::__is_Lst(tagcase_) {
-            let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
-            string_list_append(kayak_rt::heap_cons(str_lit!("(1 "), kayak_rt::heap_cons(kc_datum(str(f, str_lit!(""), 0i64)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(l), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(p), kayak_rt::heap_cons(located_nodes(xs), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))))))))
+            let (xs, f2, l, p,) = Sexp::__Lst(tagcase_);
+            string_list_append(kayak_rt::heap_cons(if (short && same) {
+                str_lit!("(2")
+            } else {
+                string_append(str_lit!("(1 "), ft)
+            }, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(l), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(p), kayak_rt::heap_cons(located_nodes(xs, f, ft, short), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))))))
         } else {
             let other = tagcase_;
-            string_list_append(kayak_rt::heap_cons(str_lit!("(0 "), kayak_rt::heap_cons(kc_datum(str(kc_atom_file(e), str_lit!(""), 0i64)), kayak_rt::heap_cons(str_lit!(" 0 "), kayak_rt::heap_cons(i64_to_string(datum_pos(e)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(kc_datum(e), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))))))
+            string_list_append(kayak_rt::heap_cons(if (short && same) {
+                str_lit!("(3")
+            } else {
+                string_append(str_lit!("(0 "), string_append(ft, str_lit!(" 0")))
+            }, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(datum_pos(e)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(kc_datum(e), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))))))
         }
     }
 
@@ -188,26 +240,49 @@ pub mod kc_front {
     /// not a frame for each (each holding its text, pinning a page as
     /// a collection runs: kc's deepest), nor a copy of the rest for each.
     #[inline]
-    pub fn located_nodes(xs: Sexps) -> Str {
-        string_list_append(located_onto(xs, nil::<Str>()))
+    pub fn located_nodes(xs: Sexps, pf: Str, pt: Str, short: bool) -> Str {
+        string_list_append(located_onto(xs, pf, pt, short, nil::<Str>()))
     }
 
-    pub fn located_onto(mut xs: Sexps, mut acc: Strings) -> Strings {
+    pub fn located_onto(mut xs: Sexps, mut pf: Str, mut pt: Str, mut short: bool, mut acc: Strings) -> Strings {
         loop {
             if null_p(xs) {
                 return reverse(acc);
             } else {
-                (xs, acc) = (cdr(xs), kayak_rt::heap_cons(kc_located(car(xs)), kayak_rt::heap_cons(str_lit!(" "), acc)));
+                (xs, acc) = (cdr(xs), kayak_rt::heap_cons(located_in(car(xs), pf, pt, short), kayak_rt::heap_cons(str_lit!(" "), acc)));
                 continue;
             }
         }
+    }
+
+    #[inline]
+    pub fn kc_located(e: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
+        located_in(e, str_lit!(""), str_lit!("\"\""), false)
+    }
+
+    #[inline]
+    pub fn kc_located_short(e: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
+        located_in(e, str_lit!(""), str_lit!("\"\""), true)
     }
 
     // A located datum's text (C445), as kc's `expanded PATH` and `expansion
     // PATH KEY` keep a form's: `(1 file line pos node ...)`, a list,
     // `(0 file line pos atom)`, an atom, each where it is; read as the
     // reader's datum, there.
-    pub fn kc_unlocated(n: kayak_rt::data::DataAt<'static, Sexp>) -> kayak_rt::data::DataAt<'static, Sexp> {
+    pub fn unlocated_all(mut xs: Sexps, mut pf: Str, mut acc: List<kayak_rt::data::DataAt<'static, Sexp>>) -> List<kayak_rt::data::DataAt<'static, Sexp>> {
+        loop {
+            if null_p(xs) {
+                return reverse(acc);
+            } else {
+                (xs, acc) = (cdr(xs), kayak_rt::heap_cons(unlocated_in(car(xs), pf), acc));
+                continue;
+            }
+        }
+    }
+
+    /// `n` read back, `pf` its parent's file, its own if it says none
+    /// (`kc-located-short`'s tags 2 and 3).
+    pub fn unlocated_in(n: kayak_rt::data::DataAt<'static, Sexp>, pf: Str) -> kayak_rt::data::DataAt<'static, Sexp> {
         let xs = items(n);
         let at = kayak_rt::closure1s((), |(), e: kayak_rt::data::DataAt<'static, Sexp>| {
             let tagcase_ = e;
@@ -219,8 +294,19 @@ pub mod kc_front {
                 the::<i64>(0i64)
             }
         });
+        let tag = at.call(car(xs));
+        let short = i64_gt_eq(tag, 2i64);
+        let ys = if short {
+            kayak_rt::heap_cons(car(xs), kayak_rt::heap_cons(str(pf, str_lit!(""), 0i64), if i64_eq(tag, 3i64) {
+                kayak_rt::heap_cons(num(0i64, str_lit!(""), 0i64), cdr(xs))
+            } else {
+                cdr(xs)
+            }))
+        } else {
+            xs
+        };
         let f = {
-            let tagcase_ = second(xs);
+            let tagcase_ = second(ys);
             if Sexp::__is_Str(tagcase_) {
                 let (t, f2, p2,) = Sexp::__Str(tagcase_);
                 t
@@ -229,11 +315,11 @@ pub mod kc_front {
                 str_lit!("")
             }
         };
-        let l = at.call(third(xs));
-        let p = at.call(fourth(xs));
-        let rest = cdr(cdr(cdr(cdr(xs))));
-        if i64_eq(at.call(car(xs)), 1i64) {
-            lst(map(kayak_rt::as_proc(kc_unlocated), rest), f, l, p)
+        let l = at.call(third(ys));
+        let p = at.call(fourth(ys));
+        let rest = cdr(cdr(cdr(cdr(ys))));
+        if (i64_eq(tag, 1i64) || i64_eq(tag, 2i64)) {
+            lst(unlocated_all(rest, f, nil::<kayak_rt::data::DataAt<'static, Sexp>>()), f, l, p)
         } else {
             let tagcase_ = car(rest);
             if Sexp::__is_Sym(tagcase_) {
@@ -259,6 +345,11 @@ pub mod kc_front {
                 lst(ys, f, l, p)
             } else { kayak_rt::data::no_variant() }
         }
+    }
+
+    #[inline]
+    pub fn kc_unlocated(n: kayak_rt::data::DataAt<'static, Sexp>) -> kayak_rt::data::DataAt<'static, Sexp> {
+        unlocated_in(n, str_lit!(""))
     }
 
     // Places relative to their forms (C609): what kc keeps of a form says
@@ -1221,7 +1312,7 @@ pub mod kc_front {
                     i
                 };
                 db_set_x(d, key2(str_lit!("form"), path, k), kc_datum(second(x)), 0i64);
-                db_set_x(d, key2(str_lit!("lform"), path, k), kc_located(second(x)), 0i64);
+                db_set_x(d, key2(str_lit!("lform"), path, k), kc_located_short(second(x)), 0i64);
                 db_set_x(d, key2(str_lit!("position"), path, k), i64_to_string(at), 0i64);
                 (keyed, i) = (cdr(keyed), i64_plus(at, 1i64));
                 continue;
@@ -3443,9 +3534,9 @@ pub mod kc_front {
 
     // Whether the file `PATH`'s text is as it was (C417): its forms' inputs
     // are too, not read again.
+    #[inline]
     pub fn kc_text_as_was_p(d: Db, path: Str, text: Str) -> bool {
-        let t = db_node(d, key1(str_lit!("text"), path));
-        (not(null_p(t)) && string_eq_p(node_value(d, car(t)), text))
+        db_input_is_p(d, key1(str_lit!("text"), path), text)
     }
 
     // `kc-load-forms! PATH TEXT FORMS EXPANDED`: the file `PATH`'s text, and
@@ -3509,7 +3600,7 @@ pub mod kc_front {
         db_set_x(d, key1(str_lit!("checks"), path), if has_prefix_p(expanded, str_lit!("(refused ")) {
             expanded
         } else {
-            words_of(map(kayak_rt::as_proc(kc_located), forms))
+            words_of(map(kayak_rt::as_proc(kc_located_short), forms))
         }, 0i64);
         kc_set_forms_x(d, path, keyed, 0i64);
         if (not(null_p(old)) && not(string_eq_p(node_value(d, car(old)), keys_text))) {
@@ -3813,7 +3904,7 @@ pub mod kc_front {
     // other does, its work kept, and a `kc serve` goes on.
     pub fn q_checked(d: Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>>, run: kayak_rt::Proc2<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>>, kayak_rt::data::DataAt<'static, Sexp>, Str>, path: Str, a_key: Str) -> Str {
         let forms = import_items(kc_program_forms(d, run, path));
-        let texts = map(kayak_rt::as_proc(kc_located), forms);
+        let texts = map(kayak_rt::as_proc(kc_located_short), forms);
         let side = string_append(str_lit!("check-memos "), path);
         let old = queries::memos_of_text(db_side(d, side), str_lit!("kc"));
         let tagcase_ = if string_eq_p(kc_expansion_refusal(d, run, path), str_lit!("")) {

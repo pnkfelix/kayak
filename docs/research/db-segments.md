@@ -89,4 +89,19 @@ whole, as kayak-db 7 read it (`delta-applied!`, C559's union).
    (C629: one commit).
 2. The union of runs at once over chains (C630).
 3. The index; lazy nodes; the bench's opens measured (C631).
-4. (Step 3) located text made cheaper.
+4. (Step 3) located text made cheaper (C632): plain strings written as
+   they are, a node's file's text its parent's, a short form for what kc
+   alone reads back, a file's text compared by fingerprint.
+
+## What it came to (kc-bench, `plain` 1000, C630 -> C632)
+
+| step | C630 | C631 | C632 |
+|---|---|---|---|
+| unchanged | 188 ms | 52 | 49 |
+| comment | 353 | 249 | 193 |
+| body | 672 | 604 | 450 |
+| cold | 1131 | 1143 | 890 |
+
+`macros` 300, an unchanged program 301 -> 59 ms (C631). Left: the
+per-file digest of forms (an edit sets only the inputs of the forms that
+changed), and a changed program's load growing with its chain's deltas.
