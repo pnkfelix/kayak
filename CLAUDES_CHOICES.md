@@ -20489,3 +20489,36 @@ chains.
   first could see both started and leave before the second counted itself
   running. Counted the other way.
 - **The full check**: `check: all passed`, 9 min 14 s (the whole check 397 s), after the first's failure above; kc-bench's verdicts as C629's. The pre-check passed first (35 s).
+
+## C631. kayak-db 8: a segment's index, a shard opened lazily (2026-11-30)
+
+The user: "Go ahead", the design's step 1, the key index
+(`docs/research/db-segments.md`, now as built).
+
+- **Atoms**: a key's record named its texts by labels defined where
+  first written, anywhere before it, so one record could not be read
+  alone. A segment now defines them in `(atoms #N="TEXT" ...)` before
+  `(keys`; keys only refer. The format kayak-db 8, its shards
+  `(kayak-shard 8`: kayak-db 7's would be read wrongly.
+- **Tables**: after `(nodes`, `(index` (` HASH PLACE`, by a key text's
+  FNV-1a, its sign cleared, 19 digits), `(places` (` PLACE KEY-AT
+  NODE-AT`), and a last line `(at READS INDEX COUNT PLACES)`, all of
+  fixed width, searched by halves (`segment-text`, `index-first`,
+  `places-find`).
+- **A lazy open** (`segment-opened`, `lazy-place`, `lazy-node!`): when
+  each segment has its tables, no other run's file is to be put in, and
+  each delta names the files after it in its chain, a shard's open reads
+  each segment's atoms and reads, nothing else; `db-id` of a key not
+  interned searches the indexes, newest first, and reads its key's
+  record and its node; `db-node-at` of a place not read searches the
+  places. Else the shard is read whole, as kayak-db 7 read it. `db-keys`
+  of a lazy shard reads each place; a whole save, every node read, drops
+  its segments.
+- **Measured** (`plain` 1000, one run each, against C629's): an
+  unchanged program's load 94 -> 41 ms; a changed one's 226 -> 166 with
+  one delta, 297 -> 216 with six (each look-up searches each delta's
+  index before the whole's); a comment's save 17 -> 21-38 (its tables);
+  a compaction 77 -> 123 (every node read from its record).
+- **Left**: a changed program's load is now mostly the forms' inputs set
+  (`kc-load-forms!`, located text: step 3), and grows with the chain.
+- **The full check**: `check: all passed`, 10 min 31 s (the whole check 478 s); kc-bench's verdicts against C630: within 15% of the last five's medians but `variadic`-300 error2 (-23%). The pre-check passed first (36 s).

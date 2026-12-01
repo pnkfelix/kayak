@@ -118,6 +118,12 @@
  writes every place, so that two runs' deltas that put keys at one place
  are seen to (`delta-keys!`)."
 (define-datatype shard-chain (shard-chain i64 (listof string acyclic) i64))
+"A segment opened lazily (kayak-db 8): its text, its atoms, its other
+ groups' reads by label, where its index is and its count of entries,
+ where its places are, and whether it is its chain's whole (its values'
+ offsets the shard's text's)."
+(define-datatype seg (seg string amap imap i64 i64 i64 bool))
+(define-datatype shard-segs (shard-segs i64 (listof seg acyclic)))
 
 "What reads a file of the database by its name (`` the head's): its text,
  or `` if there is none."
@@ -167,7 +173,10 @@
              (wholes (ref (listof i64 acyclic) @q))
              ;; Each shard's chain read or written, its deltas the newest
              ;; first, then its whole (kayak-db 7).
-             (chains (ref (listof shard-chain acyclic) @q))))
+             (chains (ref (listof shard-chain acyclic) @q))
+             ;; Each shard opened lazily, its segments, the newest first
+             ;; (kayak-db 8); one read whole, none.
+             (segs (ref (listof shard-segs acyclic) @q))))
 
 "What runs a query: given the database and a key, its value."
 (define-type runner (subr qe (db sexp) string))
@@ -590,6 +599,15 @@
             (tagcase (sc-part s i n atoms)
               (part (x t atoms2 e) (sc-parts s e n atoms2 (cons x xs) (cons t ts)))))))))
 
+"A segment's atoms (kayak-db 8), `(atoms #N=TEXT ...)` at `k0`, after its
+ values: the texts its keys name by label; and where its keys' records
+ begin, after `(keys`."
+(define segment-atoms (subr kfx (string i64) (tupleof amap i64))
+  (lambda (text k0)
+    (let ((m (string-length-i64 text)))
+      (tagcase (sc-parts text (i64+ k0 6) m (am-none) nil nil)
+        (parts (xs ts atoms e) (tuple atoms (i64+ (sc-ws text e m) 5)))))))
+
 (define-rec
   (texts-spaced (subr kfx ((listof string acyclic) (listof string acyclic)) (listof string acyclic))
     (lambda (ts acc) (if (null? ts) acc (texts-spaced (cdr ts) (cons (car ts) (if (null? acc) acc (cons " " acc))))))))
@@ -725,7 +743,7 @@
 "A shard's file's first line's start (kayak-db 7, `docs/research/db-segments.md`):
  `(kayak-shard 7 NEXT VLEN KIND NAME ...)`, `KIND` `whole` (every node of
  the shard) or `delta` (those changed since the segments it names)."
-(define shard-head string "(kayak-shard 7 ")
+(define shard-head string "(kayak-shard 8 ")
 
 (define sm-height (subr kfx (smap) i64) (lambda (t) (tagcase t (sm-none () 0) (sm-node (l k x h r) h))))
 (define sm-make (subr kfx (smap i64 shard smap) smap)
@@ -921,7 +939,7 @@
           #f
           (let* ((counts (sc-ints text (string-length-i64 hd) m 2 nil))
                  (k0 (sc-ws text (i64+ (shard-values-start text) (db-nth counts 1)) m))
-                 (kl (keys-listed text (i64+ k0 5) m (am-none) nil))
+                 (sa (segment-atoms text k0)) (kl (keys-listed text (extract sa 2) m (extract sa 1) nil))
                  (rt (reads-table-into text (i64+ (sc-ws text (extract kl 2) m) 6) m union-shard (im-none)))
                  (recs (records-listed text (i64+ (sc-ws text (extract rt 2) m) 6) m nil))
                  (rk (keys-remapped! d n (extract kl 1) (km-none) (im-none))))
@@ -1024,7 +1042,7 @@
     (let* ((m (string-length-i64 text))
            (counts (sc-ints text (string-length-i64 shard-head) m 2 nil))
            (k0 (sc-ws text (i64+ (shard-values-start text) (db-nth counts 1)) m))
-           (kl (keys-listed text (i64+ k0 5) m (am-none) nil))
+           (sa (segment-atoms text k0)) (kl (keys-listed text (extract sa 2) m (extract sa 1) nil))
            (rt (reads-table-into text (i64+ (sc-ws text (extract kl 2) m) 6) m n (im-none)))
            (recs (records-listed text (i64+ (sc-ws text (extract rt 2) m) 6) m nil))
            (ks (delta-keys! d n (extract kl 1) (im-none))))
@@ -1070,6 +1088,201 @@
       "The first `k` of `gs`, reversed (a chain's deltas' names)."
       (if (or (i64<= k 0) (null? gs)) acc (chain-names (cdr gs) (i64- k 1) (cons (car gs) acc))))))
 
+"A segment's tables' widths (kayak-db 8): an index entry ` HASH PLACE`,
+ a places entry ` PLACE KEY-AT NODE-AT`, the last line `(at READS INDEX
+ COUNT PLACES)`."
+(define index-width i64 29)
+(define places-width i64 31)
+(define trailer-width i64 47)
+
+"A key's hash in a segment's index (kayak-db 8): its text's FNV-1a, its
+ sign cleared."
+(define key-hash (subr kfx (string) i64)
+  (lambda (t) (i64-and ((with queries fnv-string) t (with queries fnv-offset)) 9223372036854775807)))
+
+"A segment's tables (kayak-db 8), by its last line `(at READS INDEX COUNT
+ PLACES)`: `READS INDEX COUNT PLACES`; none if it has none."
+(define segment-tables (subr kfx (string) (listof i64 acyclic))
+  (lambda (t)
+    (let ((m (string-length-i64 t)))
+      (if (and (i64> m trailer-width) (string=? (substring t (i64->int (i64- m trailer-width)) (i64->int (i64+ (i64- m trailer-width) 4))) "(at "))
+          (sc-ints t (i64+ (i64- m trailer-width) 4) m 4 nil)
+          nil))))
+
+"Segment `t` of shard `n` opened: its atoms and its reads read, its keys
+ and nodes not."
+(define segment-opened (subr kfx (string i64 bool) seg)
+  (lambda (t n whole)
+    (let* ((m (string-length-i64 t))
+           (tb (segment-tables t))
+           (counts (sc-ints t (string-length-i64 shard-head) m 2 nil))
+           (k0 (sc-ws t (i64+ (shard-values-start t) (db-nth counts 1)) m))
+           (sa (segment-atoms t k0))
+           (rt (reads-table-into t (i64+ (db-nth tb 0) 6) m n (im-none))))
+      (seg t (extract sa 1) (extract rt 1) (db-nth tb 1) (db-nth tb 2) (db-nth tb 3) whole))))
+
+(define-rec
+  (index-first (subr kfx (string i64 i64 i64 i64) i64)
+    (lambda (t at lo hi h)
+      "The first entry of the index at `at` from `lo`, before `hi`, whose
+       hash is at least `h`."
+      (if (i64>= lo hi)
+          lo
+          (let ((mid (i64+ lo (i64-quotient (i64- hi lo) 2))))
+            (tagcase (sc-digits t (i64+ (i64+ at (i64* mid index-width)) 1) (string-length-i64 t) 0)
+              (scanned (x e) (if (i64< x h) (index-first t at (i64+ mid 1) hi h) (index-first t at lo mid h)))))))))
+
+(define-rec
+  (index-places (subr kfx (string i64 i64 i64 i64 (listof i64 acyclic)) (listof i64 acyclic))
+    (lambda (t at j count h acc)
+      "The places of the entries from `j` whose hash is `h`."
+      (if (i64>= j count)
+          acc
+          (let* ((m (string-length-i64 t)) (e0 (i64+ (i64+ at (i64* j index-width)) 1)))
+            (tagcase (sc-digits t e0 m 0)
+              (scanned (x e)
+                (if (not (i64= x h))
+                    acc
+                    (tagcase (sc-digits t (i64+ e 1) m 0)
+                      (scanned (p e2) (index-places t at (i64+ j 1) count h (cons p acc))))))))))))
+
+(define-rec
+  (places-find (subr kfx (string i64 i64 i64 i64) (listof (tupleof i64 i64) acyclic))
+    (lambda (t at lo hi p)
+      "Place `p`'s key's record's offset and its node's, by the places at
+       `at`, between `lo` and `hi`; none if it has none."
+      (if (i64>= lo hi)
+          nil
+          (let* ((m (string-length-i64 t))
+                 (mid (i64+ lo (i64-quotient (i64- hi lo) 2)))
+                 (e0 (i64+ (i64+ at (i64* mid places-width)) 1)))
+            (tagcase (sc-digits t e0 m 0)
+              (scanned (x e)
+                (cond ((i64< x p) (places-find t at (i64+ mid 1) hi p))
+                      ((i64> x p) (places-find t at lo mid p))
+                      (else (let ((os (sc-ints t (i64+ e 1) m 2 nil))) (list (tuple (db-nth os 0) (db-nth os 1)))))))))))))
+
+"The key of a segment's key record at `i`, and its text (as
+ `keys-scanned!` reads it)."
+(define seg-key-at (subr kfx (seg i64) (tupleof sexp string))
+  (lambda (g i)
+    (tagcase g
+      (seg (t atoms foreign ix count pl whole)
+        (let ((m (string-length-i64 t)))
+          (tagcase (sc-int t (i64+ i 1) m)
+            (scanned (len b)
+              (tagcase (sc-digits t (i64+ b 2) m 0)
+                (scanned (k e)
+                  (tagcase (sc-parts t (i64+ e 2) m atoms nil nil)
+                    (parts (xs ts atoms2 e2)
+                      (tuple (lst (reverse xs) "" 0 0)
+                             (string-append "(" (string-append (string-list-append (texts-spaced ts nil)) ")"))))))))))))))
+
+(define-rec
+  (seg-place-of (subr kfx (seg string (listof i64 acyclic)) i64)
+    (lambda (g text ps)
+      "Of places `ps`, the one whose key's text is `text`; -1 if none."
+      (if (null? ps)
+          -1
+          (tagcase g
+            (seg (t atoms foreign ix count pl whole)
+              (let ((f (places-find t pl 0 count (car ps))))
+                (if (and (not (null? f)) (string=? (extract (seg-key-at g (extract (car f) 1)) 2) text))
+                    (car ps)
+                    (seg-place-of g text (cdr ps))))))))))
+
+(define-rec
+  (segs-place-of (subr kfx ((listof seg acyclic) string i64) i64)
+    (lambda (gs text h)
+      "The place of the key whose text is `text`, its hash `h`, by the
+       segments' indexes, the newest first; -1 if none has it."
+      (if (null? gs)
+          -1
+          (tagcase (car gs)
+            (seg (t atoms foreign ix count pl whole)
+              (let ((p (seg-place-of (car gs) text (index-places t ix (index-first t ix 0 count h) count h nil))))
+                (if (i64>= p 0) p (segs-place-of (cdr gs) text h)))))))))
+
+"Shard `n`'s segments, if it was opened lazily."
+(define segs-of (subr qe (db i64) (listof seg acyclic))
+  (lambda (d n)
+    (let ((xs (filter (lambda ((x shard-segs)) (tagcase x (shard-segs (k gs) (i64= k n)))) (get (extract d segs)))))
+      (if (null? xs) nil (tagcase (car xs) (shard-segs (k gs) gs))))))
+(define segs-set! (subr qe (db i64 (listof seg acyclic)) unit)
+  (lambda (d n gs)
+    (set (extract d segs)
+         (let ((rest (filter (lambda ((x shard-segs)) (tagcase x (shard-segs (k g2) (not (i64= k n))))) (get (extract d segs)))))
+           (if (null? gs) rest (cons (shard-segs n gs) rest))))))
+
+"The place in shard `n` of the key whose text is `text`, by its segments'
+ indexes (kayak-db 8); -1 if it has none, or was read whole."
+(define lazy-place (subr qe (db i64 string) i64)
+  (lambda (d n text)
+    (let ((gs (segs-of d n))) (if (null? gs) -1 (segs-place-of gs text (key-hash text))))))
+
+(define-rec
+  (segs-node (subr kfx ((listof seg acyclic) i64 i64) (listof (tupleof node string) acyclic))
+    (lambda (gs n p)
+      "Place `p`'s node of shard `n`, read from the newest segment that has
+       it, its value's text made if that is not the whole; and its key's
+       text."
+      (if (null? gs)
+          nil
+          (tagcase (car gs)
+            (seg (t atoms foreign ix count pl whole)
+              (let ((f (places-find t pl 0 count p)))
+                (if (null? f)
+                    (segs-node (cdr gs) n p)
+                    (let* ((kt (seg-key-at (car gs) (extract (car f) 1)))
+                           (x (node-record t (extract (car f) 2) (extract kt 1) n foreign)))
+                      (list (tuple
+                              (if whole
+                                  x
+                                  (tagcase x
+                                    (node (key inp v c f2 ds du val)
+                                      (node key inp v c f2 ds du
+                                            (tagcase val
+                                              (v-at (sh o len esc)
+                                                (let* ((b (i64+ (shard-values-start t) o))
+                                                       (vt (substring t (i64->int b) (i64->int (i64+ b len)))))
+                                                  (v-text (if esc (ascii-unescaped (string-chars vt) nil) vt))))
+                                              (else other val))))))
+                              (extract kt 2))))))))))))
+
+"Node `i` read lazily (kayak-db 8), put in, its key interned; none if
+ its shard was read whole or has no node there."
+(define lazy-node! (subr qe (db i64) (listof node acyclic))
+  (lambda (d i)
+    (let* ((n (shard-of-number i)) (gs (segs-of d n)))
+      (if (null? gs)
+          nil
+          (let ((r (segs-node gs n (i64- i (i64* n shard-span)))))
+            (if (null? r)
+                nil
+                (let ((x (extract (car r) 1)) (t (extract (car r) 2)))
+                  (begin
+                    (if (i64< (km-get (get (extract d ids)) t) 0) (set (extract d ids) (km-put (get (extract d ids)) t i)) #u)
+                    (set (extract d nodes) (im-put (get (extract d nodes)) i x))
+                    (list x)))))))))
+
+(define-rec
+  (string-list=? (subr kfx ((listof string acyclic) (listof string acyclic)) bool)
+    (lambda (a b)
+      (cond ((null? a) (null? b))
+            ((null? b) #f)
+            (else (and (string=? (car a) (car b)) (string-list=? (cdr a) (cdr b))))))))
+
+(define-rec
+  (segs-linear? (subr kfx ((listof string acyclic) (listof string acyclic)) bool)
+    (lambda (ts names)
+      "Whether each delta of `ts`, the newest first, names as its group's
+       files those after it in the chain, `names` (its own first): a chain
+       one run after another wrote."
+      (if (null? ts)
+          #t
+          (and (string-list=? (filter (lambda ((x string)) (db-prefix? x "g")) (shard-names (car ts))) (cdr names))
+               (segs-linear? (cdr ts) (cdr names)))))))
+
 (define-rec
   (deltas-applied! (subr qe (db i64 (listof string acyclic)) bool)
     (lambda (d n ts)
@@ -1102,6 +1315,23 @@
                          (hd shard-head)
                          (ok (and (i64> m (string-length-i64 hd)) (string=? (substring text 0 (string-length hd)) hd)))
                          (counts (if ok (sc-ints text (string-length-i64 hd) m 2 nil) (the (listof i64 acyclic) (list (the i64 0) (the i64 0))))))
+                    (if (and ok
+                             ;; Lazily (kayak-db 8): each segment with its tables,
+                             ;; no other run's file to put in, the chain one run's
+                             ;; after another's.
+                             (not (null? (segment-tables text)))
+                             (null? (filter (lambda ((t string)) (null? (segment-tables t))) deltas))
+                             (null? (filter (lambda ((x string)) (and (db-prefix? x "g") (not (string-member? x names))))
+                                            (tagcase ch (chain (ds f t r) r))))
+                             (segs-linear? deltas (append (reverse (chain-names (where-files where) (size deltas) nil)) (list file))))
+                        (let* ((dn (reverse (chain-names (where-files where) (size deltas) nil)))
+                               (newest (if (null? deltas) text (car deltas)))
+                               (nx (db-nth (sc-ints newest (string-length-i64 hd) (string-length-i64 newest) 1 nil) 0)))
+                          (begin
+                            (sm-set! d n (shard h where text nx #t dirty))
+                            (segs-set! d n (append (map (lambda ((t string)) (segment-opened t n #f)) deltas)
+                                                   (list (segment-opened text n #t))))
+                            (chain-set! d n (append dn (list file)))))
                     (begin
                       (if (string=? file "") #u (chain-set! d n (append (tagcase ch (chain (ds f t r) (reverse (chain-names (where-files where) (size ds) nil)))) (list file))))
                       ;; Its next place, its file's count of its keys (kayak-db 5).
@@ -1111,7 +1341,7 @@
                           (let ((k0 (sc-ws text (i64+ (shard-values-start text) (db-nth counts 1)) m)))
                             ;; `(keys`, then its records; `(reads`, then theirs;
                             ;; `(nodes`, then theirs.
-                            (tagcase (keys-scanned! d text (i64+ k0 5) m (am-none) -1 n)
+                            (tagcase (let ((sa (segment-atoms text k0))) (keys-scanned! d text (extract sa 2) m (extract sa 1) -1 n))
                               (scanned (top e)
                                 (let ((e2 (reads-table-scanned! d text (i64+ (sc-ws text e m) 6) m n)))
                                   (nodes-scanned! d text (i64+ (sc-ws text e2 m) 6) m n)))))
@@ -1136,7 +1366,7 @@
                                   (begin (set (extract d dirty) #t)
                                          (set (extract d wholes) (cons n (get (extract d wholes))))
                                          (tagcase (db-shard d n)
-                                           (shard (h3 w3 t3 next3 loaded3 dirty3) (sm-set! d n (shard h3 w3 t3 next3 loaded3 #t)))))))))))))))))))
+                                           (shard (h3 w3 t3 next3 loaded3 dirty3) (sm-set! d n (shard h3 w3 t3 next3 loaded3 #t))))))))))))))))))))
 
 "The shard of group `g`, read; a new one if the database has none."
 (define db-shard-of-group! (subr qe (db string) i64)
@@ -1207,7 +1437,8 @@
              (guards (the (ref (listof db-guard acyclic) @q) (new nil)))
              (touched (the (ref (listof i64 acyclic) @q) (new nil)))
              (wholes (the (ref (listof i64 acyclic) @q) (new nil)))
-             (chains (the (ref (listof shard-chain acyclic) @q) (new nil))))))
+             (chains (the (ref (listof shard-chain acyclic) @q) (new nil)))
+             (segs (the (ref (listof shard-segs acyclic) @q) (new nil))))))
 
 (define db-revision (subr qe (db) i64) (lambda (d) (get (extract d rev))))
 
@@ -1219,16 +1450,20 @@
       (if (i64>= i 0)
           i
           (let* ((s (db-shard-of-group! d (key-group k)))
-                 (j (km-get (get (extract d ids)) t)))
-            (if (i64>= j 0)
-                j
+                 (j (km-get (get (extract d ids)) t))
+                 ;; A shard opened lazily (kayak-db 8): its key by its index.
+                 (p (if (i64>= j 0) (the i64 -1) (lazy-place d s t))))
+            (cond
+              ((i64>= j 0) j)
+              ((i64>= p 0) (let ((id (i64+ (i64* s shard-span) p))) (begin (lazy-node! d id) id)))
+              (else
                 (tagcase (db-shard d s)
                   (shard (h where text next loaded dirty)
                     (let ((n (i64+ (i64* s shard-span) next)))
                       (begin
                         (sm-set! d s (shard h where text (i64+ next 1) loaded dirty))
                         (set (extract d ids) (km-put (get (extract d ids)) t n))
-                        n))))))))))
+                        n)))))))))))
 
 "A read's number: its own, or its key's (kayak-db 5: another group's key,
  read from a file by its text, made this run's number when the read is
@@ -1242,7 +1477,9 @@
  asked for; one whose key has no record, none."
 (define db-node-at (subr qe (db i64) (listof node acyclic))
   (lambda (d i)
-    (let ((n (begin (db-shard-read! d (shard-of-number i)) (im-get (get (extract d nodes)) i))))
+    (let* ((n0 (begin (db-shard-read! d (shard-of-number i)) (im-get (get (extract d nodes)) i)))
+           ;; Not yet read, of a shard opened lazily (kayak-db 8).
+           (n (if (null? n0) (lazy-node! d i) n0)))
       (if (or (null? n) (not (i64= (node-verified (car n)) -1)))
           n
           (if (i64< (node-changed (car n)) 0)
@@ -1614,7 +1851,7 @@
  fingerprint and reads are kept, so that it is verified as any is, and
  made again only when its value is read. Old files are removed by whoever
  saves (`db-collectable`), those not written lately."
-(define db-format string "kayak-db 7")
+(define db-format string "kayak-db 8")
 
 "A file to write: its name, and its text."
 (define-datatype db-file (db-file string string))
@@ -1624,14 +1861,15 @@
 (define-rec
   (key-written (subr kfx (sexp kmap i64 (listof string acyclic)) keyed-out)
     (lambda (k seen n acc)
-      "Key `k` as text onto `acc` (newest first), each text in it seen
-       before by its label, each seen first labelled, from `n`."
+      "Key `k` as text onto `acc` (newest first), each text in it by its
+       label, each seen first labelled, from `n` (kayak-db 8: defined in
+       the segment's `(atoms`, so that a key's record is read alone)."
       (tagcase k
         (str (s f p)
           (let ((j (km-get seen s)))
             (if (i64>= j 0)
                 (keyed-out (cons (string-append "#" (string-append (i64->string j) "#")) acc) seen n)
-                (keyed-out (cons (str-text s) (cons (string-append "#" (string-append (i64->string n) "=")) acc)) (km-put seen s n) (i64+ n 1)))))
+                (keyed-out (cons (string-append "#" (string-append (i64->string n) "#")) acc) (km-put seen s n) (i64+ n 1)))))
         (lst (xs f l p)
           (tagcase (keys-written xs seen n (cons "(" acc))
             (keyed-out (acc2 seen2 n2) (keyed-out (cons ")" acc2) seen2 n2))))
@@ -1808,6 +2046,97 @@
                                (v-read (t) (cons (value-file-of (get (extract d mark)) (node-key (car n)) (node-fp (car n))) acc))
                                (else other acc)))))))))
 
+(define-rec
+  (ids-had (subr qe (db (listof i64 acyclic) (listof i64 acyclic)) (listof i64 acyclic))
+    (lambda (d is acc)
+      "Those of `is` with a node, in order."
+      (if (null? is) (reverse acc) (ids-had d (cdr is) (if (null? (db-node-at d (car is))) acc (cons (car is) acc)))))))
+
+(define-rec
+  (zip-pairs (subr kfx ((listof i64 acyclic) (listof i64 acyclic) (listof (tupleof i64 i64) acyclic)) (listof (tupleof i64 i64) acyclic))
+    (lambda (a b acc) (if (or (null? a) (null? b)) (reverse acc) (zip-pairs (cdr a) (cdr b) (cons (tuple (car a) (car b)) acc))))))
+
+"`x`, at least 0, in `w` digits, zeros first (kayak-db 8's tables, of
+ fixed width, searched by halves)."
+(define-rec
+  (zeros-onto (subr kfx (string i64) string)
+    (lambda (t w) (if (i64>= (string-length-i64 t) w) t (zeros-onto (string-append "0" t) w)))))
+(define fixed (subr kfx (i64 i64) string) (lambda (x w) (zeros-onto (i64->string x) w)))
+
+
+
+(define-rec
+  (km-entries (subr kfx (kmap (listof string acyclic)) (listof string acyclic))
+    (lambda (m acc)
+      "A segment's atoms, ` #N=TEXT`, of the texts its keys labelled."
+      (tagcase m
+        (km-none () acc)
+        (km-node (l k v h r) (km-entries l (cons (string-append " #" (string-append (i64->string v) (string-append "=" (str-text k)))) (km-entries r acc))))))))
+
+(define-rec
+  (offsets-from (subr kfx (i64 (listof string acyclic) (listof i64 acyclic)) (tupleof (listof i64 acyclic) i64))
+    (lambda (at rs acc)
+      "Each record of `rs` (`length-first`'s, `\n (`), where its `(` is from
+       `at`; and where they end."
+      (if (null? rs)
+          (tuple (reverse acc) at)
+          (offsets-from (i64+ at (string-length-i64 (car rs))) (cdr rs) (cons (i64+ at 2) acc))))))
+
+(define-rec
+  (pairs-split (subr kfx ((listof (tupleof i64 i64) acyclic) (listof (tupleof i64 i64) acyclic) (listof (tupleof i64 i64) acyclic))
+                     (tupleof (listof (tupleof i64 i64) acyclic) (listof (tupleof i64 i64) acyclic)))
+    (lambda (xs a b) (if (null? xs) (tuple a b) (pairs-split (cdr xs) b (cons (car xs) a)))))
+  (pairs-merged (subr kfx ((listof (tupleof i64 i64) acyclic) (listof (tupleof i64 i64) acyclic) (listof (tupleof i64 i64) acyclic)) (listof (tupleof i64 i64) acyclic))
+    (lambda (a b acc)
+      (cond ((null? a) (onto (reverse acc) b))
+            ((null? b) (onto (reverse acc) a))
+            ((i64<= (extract (car a) 1) (extract (car b) 1)) (pairs-merged (cdr a) b (cons (car a) acc)))
+            (else (pairs-merged a (cdr b) (cons (car b) acc))))))
+  (pairs-sorted (subr kfx ((listof (tupleof i64 i64) acyclic)) (listof (tupleof i64 i64) acyclic))
+    (lambda (xs)
+      "`xs` by their firsts, ascending."
+      (if (or (null? xs) (null? (cdr xs)))
+          xs
+          (let ((h (pairs-split xs nil nil)))
+            (pairs-merged (pairs-sorted (extract h 1)) (pairs-sorted (extract h 2)) nil))))))
+
+(define-rec
+  (places-entries (subr kfx ((listof i64 acyclic) (listof i64 acyclic) (listof i64 acyclic) (listof string acyclic)) (listof string acyclic))
+    (lambda (ps ks rs acc)
+      (if (or (null? ps) (null? ks) (null? rs))
+          (reverse acc)
+          (places-entries (cdr ps) (cdr ks) (cdr rs)
+                          (cons (string-list-append (list " " (fixed (car ps) 8) " " (fixed (car ks) 10) " " (fixed (car rs) 10))) acc))))))
+
+(define-rec
+  (ids-hashes (subr qe (db (listof i64 acyclic) (listof i64 acyclic)) (listof i64 acyclic))
+    (lambda (d is acc)
+      "The hashes of the keys of `is`'s nodes (`key-hash`), in order."
+      (if (null? is) (reverse acc) (ids-hashes d (cdr is) (cons (key-hash (key-text (node-key (car (db-node-at d (car is)))))) acc))))))
+
+"A segment's text (kayak-db 8): its first line `head`, its values, its
+ atoms, keys, reads and nodes; then its index, its keys' hashes and
+ places by hash, and its places, each its key's record's and its node's
+ by place; its last line where they are. `places` and `hashes` its nodes',
+ in the order of `keys` and `nodes`, the oldest first."
+(define segment-text (subr kfx (string (listof string acyclic) kmap (listof string acyclic) (listof string acyclic) (listof string acyclic) (listof i64 acyclic) (listof i64 acyclic)) string)
+  (lambda (head payload seen keys frecs nodes places hashes)
+    (let* ((pre (string-list-append (list head (string-list-append payload) "\n(atoms" (string-list-append (km-entries seen nil)) ")\n(keys")))
+           (ko (offsets-from (string-length-i64 pre) keys nil))
+           (reads-at (i64+ (extract ko 2) 2))
+           (mid (string-list-append (list ")\n(reads" (string-list-append frecs) ")\n(nodes")))
+           (no (offsets-from (i64+ (extract ko 2) (string-length-i64 mid)) nodes nil))
+           (index-at (i64+ (extract no 2) (string-length-i64 ")\n(index")))
+           (ix (map (lambda ((x (tupleof i64 i64))) (string-list-append (list " " (fixed (extract x 1) 19) " " (fixed (extract x 2) 8))))
+                    (pairs-sorted (zip-pairs hashes places nil))))
+           (count (size places))
+           (places-at (i64+ (i64+ index-at (i64* count index-width)) (string-length-i64 ")\n(places"))))
+      (string-list-append
+        (list pre (string-list-append keys) mid (string-list-append nodes)
+              ")\n(index" (string-list-append ix)
+              ")\n(places" (string-list-append (places-entries places (extract ko 1) (extract no 1) nil))
+              ")\n(at " (fixed reads-at 10) " " (fixed index-at 10) " " (fixed count 8) " " (fixed places-at 10) ")\n")))))
+
 "How long a shard's chain grows, its whole and its deltas, before a save
  writes it whole again (kayak-db 7, a compaction)."
 (define chain-most i64 9)
@@ -1876,20 +2205,26 @@
                       (made-files (keys nodes files payload seen labels at fkeys frecs fn)
                         (let* ((file (string-append "g" (string-append (get (extract d mark)) (string-append h (string-append "." run)))))
                                (vs (db-value-names d is nil))
-                               (t (string-list-append
-                                    (append (list shard-head (i64->string next) " " (i64->string at) (if delta " delta" " whole")
-                                                  (string-list-append (map (lambda ((x string)) (string-append " " x)) (append vs (if delta ch old))))
-                                                  ")\n" (string-list-append (reverse payload)) "\n(keys")
-                                      (append (reverse keys)
-                                        (append (list ")\n(reads")
-                                          (append (reverse frecs)
-                                            (append (list ")\n(nodes") (append (reverse nodes) (list ")\n")))))))))
+                               ;; Its nodes' places and keys' hashes, as its records'
+                               ;; order (kayak-db 8's index).
+                               (had (ids-had d is nil))
+                               (t (segment-text
+                                    (string-list-append
+                                      (list shard-head (i64->string next) " " (i64->string at) (if delta " delta" " whole")
+                                            (string-list-append (map (lambda ((x string)) (string-append " " x)) (append vs (if delta ch old))))
+                                            ")\n"))
+                                    (reverse payload) seen (reverse keys) (reverse frecs) (reverse nodes)
+                                    (map (lambda ((i i64)) (i64- i (i64* (car ns) shard-span))) had)
+                                    (ids-hashes d had nil)))
                                (w (if delta
                                       ;; The chain kept, and its values' files.
                                       (where-of (cons file (append old (append (where-values where) vs))))
                                       (where-of (cons file vs)))))
                           (begin
                             (chain-set! d (car ns) (if delta (cons file ch) (list file)))
+                            ;; Written whole, every node read (`nodes-files`): its
+                            ;; segments not read again.
+                            (if delta #u (segs-set! d (car ns) nil))
                             ;; A delta's shard's text the whole's still, which its
                             ;; nodes not read are read from.
                             (sm-set! d (car ns) (shard h w (if delta text t) next #t #f))
@@ -2192,7 +2527,17 @@
 
 (define-rec
   (shards-read! (subr qe (db (listof i64 acyclic)) unit)
-    (lambda (d ns) (if (null? ns) #u (begin (db-shard-read! d (car ns)) (shards-read! d (cdr ns)))))))
+    (lambda (d ns)
+      (if (null? ns)
+          #u
+          (begin
+            (db-shard-read! d (car ns))
+            ;; One opened lazily (kayak-db 8): each of its places read.
+            (if (null? (segs-of d (car ns)))
+                #u
+                (tagcase (db-shard d (car ns))
+                  (shard (h w t next loaded dirty) (begin (ids-had d (numbers-from (i64* (car ns) shard-span) 0 next nil) nil) #u))))
+            (shards-read! d (cdr ns)))))))
 
 (define db-keys (subr qe (db) sexps)
   (lambda (d)

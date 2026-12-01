@@ -46,21 +46,34 @@ delta's chain, newest first) or replaces (a whole's).
   file is, a later record of a place replacing an earlier: as now, but
   over a chain. (Step 1 makes this lazy.)
 - **Runs at once** (C559's union): two runs each writing a delta over one
-  base, neither naming the other, are two chains; a reader takes the
-  newest of each place across them (by revision of change, then of
-  verification), and, as now, verification by fingerprints settles what
-  either got wrong. A compaction over both names both.
+  base, neither naming the other, are two chains; the later delta's
+  record of a place wins, and, as before, verification by fingerprints
+  settles what either got wrong. (Not by revision, as this note first
+  said: two runs at once count revisions from one base, so theirs are not
+  comparable; C630.) A delta writes every place past its chain's next, so
+  that two that put keys at one place are seen to, the second put in by
+  the union. A compaction over both names both.
 
-## The index (step 1, after step 2)
+## The index (step 1, after step 2; kayak-db 8, C631)
 
-Each segment ends with `(index ...)`: its keys sorted by their texts'
-FNV-1a hashes, fixed width, `HASH PLACE RECORD-OFFSET`, so that a look-up
-binary-searches the text it read without parsing it, and its record is
-read at its offset. An open then scans nothing: `db-id` of a key asks the
-chain's indexes, newest first; a node is put in the maps when first
-asked for. What reads the node map directly (`im-get` of `nodes`) asks
-through `db-node-at`. A save of deltas never needs every key, so it
-reads none it did not use.
+A key's record named its texts by labels defined where first written,
+anywhere before it in the file, so one record could not be read alone:
+kayak-db 8 defines them in an `(atoms #N="TEXT" ...)` table before
+`(keys`, and the keys only refer to them. Each segment then ends with
+two tables of fixed width and a last line that says where they are:
+
+    (index  HASH19 PLACE8 ...)            by hash: a key text's FNV-1a, sign cleared
+    (places PLACE8 KEYAT10 NODEAT10 ...)  by place: its key's and node's records
+    (at READS INDEX COUNT PLACES)
+
+An open reads a segment's atoms and its other groups' reads, nothing
+else: `db-id` of a key not yet interned binary-searches the chain's
+indexes, newest first, reads that key's record to compare its text,
+and reads its node (`lazy-node!`); `db-node-at` of a place not yet read
+searches the places. A shard is opened so when each segment has its
+tables, no other run's file is to be put in, and each delta names the
+files after it in its chain (one run's after another's); else it is read
+whole, as kayak-db 7 read it (`delta-applied!`, C559's union).
 
 ## Kept
 
@@ -72,9 +85,8 @@ reads none it did not use.
 
 ## Order of commits
 
-1. Segments, `whole` alone (the format's version 7, one file as now),
-   and reading a chain; nothing written as a delta yet.
-2. Deltas written; compaction; the bench's saves measured.
-3. The union of runs at once over chains.
-4. The index; lazy nodes; the bench's opens measured.
-5. (Step 3) located text made cheaper.
+1. Segments and deltas written; compaction; the bench's saves measured
+   (C629: one commit).
+2. The union of runs at once over chains (C630).
+3. The index; lazy nodes; the bench's opens measured (C631).
+4. (Step 3) located text made cheaper.
