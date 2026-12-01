@@ -20464,3 +20464,28 @@ saves that copy: "No do bigger and slower". The design:
   revision (the design's step 3; now the later delta's); the index and
   lazy nodes (step 4); located text (step 5).
 - **The full check**: `check: all passed`, 9 min 30 s (the whole check 424 s). kc-bench's verdicts after it, against C628: every timed row 17% to 46% down (`plain` 1000: comment 590 -> 319 ms, body 915 -> 615; `macros` 300 comment 742 -> 445); bodies beyond the need unchanged (`asm-entry mfacts`). The pre-check passed first (35 s).
+
+## C630. Runs at once over chains: every place a delta added, written (2026-11-30)
+
+The user: "Go ahead", the design's step 3, the union of runs at once over
+chains.
+
+- **No rule by revision**: the design said a reader would take each
+  place's newest by revision; but two runs at once count revisions from
+  one base, so theirs are not comparable. The union's rule (C559) stands:
+  the later file's record, each record its own reads' fingerprints, so
+  that verification runs again what a mix of them got wrong.
+- **What was unsound**: a delta wrote the keys of the nodes it put alone;
+  two runs' deltas each adding a key at one place, a record of the
+  second reading that place (its key's node not put) would be checked
+  against the first's key's fingerprint. A delta now writes every place
+  past its chain's next (`shard-chain`'s third field, `chain-base`), so
+  that `delta-keys!` sees the two keys and puts the second in as another
+  run's file.
+- **tests/kfx/db**: `at-once-clash`, two runs each putting a key new to
+  group `a`: `clash=A,B`.
+- **`kayak-runner`'s `jobs_run_in_parallel`** failed the first full check
+  (peak 1, not 2): the test counted a job started before running, so the
+  first could see both started and leave before the second counted itself
+  running. Counted the other way.
+- **The full check**: `check: all passed`, 9 min 14 s (the whole check 397 s), after the first's failure above; kc-bench's verdicts as C629's. The pre-check passed first (35 s).

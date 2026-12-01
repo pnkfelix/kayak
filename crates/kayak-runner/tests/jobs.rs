@@ -170,8 +170,11 @@ fn jobs_run_in_parallel() {
             move |cx| async move {
                 h.io(&cx)
                     .job(format!("wait t{t}"), move || {
-                        started.fetch_add(1, Ordering::SeqCst);
+                        // Running counted before started: a job that sees both
+                        // started sees the other running (the reverse order let
+                        // the first leave before the second counted itself).
                         let n = running.fetch_add(1, Ordering::SeqCst) + 1;
+                        started.fetch_add(1, Ordering::SeqCst);
                         peak.fetch_max(n, Ordering::SeqCst);
                         let start = Instant::now();
                         while started.load(Ordering::SeqCst) < 2

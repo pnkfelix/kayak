@@ -114,8 +114,10 @@
 (define-datatype shard (shard string string string i64 bool bool))
 (define-datatype smap (sm-none) (sm-node smap i64 shard i64 smap))
 "A shard's chain (kayak-db 7): its files, its deltas the newest first, then
- its whole."
-(define-datatype shard-chain (shard-chain i64 (listof string acyclic)))
+ its whole; and its next place as they have it, past which a delta of it
+ writes every place, so that two runs' deltas that put keys at one place
+ are seen to (`delta-keys!`)."
+(define-datatype shard-chain (shard-chain i64 (listof string acyclic) i64))
 
 "What reads a file of the database by its name (`` the head's): its text,
  or `` if there is none."
@@ -1045,14 +1047,22 @@
                 (chain (reverse deltas) (car gs) t (cdr gs))))))))
 
 "Shard `n`'s chain, as read or last written (kayak-db 7); none if none."
+(define chain-entry (subr qe (db i64) (listof shard-chain acyclic))
+  (lambda (d n) (filter (lambda ((c shard-chain)) (tagcase c (shard-chain (k fs b) (i64= k n)))) (get (extract d chains)))))
 (define chain-at (subr qe (db i64) (listof string acyclic))
   (lambda (d n)
-    (let ((cs (filter (lambda ((c shard-chain)) (tagcase c (shard-chain (k fs) (i64= k n)))) (get (extract d chains)))))
-      (if (null? cs) nil (tagcase (car cs) (shard-chain (k fs) fs))))))
+    (let ((cs (chain-entry d n)))
+      (if (null? cs) nil (tagcase (car cs) (shard-chain (k fs b) fs))))))
+(define chain-base (subr qe (db i64) i64)
+  (lambda (d n)
+    (let ((cs (chain-entry d n)))
+      (if (null? cs) 0 (tagcase (car cs) (shard-chain (k fs b) b))))))
+"Shard `n`'s chain set, `fs`, its next place now the chain's."
 (define chain-set! (subr qe (db i64 (listof string acyclic)) unit)
   (lambda (d n fs)
     (set (extract d chains)
-         (cons (shard-chain n fs) (filter (lambda ((c shard-chain)) (tagcase c (shard-chain (k f2) (not (i64= k n))))) (get (extract d chains)))))))
+         (cons (shard-chain n fs (tagcase (db-shard d n) (shard (h w x next loaded dirty) next)))
+               (filter (lambda ((c shard-chain)) (tagcase c (shard-chain (k f2 b) (not (i64= k n))))) (get (extract d chains)))))))
 
 (define-rec
   (chain-names (subr kfx ((listof string acyclic) i64 (listof string acyclic)) (listof string acyclic))
@@ -1121,7 +1131,8 @@
                               (if added (begin (set (extract d dirty) #t) (set (extract d wholes) (cons n (get (extract d wholes))))) #u)
                               ;; The deltas newer than its whole, the oldest first.
                               (if (deltas-applied! d n (reverse deltas))
-                                  #u
+                                  ;; Its next place the deltas' (`chain-base`).
+                                  (if (string=? file "") #u (chain-set! d n (chain-at d n)))
                                   (begin (set (extract d dirty) #t)
                                          (set (extract d wholes) (cons n (get (extract d wholes))))
                                          (tagcase (db-shard d n)
@@ -1855,7 +1866,12 @@
                          (delta (and (not (null? ch)) (not (string=? text "")) (not (null? put))
                                      (not (i64-member? (car ns) (get (extract d wholes))))
                                      (i64< (size ch) chain-most)))
-                         (is (if delta put (numbers-from (i64* (car ns) shard-span) 0 next nil))))
+                         ;; A delta's: the nodes put, and every place past the
+                         ;; chain's (`shard-chain`).
+                         (base (chain-base d (car ns)))
+                         (is (if delta
+                                 (ids-merged put (numbers-from (i64* (car ns) shard-span) base next nil) nil)
+                                 (numbers-from (i64* (car ns) shard-span) 0 next nil))))
                     (tagcase (nodes-files d (car ns) is keep (not delta) (made-files nil nil nil nil (km-none) 0 0 (km-none) nil 0))
                       (made-files (keys nodes files payload seen labels at fkeys frecs fn)
                         (let* ((file (string-append "g" (string-append (get (extract d mark)) (string-append h (string-append "." run)))))

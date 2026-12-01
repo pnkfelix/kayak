@@ -778,14 +778,16 @@ pub fn sm_node(f0: kayak_rt::data::DataAt<'static, Smap>, f1: i64, f2: kayak_rt:
 }
 
 // A shard's chain (kayak-db 7): its files, its deltas the newest first, then
-// its whole.
+// its whole; and its next place as they have it, past which a delta of it
+// writes every place, so that two runs' deltas that put keys at one place
+// are seen to (`delta-keys!`).
 #[derive(Clone, Copy)]
 pub enum ShardChain {
-    ShardChain(i64, List<Str>),
+    ShardChain(i64, List<Str>, i64),
 }
 
 impl kayak_rt::data::Variant<0> for ShardChain {
-    type Fields = (i64, List<Str>,);
+    type Fields = (i64, List<Str>, i64,);
     #[inline(always)]
     fn tag() -> &'static kayak_rt::SymObj {
         kayak_rt::tag_lit!("shard-chain")
@@ -808,8 +810,8 @@ impl kayak_rt::data::Datatype for ShardChain {
     #[inline]
     fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
         if w.is::<0>() {
-            let (f0, f1,) = w.fields::<0>();
-            Self::ShardChain(f0, f1)
+            let (f0, f1, f2,) = w.fields::<0>();
+            Self::ShardChain(f0, f1, f2)
         } else {
             kayak_rt::data::no_variant()
         }
@@ -824,8 +826,8 @@ impl kayak_rt::data::Datatype for ShardChain {
     }
 }
 
-pub fn shard_chain(f0: i64, f1: List<Str>) -> kayak_rt::data::DataAt<'static, ShardChain> {
-    kayak_rt::data::data_heap::<ShardChain, 0>((f0, f1,))
+pub fn shard_chain(f0: i64, f1: List<Str>, f2: i64) -> kayak_rt::data::DataAt<'static, ShardChain> {
+    kayak_rt::data::data_heap::<ShardChain, 0>((f0, f1, f2,))
 }
 
 // What reads a file of the database by its name (`` the head's): its text,
@@ -2943,30 +2945,54 @@ pub fn chain_of(mut d: Db, mut gs: List<Str>, mut deltas: List<Str>) -> kayak_rt
 }
 
 // Shard `n`'s chain, as read or last written (kayak-db 7); none if none.
-pub fn chain_at(d: Db, n: i64) -> List<Str> {
-    let cs = filter(kayak_rt::as_proc(kayak_rt::closure1s((n,), |(n,), c: kayak_rt::data::DataAt<'static, ShardChain>| {
+pub fn chain_entry(d: Db, n: i64) -> List<kayak_rt::data::DataAt<'static, ShardChain>> {
+    filter(kayak_rt::as_proc(kayak_rt::closure1s((n,), |(n,), c: kayak_rt::data::DataAt<'static, ShardChain>| {
         let tagcase_ = c;
         if ShardChain::__is_ShardChain(tagcase_) {
-            let (k, fs,) = ShardChain::__ShardChain(tagcase_);
+            let (k, fs, b,) = ShardChain::__ShardChain(tagcase_);
             i64_eq(k, n)
         } else { kayak_rt::data::no_variant() }
-    })), get(d.23));
+    })), get(d.23))
+}
+
+pub fn chain_at(d: Db, n: i64) -> List<Str> {
+    let cs = chain_entry(d, n);
     if null_p(cs) {
         nil::<Str>()
     } else {
         let tagcase_ = car(cs);
         if ShardChain::__is_ShardChain(tagcase_) {
-            let (k, fs,) = ShardChain::__ShardChain(tagcase_);
+            let (k, fs, b,) = ShardChain::__ShardChain(tagcase_);
             fs
         } else { kayak_rt::data::no_variant() }
     }
 }
 
+pub fn chain_base(d: Db, n: i64) -> i64 {
+    let cs = chain_entry(d, n);
+    if null_p(cs) {
+        0i64
+    } else {
+        let tagcase_ = car(cs);
+        if ShardChain::__is_ShardChain(tagcase_) {
+            let (k, fs, b,) = ShardChain::__ShardChain(tagcase_);
+            b
+        } else { kayak_rt::data::no_variant() }
+    }
+}
+
+// Shard `n`'s chain set, `fs`, its next place now the chain's.
 pub fn chain_set_x(d: Db, n: i64, fs: List<Str>) -> () {
-    set(d.23, kayak_rt::heap_cons(shard_chain(n, fs), filter(kayak_rt::as_proc(kayak_rt::closure1s((n,), |(n,), c: kayak_rt::data::DataAt<'static, ShardChain>| {
+    set(d.23, kayak_rt::heap_cons(shard_chain(n, fs, {
+        let tagcase_ = db_shard(d, n);
+        if Shard::__is_Shard(tagcase_) {
+            let (h, w, x, next, loaded, dirty,) = Shard::__Shard(tagcase_);
+            next
+        } else { kayak_rt::data::no_variant() }
+    }), filter(kayak_rt::as_proc(kayak_rt::closure1s((n,), |(n,), c: kayak_rt::data::DataAt<'static, ShardChain>| {
         let tagcase_ = c;
         if ShardChain::__is_ShardChain(tagcase_) {
-            let (k, f2,) = ShardChain::__ShardChain(tagcase_);
+            let (k, f2, b,) = ShardChain::__ShardChain(tagcase_);
             not(i64_eq(k, n))
         } else { kayak_rt::data::no_variant() }
     })), get(d.23))))
@@ -3104,7 +3130,11 @@ pub fn db_shard_read_x(d: Db, n: i64) -> () {
                         ()
                     };
                     if deltas_applied_x(d, n, reverse(deltas)) {
-                        ()
+                        if string_eq_p(file, str_lit!("")) {
+                            ()
+                        } else {
+                            chain_set_x(d, n, chain_at(d, n))
+                        }
                     } else {
                         set(d.7, true);
                         set(d.22, kayak_rt::heap_cons(n, get(d.22)));
@@ -4555,8 +4585,9 @@ pub fn shards_saved(mut d: Db, mut ns: List<i64>, mut keep: kayak_rt::Proc1s<'st
                     let put = touched_of(d, car(ns));
                     let ch = chain_at(d, car(ns));
                     let delta = (not(null_p(ch)) && not(string_eq_p(text, str_lit!(""))) && not(null_p(put)) && not(i64_member_p(car(ns), get(d.22))) && i64_lt(size(ch), chain_most()));
+                    let base = chain_base(d, car(ns));
                     let is = if delta {
-                        put
+                        ids_merged(put, numbers_from(i64_star(car(ns), shard_span()), base, next, nil::<i64>()), nil::<i64>())
                     } else {
                         numbers_from(i64_star(car(ns), shard_span()), 0i64, next, nil::<i64>())
                     };

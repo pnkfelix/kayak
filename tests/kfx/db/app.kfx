@@ -129,6 +129,21 @@
  And, if not written lately (kayak-db 6), the other kc's file; none of
  group `a`'s (kayak-db 7: x1's, x2's and x3's deltas laid over x0's
  whole, a chain of four, none replaced)."
+"Runs at once each putting a key new to group `a` (kayak-db 7): each
+ save a delta, at one place, which the second laid over the first finds
+ held by another key; it is then put in as another run's file is (C559's
+ union), and both keys' values are read back."
+(define at-once-clash (subr qe (db (listof db-file acyclic)) string)
+  (lambda (base dir)
+    (let* ((fs0 (onto (db-saved base "test" (lambda ((k sexp)) #t) "000000000010-base") dir))
+           (before (db-reader base))
+           (a (opened-from fs0 before))
+           (b (opened-from fs0 before))
+           (fa (begin (db-set! a (k-of "note a") "A" 0) (db-saved a "test" (lambda ((k sexp)) #t) "000000000011-a")))
+           (fb (begin (db-set! b (k-of "mark a") "B" 0) (db-saved b "test" (lambda ((k sexp)) #t) "000000000012-b")))
+           (m (opened-from (onto fb (onto fa fs0)) before)))
+      (string-append "clash=" (string-append (db-get m run (k-of "note a")) (string-append "," (db-get m run (k-of "mark a"))))))))
+
 (define collect (subr qe (db (listof db-file acyclic)) string)
   (lambda (base dir)
     (let* ((keep (lambda ((k sexp)) #t))
@@ -219,5 +234,6 @@
                (other (string-append "another's-keys=" (i64->string (size (db-keys (extract (reread d "another") 1))))))
                (merged (at-once d2 (extract r2 2)))
                (collected (collect d2 (extract r2 2)))
-               (chained (chained-saves d2 (extract r2 2))))
-          (string-list-append (list first " " again " " same " " longer " " side " " read-back " " edited " " other " " merged " " collected " " chained " " (guarded))))))))
+               (chained (chained-saves d2 (extract r2 2)))
+               (clash (at-once-clash d2 (extract r2 2))))
+          (string-list-append (list first " " again " " same " " longer " " side " " read-back " " edited " " other " " merged " " collected " " chained " " clash " " (guarded))))))))

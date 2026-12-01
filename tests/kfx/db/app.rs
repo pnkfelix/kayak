@@ -250,6 +250,34 @@ pub fn at_once(base: Db, dir: List<kayak_rt::data::DataAt<'static, DbFile>>) -> 
 // And, if not written lately (kayak-db 6), the other kc's file; none of
 // group `a`'s (kayak-db 7: x1's, x2's and x3's deltas laid over x0's
 // whole, a chain of four, none replaced).
+
+// Runs at once each putting a key new to group `a` (kayak-db 7): each
+// save a delta, at one place, which the second laid over the first finds
+// held by another key; it is then put in as another run's file is (C559's
+// union), and both keys' values are read back.
+pub fn at_once_clash(base: Db, dir: List<kayak_rt::data::DataAt<'static, DbFile>>) -> Str {
+    let fs0 = onto(db_saved(base, str_lit!("test"), kayak_rt::as_proc(kayak_rt::closure1s((), |(), k: kayak_rt::data::DataAt<'static, Sexp>| {
+        true
+    })), str_lit!("000000000010-base")), dir);
+    let before = db_reader(base);
+    let a = opened_from(fs0, before);
+    let b = opened_from(fs0, before);
+    let fa = {
+        db_set_x(a, k_of(str_lit!("note a")), str_lit!("A"), 0i64);
+        db_saved(a, str_lit!("test"), kayak_rt::as_proc(kayak_rt::closure1s((), |(), k: kayak_rt::data::DataAt<'static, Sexp>| {
+            true
+        })), str_lit!("000000000011-a"))
+    };
+    let fb = {
+        db_set_x(b, k_of(str_lit!("mark a")), str_lit!("B"), 0i64);
+        db_saved(b, str_lit!("test"), kayak_rt::as_proc(kayak_rt::closure1s((), |(), k: kayak_rt::data::DataAt<'static, Sexp>| {
+            true
+        })), str_lit!("000000000012-b"))
+    };
+    let m = opened_from(onto(fb, onto(fa, fs0)), before);
+    string_append(str_lit!("clash="), string_append(db_get(m, kayak_rt::as_proc(run), k_of(str_lit!("note a"))), string_append(str_lit!(","), db_get(m, kayak_rt::as_proc(run), k_of(str_lit!("mark a"))))))
+}
+
 pub fn collect(base: Db, dir: List<kayak_rt::data::DataAt<'static, DbFile>>) -> Str {
     let keep = kayak_rt::closure1s((), |(), k: kayak_rt::data::DataAt<'static, Sexp>| {
         true
@@ -391,6 +419,7 @@ pub fn main() -> Str {
     let merged = at_once(d2, r2.1);
     let collected = collect(d2, r2.1);
     let chained = chained_saves(d2, r2.1);
-    string_list_append(kayak_rt::heap_cons(first, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(again, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(same, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(longer, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(side, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(read_back, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(edited, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(other, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(merged, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(collected, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(chained, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(guarded(), kayak_rt::nil()))))))))))))))))))))))))
+    let clash = at_once_clash(d2, r2.1);
+    string_list_append(kayak_rt::heap_cons(first, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(again, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(same, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(longer, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(side, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(read_back, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(edited, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(other, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(merged, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(collected, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(chained, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(clash, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(guarded(), kayak_rt::nil()))))))))))))))))))))))))))
 }
 
