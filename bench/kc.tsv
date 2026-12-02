@@ -3806,3 +3806,48 @@ f15921b7f	variadic-300	add	241.9	175.6	2.4	275.5	14	-
 8b754dff3	variadic-300	error2	114.8	77.3	0.0	161.9	1	-
 8b754dff3	variadic-300	fix-forward	215.1	176.5	2.1	285.5	9	-
 8b754dff3	variadic-300	add	242.3	176.6	2.3	282.6	14	-
+45a8f34f8	100	cold	143.4	119.0	2.1	111.2	419	-
+45a8f34f8	100	same	8.8	1.1	2.6	111.5	0	none
+45a8f34f8	100	comment	27.4	14.3	2.1	113.5	0	none
+45a8f34f8	100	body	96.1	98.5	2.0	111.1	7	asm-entry mfacts
+45a8f34f8	100	error	50.4	56.5	0.0	74.4	1	none
+45a8f34f8	100	undo	51.4	46.0	2.0	112.1	1	none
+45a8f34f8	100	error2	50.4	30.5	0.0	73.1	1	none
+45a8f34f8	100	fix-forward	99.3	78.0	1.9	111.1	7	asm-entry mfacts
+45a8f34f8	100	add	96.7	96.0	2.3	113.1	14	-
+45a8f34f8	1000	cold	897.1	747.7	2.9	861.0	4019	-
+45a8f34f8	1000	same	47.9	14.9	2.7	854.3	0	none
+45a8f34f8	1000	comment	196.2	99.8	2.4	854.2	0	none
+45a8f34f8	1000	body	456.9	325.8	2.2	854.6	7	asm-entry mfacts
+45a8f34f8	1000	error	304.1	253.1	0.0	429.7	1	none
+45a8f34f8	1000	undo	348.2	286.7	1.9	847.6	1	none
+45a8f34f8	1000	error2	307.4	198.2	0.0	431.9	1	none
+45a8f34f8	1000	fix-forward	460.1	374.8	2.2	847.2	7	asm-entry mfacts
+45a8f34f8	1000	add	524.3	395.0	2.3	851.6	14	-
+45a8f34f8	modules-300	cold	419.0	357.6	2.8	139.7	1566	-
+45a8f34f8	modules-300	same	18.6	2.9	2.6	140.2	0	-
+45a8f34f8	modules-300	comment	64.6	41.3	2.1	141.1	0	-
+45a8f34f8	modules-300	body	228.1	186.6	2.3	140.4	21	-
+45a8f34f8	modules-300	error	97.5	84.9	0.0	31.7	1	-
+45a8f34f8	modules-300	undo	128.3	120.4	2.2	141.7	1	-
+45a8f34f8	modules-300	error2	98.5	66.6	0.0	31.7	1	-
+45a8f34f8	modules-300	fix-forward	213.1	160.8	1.8	140.6	7	-
+45a8f34f8	modules-300	add	256.7	223.5	2.7	142.5	317	-
+45a8f34f8	macros-300	cold	4247.1	3821.2	4.6	294.8	12988	-
+45a8f34f8	macros-300	same	59.6	7.0	3.3	295.1	0	-
+45a8f34f8	macros-300	comment	200.6	154.1	1.8	290.2	0	-
+45a8f34f8	macros-300	body	503.8	414.7	2.7	292.6	162	-
+45a8f34f8	macros-300	error	390.7	295.8	0.0	174.0	9	-
+45a8f34f8	macros-300	undo	407.4	311.4	2.2	291.9	5	-
+45a8f34f8	macros-300	error2	415.2	608.5	0.0	174.2	5	-
+45a8f34f8	macros-300	fix-forward	494.7	373.8	2.6	293.1	11	-
+45a8f34f8	macros-300	add	882.4	786.3	2.0	294.1	346	-
+45a8f34f8	variadic-300	cold	540.4	463.0	3.0	275.7	1533	-
+45a8f34f8	variadic-300	same	20.7	5.4	2.5	278.8	0	-
+45a8f34f8	variadic-300	comment	72.0	44.5	2.3	275.3	0	-
+45a8f34f8	variadic-300	body	385.5	345.6	2.4	277.7	309	-
+45a8f34f8	variadic-300	error	108.3	73.7	0.0	158.7	1	-
+45a8f34f8	variadic-300	undo	129.2	79.6	2.5	277.0	1	-
+45a8f34f8	variadic-300	error2	111.7	75.1	0.0	157.4	1	-
+45a8f34f8	variadic-300	fix-forward	212.2	175.1	2.2	279.5	9	-
+45a8f34f8	variadic-300	add	241.3	173.6	2.2	278.0	14	-

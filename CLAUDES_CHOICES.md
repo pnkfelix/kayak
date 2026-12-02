@@ -20957,3 +20957,29 @@ flush forcing collection work"; step 1d is done with it.
 - **The full check**: `check: all passed`, 10 min 51 s under load, no
   kc-bench verdict of time. The pre-check passed first (3 min 09 s);
   gc-stress 78 s.
+
+## C644. A copying major keeps the large copies it makes (2026-12-02)
+
+An old bug, found by item 2's test of the user's three steps toward sound
+workers (a write's large object into the shared space), fixed first in
+its own commit.
+- **The bug**: kc's code bumps in line, so an object past a page's
+  quarter (an array of 1500) may be made in a page. A copying major
+  (`KAYAK_GC_MAJOR=copy`) copies one into a large object of its own
+  (`space::words`), which its `free_large` then freed: it kept only what
+  it reached before (`others`), and a copy is reached as it is made. The
+  slot pointing at it dangled; the address made again was a new young
+  large object, which the verifier took for a store the barrier missed.
+  A minor collection keeps what it makes (not among its young large
+  objects), as does a cycle's finish (`large_at_start`); only the
+  stop-the-world copying major freed them.
+- **The fix**: a major collection notes its large objects at its start,
+  and frees only those of them it did not reach.
+- **Test**: `tests/kc/heap/arrays-in-page.fx` (Fixpt agrees, 45000):
+  arrays of 1500 kept through collections. Before, built under `copy` at
+  every allocation, a crash; after, every major at stress 1 and 31, with
+  poison and the verifier, 45000. scripts/gc-stress.sh now runs each
+  built heap program under each major (`cycle`, `mark`, `copy`); its kc
+  part 21 s, as before.
+- **The full check**: `check: all passed`, 10 min 12 s under load. The
+  pre-check passed first (3 min 11 s).

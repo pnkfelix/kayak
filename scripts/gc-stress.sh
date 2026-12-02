@@ -83,12 +83,15 @@ heap_program() {
     # finishes, which moves what its writes reach of old objects).
     built=31
     case "$(basename "$f")" in tasks-cells* | tasks-shared-writes*) built=1 ;; esac
-    # Its roots all exact (K8 step 1d0): no page pinned, by its collections'
-    # reports.
-    got=$(KAYAK_GC_STRESS=$built KAYAK_GC_POISON=1 KAYAK_GC_VERIFY=1 KAYAK_GC_VERBOSE=1 "$db/exe" 2>"$db/err" | tail -1)
-    [ "$got" = "$want" ] || { echo "gc-stress: kc's $f built: $got, not $want" >&2; return 1; }
-    pinned=$(grep -oE '[0-9]+ pages pinned' "$db/err" | grep -cvE '^0 ' || true)
-    [ "$pinned" = 0 ] || { echo "gc-stress: kc's $f built: $pinned collections pinned pages" >&2; return 1; }
+    # Under each major collector (C644: `copy` freed the large copy it made
+    # of an array kc's code made in a page). Its roots all exact (K8 step
+    # 1d0): no page pinned, by its collections' reports.
+    for major in cycle mark copy; do
+        got=$(KAYAK_GC_MAJOR=$major KAYAK_GC_STRESS=$built KAYAK_GC_POISON=1 KAYAK_GC_VERIFY=1 KAYAK_GC_VERBOSE=1 "$db/exe" 2>"$db/err" | tail -1)
+        [ "$got" = "$want" ] || { echo "gc-stress: kc's $f built, major $major: $got, not $want" >&2; return 1; }
+        pinned=$(grep -oE '[0-9]+ pages pinned' "$db/err" | grep -cvE '^0 ' || true)
+        [ "$pinned" = 0 ] || { echo "gc-stress: kc's $f built, major $major: $pinned collections pinned pages" >&2; return 1; }
+    done
 }
 pids=
 k=0
@@ -102,7 +105,7 @@ failed=0
 for p in $pids; do wait "$p" || failed=1; done
 [ $failed = 0 ] || { rm -rf "$kcdb"; exit 1; }
 rm -rf "$kcdb"
-echo "gc-stress: kc's code in kayak-rt's heap, in process and built, a collection every 31 allocations, verified"
+echo "gc-stress: kc's code in kayak-rt's heap, in process and built (each major), a collection every 31 allocations, verified"
 fi
 if wants compiler; then
 # The compiler making itself, every 300007th: boot/src/kfx/ again.

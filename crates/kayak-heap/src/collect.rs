@@ -234,6 +234,14 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
     noted.dedup();
     let roots: Gathered = host().roots(saved, from);
     let mine = space::my_pages();
+    // A major one's large objects at its start: one it makes as it runs (a
+    // copy of an object past a page's quarter that native code made in a
+    // page) is one it reached.
+    let large_at_start: Set<usize> = if minor {
+        Set::default()
+    } else {
+        View::new().my_large().collect()
+    };
     let unsettled = space::unsettled();
     // The worker's buffer (K8 step 1d1), what the barrier noted since of
     // the shared space's slots with it.
@@ -468,8 +476,16 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
     // reaches of others' kept objects it does not find: added to the list.
     host().reported(report.into_iter().collect(), roots.reach_from, minor);
     // This thread's large objects not reached, freed (once no collection
-    // running may read them); by a minor collection, its young ones alone.
-    space::free_large(|a| others.contains(&a) || (minor && !young_large.contains(&a)));
+    // running may read them); by a minor collection, its young ones alone;
+    // by a major one, of those it began with (a copy it made it reached).
+    space::free_large(|a| {
+        others.contains(&a)
+            || if minor {
+                !young_large.contains(&a)
+            } else {
+                !large_at_start.contains(&a)
+            }
+    });
     // Each allocation left on a page it pinned that it did not reach,
     // dead: its fields cleared (fixnum 0), so that a stale word that
     // reaches it later (an ambiguous root's) keeps nothing more alive and
