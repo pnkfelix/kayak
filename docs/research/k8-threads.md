@@ -135,6 +135,32 @@ what was already settled, what was decided, and the steps.
      environments); a message's are copied.
    - The same heap replaces kayak-rt's `leak_shared` I-cells and
      mailboxes.
+   - **Globals** (2026-12-02, the user's: not every global shared, and
+     uniform at any number of workers). A process only reads globals, and
+     a definition writes its global once, at its form's end. So a
+     transmissible global's value moves into the shared heap at its
+     definition, behind the form's-end barrier, at one worker too; the rest
+     stay in the main heap, which no process can name (spawn's free
+     variables are transmissible). No change to FX-26. Measured over
+     Fixpt's 1,458 test programs (a census in a scratch clone of the pin,
+     data reachable from globals at the run's end, code and symbols not
+     counted): 23% of it moves, 42% without one outlier; per program
+     bimodal, 333 programs all, 414 none, of 866 with any. Fixpt plans
+     (told the user, 2026-12-02) a procedure sendable only if all it can
+     reach is: what it captures, its parameters and result, and the
+     globals it reads, globals treated as captured variables. Then a
+     process on another worker reads only globals that moved; kc takes it
+     when the pin moves, and till then only kayak's own tests run at more
+     than one worker, kept within it.
+   - **An I-cell holds only what may cross** (asked of Fixpt:
+     `docs/requests/fixpt-icell-sendable.md`): `make-icell`'s `t` of kind
+     `sendable`, an internal cell of any value for `par`, `race` and the
+     evaluator, which never crosses. Then the shared heap holds immutable
+     data besides cells and mailboxes, and the promoting barrier above is
+     not needed. Measured: none of Fixpt's 959 accepted programs refused;
+     2 of kayak's 1,414, both tests of this very case. Until Fixpt
+     decides, more than one worker is refused for a program that makes a
+     cell of a non-transmissible value.
    - **Superseded (kept for the record):**
      > - I-cells and mailboxes (addresses) have identity, and messages share
      > them, so they live outside every worker's heap. They live in one
@@ -455,6 +481,14 @@ what was already settled, what was decided, and the steps.
      in process, under gc-stress's modes, timed.
    - TODO §55 items 4, 5 and 6 with it: a run's output, a built
      program's states, a heap per run.
+   - **Re-planned (2026-12-02, proposed, not yet started)**: 3b is heavy
+     for a placement model (round robin) not meant to last. Instead, in
+     Ghuloum's way, small steps each end to end, each driven by a program
+     in `tests/kc/workers/` that runs at 2 workers: first a spawned
+     process on worker 2 that only ends; then one that sends its maker a
+     number; one that fills an I-cell; then globals read across workers;
+     each step building only what its program needs. 3c and 3d come
+     early this way; 3f last.
 4. **Migration**: an idle worker takes a parked process, copied.
 5. **`par`**: the worker yields and holds its heap, and the branches run
    on others.

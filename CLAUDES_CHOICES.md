@@ -21117,3 +21117,29 @@ ahead"). This is the first.
   +28%) under the check's load (17 to 35); measured alone after, the
   medians' (cold 142.5 ms against 143.4, add 95.7 against 96.9,
   fix-forward 97.6 against 99.3). The pre-check passed first (2 min 21 s).
+
+## C649. K8: globals placed by transmissibility; I-cells to hold only what may cross, asked of Fixpt (2026-12-02)
+
+Docs only. The user's "figure out the answer on globals first and fold it
+into our proposal", then "Okay yes".
+- **Globals** (docs/research/k8-threads.md, decision 2): a transmissible
+  global's value moves into the shared heap at its definition, behind the
+  form's-end barrier, at one worker too (the user's: uniform); the rest
+  stay in the main heap. No change to FX-26. A census in a scratch clone of
+  Fixpt at the pin (`%sro`'s reach, code and symbols not counted), over
+  Fixpt's 1,458 test programs: 23% of global data moves, 42% without one
+  outlier; bimodal, 333 programs all, 414 none, of 866 with any.
+- **I-cells** (docs/requests/fixpt-icell-sendable.md, sent by the user):
+  `make-icell`'s `t` of kind `sendable`, an internal cell of any value for
+  `par`, `race` and the evaluator. Patched in the clone: none of Fixpt's 959
+  accepted programs refused; 2 of kayak's 1,414, both tests of this case.
+  Until Fixpt decides, more than one worker refused for a program making a
+  cell of a non-transmissible value.
+- **Fixpt's planned rule** (told by the user): a procedure sendable only if
+  all it reaches is, globals it reads included, as captured variables.
+  It closes the request's question 3; recorded with the globals.
+- **Step 3 re-planned**, proposed: small steps end to end, each driven by a
+  program in `tests/kc/workers/` at 2 workers.
+- **The full check**: `check: all passed`, 4 min 17 s; kc-bench no time
+  verdicts. The pre-check passed first (14 s). The plan's paragraph on
+  Fixpt's planned rule was added after the check (docs only).
