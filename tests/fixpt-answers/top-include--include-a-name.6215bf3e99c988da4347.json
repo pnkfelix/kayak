@@ -1,0 +1,24 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"include-a-name.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"! <programs>/top-include/include-a-name.fx:2:10: a top-level `include` names a module bound here: `(include m)`, or `(include m (only name …))` or `(except name …)`",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

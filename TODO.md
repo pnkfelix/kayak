@@ -2867,7 +2867,9 @@ times are. In order:
    (~17: `u32`/`u64` operations, `list->string`, `confirm-length`,
    `read-line`, `read-file`, `read-bytes`, `terminal-raw`,
    `process-status`, `map1`). The user kept this order. Its decision 2
-   amended, C633: an I-cell shared by its type.)
+   amended, C633: an I-cell shared by its type; revised 2026-12-01, every
+   I-cell and mailbox shared, a write moved, buffered, claimed at the put
+   by one atomic operation; C633's rule reverted, C636.)
 6. **Regions, bloblets, cellular code and the rest of concurrency** on
    that model: `letregion`, `rlambda`, `rnew`, `letfreeze`, the `up-*`
    forms, `make-bloblet` and blobrefs, `stay-cellular`.

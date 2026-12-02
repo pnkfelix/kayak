@@ -248,11 +248,6 @@ pub const READ_BYTE: i64 = 103;
 pub const WRITE_OUT: i64 = 104;
 pub const WRITE_ERR: i64 = 105;
 pub const IO_DETAIL: i64 = 106;
-/// And `(make-icell)` of an I-cell whose values are transmissible, which
-/// may cross into another process (K8, `docs/research/k8-threads.md`):
-/// the checker's `icell-shared`. Made as `MAKE_ICELL`'s until the shared
-/// heap holds them (K8's first step).
-pub const MAKE_SHARED_ICELL: i64 = 107;
 /// What a read or write given an I-cell answers when it would block
 /// (C547): parked, the I-cell filled with its answer once the descriptor
 /// is ready, which its task waits for (`icell-get`).
@@ -954,7 +949,7 @@ pub fn op(h: &mut dyn Host) -> Result<u64, String> {
             }
             unit()
         }
-        MAKE_ICELL | MAKE_SHARED_ICELL => {
+        MAKE_ICELL => {
             let mut r = Room::get(h, 5)?;
             r.bloblet(KIND_ICELL, &[falsity(), falsity(), null()])
         }

@@ -1,0 +1,24 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"main-none.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"! <programs>/import-with-syntax/path/main-none.fx:2:15: in `user-none.fx`, 3:7: `env::m-nope`: `env.fx` defines no `m-nope` as `(load-module \"path\")` or an instance of one, `((load-module \"path\") arg …)`, which `import-with-syntax` of a path reads the macros of",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

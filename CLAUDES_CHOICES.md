@@ -20684,3 +20684,33 @@ a patch meanwhile and applied again.
   engine 498 agree (495 before), 102 refused by its checker; kc-parity
   blessed, 55 new programs (2 alike), none of the others moved.
 - **The full check**: `check: all passed`, 4 min 20 s (its memos kept from the runs before); kc-steps 400 programs, 0 wrong. The pre-check passed first (11 s). Three runs before failed, each mended above: tier 1's `%fx26-identity-of` and value keys, the signature's `%keys-t`, kc-expanded's floats, kc-parity's new programs.
+
+## C636. K8: C633's I-cell shared by its type, reverted; a put claims its cell (2026-12-02)
+
+The user, of the open question K8's note left (a cell written by two
+workers, one reader having seen the loser's value in its worker's buffer):
+"'A write claims the cell with one atomic operation at the put, as Fixpt
+finds the clash' ==> we should do this, right?", then "Go ahead".
+- **The note** (docs/research/k8-threads.md, decision 2): "Claimed at the
+  put". A cell's state is empty, claimed by worker W (its value in W's
+  buffer, not yet moved) or full; a put claims it by one compare-and-swap,
+  and a writer whose swap fails fails at its put, as in Fixpt, so no two
+  tasks can have seen two values. On W a claim of W's is full, read from
+  the buffer; elsewhere it is empty, waited on till the flush that moves
+  the value. `race`'s fill-if-empty (operation 34) the same swap, its
+  failure ignored. Rejected: a get on the writer's worker waiting for the
+  move, which breaks "a write seen at once on its own worker". Step 1
+  lists the claim.
+- **C633 reverted** (step 1's first item; the note's revision of
+  2026-12-01 decided it): the checker's `icell-noted`,
+  `icell-transmissible?` and `settle-facts`'s `icell-shared` /
+  `icell-local` gone (`settle-facts` keeps its `cv`); kc's front end's
+  `%make-shared-icell` and its `%mfact`, l0's operation 107, the
+  scheduler's `MAKE_SHARED_ICELL`, kc-steps' `icells`. Every I-cell will
+  be made in the shared space, so none needs a type to say where.
+  `tests/kc/tasks/icell-kinds.fx` kept (42, Fixpt's too), its comment now
+  that a write moves its value and keeps identity.
+- **The full check**: `check: all passed`, 10 min 58 s, under a load near
+  320 (another session's); kc-bench 21% to 58% slower than the last five's
+  medians for it; its `asm-entry mfacts` bodies beyond the need as every
+  commit's since before C629. The pre-check passed first (51 s).

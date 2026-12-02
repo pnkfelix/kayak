@@ -1,0 +1,24 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"include-only-not-given.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"! <programs>/top-include/include-only-not-given.fx:4:23: `secret` is nothing `m` gives",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

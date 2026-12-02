@@ -1,0 +1,25 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"own-macros-params.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"; <programs>/module-files/own-macros-params.fx, checked as a module file",
+"(subr pure ((moduleof (val one int))) (moduleof (val g (subr pure (int) int)) (val h (subr pure (int) int)) (val %frame:7dc9fc924faf9c7f (moduleof (val one int))))) ! (read (globals %shared:input:<programs>/module-files/own-macros-params.fx))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

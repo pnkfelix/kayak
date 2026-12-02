@@ -1,0 +1,25 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"mp-mixed.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"; <programs>/module-files/mp-mixed.fx, checked as a module file",
+"(poly ((r region)) (subr pure ((moduleof (desc pt (productof (#:x int) (#:y int))) (val twice (subr pure (int) int)))) (moduleof (val cell (subr (alloc r) (int) (ref int r)))))) ! (read (globals %shared:input:<programs>/module-files/mp-mixed.fx))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

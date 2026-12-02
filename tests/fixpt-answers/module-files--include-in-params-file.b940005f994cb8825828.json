@@ -1,0 +1,25 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"include-in-params-file.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"; <programs>/module-files/include-in-params-file.fx, checked as a module file",
+"(poly ((ed region)) (subr (read (globals %shared:<programs>/module-files/include-cell.fx)) () (moduleof (desc cell (ref int ed)) (val mk (subr (alloc ed) () cell)) (val z (listof cell ed))))) ! (read (globals %shared:<programs>/module-files/include-in-params-file.fx))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

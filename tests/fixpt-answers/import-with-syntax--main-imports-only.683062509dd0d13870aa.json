@@ -1,0 +1,25 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"main-imports-only.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define m : (moduleof (val limit int) (val lib (moduleof (val limit int))) (val g (subr (read (globals %shared:<programs>/import-with-syntax/lib.fx)) (int) int))) ! (read (globals %shared:<programs>/import-with-syntax/imports-in-file.fx))",
+"int ! (read (globals %shared:<programs>/import-with-syntax/lib.fx))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

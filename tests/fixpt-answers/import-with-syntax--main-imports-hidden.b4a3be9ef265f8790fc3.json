@@ -1,0 +1,27 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"main-imports-hidden.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define m : (moduleof (val lib (moduleof)) (val four int)) ! (read (globals %shared:<programs>/import-with-syntax/imports-hidden.fx))",
+"define lib : (moduleof) ! (read (globals m))",
+"define four : int ! (read (globals m))",
+"(listof int acyclic) ! (read (globals m))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

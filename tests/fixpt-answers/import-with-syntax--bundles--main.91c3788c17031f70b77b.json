@@ -1,0 +1,27 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"main.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define env : (moduleof (val m-base (moduleof (abs t type) (val zero t) (val next (subr pure (t) t)) (val value (subr pure (t) int))))) ! (read (globals %shared:<programs>/import-with-syntax/bundles/base.fx %shared:<programs>/import-with-syntax/bundles/env.fx))",
+"define env2 : (moduleof (val m-frame (moduleof (val start env.m-base..t) (val %frame:e4fa5f6700d53dfc (moduleof (desc %ft:t env.m-base..t) (val next (subr pure (env.m-base..t) env.m-base..t))))))) ! (read (globals %shared:input:<programs>/import-with-syntax/bundles/env2.fx %shared:input:<programs>/import-with-syntax/bundles/frame.fx env))",
+"define user : (moduleof (val v int) (val w int)) ! (read (globals %shared:input:<programs>/import-with-syntax/bundles/user.fx env env2))",
+"int ! (read (globals user))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

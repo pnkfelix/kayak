@@ -688,10 +688,6 @@
                         ;; kc's own, Fixpt's `%fx26-make-icell`.
                         ((and (null? (cdr xs)) (string=? h "make-icell"))
                          (l0-made "(prim %sched (int 100) (unit) (unit))" next))
-                        ;; One whose values are transmissible (K8: the checker's
-                        ;; `icell-shared`, `kc-modules-lowered`'s): operation 107.
-                        ((and (null? (cdr xs)) (string=? h "%make-shared-icell"))
-                         (l0-made "(prim %sched (int 107) (unit) (unit))" next))
                         ;; A cons at a place (C544): kc's code has one heap, a place
                         ;; nothing at run time (`kc/front.kfx`'s `letrena`).
                         ((and (string=? h "rcons") (i64= (size xs) 4))

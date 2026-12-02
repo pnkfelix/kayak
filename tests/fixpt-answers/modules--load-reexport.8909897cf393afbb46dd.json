@@ -1,0 +1,27 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"load-reexport.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define r : (moduleof (desc num int) (val m (moduleof (desc num int) (val bump (subr pure (int) int)))) (val bump (subr pure (int) int)) (val twice (subr pure (int) int))) ! (read (globals %shared:<programs>/modules/../module-files/reexports.fx))",
+"define twice : (subr pure (int) int) ! (read (globals r))",
+"define bump : (subr pure (int) int) ! (read (globals r))",
+"int ! (read (globals bump twice))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

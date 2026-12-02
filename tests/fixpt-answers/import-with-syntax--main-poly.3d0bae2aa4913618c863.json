@@ -1,0 +1,25 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"main-poly.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define poly : (moduleof) ! (read (globals %shared:<programs>/import-with-syntax/poly.fx))",
+"int ! pure",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

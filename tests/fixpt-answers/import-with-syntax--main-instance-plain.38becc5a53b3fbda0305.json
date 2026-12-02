@@ -1,0 +1,23 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"main-instance-plain.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+""
+],
+"err": [
+"fixpt: the FX-26 front end: <programs>/import-with-syntax/main-instance-plain.fx:4:1: `counter.fx` takes module parameters: import the macros of an instance of it, `(define name ((proj (load-module \"counter.fx\") arg …)))`",
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

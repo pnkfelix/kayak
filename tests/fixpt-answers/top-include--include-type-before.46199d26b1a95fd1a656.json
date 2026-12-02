@@ -1,0 +1,24 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"include-type-before.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"! <programs>/top-include/include-type-before.fx:3:28: `pair-of-t` is not a type",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

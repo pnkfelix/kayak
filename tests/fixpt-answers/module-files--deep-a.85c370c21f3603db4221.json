@@ -1,0 +1,24 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"deep-a.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"! <programs>/module-files/deep-a.fx:2:11: in `deep-b.fx`, 2:15: a int is expected here, and this is a string",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

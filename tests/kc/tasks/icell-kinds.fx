@@ -1,10 +1,9 @@
 ;; => 42
-;; An I-cell is made where its type says it may go (K8,
-;; docs/research/k8-threads.md): one of transmissible values (`int`, a
-;; binder of kind `sendable`) where every worker may fill it and wait on
-;; it, the checker's `icell-shared`; one of a reference, which can be
-;; written, where Fixpt makes it, its value shared: what is got back is
-;; the reference put, written through and `eq?` to it.
+;; An I-cell of transmissible values (`int`, a binder of kind `sendable`)
+;; filled by another process, and one of a reference, which can be written:
+;; what is got back is the reference put, written through and `eq?` to it
+;; (K8, docs/research/k8-threads.md: a write moves its value, it does not
+;; copy it, so identity is kept; C633's choice by type, reverted).
 (define-type (req (m type)) (productof (v m) (reply (icell m @r))))
 (define* make-echo
   (poly ((m sendable))

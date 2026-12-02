@@ -1,0 +1,26 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"main-path.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define env : (moduleof (val m-base (moduleof (desc thing (productof (#:n int))))) (val m-lib (moduleof (val zero (productof (#:n int))) (val %frame:bd7630f45c421e01 (moduleof (desc %ft:thing (productof (#:n int))) (val offset int)))))) ! (read (globals %shared:<programs>/import-with-syntax/path/base.fx %shared:<programs>/import-with-syntax/path/env.fx %shared:input:<programs>/import-with-syntax/path/lib.fx))",
+"define user : (moduleof (val one (productof (#:n int))) (val two (productof (#:n int)))) ! (read (globals %shared:input:<programs>/import-with-syntax/path/user-path.fx env))",
+"int ! (read (globals user))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

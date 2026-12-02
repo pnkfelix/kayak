@@ -1,0 +1,32 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"main.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define rules : (moduleof (val shown int) (val %frame:77a59d4dbd26dcbe (moduleof (val named int)))) ! (read (globals %shared:<programs>/import-with-syntax/frame/rules.fx))",
+"(moduleof (val shown int) (val %frame:77a59d4dbd26dcbe (moduleof (val named int)))) ! (read (globals rules))",
+"define er : (moduleof (val %frame:7afc3ea59c2adb49 (moduleof (val a int) (val b int)))) ! (read (globals %shared:<programs>/import-with-syntax/frame/er.fx))",
+"(moduleof (val %frame:7afc3ea59c2adb49 (moduleof (val a int) (val b int)))) ! (read (globals er))",
+"define plain : (moduleof (val b int)) ! (read (globals %shared:<programs>/import-with-syntax/frame/plain.fx))",
+"(moduleof (val b int)) ! (read (globals plain))",
+"define core : (moduleof (val core-helper (subr pure (int) int))) ! (read (globals %shared:<programs>/import-with-syntax/frame/core.fx))",
+"define param : (moduleof (val %frame:de469999b2d69708 (moduleof (val own int) (val core-helper (subr pure (int) int))))) ! (read (globals %shared:input:<programs>/import-with-syntax/frame/param.fx core))",
+"(moduleof (val %frame:de469999b2d69708 (moduleof (val own int) (val core-helper (subr pure (int) int))))) ! (read (globals param))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

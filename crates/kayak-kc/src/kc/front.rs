@@ -3465,8 +3465,6 @@ pub mod kc_front {
                 reshaped(with_made(lowered_all(xs, fs), fact_words(mfact_at(fs, f, p, str_lit!("with-spec "))), f, p), fs, f, p)
             } else if (sym_is_p(car(xs), str_lit!("with")) && i64_gt_eq(size(xs), 3i64) && not(string_eq_p(mfact_at(fs, f, p, str_lit!("with-names ")), str_lit!("")))) {
                 reshaped(with_made(lowered_all(xs, fs), fact_words(mfact_at(fs, f, p, str_lit!("with-names "))), f, p), fs, f, p)
-            } else if (mfact_has_p(fs, f, p, str_lit!("icell-shared")) && null_p(cdr(xs)) && sym_is_p(car(xs), str_lit!("make-icell"))) {
-                reshaped(lst(kayak_rt::heap_cons(sym(str_lit!("%make-shared-icell"), f, p), kayak_rt::nil()), f, l, p), fs, f, p)
             } else if (mfact_has_p(fs, f, p, str_lit!("vcall")) && not(standard_variadic_p(car(xs))) && not(sym_is_p(car(xs), str_lit!("with")))) {
                 let ys = lowered_all(xs, fs);
                 reshaped(lst(kayak_rt::heap_cons(car(ys), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("list"), f, p), cdr(ys)), f, l, p), kayak_rt::nil())), f, l, p), fs, f, p)
@@ -3887,7 +3885,7 @@ pub mod kc_front {
                         let (file, pos, what,) = Fact::__Fact(tagcase_);
                         if has_prefix_p(what, str_lit!("extract-index ")) {
                             kayak_rt::heap_cons(string_list_append(kayak_rt::heap_cons(str_lit!("(%index "), kayak_rt::heap_cons(kc_datum(str(string_append(file, string_append(str_lit!(":"), i64_to_string(pos))), str_lit!(""), 0i64)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(after_prefix(what, str_lit!("extract-index ")), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))))), acc)
-                        } else if (string_eq_p(what, str_lit!("vcall")) || string_eq_p(what, str_lit!("icell-shared")) || has_prefix_p(what, str_lit!("with-spec ")) || has_prefix_p(what, str_lit!("with-names ")) || has_prefix_p(what, str_lit!("module-arg ")) || has_prefix_p(what, str_lit!("module-had ")) || has_prefix_p(what, str_lit!("module-made "))) {
+                        } else if (string_eq_p(what, str_lit!("vcall")) || has_prefix_p(what, str_lit!("with-spec ")) || has_prefix_p(what, str_lit!("with-names ")) || has_prefix_p(what, str_lit!("module-arg ")) || has_prefix_p(what, str_lit!("module-had ")) || has_prefix_p(what, str_lit!("module-made "))) {
                             kayak_rt::heap_cons(string_list_append(kayak_rt::heap_cons(str_lit!("(%mfact "), kayak_rt::heap_cons(kc_datum(str(file, str_lit!(""), 0i64)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(pos), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(kc_datum(str(what, str_lit!(""), 0i64)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))))))), acc)
                         } else {
                             acc

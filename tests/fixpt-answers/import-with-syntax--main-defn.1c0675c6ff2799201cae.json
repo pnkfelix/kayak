@@ -1,0 +1,30 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"main-defn.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define defns : (moduleof (val limit int)) ! (read (globals %shared:<programs>/import-with-syntax/defns.fx))",
+"define limit : int ! (read (globals defns))",
+"define limit : int ! pure",
+"define raw : int ! pure",
+"define %raw:75939643.1 : int ! pure",
+"define big : int ! (read (globals %raw:75939643.1 %shared:<programs>/import-with-syntax/defns.fx))",
+"int ! (read (globals big limit raw))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

@@ -109,16 +109,21 @@ what was already settled, what was decided, and the steps.
      Which is kept may differ from run to run. So the move that finds a
      cell full keeps the first value moved and fails the task whose write
      it was moving.
-     - **Open, for review:** this clashes with "on its own worker a write is
-       visible at once" when two workers write one cell: a reader on the
-       loser's worker may have read the loser's value from its buffer, and
-       FX-26 says every reader sees the value kept. Either a get on the
-       writer's worker waits for the move when another worker may write the
-       cell (a worker cannot tell which may; a cell another holds is all it
-       could know), or a buffered write is claimed in the cell at once (an
-       atomic fill of its full flag, the value still moved later), so the
-       clash is found at the put, as Fixpt finds it. The second keeps the
-       user's rule and costs one atomic operation a write.
+     - **Claimed at the put** (the user's, 2026-12-02, of the two ways
+       out of the clash with "on its own worker a write is visible at
+       once"): a cell's state is one word, *empty*, *claimed by worker W*
+       (its value not yet moved, in W's buffer) or *full*. An `icell-put!`
+       claims the cell with one compare-and-swap from empty; if the swap
+       fails, the cell is claimed or full already and this writer fails at
+       its put, as Fixpt finds the clash. So no two tasks can have seen two
+       values. A get or wait on W of a cell claimed by W reads W's buffer;
+       on another worker a claimed cell is empty (it waits, and the flush
+       that moves the value wakes it). `race`'s fill-if-empty (the engine's
+       operation 34) is the same swap, its failure ignored. The swap is
+       almost never contended (a cell is written once). Rejected: a get on
+       the writer's worker waiting for the move, which breaks the rule.
+       The move that finds the cell full, above, then cannot happen; the
+       move only sets *claimed* to *full*.
    - **Its collection**: a cycle across the workers, its roots each
      worker's pointers into it (the barrier's store buffer, the stacks,
      the `%sched` states, the write buffers). First stop-the-world at a
@@ -220,6 +225,8 @@ what was already settled, what was decided, and the steps.
    - C633's `icell-shared` reverted: every `make-icell` and mailbox made
      in kayak-heap's `shared` space (kc's, then the engine's and the
      cells machine's, which share `%sched`).
+   - A put's claim, one compare-and-swap of the cell's state (decision
+     2, "Claimed at the put"); `race`'s fill the same swap.
    - Writes buffered; a collection moves what they reach into the shared
      space, forwarding and rewriting; a get or wait on the writer's own
      worker served from the buffer.

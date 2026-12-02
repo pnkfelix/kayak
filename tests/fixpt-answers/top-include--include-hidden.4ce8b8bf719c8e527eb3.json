@@ -1,0 +1,24 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"include-hidden.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"! <programs>/top-include/include-hidden.fx:5:1: unbound variable `secret`",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

@@ -1,0 +1,26 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"module-parameters-none.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define m-a : (moduleof (val n (ref int @heap))) ! (maxeff (alloc @heap) (read (globals %shared:<programs>/modules/../module-files/mp-none.fx)))",
+"define m-b : (moduleof (val get-n (subr (read @heap) () int))) ! (read (globals %shared:input:<programs>/modules/../module-files/mp-none-user.fx m-a))",
+"int ! (maxeff (read (globals m-b)) (read @heap))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

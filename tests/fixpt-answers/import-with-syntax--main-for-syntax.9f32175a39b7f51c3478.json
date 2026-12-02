@@ -1,0 +1,26 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"main-for-syntax.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define lib : (moduleof (val one int)) ! (read (globals %shared:<programs>/import-with-syntax/for-syntax.fx))",
+"define one : int ! (read (globals lib))",
+"(nat 1044) ! pure",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

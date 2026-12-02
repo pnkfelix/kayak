@@ -1565,11 +1565,6 @@
                       ;; `append`, `string-append`, of any count).
                       ;; Never a `with`, which an expansion may make at its
                       ;; call's place, a template's one part made both.
-                      ;; An I-cell that may cross into another process (K8, the
-                      ;; checker's `icell-shared`): made where every worker
-                      ;; may fill it and wait on it.
-                      ((and (mfact-has? fs f p "icell-shared") (null? (cdr xs)) (sym-is? (car xs) "make-icell"))
-                       (reshaped (lst (list (sym "%make-shared-icell" f p)) f l p) fs f p))
                       ((and (mfact-has? fs f p "vcall") (not (standard-variadic? (car xs))) (not (sym-is? (car xs) "with")))
                        (let ((ys (lowered-all xs fs)))
                          (reshaped (lst (list (car ys) (lst (cons (sym "list" f p) (cdr ys)) f l p)) f l p) fs f p)))
@@ -1790,7 +1785,7 @@
                                                 acc))
                                          ;; A module's facts (C614), as the engine's
                                          ;; generator reads them (fx26/cg.kfx).
-                                         ((or (string=? what "vcall") (string=? what "icell-shared") (has-prefix? what "with-spec ") (has-prefix? what "with-names ") (has-prefix? what "module-arg ")
+                                         ((or (string=? what "vcall") (has-prefix? what "with-spec ") (has-prefix? what "with-names ") (has-prefix? what "module-arg ")
                                               (has-prefix? what "module-had ") (has-prefix? what "module-made "))
                                           (cons (string-list-append (list "(%mfact " (kc-datum (str file "" 0)) " " (i64->string pos) " " (kc-datum (str what "" 0)) ")"))
                                                 acc))
