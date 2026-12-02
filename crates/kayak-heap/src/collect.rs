@@ -176,6 +176,11 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
     let mut timer = Timer::start();
     let remembered = space::remembered_len();
     space::begin_collection();
+    // A major one sweeps the shared space's pages (K8): nothing made on one
+    // as it runs, nor after on one it reached nothing on.
+    if !minor {
+        space::shared_bump_reset();
+    }
     // What threads ended with no heir left (a process's pages), this
     // thread's to collect from now.
     space::adopt_orphans();
@@ -350,6 +355,7 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
             !in_place
                 && !m.pinned.contains(&k)
                 && !unsettled.contains(&k)
+                && !c.is_shared(p)
                 && (!minor || c.is_young(p))
         })
         .collect();
@@ -443,13 +449,27 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
     // moves nothing sweeps every page so (C580): one with nothing marked
     // freed whole, the rest kept, their dead objects cleared.
     let mut swept: Vec<(&'static space::Chunk, usize)> = Vec::new();
+    // The shared space's pages (K8), never copied from: a major one marks
+    // what it reaches there in place and sweeps them as it sweeps a page
+    // pinned, one with nothing reached freed.
+    let mut shared_swept: Vec<(&'static space::Chunk, usize)> = Vec::new();
     for &(c, p) in &mine {
         let k = space::page_key(c, p);
         if unsettled.contains(&k) {
             c.clear_marks(p);
         }
-        if unsettled.contains(&k) || !(pinned.contains(&k) || in_place) {
+        let shared = !minor && c.is_shared(p);
+        if unsettled.contains(&k) || !(pinned.contains(&k) || in_place || shared) {
             continue;
+        }
+        if shared && !in_place {
+            let mut live = false;
+            c.each_start(p, |a| live |= c.is_marked(a));
+            if !live {
+                c.clear_marks(p);
+                shared_swept.push((c, p));
+                continue;
+            }
         }
         if in_place {
             let mut live = false;
@@ -489,7 +509,8 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
     for &(c, p) in &from_pages {
         c.set_from(p, false);
     }
-    let from_pages = if in_place { swept } else { from_pages };
+    let mut from_pages = if in_place { swept } else { from_pages };
+    from_pages.extend(shared_swept);
     LAST.set(Last {
         reached: marked + others.len() + moved,
         moved,
@@ -1882,6 +1903,9 @@ pub fn cycle_begin() {
 fn cycle_begin_from(saved: &[usize; 12], from: usize) {
     let t = std::time::Instant::now();
     space::begin_slice();
+    // The shared space's bump left (K8): what is made after is on a page
+    // not in the snapshot, live by its rule.
+    space::shared_bump_reset();
     // No orphans adopted here (C581): an ended thread's pages are adopted by
     // a collection, which takes their fields as noted slots (what they hold
     // of their young objects no barrier of this thread's saw); adopted in a
@@ -2192,7 +2216,8 @@ fn cycle_finish_from(saved: &[usize; 12], from: usize) {
             });
         });
         c.clear_marks(p);
-        if live_bytes * 100 < space::PAGE_BYTES * sparse_percent() {
+        // Not the shared space's (K8), which is not evacuated.
+        if !c.is_shared(p) && live_bytes * 100 < space::PAGE_BYTES * sparse_percent() {
             sparse.push((c, p, live_bytes));
         }
     }

@@ -75,6 +75,10 @@ impl Host for Kc {
     fn worker(&self) -> u64 {
         1
     }
+    /// The shared space's (K8): I-cells and mailboxes made there.
+    fn shared_room(&mut self, words: u64) -> Result<u64, String> {
+        Ok(kayak_heap::space::shared_words(words as usize).addr() as u64)
+    }
 }
 
 /// `%sched`'s operation, its operands the stack words `args` (`n`, `a`,

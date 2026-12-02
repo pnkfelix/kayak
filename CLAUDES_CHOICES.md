@@ -20783,3 +20783,34 @@ so did `KAYAK_GC_NURSERY=0` and a collection every second allocation.
 - **The full check**: `check: all passed`, 10 min 09 s under load. The
   pre-check passed first (3 min 01 s, the heap's change rebuilding every
   crate).
+
+## C639. K8 step 1c: the shared space, I-cells and mailboxes made there (2026-12-02)
+
+Step 1's c (docs/research/k8-threads.md), set aside as a patch while C638
+fixed what its test found, then applied again.
+- **The space** (`kayak_heap::space`): a page bit, `shared`, on the
+  worker's own pages (at one worker the shared space's pages are its),
+  bumped apart (`shared_words`, not a safepoint: no collection runs),
+  cleared as a page is freed. Its bump is left at a major collection's
+  start and a cycle's, so that nothing is made on a page the collection
+  sweeps after.
+- **Its collection** (`collect.rs`): a shared page is never from-space nor
+  an evacuation's candidate; a major collection marks what it reaches
+  there in place and sweeps the page as a pinned one, freeing it when
+  nothing on it was reached; a cycle's snapshot holds them and its sweep
+  takes them as any; a minor one leaves them, old (their slots the
+  barrier noted taken as any old object's). At one worker that is the
+  shared space's stop-the-world collection.
+- **What is made there** (`kayak_heap::sched`): `make-icell` (100) and a
+  mailbox (6), by `Host::shared_room`, kc's `space::shared_words`; a
+  guest's (the engine, the cells machine) its heap's room, as before.
+- **Not yet** (step 1d): the buffer of shared slots pointing into the
+  worker's heap, its verifier, and the moves. A claimed cell is held by
+  the worker's claims (C637) till a flush, its value with it: 200,000
+  cells made in a loop that never idles peak at 314 pages, 80 with a
+  `(flush)` each turn (cells swept, pages freed).
+- **Tests**: the task and heap tests, in process and built, under
+  `KAYAK_GC_STRESS=1` with poison and the verifier, `copy`, `mark`,
+  evacuating: all agree.
+- **The full check**: `check: all passed`, 10 min 05 s under load. The
+  pre-check passed first (3 min 04 s).

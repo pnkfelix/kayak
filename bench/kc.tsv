@@ -3581,3 +3581,48 @@ baf338477	variadic-300	add	245.9	194.4	2.1	285.6	14	-
 8745f32a6	variadic-300	error2	115.9	98.5	0.0	157.3	1	-
 8745f32a6	variadic-300	fix-forward	230.2	168.4	2.1	273.6	9	-
 8745f32a6	variadic-300	add	265.1	224.2	2.4	273.8	14	-
+8b75ad122	100	cold	137.2	117.4	2.2	111.2	419	-
+8b75ad122	100	same	8.8	1.3	2.5	109.6	0	none
+8b75ad122	100	comment	26.1	13.1	2.0	109.1	0	none
+8b75ad122	100	body	95.8	96.5	2.1	110.6	7	asm-entry mfacts
+8b75ad122	100	error	49.0	53.0	0.0	73.7	1	none
+8b75ad122	100	undo	50.4	45.6	2.1	109.7	1	none
+8b75ad122	100	error2	49.6	29.9	0.0	71.9	1	none
+8b75ad122	100	fix-forward	99.9	90.3	2.2	109.1	7	asm-entry mfacts
+8b75ad122	100	add	97.5	95.8	2.5	110.2	14	-
+8b75ad122	1000	cold	885.7	736.6	2.9	847.5	4019	-
+8b75ad122	1000	same	48.5	14.5	2.6	837.9	0	none
+8b75ad122	1000	comment	193.1	98.9	2.2	843.2	0	none
+8b75ad122	1000	body	450.3	326.8	2.6	838.7	7	asm-entry mfacts
+8b75ad122	1000	error	299.1	247.2	0.0	428.1	1	none
+8b75ad122	1000	undo	339.9	284.9	2.3	838.2	1	none
+8b75ad122	1000	error2	304.7	196.9	0.0	425.7	1	none
+8b75ad122	1000	fix-forward	452.0	372.7	2.3	845.2	7	asm-entry mfacts
+8b75ad122	1000	add	519.1	389.9	2.2	839.1	14	-
+8b75ad122	modules-300	cold	416.2	359.6	3.0	139.3	1566	-
+8b75ad122	modules-300	same	20.3	3.1	2.3	139.9	0	-
+8b75ad122	modules-300	comment	63.8	28.7	2.2	141.1	0	-
+8b75ad122	modules-300	body	227.5	167.3	2.2	140.9	21	-
+8b75ad122	modules-300	error	96.3	70.0	0.0	32.4	1	-
+8b75ad122	modules-300	undo	127.6	118.1	2.1	140.8	1	-
+8b75ad122	modules-300	error2	96.1	65.7	0.0	30.8	1	-
+8b75ad122	modules-300	fix-forward	208.8	158.5	2.4	140.8	7	-
+8b75ad122	modules-300	add	254.7	221.1	1.8	141.7	317	-
+8b75ad122	macros-300	cold	4223.2	3681.5	4.7	290.8	12988	-
+8b75ad122	macros-300	same	57.7	8.3	2.5	291.4	0	-
+8b75ad122	macros-300	comment	196.1	148.1	2.4	293.9	0	-
+8b75ad122	macros-300	body	500.9	410.7	1.7	290.6	162	-
+8b75ad122	macros-300	error	387.9	284.4	0.0	174.7	9	-
+8b75ad122	macros-300	undo	405.2	398.7	2.7	291.4	5	-
+8b75ad122	macros-300	error2	405.2	509.9	0.0	173.8	5	-
+8b75ad122	macros-300	fix-forward	490.1	375.2	2.4	290.4	11	-
+8b75ad122	macros-300	add	869.9	778.9	2.3	289.6	346	-
+8b75ad122	variadic-300	cold	536.8	460.1	2.3	272.3	1533	-
+8b75ad122	variadic-300	same	20.5	5.3	2.6	274.2	0	-
+8b75ad122	variadic-300	comment	70.4	45.1	2.2	273.7	0	-
+8b75ad122	variadic-300	body	386.8	326.5	2.2	272.9	309	-
+8b75ad122	variadic-300	error	105.9	73.0	0.0	154.5	1	-
+8b75ad122	variadic-300	undo	128.9	78.5	1.8	272.9	1	-
+8b75ad122	variadic-300	error2	117.5	98.2	0.0	157.8	1	-
+8b75ad122	variadic-300	fix-forward	218.2	152.8	2.2	272.9	9	-
+8b75ad122	variadic-300	add	243.0	190.6	1.8	272.5	14	-

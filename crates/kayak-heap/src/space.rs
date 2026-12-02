@@ -53,6 +53,12 @@ pub struct Chunk {
     /// (young: TODO §54 step 4's generations). Every other page given is
     /// old: what its last collection kept, copied or pinned.
     young: AtomicU64,
+    /// The pages of the shared space (K8, docs/research/k8-threads.md:
+    /// I-cells and mailboxes), a bit each: never copied from nor
+    /// evacuated, never young; marked and swept by their worker's major
+    /// collections and cycles, which at one worker are the shared space's
+    /// stop-the-world ones.
+    shared: AtomicU64,
     /// For each page, the thread it is given to (its `ThreadId`'s
     /// number), 0 while no thread has it.
     owners: [AtomicU64; CHUNK_PAGES],
@@ -93,6 +99,13 @@ struct Bump {
     end: Cell<*mut u64>,
     limit: Cell<*mut u64>,
     chunk: Cell<Option<&'static Chunk>>,
+    /// The shared space's bump (K8): its page's next word and end, and its
+    /// chunk; null till its first object, and after a major collection or
+    /// a cycle's start, so that what is made after is on a page the
+    /// collection does not sweep.
+    shared_at: Cell<*mut u64>,
+    shared_limit: Cell<*mut u64>,
+    shared_chunk: Cell<Option<&'static Chunk>>,
     pages: RefCell<Vec<(&'static Chunk, usize)>>,
     since: Cell<usize>,
     /// The pages (with its large objects') at which its next major
@@ -155,6 +168,9 @@ thread_local! {
             end: Cell::new(std::ptr::null_mut()),
             limit: Cell::new(std::ptr::null_mut()),
             chunk: Cell::new(None),
+            shared_at: Cell::new(std::ptr::null_mut()),
+            shared_limit: Cell::new(std::ptr::null_mut()),
+            shared_chunk: Cell::new(None),
             pages: RefCell::new(Vec::new()),
             since: Cell::new(0),
             due: Cell::new(0),
@@ -412,6 +428,7 @@ impl Chunk {
         }
         self.owners[page].store(0, Ordering::Relaxed);
         self.set_young(page, false);
+        self.shared.fetch_and(!(1u64 << page), Ordering::Relaxed);
     }
 
     /// Whether an object starts at `addr`, a word of this chunk.
@@ -487,6 +504,12 @@ impl Chunk {
     #[inline]
     pub fn is_young(&self, page: usize) -> bool {
         self.young.load(Ordering::Relaxed) & 1 << page != 0
+    }
+
+    /// Whether page `page` is of the shared space (K8).
+    #[inline]
+    pub fn is_shared(&self, page: usize) -> bool {
+        self.shared.load(Ordering::Relaxed) & 1 << page != 0
     }
 
     /// Whether `addr` is on a page a collection copies from.
@@ -622,6 +645,49 @@ fn take_page(b: &Bump) {
     b.end.set(b.limit.get());
 }
 
+/// The words of a new object of `w` words in the shared space (K8,
+/// docs/research/k8-threads.md: an I-cell, a mailbox), zeroed, its first
+/// noted an object's start. Not a safepoint: no collection runs. At one
+/// worker the shared space's pages are the thread's own, marked shared:
+/// what reaches them is the thread's alone.
+pub fn shared_words(w: usize) -> *mut u64 {
+    assert!(
+        w > 0 && w * 8 <= LARGE_BYTES,
+        "kayak: an object of the shared space of {w} words"
+    );
+    BUMP.with(|b| {
+        let at = b.shared_at.get();
+        if at.is_null() || (b.shared_limit.get().addr() - at.addr()) / 8 < w {
+            note_me(b);
+            let (chunk, page) = pool_page(b.me.get());
+            chunk.set_young(page, false);
+            chunk.shared.fetch_or(1u64 << page, Ordering::Relaxed);
+            b.pages.borrow_mut().push((chunk, page));
+            b.taken.set(b.taken.get() + 1);
+            let start = chunk.page_start(page);
+            b.shared_chunk.set(Some(chunk));
+            b.shared_at.set(start);
+            // SAFETY: the page's end, one past its last word.
+            b.shared_limit.set(unsafe { start.add(PAGE_WORDS) });
+        }
+        let at = b.shared_at.get();
+        // SAFETY: `w` words fit before the page's end.
+        b.shared_at.set(unsafe { at.add(w) });
+        b.shared_chunk.get().expect("a page").note_start(at);
+        at
+    })
+}
+
+/// The shared space's bump left (a major collection's start, a cycle's):
+/// what is made next goes to a page of its own.
+pub fn shared_bump_reset() {
+    BUMP.with(|b| {
+        b.shared_at.set(std::ptr::null_mut());
+        b.shared_limit.set(std::ptr::null_mut());
+        b.shared_chunk.set(None);
+    });
+}
+
 /// A chunk, zeroed, kept for the run.
 fn new_chunk() -> &'static Chunk {
     let base = chunk_memory();
@@ -637,6 +703,7 @@ fn new_chunk() -> &'static Chunk {
         marks,
         from: AtomicU64::new(0),
         young: AtomicU64::new(0),
+        shared: AtomicU64::new(0),
         owners: std::array::from_fn(|_| AtomicU64::new(0)),
     }))
 }

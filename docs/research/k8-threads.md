@@ -253,7 +253,7 @@ what was already settled, what was decided, and the steps.
         are), not in the cell, so that a shared cell holds nothing of a
         worker's heap but its buffered value. At one worker no answer
         changes.
-     c. **The shared space** (kc's runtime first; `space.rs`, `collect.rs`):
+     c. **The shared space** (C639; kc's runtime first; `space.rs`, `collect.rs`):
         pages of no worker's (an owner of their own, as a fragment's),
         bumped under a lock; `make-icell` and mailboxes made there; the
         barrier, given a slot of a shared object and a value of a worker's
@@ -264,6 +264,15 @@ what was already settled, what was decided, and the steps.
         are collected with the worker's major (stop-the-world being one
         worker stopping), copied into shared pages. Nothing is moved into
         the space yet: a value stays where it was put, buffered.
+        (As made, C639: a page bit, `shared`, on the worker's own pages,
+        bumped apart (`space::shared_words`); never from-space nor an
+        evacuation's candidate; a major collection marks there in place
+        and sweeps, a page of nothing reached freed; a cycle's snapshot
+        holds them. The buffer of slots and its verifier wait for d,
+        whose moves are what use them. A claimed cell is held by the
+        worker's claims till a flush, so a program that never idles keeps
+        each, its value too: d's collections, moving, will make them
+        full.)
      d. **The moves**: a collection that copies (a minor one, what it
         reaches young; a copying major) copies what a buffered slot
         reaches into shared pages, the buffer first, Cheney's queue

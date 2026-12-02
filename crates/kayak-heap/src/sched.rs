@@ -135,6 +135,12 @@ pub trait Host: Io {
     fn worker(&self) -> u64 {
         0
     }
+    /// Room of `words` words in the shared space (K8: an I-cell's, a
+    /// mailbox's), its first's address; no collection runs. The heap's own
+    /// room where the runtime has no shared space.
+    fn shared_room(&mut self, words: u64) -> Result<u64, String> {
+        self.room(words)
+    }
 }
 
 std::thread_local! {
@@ -592,6 +598,11 @@ impl Room {
         Ok(Room(if words == 0 { 0 } else { h.room(words)? }))
     }
 
+    /// Room in the shared space (K8).
+    fn shared(h: &mut dyn Host, words: u64) -> Result<Room, String> {
+        Ok(Room(h.shared_room(words)?))
+    }
+
     fn take(&mut self, n: u64) -> u64 {
         let at = self.0;
         self.0 += 8 * n;
@@ -689,7 +700,7 @@ pub fn op(h: &mut dyn Host) -> Result<u64, String> {
         }
         5 => with(|s| s.queue.pop_front()).unwrap_or_else(falsity),
         6 => {
-            let mut r = Room::get(h, 5)?;
+            let mut r = Room::shared(h, 5)?;
             r.bloblet(KIND_MAILBOX, &[null(), null(), falsity()])
         }
         7 => mailbox_put(h)?,
@@ -983,7 +994,7 @@ pub fn op(h: &mut dyn Host) -> Result<u64, String> {
             unit()
         }
         MAKE_ICELL => {
-            let mut r = Room::get(h, 5)?;
+            let mut r = Room::shared(h, 5)?;
             r.bloblet(KIND_ICELL, &[falsity(), falsity(), null()])
         }
         _ => return Err(format!("%fx26-sched: no such operation {n}")),
