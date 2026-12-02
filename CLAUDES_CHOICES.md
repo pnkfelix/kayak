@@ -21020,3 +21020,27 @@ docs/research/k8-threads.md as step 1e.
 - **The full check**: `check: all passed`, 10 min 07 s under load;
   kc-bench's bodies beyond the need as before (`asm-entry mfacts`), no
   verdict of time. The pre-check passed first (3 min 09 s).
+
+## C646. K8 step 1e2: a flush makes full only the claims whose writes moved (2026-12-02)
+
+The user's second of three steps toward sound workers: many workers only
+under the incremental cycle, the `mark` and `copy` majors kept for one.
+- **`sched::flush`**: after the collections it forces, every claim made
+  full if no write reaches the worker's heap (`collect::writes_moved`),
+  else only those made before the last collection that left none
+  (`settle_claims`, C641's). C643 made every claim full all the same; now
+  none is with what it reaches still the worker's. One the `mark` or
+  `copy` majors never move (an old object a write reached) stays
+  claimed, full to its worker alone (`icell_full`), which at one worker
+  is all there is; a pinned one (in process) till a collection moves it.
+- **The gate**: written into docs/research/k8-threads.md's step 3,
+  `KAYAK_WORKERS` past 1 refused under those majors; no function for it
+  before the variable is.
+- **Seen**: `tasks-shared-writes.fx` with a list aged before its writes
+  (a variant, not kept), built at every 31st allocation: under `mark` and
+  `copy` each of the 30 flushes left claims claimed; under the cycle none
+  did; each 10605200. gc-stress's kc part, each built program under each
+  major, passes (33 s).
+- **The full check**: `check: all passed`, 10 min 11 s under load;
+  kc-bench's bodies beyond the need as before (`asm-entry mfacts`), no
+  verdict of time. The pre-check passed first (2 min 19 s).

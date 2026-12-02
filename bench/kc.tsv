@@ -3896,3 +3896,48 @@ f15921b7f	variadic-300	add	241.9	175.6	2.4	275.5	14	-
 966379e1b	variadic-300	error2	110.6	74.5	0.0	155.3	1	-
 966379e1b	variadic-300	fix-forward	214.6	176.4	2.2	271.0	9	-
 966379e1b	variadic-300	add	243.8	172.5	1.8	273.8	14	-
+892028eac	100	cold	142.8	119.7	1.9	110.1	419	-
+892028eac	100	same	8.7	1.0	2.1	109.3	0	none
+892028eac	100	comment	28.1	14.7	2.4	107.9	0	none
+892028eac	100	body	96.4	94.5	1.9	109.8	7	asm-entry mfacts
+892028eac	100	error	50.3	52.5	0.0	73.6	1	none
+892028eac	100	undo	50.2	45.6	2.7	110.1	1	none
+892028eac	100	error2	49.4	30.1	0.0	72.2	1	none
+892028eac	100	fix-forward	99.3	92.4	2.5	109.8	7	asm-entry mfacts
+892028eac	100	add	95.5	103.1	1.9	111.2	14	-
+892028eac	1000	cold	895.2	752.3	3.4	843.9	4019	-
+892028eac	1000	same	48.2	14.5	3.0	845.8	0	none
+892028eac	1000	comment	193.6	99.6	2.1	847.0	0	none
+892028eac	1000	body	453.2	368.3	1.9	841.1	7	asm-entry mfacts
+892028eac	1000	error	299.0	198.2	0.0	426.9	1	none
+892028eac	1000	undo	344.1	278.7	2.2	840.6	1	none
+892028eac	1000	error2	305.2	198.1	0.0	428.6	1	none
+892028eac	1000	fix-forward	452.5	351.6	2.2	844.1	7	asm-entry mfacts
+892028eac	1000	add	516.0	374.0	2.3	845.6	14	-
+892028eac	modules-300	cold	419.7	355.9	2.6	137.3	1566	-
+892028eac	modules-300	same	18.6	2.8	2.2	138.5	0	-
+892028eac	modules-300	comment	64.3	41.6	2.2	140.5	0	-
+892028eac	modules-300	body	230.3	181.5	2.4	141.1	21	-
+892028eac	modules-300	error	94.4	83.8	0.0	30.7	1	-
+892028eac	modules-300	undo	127.6	119.1	2.2	139.9	1	-
+892028eac	modules-300	error2	94.8	65.8	0.0	30.1	1	-
+892028eac	modules-300	fix-forward	209.6	159.2	2.3	140.8	7	-
+892028eac	modules-300	add	256.7	222.8	2.4	139.9	317	-
+892028eac	macros-300	cold	4563.4	3856.9	4.2	289.4	12988	-
+892028eac	macros-300	same	58.4	8.1	2.9	289.6	0	-
+892028eac	macros-300	comment	197.9	147.6	2.2	291.5	0	-
+892028eac	macros-300	body	500.6	697.8	2.2	288.7	162	-
+892028eac	macros-300	error	387.1	270.4	0.0	173.5	9	-
+892028eac	macros-300	undo	401.2	289.8	2.3	290.0	5	-
+892028eac	macros-300	error2	408.5	280.7	0.0	172.3	5	-
+892028eac	macros-300	fix-forward	491.1	380.1	2.2	289.0	11	-
+892028eac	macros-300	add	873.3	800.6	2.2	290.2	346	-
+892028eac	variadic-300	cold	529.9	455.2	2.5	269.5	1533	-
+892028eac	variadic-300	same	20.9	5.3	2.4	271.2	0	-
+892028eac	variadic-300	comment	71.1	46.2	2.4	273.1	0	-
+892028eac	variadic-300	body	380.7	322.0	2.3	270.4	309	-
+892028eac	variadic-300	error	104.6	73.5	0.0	155.2	1	-
+892028eac	variadic-300	undo	125.1	78.8	2.3	270.8	1	-
+892028eac	variadic-300	error2	111.5	100.5	0.0	155.0	1	-
+892028eac	variadic-300	fix-forward	210.2	153.2	2.0	271.2	9	-
+892028eac	variadic-300	add	237.8	186.2	2.2	271.1	14	-

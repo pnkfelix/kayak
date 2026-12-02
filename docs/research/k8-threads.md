@@ -384,14 +384,23 @@ what was already settled, what was decided, and the steps.
         the shared space. A major's buffer keeps a large object's slots
         by its reach; the verifier checks shared large objects' slots.)
       - e2. **Many workers only under the cycle**: the `mark` and `copy`
-        majors stay for one worker.
+        majors stay for one worker. (As made, C646: a flush makes full
+        every claim if no write reaches the worker's heap after its
+        collections (`collect::writes_moved`), else only those made
+        before the last collection that left none (`settle_claims`); a
+        claim never full with what it reaches still the worker's. One
+        the `mark` or `copy` majors never move stays claimed, full to its
+        worker alone, which at one worker is all there is. Step 3's
+        `KAYAK_WORKERS` past 1 is refused under those majors.)
       - e3. **`kc run`'s program on a thread of its own**, as a built
         program's is: kc's Rust frames (the conservative roots) on
         another stack, so that in process too no page is pinned.
 2. **`%sched` per worker, tasks numbered across workers**, still one
    worker. The form's end as the barrier it will be.
 3. **Workers**:
-   - `KAYAK_WORKERS`, 1 by default;
+   - `KAYAK_WORKERS`, 1 by default; past 1, refused under the `mark`
+     and `copy` majors (step 1e2: they move no old object a write
+     reaches);
    - spawns placed;
    - sends, I-cell fills and wakeups across workers, by fragments and
      arrival queues;

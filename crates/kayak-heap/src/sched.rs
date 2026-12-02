@@ -1149,20 +1149,34 @@ fn icell_filled(h: &mut dyn Host, c: u64, v: u64) {
 
 /// This worker's writes made visible to every worker (K8's flush): what
 /// they reach moved into the shared space (the collections it forces),
-/// then each I-cell it claimed full (at one worker its waiters ran at the
-/// write). What no collection moves (one pinned, any old one but by an
-/// incremental cycle) stays buffered, its claim made full all the same:
-/// at one worker no other reads it (step 1e's question).
+/// then each I-cell it claimed whose write has moved full (at one worker
+/// its waiters ran at the write): every one, if no write reaches the
+/// worker's heap now; else those made before the last collection that
+/// left none (K8 step 1e2). One a collection could not move (one pinned,
+/// in process; an old one under the `mark` or `copy` majors) stays
+/// claimed, full to this worker alone, till one does: never made full
+/// with what it reaches still the worker's.
 pub fn flush(h: &mut dyn Host) -> Result<(), String> {
+    if h.worker() == 0 {
+        let cs = with(|s| std::mem::take(&mut s.claimed));
+        for (c, _) in cs {
+            set_slot(h, c, ICELL_FULL, boolean(true));
+        }
+        return Ok(());
+    }
     // What the worker's writes reach moved into the shared space first (K8
     // step 1d3): collections forced while any is buffered (under
     // `KAYAK_GC_STRESS`, at every flush).
-    if h.worker() != 0 && crate::collect::flush_due() {
+    if crate::collect::flush_due() {
         h.flush_collections(&mut crate::collect::flush_work)?;
     }
-    let cs = with(|s| std::mem::take(&mut s.claimed));
-    for (c, _) in cs {
-        set_slot(h, c, ICELL_FULL, boolean(true));
+    if crate::collect::writes_moved() {
+        let cs = with(|s| std::mem::take(&mut s.claimed));
+        for (c, _) in cs {
+            set_slot(h, c, ICELL_FULL, boolean(true));
+        }
+    } else {
+        settle_claims(h);
     }
     Ok(())
 }

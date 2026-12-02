@@ -2215,6 +2215,13 @@ pub fn flush_work() {
     }
 }
 
+/// Whether every write the worker made has moved into the shared space:
+/// no slot of it, buffered or noted since, reaches the worker's heap (K8
+/// step 1e2: what a flush makes its claims full by).
+pub fn writes_moved() -> bool {
+    !flush_due_moving()
+}
+
 /// `flush_due`, not under stress: whether a write still reaches an
 /// object of the worker's.
 fn flush_due_moving() -> bool {
