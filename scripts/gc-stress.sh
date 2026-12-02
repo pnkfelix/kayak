@@ -77,7 +77,11 @@ heap_program() {
     [ "$got" = "$want" ] || { echo "gc-stress: kc's $f in process: $got, not $want" >&2; return 1; }
     ./target/release/kc --db "$db/db" --rt target/release/libkayak_kcrt.a build "$f" "$db/exe" >/dev/null 2>&1 \
         || { echo "gc-stress: kc's $f: kc build fails" >&2; return 1; }
-    got=$(KAYAK_GC_STRESS=31 KAYAK_GC_POISON=1 KAYAK_GC_VERIFY=1 "$db/exe" 2>&1 | tail -1)
+    # Built, every 31st; `tasks-cells.fx` at every one (C638: a minor
+    # collection between a store a cycle logged and its next slice).
+    built=31
+    case "$(basename "$f")" in tasks-cells*) built=1 ;; esac
+    got=$(KAYAK_GC_STRESS=$built KAYAK_GC_POISON=1 KAYAK_GC_VERIFY=1 "$db/exe" 2>&1 | tail -1)
     [ "$got" = "$want" ] || { echo "gc-stress: kc's $f built: $got, not $want" >&2; return 1; }
 }
 pids=

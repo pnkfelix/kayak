@@ -1230,6 +1230,12 @@ pub fn taken() -> u64 {
     BUMP.with(|b| b.taken.get())
 }
 
+/// The words the barrier logged as overwritten while marking, those `keep`
+/// keeps left.
+pub fn retain_overwritten(keep: impl Fn(u64) -> bool) {
+    BUMP.with(|b| b.overwritten.borrow_mut().retain(|&w| keep(w)));
+}
+
 /// The words the barrier logged as overwritten while marking, taken.
 pub fn take_overwritten() -> Vec<u64> {
     BUMP.with(|b| std::mem::take(&mut *b.overwritten.borrow_mut()))

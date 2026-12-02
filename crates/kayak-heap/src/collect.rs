@@ -188,6 +188,19 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
     } else {
         Set::default()
     };
+    // A minor one as a cycle marks (C638): what the barrier logged that
+    // points to a young object dropped. A young object was made since the
+    // cycle began (which began with a minor one), live by the snapshot's
+    // rule, so shading it is nothing; and this collection may move it, or
+    // find it dead and clear it, which leaves no word of the log to it
+    // that the next slice could follow (found by
+    // tests/kc/tasks/many-cells.fx under `KAYAK_GC_STRESS=1`).
+    if minor && space::is_marking() {
+        let view = View::new();
+        space::retain_overwritten(|w| {
+            target_word(&view, w).is_none_or(|t| !young(&view, &young_large, t))
+        });
+    }
     let mut noted = if minor {
         space::remembered()
     } else {

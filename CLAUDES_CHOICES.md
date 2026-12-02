@@ -20753,3 +20753,33 @@ kayak-heap's space and collector); this is b.
 - **The full check**: `check: all passed`, 10 min 54 s under a load near
   160-180; kc-bench 18% to 30% slower than the last five's medians for
   it (C636's were 21% to 58% under 320). The pre-check passed first (61 s).
+
+## C638. A cycle's log of overwritten words, its young ones dropped at a minor collection (2026-12-02)
+
+Found by K8's step 1c (the shared space, set aside as a patch meanwhile):
+its test, many I-cells and mailboxes made and dropped (now
+`tests/kc/heap/tasks-cells.fx`), built and run with a collection at every
+allocation (`KAYAK_GC_STRESS=1`), failed the collector's check, "a field's
+word ... points into the allocation at ..., at no object", in an
+incremental cycle's slice. An old bug: the same at C636, without the
+shared space and without C637; `KAYAK_GC_MAJOR=copy` and `=mark` passed,
+so did `KAYAK_GC_NURSERY=0` and a collection every second allocation.
+- **The cause** (rr): a store while a cycle marks logs the word it
+  overwrites (Yuasa's barrier, `space::before_store`), which the next slice
+  shades. But a minor collection may run first (`refill`: a minor one due,
+  then the slice), and the word may point to a young object, which the
+  minor one moves or, dead on a page it pins, clears; the slice then
+  followed a word to no object. Without the verifier the read was most
+  likely harmless (a page not the snapshot's), but a stale one.
+- **The fix** (`collect_from`): a minor collection while a cycle marks
+  drops each logged word pointing to a young object
+  (`space::retain_overwritten`). A young object was made since the cycle
+  began (a cycle begins with a minor one), live by the snapshot's rule:
+  shading it was nothing.
+- **Test**: `tests/kc/heap/tasks-cells.fx` (2001500500, Fixpt's too);
+  scripts/gc-stress.sh runs it built at a collection every allocation
+  (the others every 31st), poisoned and verified. Every mode passes it:
+  incremental, `copy`, `mark`, evacuating, verified.
+- **The full check**: `check: all passed`, 10 min 09 s under load. The
+  pre-check passed first (3 min 01 s, the heap's change rebuilding every
+  crate).
