@@ -5,9 +5,11 @@
 ;; collections that follow move what each reaches (young at once, through
 ;; the old one's objects too) and leave the cells' claims full. Each cell
 ;; read back, its lists summed. scripts/gc-stress.sh runs it built with a
-;; collection every 31 allocations (in process every 997, as a program of
-;; I-cells reads the scheduler's items), the verifier checking that no
-;; shared slot points into the worker's heap unbuffered.
+;; collection at every allocation, so that cycles finish and move what the
+;; writes reach of old objects (K8 step 1d2), and in process every 997 (a
+;; program of I-cells reads the scheduler's items); the verifier checking
+;; that no shared slot points into the worker's heap unbuffered, and that
+;; no slot is left pointing at an object moved.
 (define* upto (subr (maxeff (alloc @c) spin) (int (listof int)) (listof int))
   (lambda (n acc)
     (if (= n 0) acc (upto (- n 1) (cons n acc)))))

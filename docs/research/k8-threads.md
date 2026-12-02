@@ -330,15 +330,33 @@ what was already settled, what was decided, and the steps.
           made during a cycle waits for the next one. What a write
           reaches is never written (Fixpt shares nothing writable), so
           only pointers to it move.
+          (As made, C642: `writes_reach` tags at the cycle's start, after
+          its minor; the summary of evacuation (C584) gains the tagged
+          objects, so that `summarize` notes a slot to one wherever it
+          notes one to a candidate's page: the marker's fields, a minor's
+          noted slots and scans, d1's first phase. At the finish, before
+          evacuation, `promote_bound` copies each tagged object marked,
+          not pinned (`pins_now`, evacuation's pins) and kept by no holder
+          another thread may write; rewrites the summarized slots, the
+          buffer's and the exact roots, then the copies' fields (a field
+          left pointing into the worker's heap buffered); and makes each
+          original dead (its first word its copy's again, unmarked, its
+          fields cleared by the sweep). The verifier checks that no live
+          field or exact root points at an original. A large object stays
+          buffered.)
         - d3. **Flush**: the runtime's flushes (a form's end, as it would
           idle) and `flush` force what is left: a minor, the cycle under
           way finished, and, if the buffer still holds an old graph, a
           cycle run whole. The stress mode (`KAYAK_GC_STRESS`'s
           collections each promoting every buffered write), in the
           check. Mailboxes' messages moved into the space alike.
-     Open for step 3: `KAYAK_GC_MAJOR=mark` (no evacuation) needs d2's
-     moves made at its finish too; and in process, a write whose graph
-     has a pinned object stays buffered till the pin goes.
+     Open for step 3: `KAYAK_GC_MAJOR=mark` and `=copy` majors move no
+     old object of a write's (d2 is the cycle's; a copying major's first
+     phase would copy onto shared pages its own sweep then frees); a
+     large object a write reaches stays buffered (the shared space takes
+     small ones); in process, a write whose graph has a pinned object
+     stays buffered till the pin goes; and the tagging at a cycle's
+     start is in its pause, its cost the old part of the writes' graphs.
 2. **`%sched` per worker, tasks numbered across workers**, still one
    worker. The form's end as the barrier it will be.
 3. **Workers**:

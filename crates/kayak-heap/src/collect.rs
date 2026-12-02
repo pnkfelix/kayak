@@ -1756,6 +1756,13 @@ struct Summary {
     cands: Set<(usize, usize)>,
     slots: std::collections::HashMap<(usize, usize), Vec<usize>>,
     popular: usize,
+    /// The worker's objects a write reaches, tagged at the cycle's start
+    /// (K8 step 1d2: old, not the shared space's), their pages, and each
+    /// slot found pointing to one: moved into the shared space at its
+    /// finish (`promote_bound`).
+    bound: Set<usize>,
+    bound_pages: Set<(usize, usize)>,
+    bound_slots: Vec<usize>,
 }
 
 std::thread_local! {
@@ -1782,6 +1789,15 @@ fn summarizing() -> bool {
 /// Slot `slot`, holding `w`: noted in its target's summary if that is a
 /// candidate's page; a summary grown past its bound, its page dropped.
 fn summarize(view: &View, slot: usize, w: u64) {
+    SUMMARY.with(|s| {
+        if let Some(sm) = s.borrow_mut().as_mut() {
+            summarize_into(sm, view, slot, w);
+        }
+    });
+}
+
+/// `summarize`, into a summary at hand.
+fn summarize_into(sm: &mut Summary, view: &View, slot: usize, w: u64) {
     let t = match w & TAG_MASK {
         TAG_PAIR => (w & !TAG_MASK) as usize,
         TAG_OBJECT => ((w & !TAG_MASK) as usize).wrapping_sub(8),
@@ -1791,9 +1807,14 @@ fn summarize(view: &View, slot: usize, w: u64) {
         return;
     };
     let k = space::page_key(c, p);
-    SUMMARY.with(|s| {
-        let mut s = s.borrow_mut();
-        let Some(sm) = s.as_mut() else { return };
+    {
+        // A slot to an object bound for the shared space (K8 step 1d2).
+        if sm.bound_pages.contains(&k)
+            && let Some(o) = view.object_of(t)
+            && sm.bound.contains(&o)
+        {
+            sm.bound_slots.push(slot);
+        }
         if !sm.cands.contains(&k) {
             return;
         }
@@ -1804,7 +1825,7 @@ fn summarize(view: &View, slot: usize, w: u64) {
             sm.slots.remove(&k);
             sm.popular += 1;
         }
-    });
+    }
 }
 
 /// The verifier's (C584): every field of a live object of this thread's
@@ -1883,6 +1904,315 @@ fn evacuation() -> bool {
 /// roots, then the copies scanned (Cheney's). What is marked on them that
 /// no slot reaches is dead by now (every pointer into them is a summary's
 /// or a pin's). Their pages, given back.
+/// The pages nothing may move from at a cycle's finish (evacuation's,
+/// C585; promotion's, K8 step 1d2): the cycle's pins; each page an
+/// ambiguous word reaches now; and what the shared roots reach.
+fn pins_now(m: &mut Mark<'_>, now: &Gathered) -> Set<(usize, usize)> {
+    let mut pinned = m.pinned.clone();
+    for &w in &now.words {
+        m.word_pages(w, |_, k| {
+            pinned.insert(k);
+        });
+    }
+    let view = &m.view;
+    let mut seen: Set<usize> = Set::default();
+    let mut stack: Vec<usize> = Vec::new();
+    for &w in &now.shared {
+        stack.extend(view.object_of(w));
+        stack.extend(view.object_of((w & !7).wrapping_sub(8)));
+    }
+    while let Some(a) = stack.pop() {
+        if !seen.insert(a) || view.whose_of(a) != Whose::Mine {
+            continue;
+        }
+        if let Some((c, p)) = view.page_of(a) {
+            pinned.insert(space::page_key(c, p));
+        }
+        each_object(view, a, |o| {
+            for f in o.fields {
+                stack.extend(target(view, *f));
+            }
+        });
+    }
+    pinned
+}
+
+/// What the worker's writes reach of its own objects (K8 step 1d2), from
+/// each buffered slot: every object of a snapshot page (old, settled, not
+/// the shared space's) on the way, its fields followed. A large object
+/// stops the way (not moved; its slot stays buffered).
+fn writes_reach(
+    view: &View,
+    snapshot: &Set<(usize, usize)>,
+    unsettled: &std::collections::HashSet<(usize, usize)>,
+) -> Set<usize> {
+    let mut bound: Set<usize> = Set::default();
+    let mut stack: Vec<usize> = Vec::new();
+    for slot in space::shared_buffer_peek(view) {
+        // SAFETY: a slot of a shared object of this thread's, read.
+        let w = unsafe { std::ptr::with_exposed_provenance::<u64>(slot).read() };
+        stack.extend(target(view, w));
+    }
+    while let Some(a) = stack.pop() {
+        let Some((c, p)) = view.page_of(a) else {
+            continue;
+        };
+        let k = space::page_key(c, p);
+        if c.is_shared(p)
+            || view.whose_page(c, p) != Whose::Mine
+            || !snapshot.contains(&k)
+            || unsettled.contains(&k)
+            || !bound.insert(a)
+        {
+            continue;
+        }
+        each_object(view, a, |o| {
+            for f in o.fields {
+                stack.extend(target(view, *f));
+            }
+        });
+    }
+    bound
+}
+
+impl Mark<'_> {
+    /// A word as promotion takes it (K8 step 1d2): its target, if one of
+    /// those moving, copied into the shared space (once; `moved` told the
+    /// original and its copy) and the word made to point at the copy.
+    fn share_moving(
+        &mut self,
+        w: u64,
+        moving: &Set<usize>,
+        moved: &mut Vec<(usize, usize)>,
+    ) -> u64 {
+        let s = match w & TAG_MASK {
+            TAG_PAIR => (w & !TAG_MASK) as usize,
+            TAG_OBJECT => match self
+                .view
+                .object_of(((w & !TAG_MASK) as usize).wrapping_sub(8))
+            {
+                Some(s) => s,
+                None => return w,
+            },
+            _ => return w,
+        };
+        if !moving.contains(&s) {
+            return w;
+        }
+        // SAFETY: a word of an allocation of this thread's, read.
+        let first = unsafe { std::ptr::with_exposed_provenance::<u64>(s).read() };
+        let to = if first & TAG_MASK == TAG_FORWARD {
+            (first & !TAG_MASK) as usize
+        } else {
+            let to = self.copy_shared(s);
+            moved.push((s, to));
+            to
+        };
+        w.wrapping_add(to as u64).wrapping_sub(s as u64)
+    }
+}
+
+/// A cycle's finish moves what the worker's writes reach of its old
+/// objects into the shared space (K8 step 1d2): each tagged at its start
+/// (`writes_reach`) that it marked, nothing pins and no holder another
+/// thread may write keeps, copied (`copy_shared`); each slot summarized
+/// as pointing to one, the buffer's, and the exact roots, made to point
+/// to its copy; the copies' fields so too (Cheney's), one left pointing
+/// into the worker's heap buffered. Each original then dead: its first
+/// word its copy's again, its mark cleared, its fields cleared by the
+/// sweep. The objects moved, counted.
+fn promote_bound(
+    m: &mut Mark<'_>,
+    sm: &mut Summary,
+    now: &Gathered,
+    snapshot: &Set<(usize, usize)>,
+    large_at_start: &Set<usize>,
+) -> usize {
+    if sm.bound.is_empty() {
+        return 0;
+    }
+    m.view = View::new();
+    let pinned = pins_now(m, now);
+    let unsettled = space::unsettled();
+    let others = &m.others;
+    let live = |view: &View, o: usize| -> bool {
+        match view.page_of(o) {
+            Some((c, p)) => !snapshot.contains(&space::page_key(c, p)) || c.is_marked(o),
+            None => !large_at_start.contains(&o) || others.contains(&o),
+        }
+    };
+    let mut moving: Set<usize> = sm
+        .bound
+        .iter()
+        .copied()
+        .filter(|&o| {
+            m.view.page_of(o).is_some_and(|(c, p)| {
+                let k = space::page_key(c, p);
+                c.is_marked(o) && !pinned.contains(&k) && !unsettled.contains(&k)
+            })
+        })
+        .collect();
+    let buffer = space::shared_buffer_take(&m.view);
+    let mut slots: Vec<usize> = sm.bound_slots.iter().chain(&buffer).copied().collect();
+    slots.sort_unstable();
+    slots.dedup();
+    // A holder another thread may write (a live thread's; one on a page
+    // adopted and unsettled) keeps what it points to where it is.
+    for &slot in &slots {
+        let Some(o) = m.view.object_of(slot) else {
+            continue;
+        };
+        if live(&m.view, o)
+            && (m.view.whose_of(o) == Whose::Live
+                || m.view
+                    .page_of(o)
+                    .is_some_and(|(c, p)| unsettled.contains(&space::page_key(c, p))))
+        {
+            // SAFETY: a word of a live allocation, read.
+            let w = unsafe { std::ptr::with_exposed_provenance::<u64>(slot).read() };
+            if let Some(t) = target(&m.view, w) {
+                moving.remove(&t);
+            }
+        }
+    }
+    let holders: Vec<(usize, bool)> = slots
+        .iter()
+        .map(|&slot| {
+            let keep = m
+                .view
+                .object_of(slot)
+                .is_some_and(|o| !moving.contains(&o) && live(&m.view, o));
+            (slot, keep)
+        })
+        .collect();
+    if moving.is_empty() {
+        space::shared_buffer_set(buffer);
+        return 0;
+    }
+    let mut moved: Vec<(usize, usize)> = Vec::new();
+    let write = |m: &mut Mark<'_>,
+                 sm: &mut Summary,
+                 slot: usize,
+                 moving: &Set<usize>,
+                 moved: &mut Vec<(usize, usize)>| {
+        // SAFETY: a word of a live allocation of this thread's, or of the
+        // shared space, read and written by this thread in its pause.
+        let w = unsafe { std::ptr::with_exposed_provenance::<u64>(slot).read() };
+        let new = m.share_moving(w, moving, moved);
+        if new != w {
+            // SAFETY: as above.
+            unsafe { space::word_mut(&m.view, slot).write(new) };
+        }
+        summarize_into(sm, &m.view, slot, new);
+        new
+    };
+    for &(slot, keep) in &holders {
+        if keep {
+            write(m, sm, slot, &moving, &mut moved);
+        }
+    }
+    for &slot in &now.exact {
+        // SAFETY: a slot off the heap the host gave, live while the pause
+        // runs, read and written by this thread alone.
+        let w = unsafe { std::ptr::with_exposed_provenance::<u64>(slot).read() };
+        let new = m.share_moving(w, &moving, &mut moved);
+        if new != w {
+            // SAFETY: as above.
+            unsafe { std::ptr::with_exposed_provenance_mut::<u64>(slot).write(new) };
+        }
+    }
+    let mut kept = buffer;
+    let mut fields: Vec<usize> = Vec::new();
+    while let Some(to) = m.shared_copies.pop() {
+        each_object(&m.view, to, |o| {
+            for f in o.fields {
+                fields.push(std::ptr::from_ref(f).addr());
+            }
+        });
+        for slot in fields.drain(..) {
+            let new = write(m, sm, slot, &moving, &mut moved);
+            if target(&m.view, new).is_some_and(|t| !space::in_shared(&m.view, t)) {
+                kept.push(slot);
+            }
+        }
+    }
+    if space::verifying() {
+        verify_promoted(&m.view, &moved, snapshot, now);
+    }
+    for &(s, to) in &moved {
+        // SAFETY: the original, in the worker's page, its first word made
+        // its copy's again (the forwarding word gone), so that the sweep
+        // reads it as a dead object.
+        unsafe {
+            let h = std::ptr::with_exposed_provenance::<u64>(to).read();
+            space::word_mut(&m.view, s).write(h);
+        }
+        if let Some((c, _)) = m.view.page_of(s) {
+            c.unmark(s);
+        }
+    }
+    space::shared_buffer_set(kept);
+    PROMOTED.fetch_add(moved.len() as u64, Ordering::Relaxed);
+    m.moved_words = 0;
+    moved.len()
+}
+
+/// The objects moved into the shared space at cycles' finishes (K8 step
+/// 1d2), over every thread.
+static PROMOTED: AtomicU64 = AtomicU64::new(0);
+
+/// The objects promotion moved so far.
+pub fn promoted_objects() -> u64 {
+    PROMOTED.load(Ordering::Relaxed)
+}
+
+/// The verifier's (K8 step 1d2): after promotion, no field of a live
+/// object (of the worker's, or of the shared space), nor an exact root,
+/// points at an original moved.
+#[cold]
+#[inline(never)]
+fn verify_promoted(
+    view: &View,
+    moved: &[(usize, usize)],
+    snapshot: &Set<(usize, usize)>,
+    now: &Gathered,
+) {
+    let gone: Set<usize> = moved.iter().map(|&(s, _)| s).collect();
+    let into = |w: u64| -> Option<usize> {
+        let s = match w & TAG_MASK {
+            TAG_PAIR => (w & !TAG_MASK) as usize,
+            TAG_OBJECT => view.object_of(((w & !TAG_MASK) as usize).wrapping_sub(8))?,
+            _ => return None,
+        };
+        gone.contains(&s).then_some(s)
+    };
+    for (c, p) in space::my_pages() {
+        let in_snapshot = snapshot.contains(&space::page_key(c, p));
+        c.each_start(p, |a| {
+            if gone.contains(&a) || (in_snapshot && !c.is_marked(a)) {
+                return;
+            }
+            each_object(view, a, |o| {
+                for f in o.fields {
+                    if let Some(s) = into(*f) {
+                        panic!(
+                            "kayak: promotion missed a slot: {:#x} (of the object at {a:#x}) points to {s:#x}, moved into the shared space",
+                            std::ptr::from_ref(f).addr()
+                        );
+                    }
+                }
+            });
+        });
+    }
+    for &slot in &now.exact {
+        // SAFETY: a slot off the heap the host gave, read.
+        let w = unsafe { std::ptr::with_exposed_provenance::<u64>(slot).read() };
+        if let Some(s) = into(w) {
+            panic!("kayak: promotion missed an exact root at {slot:#x}, pointing to {s:#x}");
+        }
+    }
+}
+
 fn evacuate(
     m: &mut Mark<'_>,
     sm: &Summary,
@@ -1891,34 +2221,7 @@ fn evacuate(
     large_at_start: &Set<usize>,
 ) -> Vec<(&'static space::Chunk, usize)> {
     let t = std::time::Instant::now();
-    let mut pinned = m.pinned.clone();
-    for &w in &now.words {
-        m.word_pages(w, |_, k| {
-            pinned.insert(k);
-        });
-    }
-    {
-        let view = &m.view;
-        let mut seen: Set<usize> = Set::default();
-        let mut stack: Vec<usize> = Vec::new();
-        for &w in &now.shared {
-            stack.extend(view.object_of(w));
-            stack.extend(view.object_of((w & !7).wrapping_sub(8)));
-        }
-        while let Some(a) = stack.pop() {
-            if !seen.insert(a) || view.whose_of(a) != Whose::Mine {
-                continue;
-            }
-            if let Some((c, p)) = view.page_of(a) {
-                pinned.insert(space::page_key(c, p));
-            }
-            each_object(view, a, |o| {
-                for f in o.fields {
-                    stack.extend(target(view, *f));
-                }
-            });
-        }
-    }
+    let pinned = pins_now(m, now);
     let unsettled = space::unsettled();
     // What it reached of large objects, apart as `m` copies (it reaches
     // nothing more as it evacuates).
@@ -2213,13 +2516,25 @@ fn cycle_begin_from(saved: &[usize; 12], from: usize) {
         .iter()
         .map(|&(c, p, _)| space::page_key(c, p))
         .collect();
-    if !cands.is_empty() {
+    // What the worker's writes reach of its old objects (K8 step 1d2):
+    // tagged before anything is marked, so that each slot to one the
+    // cycle finds is summarized, to be moved at its finish.
+    let bound = writes_reach(&m.view, snapshot, &unsettled);
+    if !cands.is_empty() || !bound.is_empty() {
+        let bound_pages = bound
+            .iter()
+            .filter_map(|&o| m.view.page_of(o))
+            .map(|(c, p)| space::page_key(c, p))
+            .collect();
         SUMMARY.with(|s| {
             *s.borrow_mut() = Some(Summary {
                 pages,
                 cands,
                 slots: std::collections::HashMap::new(),
                 popular: 0,
+                bound,
+                bound_pages,
+                bound_slots: Vec::new(),
             })
         });
     }
@@ -2393,9 +2708,19 @@ fn cycle_finish_from(saved: &[usize; 12], from: usize) {
     // counted, then used: the candidates nothing pins evacuated (C585).
     let mut evacuated: Set<(usize, usize)> = Set::default();
     let mut freed: Vec<(&'static space::Chunk, usize)> = Vec::new();
-    if let Some(sm) = SUMMARY.with(|s| s.borrow_mut().take()) {
+    if let Some(mut sm) = SUMMARY.with(|s| s.borrow_mut().take()) {
         if space::verifying() {
             verify_summaries(&m.view, &sm, snapshot);
+        }
+        // What the worker's writes reach of its old objects moved into the
+        // shared space (K8 step 1d2), before evacuation, which the copies'
+        // fields are summarized for.
+        {
+            let now = host().roots(saved, from);
+            let n = promote_bound(&mut m, &mut sm, &now, snapshot, &large_at_start);
+            if verbose() && n > 0 {
+                eprintln!("kayak: promoted into the shared space: {n} objects");
+            }
         }
         if stats_on() {
             let r = Ordering::Relaxed;

@@ -480,6 +480,14 @@ impl Chunk {
         self.marks[i / 64].load(Ordering::Relaxed) & 1 << (i % 64) != 0
     }
 
+    /// The object at `addr` (its first word) no more marked (K8 step 1d2:
+    /// moved into the shared space, its original dead).
+    #[inline]
+    pub fn unmark(&self, addr: usize) {
+        let i = (addr - self.base.addr()) / 8;
+        self.marks[i / 64].fetch_and(!(1 << (i % 64)), Ordering::Relaxed);
+    }
+
     /// Page `page`'s marks cleared.
     #[inline]
     pub fn clear_marks(&self, page: usize) {
@@ -712,6 +720,14 @@ pub fn shared_buffer_take(view: &View) -> Vec<usize> {
         v.dedup();
         v
     })
+}
+
+/// The worker's buffer as `shared_buffer_take` gives it, left as it is (a
+/// cycle's start, K8 step 1d2).
+pub fn shared_buffer_peek(view: &View) -> Vec<usize> {
+    let v = shared_buffer_take(view);
+    BUMP.with(|b| *b.shared_buffer.borrow_mut() = v.clone());
+    v
 }
 
 /// The worker's buffer as a collection leaves it; empty, each write made

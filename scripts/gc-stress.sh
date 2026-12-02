@@ -78,9 +78,11 @@ heap_program() {
     ./target/release/kc --db "$db/db" --rt target/release/libkayak_kcrt.a build "$f" "$db/exe" >/dev/null 2>&1 \
         || { echo "gc-stress: kc's $f: kc build fails" >&2; return 1; }
     # Built, every 31st; `tasks-cells.fx` at every one (C638: a minor
-    # collection between a store a cycle logged and its next slice).
+    # collection between a store a cycle logged and its next slice), and
+    # `tasks-shared-writes.fx` (K8 step 1d2: at every 31st no cycle
+    # finishes, which moves what its writes reach of old objects).
     built=31
-    case "$(basename "$f")" in tasks-cells*) built=1 ;; esac
+    case "$(basename "$f")" in tasks-cells* | tasks-shared-writes*) built=1 ;; esac
     # Its roots all exact (K8 step 1d0): no page pinned, by its collections'
     # reports.
     got=$(KAYAK_GC_STRESS=$built KAYAK_GC_POISON=1 KAYAK_GC_VERIFY=1 KAYAK_GC_VERBOSE=1 "$db/exe" 2>"$db/err" | tail -1)

@@ -20890,3 +20890,38 @@ collections between a write and the flush promote what it reaches.
   filtered for shared slots) is not yet measured apart.
 - **The full check**: `check: all passed`, 10 min 52 s under load. The
   pre-check passed first (3 min 23 s); gc-stress 67 s.
+
+## C642. K8 step 1d2: a cycle's finish moves what writes reach of old objects into the shared space (2026-12-02)
+
+Step 1d2 (docs/research/k8-threads.md): what d1's minor collections
+cannot move, the old objects a write reaches, moved at an incremental
+cycle's finish, as evacuation moves a sparse page's (C585), object by
+object.
+- **Tagged at the cycle's start** (`writes_reach`, after its minor): from
+  each buffered slot, every object of a snapshot page (old, settled, the
+  worker's, not the shared space's) on the way; a large object stops it.
+- **Its slots summarized**: evacuation's summary (C584) gains the tagged
+  objects and their pages, so `summarize` (now `summarize_into`) notes a
+  slot to one wherever it notes one to a candidate's page: the marker's
+  fields, a minor's noted slots and scans, d1's first phase.
+- **Moved at the finish** (`promote_bound`), before evacuation: each
+  tagged object marked, not pinned (`pins_now`, evacuation's pins, taken
+  out of `evacuate`) and kept by no holder another thread may write,
+  copied (`copy_shared`); the summarized slots, the buffer's and the
+  exact roots rewritten, then the copies' fields (Cheney's; one left
+  pointing into the worker's heap buffered, and summarized for the
+  evacuation after). Each original made dead: its first word its copy's
+  again, unmarked (`Chunk::unmark`), its fields cleared by the sweep.
+- **The verifier** (`verify_promoted`): no live field nor exact root
+  points at an original moved.
+- **Not moved** (the note's open items for step 3): by `KAYAK_GC_MAJOR=mark`
+  or `=copy` majors (d2 is the cycle's); a large object; a pinned one (in
+  process). The tagging is in the cycle's starting pause.
+- **Tests**: `tasks-shared-writes.fx`, built, at every allocation: three
+  cycles move 1,019 objects, the answer kept; gc-stress now runs it built
+  at every allocation (0.03 s), since at every 31st no cycle finishes.
+  The kc heap and task tests built, stress 1 and 31 with poison and the
+  verifier, under `incremental`, `copy` and `mark`: all agree.
+- **The full check**: `check: all passed`, 11 min 09 s under load, no
+  kc-bench verdict of time. The pre-check passed first (3 min 48 s);
+  gc-stress 78 s.
