@@ -20842,3 +20842,51 @@ a built program the pins were the conservative scan's alone, so first:
   all agree, no page pinned.
 - **The full check**: `check: all passed`, 10 min 06 s under load. The
   pre-check passed first (3 min 05 s); gc-stress 67 s.
+
+## C641. K8 step 1d1: the buffer, writes promoted into the shared space at a minor collection (2026-12-02)
+
+Step 1d1 (docs/research/k8-threads.md), with the user's revision: the
+collections between a write and the flush promote what it reaches.
+- **The buffer** (`space::shared_buffer_take`/`_set`): each slot of a
+  shared object pointing into the worker's heap, gathered at every
+  collection's start with the remembered set's slots on shared pages (so
+  the barrier is as it was: a store into a shared object is remembered as
+  any store outside the current page).
+- **A minor collection's first phase** (`Mark::promote`), after the pins
+  and before every other root: what the buffer reaches young copied into
+  shared pages (`copy_shared`), recursively, by Cheney's loop over the
+  copies, so that nothing a write reaches through young objects goes to
+  the worker's old pages first. It passes through an old object of the
+  worker's (the user's point): its young targets copied into the space at
+  once, the object tagged bound for d2 (`BOUND`, not passed through
+  again; forgotten at a major's end and a cycle's). What is left buffered
+  (an old target, a young one pinned or large) is a root of the second
+  phase, so that a young large object only a shared one reaches lives.
+- **Majors and a cycle's finish** keep the buffered slots of objects they
+  reached (a page not the snapshot's live by its rule); a dead object's
+  are dropped, as its sweep clears its fields.
+- **Claims made full** (`sched::settle_claims`): a claim carries the
+  collection count at its put; an operation of `%sched` makes full each
+  claim made before the last collection that ended with the buffer empty
+  (`space::moved_through`). 200,000 cells written in a loop that never
+  flushes, `KAYAK_GC_PAGES=64`, built: 500 pages at the most at C640, 319
+  now (as with a `(flush)` each turn, 318 at both).
+- **The verifier** (`verify_shared`): at each collection's start, every
+  slot of the worker's shared pages that points into its heap is buffered.
+- **Found under stress, fixed before the commit**: the first phase found
+  a field's target by `target`, which checks the object's header; a
+  target copied already has a forwarding word there, so the field was
+  left pointing at from-space (a task's closure, `allocating-short.fx`,
+  crashed; rr found the field). It finds it by its tag now, as `field`.
+- **Test**: `tests/kc/heap/tasks-shared-writes.fx`, lists young and old
+  written into I-cells and read back (Fixpt agrees, 10605200); named
+  `tasks…` so that gc-stress runs it in process every 997 allocations (a
+  program of I-cells reads the scheduler's items: at 31 it took minutes).
+  The kc heap and task tests built, `KAYAK_GC_STRESS` 1 and 31 with poison
+  and the verifier, `incremental`, `copy`, `mark`: all agree, no pins.
+- **kc-bench**: 17-26% over the last five commits' median, under the
+  machine's load (two stray kc-parity processes at full CPU for a day and
+  a half, killed after); the new per-collection work (the remembered set
+  filtered for shared slots) is not yet measured apart.
+- **The full check**: `check: all passed`, 10 min 52 s under load. The
+  pre-check passed first (3 min 23 s); gc-stress 67 s.

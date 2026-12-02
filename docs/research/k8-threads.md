@@ -303,7 +303,24 @@ what was already settled, what was decided, and the steps.
           generation, the buffer first; a copy's field pointing at an
           old object is buffered in turn. A claim is made full once the
           buffer has nothing of its value left (first: once the buffer
-          is empty).
+          is empty). The first phase passes through an old object of the
+          worker's (the user's, 2026-12-02): its young targets copied
+          into the space at once, not promoted into the worker's pages
+          and moved again by d2, and the object tagged bound for d2, not
+          passed through again.
+          (As made, C641: the buffer is gathered at each collection's
+          start, the remembered set's slots on shared pages with it, so
+          the barrier is as it was. A minor's first phase runs after the
+          pins and before every other root; what it leaves buffered is
+          then a root (a young large object only a shared one reaches,
+          kept). A major keeps the slots of objects it reached; a cycle's
+          finish too, a page not the snapshot's live by its rule; both
+          forget the tags. A claim carries the collection count at its
+          put, and an operation of `%sched` makes full each claim made
+          before the last collection that ended with the buffer empty.
+          The verifier checks the invariant at each collection's start.
+          200,000 cells in a loop that never flushes, `KAYAK_GC_PAGES=64`:
+          500 pages at the most before, 319 now, as with a flush.)
         - d2. **Promotion at a cycle's finish**: a cycle traces from the
           buffer first and tags what it reaches (the writes' old
           graphs), and its marking notes each slot pointing at a tagged

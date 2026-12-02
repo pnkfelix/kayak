@@ -377,8 +377,10 @@ struct Sched {
     /// shared space and hold nothing of a worker's heap but its value).
     icell_waiters: Vec<(u64, u64)>,
     /// The I-cells this worker claimed and has not made full (K8's
-    /// buffer: a flush makes them full).
-    claimed: Vec<u64>,
+    /// buffer: a flush makes them full, and so does an operation once a
+    /// collection has moved each write made before it began, K8 step
+    /// 1d1), each with the collection count (`space::epoch`) at its put.
+    claimed: Vec<(u64, u64)>,
 }
 
 impl Sched {
@@ -426,7 +428,7 @@ impl Sched {
             f(std::ptr::from_ref(c).addr());
             f(std::ptr::from_ref(w).addr());
         }
-        for c in &self.claimed {
+        for (c, _) in &self.claimed {
             f(std::ptr::from_ref(c).addr());
         }
     }
@@ -651,6 +653,9 @@ fn list_items(mut l: u64) -> Vec<u64> {
 /// `%sched`'s operation `n` on `a` and `b`, its operands the stack words
 /// `args` (`n`, `a`, `b`), in kc's heap where it makes something.
 pub fn op(h: &mut dyn Host) -> Result<u64, String> {
+    if h.worker() != 0 {
+        settle_claims(h);
+    }
     let n = (h.operand(0) as i64) >> 3;
     let a = h.operand(1);
     let b = h.operand(2);
@@ -1121,7 +1126,7 @@ fn icell_filled(h: &mut dyn Host, c: u64, v: u64) {
     set_slot(h, c, ICELL_VALUE, v);
     with(|s| {
         if h.worker() != 0 {
-            s.claimed.push(c);
+            s.claimed.push((c, crate::space::epoch()));
         }
         let mut k = 0;
         while k < s.icell_waiters.len() {
@@ -1140,7 +1145,24 @@ fn icell_filled(h: &mut dyn Host, c: u64, v: u64) {
 /// first; at one worker its waiters ran at the write.)
 pub fn flush(h: &dyn Host) {
     let cs = with(|s| std::mem::take(&mut s.claimed));
-    for c in cs {
+    for (c, _) in cs {
+        set_slot(h, c, ICELL_FULL, boolean(true));
+    }
+}
+
+/// Each I-cell this worker claimed whose value a collection has moved into
+/// the shared space (K8 step 1d1: one that began after its put and ended
+/// with the buffer empty, `space::moved_through`) made full.
+fn settle_claims(h: &dyn Host) {
+    let moved = crate::space::moved_through();
+    let cs = with(|s| {
+        if s.claimed.first().is_none_or(|&(_, e)| e >= moved) {
+            return Vec::new();
+        }
+        let k = s.claimed.partition_point(|&(_, e)| e < moved);
+        s.claimed.drain(..k).collect::<Vec<_>>()
+    });
+    for (c, _) in cs {
         set_slot(h, c, ICELL_FULL, boolean(true));
     }
 }

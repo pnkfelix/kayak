@@ -235,8 +235,12 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
     let roots: Gathered = host().roots(saved, from);
     let mine = space::my_pages();
     let unsettled = space::unsettled();
+    // The worker's buffer (K8 step 1d1), what the barrier noted since of
+    // the shared space's slots with it.
+    let buffer = space::shared_buffer_take(&View::new());
     if space::verifying() {
         verify_barrier(&View::new(), &mine, &unsettled);
+        verify_shared(&View::new(), &mine, &buffer);
     }
     timer.lap();
     let young_at_start = if minor {
@@ -269,6 +273,9 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
         snapshot: None,
         summarizing: summarizing(),
         evacuating: false,
+        shared_copies: Vec::new(),
+        bound_work: Vec::new(),
+        buffered: Vec::new(),
     };
     // The pins, every one before anything moves (Bartlett's): first what
     // every thread may read, and what another may take as this one runs
@@ -369,6 +376,23 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
     // made to point where its target went as it is scanned; each copy
     // scanned in its turn.
     m.moving = true;
+    // A minor collection's first phase (K8 step 1d1): what the buffer
+    // reaches young copied into the shared space, before any other root
+    // moves what it reaches into the worker's pages; what it leaves
+    // buffered then taken as roots (a young object pinned, or large, that
+    // only a shared object reaches, kept).
+    if minor {
+        m.promote(&buffer);
+        for slot in m.buffered.clone() {
+            // SAFETY: a slot of a shared object of this thread's, read.
+            let w = unsafe { std::ptr::with_exposed_provenance::<u64>(slot).read() };
+            let new = m.field(w, Way::Own);
+            if new != w {
+                // SAFETY: as above, written by this thread alone.
+                unsafe { space::word_mut(&m.view, slot).write(new) };
+            }
+        }
+    }
     // A minor collection's noted slots first, each of an old object of
     // this thread's (a young one's is scanned as its object is), taken as
     // a field is. A slot no longer of the space (an arena's dropped, a
@@ -416,6 +440,14 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
     }
     m.cheney();
     timer.lap();
+    // The buffer it leaves: a minor one's, its first phase's; a major
+    // one's, what it was of objects it reached (it moves none there).
+    let buffer_left_now = if minor {
+        std::mem::take(&mut m.buffered)
+    } else {
+        forget_bound();
+        buffer_left(&m.view, buffer, |c, _, o| c.is_marked(o))
+    };
 
     let Mark {
         view,
@@ -527,6 +559,7 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
         );
     }
     space::end_collection(&from_pages, minor);
+    space::shared_buffer_set(buffer_left_now);
     if minor && stats_on() {
         let r = Ordering::Relaxed;
         STATS.minor_young_pages.fetch_add(young_at_start as u64, r);
@@ -887,6 +920,13 @@ struct Mark<'v> {
     /// Whether it evacuates (C585): what is not in from-space is left as
     /// it is, neither marked nor followed; only the copies are scanned.
     evacuating: bool,
+    /// A minor collection's first phase (K8 step 1d1, `promote`): its
+    /// copies into the shared space, to scan; the old objects it passes
+    /// through, to scan; and the slots of the shared space left pointing
+    /// into the worker's heap, the buffer it leaves.
+    shared_copies: Vec<usize>,
+    bound_work: Vec<usize>,
+    buffered: Vec<usize>,
 }
 
 /// How an allocation's words are followed.
@@ -1273,6 +1313,209 @@ impl Mark<'_> {
         self.copies.push(to);
         self.moved_words += n;
         to
+    }
+}
+
+std::thread_local! {
+    /// The worker's old objects a minor collection's first phase passed
+    /// through (K8 step 1d1): reached by a write, bound for the shared
+    /// space, which d2's cycle moves. Not passed through again; forgotten
+    /// at a major collection's end and a cycle's, which may free one.
+    static BOUND: std::cell::RefCell<Set<usize>> = std::cell::RefCell::new(Set::default());
+}
+
+/// The objects bound for the shared space forgotten (`BOUND`).
+fn forget_bound() {
+    BOUND.with(|b| b.borrow_mut().clear());
+}
+
+impl Mark<'_> {
+    /// A minor collection's first phase (K8 step 1d1, before every root
+    /// but the pins): what each buffered slot reaches young copied into
+    /// the shared space, recursively, by Cheney's loop over the copies; an
+    /// old object of the worker's on the way passed through (its fields
+    /// taken so, the object left, `BOUND`), and a young one pinned too.
+    /// The slots of the shared space left pointing into the worker's heap
+    /// (a buffered slot's, a copy's field's), the buffer it leaves.
+    fn promote(&mut self, slots: &[usize]) {
+        for &slot in slots {
+            self.promote_slot(slot, true);
+        }
+        loop {
+            if let Some(to) = self.shared_copies.pop() {
+                self.promote_fields(to, true);
+            } else if let Some(o) = self.bound_work.pop() {
+                self.promote_fields(o, false);
+            } else {
+                return;
+            }
+        }
+    }
+
+    fn promote_fields(&mut self, a: usize, shared: bool) {
+        let mut fields = std::mem::take(&mut self.fields);
+        each_object(&self.view, a, |o| {
+            for f in o.fields {
+                fields.push((std::ptr::from_ref(f).addr(), *f));
+            }
+        });
+        for &(slot, _) in &fields {
+            self.promote_slot(slot, shared);
+        }
+        fields.clear();
+        self.fields = fields;
+    }
+
+    /// A slot of the shared space's (`shared`) or of an old object's of
+    /// the worker's, its word taken by the first phase and written where
+    /// its target moved; a shared one left pointing into the worker's
+    /// heap, buffered.
+    fn promote_slot(&mut self, slot: usize, shared: bool) {
+        // SAFETY: a word of an allocation of the space, read.
+        let w = unsafe { std::ptr::with_exposed_provenance::<u64>(slot).read() };
+        let new = self.share(w);
+        if new != w {
+            // SAFETY: a field of a shared object or an old one of this
+            // thread's, which this thread alone writes as it collects.
+            unsafe { space::word_mut(&self.view, slot).write(new) };
+        }
+        if self.summarizing {
+            summarize(&self.view, slot, new);
+        }
+        if shared && target(&self.view, new).is_some_and(|t| !space::in_shared(&self.view, t)) {
+            self.buffered.push(slot);
+        }
+    }
+
+    /// A word as the first phase takes it: its target, if young in
+    /// from-space, copied into the shared space (once, a forwarding word
+    /// left) and the word made to point at the copy; an old object of the
+    /// worker's (or one that cannot move) passed through; else left.
+    fn share(&mut self, w: u64) -> u64 {
+        // Its allocation by its tag, as `field` finds it: one copied
+        // already has a forwarding word for its header, which `target`
+        // would not take for one.
+        let s = match w & TAG_MASK {
+            TAG_PAIR => (w & !TAG_MASK) as usize,
+            TAG_OBJECT => match self
+                .view
+                .object_of(((w & !TAG_MASK) as usize).wrapping_sub(8))
+            {
+                Some(s) => s,
+                None => return w,
+            },
+            _ => return w,
+        };
+        match self.view.page_of(s) {
+            Some((c, p)) => {
+                if c.is_shared(p) || self.view.whose_page(c, p) != Whose::Mine {
+                    return w;
+                }
+                if c.is_from(s) {
+                    // SAFETY: a word of an allocation in from-space, its
+                    // words kept till the collection's end.
+                    let first = unsafe { std::ptr::with_exposed_provenance::<u64>(s).read() };
+                    let to = if first & TAG_MASK == TAG_FORWARD {
+                        (first & !TAG_MASK) as usize
+                    } else {
+                        self.copy_shared(s)
+                    };
+                    return w.wrapping_add(to as u64).wrapping_sub(s as u64);
+                }
+            }
+            None => {
+                if !self
+                    .view
+                    .large_owner(s)
+                    .is_some_and(|(_, _, whose)| whose == Whose::Mine)
+                {
+                    return w;
+                }
+            }
+        }
+        // Not moving: an object of the worker's in place, checked as
+        // `field` checks one (a stale word's, at no object, left).
+        if target(&self.view, w) != Some(s) {
+            return w;
+        }
+        if BOUND.with(|b| b.borrow_mut().insert(s)) {
+            self.bound_work.push(s);
+        }
+        w
+    }
+
+    /// `copy`, into the shared space: the copy queued for the first phase.
+    fn copy_shared(&mut self, s: usize) -> usize {
+        let mut end = s;
+        each_object(&self.view, s, |o| end = o.end);
+        let n = self.view.extent_of(s, end);
+        let to = space::shared_words(n);
+        // SAFETY: as `copy`'s: `n` words of the allocation into `n` new
+        // words of the shared space; then its forwarding word.
+        unsafe {
+            let at = space::word_mut(&self.view, s);
+            std::ptr::copy_nonoverlapping(at, to, n);
+            at.write(to.addr() as u64 | TAG_FORWARD);
+        }
+        let to = to.addr();
+        if self.view.page_of(to).is_none() {
+            self.view = View::new();
+        }
+        self.shared_copies.push(to);
+        self.moved_words += n;
+        to
+    }
+}
+
+/// The buffer a major collection leaves (K8 step 1d1): each slot of a
+/// shared object it reached (`live`) still pointing into the worker's
+/// heap; one of a dead object, whose fields its sweep clears, dropped.
+fn buffer_left(
+    view: &View,
+    slots: Vec<usize>,
+    live: impl Fn(&'static space::Chunk, usize, usize) -> bool,
+) -> Vec<usize> {
+    slots
+        .into_iter()
+        .filter(|&slot| {
+            let Some((c, p)) = view.page_of(slot) else {
+                return false;
+            };
+            let Some(o) = view.object_of(slot) else {
+                return false;
+            };
+            // SAFETY: a word of an allocation of the space, read.
+            let w = unsafe { std::ptr::with_exposed_provenance::<u64>(slot).read() };
+            live(c, p, o) && target(view, w).is_some_and(|t| !space::in_shared(view, t))
+        })
+        .collect()
+}
+
+/// The verifier's (K8 step 1d1): each slot of the worker's shared pages
+/// that points into its heap is in its buffer (`buffer`, with what the
+/// barrier noted since).
+fn verify_shared(view: &View, mine: &[(&'static space::Chunk, usize)], buffer: &[usize]) {
+    let buffered: Set<usize> = buffer.iter().copied().collect();
+    for &(c, p) in mine {
+        if !c.is_shared(p) {
+            continue;
+        }
+        c.each_start(p, |a| {
+            each_object(view, a, |o| {
+                for f in o.fields {
+                    let slot = std::ptr::from_ref(f).addr();
+                    if let Some(t) = target(view, *f)
+                        && !space::in_shared(view, t)
+                        && view.whose_of(t) == Whose::Mine
+                        && !buffered.contains(&slot)
+                    {
+                        panic!(
+                            "kayak: a shared object's slot at {slot:#x} (of the object at {a:#x}) points to {t:#x}, in the worker's heap, and is not buffered"
+                        );
+                    }
+                }
+            });
+        });
     }
 }
 
@@ -1954,6 +2197,9 @@ fn cycle_begin_from(saved: &[usize; 12], from: usize) {
         snapshot: Some(snapshot),
         summarizing: false,
         evacuating: false,
+        shared_copies: Vec::new(),
+        bound_work: Vec::new(),
+        buffered: Vec::new(),
     };
     // The last cycle's candidates still the snapshot's, summarized as this
     // one runs (C584): the marker's fields from its roots on, and each
@@ -2166,6 +2412,12 @@ fn cycle_finish_from(saved: &[usize; 12], from: usize) {
             }
         }
     }
+    // The buffer it leaves (K8 step 1d1): what it was of objects live, a
+    // page's not the snapshot's being so by its rule.
+    forget_bound();
+    let buffer = buffer_left(&m.view, space::shared_buffer_take(&m.view), |c, p, o| {
+        !snapshot.contains(&space::page_key(c, p)) || c.is_marked(o)
+    });
     let Mark {
         view,
         marked,
@@ -2245,6 +2497,7 @@ fn cycle_finish_from(saved: &[usize; 12], from: usize) {
         );
     }
     space::end_collection(&swept, false);
+    space::shared_buffer_set(buffer);
     host().retire(&|k| {
         kept_reached.contains(&k) || roots.kept.find(k).is_none_or(|i| i.start != k || !i.mine)
     });

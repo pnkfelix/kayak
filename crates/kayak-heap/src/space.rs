@@ -159,6 +159,15 @@ struct Bump {
     /// Pages the thread has taken, ever (large objects' too): what paces a
     /// cycle's marking (C582).
     taken: Cell<u64>,
+    /// The worker's buffer (K8 step 1d1): each slot of a shared object
+    /// that pointed into the worker's heap at its last collection's end,
+    /// its value not yet moved into the shared space (a store since is in
+    /// `remembered`, as any). Kept by the thread alone.
+    shared_buffer: RefCell<Vec<usize>>,
+    /// The last collection (`epoch`) to end with the buffer empty: each
+    /// write made before it began is in the shared space (its claim may be
+    /// made full).
+    moved_through: Cell<u64>,
 }
 
 thread_local! {
@@ -188,6 +197,8 @@ thread_local! {
             marking_word: Cell::new(0),
             overwritten: RefCell::new(Vec::new()),
             taken: Cell::new(0),
+            shared_buffer: RefCell::new(Vec::new()),
+            moved_through: Cell::new(0),
         }
     };
     /// Touched as the thread takes its first page or large object, so that
@@ -676,6 +687,48 @@ pub fn shared_words(w: usize) -> *mut u64 {
         b.shared_chunk.get().expect("a page").note_start(at);
         at
     })
+}
+
+/// Whether the allocation at `a` (its first word) is in the shared space.
+#[inline]
+pub fn in_shared(view: &View, a: usize) -> bool {
+    view.page_of(a).is_some_and(|(c, p)| c.is_shared(p))
+}
+
+/// The worker's buffer (K8 step 1d1), taken, with each slot of a shared
+/// object a store wrote since the last collection (the remembered set's,
+/// which stays as it is): each slot once.
+pub fn shared_buffer_take(view: &View) -> Vec<usize> {
+    BUMP.with(|b| {
+        let mut v = std::mem::take(&mut *b.shared_buffer.borrow_mut());
+        v.extend(
+            b.remembered
+                .borrow()
+                .iter()
+                .copied()
+                .filter(|&slot| in_shared(view, slot)),
+        );
+        v.sort_unstable();
+        v.dedup();
+        v
+    })
+}
+
+/// The worker's buffer as a collection leaves it; empty, each write made
+/// before the collection began moved (`moved_through`).
+pub fn shared_buffer_set(v: Vec<usize>) {
+    BUMP.with(|b| {
+        if v.is_empty() {
+            b.moved_through.set(b.epoch.get());
+        }
+        *b.shared_buffer.borrow_mut() = v;
+    });
+}
+
+/// The last collection to end with the buffer empty (`epoch`'s count): a
+/// write made at an epoch before it has moved into the shared space.
+pub fn moved_through() -> u64 {
+    BUMP.with(|b| b.moved_through.get())
 }
 
 /// The shared space's bump left (a major collection's start, a cycle's):
