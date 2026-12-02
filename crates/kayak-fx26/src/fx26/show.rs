@@ -6,7 +6,7 @@ use super::*;
 // show.kfx: a value written as Fixpt's `write` writes it (C122), so that
 // tier 1's answers are compared with Fixpt's as text. Shared structure is
 // not labelled yet (Fixpt's `#n=`): a cyclic value would not end.
-// fixpt-source: crates/fixpt-runtime/src/print.rs@a36fb65
+// fixpt-source: crates/fixpt-runtime/src/print.rs@3d3fb59
 #[inline]
 pub fn hex_digit(d: i64) -> Str {
     char_to_string(string_ref_i64(str_lit!("0123456789abcdef"), d))
@@ -281,7 +281,7 @@ pub fn written(v: i64) -> Str {
     } else if is_kind_p(v, k_sum()) {
         string_append(str_lit!("#<sum "), string_append(written(slot_of(v, 2i64)), str_lit!(">")))
     } else if is_kind_p(v, k_eqtable()) {
-        string_append(str_lit!("#<eqtable of "), string_append(i64_to_string(fix_val(slot_of(v, 2i64))), str_lit!(">")))
+        string_append(str_lit!("#<mapping of "), string_append(i64_to_string(fix_val(slot_of(v, 2i64))), str_lit!(">")))
     } else if is_kind_p(v, k_product()) {
         string_append(str_lit!("#<product of "), string_append(i64_to_string(i64_minus(fields_of(v), 1i64)), str_lit!(">")))
     } else if is_kind_p(v, k_code()) {

@@ -9,7 +9,7 @@
 {
 "code": 1,
 "out": [
-"! <programs>/anyof/written-lists.fx:4:23: an `anyof`'s members that may be written must be told apart at run time: a (listof int @r) and a (listof bool @r) cannot be",
+"! <kayak>-snapshot/tests/fx26/programs/anyof/written-lists.fx:4:23: an `anyof`'s members that may be written must be told apart at run time: a (listof int @r) and a (listof bool @r) cannot be",
 "; both checkers agree",
 ""
 ],
@@ -17,7 +17,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

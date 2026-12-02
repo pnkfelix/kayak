@@ -9,19 +9,19 @@
 {
 "code": 0,
 "out": [
-"lib : (moduleof (val helper (subr pure (int) int)) (val six int)) ! (read (globals %shared:<programs>/import-with-syntax/procedural.fx))",
+"lib : (moduleof (val helper (subr pure (int) int)) (val six int)) ! (read (globals %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/procedural.fx))",
 "helper : (subr pure (int) int) ! (read (globals lib))",
 "six : int ! (read (globals lib))",
 "; `helper` redefined: every use sees the new one",
 "helper : (subr pure (int) int) ! pure",
-"66 : int ! (read (globals %shared:<programs>/import-with-syntax/procedural.fx lib))",
+"66 : int ! (read (globals %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/procedural.fx lib))",
 ""
 ],
 "err": [
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

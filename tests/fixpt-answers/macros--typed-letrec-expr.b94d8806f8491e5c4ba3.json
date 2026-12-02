@@ -12,11 +12,11 @@
 ""
 ],
 "err": [
-"fixpt: read error: <programs>/macros/typed-letrec-expr.fx:10:48: `e` is placed where a lambda is wanted: a typed hole there is a lambda, `(lambda #:type T)`",
+"fixpt: read error: <kayak>-snapshot/tests/fx26/programs/macros/typed-letrec-expr.fx:10:48: `e` is placed where a lambda is wanted: a typed hole there is a lambda, `(lambda #:type T)`",
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

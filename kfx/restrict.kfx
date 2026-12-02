@@ -29,7 +29,7 @@
         (list "make-session" "session-redefines" "%session-ready" "%session-committed!" "%session-check"))
       (define not-yet-names strings
         (list "call-with-oneshot-continuation" "rmake-array" "datum-int?" "oneshot" "assume" "assert"
-              "char-in?" "nat?" "certify-nat" "rmake-icell" "pair-identity" "make-flatarray"
+              "char-in?" "nat?" "certify-nat" "rmake-icell" "make-flatarray"
               "flatarray-ref" "flatarray-set!" "flatarray-length" "flatlayout" "i32-flat" "u32-flat"
               "i64-flat" "u64-flat" "f32-flat" "f64-flat" "narrayof"))
       (define copied-names strings

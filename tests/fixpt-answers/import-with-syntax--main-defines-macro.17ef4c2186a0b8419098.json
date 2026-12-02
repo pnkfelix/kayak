@@ -20,8 +20,8 @@
 "     4: slot 0",
 "     6: prim %make-frozen 2",
 "     9: slot! 0",
-"    11: global! %shared:<programs>/import-with-syntax/defines-macro.fx",
-"    13: global %shared:<programs>/import-with-syntax/defines-macro.fx",
+"    11: global! %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/defines-macro.fx",
+"    13: global %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/defines-macro.fx",
 "    15: global! defines",
 "    17: global defines",
 "    19: field 2",
@@ -31,14 +31,14 @@
 "    27: lit 3",
 "    29: global! limit",
 "    31: lit 50",
-"    33: global %shared:<programs>/import-with-syntax/defines-macro.fx",
+"    33: global %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/defines-macro.fx",
 "    35: field 2",
 "    37: slot 1",
 "    39: slot! 1",
 "    41: swap",
 "    42: int-less",
 "    43: 0branch → 55",
-"    45: global %shared:<programs>/import-with-syntax/defines-macro.fx",
+"    45: global %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/defines-macro.fx",
 "    47: field 2",
 "    49: slot 0",
 "    51: slot! 0",
@@ -54,7 +54,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

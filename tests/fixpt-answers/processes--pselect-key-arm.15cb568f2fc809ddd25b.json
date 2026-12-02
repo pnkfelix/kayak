@@ -25,11 +25,11 @@
 ""
 ],
 "err": [
-"fixpt: the FX-26 front end: <programs>/processes/pselect-key-arm.fx:4:30: a `pselect` arm is `((icell-get i-cell) name body …)`, `((receive mailbox) name body …)`, `((sleep-until time) name body …)`, `((read-byte) name body …)`, `((process-output process) name body …)`, `((process-exit process) name body …)` or `((process-news) name body …)`",
+"fixpt: the FX-26 front end: <kayak>-snapshot/tests/fx26/programs/processes/pselect-key-arm.fx:4:30: a `pselect` arm is `((icell-get i-cell) name body …)`, `((receive mailbox) name body …)`, `((sleep-until time) name body …)`, `((read-byte) name body …)`, `((process-output process) name body …)`, `((process-exit process) name body …)` or `((process-news) name body …)`",
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

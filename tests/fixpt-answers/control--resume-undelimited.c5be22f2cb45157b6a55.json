@@ -14,13 +14,13 @@
 ""
 ],
 "err": [
-"fixpt: <programs>/control/resume-undelimited.fx:26:20: `handle` is declared a (subr (maxeff (read @globals) spin) ((subr (maxeff (read @globals) (goto @ev) (comefrom @ev)) () int)) int): a (subr (maxeff (read @globals) spin) ((subr (maxeff (read @globals) (goto @ev) (comefrom @ev)) () int)) int) is expected here, and this is a (subr (maxeff (read @globals) (goto @ev) (comefrom @ev) spin) ((subr (maxeff (read @globals) (goto @ev) (comefrom @ev)) () int)) int)",
+"fixpt: <kayak>-snapshot/tests/fx26/programs/control/resume-undelimited.fx:26:20: `handle` is declared a (subr (maxeff (read @globals) spin) ((subr (maxeff (read @globals) (goto @ev) (comefrom @ev)) () int)) int): a (subr (maxeff (read @globals) spin) ((subr (maxeff (read @globals) (goto @ev) (comefrom @ev)) () int)) int) is expected here, and this is a (subr (maxeff (read @globals) (goto @ev) (comefrom @ev) spin) ((subr (maxeff (read @globals) (goto @ev) (comefrom @ev)) () int)) int)",
 "  beyond what is expected, it has (maxeff (goto @ev) (comefrom @ev))",
 "  a `prompt` masks the control on its tag's region only where no free variable of its body names that region but the tag (a continuation resumed under it does); a `letregion` that makes the region masks it",
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

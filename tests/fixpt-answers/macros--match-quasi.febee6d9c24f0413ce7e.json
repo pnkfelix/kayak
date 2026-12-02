@@ -1,0 +1,29 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"match-quasi.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"d : datum ! pure",
+"none : (subr pure () (listof datum acyclic)) ! pure",
+"((1 2 3) () (1 mul (2 3)) (3) (outer 1 (mul 2 3)) (x) (ok)) : (listof datum acyclic) ! (read (globals d none))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

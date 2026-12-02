@@ -1,0 +1,34 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"inline-members.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"lit-var : (subr pure (int) int) ! pure",
+"lit-neg : (subr pure (int) int) ! pure",
+"lit-negative? : (subr pure (int) bool) ! pure",
+"twice : (subr pure (int) int) ! pure",
+"pick : (subr pure (int) int) ! pure",
+"greet : (subr pure () string) ! pure",
+""
+],
+"err": [
+"fixpt: <programs>/module-files/inline-members.fx:12:36: `flip` is declared a (subr pure (int) int): a (subr pure (int) int) is expected here, and this is a (subr (read (globals lit-neg)) (int) int)",
+"  beyond what is expected, it has (read (globals lit-neg))",
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

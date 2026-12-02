@@ -9,8 +9,8 @@
 {
 "code": 0,
 "out": [
-"a : (moduleof (desc tally int) (val count (ref int @globals)) (val tick (subr (maxeff (read @globals) (write @globals)) (int) int))) ! (maxeff (alloc @globals) (read (globals %shared:<programs>/import-with-syntax/counter.fx)))",
-"b : (moduleof (desc tally int) (val count (ref int @globals)) (val tick (subr (maxeff (read @globals) (write @globals)) (int) int))) ! (maxeff (alloc @globals) (read (globals %shared:<programs>/import-with-syntax/counter.fx)))",
+"a : (moduleof (desc tally int) (val count (ref int @globals)) (val tick (subr (maxeff (read @globals) (write @globals)) (int) int))) ! (maxeff (alloc @globals) (read (globals %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/counter.fx)))",
+"b : (moduleof (desc tally int) (val count (ref int @globals)) (val tick (subr (maxeff (read @globals) (write @globals)) (int) int))) ! (maxeff (alloc @globals) (read (globals %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/counter.fx)))",
 "count : (ref int @globals) ! (read (globals a))",
 "tick : (subr (maxeff (read @globals) (write @globals)) (int) int) ! (read (globals a))",
 "tally = (select a tally)",
@@ -24,7 +24,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

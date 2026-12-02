@@ -1,0 +1,27 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"eqtable-keys.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define fill! : (subr (maxeff (alloc @k) (alloc @t) (read (globals fill!)) (read @k) (read @t) (write @k) (write @t) spin) (slots names (ref int @k) int int) unit) ! pure",
+"define total : (subr (maxeff (alloc @k) (alloc @t) (read (globals total)) (read @k) (read @t) (write @k) (write @t) spin) (slots names (ref int @k) int int int) int) ! pure",
+"define eqtable-keys : (subr (maxeff (alloc @heap) (alloc @k) (alloc @t) (read (globals fill! total)) (read @k) (read @t) (write @k) (write @t) spin) (int) (listof string @heap)) ! pure",
+"(listof string @heap) ! (maxeff (alloc @heap) (alloc @k) (alloc @t) (read (globals eqtable-keys fill! total)) (read @k) (read @t) (write @k) (write @t) spin)",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

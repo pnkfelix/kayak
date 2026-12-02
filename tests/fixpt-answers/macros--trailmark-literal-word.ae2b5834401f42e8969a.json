@@ -12,11 +12,11 @@
 ""
 ],
 "err": [
-"fixpt: read error: <programs>/macros/trailmark-literal-word.fx:4:30: a syntax type: `(literal hi)` is a kernel form's word; a name a macro's pattern matches is a trailmark's, `(trailmark hi)`",
+"fixpt: read error: <kayak>-snapshot/tests/fx26/programs/macros/trailmark-literal-word.fx:4:30: a syntax type: `(literal hi)` is a kernel form's word; a name a macro's pattern matches is a trailmark's, `(trailmark hi)`",
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

@@ -9,7 +9,7 @@
 {
 "code": 1,
 "out": [
-"! <programs>/conventions/generative.fx:7:30: `k` is declared a (handler cellular): a (handler cellular) is expected here, and this is a (handler fx)",
+"! <kayak>-snapshot/tests/fx26/programs/conventions/generative.fx:7:30: `k` is declared a (handler cellular): a (handler cellular) is expected here, and this is a (handler fx)",
 "; both checkers agree",
 ""
 ],
@@ -17,7 +17,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

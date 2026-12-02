@@ -1,0 +1,63 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"eqtable-keys.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define syms : (mapping symbol int @t) ! (alloc @t)",
+"define kws : (mapping keyword int @t) ! (alloc @t)",
+"define ints : (mapping int int @t) ! (alloc @t)",
+"define floats : (mapping f64 int @t) ! (alloc @t)",
+"define p50 : int ! pure",
+"define p48 : int ! (read (globals p50))",
+"unit ! (maxeff (alloc @t) (read (globals floats ints kws p48 p50 syms)) (write @t))",
+"(listof int acyclic) ! (maxeff (read (globals floats ints kws p50 syms)) (read @t))",
+"define strs : (mapping string int @t) ! (alloc @t)",
+"unit ! (maxeff (alloc @t) (read (globals strs)) (write @t))",
+"define texts : (mapping utf8 int @t) ! (alloc @t)",
+"unit ! (maxeff (alloc @t) (read (globals texts)) (write @t))",
+"(listof int acyclic) ! (maxeff (read (globals strs texts)) (read @t))",
+"define pts : (mapping pt int @t) ! (alloc @t)",
+"unit ! (maxeff (alloc @t) (read (globals pts)) (write @t))",
+"define circle : (subr pure (int) shape) ! pure",
+"define rect : (subr pure (int int) shape) ! pure",
+"define shapes : (mapping shape int @t) ! (alloc @t)",
+"unit ! (maxeff (alloc @t) (read (globals circle rect shapes)) (write @t))",
+"define lists : (mapping (listof int acyclic) int @t) ! (alloc @t)",
+"unit ! (maxeff (alloc @t) (read (globals lists)) (write @t))",
+"(listof int acyclic) ! (maxeff (read (globals circle lists pts rect shapes)) (read @t))",
+"define slots : (mapping slot int @t) ! (maxeff (alloc @t) (write @k))",
+"define a : (ref int @k) ! (alloc @k)",
+"define b : (ref int @k) ! (alloc @k)",
+"unit ! (maxeff (alloc @t) (read (globals a b slots)) (write @t))",
+"(listof int acyclic) ! (maxeff (read (globals a slots)) (read @t))",
+"define leaf : (subr pure (int) tree) ! pure",
+"define node : (subr pure (tree tree) tree) ! pure",
+"define trees : (mapping tree int @t) ! (alloc @t)",
+"unit ! (maxeff (alloc @t) (read (globals leaf node trees)) (write @t))",
+"define nan : f64 ! pure",
+"define f3 : (mapping f32 int @t) ! (alloc @t)",
+"define u8s : (mapping u8 int @t) ! (alloc @t)",
+"define ms : (mapping (stringof @k) int @t) ! (maxeff (alloc @t) (write @k))",
+"define s1 : (stringof @k) ! (alloc @k)",
+"unit ! (maxeff (alloc @k) (alloc @t) (read (globals f3 floats ms nan s1 u8s)) (write @t))",
+"(listof int acyclic) ! (maxeff (read (globals f3 floats leaf ms nan node s1 trees u8s)) (read @t))",
+"(identity pt) ! pure",
+"(identity tree) ! pure",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

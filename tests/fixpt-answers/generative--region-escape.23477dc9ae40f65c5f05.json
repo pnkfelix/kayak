@@ -14,11 +14,11 @@
 ""
 ],
 "err": [
-"fixpt: <programs>/generative/region-escape.fx:4:14: the value of `letregion l` would outlive its region: its type is (stack int l)",
+"fixpt: <kayak>-snapshot/tests/fx26/programs/generative/region-escape.fx:4:14: the value of `letregion l` would outlive its region: its type is (stack int l)",
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

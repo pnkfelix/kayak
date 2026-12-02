@@ -12,11 +12,11 @@
 ""
 ],
 "err": [
-"fixpt: the FX-26 front end: <programs>/macros/trailmark-misplaced.fx:10:16: a use of `string-cases`: `((else 1) (\"b\" 2))` is of none of the shapes this part may have",
+"fixpt: the FX-26 front end: <kayak>-snapshot/tests/fx26/programs/macros/trailmark-misplaced.fx:10:16: a use of `string-cases`: `((else 1) (\"b\" 2))` is of none of the shapes this part may have",
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

@@ -186,7 +186,7 @@
 ;; round and part, of a signature being inferred (`build`), else -1.
 ;; `s-typed`, an `expr` or `bvar` with its type or effect written.
 (define-datatype sty
-  (s-expr) (s-bvar) (s-id) (s-data) (s-type) (s-label) (s-nil)
+  (s-expr) (s-bvar) (s-id) (s-data) (s-type) (s-label) (s-nil) (s-leaf int)
   (s-literal symbol) (s-pair sty sty) (s-import sty mx-types-bind) (s-export sty mx-types-bind) (s-mark symbol int)
   (s-mu sty int int) (s-var int) (s-many sty) (s-union (listof sty acyclic)) (s-typed sty hole)
   ;; An expression that is a lambda, where a form wants one (`letrec`).
@@ -205,8 +205,11 @@
 (define-type stys (listof sty acyclic))
 ;; The trailmarks defined (`macros.rs`'s `Mark`), the last first: each name's
 ;; number, 0 where a macro of the name hides one; else the standard ones,
-;; `else` 1 and `=>` 2, which a file sees too.
+;; `else` 1 and `=>` 2, which a file sees too. A syntax type is bound so
+;; too, its number one of `syntax-types`' (the standard `atom`, 3, a
+;; literal of any kind), and is no trailmark (`trail-in`).
 (define-type marked (listof (tupleof symbol int) acyclic))
+(define-type typed-marks (listof (tupleof int sty) acyclic))
 ;;; ------------------------------------------------------------ reading
 
 ;; Syntax type `s`, read: `named`'s names (the kernel's abbreviations), and
@@ -329,6 +332,13 @@
 (define-type scopes (listof mx-nodes-scope acyclic))
 ;; Strings, `xs` sorted onto `out`; and joined, `, ` between.
 (define-type mx-nodes-strings (listof string acyclic))
+;; Each of a node's imports, outermost first, or its export, with the root
+;; its addresses are from.
+(define-type rooted (listof (tupleof mx-types-bind int) acyclic))
+;; The clauses before the one being aligned, of one macro: its signature
+;; (in a list of one), their patterns; and whether a clause's pattern is
+;; being aligned now (`macros.fx`'s `pattern-vars`).
+(define-type earlier-state (tupleof stys syns-a))
 ;;; ------------------------------------------------------------ nodes
 
 ;; What is in a node: a pair's two; nothing; a pattern variable (in a
@@ -343,9 +353,6 @@
 (define-datatype mx-nodes-kids
   (k-pair int int) (k-nil) (k-pvar symbol) (k-binder symbol bool) (k-ref symbol bool int)
   (k-form int) (k-desc (listof int acyclic)) (mx-nodes-k-seq int) (k-other))
-;; Each of a node's imports, outermost first, or its export, with the root
-;; its addresses are from.
-(define-type rooted (listof (tupleof mx-types-bind int) acyclic))
 (define-type mx-nodes-node (tupleof syn addr sty rooted rooted bool mx-nodes-kids holes))
 ;; Each pattern variable, template binder and name referred to, by node,
 ;; with its environment, whether it is in a `many` part, and how many

@@ -2902,3 +2902,37 @@ times are. In order:
   room, or its limit fell below what the code reached, in a scheduler
   op. The assertion now says its words (lent from, the page's next,
   given back to, its limit, its end): which of the two, next time.
+
+## 65. Fixpt's mappings and keys, past identity (C634)
+
+The pin moved to Fixpt 3d3fb596 (the user, 2026-12-01: "Update fixpt
+from github main"). C634 carried what kept the engine's answers: `eqtable`
+renamed `mapping`, `(mapping k v r)`, a lookup a read; `(identity-of T)`
+for keys compared by identity (a ref, array, i-cell or pair at a region
+not frozen), its region written; `flush`. The engine's checker refuses the
+rest, counted so (`run-fixpt-programs`, 102), and kc has none of it:
+- **Keys by value and by structure** (Fixpt's 9a5d6a07, 1ec0cf35,
+  fb40aadf, 39279b74): `identity-of` of an atom, a string, frozen data, a
+  product, a sum, a datatype; its description (`keys.rs`'s `Desc`), the
+  runtime's hash and comparison by it, a mapping's dense entries and its
+  index, the key's plan compiled once. `regions/identity-of-two-regions.fx`,
+  `regions/mapping-read-only.fx`, `run/eqtable-keys.fx`,
+  `native/eqtable-keys.fx`.
+- **`#:identity-via-rep`** (ee0d086f): a generative type compared as its
+  representation, `%keys-t` in a module's type. C634 took only the rule
+  that no module item defines a `%keys-` name.
+- **`equal?`, `eqv?`, `eqv-by?`** (0d0d8e5b, 7e2b0c4b, 799d0ed5).
+- **`mapping-update!`, `mapping-lookup`, `mapping-clear!`, walks, ordered
+  mappings** (6e9869aa, 0ba9b30d, 4fbd1a81): generative types 24 to 26
+  (kfx/reps.kfx lists them, the checker has them not), the absent word
+  (`Value::ABSENT`, kayak-layout's copy has it), `fx26:mappings.fx`.
+- **Syntax types for literals, named syntax types, narrowing** (12b50915,
+  106dabae, 70ea8611): the expander's, ported whole by `macros-port.py`;
+  whatever of it the checker or kc lacks shows in their counts. A float
+  in a macro's use the macros bridge takes not (`fx26/macros-bridge.kfx`,
+  `bridge-unsupported`): KFX has no `string->f64` yet. kc-expanded's
+  `FLOAT`, `macros/leaf-kinds.fx` and `match-quasi.fx`.
+- **Fixpt's compiler inlining a module's members** (24e6baa1, 3c5d5a89):
+  `fx26/cg.kfx`'s port has it not; an optimization, no answer changes.
+- **KFX**: a mapping keyed by pairs still waits (C194, §36); KFX's Rust
+  mapping keys by address alone.

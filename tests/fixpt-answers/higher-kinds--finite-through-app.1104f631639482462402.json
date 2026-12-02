@@ -17,8 +17,21 @@
 ""
 ],
 "by": [
-"aarch64-macos@0c2e4dd5bea8657ccdaf63ef769597cf2f6b3df0",
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"aarch64-macos@0c2e4dd5bea8657ccdaf63ef769597cf2f6b3df0"
+]
+},
+{
+"code": 1,
+"out": [
+"! <kayak>-snapshot/tests/fx26/programs/higher-kinds/finite-through-app.fx:7:2: the size `s` cannot be `finite` here: `s` is the size of more than one argument, or of something inside one, and `finite` would not keep them the same",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

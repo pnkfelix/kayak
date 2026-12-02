@@ -14,8 +14,8 @@
 "word program (49 cells, cellular):",
 "     0: lit 37",
 "     2: prim %make-frozen 1",
-"     5: global! %shared:<programs>/import-with-syntax/renaming.fx",
-"     7: global %shared:<programs>/import-with-syntax/renaming.fx",
+"     5: global! %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/renaming.fx",
+"     7: global %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/renaming.fx",
 "     9: lit 7",
 "    11: lit 37",
 "    13: slot 0",
@@ -28,8 +28,8 @@
 "    27: field 3",
 "    29: prim %make-frozen 2",
 "    32: slot! 0",
-"    34: global! %shared:<programs>/import-with-syntax/uses-via-er.fx",
-"    36: global %shared:<programs>/import-with-syntax/uses-via-er.fx",
+"    34: global! %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/uses-via-er.fx",
+"    36: global %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/uses-via-er.fx",
 "    38: global! u",
 "    40: global u",
 "    42: field 2",
@@ -43,7 +43,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

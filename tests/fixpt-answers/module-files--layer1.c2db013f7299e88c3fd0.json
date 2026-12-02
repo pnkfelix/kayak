@@ -23,8 +23,8 @@
 {
 "code": 0,
 "out": [
-"; <programs>/module-files/layer1.fx, checked as a module file",
-"(poly ((s region)) (subr (alloc s) () (moduleof (desc own (maxeff (read s) (write s))) (desc cell (ref int s)) (val c cell) (val bump (subr (maxeff (read s) (write s)) () int))))) ! (read (globals %shared:<programs>/module-files/layer1.fx))",
+"; <kayak>-snapshot/tests/fx26/programs/module-files/layer1.fx, checked as a module file",
+"(poly ((s region)) (subr (alloc s) () (moduleof (desc own (maxeff (read s) (write s))) (desc cell (ref int s)) (val c cell) (val bump (subr (maxeff (read s) (write s)) () int))))) ! (read (globals %shared:<kayak>-snapshot/tests/fx26/programs/module-files/layer1.fx))",
 "; both checkers agree",
 ""
 ],
@@ -32,7 +32,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

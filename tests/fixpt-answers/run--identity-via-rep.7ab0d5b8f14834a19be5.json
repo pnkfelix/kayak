@@ -1,0 +1,32 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"identity-via-rep.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define as-var : (subr pure (int) var) ! pure",
+"define var-number : (subr pure (var) int) ! pure",
+"define vars : (mapping var symbol @t) ! (alloc @t)",
+"unit ! (maxeff (alloc @t) (read (globals as-var vars)) (write @t))",
+"(listof symbol acyclic) ! (maxeff (read (globals as-var vars)) (read @t))",
+"define m : (moduleof (abs t type) (desc %keys-t int) (val t-of (subr pure (int) t))) ! pure",
+"define ts : (mapping m..t int @t) ! (alloc @t)",
+"unit ! (maxeff (alloc @t) (read (globals m ts)) (write @t))",
+"int ! (maxeff (read (globals m ts)) (read @t))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

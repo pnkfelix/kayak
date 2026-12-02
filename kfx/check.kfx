@@ -598,7 +598,7 @@
      reading globals' bindings or data frozen in the heap, allocating at a
      region that is no place (a constant, or the heap); or anything on a
      binder in `bound`, which a caller gives (`crossing_atom`)."
-    (or (string=? a "spin") (string=? a "nondet") (string=? a "stage") (string=? a "@globals") (string=? a "~!")
+    (or (string=? a "spin") (string=? a "nondet") (string=? a "stage") (string=? a "flush") (string=? a "@globals") (string=? a "~!")
         (global-atom? a) (has-prefix? a "io:")
         (has-prefix? a "send:") (has-prefix? a "init:") (has-prefix? a "await:")
         (string=? a "read:acyclic") (string=? a "read:%fresh") (string=? a "read:const")
@@ -667,6 +667,7 @@
         (cond ((string=? x "spin") "spin")
               ((string=? x "nondet") "nondet")
               ((string=? x "stage") "stage")
+              ((string=? x "flush") "flush")
               ((string=? x "@globals") "(read @globals)")
               ((has-prefix? x "io:") (string-append "(io " (string-append (after-prefix x "io:") ")")))
               ((region-atom? x)
@@ -1105,6 +1106,11 @@
                  "That an answer may differ from run to run (C101): no region, so
                   never masked, as `spin`."
                  (list "nondet"))
+                ((string=? s "flush")
+                 "Every I-cell write of the task's seen by every task (Fixpt
+                  3d3fb596, kayak's request): no region, so never masked, and no
+                  compiler drops a call of it."
+                 (list "flush"))
                 ((string=? s "stage")
                  "Making code the program can run (C304; Fixpt's `stage` atom):
                   no region, so never masked."
@@ -1480,7 +1486,7 @@
 
 "A `define-generative`'s usage, and its refusals' messages below, as Fixpt's
  `parser-forms.fx` says them (`generative-conversions`, `gen-named`).
- fixpt-source: crates/fixpt-fx26/src/parser-forms.fx@e98d0c8"
+ fixpt-source: crates/fixpt-fx26/src/parser-forms.fx@3d3fb59"
 (define generative-usage string
   "`(define-generative name type #:seal name #:unseal name)`, or `(define-generative (name (param kind) …) type …)`")
 
@@ -2409,7 +2415,7 @@
         "nat" "nlist" "oneshot" "pairof" "place" "poly" "productof" "prompt-tag" "proves" "ref" "select" "subr"
         "sumof" "bool" "union" "oneof" "allof" "->" "->*"
         ;; And those of KFX's types that FX-26 names as types of its base.
-        "addr" "blobref" "bytevectorof" "stringof" "escape-tag" "flatarrayof" "flatlayout" "inbox" "vsubr" "eqtable" "identity"))
+        "addr" "blobref" "bytevectorof" "stringof" "escape-tag" "flatarrayof" "flatlayout" "inbox" "vsubr" "mapping" "identity"))
 (define logic-keywords strings
   (list "lambda" "plambda" "proj" "if" "letrec" "let" "begin" "define" "define*" "define-type"
         "define-generative" "void" "pure" "maxeff" "read" "write" "alloc" "goto" "comefrom" "region" "effect"
@@ -2445,7 +2451,7 @@
 
 "Names `effect-written` tests against, made once (C264): a list written in place is
  made at each call."
-(define effect-written-names strings (list "pure" "spin" "nondet" "stage"))
+(define effect-written-names strings (list "pure" "spin" "nondet" "stage" "flush"))
 
 (define effect-written? (subr kfx (cv sexp) bool)
   (lambda (v e)
@@ -3506,15 +3512,15 @@
                               (ty-data "%flat-array" (list (as-flat (parse-type v (cons "%flat-ok" tvars) (second xs))) (ty-rconst (i64->string k)))))
                              (else (refuse v (string-append "a flat array is of a flat, its length a literal (KFX has no arrays of values yet): " (show-sexp t)))))))
                    (else other (refuse v (string-append "a flat array's length is a literal (KFX has no arrays of values yet): " (show-sexp t))))))
-                ((and (sym-is? (car xs) "identity") (i64= (size xs) 3))
-                 "`(identity k kr)` (C194; Fixpt's fx26.md, \"Identity\"): that keys
-                  `k`, at `kr`, have identity; made only by the standard procedures."
-                 (ty-data "%identity" (list (parse-type v tvars (second xs)) (parse-region v tvars (third xs)))))
-                ((and (sym-is? (car xs) "eqtable") (i64= (size xs) 5))
-                 "`(eqtable k v kr r)` (C194): a table keyed by identity, keys `k` at
-                  `kr`, values `v`, the table at `r`."
-                 (ty-data "%eqtable" (list (parse-type v tvars (second xs)) (parse-type v tvars (third xs))
-                                           (parse-region v tvars (fourth xs)) (parse-mutable-region v tvars (car (cdr (cdr (cdr (cdr xs)))))))))
+                ((and (sym-is? (car xs) "identity") (i64= (size xs) 2))
+                 "`(identity k)` (C194; Fixpt's fx26.md, \"Mappings\", 4b4da4fc, C634):
+                  how a mapping compares keys `k`; made only by `(identity-of k)`."
+                 (ty-data "%identity" (list (parse-type v tvars (second xs)))))
+                ((and (sym-is? (car xs) "mapping") (i64= (size xs) 4))
+                 "`(mapping k v r)` (C194, C634; Fixpt's `eqtable` until 4b4da4fc): keys
+                  `k`, values `v`, the mapping at `r`."
+                 (ty-data "%mapping" (list (parse-type v tvars (second xs)) (parse-type v tvars (third xs))
+                                           (parse-mutable-region v tvars (fourth xs)))))
                 ((and (or (sym-is? (car xs) "addr") (sym-is? (car xs) "inbox") (sym-is? (car xs) "icell")) (i64= (size xs) 3))
                  "FX-26's processes (C101): `(addr M R)`, the right to send an `M` to a
                   process's mailbox at `R`; `(inbox M r)`, the right to take from it,
@@ -3852,6 +3858,11 @@
                      (onto (map (lambda ((m string)) (ty-data (string-append "%abs " m) (list (ty-data (string-append id (string-append ".." m)) nil)))) names)
                            (parse-moduleof (with-type-binds v (map (lambda ((m string)) (type-bind m (ty-data (string-append id (string-append ".." m)) nil))) names) nil)
                                            tvars (cdr its) id))))
+                  ((and (string=? hd "desc") (has-prefix? n "%keys-"))
+                   "`%keys-t`, how a module's abstract type `t` compares, which only
+                    `#:identity-via-rep` gives (Fixpt's ee0d086f): kayak has none yet,
+                    so no module fits a signature that names one (C635)."
+                   (refuse v (string-append "a module type's `" (string-append n "`, which only `#:identity-via-rep` gives, FX-26's, which kayak has not yet (C635)"))))
                   ((and (string=? hd "desc") (not (string=? n "")) (effect-written? v (third ys)))
                    (let ((atoms (parse-effect v tvars (third ys))))
                      (cons (ty-data (string-append "%edesc " n) (list (ty-proc atoms nil (ty-unit))))
@@ -4488,7 +4499,7 @@
                 ((string=? d "%poly")
                  (string-append "(poly (" (string-append (binders-shown (poly-binders-of args))
                    (string-append ") " (string-append (show-ty s (poly-written args)) ")")))))
-                ((or (string=? d "%addr") (string=? d "%inbox") (string=? d "%icell") (string=? d "%eqtable") (string=? d "%identity"))
+                ((or (string=? d "%addr") (string=? d "%inbox") (string=? d "%icell") (string=? d "%mapping") (string=? d "%identity"))
                  (string-append "(" (string-append (after-prefix d "%") (string-append " " (string-append (show-tys s args) ")")))))
                 ((string=? d "%native")
                  "The program's convention, as Fixpt's checker has it now (C181):
@@ -5256,7 +5267,7 @@
 
 "Names `fits-shapes-of` tests against, made once (C264): a list written in place is
  made at each call."
-(define fits-shapes-of-names strings (list "%stringof" "%array" "%icell" "%addr" "%inbox" "%bloblet" "%mark-key" "%eqtable" "%identity"))
+(define fits-shapes-of-names strings (list "%stringof" "%array" "%icell" "%addr" "%inbox" "%bloblet" "%mark-key" "%mapping" "%identity"))
 
 "Frozen data covariant in the order of lifetimes (C284; Fixpt's 55d130bd,
  kayak's request): data at `(const a)` fits where `(const b)` is expected,
@@ -6281,7 +6292,7 @@
  other than `alloc` and `read`: a reference's, an array's, a bloblet's, a
  tag's, an I-cell's, one written. A region binder a call leaves unsolved
  that is not among them is `acyclic`."
-(define storage-kinds strings (list "%stringof" "%bytes" "%array" "%icell" "%addr" "%inbox" "%bloblet" "%mark-key" "%eqtable" "%identity" "%flat-array"))
+(define storage-kinds strings (list "%stringof" "%bytes" "%array" "%icell" "%addr" "%inbox" "%bloblet" "%mark-key" "%mapping" "%identity" "%flat-array"))
 
 (define-rec
   (not-only-data (subr kfx (ty) strings)

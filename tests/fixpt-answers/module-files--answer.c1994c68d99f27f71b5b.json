@@ -54,8 +54,8 @@
 "word program (29 cells, cellular):",
 "     0: lit 37",
 "     2: prim %make-frozen 1",
-"     5: global! %shared:<programs>/module-files/answer-types.fx",
-"     7: global %shared:<programs>/module-files/answer-types.fx",
+"     5: global! %shared:<kayak>-snapshot/tests/fx26/programs/module-files/answer-types.fx",
+"     7: global %shared:<kayak>-snapshot/tests/fx26/programs/module-files/answer-types.fx",
 "     9: closure word twice@290 over 0",
 "    12: lit 21",
 "    14: lit 37",
@@ -84,7 +84,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

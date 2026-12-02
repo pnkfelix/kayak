@@ -1,0 +1,32 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"mapping-update.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"counts : (mapping symbol int @t) ! (alloc @t)",
+"add! : (subr (maxeff (read @t) (read @globals) (write @t) (alloc @t) spin) (symbol) unit) ! pure",
+"#u : unit ! (maxeff (read @t) (read @globals) (write @t) (alloc @t) spin)",
+"(3 1 2) : (listof int acyclic) ! (maxeff (read @t) (read (globals counts)))",
+"(30 2) : (listof int acyclic) ! (maxeff (read @t) (write @t) (alloc @t) (read (globals counts)))",
+"(101 -1 1) : (listof int acyclic) ! (maxeff (read @t) (write @t) (alloc @t) (read (globals counts)))",
+"(102 7 2) : (listof int acyclic) ! (maxeff (read @t) (write @t) (alloc @t) (read (globals counts)))",
+"order : (ref (listof int @t) @t) ! (alloc @t)",
+"note : (subr (maxeff (read @t) (read @globals) (write @t) (alloc @t) spin) (int) int) ! pure",
+"(45 5 4 3 2 1) : (pairof int (listof int @t) acyclic) ! (maxeff (read @t) (read @globals) (write @t) (alloc @t) spin)",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

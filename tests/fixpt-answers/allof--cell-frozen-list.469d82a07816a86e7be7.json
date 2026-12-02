@@ -9,7 +9,7 @@
 {
 "code": 1,
 "out": [
-"! <programs>/allof/cell-frozen-list.fx:10:15: this call fits a (subr (alloc @h) () (listof (ref ab @h) acyclic)) and a (subr (alloc @h) () (listof (ref ac @h) acyclic)), whose results have no meet",
+"! <kayak>-snapshot/tests/fx26/programs/allof/cell-frozen-list.fx:10:15: this call fits a (subr (alloc @h) () (listof (ref ab @h) acyclic)) and a (subr (alloc @h) () (listof (ref ac @h) acyclic)), whose results have no meet",
 "; both checkers agree",
 ""
 ],
@@ -17,7 +17,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

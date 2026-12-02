@@ -9,15 +9,15 @@
 {
 "code": 1,
 "out": [
-"lib : (moduleof (val limit int)) ! (read (globals %shared:<programs>/import-with-syntax/lib.fx))",
+"lib : (moduleof (val limit int)) ! (read (globals %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/lib.fx))",
 ""
 ],
 "err": [
-"fixpt: <programs>/import-with-syntax/main-only-hidden.fx:3:38: `twice` is nothing `lib` gives",
+"fixpt: <kayak>-snapshot/tests/fx26/programs/import-with-syntax/main-only-hidden.fx:3:38: `twice` is nothing `lib` gives",
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

@@ -22,12 +22,12 @@ use super::*;
 // lifting. Bloblets and floats: C152. Register code, each lambda's word's
 // twin, the `regs-*.kfx` files' (C248), from the twins noted here
 // (`cg-twins`); the form loop and the listing in `cg-top.kfx`, after them.
-// fixpt-source: crates/fixpt-fx26/src/compile.fx@120b70e
-// fixpt-source: crates/fixpt-fx26/src/compile-exps.fx@196dd2a
-// fixpt-source: crates/fixpt-fx26/src/compile-state.fx@120b70e
-// fixpt-source: crates/fixpt-fx26/src/compile-lift.fx@0d933ff
-// fixpt-source: crates/fixpt-fx26/src/compile-programs.fx@0d933ff
-// fixpt-source: crates/fixpt-fx26/src/parser-exps.fx@3569ce5
+// fixpt-source: crates/fixpt-fx26/src/compile.fx@3d3fb59
+// fixpt-source: crates/fixpt-fx26/src/compile-exps.fx@3d3fb59
+// fixpt-source: crates/fixpt-fx26/src/compile-state.fx@3d3fb59
+// fixpt-source: crates/fixpt-fx26/src/compile-lift.fx@3d3fb59
+// fixpt-source: crates/fixpt-fx26/src/compile-programs.fx@3d3fb59
+// fixpt-source: crates/fixpt-fx26/src/parser-exps.fx@3d3fb59
 // fixpt-source: crates/fixpt-fx26/src/parser.fx@3569ce5
 
 // The generator's data lives at `@g`.
@@ -381,6 +381,12 @@ pub mod made__load__1__cg {
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("error")) => {
                         str_lit!("%fx26-error")
                     }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("%eqv?")) => {
+                        str_lit!("%fx26-eqv-by?")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("flush")) => {
+                        str_lit!("%fx26-flush")
+                    }
                     _ => {
                         str_lit!("")
                     }
@@ -465,6 +471,9 @@ pub mod made__load__1__cg {
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("gensym")) => {
                         str_lit!("%fx26-gensym")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("equal?")) => {
+                        str_lit!("%fx26-equal?")
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("%sched")) => {
                         str_lit!("%fx26-sched")
@@ -613,6 +622,9 @@ pub mod made__load__1__cg {
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("char>=?")) => {
                         str_lit!("%fx26-char>=?")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("eqv-by?")) => {
+                        str_lit!("%fx26-eqv-by?")
                     }
                     _ => {
                         str_lit!("")
@@ -1050,7 +1062,7 @@ pub mod made__load__1__cg {
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("int->string")) => {
                         str_lit!("number->string")
                     }
-                    case_ if kayak_rt::string_eq_p(case_, str_lit!("eqtable-ref")) => {
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("mapping-ref")) => {
                         str_lit!("%fx26-eqtable-ref")
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("string-hash")) => {
@@ -1165,17 +1177,20 @@ pub mod made__load__1__cg {
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("datum-dotted")) => {
                         str_lit!("append")
                     }
-                    case_ if kayak_rt::string_eq_p(case_, str_lit!("ref-identity")) => {
-                        str_lit!("%fx26-address-identity")
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("%identity-of")) => {
+                        str_lit!("%fx26-identity-of")
                     }
-                    case_ if kayak_rt::string_eq_p(case_, str_lit!("make-eqtable")) => {
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("make-mapping")) => {
                         str_lit!("%fx26-make-eqtable")
                     }
-                    case_ if kayak_rt::string_eq_p(case_, str_lit!("eqtable-has?")) => {
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("mapping-has?")) => {
                         str_lit!("%fx26-eqtable-has?")
                     }
-                    case_ if kayak_rt::string_eq_p(case_, str_lit!("eqtable-set!")) => {
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("mapping-set!")) => {
                         str_lit!("%fx26-eqtable-set!")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("mapping-walk")) => {
+                        str_lit!("%fx26-mapping-walk")
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("tword-fields")) => {
                         str_lit!("%tword-fields")
@@ -1268,10 +1283,7 @@ pub mod made__load__1__cg {
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("string-search")) => {
                         str_lit!("%fx26-string-search")
                     }
-                    case_ if kayak_rt::string_eq_p(case_, str_lit!("pair-identity")) => {
-                        str_lit!("%fx26-address-identity")
-                    }
-                    case_ if kayak_rt::string_eq_p(case_, str_lit!("eqtable-count")) => {
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("mapping-count")) => {
                         str_lit!("%fx26-eqtable-count")
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("provenance-id")) => {
@@ -1332,11 +1344,14 @@ pub mod made__load__1__cg {
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("symbol->string")) => {
                         str_lit!("symbol->string")
                     }
-                    case_ if kayak_rt::string_eq_p(case_, str_lit!("array-identity")) => {
-                        str_lit!("%fx26-address-identity")
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("mapping-lookup")) => {
+                        str_lit!("%fx26-mapping-lookup")
                     }
-                    case_ if kayak_rt::string_eq_p(case_, str_lit!("icell-identity")) => {
-                        str_lit!("%fx26-address-identity")
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("mapping-clear!")) => {
+                        str_lit!("%fx26-mapping-clear!")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("%mapping-entry")) => {
+                        str_lit!("%fx26-mapping-entry")
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("wcell-interned")) => {
                         str_lit!("%fx26-intern-datum")
@@ -1375,7 +1390,7 @@ pub mod made__load__1__cg {
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("keyword->symbol")) => {
                         str_lit!("%fx26-keyword->symbol")
                     }
-                    case_ if kayak_rt::string_eq_p(case_, str_lit!("eqtable-delete!")) => {
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("mapping-delete!")) => {
                         str_lit!("%fx26-eqtable-delete!")
                     }
                     _ => {
@@ -1411,6 +1426,9 @@ pub mod made__load__1__cg {
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("arithmetic-shift")) => {
                         str_lit!("%fx26-arithmetic-shift")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("mapping-walk-key")) => {
+                        str_lit!("%fx26-mapping-walk-key")
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("symbol-name-hash")) => {
                         str_lit!("%symbol-hash")
@@ -1477,6 +1495,12 @@ pub mod made__load__1__cg {
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("datum-proper-list?")) => {
                         str_lit!("%fx26-list?")
                     }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("mapping-walk-next!")) => {
+                        str_lit!("%fx26-mapping-walk-next!")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("mapping-walk-value")) => {
+                        str_lit!("%fx26-mapping-walk-value")
+                    }
                     _ => {
                         str_lit!("")
                     }
@@ -1502,6 +1526,9 @@ pub mod made__load__1__cg {
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("%string-append-list")) => {
                         str_lit!("%fx26-string-append-list")
                     }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("%mapping-entry-set!")) => {
+                        str_lit!("%fx26-mapping-entry-set!")
+                    }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("%syscall-available?")) => {
                         str_lit!("%fx26-syscall-available?")
                     }
@@ -1517,6 +1544,12 @@ pub mod made__load__1__cg {
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("datum-bytevector-ref")) => {
                         str_lit!("bytevector-u8-ref")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("%mapping-entry-value")) => {
+                        str_lit!("%fx26-mapping-entry-value")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("make-ordered-mapping")) => {
+                        str_lit!("%fx26-make-ordered-eqtable")
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("set-register-twin-at")) => {
                         str_lit!("%set-register-twin")
@@ -1568,6 +1601,9 @@ pub mod made__load__1__cg {
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("get-environment-variable")) => {
                         str_lit!("%fx26-get-environment-variable")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("ordered-mapping->mapping")) => {
+                        str_lit!("%fx26-ordered-mapping->mapping")
                     }
                     _ => {
                         str_lit!("")
@@ -4855,6 +4891,8 @@ pub fn parse_form(mut h: Str, mut xs: Sexps, mut e: kayak_rt::data::DataAt<'stat
             return converted_x(fact_text(get(cg_convert_facts()), f, a, str_lit!("convention ")), parse_x(car(cdr(cdr(xs)))), a);
         } else if string_eq_p(h, str_lit!("the")) {
             return x_proj(parse_arg(car(cdr(cdr(xs)))), a);
+        } else if (string_eq_p(h, str_lit!("identity-of")) && i64_eq(size(xs), 2i64)) {
+            return parse_x(num(0i64, str_lit!("0"), a));
         } else if string_eq_p(h, str_lit!("plambda")) {
             return parse_body(cdr(cdr(xs)), a);
         } else if ((string_eq_p(h, str_lit!("reify-effect")) || string_eq_p(h, str_lit!("reify-type")) || string_eq_p(h, str_lit!("reify-region"))) && i64_gt_eq(size(xs), 2i64)) {

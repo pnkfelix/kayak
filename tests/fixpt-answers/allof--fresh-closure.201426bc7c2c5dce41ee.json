@@ -9,7 +9,7 @@
 {
 "code": 1,
 "out": [
-"! <programs>/allof/fresh-closure.fx:14:11: this call fits a (subr (alloc @h) (ab) (subr pure () (ref ab @h))) and a (subr (alloc @h) (ac) (subr pure () (ref ac @h))), whose results are procedures that may keep what the call allocates: one value would be both",
+"! <kayak>-snapshot/tests/fx26/programs/allof/fresh-closure.fx:14:11: this call fits a (subr (alloc @h) (ab) (subr pure () (ref ab @h))) and a (subr (alloc @h) (ac) (subr pure () (ref ac @h))), whose results are procedures that may keep what the call allocates: one value would be both",
 "; both checkers agree",
 ""
 ],
@@ -17,7 +17,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

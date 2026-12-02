@@ -1,0 +1,30 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"mapping-lookup-kept.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"m : (mapping int int @t) ! (alloc @t)",
+"#u : unit ! (maxeff (write @t) (alloc @t) (read (globals m)))",
+"loop : (subr (maxeff (read @t) spin (read (globals loop m))) (int int) int) ! pure",
+"600000 : int ! (maxeff (read @t) spin (read (globals loop m)))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

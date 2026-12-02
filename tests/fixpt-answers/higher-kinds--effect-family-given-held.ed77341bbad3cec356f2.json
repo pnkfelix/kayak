@@ -13,12 +13,12 @@
 ""
 ],
 "err": [
-"fixpt: <programs>/higher-kinds/effect-family-given-held.fx:7:21: argument 1 is a (subr (io stdout) () int), where a (subr (maxeff (read @h) (write @h)) () int) is expected",
+"fixpt: <kayak>-snapshot/tests/fx26/programs/higher-kinds/effect-family-given-held.fx:7:21: argument 1 is a (subr (io stdout) () int), where a (subr (maxeff (read @h) (write @h)) () int) is expected",
 "  beyond what is expected, it has (io stdout)",
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

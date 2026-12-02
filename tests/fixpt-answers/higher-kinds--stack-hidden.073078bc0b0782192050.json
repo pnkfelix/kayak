@@ -9,7 +9,7 @@
 {
 "code": 1,
 "out": [
-"! <programs>/higher-kinds/stack-hidden.fx:23:47: a (listof int @heap) is expected here, and this is a (list-stack..stack int)",
+"! <kayak>-snapshot/tests/fx26/programs/higher-kinds/stack-hidden.fx:23:47: a (listof int @heap) is expected here, and this is a (list-stack..stack int)",
 "; both checkers agree",
 ""
 ],
@@ -17,7 +17,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

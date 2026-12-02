@@ -1,0 +1,24 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"identity-of-procedure.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"! <kayak>-snapshot/tests/fx26/programs/datum/identity-of-procedure.fx:2:1: `identity-of`: no table compares keys of type `(productof (#:f (subr pure (int) int)))`: `(subr pure (int) int)` is a procedure",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

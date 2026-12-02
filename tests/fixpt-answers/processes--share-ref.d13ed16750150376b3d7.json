@@ -17,8 +17,21 @@
 ""
 ],
 "by": [
-"aarch64-macos@0c2e4dd5bea8657ccdaf63ef769597cf2f6b3df0",
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"aarch64-macos@0c2e4dd5bea8657ccdaf63ef769597cf2f6b3df0"
+]
+},
+{
+"code": 1,
+"out": [
+"counter : (ref int @c) ! (alloc @c)",
+""
+],
+"err": [
+"fixpt: <kayak>-snapshot/tests/fx26/programs/processes/share-ref.fx:4:25: `w` is declared a (addr int @w): a process may share nothing that can be written, and its body holds `counter`: a reference at @c, which can be written",
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

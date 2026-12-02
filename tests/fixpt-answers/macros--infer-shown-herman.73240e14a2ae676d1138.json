@@ -12,13 +12,13 @@
 ""
 ],
 "err": [
-"fixpt: the FX-26 front end: <programs>/macros/infer-shown-herman.fx:6:83: `h1` is refused: no signature is written, and the one inferred from its clauses does not fit them: `rest` is placed in no scope of the pattern's binders, but its signature says it is in the scope of `x`",
+"fixpt: the FX-26 front end: <kayak>-snapshot/tests/fx26/programs/macros/infer-shown-herman.fx:6:83: `h1` is refused: no signature is written, and the one inferred from its clauses does not fit them: `rest` is placed in no scope of the pattern's binders, but its signature says it is in the scope of `x`",
 "  inferred: (macro/addressed (bvar . (import (many (expr ...)) (rho ((path #:a) var)))) defn)",
 "  write one: (define-syntax h1 SIGNATURE (syntax-rules …))",
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

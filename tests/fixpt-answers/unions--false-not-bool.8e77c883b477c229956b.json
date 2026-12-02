@@ -9,7 +9,7 @@
 {
 "code": 1,
 "out": [
-"! <programs>/unions/false-not-bool.fx:3:16: a `oneof`'s members must be told apart at run time: a false and a bool cannot be",
+"! <kayak>-snapshot/tests/fx26/programs/unions/false-not-bool.fx:3:16: a `oneof`'s members must be told apart at run time: a false and a bool cannot be",
 "; both checkers agree",
 ""
 ],
@@ -17,7 +17,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

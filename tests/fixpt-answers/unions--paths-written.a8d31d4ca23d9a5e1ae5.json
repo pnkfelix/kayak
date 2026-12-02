@@ -9,7 +9,7 @@
 {
 "code": 1,
 "out": [
-"! <programs>/unions/paths-written.fx:5:61: argument 1 is a (oneof int string), where a int is expected",
+"! <kayak>-snapshot/tests/fx26/programs/unions/paths-written.fx:5:61: argument 1 is a (oneof int string), where a int is expected",
 "; both checkers agree",
 ""
 ],
@@ -17,7 +17,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

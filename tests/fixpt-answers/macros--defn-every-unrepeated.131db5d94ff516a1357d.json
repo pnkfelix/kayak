@@ -12,11 +12,11 @@
 ""
 ],
 "err": [
-"fixpt: the FX-26 front end: <programs>/macros/defn-every-unrepeated.fx:4:41: `name` is not repeated: named alone, not `(name ...)`",
+"fixpt: the FX-26 front end: <kayak>-snapshot/tests/fx26/programs/macros/defn-every-unrepeated.fx:4:41: `name` is not repeated: named alone, not `(name ...)`",
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

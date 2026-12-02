@@ -1,0 +1,28 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"mapping-walk-changed.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"ms : (moduleof (val mapping-fold (poly ((k type) (v type) (a type) (r region) (e effect)) (subr (maxeff (read r) spin e) ((mapping k v r) (subr e (k v a) a) a) a))) (val mapping-for-each (poly ((k type) (v type) (r region) (e effect)) (subr (maxeff (read r) spin e) ((mapping k v r) (subr e (k v) unit)) unit))) (val mapping-keys (poly ((k type) (v type) (r region) (g region)) (subr (maxeff (read r) (alloc g) spin) ((mapping k v r)) (listof k g)))) (val mapping-values (poly ((k type) (v type) (r region) (g region)) (subr (maxeff (read r) (alloc g) spin) ((mapping k v r)) (listof v g)))) (val mapping->list (poly ((k type) (v type) (r region) (g region)) (subr (maxeff (read r) (alloc g) spin) ((mapping k v r)) (listof (pairof k v g) g))))) ! (read (globals %shared:fx26:mappings.fx))",
+"mapping-fold : (poly ((k type) (v type) (a type) (r region) (e effect)) (subr (maxeff (read r) spin e) ((mapping k v r) (subr e (k v a) a) a) a)) ! (read (globals ms))",
+"m : (mapping int int @t) ! (alloc @t)",
+"filled : symbol ! (maxeff (write @t) (alloc @t) (read (globals m)))",
+" : int ! (maxeff (read @t) (write @t) (alloc @t) spin (read (globals m mapping-fold)))",
+""
+],
+"err": [
+"! evaluation failed: mapping-walk: the mapping changed during the walk",
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

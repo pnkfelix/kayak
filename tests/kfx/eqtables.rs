@@ -2,19 +2,19 @@
 
 use kayak_rt::*;
 
-// Tables keyed by identity (C194; the Fixpt team's TODO §36): by references,
+// Mappings keyed by identity (C194, C634; the Fixpt team's TODO §36): by references,
 // two alike in value being two keys; entries set, set again, deleted and
 // counted; by arrays; and one inside a `letrena`, keyed by references made
-// in its arena, the table's type carrying their region.
+// in its arena, the mapping's type carrying their region.
 
 pub fn by_refs() -> Str {
-    let (t, a, b, c) = (the::<EqTable<Ref<Int>, Str>>(make_eqtable(ref_identity())), the::<Ref<Int>>(kayak_rt::heap_new(int_lit(1))), the::<Ref<Int>>(kayak_rt::heap_new(int_lit(1))), the::<Ref<Int>>(kayak_rt::heap_new(int_lit(2))));
-    eqtable_set_x(t, a, str_lit!("a"));
-    eqtable_set_x(t, b, str_lit!("b"));
-    eqtable_set_x(t, c, str_lit!("c"));
-    eqtable_set_x(t, a, str_lit!("A"));
-    eqtable_delete_x(t, c);
-    string_append(eqtable_ref(t, a, str_lit!("-")), string_append(eqtable_ref(t, b, str_lit!("-")), string_append(eqtable_ref(t, c, str_lit!("-")), string_append(str_lit!(" "), string_append(int_to_string(eqtable_count(t)), if eqtable_has_p(t, c) {
+    let (t, a, b, c) = (the::<Mapping<Ref<Int>, Str>>(make_mapping(kayak_rt::identity_of())), the::<Ref<Int>>(kayak_rt::heap_new(int_lit(1))), the::<Ref<Int>>(kayak_rt::heap_new(int_lit(1))), the::<Ref<Int>>(kayak_rt::heap_new(int_lit(2))));
+    mapping_set_x(t, a, str_lit!("a"));
+    mapping_set_x(t, b, str_lit!("b"));
+    mapping_set_x(t, c, str_lit!("c"));
+    mapping_set_x(t, a, str_lit!("A"));
+    mapping_delete_x(t, c);
+    string_append(mapping_ref(t, a, str_lit!("-")), string_append(mapping_ref(t, b, str_lit!("-")), string_append(mapping_ref(t, c, str_lit!("-")), string_append(str_lit!(" "), string_append(int_to_string(mapping_count(t)), if mapping_has_p(t, c) {
         str_lit!(" has c")
     } else {
         str_lit!(" no c")
@@ -22,11 +22,11 @@ pub fn by_refs() -> Str {
 }
 
 pub fn by_arrays() -> Int {
-    let (t, xs, ys) = (the::<EqTable<Array<Int>, Int>>(make_eqtable(array_identity())), the::<Array<Int>>(make_array(int_lit(3), int_lit(0))), the::<Array<Int>>(make_array(int_lit(3), int_lit(0))));
-    eqtable_set_x(t, xs, int_lit(10));
-    eqtable_set_x(t, ys, int_lit(20));
+    let (t, xs, ys) = (the::<Mapping<Array<Int>, Int>>(make_mapping(kayak_rt::identity_of())), the::<Array<Int>>(make_array(int_lit(3), int_lit(0))), the::<Array<Int>>(make_array(int_lit(3), int_lit(0))));
+    mapping_set_x(t, xs, int_lit(10));
+    mapping_set_x(t, ys, int_lit(20));
     array_set_x(xs, int_lit(0), int_lit(5));
-    _plus(eqtable_ref(t, xs, int_lit(0)), _plus(eqtable_ref(t, ys, int_lit(0)), eqtable_count(t)))
+    _plus(mapping_ref(t, xs, int_lit(0)), _plus(mapping_ref(t, ys, int_lit(0)), mapping_count(t)))
 }
 
 pub fn in_arena(n: Int) -> Int {
@@ -36,11 +36,11 @@ pub fn in_arena(n: Int) -> Int {
         impl<'p> Holds<kayak_rt::RefObj<Int>> for Region_P<'p> { fn arena(&self) -> &Arena<kayak_rt::RefObj<Int>> { &self.a0 } }
         impl<'p> kayak_rt::Visit for Region_P<'p> { fn visit<'a_>(&'a_ self, t: &mut kayak_rt::Tracer<'a_>) { kayak_rt::Visit::visit(&self.a0, t); } }
         fn letrena__p<'p>(p: &'p Region_P<'p>, n: Int) -> Int {
-            let (t, a, b) = (the::<EqTableAt<'p, RefAt<'p, Int>, Int>>(make_eqtable(ref_identity())), the::<RefAt<'p, Int>>(rnew(p, n)), the::<RefAt<'p, Int>>(rnew(p, n)));
-            eqtable_set_x(t, a, int_lit(1));
-            eqtable_set_x(t, b, int_lit(2));
-            eqtable_set_x(t, a, int_lit(3));
-            _plus(eqtable_ref(t, a, int_lit(0)), _star(int_lit(10), eqtable_ref(t, b, int_lit(0))))
+            let (t, a, b) = (the::<MappingAt<'p, RefAt<'p, Int>, Int>>(make_mapping(kayak_rt::identity_of())), the::<RefAt<'p, Int>>(rnew(p, n)), the::<RefAt<'p, Int>>(rnew(p, n)));
+            mapping_set_x(t, a, int_lit(1));
+            mapping_set_x(t, b, int_lit(2));
+            mapping_set_x(t, a, int_lit(3));
+            _plus(mapping_ref(t, a, int_lit(0)), _star(int_lit(10), mapping_ref(t, b, int_lit(0))))
         }
         let p__arena = Region_P::default();
         letrena__p(&p__arena, n)

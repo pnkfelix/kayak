@@ -98,8 +98,8 @@
 "",
 "word program (80 cells, cellular):",
 "     0: closure word lambda@1002:0 over 0",
-"     3: global! %shared:<programs>/modules/../module-files/include-cell.fx",
-"     5: global %shared:<programs>/modules/../module-files/include-cell.fx",
+"     3: global! %shared:<kayak>-snapshot/tests/fx26/programs/modules/../module-files/include-cell.fx",
+"     5: global %shared:<kayak>-snapshot/tests/fx26/programs/modules/../module-files/include-cell.fx",
 "     7: tcall 0",
 "     9: lit 37",
 "    11: slot 0",
@@ -126,8 +126,8 @@
 "    55: field 3",
 "    57: prim %make-frozen 3",
 "    60: slot! 0",
-"    62: global! %shared:<programs>/modules/../module-files/include-in-file.fx",
-"    64: global %shared:<programs>/modules/../module-files/include-in-file.fx",
+"    62: global! %shared:<kayak>-snapshot/tests/fx26/programs/modules/../module-files/include-in-file.fx",
+"    64: global %shared:<kayak>-snapshot/tests/fx26/programs/modules/../module-files/include-in-file.fx",
 "    66: global! m",
 "    68: global m",
 "    70: field 3",
@@ -174,7 +174,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

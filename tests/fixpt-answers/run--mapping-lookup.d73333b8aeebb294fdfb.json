@@ -1,0 +1,33 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"mapping-lookup.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"m : (mapping symbol int @t) ! (alloc @t)",
+"ps : (mapping int pt @t) ! (alloc @t)",
+"#u : unit ! (maxeff (write @t) (alloc @t) (read (globals m ps)))",
+"look : (subr (maxeff (read @t) (read @globals) spin) (symbol) int) ! pure",
+"tag-of : (subr (maxeff (read @t) (read @globals) spin) (symbol) symbol) ! pure",
+"xy : (subr (maxeff (read @t) (read @globals) spin) (int) int) ! pure",
+"kept : (subr (maxeff (read @t) (read @globals) spin) (symbol) (sumof (#:some int) (#:none unit))) ! pure",
+"(10 20 -1 7 0 2 0) : (listof int acyclic) ! (maxeff (read @t) (read @globals) spin)",
+"(found missing) : (listof symbol acyclic) ! (maxeff (read @t) (read @globals) spin)",
+"(0 -1 0) : (listof int acyclic) ! (maxeff (read @t) (read @globals) (write @t) spin)",
+"(1 50) : (listof int acyclic) ! (maxeff (read @t) (read @globals) (write @t) (alloc @t) spin)",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

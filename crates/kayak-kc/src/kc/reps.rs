@@ -569,6 +569,8 @@ pub fn rx_atom(x: kayak_rt::data::DataAt<'static, Rx>, sc: Rpbinds, a: Str) -> k
         rx_node(x, str_lit!("nondet"), false, the::<RpOperands>(nil::<kayak_rt::Sum>()))
     } else if string_eq_p(a, str_lit!("stage")) {
         rx_node(x, str_lit!("stage"), false, the::<RpOperands>(nil::<kayak_rt::Sum>()))
+    } else if string_eq_p(a, str_lit!("flush")) {
+        rx_node(x, str_lit!("flush"), false, the::<RpOperands>(nil::<kayak_rt::Sum>()))
     } else if string_eq_p(a, str_lit!("@globals")) {
         let tagcase_ = rx_node(x, str_lit!("globals"), false, the::<RpOperands>(nil::<kayak_rt::Sum>()));
         if Rxa::__is_Rxa(tagcase_) {
@@ -820,7 +822,7 @@ pub fn desc_types(items: Tys) -> Tys {
 pub fn rp_generative_heads() -> Strings {
     static ONCE: std::sync::OnceLock<Strings> = std::sync::OnceLock::new();
     once(&ONCE, || {
-        kayak_rt::heap_cons(str_lit!("%addr"), kayak_rt::heap_cons(str_lit!("%inbox"), kayak_rt::heap_cons(str_lit!("%blobref"), kayak_rt::heap_cons(str_lit!("%stringof"), kayak_rt::heap_cons(str_lit!("%bytes"), kayak_rt::heap_cons(str_lit!("%eqtable"), kayak_rt::heap_cons(str_lit!("%identity"), kayak_rt::heap_cons(str_lit!("%escape-tag"), kayak_rt::nil()))))))))
+        kayak_rt::heap_cons(str_lit!("%addr"), kayak_rt::heap_cons(str_lit!("%inbox"), kayak_rt::heap_cons(str_lit!("%blobref"), kayak_rt::heap_cons(str_lit!("%stringof"), kayak_rt::heap_cons(str_lit!("%bytes"), kayak_rt::heap_cons(str_lit!("%mapping"), kayak_rt::heap_cons(str_lit!("%identity"), kayak_rt::heap_cons(str_lit!("%escape-tag"), kayak_rt::nil()))))))))
     })
 }
 
@@ -829,7 +831,7 @@ pub fn rp_generative_heads() -> Strings {
 pub fn rp_standard_generatives() -> Strings {
     static ONCE: std::sync::OnceLock<Strings> = std::sync::OnceLock::new();
     once(&ONCE, || {
-        kayak_rt::heap_cons(str_lit!("vsubr"), kayak_rt::heap_cons(str_lit!("flatlayout"), kayak_rt::heap_cons(str_lit!("flatarrayof"), kayak_rt::heap_cons(str_lit!("identity"), kayak_rt::heap_cons(str_lit!("eqtable"), kayak_rt::heap_cons(str_lit!("blobref"), kayak_rt::heap_cons(str_lit!("flat-arrayof"), kayak_rt::heap_cons(str_lit!("flat-keyed"), kayak_rt::heap_cons(str_lit!("bytevectorof"), kayak_rt::heap_cons(str_lit!("escape-tag"), kayak_rt::heap_cons(str_lit!("addr"), kayak_rt::heap_cons(str_lit!("inbox"), kayak_rt::heap_cons(str_lit!("process"), kayak_rt::heap_cons(str_lit!("event"), kayak_rt::heap_cons(str_lit!("stringof"), kayak_rt::heap_cons(str_lit!("sessionof"), kayak_rt::heap_cons(str_lit!("pending"), kayak_rt::heap_cons(str_lit!("effectrep"), kayak_rt::heap_cons(str_lit!("regionrep"), kayak_rt::heap_cons(str_lit!("typerep"), kayak_rt::heap_cons(str_lit!("effectbound"), kayak_rt::heap_cons(str_lit!("typebound"), kayak_rt::heap_cons(str_lit!("bytesof"), kayak_rt::heap_cons(str_lit!("strof"), kayak_rt::nil()))))))))))))))))))))))))
+        kayak_rt::heap_cons(str_lit!("vsubr"), kayak_rt::heap_cons(str_lit!("flatlayout"), kayak_rt::heap_cons(str_lit!("flatarrayof"), kayak_rt::heap_cons(str_lit!("identity"), kayak_rt::heap_cons(str_lit!("mapping"), kayak_rt::heap_cons(str_lit!("blobref"), kayak_rt::heap_cons(str_lit!("flat-arrayof"), kayak_rt::heap_cons(str_lit!("flat-keyed"), kayak_rt::heap_cons(str_lit!("bytevectorof"), kayak_rt::heap_cons(str_lit!("escape-tag"), kayak_rt::heap_cons(str_lit!("addr"), kayak_rt::heap_cons(str_lit!("inbox"), kayak_rt::heap_cons(str_lit!("process"), kayak_rt::heap_cons(str_lit!("event"), kayak_rt::heap_cons(str_lit!("stringof"), kayak_rt::heap_cons(str_lit!("sessionof"), kayak_rt::heap_cons(str_lit!("pending"), kayak_rt::heap_cons(str_lit!("effectrep"), kayak_rt::heap_cons(str_lit!("regionrep"), kayak_rt::heap_cons(str_lit!("typerep"), kayak_rt::heap_cons(str_lit!("effectbound"), kayak_rt::heap_cons(str_lit!("typebound"), kayak_rt::heap_cons(str_lit!("bytesof"), kayak_rt::heap_cons(str_lit!("strof"), kayak_rt::heap_cons(str_lit!("mapping-entry"), kayak_rt::heap_cons(str_lit!("mapping-walk"), kayak_rt::heap_cons(str_lit!("ordered-mapping"), kayak_rt::nil())))))))))))))))))))))))))))
     })
 }
 
@@ -1062,11 +1064,11 @@ pub fn gdecl(f0: Strings, f1: Strings, f2: Strings, f3: kayak_rt::data::DataAt<'
     kayak_rt::data::data_heap::<Gdecl, 0>((f0, f1, f2, f3,))
 }
 
-// fixpt-source: crates/fixpt-fx26/src/check.rs@e98d0c8
+// fixpt-source: crates/fixpt-fx26/src/check.rs@3d3fb59
 pub fn rp_generative_decls() -> Strings {
     static ONCE: std::sync::OnceLock<Strings> = std::sync::OnceLock::new();
     once(&ONCE, || {
-        kayak_rt::heap_cons(str_lit!("(vsubr (e effect +) (t type -) (r type +)) (subr e ((listof t acyclic)) r)"), kayak_rt::heap_cons(str_lit!("(flatlayout (t type)) int"), kayak_rt::heap_cons(str_lit!("(flatarrayof (t type) (r region)) (arrayof t r)"), kayak_rt::heap_cons(str_lit!("(identity (k type) (r region)) int"), kayak_rt::heap_cons(str_lit!("(eqtable (k type) (v type) (kr region) (r region)) (arrayof (pairof k v r) r)"), kayak_rt::heap_cons(str_lit!("(blobref (b type +) (f flat)) b"), kayak_rt::heap_cons(str_lit!("(flat-arrayof (f flat) (n size)) int"), kayak_rt::heap_cons(str_lit!("(flat-keyed (w size) (s flat)) int"), kayak_rt::heap_cons(str_lit!("(bytevectorof (r region)) (arrayof u8 r)"), kayak_rt::heap_cons(str_lit!("(escape-tag (a type) (h type) (r region)) (prompt-tag a h pure r)"), kayak_rt::heap_cons(str_lit!("(addr (m type) (r region)) (ref m r)"), kayak_rt::heap_cons(str_lit!("(inbox (m type) (r region)) (ref m r)"), kayak_rt::heap_cons(str_lit!("(process (m type) (e effect +)) (poly ((r place)) (subr e ((inbox m r) (place r)) unit))"), kayak_rt::heap_cons(str_lit!("(event (e effect +)) (subr e () bool)"), kayak_rt::heap_cons(str_lit!("(stringof (r region)) (arrayof char r)"), kayak_rt::heap_cons(str_lit!("(sessionof (m type) (r region)) (ref m r)"), kayak_rt::heap_cons(str_lit!("(pending (e effect +) (r region)) (subr (maxeff e (read r)) () unit)"), kayak_rt::heap_cons(str_lit!("(effectrep (e effect)) string"), kayak_rt::heap_cons(str_lit!("(regionrep (r region)) string"), kayak_rt::heap_cons(str_lit!("(typerep (t type)) string"), kayak_rt::heap_cons(str_lit!("(effectbound (e effect +)) string"), kayak_rt::heap_cons(str_lit!("(typebound (t type +)) string"), kayak_rt::heap_cons(str_lit!("(bytesof (r region)) (arrayof u8 r)"), kayak_rt::heap_cons(str_lit!("(strof (r region)) (arrayof char r)"), kayak_rt::nil()))))))))))))))))))))))))
+        kayak_rt::heap_cons(str_lit!("(vsubr (e effect +) (t type -) (r type +)) (subr e ((listof t acyclic)) r)"), kayak_rt::heap_cons(str_lit!("(flatlayout (t type)) int"), kayak_rt::heap_cons(str_lit!("(flatarrayof (t type) (r region)) (arrayof t r)"), kayak_rt::heap_cons(str_lit!("(identity (k type)) (mu d (oneof int symbol nil (pairof d d acyclic)))"), kayak_rt::heap_cons(str_lit!("(mapping (k type) (v type) (r region)) (arrayof (pairof k v r) r)"), kayak_rt::heap_cons(str_lit!("(blobref (b type +) (f flat)) b"), kayak_rt::heap_cons(str_lit!("(flat-arrayof (f flat) (n size)) int"), kayak_rt::heap_cons(str_lit!("(flat-keyed (w size) (s flat)) int"), kayak_rt::heap_cons(str_lit!("(bytevectorof (r region)) (arrayof u8 r)"), kayak_rt::heap_cons(str_lit!("(escape-tag (a type) (h type) (r region)) (prompt-tag a h pure r)"), kayak_rt::heap_cons(str_lit!("(addr (m type) (r region)) (ref m r)"), kayak_rt::heap_cons(str_lit!("(inbox (m type) (r region)) (ref m r)"), kayak_rt::heap_cons(str_lit!("(process (m type) (e effect +)) (poly ((r place)) (subr e ((inbox m r) (place r)) unit))"), kayak_rt::heap_cons(str_lit!("(event (e effect +)) (subr e () bool)"), kayak_rt::heap_cons(str_lit!("(stringof (r region)) (arrayof char r)"), kayak_rt::heap_cons(str_lit!("(sessionof (m type) (r region)) (ref m r)"), kayak_rt::heap_cons(str_lit!("(pending (e effect +) (r region)) (subr (maxeff e (read r)) () unit)"), kayak_rt::heap_cons(str_lit!("(effectrep (e effect)) string"), kayak_rt::heap_cons(str_lit!("(regionrep (r region)) string"), kayak_rt::heap_cons(str_lit!("(typerep (t type)) string"), kayak_rt::heap_cons(str_lit!("(effectbound (e effect +)) string"), kayak_rt::heap_cons(str_lit!("(typebound (t type +)) string"), kayak_rt::heap_cons(str_lit!("(bytesof (r region)) (arrayof u8 r)"), kayak_rt::heap_cons(str_lit!("(strof (r region)) (arrayof char r)"), kayak_rt::heap_cons(str_lit!("(mapping-entry (k type) (v type) (r region)) (arrayof (pairof k v r) r)"), kayak_rt::heap_cons(str_lit!("(mapping-walk (k type) (v type) (r region) (g region)) (pairof (arrayof (pairof k v r) r) int g)"), kayak_rt::heap_cons(str_lit!("(ordered-mapping (k type) (v type) (r region)) (arrayof (pairof k v r) r)"), kayak_rt::nil())))))))))))))))))))))))))))
     })
 }
 
@@ -2925,7 +2927,7 @@ pub fn ri_atom(c: kayak_rt::data::DataAt<'static, Ri>, a: RpOperand) -> Str {
                 str_lit!("?")
             } else {
                 let (head, args) = (symbol_to_string(car(n).1), car(n).4);
-                if (string_eq_p(head, str_lit!("spin")) || string_eq_p(head, str_lit!("nondet")) || string_eq_p(head, str_lit!("stage"))) {
+                if (string_eq_p(head, str_lit!("spin")) || string_eq_p(head, str_lit!("nondet")) || string_eq_p(head, str_lit!("stage")) || string_eq_p(head, str_lit!("flush"))) {
                     head
                 } else if string_eq_p(head, str_lit!("io")) {
                     let tagcase_ = car(args);

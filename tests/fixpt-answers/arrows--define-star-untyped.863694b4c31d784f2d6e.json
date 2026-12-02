@@ -12,11 +12,11 @@
 ""
 ],
 "err": [
-"fixpt: the FX-26 front end: <programs>/arrows/define-star-untyped.fx:6:1: `(define* name type lambda)`: `define*` finds what a procedure reads, for a type written; with none written, `define` finds the whole type",
+"fixpt: the FX-26 front end: <kayak>-snapshot/tests/fx26/programs/arrows/define-star-untyped.fx:6:1: `(define* name type lambda)`: `define*` finds what a procedure reads, for a type written; with none written, `define` finds the whole type",
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

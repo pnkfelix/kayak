@@ -9,7 +9,7 @@
 {
 "code": 1,
 "out": [
-"! <programs>/higher-kinds/effect-within-poly-stricter.fx:9:3: `wider` is declared a (poly ((r region) (e effect (within (maxeff (read r) (write r))))) (subr (maxeff (read r) (write r)) ((subr e () int)) int)): `e` is bound within (read r), and e is not: it has e",
+"! <kayak>-snapshot/tests/fx26/programs/higher-kinds/effect-within-poly-stricter.fx:9:3: `wider` is declared a (poly ((r region) (e effect (within (maxeff (read r) (write r))))) (subr (maxeff (read r) (write r)) ((subr e () int)) int)): `e` is bound within (read r), and e is not: it has e",
 "; both checkers agree",
 ""
 ],
@@ -17,7 +17,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

@@ -12,11 +12,11 @@
 ""
 ],
 "err": [
-"fixpt: the FX-26 front end: <programs>/macros/trailmark-r7rs-literals.fx:3:34: a `syntax-rules`' names its patterns match are its trailmarks: `#:trailmarks (else)`, each defined `(define-syntax name (trailmark))`",
+"fixpt: the FX-26 front end: <kayak>-snapshot/tests/fx26/programs/macros/trailmark-r7rs-literals.fx:3:34: a `syntax-rules`' names its patterns match are its trailmarks: `#:trailmarks (else)`, each defined `(define-syntax name (trailmark))`",
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

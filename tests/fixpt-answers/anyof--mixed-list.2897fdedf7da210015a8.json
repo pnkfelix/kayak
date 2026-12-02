@@ -13,11 +13,11 @@
 ""
 ],
 "err": [
-"fixpt: <programs>/anyof/mixed-list.fx:6:62: `m` is declared a (anyof (listof int acyclic) (listof bool acyclic)): a (anyof (listof int acyclic) (listof bool acyclic)) is expected here, and this is a (listof ib acyclic)",
+"fixpt: <kayak>-snapshot/tests/fx26/programs/anyof/mixed-list.fx:6:62: `m` is declared a (anyof (listof int acyclic) (listof bool acyclic)): a (anyof (listof int acyclic) (listof bool acyclic)) is expected here, and this is a (listof ib acyclic)",
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

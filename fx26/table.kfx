@@ -187,7 +187,9 @@
         "make-flatarray" "flatarray-ref" "flatarray-set!" "flatarray-length"
         "i32-flat" "u32-flat" "i64-flat" "u64-flat" "f32-flat" "f64-flat"
         "native-convention"
-        "make-eqtable" "eqtable-ref" "eqtable-has?" "eqtable-count" "eqtable-set!" "eqtable-delete!"
+        ;; Mappings (Fixpt's `eqtable`s until its 4b4da4fc; C634); the four
+        ;; witnesses retired, `(identity-of T)` a constant, kept for the numbers.
+        "make-mapping" "mapping-ref" "mapping-has?" "mapping-count" "mapping-set!" "mapping-delete!"
         "pair-identity" "ref-identity" "array-identity" "icell-identity"
         "seal-code" "native-procedure"
         "%syscall-require" "%syscall-available?" "%syscall0" "%syscall1" "%syscall2" "%syscall3" "%syscall4"
@@ -208,7 +210,9 @@
         ;; UTF-8 text (Fixpt's 279c16cf; C525): bytes' to `utf8` and back.
         "bytes->utf8" "utf8->bytes"
         ;; A `utf8`'s test (C531): 280.
-        "utf8?"))
+        "utf8?"
+        ;; `flush` (Fixpt's 3d3fb596; C634): 281.
+        "flush"))
 
 (define-rec
   (list-position (subr kfx (string strings i64) i64)

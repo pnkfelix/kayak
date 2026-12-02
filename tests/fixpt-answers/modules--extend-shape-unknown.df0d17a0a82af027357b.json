@@ -9,7 +9,7 @@
 {
 "code": 1,
 "out": [
-"! <programs>/modules/extend-shape-unknown.fx:5:67: the names `m` gives are not known before it is checked: give it a type where it is bound, `(the (moduleof …) e)` or a parameter's",
+"! <kayak>-snapshot/tests/fx26/programs/modules/extend-shape-unknown.fx:5:67: the names `m` gives are not known before it is checked: give it a type where it is bound, `(the (moduleof …) e)` or a parameter's",
 "; both checkers agree",
 ""
 ],
@@ -17,7 +17,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

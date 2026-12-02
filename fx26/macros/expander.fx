@@ -13,38 +13,38 @@
  one host's asker's effect (C449, `ASKS`), which answers a
  procedural macro's transformer's request: expander.fx the
  engine's, expander-kc.fx kc's.
- fixpt-source: crates/fixpt-fx26/src/eager-reader-types.fx@a36fb65
- fixpt-source: crates/fixpt-fx26/src/syn.fx@a36fb65
- fixpt-source: crates/fixpt-fx26/src/parser-types.fx@a36fb65
- fixpt-source: crates/fixpt-fx26/src/parser-loads.fx@a36fb65
- fixpt-source: crates/fixpt-fx26/src/parser.fx@a36fb65
- fixpt-source: crates/fixpt-fx26/src/macros-kernel.fx@a36fb65
- fixpt-source: crates/fixpt-fx26/src/macros-syntax.fx@a36fb65
- fixpt-source: crates/fixpt-fx26/src/macros-types.fx@a36fb65
- fixpt-source: crates/fixpt-fx26/src/macros-env-types.fx@a36fb65
- fixpt-source: crates/fixpt-fx26/src/macros-env-indexed.fx@a36fb65
- fixpt-source: crates/fixpt-fx26/src/macros-nodes.fx@a36fb65
- fixpt-source: crates/fixpt-fx26/src/macros-align.fx@a36fb65
- fixpt-source: crates/fixpt-fx26/src/macros-scopes.fx@a36fb65
- fixpt-source: crates/fixpt-fx26/src/macros-match.fx@a36fb65
- fixpt-source: crates/fixpt-fx26/src/macros-exports.fx@a36fb65
- fixpt-source: crates/fixpt-fx26/src/macros-facts.fx@a36fb65
- fixpt-source: crates/fixpt-fx26/src/macros-files.fx@a36fb65
- fixpt-source: crates/fixpt-fx26/src/macros-infer.fx@a36fb65
- fixpt-source: crates/fixpt-fx26/src/macros-show.fx@a36fb65
- fixpt-source: crates/fixpt-fx26/src/macros-shown.fx@a36fb65
- fixpt-source: crates/fixpt-fx26/src/macros-solve.fx@a36fb65
- fixpt-source: crates/fixpt-fx26/src/macros-fresh.fx@a36fb65
- fixpt-source: crates/fixpt-fx26/src/macros-contracts.fx@a36fb65
- fixpt-source: crates/fixpt-fx26/src/macros-written.fx@a36fb65
- fixpt-source: crates/fixpt-fx26/src/macros-procedural.fx@a36fb65
- fixpt-source: crates/fixpt-fx26/src/macros.fx@a36fb65
- fixpt-source: crates/fixpt-fx26/src/macros-templates.fx@a36fb65
- fixpt-source: crates/fixpt-fx26/src/macros-imports.fx@a36fb65
- fixpt-source: crates/fixpt-fx26/src/macros-walk.fx@a36fb65
- fixpt-source: crates/fixpt-fx26/src/macros-tree.fx@a36fb65
- fixpt-source: crates/fixpt-fx26/src/macros-shaper.fx@a36fb65
- fixpt-source: crates/fixpt-fx26/src/macros-shapes.fx@a36fb65"
+ fixpt-source: crates/fixpt-fx26/src/eager-reader-types.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/syn.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/parser-types.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/parser-loads.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/parser.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/macros-kernel.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/macros-syntax.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/macros-types.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/macros-env-types.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/macros-env-indexed.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/macros-nodes.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/macros-align.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/macros-scopes.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/macros-match.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/macros-exports.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/macros-facts.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/macros-files.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/macros-infer.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/macros-show.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/macros-shown.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/macros-solve.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/macros-fresh.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/macros-contracts.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/macros-written.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/macros-procedural.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/macros.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/macros-templates.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/macros-imports.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/macros-walk.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/macros-tree.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/macros-shaper.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/macros-shapes.fx@3d3fb59"
 (include (load-module "expander-types.fx"))
 
 "macros-shim.kfx: what Fixpt's expander, made KFX (fx26/macros/,
@@ -546,12 +546,18 @@
              (export ((dvar . dbinders) (import desc (rho (AA dvar) (DA rib)))) (rho (AA dvar)))))
     (definition define-effect (export (dvar desc) (rho (A dvar))))
     ;; A generative type, its conversions named, `#:seal mk #:unseal get`,
-    ;; values each (`docs/research/generative-types.md` §7).
+    ;; values each (`docs/research/generative-types.md` §7); and
+    ;; `#:identity-via-rep` after, or not (`TODO.md` §324).
     (definition define-generative
       (union (export (dvar (import desc (rho (A dvar))) label bvar label bvar)
                      (rho (A dvar) (ADDD var) (ADDDDD var)))
              (export ((dvar . dbinders) (import desc (rho (AA dvar) (DA rib)))
                       label bvar label bvar)
+                     (rho (AA dvar) (ADDD var) (ADDDDD var)))
+             (export (dvar (import desc (rho (A dvar))) label bvar label bvar label)
+                     (rho (A dvar) (ADDD var) (ADDDDD var)))
+             (export ((dvar . dbinders) (import desc (rho (AA dvar) (DA rib)))
+                      label bvar label bvar label)
                      (rho (AA dvar) (ADDD var) (ADDDDD var)))))
     (definition begin defns))))
 ;; The binding structure of the forms `kernel-forms` has not (yet), for a
@@ -599,6 +605,9 @@
     (form reify-effect (desc . given-opt))
     (form reify-region (desc . given-opt))
     (form reify-type (desc . given-opt))
+    (form identity-of (desc))
+    (form eqv? (expr expr))
+    (form mapping-update! (expr expr expr expr))
     (form session-commit! (expr expr expr))
     (form syscall-available? (data))
     (form send (expr expr))
@@ -683,7 +692,7 @@
     blobref-variant! vlambda stage session-check session-commit! typecase reify-type reify-effect
     reify-region confirm-length confirm-nat convention extend load-input quasiquote letregion
     letfreeze spawn spawn-monitored send receive self par race attempt attempt-within pselect
-    icell-get icell-put! acyclic)))
+    icell-get icell-put! acyclic identity-of eqv? mapping-update!)))
 ;; The words of descriptions (`typed-macros.md`, "Decided: a template's free
 ;; description names, one qualified name each"), which a template's
 ;; descriptions write as they are, not the top level's: the heads of the
@@ -709,7 +718,7 @@
     oneshot pairof place poly productof prompt-tag proves ref select subr sumof tupleof bool oneof
     union anyof allof -> ->* restrict modnames)))
 (define mx-kernel-description-words datum
-  (quote (void pure spin nondet stage gensym heap const acyclic finite cellular native fx
+  (quote (void pure spin nondet stage gensym flush heap const acyclic finite cellular native fx
           distinct)))
 
 ;;; ============================================================ macros-syntax.fx (whole)
@@ -886,6 +895,87 @@
 ;; Whether `i` is one of `is`.
 (define mx-syntax-int-in? (->* (int (listof int acyclic)) bool)
   (lambda (i is) (and (not (null? is)) (or (= i (car is)) (mx-syntax-int-in? i (cdr is))))))
+;; A proper list's elements; none if `s` is not one.
+(define proper-items (->* (syn) syns-a)
+  (lambda (s) (tagcase s (mx-eager-reader-types-lst (items d a b x) items) (else y nil))))
+;; Whether `s` is a lambda as the checkers take one: a `lambda`, `rlambda`
+;; or `vlambda`, in `plambda`s and `the`s (`macros.rs`'s `lambda_shaped`).
+(define lambda-shaped? (->* (syn) bool)
+  (lambda (s)
+    (let* ((items (proper-items s))
+           (head (if (and (not (null? items)) (syn-symbol? (car items)))
+                     (syn-name (car items))
+                     "")))
+      (cond ((or (string=? head "lambda") (string=? head "rlambda") (string=? head "vlambda")) #t)
+            ((and (or (string=? head "plambda") (string=? head "the")) (= (len items) 3))
+             (lambda-shaped? (nth items 2)))
+            (else #f)))))
+;; Whether `s` is the name `...`.
+(define ellipsis? (->* (syn) bool)
+  (lambda (s) (and (syn-symbol? s) (string=? (syn-name s) "..."))))
+;; `x` of `(x ...)`, a part repeated, in a list of one, if `s` is one.
+(define ellipsis-of (->* (syn) syns-a)
+  (lambda (s)
+    (let ((items (proper-items s)))
+      (if (and (= (len items) 2) (ellipsis? (nth items 1))) (list (car items)) nil))))
+;; A keyword's name.
+(define keyword-name (->* (syn) string)
+  (lambda (s)
+    (tagcase s
+      (atom (d a b x) (if (mx-keyword? d) (symbol->string (mx-keyword->symbol d)) ""))
+      (else y ""))))
+;; Whether `s`'s letters from `i` on are each `A` or `D`.
+(define a-or-d? (->* (string int) bool)
+  (lambda (s i)
+    (or (= i (string-length s))
+        (and (or (char=? (string-ref s i) #\A) (char=? (string-ref s i) #\D))
+             (a-or-d? s (+ i 1))))))
+;; The steps of `s`'s letters, the last first: from `j` on, onto `out`.
+(define mx-syntax-steps (->* (string int (listof bool acyclic)) (listof bool acyclic))
+  (lambda (s j out)
+    (if (= j (string-length s))
+        out
+        (mx-syntax-steps s (+ j 1) (cons (char=? (string-ref s j) #\A) out)))))
+;;; ------------------------------------------------------------ literals
+
+;; The kinds of literal a syntax type names (`macros.rs`'s `Leaf`, `TODO.md`
+;; §319), by number: 0 a symbol, 1 a keyword, 2 a string, 3 a `utf8`, 4 a
+;; bytevector, 5 a character, 6 a boolean, 7 an integer, 8 a real. No two
+;; overlap; none is a list or `()`.
+(define leaf-names (listof string acyclic)
+  (list "symbol" "keyword" "string" "utf8" "bytevector" "char" "boolean" "integer" "real"))
+(define leaf-index (->* (string (listof string acyclic) int) int)
+  (lambda (n ns i)
+    (cond ((null? ns) -1) ((string=? n (car ns)) i) (else (leaf-index n (cdr ns) (+ i 1))))))
+;; The number of the kind named `n`, -1 if none is.
+(define leaf-named (->* (string) int) (lambda (n) (leaf-index n leaf-names 0)))
+(define leaf-nth (->* (int (listof string acyclic)) string)
+  (lambda (c ns) (cond ((null? ns) "") ((= c 0) (car ns)) (else (leaf-nth (- c 1) (cdr ns))))))
+;; Kind `c`'s name, and as a refusal says it: "a symbol", "an integer".
+(define leaf-name (->* (int) string) (lambda (c) (leaf-nth c leaf-names)))
+(define leaf-said (->* (int) string)
+  (lambda (c) (string-append (if (or (= c 3) (= c 7)) "an " "a ") (leaf-name c))))
+;; The kind of literal `s` is, -1 if none: a symbol's whether or not it is a
+;; trailmark (the caller's to ask).
+(define syn-leaf (->* (syn) int)
+  (lambda (s)
+    (tagcase s
+      (atom (d a b x)
+        (cond ((symbol? d) 0) ((mx-keyword? d) 1) ((string? d) 2) ((utf8? d) 3)
+              ((bytevector? d) 4) ((char? d) 5) ((bool? d) 6) ((int? d) 7) ((f64? d) 8)
+              (else -1)))
+      (else y -1))))
+;; Whether a literal of kind `c` may be of a syntax type of kind `k` too
+;; (`macros-types.fx`'s `kind-of` numbers; `macros.rs`'s `overlap`): a
+;; symbol a binder, a name or a word; a keyword, a symbol or an integer a
+;; label; never `()`, a list, a lambda, a trailmark or a transformer; what
+;; an `expr` or a datum may be, anything.
+(define leaf-meets? (->* (int int) bool)
+  (lambda (c k)
+    (cond ((or (= k 1) (= k 2) (= k 7) (= k 12)) (= c 0))
+          ((= k 5) (or (= c 0) (= c 1) (= c 7)))
+          ((or (= k 6) (= k 8) (= k 10) (= k 15) (= k 16)) #f)
+          (else #t))))
 
 ;;; ============================================================ macros-types.fx (whole)
 
@@ -951,16 +1041,31 @@
 (define lowered (->* (sty) stys)
   (lambda (t) (if (refers? t 0) nil (list (subst t 0 (s-nil))))))
 (define marks (ref marked mxp) (new nil))
-(define mark-count (ref int mxp) (new 2))
+(define mark-count (ref int mxp) (new 3))
+(define syntax-types (ref typed-marks mxp)
+  (new (list (tuple 3 (s-union (list (s-leaf 0) (s-leaf 1) (s-leaf 2) (s-leaf 3) (s-leaf 4)
+                                     (s-leaf 5) (s-leaf 6) (s-leaf 7) (s-leaf 8)))))))
+(define type-of-id (->* (int typed-marks) stys)
+  (lambda (k ts)
+    (cond ((null? ts) nil)
+          ((= k (extract (car ts) 1)) (list (extract (car ts) 2)))
+          (else (type-of-id k (cdr ts))))))
+(define mark-in (->* (symbol marked) int)
+  (lambda (n ms)
+    (cond ((null? ms) (cond ((symbol=? n 'else) 1) ((symbol=? n '=>) 2) ((symbol=? n 'atom) 3)
+                            (else 0)))
+          ((symbol=? n (extract (car ms) 1)) (extract (car ms) 2))
+          (else (mark-in n (cdr ms))))))
+;; The syntax type `n` is bound to, in a list of one, if it is one.
+(define type-named (->* (symbol) stys)
+  (lambda (n) (type-of-id (mark-in n (get marks)) (get syntax-types))))
+;; The trailmark `n` is bound to in `ms`, 0 if none: no syntax type of `ts`.
+(define trail-in (->* (symbol marked typed-marks) int)
+  (lambda (n ms ts) (let ((k (mark-in n ms))) (if (null? (type-of-id k ts)) k 0))))
 ;; What is said of a name a macro takes for a trailmark that is none.
 (define no-trailmark (->* (string) string)
   (lambda (n)
     (string-append "`" (string-append n (string-append "` names no trailmark here: `(define-syntax " (string-append n " (trailmark))`"))))))
-(define mark-in (->* (symbol marked) int)
-  (lambda (n ms)
-    (cond ((null? ms) (cond ((symbol=? n 'else) 1) ((symbol=? n '=>) 2) (else 0)))
-          ((symbol=? n (extract (car ms) 1)) (extract (car ms) 2))
-          (else (mark-in n (cdr ms))))))
 ;; Whether typed hole `h` (none or one) has its effect written `pure`.
 (define pure-hole? (->* ((listof hole acyclic)) bool)
   (lambda (h)
@@ -976,13 +1081,13 @@
       (s-expr () 0) (s-bvar () 1) (s-id () 2) (s-data () 3) (s-type () 4) (s-label () 5)
       (s-nil () 6) (s-literal (n) 7) (s-pair (a d) 8) (s-lambda () 10) (s-defn () 11)
       (s-dvar () 12) (s-kind () 13) (s-item () 14) (s-mark (n i) 15) (s-rules () 16)
-      (else y 9))))
+      (s-leaf (c) 17) (else y 9))))
 ;; Whether a pattern variable of type `t` has an expression in it: not a
 ;; binder, name, label, datum or type.
 (define affine-kind? (->* (sty) bool)
   (lambda (t)
     (let ((k (mx-types-kind-of t)))
-      (not (or (= k 1) (= k 2) (= k 5) (= k 3) (= k 4) (= k 12) (= k 13))))))
+      (not (or (= k 1) (= k 2) (= k 5) (= k 3) (= k 4) (= k 12) (= k 13) (= k 17))))))
 (define oneof-apart string
   (string-append "a syntax type: a `oneof`'s members must be told apart by their shapes in the "
                  "source (an `expr` may be anything)"))
@@ -1004,6 +1109,7 @@
 (define literal-of (->* (sty) symbol)
   (lambda (t) (tagcase t (s-literal (n) n) (else y (string->symbol "")))))
 (define mark-of (->* (sty) int) (lambda (t) (tagcase t (s-mark (n i) i) (else y 0))))
+(define leaf-of (->* (sty) int) (lambda (t) (tagcase t (s-leaf (c) c) (else y -1))))
 ;; Whether kind `k` is a binder's, `bvar` or `dvar`; one any syntax may be
 ;; of, `expr`, `data`, `desc`, `kind` or `defn`.
 (define binder-kind? (->* (int) bool) (lambda (k) (or (= k 1) (= k 12))))
@@ -1037,6 +1143,10 @@
         ((and (= ka 15) (= kb 15)) (= (mark-of a) (mark-of b)))
         ((or (and (= ka 15) (= kb 2)) (and (= ka 2) (= kb 15))) #t)
         ((or (= ka 15) (= kb 15)) #f)
+        ;; A literal is one of its kind (`leaf-meets?`).
+        ((and (= ka 17) (= kb 17)) (= (leaf-of a) (leaf-of b)))
+        ((= ka 17) (leaf-meets? (leaf-of a) kb))
+        ((= kb 17) (leaf-meets? (leaf-of b) ka))
         ((and (= ka 7) (or (= kb 0) (binder-kind? kb))) #f)
         ((and (= kb 7) (or (= ka 0) (binder-kind? ka))) #f)
         ;; A lambda is a list: no name, `()` or label, and any list.
@@ -1116,9 +1226,6 @@
                   (s-dvar () (s-export elem0 (bind-rib (list (tuple (the addr nil) 4)))))
                   (else y elem0))))
       (s-mu (s-union (seq-body elem)) -1 -1))))
-;; Whether `s` is the name `...`.
-(define ellipsis? (->* (syn) bool)
-  (lambda (s) (and (syn-symbol? s) (string=? (syn-name s) "..."))))
 (define scope-of (->* (symbol mu-scope) int)
   (lambda (n scope)
     (cond ((null? scope) -1)
@@ -1135,7 +1242,7 @@
       (let ((mu (scope-of n scope)))
         (if (>= mu 0)
             (s-var mu)
-            (let ((t (mx-types-named-of n mx-types-named)))
+            (let ((t (if (null? (mx-types-named-of n mx-types-named)) (type-named n) (mx-types-named-of n mx-types-named))))
               (if (null? t)
                   (case n
                     ((expr) (s-expr)) ((bvar) (s-bvar)) ((id) (s-id)) ((data) (s-data))
@@ -1144,6 +1251,8 @@
                     ;; expression is typed.
                     ((desc) (s-type)) ((label) (s-label)) ((dvar) (s-dvar)) ((kind) (s-kind))
                     ((item) (s-item))
+                    ((symbol keyword string utf8 bytevector char boolean integer real)
+                     (s-leaf (leaf-named (symbol->string n))))
                     ((type)
                      (begin (fail-at mx-fail (string-append "a syntax type: a part that is a "
                                                          (string-append "description is written `desc`, not "
@@ -1155,13 +1264,13 @@
                        (fail-at mx-fail (string-append "a syntax type: `" (string-append (symbol->string n) (string-append "` is "
                                                     (string-append "none (`expr`, `bvar`, `id`, `data`, `desc`, "
                                                     (string-append "`label`, `lambda`, `dvar`, `kind`, `item`, "
-                                                    "or a `mu`'s variable)")))))
+                                                    (string-append "a literal's kind, `symbol`, `keyword`, "
+                                                    (string-append "`string`, `utf8`, `bytevector`, `char`, "
+                                                    (string-append "`boolean`, `integer` or `real`, or a `mu`'s "
+                                                    "variable)"))))))))
                                 s)
                        (s-nil))))
                   (car t))))))))
-;; A proper list's elements; none if `s` is not one.
-(define proper-items (->* (syn) syns-a)
-  (lambda (s) (tagcase s (mx-eager-reader-types-lst (items d a b x) items) (else y nil))))
 (define-rec
 ;; Whether `t` uses the variable of the `mu` `id` around it only under a
 ;; pair, a `mu` inside it looked into too: none unfolds to itself.
@@ -1179,12 +1288,6 @@
 ;; Whether `s` is a proper list of one or more.
 (define proper? (->* (syn) bool)
   (lambda (s) (tagcase s (mx-eager-reader-types-lst (items d a b x) (not (null? items))) (else y #f))))
-;; A keyword's name.
-(define keyword-name (->* (syn) string)
-  (lambda (s)
-    (tagcase s
-      (atom (d a b x) (if (mx-keyword? d) (symbol->string (mx-keyword->symbol d)) ""))
-      (else y ""))))
 ;; A typed hole's keywords and what each says, `#:type T` and, of an `expr`,
 ;; `#:effect E`, each once: from `parts`, onto `ty` and `eff`; `kind`, the
 ;; part's.
@@ -1246,17 +1349,6 @@
           (cond ((string=? k "a") (cons #t (mx-types-path-steps mx-fail (cdr ks))))
                 ((string=? k "d") (cons #f (mx-types-path-steps mx-fail (cdr ks))))
                 (else (begin (fail-at mx-fail path-usage (car ks)) (the addr nil))))))))
-(define a-or-d? (->* (string int) bool)
-  (lambda (s i)
-    (or (= i (string-length s))
-        (and (or (char=? (string-ref s i) #\A) (char=? (string-ref s i) #\D))
-             (a-or-d? s (+ i 1))))))
-;; The steps of `s`'s letters, the last first: from `j` on, onto `out`.
-(define mx-types-steps (->* (string int addr) addr)
-  (lambda (s j out)
-    (if (= j (string-length s))
-        out
-        (mx-types-steps s (+ j 1) (cons (char=? (string-ref s j) #\A) out)))))
 ;; An address, `A`s and `D`s read right to left, or `()`, none: its steps,
 ;; first first.
 (define read-addr (->* (fails syn) addr)
@@ -1268,7 +1360,7 @@
         ((let ((ps (proper-items a))) (and (pair? ps) (syn-symbol? (car ps))
                                            (string=? (syn-name (car ps)) "path")))
          (mx-types-path-steps mx-fail (cdr (proper-items a))))
-        ((and (> (string-length name) 0) (a-or-d? name 0)) (mx-types-steps name 0 nil))
+        ((and (> (string-length name) 0) (a-or-d? name 0)) (mx-syntax-steps name 0 nil))
         (else (begin (fail-at mx-fail path-usage a) (the addr nil)))))))
 (define read-rib (->* (fails syns-a) entries)
   (lambda (mx-fail es)
@@ -1373,12 +1465,13 @@
             (let ((n (nth (proper-items s) 1)))
               (cond ((not (syn-symbol? n))
                      (begin (fail-at mx-fail "a syntax type: `(trailmark name)`" s) (s-nil)))
-                    ((= (mark-in (syn-symbol n) (get marks)) 0)
+                    ((= (trail-in (syn-symbol n) (get marks) (get syntax-types)) 0)
                      (begin (fail-at mx-fail (string-append "a syntax type: "
                                                          (no-trailmark (syn-name n)))
                                      s)
                             (s-nil)))
-                    (else (s-mark (syn-symbol n) (mark-in (syn-symbol n) (get marks)))))))
+                    (else (s-mark (syn-symbol n)
+                                  (trail-in (syn-symbol n) (get marks) (get syntax-types)))))))
            (else (read-pair mx-fail s parts mx-types-named scope))))))))
 ;; The items of a list type ending in `σ ...`: the last `σ` repeated
 ;; (`macros.rs`'s `seq`), read under its `mu`, after the ones before it,
@@ -1600,8 +1693,7 @@
               (tagcase b (s-union (ms) (out-of-mu (seq-members ms nil #f) t)) (else y nil)))
             (else y nil))
           caged))))
-(define peel-export (->* (sty) sty)
-  (lambda (m) (tagcase m (s-export (c x) c) (else y m))))
+(define peel-export (->* (sty) sty) (lambda (m) (tagcase m (s-export (c x) c) (else y m))))
 (define rest-imported? (->* (stys) bool)
   (lambda (ms)
     (and (not (null? ms))
@@ -1626,23 +1718,6 @@
       (s-import (b x) (peel b)) (s-export (b x) (peel b)) (s-many (b) (peel b))
       (s-typed (b h) (peel b))
       (else y t))))
-;; `x` of `(x ...)`, a part repeated, in a list of one, if `s` is one.
-(define ellipsis-of (->* (syn) syns-a)
-  (lambda (s)
-    (let ((items (proper-items s)))
-      (if (and (= (len items) 2) (ellipsis? (nth items 1))) (list (car items)) nil))))
-;; Whether `s` is a lambda as the checkers take one: a `lambda`, `rlambda`
-;; or `vlambda`, in `plambda`s and `the`s (`macros.rs`'s `lambda_shaped`).
-(define lambda-shaped? (->* (syn) bool)
-  (lambda (s)
-    (let* ((items (proper-items s))
-           (head (if (and (not (null? items)) (syn-symbol? (car items)))
-                     (syn-name (car items))
-                     "")))
-      (cond ((or (string=? head "lambda") (string=? head "rlambda") (string=? head "vlambda")) #t)
-            ((and (or (string=? head "plambda") (string=? head "the")) (= (len items) 3))
-             (lambda-shaped? (nth items 2)))
-            (else #f)))))
 ;; The kernel's forms' signatures, each by its name, and its definitions'
 ;; (its `begin` of them not its `begin` of expressions), its abbreviations
 ;; read on the way, `defn` among them, which no macro's signature names:
@@ -1670,8 +1745,7 @@
                                         (list (tuple 'defn (s-defn))) nil nil))
           #u)
       (get kernel-read))))
-(define kernel-sigs (->* (fails) mx-types-named)
-  (lambda (mx-fail) (extract (kernel-tables mx-fail) 1)))
+(define kernel-sigs (->* (fails) mx-types-named) (lambda (mx-fail) (extract (kernel-tables mx-fail) 1)))
 (define kernel-definitions (->* (fails) mx-types-named)
   (lambda (mx-fail) (extract (kernel-tables mx-fail) 2)))
 ;; Whether `s` is a word the kernel's signatures write, `(literal else)`,
@@ -1730,6 +1804,7 @@
     (tagcase a
       (s-literal (n) (tagcase b (s-literal (m) (symbol=? n m)) (else y #f)))
       (s-mark (n i) (= i (mark-of b)))
+      (s-leaf (c) (= c (leaf-of b)))
       (s-pair (x y) (tagcase b (s-pair (p q) (and (sty=? x p) (sty=? y q))) (else z #f)))
       (s-import (x p) (tagcase b (s-import (y q) (and (sty=? x y) (bind=? p q))) (else z #f)))
       (s-export (x p) (tagcase b (s-export (y q) (and (sty=? x y) (bind=? p q))) (else z #f)))
@@ -1773,9 +1848,13 @@
     (tagcase a
       (s-import (x p) (tagcase b (s-import (y q) (and (bind=? p q) (sub? x y more))) (else z #f)))
       (s-export (x p) (tagcase b (s-export (y q) (and (bind=? p q) (sub? x y more))) (else z #f)))
+      ;; A datum: what binds and refers to nothing, a list of them.
       (s-pair (a1 d1)
-        (tagcase b (s-pair (a2 d2) (and (sub? a1 a2 more) (sub? d1 d2 more))) (else z #f)))
-      (else y (or (and (= (mx-types-kind-of a) 10) (= (mx-types-kind-of b) 0)) (sty=? a b))))))
+        (tagcase b
+          (s-pair (a2 d2) (and (sub? a1 a2 more) (sub? d1 d2 more)))
+          (else z (and (= (mx-types-kind-of b) 3) (sub? a1 b more) (sub? d1 b more)))))
+      (else y (or (and (= (mx-types-kind-of a) 10) (= (mx-types-kind-of b) 0)) (sty=? a b)
+                  (and (= (mx-types-kind-of b) 3) (mx-syntax-int-in? (mx-types-kind-of a) (list 6 7 15 17))))))))
 (all-sub? (->* (stys sty assumed) bool)
   (lambda (ms b more) (or (null? ms) (and (sub? (car ms) b more) (all-sub? (cdr ms) b more)))))
 (any-sub? (->* (sty stys assumed) bool)
@@ -1918,15 +1997,128 @@
       (s-union (ms)
         (let ((mx-parser-types-names (names-of ms))) (if (and (not (null? mx-parser-types-names)) (null? (cdr mx-parser-types-names))) mx-parser-types-names nil)))
       (else y nil))))
+(define alike-exports? (->* (stys mx-types-bind) bool)
+  (lambda (ms b)
+    (or (null? ms)
+        (and (tagcase (car ms) (s-export (x c) (bind=? c b)) (else y #f))
+             (alike-exports? (cdr ms) b)))))
+(define peeled-each (->* (stys) stys)
+  (lambda (ms) (if (null? ms) nil (cons (peel-export (car ms)) (peeled-each (cdr ms))))))
+(define node-exports (ref (arrayof rooted mxp) mxp) (new (make-array 256 (the rooted nil))))
+(define node-export (->* (int) rooted) (lambda (i) (array-ref (get node-exports) i)))
+(define with-export (->* (int mx-types-bind int) unit)
+  (lambda (i b root) (array-set! (get node-exports) i (the rooted (list (tuple b root))))))
+(define mx-nodes-narrowed (->* (int stys int) sty)
+  (lambda (at left root)
+    (let ((b (tagcase (car left)
+               (s-export (x b) (list b))
+               (else y (the (listof mx-types-bind acyclic) nil)))))
+      (cond ((null? (cdr left)) (car left))
+            ((and (null? (node-export at)) (not (null? b)) (alike-exports? left (car b)))
+             (begin (with-export at (car b) root) (s-union (peeled-each left))))
+            (else (s-union left))))))
+(define mark-code (->* (symbol macro-env marked typed-marks) int)
+  (lambda (n ds ms ts) (if (null? (macro-of n ds)) (trail-in n ms ts) 0)))
+;; The trailmark name `n` is bound to, where it is read: its number, or 0
+;; (`macros.rs`'s `mark_of`); and so, `ds` the macros and `ms` the
+;; trailmarks, for `fits?`, as `pvar-shape`'s are, a trailmark's minus it.
+(define mark-now (->* (symbol) int)
+  (lambda (n) (mark-code n (get defined) (get marks) (get syntax-types))))
+(define wild? (->* (syn) bool)
+  (lambda (p) (and (syn-symbol? p) (= (mark-now (syn-symbol p)) 0) (not (ellipsis? p)))))
+(define-rec
+;; Whether pattern `p` matches all syntax of type `t`: a pattern variable or
+;; `_` anything; `()` all of `()`; a trailmark all of itself; a list all of
+;; a list type its parts cover; a `oneof` each member covered.
+(covers? (->* (syn sty) bool)
+  (lambda (p t0)
+    (or (wild? p)
+        (let ((t (unfold t0)))
+          (tagcase t
+            (s-union (ms) (all-cover? p ms))
+            (s-nil () (syn-nil? p))
+            (s-mark (n i) (and (syn-symbol? p) (= (mark-now (syn-symbol p)) i)))
+            (s-pair (a d)
+              (let ((parts (split p)))
+                (and (not (null? parts)) (null? (ellipsis-of p))
+                     (covers? (car parts) a) (covers? (nth parts 1) d))))
+            (else y #f))))))
+(all-cover? (->* (syn stys) bool)
+  (lambda (p ms) (or (null? ms) (and (covers? p (car ms)) (all-cover? p (cdr ms)))))))
+;; Whether pattern `p`, of type `t`, matches every use whose part at `path`
+;; is of `m`, a member of the `oneof` there: all of `m` there, anything
+;; elsewhere. Only through lists, no `oneof` or ellipsis on the way.
+(define covers-at? (->* (syn sty addr sty) bool)
+  (lambda (p t path m)
+    (cond ((null? path) (covers? p m))
+          ((wild? p) #t)
+          (else
+           (let ((u (unfold t)) (parts (if (null? (ellipsis-of p)) (split p) (the syns-a nil))))
+             (tagcase u
+               (s-pair (a d)
+                 (and (not (null? parts))
+                      (if (car path)
+                          (and (covers-at? (car parts) a (cdr path) m) (covers? (nth parts 1) d))
+                          (and (covers? (car parts) a) (covers-at? (nth parts 1) d (cdr path) m)))))
+               (else y #f)))))))
+(define earlier-sig (ref stys mxp) (new nil))
+(define covered? (->* (sty addr syns-a) bool)
+  (lambda (m path ps)
+    (and (not (null? ps))
+         (or (covers-at? (car ps) (car (get earlier-sig)) path m) (covered? m path (cdr ps))))))
+(define earlier-pats (ref syns-a mxp) (new nil))
+(define uncovered (->* (stys addr) stys)
+  (lambda (ms path)
+    (cond ((null? ms) nil)
+          ((covered? (car ms) path (get earlier-pats)) (uncovered (cdr ms) path))
+          (else (cons (car ms) (uncovered (cdr ms) path))))))
+(define some-covered? (->* (stys addr) bool)
+  (lambda (ms path)
+    (and (not (null? ms))
+         (or (covered? (car ms) path (get earlier-pats)) (some-covered? (cdr ms) path)))))
+(define earlier-on (ref bool mxp) (new #f))
+(define node-paths (ref (arrayof addr mxp) mxp) (new (make-array 256 (the addr nil))))
+(define node-path (->* (int) addr) (lambda (i) (array-ref (get node-paths) i)))
+;; A pattern variable at node `at` of type `t`, from `root`, narrowed by
+;; the clauses before it (`macros.rs`'s `covers_at`, `TODO.md` §319): of a
+;; `oneof`, the members no earlier clause covers there, in a list of one,
+;; if some are and some are not; else the name's member, if one is
+;; (`name-fit-of`). Members left that export alike: the node exports that.
+(define pvar-fit (->* (int sty int) stys)
+  (lambda (at t root)
+    (let* ((u (unfold t)) (ms (tagcase u (s-union (ms) ms) (else y (the stys nil))))
+           (on (and (get earlier-on) (not (null? (get earlier-pats))) (not (null? ms))))
+           (left (if on (uncovered ms (node-path at)) ms)))
+      (if (or (not on) (null? left) (not (some-covered? ms (node-path at))))
+          (name-fit-of u)
+          (list (mx-nodes-narrowed at left root))))))
+(define earlier-saved (->* () earlier-state)
+  (lambda () (tuple (get earlier-sig) (get earlier-pats))))
+(define earlier-begin! (->* (sty) unit)
+  (lambda (sig) (begin (set earlier-sig (list sig)) (set earlier-pats nil))))
+(define earlier-restore! (->* (earlier-state) unit)
+  (lambda (e) (begin (set earlier-sig (extract e 1)) (set earlier-pats (extract e 2)))))
+(define earlier-on! (->* () unit) (lambda () (set earlier-on #t)))
+;; Root `r` of clause pattern `p` aligned: one more clause before the next.
+(define clause-aligned (->* (int syn) int)
+  (lambda (r p)
+    (begin (set earlier-on #f) (set earlier-pats (append (get earlier-pats) (list p))) r)))
+(define bind-empty? (->* (mx-types-bind) bool)
+  (lambda (b)
+    (tagcase b
+      (bind-rib (es) (null? es)) (bind-cage (rs) (null? rs)) (bind-direct (as) (null? as))
+      (bind-earlier (as) (null? as)) (else y #f))))
+;; Whether node `t` exports, by its type, nothing.
+(define exports-nothing? (->* (int) bool)
+  (lambda (t)
+    (let ((e (node-export t))) (and (not (null? e)) (bind-empty? (extract (car e) 1))))))
 (define atom-at (subr pure (int) syn) (lambda (a) (atom '() a a 0)))
 ;; The nodes, a field's array each, so that a field set is one store (a
 ;; program's are a million, each set some times: `TODO.md` §239). `node`,
 ;; as a tuple, is what a node's fields are, in this order.
 (define node-syns (ref (arrayof syn mxp) mxp) (new (make-array 256 (atom-at 0))))
-(define node-paths (ref (arrayof addr mxp) mxp) (new (make-array 256 (the addr nil))))
 (define node-cores (ref (arrayof sty mxp) mxp) (new (make-array 256 (s-nil))))
 (define node-importss (ref (arrayof rooted mxp) mxp) (new (make-array 256 (the rooted nil))))
-(define node-exports (ref (arrayof rooted mxp) mxp) (new (make-array 256 (the rooted nil))))
 (define node-manys (ref (arrayof bool mxp) mxp) (new (make-array 256 #f)))
 (define node-kidss (ref (arrayof mx-nodes-kids mxp) mxp) (new (make-array 256 (k-other))))
 (define node-holes (ref (arrayof holes mxp) mxp) (new (make-array 256 (the holes nil))))
@@ -1935,10 +2127,8 @@
 (define node-heads (ref (arrayof bool mxp) mxp) (new (make-array 256 #f)))
 (define nnodes (ref int mxp) (new 0))
 (define node-syn (->* (int) syn) (lambda (i) (array-ref (get node-syns) i)))
-(define node-path (->* (int) addr) (lambda (i) (array-ref (get node-paths) i)))
 (define node-core (->* (int) sty) (lambda (i) (array-ref (get node-cores) i)))
 (define node-imports (->* (int) rooted) (lambda (i) (array-ref (get node-importss) i)))
-(define node-export (->* (int) rooted) (lambda (i) (array-ref (get node-exports) i)))
 (define node-many? (->* (int) bool) (lambda (i) (array-ref (get node-manys) i)))
 (define node-kids (->* (int) mx-nodes-kids) (lambda (i) (array-ref (get node-kidss) i)))
 (define node-hole (->* (int) holes) (lambda (i) (array-ref (get node-holes) i)))
@@ -1949,8 +2139,6 @@
   (lambda (i b root)
     (array-set! (get node-importss) i
                 (append (node-imports i) (the rooted (list (tuple b root)))))))
-(define with-export (->* (int mx-types-bind int) unit)
-  (lambda (i b root) (array-set! (get node-exports) i (the rooted (list (tuple b root))))))
 (define with-many (->* (int) unit) (lambda (i) (array-set! (get node-manys) i #t)))
 (define with-hole (->* (int hole) unit)
   (lambda (i h) (array-set! (get node-holes) i (the holes (list h)))))
@@ -2037,7 +2225,7 @@
 (define nodes-reset! (->* () unit)
   (lambda ()
     (begin (set nnodes 0) (set desc-roots nil) (set mx-nodes-repeated nil) (set seq-depths nil)
-           (set cage-seqs nil) (set pending nil) (set scoped-on #f))))
+           (set cage-seqs nil) (set pending nil) (set scoped-on #f) (set earlier-on #f))))
 (define repeated! (->* (int) unit)
   (lambda (e)
     (begin (set mx-nodes-repeated (cons e (get mx-nodes-repeated))) (array-set! (get repeated-marks) e #t))))
@@ -2084,12 +2272,6 @@
             ((= (mx-types-kind-of (extract (car p) 1)) 5) 3)
             ((name-kind? (mx-types-kind-of (extract (car p) 1))) 1)
             (else 2)))))
-(define mark-code (->* (symbol macro-env marked) int)
-  (lambda (n ds ms) (if (null? (macro-of n ds)) (mark-in n ms) 0)))
-;; The trailmark name `n` is bound to, where it is read: its number, or 0
-;; (`macros.rs`'s `mark_of`); and so, `ds` the macros and `ms` the
-;; trailmarks, for `fits?`, as `pvar-shape`'s are, a trailmark's minus it.
-(define mark-now (->* (symbol) int) (lambda (n) (mark-code n (get defined) (get marks))))
 (define mx-nodes-union? (->* (sty) bool) (lambda (t) (tagcase t (s-union (ms) #t) (else y #f))))
 ;;; ------------------------------------------------------------ shapes
 
@@ -2154,6 +2336,8 @@
             (s-expr () (and (or program? (not (reserved-syn? s))) (not (syn-nil? s))))
             (s-lambda () (lambda-shaped? s))
             (s-defn () (not (null? (split s))))
+            ;; A literal of its kind; a trailmark's name, taken above, none.
+            (s-leaf (c) (= (syn-leaf s) c))
             (else y #t))))))))
 (any-fits? (->* (stys syn int (subr (read mxp) (symbol) int) int) bool)
   (lambda (ms s mode pvar? depth)
@@ -2164,11 +2348,11 @@
 ;; Those of `ms` that `s` fits.
 (define mx-nodes-fitting (->* (stys syn int pvars) stys)
   (lambda (ms s mode ps)
-    (let ((ds (get defined)) (ks (get marks)))
+    (let ((ds (get defined)) (ks (get marks)) (ts (get syntax-types)))
       (cond ((null? ms) nil)
             ((mx-nodes-fits? (car ms) s mode
                     (lambda ((n symbol))
-                      (let ((p (pvar-shape n ps))) (if (> p 0) p (- 0 (mark-code n ds ks))))))
+                      (let ((p (pvar-shape n ps))) (if (> p 0) p (- 0 (mark-code n ds ks ts))))))
              (cons (car ms) (mx-nodes-fitting (cdr ms) s mode ps)))
             (else (mx-nodes-fitting (cdr ms) s mode ps))))))
 ;; A pattern variable written somewhere inside `s`, in a list of one.
@@ -2318,6 +2502,16 @@
     (let ((rest (s-pair (s-rules) (s-nil))))
       (s-export (s-pair (s-bvar) (if signed (s-pair (s-data) rest) rest))
                 (bind-rib (list (tuple (list #t) 1)))))))
+;; Literal `s` aligned with a literal's kind `c`: one of that kind, a symbol
+;; no trailmark, which is one only where its signature writes it.
+(define align-leaf (->* (fails syn int) unit)
+  (lambda (mx-fail s c)
+    (cond ((and (= c 0) (syn-symbol? s) (not (= (mark-now (syn-symbol s)) 0)))
+           (fail-at mx-fail (string-append "`" (string-append (syn-name s) (string-append "` is a trailmark, which is no symbol "
+                                        "a literal may be")))
+                    s))
+          ((= (syn-leaf s) c) #u)
+          (else (fail-at mx-fail (string-append "`" (string-append (show-syn s) (string-append "` is not " (leaf-said c)))) s)))))
 ;; A `define-syntax` with a signature in a transformer a template writes:
 ;; its signature a datum.
 (define rules-define-sig (->* () sty)
@@ -2472,6 +2666,41 @@
   (lambda (ks i) (if (= i 0) (car ks) (kid (cdr ks) (- i 1)))))
 (define len-kids (->* ((listof int acyclic)) int)
   (lambda (ks) (if (null? ks) 0 (+ 1 (len-kids (cdr ks))))))
+(define pinfo-at (->* (int (tupleof int mx-env-indexed-env bool int)) pinfo)
+  (lambda (at f)
+    (tuple (node-core at) (env-levels (extract f 2)) (extract f 3) (node-hole at) (extract f 4))))
+(define pvars-of (->* (fails mx-nodes-found pvars int) pvars)
+  (lambda (mx-fail fs ps defn)
+    (if (null? fs)
+        ps
+        (let ((at (extract (car fs) 1)))
+          (tagcase (node-kids at)
+            (k-pvar (n)
+              (cond
+                ((and (> (extract (car fs) 4) 0) (not (null? (node-hole at))))
+                 (begin (fail-at mx-fail "a typed part under an ellipsis: not yet" (node-syn at)) ps))
+                ((pvar? n ps)
+                  (begin (fail-at mx-fail (string-append "`" (string-append (symbol->string n) (string-append "` is a pattern "
+                                                      "variable twice")))
+                                  (node-syn at))
+                         ps))
+                (else
+                  (cond
+                    ((and (= defn 1) (not (null? (node-hole at))))
+                      (begin (fail-at mx-fail (string-append "a macro that makes definitions has no "
+                                                          (string-append "typed parts, not yet: what each use "
+                                                          "defines is checked where it is"))
+                                      (node-syn at))
+                             ps))
+                    ((and (= defn 2) (not (null? (node-hole at))))
+                     (begin (fail-at mx-fail "a macro that makes a description has no typed parts"
+                                     (node-syn at))
+                            ps))
+                    (else
+                      (pvars-of mx-fail (cdr fs)
+                                (append ps (the pvars (list (tuple n (pinfo-at at (car fs))))))
+                                defn))))))
+            (else y (pvars-of mx-fail (cdr fs) ps defn)))))))
 
 ;;; ============================================================ macros-align.fx (whole)
 
@@ -2728,7 +2957,7 @@
                       (and (= mode 1) (pvar? (syn-symbol s) ps))))
              ;; A pattern's variable where a name or a list may be: the
              ;; name's shape, if one member is a name's.
-             (let ((one (if (= mode 0) (name-fit-of (unfold t)) (the stys nil))))
+             (let ((one (if (= mode 0) (pvar-fit at t root) (the stys nil))))
                (if (null? one)
                    (with-kids at (k-pvar (syn-symbol s)))
                    (fill mx-fail mode ps at (car one) s root))))
@@ -2826,8 +3055,8 @@
               (said (string-append (shown) (string-append " where the trailmark `" (string-append (symbol->string n)
                                    "` is written"))))))
         (s-bvar () (fill-binder mx-fail mode at s #f))
-        (s-dvar () (fill-binder mx-fail mode at s #t))
-        (s-kind () #u)
+        (s-dvar () (fill-binder mx-fail mode at s #t)) (s-kind () #u)
+        (s-leaf (c) (align-leaf mx-fail s c))
         (s-id ()
           (if (syn-symbol? s)
               (if (writes? mode) (with-kids at (k-ref (syn-symbol s) #f 0)) #u)
@@ -3512,6 +3741,7 @@
                     ;; A use's description: what its own `poly`s bind is the
                     ;; use's, which nothing the template writes can name.
                     ((and (= delta 2) (= (mx-types-kind-of (node-core t)) 4)) rest)
+                    ((and (= delta 2) (exports-nothing? t)) rest)
                     ((= delta 2) (cons (atm-rib-of n) rest))
                     ((= delta 3) (begin (env-in-rib mx-fail ts) rest))
                     (else rest)))
@@ -3576,7 +3806,9 @@
 (levels-of (->* (fails int syn) mx-env-types-levels)
   (lambda (mx-fail t s)
     (tagcase (node-kids t)
-      (k-pvar (n) (list (lv-cage n)))
+      ;; Of a type that exports nothing (its members' alike, narrowed):
+      ;; nothing; else what it gives.
+      (k-pvar (n) (if (exports-nothing? t) nil (list (lv-cage n))))
       ;; A ribcage's list by ellipsis: what each element exports.
       (mx-nodes-k-seq (x)
         (gathered-levels t (if (and (cage-seq? t) (null? (node-export t)))
@@ -3833,6 +4065,9 @@
         ((or (and (= kh 3) (= kw 3)) (and (= kh 4) (= kw 4)) (and (= kh 5) (= kw 5))
              (and (= kh 13) (= kw 13)))
          #u)
+        ;; A literal where one of its kind is, or a datum: a `oneof` of
+        ;; literals, `()` and lists of them too.
+        ((and (or (= kh 17) (= kw 3)) (sub? have want nil)) #u)
         (else
          ;; In a macro the template defines, whose own check is the defined
          ;; macro's, where it is defined.
@@ -5865,6 +6100,8 @@
     (let ((items (proper t)))
       (and (not (null? items)) (syn-symbol? (car items))
            (string=? (syn-name (car items)) "trailmark")))))
+;; Whether `s` is `(syntax-type …)`; `form`'s, if it defines one.
+(define syntax-type? (->* (syn) bool) (lambda (s) (string=? (mx-files-head-name s) "syntax-type")))
 (define written-one (->* (fails syn syns-a syn string) mx-files-written)
   (lambda (mx-fail name rest at usage)
     (let ((none (tuple (string->symbol "") (the syns-a nil) (the mx-parser-types-names nil) (the syns-a nil) at)))
@@ -5873,6 +6110,10 @@
          (begin (fail-at mx-fail (string-append usage ": a macro's name, not a form's") name) none))
         ((and (= (len rest) 1) (trailmark? (car rest)))
          (begin (fail-at mx-fail "a trailmark is defined alone, by `define-syntax`" at) none))
+        ((and (= (len rest) 1) (syntax-type? (car rest)) (not (= (len (proper (car rest))) 2)))
+         (begin (fail-at mx-fail "`(syntax-type σ)`" (car rest)) none))
+        ((and (= (len rest) 1) (syntax-type? (car rest)))
+         (begin (fail-at mx-fail "a syntax type is defined alone, by `define-syntax`" at) none))
         ((and (= (len rest) 1) (rules? (car rest)))
          (rules-written mx-fail (syn-symbol name) nil (car rest) at))
         ((and (= (len rest) 2) (rules? (nth rest 1)))
@@ -5938,6 +6179,45 @@
            (set mark-count (+ (get mark-count) 1))
            (set marks (cons (tuple (syn-symbol name) (get mark-count)) (get marks)))
            (list (syn-symbol name))))))))
+(define syntax-type-form (->* (syn) syns-a)
+  (lambda (form)
+    (let ((items (proper form)))
+      (if (and (= (len items) 3) (string=? (mx-files-head-name form) "define-syntax")
+               (syntax-type? (nth items 2)))
+          (list (nth items 2))
+          nil))))
+(define builtin-stys (listof string acyclic)
+  (list "expr" "lambda" "bvar" "id" "data" "desc" "type" "label" "dvar" "kind" "item" "defn"
+        "symbol" "keyword" "string" "utf8" "bytevector" "char" "boolean" "integer" "real"))
+(define mx-files-string-in? (->* (string (listof string acyclic)) bool)
+  (lambda (n ns) (and (not (null? ns)) (or (string=? n (car ns)) (mx-files-string-in? n (cdr ns))))))
+;; Whether `n` names a syntax type no definition binds (`BUILTIN_STYS`, and
+;; a literal's kinds).
+(define builtin-sty? (->* (string) bool) (lambda (n) (mx-files-string-in? n builtin-stys)))
+;; Syntax type `form` defined (`macros.rs`'s `Mark::sty`, `TODO.md` §319),
+;; bound as a trailmark is, apart from the macros: its name.
+(define define-syntax-type (->* (fails syn) mx-parser-types-names)
+  (lambda (mx-fail form)
+    (let* ((name (nth (proper form) 1)) (t (nth (proper form) 2)) (parts (cdr (proper t))))
+      (cond
+        ((or (not (syn-symbol? name)) (reserved-syn? name))
+         (begin (fail-at mx-fail (string-append define-usage ": a macro's name, not a form's") name)
+                nil))
+        ((or (null? parts) (not (null? (cdr parts))))
+         (begin (fail-at mx-fail "`(syntax-type σ)`" t) nil))
+        ((builtin-sty? (syn-name name))
+         (begin (fail-at mx-fail (string-append "`" (string-append (syn-name name) (string-append "` is a syntax type already, "
+                                             "which a definition does not name again")))
+                         form)
+                nil))
+        (else
+         (let ((ty (read-sty mx-fail (car parts) nil nil)))
+           (begin
+             (set defined (macros-but (syn-symbol name) (get defined)))
+             (set mark-count (+ (get mark-count) 1))
+             (set marks (cons (tuple (syn-symbol name) (get mark-count)) (get marks)))
+             (set syntax-types (cons (tuple (get mark-count) ty) (get syntax-types)))
+             (list (syn-symbol name)))))))))
 ;; Macros `ns` defined: a trailmark of a name of theirs no longer is one.
 (define hide-marks! (->* (mx-parser-types-names) unit)
   (lambda (ns)
@@ -6393,7 +6673,8 @@
                 (let ((x (mx-types-kind-of t)) (y (mx-types-kind-of u)))
                   (or (and (= x 1) (or (= y 0) (= y 2) (= y 10)))
                       (and (= x 12) (or (= y 4) (= y 0) (= y 2)))
-                      (and (= x 5) (= y 0)) (and (= x 2) (= y 0)) (and (= x 0) (= y 10)))))
+                      (and (= x 5) (= y 0)) (and (= x 2) (= y 0)) (and (= x 0) (= y 10))
+                      (and (= x 17) (= y 3)))))
               (else z #f)))
           (else y #f)))))
 (define disagrees-any? (->* (kd kds) bool)
@@ -6509,7 +6790,7 @@
       (kd-ty (t)
         (let ((n (mx-types-kind-of t)))
           (cond ((= n 1) 0) ((= n 12) 1) ((= n 5) 2) ((= n 2) 3) ((= n 0) 6) ((= n 10) 7)
-                ((= n 3) 8) (else 4)))))))
+                ((= n 3) 8) ((= n 17) 5) (else 4)))))))
 (define least-ranked (->* (kds kd) kd)
   (lambda (ks best)
     (cond ((null? ks) best)
@@ -6533,14 +6814,14 @@
       (kd-ref (p) #t)
       (kd-ty (t)
         (let ((n (mx-types-kind-of t)))
-          (not (or (= n 1) (= n 12) (= n 3) (= n 4) (= n 5) (= n 13) (= n 11))))))))
+          (not (or (= n 1) (= n 12) (= n 3) (= n 4) (= n 5) (= n 13) (= n 11) (= n 17))))))))
 (define affine? (->* (kd) bool)
   (lambda (k)
     (tagcase k
       (kd-ref (p) #t)
       (kd-ty (t)
         (let ((n (mx-types-kind-of t)))
-          (not (or (= n 1) (= n 12) (= n 2) (= n 5) (= n 3) (= n 4) (= n 13))))))))
+          (not (or (= n 1) (= n 12) (= n 2) (= n 5) (= n 3) (= n 4) (= n 13) (= n 17))))))))
 ;; Whether `t` has an annotation whose addresses are from outside it.
 (define open? (->* (sty) bool)
   (lambda (t)
@@ -6979,6 +7260,7 @@
         (s-id () (sym "id")) (s-data () (sym "data")) (s-type () (sym "desc"))
         (s-label () (sym "label")) (s-dvar () (sym "dvar")) (s-kind () (sym "kind"))
         (s-defn () (sym "defn")) (s-item () (sym "item")) (s-rules () (sym "rules"))
+        (s-leaf (c) (sym (leaf-name c)))
         (s-nil () (mk-list nil a b))
         ;; A `syntax-rules`' trailmark, inferred as a word its pattern
         ;; writes; a reserved name but the standard trailmarks, a kernel
@@ -7333,12 +7615,12 @@
     (cond ((null? xs) nil)
           ((symbol=? (extract (car xs) 1) n) (cons (tuple n (list def)) (cdr xs)))
           (else (cons (car xs) (shape-set (cdr xs) n def))))))
-(define string-in? (->* (string (listof string acyclic)) bool)
-  (lambda (s xs) (and (not (null? xs)) (or (string=? s (car xs)) (string-in? s (cdr xs))))))
+(define mx-shown-string-in? (->* (string (listof string acyclic)) bool)
+  (lambda (s xs) (and (not (null? xs)) (or (string=? s (car xs)) (mx-shown-string-in? s (cdr xs))))))
 (define free? (->* (string) bool)
   (lambda (s)
     (not (or (string=? s "_") (string=? s "...") (string=? s "@") (string=? s ".")
-             (string=? s "in") (string-in? s (get used)) (shape-named? s (get mx-shown-shapes))))))
+             (string=? s "in") (mx-shown-string-in? s (get used)) (shape-named? s (get mx-shown-shapes))))))
 (define next-free (->* () string)
   (lambda ()
     (begin (set counter (+ (get counter) 1))
@@ -8575,7 +8857,7 @@
   (lambda (t)
     (tagcase t
       (s-expr () #t) (s-lambda () #t) (s-bvar () #t) (s-dvar () #t) (s-id () #t) (s-data () #t)
-      (s-type () #t) (s-label () #t) (s-kind () #t) (s-defn () #t) (s-item () #t)
+      (s-type () #t) (s-label () #t) (s-kind () #t) (s-defn () #t) (s-item () #t) (s-leaf (c) #t)
       (else y #f))))
 ;; The places of the nodes from `i` to `n` at a leaf of the signature.
 (define leaves-of (->* (fails int int mx-contracts-places) mx-contracts-places)
@@ -10274,42 +10556,6 @@
   (lambda (c)
     (tuple c c (the actions nil) (the pvars nil) (the mx-nodes-contracts nil) (def-env-top)
            (the marked nil) (the (listof int acyclic) nil))))
-;; What pattern variable `at` is, as the walk found it (`f`).
-(define pinfo-at (->* (int (tupleof int mx-env-indexed-env bool int)) pinfo)
-  (lambda (at f)
-    (tuple (node-core at) (env-levels (extract f 2)) (extract f 3) (node-hole at) (extract f 4))))
-(define pvars-of (->* (fails mx-nodes-found pvars int) pvars)
-  (lambda (mx-fail fs ps defn)
-    (if (null? fs)
-        ps
-        (let ((at (extract (car fs) 1)))
-          (tagcase (node-kids at)
-            (k-pvar (n)
-              (cond
-                ((and (> (extract (car fs) 4) 0) (not (null? (node-hole at))))
-                 (begin (fail-at mx-fail "a typed part under an ellipsis: not yet" (node-syn at)) ps))
-                ((pvar? n ps)
-                  (begin (fail-at mx-fail (string-append "`" (string-append (symbol->string n) (string-append "` is a pattern "
-                                                      "variable twice")))
-                                  (node-syn at))
-                         ps))
-                (else
-                  (cond
-                    ((and (= defn 1) (not (null? (node-hole at))))
-                      (begin (fail-at mx-fail (string-append "a macro that makes definitions has no "
-                                                          (string-append "typed parts, not yet: what each use "
-                                                          "defines is checked where it is"))
-                                      (node-syn at))
-                             ps))
-                    ((and (= defn 2) (not (null? (node-hole at))))
-                     (begin (fail-at mx-fail "a macro that makes a description has no typed parts"
-                                     (node-syn at))
-                            ps))
-                    (else
-                      (pvars-of mx-fail (cdr fs)
-                                (append ps (the pvars (list (tuple n (pinfo-at at (car fs))))))
-                                defn))))))
-            (else y (pvars-of mx-fail (cdr fs) ps defn)))))))
 ;; The pattern, aligned with the signature: each variable's type and
 ;; declared environment. A macro that makes definitions (`defn`) has no
 ;; typed parts: what each use defines is checked where it is. And what
@@ -10320,7 +10566,9 @@
   (lambda (mx-fail sig pattern defn lits)
     (begin
       (nodes-reset!)
-      (let* ((root (align mx-fail 0 (the pvars nil) sig pattern -1 nil))
+      (let* ((root (begin (earlier-on!)
+                          (clause-aligned (align mx-fail 0 (the pvars nil) sig pattern -1 nil)
+                                          pattern)))
              (mx-top-said (literals-said mx-fail lits 0))
              (mx-nodes-found (mx-scopes-walk mx-fail root env-empty #f 0))
              (e (node-export root))
@@ -10492,6 +10740,7 @@
                             (let ((h (car (internal-of (car head) (extract (car file) 4)))))
                               (cons (tuple path (act-macro-head h)) out2))
                             out2))))))
+;; What pattern variable `at` is, as the walk found it (`f`).
 ;; The template, an expression or definitions (`defn`), aligned with the
 ;; kernel's forms' signatures and the macros', its pattern variables placed
 ;; by the rules, and what is done to each of its names where it is
@@ -10594,12 +10843,20 @@
                  (inferred-each mx-fail (cdr ws) (cdr mx-files-written) (cdr inferred)))))))))
 ;; `w`'s clauses checked against signature `s`, none if one does not fit.
 (define tried-checks (ref (listof clauses acyclic) mxp) (new nil))
-(define check-each (->* (fails syns-a sty int syns-a mx-parser-types-names scopes symbol) clauses)
+(define check-from (->* (fails syns-a sty int syns-a mx-parser-types-names scopes symbol) clauses)
   (lambda (mx-fail cs sig defn poly lits file name)
     (if (null? cs)
         nil
         (let ((c (check-clause mx-fail (car cs) sig defn poly lits file name)))
-          (cons c (check-each mx-fail (cdr cs) sig defn poly lits file name))))))
+          (cons c (check-from mx-fail (cdr cs) sig defn poly lits file name))))))
+(define check-each (->* (fails syns-a sty int syns-a mx-parser-types-names scopes symbol) clauses)
+  (lambda (mx-fail cs sig defn poly lits file name)
+    ;; Each clause's pattern variables narrowed by the clauses before it
+    ;; (`pvar-fit`), of this macro's alone.
+    (let ((saved (earlier-saved)))
+      (begin (earlier-begin! sig)
+             (let ((r (check-from mx-fail cs sig defn poly lits file name)))
+               (begin (earlier-restore! saved) r))))))
 (define tried-check (->* (mx-files-written signed scopes) (listof clauses acyclic))
   (lambda (w s file)
     (let ((r (prompt parse-tag
@@ -10669,9 +10926,12 @@
            (undo (lambda ((m string) (a int) (b int))
                    (begin (set defined before) (mx-fail m a b)))))
       (cond ((not (null? (trailmark-form form))) (define-trailmark mx-fail form))
+            ((not (null? (syntax-type-form form))) (define-syntax-type mx-fail form))
             ((null? (procedural-form form))
              (define-written undo (mx-files-written-of undo form) file before))
-            (else (define-procedural mx-fail form (def-env-of-file file)))))))
+            ;; A macro of a trailmark's or a syntax type's name hides it.
+            (else (let ((ns (define-procedural mx-fail form (def-env-of-file file))))
+                    (begin (hide-marks! ns) ns)))))))
 ;;; ------------------------------------------------------------ the session
 
 (define loads (ref load-defs mxp) (new nil))

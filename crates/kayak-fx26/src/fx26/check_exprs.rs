@@ -282,9 +282,11 @@ pub mod expressions {
                 })), poly_binders_of(args)), str_lit!(""), 0i64, 0i64), kayak_rt::heap_cons(settled_sexp(s, poly_written(args), false), kayak_rt::nil()))), str_lit!(""), 0i64, 0i64)
             } else if string_eq_p(d, str_lit!("%escape-tag")) {
                 lst(kayak_rt::heap_cons(sym(str_lit!("escape-tag"), str_lit!(""), 0i64), kayak_rt::heap_cons(settled_sexp(s, car(args), false), kayak_rt::heap_cons(settled_sexp(s, car(cdr(args)), false), kayak_rt::heap_cons(settled_sexp(s, car(cdr(cdr(args))), true), kayak_rt::nil())))), str_lit!(""), 0i64, 0i64)
-            } else if string_eq_p(d, str_lit!("%eqtable")) {
-                lst(kayak_rt::heap_cons(sym(str_lit!("eqtable"), str_lit!(""), 0i64), kayak_rt::heap_cons(settled_sexp(s, car(args), false), kayak_rt::heap_cons(settled_sexp(s, car(cdr(args)), false), kayak_rt::heap_cons(settled_sexp(s, car(cdr(cdr(args))), true), kayak_rt::heap_cons(settled_sexp(s, car(cdr(cdr(cdr(args)))), true), kayak_rt::nil()))))), str_lit!(""), 0i64, 0i64)
-            } else if (string_eq_p(d, str_lit!("%addr")) || string_eq_p(d, str_lit!("%inbox")) || string_eq_p(d, str_lit!("%icell")) || string_eq_p(d, str_lit!("%identity"))) {
+            } else if string_eq_p(d, str_lit!("%mapping")) {
+                lst(kayak_rt::heap_cons(sym(str_lit!("mapping"), str_lit!(""), 0i64), kayak_rt::heap_cons(settled_sexp(s, car(args), false), kayak_rt::heap_cons(settled_sexp(s, car(cdr(args)), false), kayak_rt::heap_cons(settled_sexp(s, car(cdr(cdr(args))), true), kayak_rt::nil())))), str_lit!(""), 0i64, 0i64)
+            } else if string_eq_p(d, str_lit!("%identity")) {
+                lst(kayak_rt::heap_cons(sym(str_lit!("identity"), str_lit!(""), 0i64), kayak_rt::heap_cons(settled_sexp(s, car(args), false), kayak_rt::nil())), str_lit!(""), 0i64, 0i64)
+            } else if (string_eq_p(d, str_lit!("%addr")) || string_eq_p(d, str_lit!("%inbox")) || string_eq_p(d, str_lit!("%icell"))) {
                 lst(kayak_rt::heap_cons(sym(after_prefix(d, str_lit!("%")), str_lit!(""), 0i64), kayak_rt::heap_cons(settled_sexp(s, car(args), false), kayak_rt::heap_cons(settled_sexp(s, car(cdr(args)), true), kayak_rt::nil()))), str_lit!(""), 0i64, 0i64)
             } else if string_eq_p(d, str_lit!("%flat-sum")) {
                 lst(kayak_rt::heap_cons(sym(str_lit!("sumof"), str_lit!(""), 0i64), kayak_rt::heap_cons({
@@ -2671,7 +2673,7 @@ pub mod expressions {
             } else {
                 nil::<Str>()
             }
-        } else if (string_eq_p(a, str_lit!("spin")) || string_eq_p(a, str_lit!("nondet")) || string_eq_p(a, str_lit!("@globals")) || string_eq_p(a, str_lit!("~!")) || global_atom_p(a) || has_prefix_p(a, str_lit!("io:"))) {
+        } else if (string_eq_p(a, str_lit!("spin")) || string_eq_p(a, str_lit!("nondet")) || string_eq_p(a, str_lit!("flush")) || string_eq_p(a, str_lit!("@globals")) || string_eq_p(a, str_lit!("~!")) || global_atom_p(a) || has_prefix_p(a, str_lit!("io:"))) {
             nil::<Str>()
         } else {
             the::<Strings>(kayak_rt::heap_cons(str_lit!("*"), kayak_rt::nil()))
@@ -3435,11 +3437,11 @@ pub mod expressions {
                     return lst(kayak_rt::heap_cons(sym(str_lit!("poly"), str_lit!(""), 0i64), kayak_rt::heap_cons(lst(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), n: Str| {
                         lst(kayak_rt::heap_cons(sym(written_binder(n), str_lit!(""), 0i64), kayak_rt::heap_cons(sym(binder_kind(n), str_lit!(""), 0i64), kayak_rt::nil())), str_lit!(""), 0i64, 0i64)
                     })), poly_binders_of(args)), str_lit!(""), 0i64, 0i64), kayak_rt::heap_cons(ty_sexp(v, s, poly_written(args)), kayak_rt::nil()))), str_lit!(""), 0i64, 0i64);
-                } else if string_eq_p(d, str_lit!("%eqtable")) {
-                    return lst(kayak_rt::heap_cons(sym(str_lit!("eqtable"), str_lit!(""), 0i64), map(kayak_rt::as_proc(kayak_rt::closure1s((v, s,), |(v, s,), x: kayak_rt::data::DataAt<'static, Ty>| {
+                } else if (string_eq_p(d, str_lit!("%mapping")) || string_eq_p(d, str_lit!("%identity"))) {
+                    return lst(kayak_rt::heap_cons(sym(after_prefix(d, str_lit!("%")), str_lit!(""), 0i64), map(kayak_rt::as_proc(kayak_rt::closure1s((v, s,), |(v, s,), x: kayak_rt::data::DataAt<'static, Ty>| {
                         ty_sexp(v, s, x)
                     })), args)), str_lit!(""), 0i64, 0i64);
-                } else if (string_eq_p(d, str_lit!("%addr")) || string_eq_p(d, str_lit!("%inbox")) || string_eq_p(d, str_lit!("%icell")) || string_eq_p(d, str_lit!("%identity"))) {
+                } else if (string_eq_p(d, str_lit!("%addr")) || string_eq_p(d, str_lit!("%inbox")) || string_eq_p(d, str_lit!("%icell"))) {
                     return lst(kayak_rt::heap_cons(sym(after_prefix(d, str_lit!("%")), str_lit!(""), 0i64), kayak_rt::heap_cons(ty_sexp(v, s, car(args)), kayak_rt::heap_cons(ty_sexp(v, s, car(cdr(args))), kayak_rt::nil()))), str_lit!(""), 0i64, 0i64);
                 } else if string_eq_p(d, str_lit!("%flat-sum")) {
                     return lst(kayak_rt::heap_cons(sym(str_lit!("sumof"), str_lit!(""), 0i64), kayak_rt::heap_cons({
@@ -3955,8 +3957,8 @@ pub mod expressions {
                     return false;
                 } else if (null_p(args) && not((dt_named_p(d, cv_dts(v)) && not(generative_p(v, walk(s, t)))))) {
                     return true;
-                } else if string_eq_p(d, str_lit!("%eqtable")) {
-                    // A table, a `RefCell` in Rust (C194): no thread shares it.
+                } else if string_eq_p(d, str_lit!("%mapping")) {
+                    // A mapping, a `RefCell` in Rust (C194): no thread shares it.
                     return false;
                 } else if (string_eq_p(d, str_lit!("%addr")) || string_eq_p(d, str_lit!("%inbox")) || string_eq_p(d, str_lit!("%icell")) || string_eq_p(d, str_lit!("%identity"))) {
                     t = car(args);
@@ -4338,7 +4340,7 @@ pub mod expressions {
     /// an allocation, `spin` and `nondet` (`interferes`).
     pub fn interferes_p(a: Str, b: Str) -> bool {
         let harmless = kayak_rt::closure1s((), |(), x: Str| {
-            (has_prefix_p(x, str_lit!("alloc:")) || string_eq_p(x, str_lit!("spin")) || string_eq_p(x, str_lit!("nondet")) || global_atom_p(x) || string_eq_p(x, str_lit!("@globals")))
+            (has_prefix_p(x, str_lit!("alloc:")) || string_eq_p(x, str_lit!("spin")) || string_eq_p(x, str_lit!("nondet")) || string_eq_p(x, str_lit!("flush")) || global_atom_p(x) || string_eq_p(x, str_lit!("@globals")))
         });
         let one = (region_atom_p(a) && region_atom_p(b) && regions_may_be_one_p(atom_region(a), atom_region(b)));
         let kind = kayak_rt::closure2s((), |(), x: Str, k: Str| {
@@ -6134,6 +6136,59 @@ pub mod expressions {
         string_append(str_lit!("`"), string_append(form, string_append(str_lit!("`'s code is checked, as the program runs, against `"), string_append(w, string_append(str_lit!("`, a variable: give it its evidence, a `("), string_append(kind, string_append(str_lit!("rep "), string_append(w, string_append(str_lit!(")` (`reify-"), string_append(kind, str_lit!("`), in `(given …)`")))))))))))
     }
 
+    /// `(identity-of T)` (Fixpt's 9a5d6a07, 4b4da4fc; C634): how a mapping
+    /// compares keys of type `T`, an `(identity T)`. Here only keys compared
+    /// whole by identity, a mutable object (a ref, array, i-cell or pair at
+    /// a region not frozen), whose description is `0`, and whose region it
+    /// writes, so that no witness compares frozen data by identity
+    /// (`keys.rs`, `identity_of_call`). Keys by value and by structure,
+    /// Fixpt's too, not yet (TODO.md §64). A pair's, KFX's not yet (C194).
+    pub fn identity_of_form(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data::DataAt<'static, St>, xs: Sexps) -> kayak_rt::data::DataAt<'static, Res> {
+        let t = parse_type(v, cv_tvars(v), car(xs));
+        let r = {
+            let tagcase_ = walk(s, t);
+            if Ty::__is_TyRef(tagcase_) {
+                let (e, r,) = Ty::__TyRef(tagcase_);
+                kayak_rt::heap_cons(r, kayak_rt::nil())
+            } else if Ty::__is_TyData(tagcase_) {
+                let (d, args,) = Ty::__TyData(tagcase_);
+                if ((string_eq_p(d, str_lit!("%array")) && i64_eq(size(args), 2i64)) || (string_eq_p(d, str_lit!("%icell")) && i64_eq(size(args), 2i64))) {
+                    kayak_rt::heap_cons(car(cdr(args)), kayak_rt::nil())
+                } else {
+                    if (string_eq_p(d, str_lit!("%pairof")) && i64_eq(size(args), 3i64)) {
+                        kayak_rt::heap_cons(car(cdr(cdr(args))), kayak_rt::nil())
+                    } else {
+                        nil::<kayak_rt::data::DataAt<'static, Ty>>()
+                    }
+                }
+            } else {
+                let other = tagcase_;
+                nil::<kayak_rt::data::DataAt<'static, Ty>>()
+            }
+        };
+        let s = {
+            let tagcase_ = walk(s, t);
+            if Ty::__is_TyData(tagcase_) {
+                let (d, args,) = Ty::__TyData(tagcase_);
+                if string_eq_p(d, str_lit!("%pairof")) {
+                    kfx_restricted(v, s, str_lit!("`identity-of` a pair, FX-26's, which KFX has not yet: a list seen as a union's value might be rebuilt in Rust (C194)"))
+                } else {
+                    s
+                }
+            } else {
+                let other = tagcase_;
+                s
+            }
+        };
+        if null_p(r) {
+            match refuse(v, string_append(str_lit!("`identity-of`: keys of type `"), string_append(show_ty(s, t), str_lit!("` compared by value or by structure, FX-26's, which kayak has not yet (C634)")))) {}
+        } else if frozen_region_p(s, car(r)) {
+            match refuse(v, string_append(str_lit!("`identity-of`: no table compares keys of type `"), string_append(show_ty(s, t), str_lit!("`, frozen data, by identity")))) {}
+        } else {
+            res(ty_data(str_lit!("%identity"), kayak_rt::heap_cons(t, kayak_rt::nil())), kayak_rt::heap_cons(string_append(str_lit!("write:"), region_string(s, car(r))), kayak_rt::nil()), s)
+        }
+    }
+
     /// `(reify-effect E (given g …))`, and `reify-type`, `reify-region` (C307;
     /// Fixpt's): evidence of what it is given, an `(effectrep E)` (a
     /// `(typerep T)`, a `(regionrep R)`), made where the program runs from
@@ -6590,6 +6645,8 @@ pub mod expressions {
                 return stage_form(v, s, xs, true);
             } else if ((string_eq_p(h, str_lit!("reify-effect")) || string_eq_p(h, str_lit!("reify-type")) || string_eq_p(h, str_lit!("reify-region"))) && (i64_eq(size(xs), 1i64) || i64_eq(size(xs), 2i64))) {
                 return reify_form(v, s, after_prefix(h, str_lit!("reify-")), xs);
+            } else if (string_eq_p(h, str_lit!("identity-of")) && i64_eq(size(xs), 1i64)) {
+                return identity_of_form(v, s, xs);
             } else if string_eq_p(h, str_lit!("attempt-within")) {
                 return attempt_within_form(v, s, xs);
             } else if string_eq_p(h, str_lit!("attempt")) {
@@ -6920,7 +6977,7 @@ pub mod expressions {
             spawn_form(v, s, xs, kayak_rt::heap_cons(expected, kayak_rt::nil()))
         } else if string_eq_p(h, str_lit!("spawn-monitored")) {
             spawn_monitored_form(v, s, xs, kayak_rt::heap_cons(expected, kayak_rt::nil()))
-        } else if (string_eq_p(h, str_lit!("self")) || string_eq_p(h, str_lit!("race")) || string_eq_p(h, str_lit!("attempt")) || string_eq_p(h, str_lit!("attempt-within")) || string_eq_p(h, str_lit!("%stage")) || string_eq_p(h, str_lit!("%session-check")) || string_eq_p(h, str_lit!("reify-effect")) || string_eq_p(h, str_lit!("reify-type")) || string_eq_p(h, str_lit!("reify-region")) || (string_eq_p(h, str_lit!("convention")) && null_p(scope_bind(h, v)))) {
+        } else if (string_eq_p(h, str_lit!("self")) || string_eq_p(h, str_lit!("race")) || string_eq_p(h, str_lit!("attempt")) || string_eq_p(h, str_lit!("attempt-within")) || string_eq_p(h, str_lit!("%stage")) || string_eq_p(h, str_lit!("%session-check")) || string_eq_p(h, str_lit!("reify-effect")) || string_eq_p(h, str_lit!("reify-type")) || string_eq_p(h, str_lit!("reify-region")) || string_eq_p(h, str_lit!("identity-of")) || (string_eq_p(h, str_lit!("convention")) && null_p(scope_bind(h, v)))) {
             check_by_synth(v, s, e, expected)
         } else if (string_eq_p(h, str_lit!("proj")) && null_p(scope_bind(h, v))) {
             check_by_synth(v, s, e, expected)

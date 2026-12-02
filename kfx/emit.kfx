@@ -1524,7 +1524,7 @@
            and `%local` any other that neither aborts nor suspends."
           (tagcase e
             (sym (n at-file at-pos)
-              (cond ((or (string=? n "pure") (string=? n "spin") (string=? n "nondet")) #t)
+              (cond ((or (string=? n "pure") (string=? n "spin") (string=? n "nondet") (string=? n "flush")) #t)
                     ((or (string=? n "%local") (effect-binder? c n)) #f)
                     (else (any? (lambda ((x typed)) (tagcase x (typed (m body) (and (string=? m n) (crossing-effect? c body)))))
                                 (ctx-effects c)))))
@@ -2005,14 +2005,14 @@
                      "FX-26's processes (C101): kayak-rt's `Addr<M>`, `Inbox<M>`, `ICell<T>`,
                       the region erased."
                      (put ">" (put-type (in-heap c) (second xs) (put (cond ((sym-is? (car xs) "addr") "Addr<") ((sym-is? (car xs) "inbox") "Inbox<") (else "ICell<")) acc))))
-                    ((and (sym-is? (car xs) "eqtable") (i64= (size xs) 5))
-                     "A table keyed by identity (C194): kayak-rt's `EqTable<K, V>`, or
-                      `EqTableAt<'k, K, V>` where its keys live as long as a `letrena`'s
-                      region, so that rustc refuses a table outliving them."
-                     (let ((life (let ((l1 (region-lifetime c (fourth xs)))) (if (string=? l1 "") (element-lifetime c (second xs)) l1))))
+                    ((and (sym-is? (car xs) "mapping") (i64= (size xs) 4))
+                     "A mapping (C194, C634): kayak-rt's `Mapping<K, V>`, or
+                      `MappingAt<'k, K, V>` where its keys live as long as a `letrena`'s
+                      region, so that rustc refuses a mapping outliving them."
+                     (let ((life (element-lifetime c (second xs))))
                        (put ">" (put-type c (third xs) (put ", " (put-type c (second xs)
-                         (if (string=? life "") (put "EqTable<" acc) (put ", " (put life (put "EqTableAt<" acc))))))))))
-                    ((and (sym-is? (car xs) "identity") (i64= (size xs) 3))
+                         (if (string=? life "") (put "Mapping<" acc) (put ", " (put life (put "MappingAt<" acc))))))))))
+                    ((and (sym-is? (car xs) "identity") (i64= (size xs) 2))
                      "That keys have identity (C194): kayak-rt's `IdentityOf<K>`."
                      (put ">" (put-type c (second xs) (put "IdentityOf<" acc))))
                     ((and (sym-is? (car xs) "bytevectorof") (i64= (size xs) 2) (not (string=? (region-lifetime c (second xs)) "")))
@@ -3443,6 +3443,9 @@
                         (acc (put ">(" acc))
                         (acc (put-exp c (second (items (second xs))) n (value) acc)))
                    (put (if ready ")))" "))") acc)))
+                ((and (string=? h "identity-of") (i64= (size xs) 1))
+                 "`(identity-of T)` (C634): kayak-rt's `IdentityOf<K>`, `K` rustc's."
+                 (put "kayak_rt::identity_of()" acc))
                 ((string=? h "the")
                  "`the::<T>(e)`: the type said to rustc too, which may need it where
                   FX-26's checker did (a tag's payload, a list nothing else types)."

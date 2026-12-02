@@ -2219,7 +2219,7 @@ pub fn maskable_atom_p(a: Str) -> bool {
 /// region that is no place (a constant, or the heap); or anything on a
 /// binder in `bound`, which a caller gives (`crossing_atom`).
 pub fn crossing_atom_p(bound: Strings, a: Str) -> bool {
-    (string_eq_p(a, str_lit!("spin")) || string_eq_p(a, str_lit!("nondet")) || string_eq_p(a, str_lit!("stage")) || string_eq_p(a, str_lit!("@globals")) || string_eq_p(a, str_lit!("~!")) || global_atom_p(a) || has_prefix_p(a, str_lit!("io:")) || has_prefix_p(a, str_lit!("send:")) || has_prefix_p(a, str_lit!("init:")) || has_prefix_p(a, str_lit!("await:")) || string_eq_p(a, str_lit!("read:acyclic")) || string_eq_p(a, str_lit!("read:%fresh")) || string_eq_p(a, str_lit!("read:const")) || string_member_p(a, bound) || (has_prefix_p(a, str_lit!("alloc:")) && {
+    (string_eq_p(a, str_lit!("spin")) || string_eq_p(a, str_lit!("nondet")) || string_eq_p(a, str_lit!("stage")) || string_eq_p(a, str_lit!("flush")) || string_eq_p(a, str_lit!("@globals")) || string_eq_p(a, str_lit!("~!")) || global_atom_p(a) || has_prefix_p(a, str_lit!("io:")) || has_prefix_p(a, str_lit!("send:")) || has_prefix_p(a, str_lit!("init:")) || has_prefix_p(a, str_lit!("await:")) || string_eq_p(a, str_lit!("read:acyclic")) || string_eq_p(a, str_lit!("read:%fresh")) || string_eq_p(a, str_lit!("read:const")) || string_member_p(a, bound) || (has_prefix_p(a, str_lit!("alloc:")) && {
         let r = after_prefix(a, str_lit!("alloc:"));
         (has_prefix_p(r, str_lit!("@")) || string_eq_p(r, str_lit!("acyclic")) || string_eq_p(r, str_lit!("%fresh")))
     }) || (region_atom_p(a) && string_member_p(atom_region(a), bound)))
@@ -2342,6 +2342,8 @@ pub fn atom_written(x: Str) -> Str {
         str_lit!("nondet")
     } else if string_eq_p(x, str_lit!("stage")) {
         str_lit!("stage")
+    } else if string_eq_p(x, str_lit!("flush")) {
+        str_lit!("flush")
     } else if string_eq_p(x, str_lit!("@globals")) {
         str_lit!("(read @globals)")
     } else if has_prefix_p(x, str_lit!("io:")) {
@@ -3370,6 +3372,11 @@ pub fn parse_effect(mut v: kayak_rt::data::DataAt<'static, Cv>, mut tvars: Strin
                 // That an answer may differ from run to run (C101): no region, so
                 // never masked, as `spin`.
                 return kayak_rt::heap_cons(str_lit!("nondet"), kayak_rt::nil());
+            } else if string_eq_p(s, str_lit!("flush")) {
+                // Every I-cell write of the task's seen by every task (Fixpt
+                // 3d3fb596, kayak's request): no region, so never masked, and no
+                // compiler drops a call of it.
+                return kayak_rt::heap_cons(str_lit!("flush"), kayak_rt::nil());
             } else if string_eq_p(s, str_lit!("stage")) {
                 // Making code the program can run (C304; Fixpt's `stage` atom):
                 // no region, so never masked.
@@ -4210,7 +4217,7 @@ pub fn conversion_of(v: kayak_rt::data::DataAt<'static, Cv>, g: Str) -> Str {
 
 // A `define-generative`'s usage, and its refusals' messages below, as Fixpt's
 // `parser-forms.fx` says them (`generative-conversions`, `gen-named`).
-// fixpt-source: crates/fixpt-fx26/src/parser-forms.fx@e98d0c8
+// fixpt-source: crates/fixpt-fx26/src/parser-forms.fx@3d3fb59
 #[inline]
 pub fn generative_usage() -> Str {
     str_lit!("`(define-generative name type #:seal name #:unseal name)`, or `(define-generative (name (param kind) …) type …)`")
@@ -6647,7 +6654,7 @@ pub type Snames = List<kayak_rt::data::DataAt<'static, Sname>>;
 pub fn logic_type_forms() -> Strings {
     static ONCE: std::sync::OnceLock<Strings> = std::sync::OnceLock::new();
     once(&ONCE, || {
-        kayak_rt::heap_cons(str_lit!("arrayof"), kayak_rt::heap_cons(str_lit!("narrayof"), kayak_rt::heap_cons(str_lit!("bloblet"), kayak_rt::heap_cons(str_lit!("composable"), kayak_rt::heap_cons(str_lit!("dletrec"), kayak_rt::heap_cons(str_lit!("icell"), kayak_rt::heap_cons(str_lit!("listof"), kayak_rt::heap_cons(str_lit!("mark-key"), kayak_rt::heap_cons(str_lit!("moduleof"), kayak_rt::heap_cons(str_lit!("mu"), kayak_rt::heap_cons(str_lit!("nat"), kayak_rt::heap_cons(str_lit!("nlist"), kayak_rt::heap_cons(str_lit!("oneshot"), kayak_rt::heap_cons(str_lit!("pairof"), kayak_rt::heap_cons(str_lit!("place"), kayak_rt::heap_cons(str_lit!("poly"), kayak_rt::heap_cons(str_lit!("productof"), kayak_rt::heap_cons(str_lit!("prompt-tag"), kayak_rt::heap_cons(str_lit!("proves"), kayak_rt::heap_cons(str_lit!("ref"), kayak_rt::heap_cons(str_lit!("select"), kayak_rt::heap_cons(str_lit!("subr"), kayak_rt::heap_cons(str_lit!("sumof"), kayak_rt::heap_cons(str_lit!("bool"), kayak_rt::heap_cons(str_lit!("union"), kayak_rt::heap_cons(str_lit!("oneof"), kayak_rt::heap_cons(str_lit!("allof"), kayak_rt::heap_cons(str_lit!("->"), kayak_rt::heap_cons(str_lit!("->*"), kayak_rt::heap_cons(str_lit!("addr"), kayak_rt::heap_cons(str_lit!("blobref"), kayak_rt::heap_cons(str_lit!("bytevectorof"), kayak_rt::heap_cons(str_lit!("stringof"), kayak_rt::heap_cons(str_lit!("escape-tag"), kayak_rt::heap_cons(str_lit!("flatarrayof"), kayak_rt::heap_cons(str_lit!("flatlayout"), kayak_rt::heap_cons(str_lit!("inbox"), kayak_rt::heap_cons(str_lit!("vsubr"), kayak_rt::heap_cons(str_lit!("eqtable"), kayak_rt::heap_cons(str_lit!("identity"), kayak_rt::nil()))))))))))))))))))))))))))))))))))))))))
+        kayak_rt::heap_cons(str_lit!("arrayof"), kayak_rt::heap_cons(str_lit!("narrayof"), kayak_rt::heap_cons(str_lit!("bloblet"), kayak_rt::heap_cons(str_lit!("composable"), kayak_rt::heap_cons(str_lit!("dletrec"), kayak_rt::heap_cons(str_lit!("icell"), kayak_rt::heap_cons(str_lit!("listof"), kayak_rt::heap_cons(str_lit!("mark-key"), kayak_rt::heap_cons(str_lit!("moduleof"), kayak_rt::heap_cons(str_lit!("mu"), kayak_rt::heap_cons(str_lit!("nat"), kayak_rt::heap_cons(str_lit!("nlist"), kayak_rt::heap_cons(str_lit!("oneshot"), kayak_rt::heap_cons(str_lit!("pairof"), kayak_rt::heap_cons(str_lit!("place"), kayak_rt::heap_cons(str_lit!("poly"), kayak_rt::heap_cons(str_lit!("productof"), kayak_rt::heap_cons(str_lit!("prompt-tag"), kayak_rt::heap_cons(str_lit!("proves"), kayak_rt::heap_cons(str_lit!("ref"), kayak_rt::heap_cons(str_lit!("select"), kayak_rt::heap_cons(str_lit!("subr"), kayak_rt::heap_cons(str_lit!("sumof"), kayak_rt::heap_cons(str_lit!("bool"), kayak_rt::heap_cons(str_lit!("union"), kayak_rt::heap_cons(str_lit!("oneof"), kayak_rt::heap_cons(str_lit!("allof"), kayak_rt::heap_cons(str_lit!("->"), kayak_rt::heap_cons(str_lit!("->*"), kayak_rt::heap_cons(str_lit!("addr"), kayak_rt::heap_cons(str_lit!("blobref"), kayak_rt::heap_cons(str_lit!("bytevectorof"), kayak_rt::heap_cons(str_lit!("stringof"), kayak_rt::heap_cons(str_lit!("escape-tag"), kayak_rt::heap_cons(str_lit!("flatarrayof"), kayak_rt::heap_cons(str_lit!("flatlayout"), kayak_rt::heap_cons(str_lit!("inbox"), kayak_rt::heap_cons(str_lit!("vsubr"), kayak_rt::heap_cons(str_lit!("mapping"), kayak_rt::heap_cons(str_lit!("identity"), kayak_rt::nil()))))))))))))))))))))))))))))))))))))))))
     })
 }
 
@@ -6731,7 +6738,7 @@ pub fn logic_head(x: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
 pub fn effect_written_names() -> Strings {
     static ONCE: std::sync::OnceLock<Strings> = std::sync::OnceLock::new();
     once(&ONCE, || {
-        kayak_rt::heap_cons(str_lit!("pure"), kayak_rt::heap_cons(str_lit!("spin"), kayak_rt::heap_cons(str_lit!("nondet"), kayak_rt::heap_cons(str_lit!("stage"), kayak_rt::nil()))))
+        kayak_rt::heap_cons(str_lit!("pure"), kayak_rt::heap_cons(str_lit!("spin"), kayak_rt::heap_cons(str_lit!("nondet"), kayak_rt::heap_cons(str_lit!("stage"), kayak_rt::heap_cons(str_lit!("flush"), kayak_rt::nil())))))
     })
 }
 
@@ -9138,14 +9145,14 @@ pub fn parse_type(mut v: kayak_rt::data::DataAt<'static, Cv>, mut tvars: Strings
                     let other = tagcase_;
                     return match refuse(v, string_append(str_lit!("a flat array's length is a literal (KFX has no arrays of values yet): "), show_sexp(t))) {};
                 }
-            } else if (sym_is_p(car(xs), str_lit!("identity")) && i64_eq(size(xs), 3i64)) {
-                // `(identity k kr)` (C194; Fixpt's fx26.md, "Identity"): that keys
-                // `k`, at `kr`, have identity; made only by the standard procedures.
-                return ty_data(str_lit!("%identity"), kayak_rt::heap_cons(parse_type(v, tvars, second(xs)), kayak_rt::heap_cons(parse_region(v, tvars, third(xs)), kayak_rt::nil())));
-            } else if (sym_is_p(car(xs), str_lit!("eqtable")) && i64_eq(size(xs), 5i64)) {
-                // `(eqtable k v kr r)` (C194): a table keyed by identity, keys `k` at
-                // `kr`, values `v`, the table at `r`.
-                return ty_data(str_lit!("%eqtable"), kayak_rt::heap_cons(parse_type(v, tvars, second(xs)), kayak_rt::heap_cons(parse_type(v, tvars, third(xs)), kayak_rt::heap_cons(parse_region(v, tvars, fourth(xs)), kayak_rt::heap_cons(parse_mutable_region(v, tvars, car(cdr(cdr(cdr(cdr(xs)))))), kayak_rt::nil())))));
+            } else if (sym_is_p(car(xs), str_lit!("identity")) && i64_eq(size(xs), 2i64)) {
+                // `(identity k)` (C194; Fixpt's fx26.md, "Mappings", 4b4da4fc, C634):
+                // how a mapping compares keys `k`; made only by `(identity-of k)`.
+                return ty_data(str_lit!("%identity"), kayak_rt::heap_cons(parse_type(v, tvars, second(xs)), kayak_rt::nil()));
+            } else if (sym_is_p(car(xs), str_lit!("mapping")) && i64_eq(size(xs), 4i64)) {
+                // `(mapping k v r)` (C194, C634; Fixpt's `eqtable` until 4b4da4fc): keys
+                // `k`, values `v`, the mapping at `r`.
+                return ty_data(str_lit!("%mapping"), kayak_rt::heap_cons(parse_type(v, tvars, second(xs)), kayak_rt::heap_cons(parse_type(v, tvars, third(xs)), kayak_rt::heap_cons(parse_mutable_region(v, tvars, fourth(xs)), kayak_rt::nil()))));
             } else if ((sym_is_p(car(xs), str_lit!("addr")) || sym_is_p(car(xs), str_lit!("inbox")) || sym_is_p(car(xs), str_lit!("icell"))) && i64_eq(size(xs), 3i64)) {
                 // FX-26's processes (C101): `(addr M R)`, the right to send an `M` to a
                 // process's mailbox at `R`; `(inbox M r)`, the right to take from it,
@@ -9895,6 +9902,11 @@ pub fn parse_moduleof(v: kayak_rt::data::DataAt<'static, Cv>, tvars: Strings, it
             })), names), parse_moduleof(with_type_binds(v, map(kayak_rt::as_proc(kayak_rt::closure1s((id,), |(id,), m: Str| {
                 type_bind(m, ty_data(string_append(id, string_append(str_lit!(".."), m)), nil::<kayak_rt::data::DataAt<'static, Ty>>()))
             })), names), nil::<kayak_rt::data::DataAt<'static, Effdef>>()), tvars, cdr(its), id))
+        } else if (string_eq_p(hd, str_lit!("desc")) && has_prefix_p(n, str_lit!("%keys-"))) {
+            // `%keys-t`, how a module's abstract type `t` compares, which only
+            // `#:identity-via-rep` gives (Fixpt's ee0d086f): kayak has none yet,
+            // so no module fits a signature that names one (C635).
+            match refuse(v, string_append(str_lit!("a module type's `"), string_append(n, str_lit!("`, which only `#:identity-via-rep` gives, FX-26's, which kayak has not yet (C635)")))) {}
         } else if (string_eq_p(hd, str_lit!("desc")) && not(string_eq_p(n, str_lit!(""))) && effect_written_p(v, third(ys))) {
             let atoms = parse_effect(v, tvars, third(ys));
             kayak_rt::heap_cons(ty_data(string_append(str_lit!("%edesc "), n), kayak_rt::heap_cons(ty_proc(atoms, nil::<kayak_rt::data::DataAt<'static, Ty>>(), ty_unit()), kayak_rt::nil())), parse_moduleof(with_type_binds(v, nil::<kayak_rt::data::DataAt<'static, Bind>>(), kayak_rt::heap_cons(effdef(n, atoms), kayak_rt::nil())), tvars, cdr(its), id))
@@ -11160,7 +11172,7 @@ pub fn show_ty(mut s: kayak_rt::data::DataAt<'static, St>, mut t: kayak_rt::data
                 return show_size(s, t);
             } else if string_eq_p(d, str_lit!("%poly")) {
                 return string_append(str_lit!("(poly ("), string_append(binders_shown(poly_binders_of(args)), string_append(str_lit!(") "), string_append(show_ty(s, poly_written(args)), str_lit!(")")))));
-            } else if (string_eq_p(d, str_lit!("%addr")) || string_eq_p(d, str_lit!("%inbox")) || string_eq_p(d, str_lit!("%icell")) || string_eq_p(d, str_lit!("%eqtable")) || string_eq_p(d, str_lit!("%identity"))) {
+            } else if (string_eq_p(d, str_lit!("%addr")) || string_eq_p(d, str_lit!("%inbox")) || string_eq_p(d, str_lit!("%icell")) || string_eq_p(d, str_lit!("%mapping")) || string_eq_p(d, str_lit!("%identity"))) {
                 return string_append(str_lit!("("), string_append(after_prefix(d, str_lit!("%")), string_append(str_lit!(" "), string_append(show_tys(s, args), str_lit!(")")))));
             } else if string_eq_p(d, str_lit!("%native")) {
                 // The program's convention, as Fixpt's checker has it now (C181):
@@ -13086,7 +13098,7 @@ pub fn fits_shapes_names() -> Strings {
 pub fn fits_shapes_of_names() -> Strings {
     static ONCE: std::sync::OnceLock<Strings> = std::sync::OnceLock::new();
     once(&ONCE, || {
-        kayak_rt::heap_cons(str_lit!("%stringof"), kayak_rt::heap_cons(str_lit!("%array"), kayak_rt::heap_cons(str_lit!("%icell"), kayak_rt::heap_cons(str_lit!("%addr"), kayak_rt::heap_cons(str_lit!("%inbox"), kayak_rt::heap_cons(str_lit!("%bloblet"), kayak_rt::heap_cons(str_lit!("%mark-key"), kayak_rt::heap_cons(str_lit!("%eqtable"), kayak_rt::heap_cons(str_lit!("%identity"), kayak_rt::nil())))))))))
+        kayak_rt::heap_cons(str_lit!("%stringof"), kayak_rt::heap_cons(str_lit!("%array"), kayak_rt::heap_cons(str_lit!("%icell"), kayak_rt::heap_cons(str_lit!("%addr"), kayak_rt::heap_cons(str_lit!("%inbox"), kayak_rt::heap_cons(str_lit!("%bloblet"), kayak_rt::heap_cons(str_lit!("%mark-key"), kayak_rt::heap_cons(str_lit!("%mapping"), kayak_rt::heap_cons(str_lit!("%identity"), kayak_rt::nil())))))))))
     })
 }
 
@@ -15875,7 +15887,7 @@ pub fn region_binders(mut tvars: Strings) -> Strings {
 pub fn storage_kinds() -> Strings {
     static ONCE: std::sync::OnceLock<Strings> = std::sync::OnceLock::new();
     once(&ONCE, || {
-        kayak_rt::heap_cons(str_lit!("%stringof"), kayak_rt::heap_cons(str_lit!("%bytes"), kayak_rt::heap_cons(str_lit!("%array"), kayak_rt::heap_cons(str_lit!("%icell"), kayak_rt::heap_cons(str_lit!("%addr"), kayak_rt::heap_cons(str_lit!("%inbox"), kayak_rt::heap_cons(str_lit!("%bloblet"), kayak_rt::heap_cons(str_lit!("%mark-key"), kayak_rt::heap_cons(str_lit!("%eqtable"), kayak_rt::heap_cons(str_lit!("%identity"), kayak_rt::heap_cons(str_lit!("%flat-array"), kayak_rt::nil())))))))))))
+        kayak_rt::heap_cons(str_lit!("%stringof"), kayak_rt::heap_cons(str_lit!("%bytes"), kayak_rt::heap_cons(str_lit!("%array"), kayak_rt::heap_cons(str_lit!("%icell"), kayak_rt::heap_cons(str_lit!("%addr"), kayak_rt::heap_cons(str_lit!("%inbox"), kayak_rt::heap_cons(str_lit!("%bloblet"), kayak_rt::heap_cons(str_lit!("%mark-key"), kayak_rt::heap_cons(str_lit!("%mapping"), kayak_rt::heap_cons(str_lit!("%identity"), kayak_rt::heap_cons(str_lit!("%flat-array"), kayak_rt::nil())))))))))))
     })
 }
 

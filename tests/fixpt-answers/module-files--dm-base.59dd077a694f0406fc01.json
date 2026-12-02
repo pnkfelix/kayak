@@ -9,8 +9,8 @@
 {
 "code": 0,
 "out": [
-"; <programs>/module-files/dm-base.fx, checked as a module file",
-"(subr pure () (moduleof (abs t type) (val zero t) (val next (subr pure (t) t)) (val value (subr pure (t) int)))) ! (read (globals %shared:<programs>/module-files/dm-base.fx))",
+"; <kayak>-snapshot/tests/fx26/programs/module-files/dm-base.fx, checked as a module file",
+"(subr pure () (moduleof (abs t type) (val zero t) (val next (subr pure (t) t)) (val value (subr pure (t) int)))) ! (read (globals %shared:<kayak>-snapshot/tests/fx26/programs/module-files/dm-base.fx))",
 "; both checkers agree",
 ""
 ],
@@ -18,7 +18,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

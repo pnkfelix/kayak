@@ -1,0 +1,26 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--machine",
+"fx-cells-rsinterp",
+"check",
+"--reps",
+"identity-via-rep-signature.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+""
+],
+"err": [
+"fixpt: <programs>/datum/identity-via-rep-signature.fx:4:16: a (moduleof (abs lam type) (desc %keys-lam int) (val lam-of (subr pure (int) lam))) is expected here, and this is a (moduleof (abs lam type) (val lam-of (subr pure (int) lam)))",
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

@@ -17,12 +17,12 @@
  lifting. Bloblets and floats: C152. Register code, each lambda's word's
  twin, the `regs-*.kfx` files' (C248), from the twins noted here
  (`cg-twins`); the form loop and the listing in `cg-top.kfx`, after them.
- fixpt-source: crates/fixpt-fx26/src/compile.fx@120b70e
- fixpt-source: crates/fixpt-fx26/src/compile-exps.fx@196dd2a
- fixpt-source: crates/fixpt-fx26/src/compile-state.fx@120b70e
- fixpt-source: crates/fixpt-fx26/src/compile-lift.fx@0d933ff
- fixpt-source: crates/fixpt-fx26/src/compile-programs.fx@0d933ff
- fixpt-source: crates/fixpt-fx26/src/parser-exps.fx@3569ce5
+ fixpt-source: crates/fixpt-fx26/src/compile.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/compile-exps.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/compile-state.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/compile-lift.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/compile-programs.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/parser-exps.fx@3d3fb59
  fixpt-source: crates/fixpt-fx26/src/parser.fx@3569ce5"
 
 "The generator's data lives at `@g`."
@@ -828,6 +828,8 @@
             ;; (not simple; a node counted).
             ;; A module sealed to names, reshaped as an argument is (C440).
             ((string=? h "the") (x-proj (parse-arg (car (cdr (cdr xs)))) a))
+            ;; `(identity-of T)`: its description, `0` by identity (C634).
+            ((and (string=? h "identity-of") (i64= (size xs) 2)) (parse-x (num 0 "0" a)))
             ((string=? h "plambda") (parse-body (cdr (cdr xs)) a))
             ((and (or (string=? h "reify-effect") (string=? h "reify-type") (string=? h "reify-region")) (i64>= (size xs) 2))
              "Evidence (C339): a call of tier 1's `%kayak-reify` with the evidence

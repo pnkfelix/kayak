@@ -1,6 +1,6 @@
 "built-in.kfx: the modules Fixpt builds in that KFX has (C107), each
  loaded by its name, `(load-module \"fx26:NAME\")`, its text Fixpt's at
- a36fb65. Written by scripts/built-in.py: edit that, not this."
+ 3d3fb59. Written by scripts/built-in.py: edit that, not this."
 
 (define built-in-0 string
   ";; Conditions, design B (`docs/research/conditions.md`, `TODO.md` §89): a
@@ -2313,6 +2313,8 @@
          ((\"u64>=\") \"%fx26-u64>=\")
          ((\"zero?\") \"%fx26-zero?\")
          ((\"error\") \"%fx26-error\")
+         ((\"%eqv?\") \"%fx26-eqv-by?\")
+         ((\"flush\") \"%fx26-flush\")
          (else \"\")))
       ((6)
        (case n
@@ -2342,6 +2344,7 @@
          ((\"assume\") \"%fx26-assume\")
          ((\"append\") \"append\")
          ((\"gensym\") \"%fx26-gensym\")
+         ((\"equal?\") \"%fx26-equal?\")
          ((\"%sched\") \"%fx26-sched\")
          (else \"\")))
       ((7)
@@ -2392,6 +2395,7 @@
          ((\"reverse\") \"reverse\")
          ((\"char<=?\") \"%fx26-char<=?\")
          ((\"char>=?\") \"%fx26-char>=?\")
+         ((\"eqv-by?\") \"%fx26-eqv-by?\")
          (else \"\")))
       ((8)
        (case n
@@ -2540,7 +2544,7 @@
          ((\"datum-byte?\") \"%fx26-byte?\")
          ((\"certify-nat\") \"%fx26-identity\")
          ((\"int->string\") \"number->string\")
-         ((\"eqtable-ref\") \"%fx26-eqtable-ref\")
+         ((\"mapping-ref\") \"%fx26-eqtable-ref\")
          ((\"string-hash\") \"%string-hash\")
          ((\"disassemble\") \"%disassemble\")
          ((\"wcell-datum\") \"%fx26-identity\")
@@ -2579,10 +2583,11 @@
          ((\"%append-list\") \"%fx26-append-list\")
          ((\"parse-number\") \"%fx26-parse-number\")
          ((\"datum-dotted\") \"append\")
-         ((\"ref-identity\") \"%fx26-address-identity\")
-         ((\"make-eqtable\") \"%fx26-make-eqtable\")
-         ((\"eqtable-has?\") \"%fx26-eqtable-has?\")
-         ((\"eqtable-set!\") \"%fx26-eqtable-set!\")
+         ((\"%identity-of\") \"%fx26-identity-of\")
+         ((\"make-mapping\") \"%fx26-make-eqtable\")
+         ((\"mapping-has?\") \"%fx26-eqtable-has?\")
+         ((\"mapping-set!\") \"%fx26-eqtable-set!\")
+         ((\"mapping-walk\") \"%fx26-mapping-walk\")
          ((\"tword-fields\") \"%tword-fields\")
          ((\"wcell-string\") \"%fx26-identity\")
          ((\"wcell-symbol\") \"%fx26-identity\")
@@ -2614,8 +2619,7 @@
          ((\"i64-remainder\") \"%fx26-i64-remainder\")
          ((\"u64-remainder\") \"%fx26-u64-remainder\")
          ((\"string-search\") \"%fx26-string-search\")
-         ((\"pair-identity\") \"%fx26-address-identity\")
-         ((\"eqtable-count\") \"%fx26-eqtable-count\")
+         ((\"mapping-count\") \"%fx26-eqtable-count\")
          ((\"provenance-id\") \"%provenance-id\")
          ((\"wcell-routine\") \"%fx26-identity\")
          ((\"wcell-closure\") \"%fx26-closure-cell\")
@@ -2636,8 +2640,9 @@
          ((\"certify-length\") \"%fx26-first\")
          ((\"string->symbol\") \"string->symbol\")
          ((\"symbol->string\") \"symbol->string\")
-         ((\"array-identity\") \"%fx26-address-identity\")
-         ((\"icell-identity\") \"%fx26-address-identity\")
+         ((\"mapping-lookup\") \"%fx26-mapping-lookup\")
+         ((\"mapping-clear!\") \"%fx26-mapping-clear!\")
+         ((\"%mapping-entry\") \"%fx26-mapping-entry\")
          ((\"wcell-interned\") \"%fx26-intern-datum\")
          ((\"wglobal-writes\") \"%fx26-global-writes\")
          (else \"\")))
@@ -2651,7 +2656,7 @@
          ((\"certify-acyclic\") \"%fx26-identity\")
          ((\"symbol->keyword\") \"%fx26-symbol->keyword\")
          ((\"keyword->symbol\") \"%fx26-keyword->symbol\")
-         ((\"eqtable-delete!\") \"%fx26-eqtable-delete!\")
+         ((\"mapping-delete!\") \"%fx26-eqtable-delete!\")
          (else \"\")))
       ((16)
        (case n
@@ -2664,6 +2669,7 @@
          ((\"bytevector-copy!\") \"%fx26-bytevector-copy!\")
          ((\"utf8-byte-length\") \"%fx26-utf8-byte-length\")
          ((\"arithmetic-shift\") \"%fx26-arithmetic-shift\")
+         ((\"mapping-walk-key\") \"%fx26-mapping-walk-key\")
          ((\"symbol-name-hash\") \"%symbol-hash\")
          ((\"close-over-word!\") \"%fx26-close-over-word!\")
          ((\"%syscall-require\") \"%fx26-syscall-require\")
@@ -2687,6 +2693,8 @@
          ((\"datum-list->vector\") \"list->vector\")
          ((\"datum-vector->list\") \"vector->list\")
          ((\"datum-proper-list?\") \"%fx26-list?\")
+         ((\"mapping-walk-next!\") \"%fx26-mapping-walk-next!\")
+         ((\"mapping-walk-value\") \"%fx26-mapping-walk-value\")
          (else \"\")))
       ((19)
        (case n
@@ -2696,12 +2704,15 @@
          ((\"%session-committed!\") \"%fx26-session-committed!\")
          ((\"process-close-input\") \"%fx26-process-close-input\")
          ((\"%string-append-list\") \"%fx26-string-append-list\")
+         ((\"%mapping-entry-set!\") \"%fx26-mapping-entry-set!\")
          ((\"%syscall-available?\") \"%fx26-syscall-available?\")
          (else \"\")))
       ((20)
        (case n
          ((\"write-file-unflushed\") \"%fx26-write-file-unflushed\")
          ((\"datum-bytevector-ref\") \"bytevector-u8-ref\")
+         ((\"%mapping-entry-value\") \"%fx26-mapping-entry-value\")
+         ((\"make-ordered-mapping\") \"%fx26-make-ordered-eqtable\")
          ((\"set-register-twin-at\") \"%set-register-twin\")
          (else \"\")))
       ((22)
@@ -2721,6 +2732,7 @@
          ((\"%session-eval-committed!\") \"%fx26-session-committed!\")
          ((\"%session-eval-directory!\") \"%fx26-session-directory!\")
          ((\"get-environment-variable\") \"%fx26-get-environment-variable\")
+         ((\"ordered-mapping->mapping\") \"%fx26-ordered-mapping->mapping\")
          (else \"\")))
       ((25)
        (case n

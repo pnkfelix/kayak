@@ -1,0 +1,27 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"leaf-kinds.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"((a b c) (1 2) (\"x\" #\\y #t 2.5 #:k) ((op . 3) ((unquote 2 x) . 3)) (#u8(1) #utf8\"é\")) : (listof datum acyclic) ! pure",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

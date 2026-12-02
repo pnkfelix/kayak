@@ -1,0 +1,28 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"identity-of-writes.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+""
+],
+"err": [
+"fixpt: <programs>/regions/identity-of-writes.fx:4:3: `mk` is declared a (subr (alloc @t) () (mapping (ref int @k) int @t)): a (subr (alloc @t) () (mapping (ref int @k) int @t)) is expected here, and this is a (subr (maxeff (write @k) (alloc @t)) () (mapping (ref int @k) int @t))",
+"  beyond what is expected, it has (write @k)",
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

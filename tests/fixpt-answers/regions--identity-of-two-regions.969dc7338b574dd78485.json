@@ -1,0 +1,24 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"identity-of-two-regions.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"mk : (subr (maxeff (write @k) (write @j) (alloc @t)) () (mapping two int @t)) ! pure",
+"3 : int ! (maxeff (read @t) (write @k) (write @j) (write @t) (alloc @k) (alloc @j) (alloc @t) (read (globals mk)))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

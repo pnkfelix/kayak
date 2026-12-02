@@ -9,16 +9,16 @@
 {
 "code": 1,
 "out": [
-"b : (moduleof (val base int)) ! (read (globals %shared:<programs>/module-files/phase1-base.fx))",
+"b : (moduleof (val base int)) ! (read (globals %shared:<kayak>-snapshot/tests/fx26/programs/module-files/phase1-base.fx))",
 ""
 ],
 "err": [
-"fixpt: <programs>/module-files/phase1-plus.fx:4:41: `plus-base` is declared a (subr pure (int) int): a (subr pure (int) int) is expected here, and this is a (subr (read (globals b)) (int) int)",
+"fixpt: <kayak>-snapshot/tests/fx26/programs/module-files/phase1-plus.fx:4:41: `plus-base` is declared a (subr pure (int) int): a (subr pure (int) int) is expected here, and this is a (subr (read (globals b)) (int) int)",
 "  beyond what is expected, it has (read (globals b))",
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

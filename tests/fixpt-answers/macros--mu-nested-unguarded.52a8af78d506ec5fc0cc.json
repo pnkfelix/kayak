@@ -12,11 +12,11 @@
 ""
 ],
 "err": [
-"fixpt: read error: <programs>/macros/mu-nested-unguarded.fx:7:15: a syntax type: a `mu`'s variable is used where no pair is around it (Herman's types are contractive)",
+"fixpt: read error: <kayak>-snapshot/tests/fx26/programs/macros/mu-nested-unguarded.fx:7:15: a syntax type: a `mu`'s variable is used where no pair is around it (Herman's types are contractive)",
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

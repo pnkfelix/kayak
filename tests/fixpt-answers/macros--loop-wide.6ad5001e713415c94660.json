@@ -12,24 +12,24 @@
 ""
 ],
 "err": [
-"fixpt: read error: <programs>/macros/loop-wide.fx:5:59: this macro's expansion does not end: 10000 uses expanded in one form, the last of `t`, inside `t`, `t`, `t`, `t`",
-"  in the expansion of `t` at <programs>/macros/loop-wide.fx:5:65",
-"  in the expansion of `t` at <programs>/macros/loop-wide.fx:5:59",
-"  in the expansion of `t` at <programs>/macros/loop-wide.fx:5:59",
-"  in the expansion of `t` at <programs>/macros/loop-wide.fx:5:59",
-"  in the expansion of `t` at <programs>/macros/loop-wide.fx:5:59",
-"  in the expansion of `t` at <programs>/macros/loop-wide.fx:5:65",
-"  in the expansion of `t` at <programs>/macros/loop-wide.fx:5:65",
-"  in the expansion of `t` at <programs>/macros/loop-wide.fx:5:65",
-"  in the expansion of `t` at <programs>/macros/loop-wide.fx:5:59",
-"  in the expansion of `t` at <programs>/macros/loop-wide.fx:5:59",
-"  in the expansion of `t` at <programs>/macros/loop-wide.fx:5:65",
-"  in the expansion of `t` at <programs>/macros/loop-wide.fx:5:59",
-"  in the expansion of `t` at <programs>/macros/loop-wide.fx:6:1",
+"fixpt: read error: <kayak>-snapshot/tests/fx26/programs/macros/loop-wide.fx:5:59: this macro's expansion does not end: 10000 uses expanded in one form, the last of `t`, inside `t`, `t`, `t`, `t`",
+"  in the expansion of `t` at <kayak>-snapshot/tests/fx26/programs/macros/loop-wide.fx:5:65",
+"  in the expansion of `t` at <kayak>-snapshot/tests/fx26/programs/macros/loop-wide.fx:5:59",
+"  in the expansion of `t` at <kayak>-snapshot/tests/fx26/programs/macros/loop-wide.fx:5:59",
+"  in the expansion of `t` at <kayak>-snapshot/tests/fx26/programs/macros/loop-wide.fx:5:59",
+"  in the expansion of `t` at <kayak>-snapshot/tests/fx26/programs/macros/loop-wide.fx:5:59",
+"  in the expansion of `t` at <kayak>-snapshot/tests/fx26/programs/macros/loop-wide.fx:5:65",
+"  in the expansion of `t` at <kayak>-snapshot/tests/fx26/programs/macros/loop-wide.fx:5:65",
+"  in the expansion of `t` at <kayak>-snapshot/tests/fx26/programs/macros/loop-wide.fx:5:65",
+"  in the expansion of `t` at <kayak>-snapshot/tests/fx26/programs/macros/loop-wide.fx:5:59",
+"  in the expansion of `t` at <kayak>-snapshot/tests/fx26/programs/macros/loop-wide.fx:5:59",
+"  in the expansion of `t` at <kayak>-snapshot/tests/fx26/programs/macros/loop-wide.fx:5:65",
+"  in the expansion of `t` at <kayak>-snapshot/tests/fx26/programs/macros/loop-wide.fx:5:59",
+"  in the expansion of `t` at <kayak>-snapshot/tests/fx26/programs/macros/loop-wide.fx:6:1",
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

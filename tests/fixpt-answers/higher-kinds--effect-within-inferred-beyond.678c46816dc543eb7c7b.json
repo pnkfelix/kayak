@@ -13,11 +13,11 @@
 ""
 ],
 "err": [
-"fixpt: <programs>/higher-kinds/effect-within-inferred-beyond.fx:7:3: `e` is bound within (read @c), and (write @c) is not: it has (write @c)",
+"fixpt: <kayak>-snapshot/tests/fx26/programs/higher-kinds/effect-within-inferred-beyond.fx:7:3: `e` is bound within (read @c), and (write @c) is not: it has (write @c)",
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

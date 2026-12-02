@@ -506,6 +506,10 @@
                         ;; asks this would then run.
                         ((and (string=? h "native-code?") (i64= (size xs) 1) (i64< (l0-number-of h env) 0) (string=? (l0-global-kind h scope) ""))
                          (l0-made "(bool 0)" next))
+                        ;; `(flush)` (Fixpt's 3d3fb596; C634): a write is seen once
+                        ;; made while kc runs one worker, so nothing yet (K8).
+                        ((and (string=? h "flush") (i64= (size xs) 1) (i64< (l0-number-of h env) 0) (string=? (l0-global-kind h scope) ""))
+                         (l0-made "(unit)" next))
                         ;; `(native-convention)` (C624): its clauses, kcrt's.
                         ((and (string=? h "native-convention") (i64= (size xs) 1) (i64< (l0-number-of h env) 0) (string=? (l0-global-kind h scope) ""))
                          (l0-made "(prim %native-convention (unit))" next))
@@ -565,6 +569,8 @@
                         ((string=? h "begin") (l0-seq path scope env next (cdr xs) nil))
                         ;; `(the T e)`: `e`, its type the checker's (C422).
                         ((and (string=? h "the") (i64= (size xs) 3)) (l0-of path scope env next (third xs)))
+                        ;; `(identity-of T)`: its description, `0` by identity (C634).
+                        ((and (string=? h "identity-of") (i64= (size xs) 2)) (l0-of path scope env next (num 0 "0" p)))
                         ;; A poly's value, and one instantiated: their types the
                         ;; checker's, their code the value's (C426).
                         ((and (string=? h "plambda") (i64= (size xs) 3)) (l0-of path scope env next (third xs)))

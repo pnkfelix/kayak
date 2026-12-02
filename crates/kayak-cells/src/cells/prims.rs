@@ -200,12 +200,14 @@ pub fn prim_arity(n: Str) -> i64 {
         2i64
     } else if string_member_p(n, kayak_rt::heap_cons(str_lit!("%syscall0"), kayak_rt::heap_cons(str_lit!("%syscall1"), kayak_rt::heap_cons(str_lit!("%syscall2"), kayak_rt::heap_cons(str_lit!("%syscall3"), kayak_rt::heap_cons(str_lit!("%syscall4"), kayak_rt::heap_cons(str_lit!("%syscall5"), kayak_rt::heap_cons(str_lit!("%syscall6"), kayak_rt::nil())))))))) {
         i64_plus(3i64, string_to_i64(after_prefix(n, str_lit!("%syscall"))))
-    } else if string_member_p(n, kayak_rt::heap_cons(str_lit!("make-eqtable"), kayak_rt::heap_cons(str_lit!("eqtable-count"), kayak_rt::nil()))) {
+    } else if string_member_p(n, kayak_rt::heap_cons(str_lit!("make-mapping"), kayak_rt::heap_cons(str_lit!("mapping-count"), kayak_rt::nil()))) {
         1i64
-    } else if string_member_p(n, kayak_rt::heap_cons(str_lit!("eqtable-has?"), kayak_rt::heap_cons(str_lit!("eqtable-delete!"), kayak_rt::nil()))) {
+    } else if string_member_p(n, kayak_rt::heap_cons(str_lit!("mapping-has?"), kayak_rt::heap_cons(str_lit!("mapping-delete!"), kayak_rt::nil()))) {
         2i64
-    } else if string_member_p(n, kayak_rt::heap_cons(str_lit!("eqtable-ref"), kayak_rt::heap_cons(str_lit!("eqtable-set!"), kayak_rt::nil()))) {
+    } else if string_member_p(n, kayak_rt::heap_cons(str_lit!("mapping-ref"), kayak_rt::heap_cons(str_lit!("mapping-set!"), kayak_rt::nil()))) {
         3i64
+    } else if string_eq_p(n, str_lit!("flush")) {
+        0i64
     } else if string_member_p(n, kayak_rt::heap_cons(str_lit!("pair-identity"), kayak_rt::heap_cons(str_lit!("ref-identity"), kayak_rt::heap_cons(str_lit!("array-identity"), kayak_rt::heap_cons(str_lit!("icell-identity"), kayak_rt::nil()))))) {
         0i64
     } else if string_member_p(n, kayak_rt::heap_cons(str_lit!("make-flatarray"), kayak_rt::heap_cons(str_lit!("flatarray-set!"), kayak_rt::nil()))) {
@@ -968,6 +970,8 @@ pub fn apply_prim(n: Str, xs: Vals) -> kayak_rt::data::DataAt<'static, Val> {
         v_unit()
     } else if string_eq_p(n, str_lit!("%identity")) {
         a
+    } else if string_eq_p(n, str_lit!("flush")) {
+        v_unit()
     } else if string_eq_p(n, str_lit!("int?")) {
         flag({
             let tagcase_ = a;

@@ -12,11 +12,11 @@
 ""
 ],
 "err": [
-"fixpt: read error: <programs>/macros/desc-moduleof-bare-abs.fx:5:39: a template's `abs` or `desc` writes its label as a keyword, its binder after it: `(abs #:t t type)`",
+"fixpt: read error: <kayak>-snapshot/tests/fx26/programs/macros/desc-moduleof-bare-abs.fx:5:39: a template's `abs` or `desc` writes its label as a keyword, its binder after it: `(abs #:t t type)`",
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

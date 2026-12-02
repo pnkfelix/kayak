@@ -16,11 +16,11 @@
 "",
 "word program (164 cells, cellular):",
 "     0: closure word lambda@1001:0 over 0",
-"     3: global! %shared:<programs>/import-with-syntax/counter.fx",
-"     5: global %shared:<programs>/import-with-syntax/counter.fx",
+"     3: global! %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/counter.fx",
+"     5: global %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/counter.fx",
 "     7: tcall 0",
 "     9: global! a",
-"    11: global %shared:<programs>/import-with-syntax/counter.fx",
+"    11: global %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/counter.fx",
 "    13: tcall 0",
 "    15: global! b",
 "    17: global a",
@@ -162,7 +162,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

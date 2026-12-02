@@ -977,6 +977,8 @@ pub mod kc_l0 {
                     continue;
                 } else if (string_eq_p(h, str_lit!("native-code?")) && i64_eq(size(xs), 1i64) && i64_lt(l0_number_of(h, env), 0i64) && string_eq_p(l0_global_kind(h, scope), str_lit!(""))) {
                     return l0_made(str_lit!("(bool 0)"), next);
+                } else if (string_eq_p(h, str_lit!("flush")) && i64_eq(size(xs), 1i64) && i64_lt(l0_number_of(h, env), 0i64) && string_eq_p(l0_global_kind(h, scope), str_lit!(""))) {
+                    return l0_made(str_lit!("(unit)"), next);
                 } else if (string_eq_p(h, str_lit!("native-convention")) && i64_eq(size(xs), 1i64) && i64_lt(l0_number_of(h, env), 0i64) && string_eq_p(l0_global_kind(h, scope), str_lit!(""))) {
                     return l0_made(str_lit!("(prim %native-convention (unit))"), next);
                 } else if ((string_eq_p(h, str_lit!("assert")) || string_eq_p(h, str_lit!("assume"))) && i64_eq(size(xs), 2i64) && i64_lt(l0_number_of(h, env), 0i64) && string_eq_p(l0_global_kind(h, scope), str_lit!(""))) {
@@ -1086,6 +1088,9 @@ pub mod kc_l0 {
                     return l0_seq(path, scope, env, next, cdr(xs), nil::<Str>());
                 } else if (string_eq_p(h, str_lit!("the")) && i64_eq(size(xs), 3i64)) {
                     e = third(xs);
+                    continue;
+                } else if (string_eq_p(h, str_lit!("identity-of")) && i64_eq(size(xs), 2i64)) {
+                    e = num(0i64, str_lit!("0"), p);
                     continue;
                 } else if (string_eq_p(h, str_lit!("plambda")) && i64_eq(size(xs), 3i64)) {
                     e = third(xs);

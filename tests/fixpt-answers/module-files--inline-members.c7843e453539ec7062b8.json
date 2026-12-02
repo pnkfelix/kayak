@@ -1,0 +1,26 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"inline-members.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"! <kayak>-snapshot/tests/fx26/programs/module-files/inline-members.fx:12:36: `flip` is declared a (subr pure (int) int): a (subr pure (int) int) is expected here, and this is a (subr (read (globals lit-neg)) (int) int)",
+"  beyond what is expected, it has (read (globals lit-neg))",
+"; both checkers agree",
+"; checked as a program, whose globals a later definition may change: `fixpt check --module <kayak>-snapshot/tests/fx26/programs/module-files/inline-members.fx` checks it as a module file",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

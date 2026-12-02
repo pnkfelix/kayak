@@ -29,8 +29,8 @@
 "    30: drop",
 "    31: drop",
 "    32: drop",
-"    33: global! %shared:<kayak>/tests/fx26-kayak/macros/loaded-file-own-macro-lib.fx",
-"    35: global %shared:<kayak>/tests/fx26-kayak/macros/loaded-file-own-macro-lib.fx",
+"    33: global! %shared:<kayak>-snapshot/tests/fx26-kayak/macros/loaded-file-own-macro-lib.fx",
+"    35: global %shared:<kayak>-snapshot/tests/fx26-kayak/macros/loaded-file-own-macro-lib.fx",
 "    37: global! u",
 "    39: lit 4",
 "    41: global u",
@@ -108,8 +108,8 @@
 "    30: drop",
 "    31: drop",
 "    32: drop",
-"    33: global! %shared:<kayak>/tests/fx26-kayak/macros/loaded-file-own-macro-lib.fx",
-"    35: global %shared:<kayak>/tests/fx26-kayak/macros/loaded-file-own-macro-lib.fx",
+"    33: global! %shared:<kayak>-snapshot/tests/fx26-kayak/macros/loaded-file-own-macro-lib.fx",
+"    35: global %shared:<kayak>-snapshot/tests/fx26-kayak/macros/loaded-file-own-macro-lib.fx",
 "    37: global! u",
 "    39: lit 4",
 "    41: global u",
@@ -175,7 +175,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

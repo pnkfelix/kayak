@@ -20615,3 +20615,72 @@ bug, so fixed first, at the old pin, the pin move set aside as a patch
   inlined into `run` with `bitwise-xor`, `f` defined again): 18 every way,
   `--fixpt-calls` and `--gc-stress` too.
 - **The full check**: `check: all passed`, 9 min 46 s; kc-steps 400 programs, 0 wrong. The pre-check passed first (89 s).
+
+## C635. The pin moved to Fixpt 3d3fb59: mappings, `identity-of`, `flush` (2026-12-01)
+
+The user: "Update fixpt from github main". a36fb655 to 3d3fb596, 21
+commits, fetched from the clone's GitHub `origin`. The last is Fixpt's
+answer to kayak's request (`docs/requests/fixpt-icell-flush.md`, written
+for it this session): I-cell writes seen late, and `flush`. Its first
+full check found an old kayak bug, fixed first (C634), this kept aside as
+a patch meanwhile and applied again.
+- **Mappings** (4b4da4fc): `eqtable` is `mapping`, `(mapping k v r)`, the
+  keys' region gone from the type, a lookup a read; the witness
+  `(identity k)`, made only by `(identity-of k)`, which writes the region
+  of each part compared by identity. `native/eqtables.fx`, which the engine
+  agreed on before, needed it.
+  - The checker (kfx/check*.kfx): the types, `%mapping` and `%identity`;
+    the six operations' types, Fixpt's; `pair-identity` and its kin
+    retired; `identity-of` a form (`identity-of-form`), for keys compared
+    whole by identity only (a ref, array, i-cell or pair at a region not
+    frozen), refused as frozen data where Fixpt refuses it, and "not yet"
+    for keys by value or by structure (TODO §65). A pair's, KFX's not yet
+    (C194), as `pair-identity` was.
+  - Its value, the description `0`, in each back end: the engine's
+    lowering and its cells compiler a literal, kc a literal, KFX's Rust
+    `kayak_rt::identity_of()`.
+  - kayak-rt: `Mapping`, `MappingAt`, `make_mapping` and the rest, named
+    as FX-26's; `identity_of`. The engine's runtimes keep their numbers
+    (the four witnesses' too, unused). A mapping written `#<mapping of n>`.
+  - Fixpt's rule that no module item defines a `%keys-` name
+    (`datum/identity-via-rep-forged.fx`, which kfx accepted).
+  - kayak's tests: `tests/kfx/eqtables.kfx`, `kfx-refused/eqtable-outlives-keys.kfx`,
+    `kfx-stricter/pair-identity.kfx`, rewritten (their names kept).
+- **Tier 1 on Fixpt's own listings** (kayak-checks' cells): Fixpt's compiler
+  calls `%fx26-identity-of` with the description, which tier 1 now gives
+  back; and `make-eqtable` of a description but `0` (keys by value or by
+  structure) is tier 1's "not yet" (C122), where its table by address
+  answered wrongly (`native/eqtable-keys.fx`, `regions/identity-of-two-regions.fx`,
+  `regions/mapping-read-only.fx`).
+- **A signature's `%keys-t`** (`datum/identity-via-rep-signature.fx`):
+  only `#:identity-via-rep` gives one, which kayak has not, so a module
+  type naming one is refused, "not yet", where Fixpt refuses the module.
+- **A float in a macro's use** (12b50915's `real` literals,
+  `macros/leaf-kinds.fx`, `match-quasi.fx`): the macros bridge takes none,
+  KFX having no `string->f64`; both the engine and kc refuse, in their own
+  words, so kc-expanded knows them (`FLOAT`; TODO §65).
+- **`flush`** (3d3fb596): FX-26's standard procedure, `(subr flush () unit)`,
+  Fixpt's choice over the form asked for; its effect the atom `flush`, no
+  region, never masked, harmless to `par`, allowed in `race`, `attempt`
+  and a process. The checker's atom where `stage` and `nondet` go; the
+  engine (281), the cells machine (`%fx26-flush`), kc and kayak-rt each a
+  no-op: a write is seen once made while one worker runs.
+  `processes/flush.fx` agrees, `flush-pure.fx` refused as Fixpt's.
+- **K8's note** (docs/research/k8-threads.md, decision 2 as revised for
+  the user, uncommitted until now): `flush` a procedure; the runtime's
+  flushes FX-26's requirement now; a cell written twice settled by FX-26
+  (the writer whose value is not kept fails). Its clash with "a write seen
+  at once on its own worker" left open for the user, with two ways out.
+- **Decided against, for now** (each mark moved to the pin; TODO §65):
+  keys by value and by structure, their runtime (1ec0cf35, fb40aadf,
+  39279b74: a mapping's dense layout, its key plan, `raw_word` and the
+  rest of `heap.rs`'s); `#:identity-via-rep` (ee0d086f) but its rule;
+  `equal?`, `eqv?`, `eqv-by?`; `mapping-update!`, `-lookup`, `-clear!`,
+  walks, ordered mappings (kfx/reps.kfx lists generative types 24 to 26,
+  for the numbering); Fixpt's compiler inlining modules' members (24e6baa1,
+  3c5d5a89), not in `fx26/cg.kfx`'s port. The expander's syntax types for
+  literals (12b50915, 106dabae, 70ea8611) came by `macros-port.py`.
+- **Tests**: Fixpt's 59 new programs (`fx26-tests.py`); beyond KFX, the
+  engine 498 agree (495 before), 102 refused by its checker; kc-parity
+  blessed, 55 new programs (2 alike), none of the others moved.
+- **The full check**: `check: all passed`, 4 min 20 s (its memos kept from the runs before); kc-steps 400 programs, 0 wrong. The pre-check passed first (11 s). Three runs before failed, each mended above: tier 1's `%fx26-identity-of` and value keys, the signature's `%keys-t`, kc-expanded's floats, kc-parity's new programs.

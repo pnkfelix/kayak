@@ -13,11 +13,11 @@
 ""
 ],
 "err": [
-"fixpt: <programs>/modules/escape.fx:10:1: this is a m..t, and `m..t` is a module's abstract type, not known outside the scope where the module is named",
+"fixpt: <kayak>-snapshot/tests/fx26/programs/modules/escape.fx:10:1: this is a m..t, and `m..t` is a module's abstract type, not known outside the scope where the module is named",
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

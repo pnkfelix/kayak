@@ -23,7 +23,7 @@
 {
 "code": 1,
 "out": [
-"! <programs>/processes/sendable-type.fx:12:7: a process's messages are copied to it, so they must be transmissible, and a (productof (#:v m) (#:reply (icell m @r))) is not: a `m`, which could be anything",
+"! <kayak>-snapshot/tests/fx26/programs/processes/sendable-type.fx:12:7: a process's messages are copied to it, so they must be transmissible, and a (productof (#:v m) (#:reply (icell m @r))) is not: a `m`, which could be anything",
 "; both checkers agree",
 ""
 ],
@@ -31,7 +31,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

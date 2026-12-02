@@ -1,0 +1,24 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"mapping-update-arity.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"m : (mapping symbol int @t) ! (alloc @t)",
+""
+],
+"err": [
+"fixpt: <kayak>-snapshot/tests/fx26/programs/datum/mapping-update-arity.fx:4:1: `(mapping-update! mapping key procedure default)`",
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

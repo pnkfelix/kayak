@@ -89,13 +89,13 @@
 "     5: slot 0",
 "     7: prim %make-frozen 2",
 "    10: slot! 0",
-"    12: global! %shared:input:<programs>/modules/../module-files/maker.fx",
-"    14: global %shared:input:<programs>/modules/../module-files/maker.fx",
+"    12: global! %shared:input:<kayak>-snapshot/tests/fx26/programs/modules/../module-files/maker.fx",
+"    14: global %shared:input:<kayak>-snapshot/tests/fx26/programs/modules/../module-files/maker.fx",
 "    16: field 2",
 "    18: slot 0",
 "    20: slot! 0",
 "    22: global! make",
-"    24: global %shared:input:<programs>/modules/../module-files/maker.fx",
+"    24: global %shared:input:<kayak>-snapshot/tests/fx26/programs/modules/../module-files/maker.fx",
 "    26: field 2",
 "    28: slot 0",
 "    30: slot! 0",
@@ -148,7 +148,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

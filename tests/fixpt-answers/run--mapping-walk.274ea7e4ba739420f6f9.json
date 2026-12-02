@@ -1,0 +1,50 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"mapping-walk.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define ms : (moduleof (val mapping-fold (poly ((k type) (v type) (a type) (r region) (e effect)) (subr (maxeff (read r) e spin) ((mapping k v r) (subr e (k v a) a) a) a))) (val mapping-for-each (poly ((k type) (v type) (r region) (e effect)) (subr (maxeff (read r) e spin) ((mapping k v r) (subr e (k v) unit)) unit))) (val mapping-keys (poly ((k type) (v type) (r region) (g region)) (subr (maxeff (alloc g) (read r) spin) ((mapping k v r)) (listof k g)))) (val mapping-values (poly ((k type) (v type) (r region) (g region)) (subr (maxeff (alloc g) (read r) spin) ((mapping k v r)) (listof v g)))) (val mapping->list (poly ((k type) (v type) (r region) (g region)) (subr (maxeff (alloc g) (read r) spin) ((mapping k v r)) (listof (pairof k v g) g))))) ! (read (globals %shared:fx26:mappings.fx))",
+"define mapping-fold : (poly ((k type) (v type) (a type) (r region) (e effect)) (subr (maxeff (read r) e spin) ((mapping k v r) (subr e (k v a) a) a) a)) ! (read (globals ms))",
+"define mapping-for-each : (poly ((k type) (v type) (r region) (e effect)) (subr (maxeff (read r) e spin) ((mapping k v r) (subr e (k v) unit)) unit)) ! (read (globals ms))",
+"define mapping-keys : (poly ((k type) (v type) (r region) (g region)) (subr (maxeff (alloc g) (read r) spin) ((mapping k v r)) (listof k g))) ! (read (globals ms))",
+"define mapping-values : (poly ((k type) (v type) (r region) (g region)) (subr (maxeff (alloc g) (read r) spin) ((mapping k v r)) (listof v g))) ! (read (globals ms))",
+"define mapping->list : (poly ((k type) (v type) (r region) (g region)) (subr (maxeff (alloc g) (read r) spin) ((mapping k v r)) (listof (pairof k v g) g))) ! (read (globals ms))",
+"define fill! : (poly ((r region)) (subr (maxeff (alloc r) (read (globals fill!)) (write r) spin) ((mapping int int r) int int) unit)) ! pure",
+"define drop! : (poly ((r region)) (subr (maxeff (alloc r) (read (globals drop!)) (write r) spin) ((mapping int int r) int int int) unit)) ! pure",
+"define m : (mapping int int @t) ! (alloc @t)",
+"unit ! (maxeff (alloc @t) (read (globals drop! fill! m)) (write @t) spin)",
+"(listof int @h) ! (maxeff (alloc @h) (read (globals m mapping-keys)) (read @t) spin)",
+"(listof int @h) ! (maxeff (alloc @h) (read (globals m mapping-values)) (read @t) spin)",
+"(listof (pairof int int @h) @h) ! (maxeff (alloc @h) (read (globals m mapping->list)) (read @t) spin)",
+"int ! (maxeff (read (globals m mapping-fold)) (read @t) spin)",
+"define o : (ordered-mapping int int @t) ! (alloc @t)",
+"define om : (mapping int int @t) ! (read (globals o))",
+"unit ! (maxeff (alloc @t) (read (globals drop! fill! om)) (write @t) spin)",
+"(listof int @h) ! (maxeff (alloc @h) (read (globals mapping-keys om)) (read @t) spin)",
+"(listof int @h) ! (maxeff (alloc @h) (read (globals mapping-values om)) (read @t) spin)",
+"unit ! (maxeff (alloc @t) (read (globals om)) (write @t))",
+"(listof (pairof int int @h) @h) ! (maxeff (alloc @h) (read (globals mapping->list om)) (read @t) spin)",
+"unit ! (maxeff (read (globals m)) (write @t))",
+"(listof int @h) ! (maxeff (alloc @h) (read (globals m mapping-keys)) (read @t) spin)",
+"int ! (maxeff (alloc @t) (read (globals fill! m mapping-fold)) (read @t) (write @t) spin)",
+"define total : (ref int @t) ! (alloc @t)",
+"int ! (maxeff (read (globals m mapping-for-each total)) (read @t) (write @t) spin)",
+"(listof int acyclic) ! (maxeff (read (globals m)) (read @t))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

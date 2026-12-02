@@ -12,11 +12,11 @@
 ""
 ],
 "err": [
-"fixpt: the FX-26 front end: <programs>/macros/bind-level-each.fx:5:48: a level is a label, `(x ...)` (every repetition's, together), or a list of them: for each repetition inside the one before, a `letrec-shape` whose node says `export*`, as `my-let*`'s does",
+"fixpt: the FX-26 front end: <kayak>-snapshot/tests/fx26/programs/macros/bind-level-each.fx:5:48: a level is a label, `(x ...)` (every repetition's, together), or a list of them: for each repetition inside the one before, a `letrec-shape` whose node says `export*`, as `my-let*`'s does",
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

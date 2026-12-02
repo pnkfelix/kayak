@@ -140,16 +140,12 @@
    (char-downcase (subr pure (char) char))
    (string<? (subr pure (string string) bool)) (string<=? (subr pure (string string) bool)) (string>? (subr pure (string string) bool)) (string>=? (subr pure (string string) bool))
    (char-in? (subr pure (char string) bool))
-   (pair-identity (poly ((r region) (t1 type) (t2 type)) (subr pure () (identity (pairof t1 t2 r) r))))
-   (ref-identity (poly ((r region) (t type)) (subr pure () (identity (ref t r) r))))
-   (array-identity (poly ((r region) (t type)) (subr pure () (identity (arrayof t r) r))))
-   (icell-identity (poly ((r region) (t type)) (subr pure () (identity (icell t r) r))))
-   (make-eqtable (poly ((kr region) (r region) (k type) (v type)) (subr (alloc r) ((identity k kr)) (eqtable k v kr r))))
-   (eqtable-ref (poly ((kr region) (r region) (k type) (v type)) (subr (maxeff (read r) (write kr)) ((eqtable k v kr r) k v) v)))
-   (eqtable-has? (poly ((kr region) (r region) (k type) (v type)) (subr (maxeff (read r) (write kr)) ((eqtable k v kr r) k) bool)))
-   (eqtable-set! (poly ((kr region) (r region) (k type) (v type)) (subr (maxeff (write r) (alloc r) (write kr)) ((eqtable k v kr r) k v) unit)))
-   (eqtable-delete! (poly ((kr region) (r region) (k type) (v type)) (subr (maxeff (write r) (write kr)) ((eqtable k v kr r) k) unit)))
-   (eqtable-count (poly ((kr region) (r region) (k type) (v type)) (subr (read r) ((eqtable k v kr r)) int)))
+   (make-mapping (poly ((r region) (k type) (v type)) (subr (alloc r) ((identity k)) (mapping k v r))))
+   (mapping-ref (poly ((r region) (k type) (v type)) (subr (read r) ((mapping k v r) k v) v)))
+   (mapping-has? (poly ((r region) (k type) (v type)) (subr (read r) ((mapping k v r) k) bool)))
+   (mapping-set! (poly ((r region) (k type) (v type)) (subr (maxeff (write r) (alloc r)) ((mapping k v r) k v) unit)))
+   (mapping-delete! (poly ((r region) (k type) (v type)) (subr (write r) ((mapping k v r) k) unit)))
+   (mapping-count (poly ((r region) (k type) (v type)) (subr (read r) ((mapping k v r)) int)))
    (nat? (subr pure (int) (bool (then (nat 0)) (else)))) (certify-nat (subr pure (int) nat))
    (string-compare (subr pure (string string) int)) (string-search (subr pure (string string int) int))
    (string-ci=? (subr pure (string string) bool)) (string-downcase (subr pure (string) string)) (substring (poly ((r region)) (subr (read r) ((stringof r) int int) string)))
@@ -228,6 +224,7 @@
    (cdr (poly ((r region) (t type)) (subr (read r) ((listof t r)) (listof t r))))
    (null? (poly ((r region) (t type)) (subr pure ((listof t r)) bool)))
    (make-icell (poly ((r region) (t type)) (subr (alloc r) () (icell t r))))
+   (flush (subr flush () unit))
    (icell-get (poly ((r region) (t type)) (subr (await r) ((icell t r)) t)))
    (icell-put! (poly ((r region) (t type)) (subr (init r) ((icell t r) t) unit)))")
 
@@ -1035,7 +1032,7 @@
 (define atom-sexp (subr kfx (string) sexp)
   (lambda (a)
     "An effect's atom, as `parse-effect` reads it: written again."
-    (cond ((or (string=? a "spin") (string=? a "nondet")) (bare-sym a))
+    (cond ((or (string=? a "spin") (string=? a "nondet") (string=? a "flush")) (bare-sym a))
           ((string=? a "@globals") (lst (list (bare-sym "read") (bare-sym "@globals")) "" 0 0))
           ((has-prefix? a "g:") (lst (list (bare-sym "read") (lst (list (bare-sym "globals") (bare-sym (after-prefix a "g:"))) "" 0 0)) "" 0 0))
           ((has-prefix? a "io:") (lst (list (bare-sym "io") (bare-sym (after-prefix a "io:"))) "" 0 0))
@@ -1504,7 +1501,7 @@
         "pure"
         (let ((texts (strings-once (sorted-strings
                        (map (lambda ((a string))
-                              (cond ((or (string=? a "spin") (string=? a "nondet")) a)
+                              (cond ((or (string=? a "spin") (string=? a "nondet") (string=? a "flush")) a)
                                     ((has-prefix? a "io:") (string-append "(io " (string-append (after-prefix a "io:") ")")))
                                     ((and (string-member? (atom-kind a) (list "read:" "write:" "alloc:"))
                                           (not (string=? (syscall-region tvars (atom-region a) 1) "")))
@@ -2123,7 +2120,14 @@
             ;; A module's datatype may have a tag another datatype has: the
             ;; emitter finds a `tagcase`'s enum by the datatype the checker
             ;; found, not by its tags (C408).
-            (cond ((or (head-is? f "define-type") (head-is? f "define-generative") (head-is? f "define-datatype"))
+            (cond ((and (or (head-is? f "define-type") (head-is? f "define-effect")) (i64>= (size (items f)) 3)
+                        (has-prefix? (head-name v (second (items f))) "%keys-"))
+                   "`%keys-t` says how a module's abstract type `t` compares, and only
+                    `#:identity-via-rep` gives it (Fixpt's ee0d086f, `parse.rs`; C634):
+                    else a module could say its type compares as its representation
+                    does not."
+                   (refuse v "a name `#:identity-via-rep` gives, `%keys-…`, is defined only by it"))
+                  ((or (head-is? f "define-type") (head-is? f "define-generative") (head-is? f "define-datatype"))
                    (let ((name (head-name v (second (items f)))))
                      (if (dt-named? name (cv-dts v))
                          (refuse v (string-append "a module's type named as the program's: KFX names them apart, " name))
@@ -3511,7 +3515,7 @@
  `with`, `m::name` or `import`; `(m T #:unqualified)`, or for now `(m T)`,
  included, hidden. The mark's spelling before keywords, the symbol
  `qualified`, refused in Fixpt's words; any other mark refused too.
- fixpt-source: crates/fixpt-fx26/src/parser-forms.fx@e98d0c8"
+ fixpt-source: crates/fixpt-fx26/src/parser-forms.fx@3d3fb59"
 (define old-qualified-said string
   "a module parameter's mark is a keyword now: `#:qualified`, its names reached by `m::name`, `with` or `import`; or `#:unqualified`, its names the file's own, as a parameter with no mark's are for now")
 

@@ -9,20 +9,20 @@
 {
 "code": 0,
 "out": [
-"u : (moduleof (val base int) (val lib (moduleof (val base int))) (val g (subr (read (globals %shared:<kayak>/tests/fx26-kayak/macros/loaded-file-imports/lib.fx)) (int) int))) ! (read (globals %shared:<kayak>/tests/fx26-kayak/macros/loaded-file-imports/user.fx))",
+"u : (moduleof (val base int) (val lib (moduleof (val base int))) (val g (subr (read (globals %shared:<kayak>-snapshot/tests/fx26-kayak/macros/loaded-file-imports/lib.fx)) (int) int))) ! (read (globals %shared:<kayak>-snapshot/tests/fx26-kayak/macros/loaded-file-imports/user.fx))",
 "base : int ! (read (globals u))",
 "lib : (moduleof (val base int)) ! (read (globals u))",
-"g : (subr (read (globals %shared:<kayak>/tests/fx26-kayak/macros/loaded-file-imports/lib.fx)) (int) int) ! (read (globals u))",
+"g : (subr (read (globals %shared:<kayak>-snapshot/tests/fx26-kayak/macros/loaded-file-imports/lib.fx)) (int) int) ! (read (globals u))",
 "; `base` redefined: every use sees the new one",
 "base : int ! pure",
-"(105 107) : (listof int acyclic) ! (read (globals %shared:<kayak>/tests/fx26-kayak/macros/loaded-file-imports/lib.fx u))",
+"(105 107) : (listof int acyclic) ! (read (globals %shared:<kayak>-snapshot/tests/fx26-kayak/macros/loaded-file-imports/lib.fx u))",
 ""
 ],
 "err": [
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

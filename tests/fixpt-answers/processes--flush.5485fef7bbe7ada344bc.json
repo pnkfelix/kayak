@@ -1,0 +1,35 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"flush.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"answer : (icell int @c) ! (alloc @c)",
+"doubler : (addr int @p) ! (maxeff (alloc @p) (init @c) nondet flush (read (globals answer)))",
+"#u : unit ! (maxeff (send @p) (read (globals doubler)))",
+"flushed : (subr (maxeff (await @c) flush) ((icell int @c)) int) ! pure",
+"left : (icell int @d) ! (alloc @d)",
+"later : (subr flush () unit) ! pure",
+"never : (icell int @d) ! (alloc @d)",
+"both : int ! (maxeff (await @d) (init @d) flush (read (globals left)))",
+"(42 9 5 0) : (listof int acyclic) ! (maxeff (await @c) (await @d) nondet flush (read (globals answer both flushed later never)))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

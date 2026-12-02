@@ -23,7 +23,7 @@
 {
 "code": 1,
 "out": [
-"! <programs>/bloblet/flat-no-field.fx:6:1: a (blobref o (productof (#:x f64) (#:y f64))) has no `z` laid out",
+"! <kayak>-snapshot/tests/fx26/programs/bloblet/flat-no-field.fx:6:1: a (blobref o (productof (#:x f64) (#:y f64))) has no `z` laid out",
 "; both checkers agree",
 ""
 ],
@@ -31,7 +31,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

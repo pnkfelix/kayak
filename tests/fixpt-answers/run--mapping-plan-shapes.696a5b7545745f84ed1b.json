@@ -1,0 +1,36 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"mapping-plan-shapes.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"grids : (mapping rows int @t) ! (alloc @t)",
+"#u : unit ! (maxeff (write @t) (alloc @t) (read (globals grids)))",
+"(4 2 3 0 5) : ints ! (maxeff (read @t) (read (globals grids)))",
+"bud : (subr pure (int) rose) ! pure",
+"stem : (subr pure (int (listof rose acyclic)) rose) ! pure",
+"roses : (mapping rose int @t) ! (alloc @t)",
+"#u : unit ! (maxeff (write @t) (alloc @t) (read (globals bud roses stem)))",
+"(4 2 3 5 0) : ints ! (maxeff (read @t) (read (globals bud roses stem)))",
+"(#t #f #t #f) : (listof bool acyclic) ! (read (globals bud stem))",
+"cells : (mapping cell int @t) ! (alloc @t)",
+"key : (subr pure (int) cell) ! pure",
+"fill! : (subr (maxeff (read @t) (read @globals) (write @t) (alloc @t) spin) (int) unit) ! pure",
+"found : (subr (maxeff (read @t) (read @globals) (write @t) (alloc @t) spin) (int int) int) ! pure",
+"(3000 3000 -1) : ints ! (maxeff (read @t) (read @globals) (write @t) (alloc @t) spin)",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

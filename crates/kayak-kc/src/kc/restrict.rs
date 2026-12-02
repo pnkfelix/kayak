@@ -61,10 +61,11 @@ pub mod restrictions {
         })
     }
 
+    #[inline]
     pub fn not_yet_names() -> Strings {
         static ONCE: std::sync::OnceLock<Strings> = std::sync::OnceLock::new();
         once(&ONCE, || {
-            kayak_rt::heap_cons(str_lit!("call-with-oneshot-continuation"), kayak_rt::heap_cons(str_lit!("rmake-array"), kayak_rt::heap_cons(str_lit!("datum-int?"), kayak_rt::heap_cons(str_lit!("oneshot"), kayak_rt::heap_cons(str_lit!("assume"), kayak_rt::heap_cons(str_lit!("assert"), kayak_rt::heap_cons(str_lit!("char-in?"), kayak_rt::heap_cons(str_lit!("nat?"), kayak_rt::heap_cons(str_lit!("certify-nat"), kayak_rt::heap_cons(str_lit!("rmake-icell"), kayak_rt::heap_cons(str_lit!("pair-identity"), kayak_rt::heap_cons(str_lit!("make-flatarray"), kayak_rt::heap_cons(str_lit!("flatarray-ref"), kayak_rt::heap_cons(str_lit!("flatarray-set!"), kayak_rt::heap_cons(str_lit!("flatarray-length"), kayak_rt::heap_cons(str_lit!("flatlayout"), kayak_rt::heap_cons(str_lit!("i32-flat"), kayak_rt::heap_cons(str_lit!("u32-flat"), kayak_rt::heap_cons(str_lit!("i64-flat"), kayak_rt::heap_cons(str_lit!("u64-flat"), kayak_rt::heap_cons(str_lit!("f32-flat"), kayak_rt::heap_cons(str_lit!("f64-flat"), kayak_rt::heap_cons(str_lit!("narrayof"), kayak_rt::nil())))))))))))))))))))))))
+            kayak_rt::heap_cons(str_lit!("call-with-oneshot-continuation"), kayak_rt::heap_cons(str_lit!("rmake-array"), kayak_rt::heap_cons(str_lit!("datum-int?"), kayak_rt::heap_cons(str_lit!("oneshot"), kayak_rt::heap_cons(str_lit!("assume"), kayak_rt::heap_cons(str_lit!("assert"), kayak_rt::heap_cons(str_lit!("char-in?"), kayak_rt::heap_cons(str_lit!("nat?"), kayak_rt::heap_cons(str_lit!("certify-nat"), kayak_rt::heap_cons(str_lit!("rmake-icell"), kayak_rt::heap_cons(str_lit!("make-flatarray"), kayak_rt::heap_cons(str_lit!("flatarray-ref"), kayak_rt::heap_cons(str_lit!("flatarray-set!"), kayak_rt::heap_cons(str_lit!("flatarray-length"), kayak_rt::heap_cons(str_lit!("flatlayout"), kayak_rt::heap_cons(str_lit!("i32-flat"), kayak_rt::heap_cons(str_lit!("u32-flat"), kayak_rt::heap_cons(str_lit!("i64-flat"), kayak_rt::heap_cons(str_lit!("u64-flat"), kayak_rt::heap_cons(str_lit!("f32-flat"), kayak_rt::heap_cons(str_lit!("f64-flat"), kayak_rt::heap_cons(str_lit!("narrayof"), kayak_rt::nil()))))))))))))))))))))))
         })
     }
 

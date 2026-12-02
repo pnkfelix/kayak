@@ -1,0 +1,33 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"mapping-update.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define counts : (mapping symbol int @t) ! (alloc @t)",
+"define add! : (subr (maxeff (alloc @t) (read @globals) (read @t) (write @t) spin) (symbol) unit) ! pure",
+"unit ! (maxeff (alloc @t) (read @globals) (read @t) (write @t) spin)",
+"(listof int acyclic) ! (maxeff (read (globals counts)) (read @t))",
+"(listof int acyclic) ! (maxeff (alloc @t) (read (globals counts)) (read @t) (write @t))",
+"(listof int acyclic) ! (maxeff (alloc @t) (read (globals counts)) (read @t) (write @t))",
+"(listof int acyclic) ! (maxeff (alloc @t) (read (globals counts)) (read @t) (write @t))",
+"define order : (ref (listof int @t) @t) ! (alloc @t)",
+"define note : (subr (maxeff (alloc @t) (read @globals) (read @t) (write @t) spin) (int) int) ! pure",
+"(pairof int (listof int @t) acyclic) ! (maxeff (alloc @t) (read @globals) (read @t) (write @t) spin)",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

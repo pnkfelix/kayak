@@ -1,0 +1,38 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"eqv.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define big : int ! pure",
+"define nan : f64 ! pure",
+"(listof bool acyclic) ! (read (globals big nan))",
+"define leaf : (subr pure (int) tree) ! pure",
+"define node : (subr pure (tree tree) tree) ! pure",
+"(listof bool acyclic) ! (read (globals leaf node))",
+"define a : (ref int @k) ! (alloc @k)",
+"define b : (ref int @k) ! (alloc @k)",
+"(listof bool acyclic) ! (maxeff (read (globals a b)) (write @k))",
+"define floats : (mapping f64 int @t) ! (alloc @t)",
+"unit ! (maxeff (alloc @t) (read (globals floats nan)) (write @t))",
+"(listof int acyclic) ! (maxeff (read (globals floats nan)) (read @t))",
+"define same-int? : (subr pure (int int) bool) ! pure",
+"define same-slot? : (subr pure (slot slot) bool) ! pure",
+"(listof bool acyclic) ! (read (globals a b big leaf nan node same-int? same-slot?))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

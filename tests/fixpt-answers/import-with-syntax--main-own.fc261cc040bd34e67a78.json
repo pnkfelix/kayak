@@ -113,8 +113,8 @@
 "   182: field 10",
 "   184: prim %make-frozen 9",
 "   187: slot! 0",
-"   189: global! %shared:<programs>/import-with-syntax/own.fx",
-"   191: global %shared:<programs>/import-with-syntax/own.fx",
+"   189: global! %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/own.fx",
+"   191: global %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/own.fx",
 "   193: global! lib",
 "   195: global lib",
 "   197: field 3",
@@ -145,7 +145,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

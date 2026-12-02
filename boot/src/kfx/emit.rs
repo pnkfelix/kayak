@@ -3070,7 +3070,7 @@ pub mod emitter {
         let tagcase_ = e;
         if Sexp::__is_Sym(tagcase_) {
             let (n, at_file, at_pos,) = Sexp::__Sym(tagcase_);
-            if (string_eq_p(n, str_lit!("pure")) || string_eq_p(n, str_lit!("spin")) || string_eq_p(n, str_lit!("nondet"))) {
+            if (string_eq_p(n, str_lit!("pure")) || string_eq_p(n, str_lit!("spin")) || string_eq_p(n, str_lit!("nondet")) || string_eq_p(n, str_lit!("flush"))) {
                 true
             } else if (string_eq_p(n, str_lit!("%local")) || effect_binder_p(c, n)) {
                 false
@@ -3935,24 +3935,17 @@ pub mod emitter {
                     } else {
                         str_lit!("ICell<")
                     }, acc)));
-                } else if (sym_is_p(car(xs), str_lit!("eqtable")) && i64_eq(size(xs), 5i64)) {
-                    // A table keyed by identity (C194): kayak-rt's `EqTable<K, V>`, or
-                    // `EqTableAt<'k, K, V>` where its keys live as long as a `letrena`'s
-                    // region, so that rustc refuses a table outliving them.
-                    let life = {
-                        let l1 = region_lifetime(c, fourth(xs));
-                        if string_eq_p(l1, str_lit!("")) {
-                            element_lifetime(c, second(xs))
-                        } else {
-                            l1
-                        }
-                    };
+                } else if (sym_is_p(car(xs), str_lit!("mapping")) && i64_eq(size(xs), 4i64)) {
+                    // A mapping (C194, C634): kayak-rt's `Mapping<K, V>`, or
+                    // `MappingAt<'k, K, V>` where its keys live as long as a `letrena`'s
+                    // region, so that rustc refuses a mapping outliving them.
+                    let life = element_lifetime(c, second(xs));
                     return put(str_lit!(">"), put_type(c, third(xs), put(str_lit!(", "), put_type(c, second(xs), if string_eq_p(life, str_lit!("")) {
-                        put(str_lit!("EqTable<"), acc)
+                        put(str_lit!("Mapping<"), acc)
                     } else {
-                        put(str_lit!(", "), put(life, put(str_lit!("EqTableAt<"), acc)))
+                        put(str_lit!(", "), put(life, put(str_lit!("MappingAt<"), acc)))
                     }))));
-                } else if (sym_is_p(car(xs), str_lit!("identity")) && i64_eq(size(xs), 3i64)) {
+                } else if (sym_is_p(car(xs), str_lit!("identity")) && i64_eq(size(xs), 2i64)) {
                     // That keys have identity (C194): kayak-rt's `IdentityOf<K>`.
                     return put(str_lit!(">"), put_type(c, second(xs), put(str_lit!("IdentityOf<"), acc)));
                 } else if (sym_is_p(car(xs), str_lit!("bytevectorof")) && i64_eq(size(xs), 2i64) && not(string_eq_p(region_lifetime(c, second(xs)), str_lit!("")))) {
@@ -6314,6 +6307,9 @@ pub mod emitter {
                 } else {
                     str_lit!("))")
                 }, acc);
+            } else if (string_eq_p(h, str_lit!("identity-of")) && i64_eq(size(xs), 1i64)) {
+                // `(identity-of T)` (C634): kayak-rt's `IdentityOf<K>`, `K` rustc's.
+                return put(str_lit!("kayak_rt::identity_of()"), acc);
             } else if string_eq_p(h, str_lit!("the")) {
                 // `the::<T>(e)`: the type said to rustc too, which may need it where
                 // FX-26's checker did (a tag's payload, a list nothing else types).

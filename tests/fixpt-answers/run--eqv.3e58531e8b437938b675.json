@@ -1,0 +1,37 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"eqv.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"big : int ! pure",
+"nan : f64 ! pure",
+"(#t #f #t #f #t #t #t #t) : (listof bool acyclic) ! (read (globals big nan))",
+"leaf : (subr pure (int) tree) ! pure",
+"node : (subr pure (tree tree) tree) ! pure",
+"(#t #f #t #f #t #f) : (listof bool acyclic) ! (read (globals leaf node))",
+"a : (ref int @k) ! (alloc @k)",
+"b : (ref int @k) ! (alloc @k)",
+"(#f #t #t #f) : (listof bool acyclic) ! (maxeff (write @k) (read (globals a b)))",
+"floats : (mapping f64 int @t) ! (alloc @t)",
+"#u : unit ! (maxeff (write @t) (alloc @t) (read (globals floats nan)))",
+"(2 2) : (listof int acyclic) ! (maxeff (read @t) (read (globals floats nan)))",
+"same-int? : (subr pure (int int) bool) ! pure",
+"same-slot? : (subr pure (slot slot) bool) ! pure",
+"(#t #f #t #f #t #t #f #t #f #f) : (listof bool acyclic) ! (read (globals a b big leaf nan node same-int? same-slot?))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

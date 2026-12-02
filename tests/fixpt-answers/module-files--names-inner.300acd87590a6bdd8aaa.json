@@ -23,8 +23,8 @@
 {
 "code": 0,
 "out": [
-"; <programs>/module-files/names-inner.fx, checked as a module file",
-"(poly ((r region)) (subr pure () (moduleof (desc s (mu %4 (sumof (#:sa (productof (1 int))) (#:sb (productof (1 %4) (2 %4)))))) (val sa (subr pure (int) s)) (val sb (subr pure (s s) s))))) ! (read (globals %shared:<programs>/module-files/names-inner.fx))",
+"; <kayak>-snapshot/tests/fx26/programs/module-files/names-inner.fx, checked as a module file",
+"(poly ((r region)) (subr pure () (moduleof (desc s (mu %4 (sumof (#:sa (productof (1 int))) (#:sb (productof (1 %4) (2 %4)))))) (val sa (subr pure (int) s)) (val sb (subr pure (s s) s))))) ! (read (globals %shared:<kayak>-snapshot/tests/fx26/programs/module-files/names-inner.fx))",
 "; both checkers agree",
 ""
 ],
@@ -32,7 +32,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

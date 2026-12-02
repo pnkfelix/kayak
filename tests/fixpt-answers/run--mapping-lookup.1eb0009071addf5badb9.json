@@ -1,0 +1,34 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"mapping-lookup.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define m : (mapping symbol int @t) ! (alloc @t)",
+"define ps : (mapping int pt @t) ! (alloc @t)",
+"unit ! (maxeff (alloc @t) (read (globals m ps)) (write @t))",
+"define look : (subr (maxeff (read @globals) (read @t) spin) (symbol) int) ! pure",
+"define tag-of : (subr (maxeff (read @globals) (read @t) spin) (symbol) symbol) ! pure",
+"define xy : (subr (maxeff (read @globals) (read @t) spin) (int) int) ! pure",
+"define kept : (subr (maxeff (read @globals) (read @t) spin) (symbol) (sumof (#:some int) (#:none unit))) ! pure",
+"(listof int acyclic) ! (maxeff (read @globals) (read @t) spin)",
+"(listof symbol acyclic) ! (maxeff (read @globals) (read @t) spin)",
+"(listof int acyclic) ! (maxeff (read @globals) (read @t) (write @t) spin)",
+"(listof int acyclic) ! (maxeff (alloc @t) (read @globals) (read @t) (write @t) spin)",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

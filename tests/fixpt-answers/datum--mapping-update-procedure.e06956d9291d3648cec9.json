@@ -1,0 +1,28 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"mapping-update-procedure.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"m : (mapping symbol int @t) ! (alloc @t)",
+""
+],
+"err": [
+"fixpt: <programs>/datum/mapping-update-procedure.fx:3:1: a int is expected here, and this is a string",
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

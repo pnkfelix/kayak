@@ -12,11 +12,11 @@
 ""
 ],
 "err": [
-"fixpt: <programs>/import-with-syntax/main-own-typed.fx:1:13: in `own-typed.fx`, 2:69: `e`: a typed hole in a macro a file uses itself, not yet",
+"fixpt: <kayak>-snapshot/tests/fx26/programs/import-with-syntax/main-own-typed.fx:1:13: in `own-typed.fx`, 2:69: `e`: a typed hole in a macro a file uses itself, not yet",
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

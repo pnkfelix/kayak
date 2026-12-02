@@ -14,12 +14,12 @@
 ""
 ],
 "err": [
-"fixpt: <programs>/lemmas/hypothesis-misplaced.fx:5:3: `bad` is declared a (poly ((a type) (b type)) (subr spin ((subr spin (a) b) (two a)) (two b))): a (subr spin ((subr spin (a) b) (two a)) (two b)) is expected here, and this is a (subr (maxeff spin (read (globals down-two up-two))) ((subr spin (a) b) (two a)) (two b))",
+"fixpt: <kayak>-snapshot/tests/fx26/programs/lemmas/hypothesis-misplaced.fx:5:3: `bad` is declared a (poly ((a type) (b type)) (subr spin ((subr spin (a) b) (two a)) (two b))): a (subr spin ((subr spin (a) b) (two a)) (two b)) is expected here, and this is a (subr (maxeff spin (read (globals down-two up-two))) ((subr spin (a) b) (two a)) (two b))",
 "  beyond what is expected, it has (read (globals down-two up-two))",
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

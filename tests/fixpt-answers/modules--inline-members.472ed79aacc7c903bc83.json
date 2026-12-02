@@ -1,0 +1,37 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"inline-members.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define lib : (moduleof (val lit-var (subr pure (int) int)) (val lit-neg (subr pure (int) int)) (val lit-negative? (subr pure (int) bool)) (val twice (subr pure (int) int)) (val pick (subr pure (int) int)) (val greet (subr pure () string)) (val flip (subr pure (int) int)) (val adder (subr pure (int) (subr pure (int) int)))) ! (read (globals %shared:<programs>/modules/../module-files/inline-members.fx))",
+"define m : (moduleof (val lit-var (subr pure (int) int)) (val lit-neg (subr pure (int) int)) (val lit-negative? (subr pure (int) bool)) (val twice (subr pure (int) int)) (val pick (subr pure (int) int)) (val greet (subr pure () string)) (val flip (subr pure (int) int)) (val adder (subr pure (int) (subr pure (int) int)))) ! (read (globals lib))",
+"define lit-var : (subr pure (int) int) ! (read (globals m))",
+"define lit-neg : (subr pure (int) int) ! (read (globals m))",
+"define lit-negative? : (subr pure (int) bool) ! (read (globals m))",
+"define twice : (subr pure (int) int) ! (read (globals m))",
+"define pick : (subr pure (int) int) ! (read (globals m))",
+"define greet : (subr pure () string) ! (read (globals m))",
+"define flip : (subr pure (int) int) ! (read (globals m))",
+"define adder : (subr pure (int) (subr pure (int) int)) ! (read (globals m))",
+"define run : (subr (maxeff (read @globals) spin) (int int int) int) ! pure",
+"define before : int ! (maxeff (read @globals) spin)",
+"define lit-neg : (subr pure (int) int) ! pure",
+"(listof int acyclic) ! (maxeff (read @globals) spin)",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

@@ -1,7 +1,7 @@
 "show.kfx: a value written as Fixpt's `write` writes it (C122), so that
  tier 1's answers are compared with Fixpt's as text. Shared structure is
  not labelled yet (Fixpt's `#n=`): a cyclic value would not end.
- fixpt-source: crates/fixpt-runtime/src/print.rs@a36fb65"
+ fixpt-source: crates/fixpt-runtime/src/print.rs@3d3fb59"
 
 (define hex-digit (subr kfx (i64) string)
   (lambda (d) (char->string (string-ref-i64 "0123456789abcdef" d))))
@@ -163,7 +163,7 @@
             ((is-kind? v k-box) (string-append "#<box " (string-append (written (slot-of v 2)) ">")))
             ((is-kind? v k-sum) (string-append "#<sum " (string-append (written (slot-of v 2)) ">")))
             ;; Its count, Fixpt's (`print.rs`; C333): an eqtable's second field (C329).
-            ((is-kind? v k-eqtable) (string-append "#<eqtable of " (string-append (i64->string (fix-val (slot-of v 2))) ">")))
+            ((is-kind? v k-eqtable) (string-append "#<mapping of " (string-append (i64->string (fix-val (slot-of v 2))) ">")))
             ((is-kind? v k-product) (string-append "#<product of " (string-append (i64->string (i64- (fields-of v) 1)) ">")))
             ((is-kind? v k-code) (string-append "#<cellular-word " (string-append (written (slot-of v f-name)) ">")))
             ((is-bloblet? v)

@@ -12,11 +12,11 @@
 ""
 ],
 "err": [
-"fixpt: the FX-26 front end: <programs>/macros/infer-makes-both.fx:5:14: this template makes an expression, and another of `m`'s definitions",
+"fixpt: the FX-26 front end: <kayak>-snapshot/tests/fx26/programs/macros/infer-makes-both.fx:5:14: this template makes an expression, and another of `m`'s definitions",
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

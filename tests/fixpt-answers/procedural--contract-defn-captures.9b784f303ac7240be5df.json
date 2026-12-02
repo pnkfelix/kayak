@@ -12,11 +12,11 @@
 ""
 ],
 "err": [
-"fixpt: read error: <programs>/procedural/contract-defn-captures.fx:10:1: a use of `define-const`: its expansion defines `helper`, which its contract does not say a use defines, nor is it its own (an alias, as `rename` makes one)",
+"fixpt: read error: <kayak>-snapshot/tests/fx26/programs/procedural/contract-defn-captures.fx:10:1: a use of `define-const`: its expansion defines `helper`, which its contract does not say a use defines, nor is it its own (an alias, as `rename` makes one)",
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

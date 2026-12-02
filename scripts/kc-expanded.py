@@ -35,7 +35,11 @@ WORDS = "kc's own native code runs the transformer (C447) and says Fixpt's words
 # Programs whose expansion by kc differs from the engine's, each with why.
 PHASE1_DIR = ("a `begin-for-syntax`'s load read from its file's directory (Fixpt 6851f807): "
               "kayak's phase-1 host reads it from the engine's, a gap (C525, TODO §54)")
+FLOAT = ("a float in a macro's use (Fixpt 12b50915's `real` literals): the macros bridge takes none yet, KFX having no "
+         "`string->f64`; both refuse, the engine as a refusal, kc as its compiler's panic (C635, TODO §65)")
 KNOWN = {
+    "macros/leaf-kinds.fx": FLOAT,
+    "macros/match-quasi.fx": FLOAT,
     "procedural/transformer-fails.fx": WORDS,
     "modules/colons-macro.fx": PATHED,
     "procedural/for-syntax-load.fx": PHASE1_DIR,

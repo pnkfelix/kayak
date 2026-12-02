@@ -1099,6 +1099,9 @@ pub fn lower_form(mut h: Str, mut xs: Sexps, mut e: kayak_rt::data::DataAt<'stat
             return lower(keyword_constructed(e), sc, gs);
         } else if string_eq_p(h, str_lit!("the")) {
             return lower(second(xs), sc, gs);
+        } else if (string_eq_p(h, str_lit!("identity-of")) && i64_eq(size(xs), 1i64)) {
+            // `(identity-of T)`: its description, `0` by identity (C634).
+            return lower(num(0i64, str_lit!("0"), 0i64), sc, gs);
         } else if (string_eq_p(h, str_lit!("%stage")) && i64_eq(size(xs), 5i64)) {
             // `stage` (C305): `(%stage-run m code REP)`, its type's rep, which the
             // checker noted as nodes, made a constant at loading.

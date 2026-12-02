@@ -1,0 +1,32 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"flush.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define answer : (icell int @c) ! (alloc @c)",
+"define doubler : (addr int @p) ! (maxeff (alloc @p) (init @c) (read (globals answer)) flush nondet)",
+"unit ! (maxeff (read (globals doubler)) (send @p))",
+"define flushed : (subr (maxeff (await @c) flush) ((icell int @c)) int) ! pure",
+"define left : (icell int @d) ! (alloc @d)",
+"define later : (subr flush () unit) ! pure",
+"define never : (icell int @d) ! (alloc @d)",
+"define both : int ! (maxeff (await @d) (init @d) (read (globals left)) flush)",
+"(listof int acyclic) ! (maxeff (await @c) (await @d) (read (globals answer both flushed later never)) flush nondet)",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

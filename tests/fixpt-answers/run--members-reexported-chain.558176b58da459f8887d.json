@@ -1,0 +1,28 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"members-reexported-chain.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"lib : (moduleof (val neg (subr pure (int) int)) (val var (subr pure (int) int))) ! pure",
+"m : (moduleof (val neg (subr pure (int) int)) (val var (subr pure (int) int))) ! (read (globals lib))",
+"neg : (subr pure (int) int) ! (read (globals m))",
+"var : (subr pure (int) int) ! (read (globals m))",
+"run : (subr (maxeff (read @globals) spin) (int int) int) ! pure",
+"1 : int ! (maxeff (read @globals) spin)",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

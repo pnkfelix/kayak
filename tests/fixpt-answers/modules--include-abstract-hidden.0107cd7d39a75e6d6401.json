@@ -12,11 +12,11 @@
 ""
 ],
 "err": [
-"fixpt: <programs>/modules/include-abstract-hidden.fx:5:11: `w`'s type mentions `t`, which is hidden in this module: show `t`, or hide `w` as well",
+"fixpt: <kayak>-snapshot/tests/fx26/programs/modules/include-abstract-hidden.fx:5:11: `w`'s type mentions `t`, which is hidden in this module: show `t`, or hide `w` as well",
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

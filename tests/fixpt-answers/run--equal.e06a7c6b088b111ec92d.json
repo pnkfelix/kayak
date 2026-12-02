@@ -1,0 +1,35 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"equal.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"big : int ! pure",
+"nan : f64 ! pure",
+"(#t #t #t #f #t #f #t #t #t #f #t #f) : (listof bool acyclic) ! (read (globals big nan))",
+"ring : (subr pure (int int) (listof int const)) ! pure",
+"ring4 : (subr pure (int int) (listof int const)) ! pure",
+"ring1 : (subr pure (int) (listof int const)) ! pure",
+"(#t #t #f #f) : (listof bool acyclic) ! (read (globals ring ring4))",
+"loop : (subr (maxeff (write @k) (alloc @k)) (dk) (pairof dk dk @k)) ! pure",
+"p : (pairof dk dk @k) ! (maxeff (write @k) (alloc @k) (read (globals loop)))",
+"q : (pairof dk dk @k) ! (maxeff (write @k) (alloc @k) (read (globals loop)))",
+"(#t #t #f #t) : (listof bool acyclic) ! (maxeff (read @k) (write @k) (alloc @k) (read (globals loop p q ring1)))",
+"long : (subr (maxeff spin (read (globals long))) (int (listof int acyclic)) (listof int acyclic)) ! pure",
+"(#t #f) : (listof bool acyclic) ! (maxeff spin (read (globals long)))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

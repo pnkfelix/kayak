@@ -166,6 +166,7 @@
     (cond ((string=? a "spin") (rx-node x "spin" #f (the rp-operands nil)))
           ((string=? a "nondet") (rx-node x "nondet" #f (the rp-operands nil)))
           ((string=? a "stage") (rx-node x "stage" #f (the rp-operands nil)))
+          ((string=? a "flush") (rx-node x "flush" #f (the rp-operands nil)))
           ((string=? a "@globals") (tagcase (rx-node x "globals" #f (the rp-operands nil)) (rxa (x g) (rx-node x "read" #f (the rp-operands (list g))))))
           ((global-atom? a)
            (tagcase (rx-node x "global" #f (the rp-operands (list (rx-sym (after-prefix a "g:"))))) (rxa (x g) (rx-node x "read" #f (the rp-operands (list g))))))
@@ -268,13 +269,14 @@
 
 "kayak's types that are Fixpt's generative types (C301): each a named
  constant applied to descriptions, as a datatype is."
-(define rp-generative-heads strings (list "%addr" "%inbox" "%blobref" "%stringof" "%bytes" "%eqtable" "%identity" "%escape-tag"))
+(define rp-generative-heads strings (list "%addr" "%inbox" "%blobref" "%stringof" "%bytes" "%mapping" "%identity" "%escape-tag"))
 "Fixpt's standard generative types, in its numbering (`check.rs`): a
  constant's key is made of its name and its number there (C303)."
 (define rp-standard-generatives strings
-  (list "vsubr" "flatlayout" "flatarrayof" "identity" "eqtable" "blobref" "flat-arrayof" "flat-keyed"
+  (list "vsubr" "flatlayout" "flatarrayof" "identity" "mapping" "blobref" "flat-arrayof" "flat-keyed"
         "bytevectorof" "escape-tag" "addr" "inbox" "process" "event" "stringof" "sessionof" "pending"
-        "effectrep" "regionrep" "typerep" "effectbound" "typebound" "bytesof" "strof"))
+        "effectrep" "regionrep" "typerep" "effectbound" "typebound" "bytesof" "strof"
+        "mapping-entry" "mapping-walk" "ordered-mapping"))
 (define-rec
   (rp-index-of (subr kfx (strings string i64) i64)
     (lambda (xs n i) (cond ((null? xs) 0) ((string=? (car xs) n) i) (else (rp-index-of (cdr xs) n (i64+ i 1)))))))
@@ -345,13 +347,13 @@
  type; a program's from its checker's own: its parameters, its marks
  (`%variance NAME`) and the representation its `#:seal` takes (`%up NAME`, C428)."
 (define-datatype gdecl (gdecl strings strings strings ty))
-"fixpt-source: crates/fixpt-fx26/src/check.rs@e98d0c8"
+"fixpt-source: crates/fixpt-fx26/src/check.rs@3d3fb59"
 (define rp-generative-decls strings
   (list "(vsubr (e effect +) (t type -) (r type +)) (subr e ((listof t acyclic)) r)"
         "(flatlayout (t type)) int"
         "(flatarrayof (t type) (r region)) (arrayof t r)"
-        "(identity (k type) (r region)) int"
-        "(eqtable (k type) (v type) (kr region) (r region)) (arrayof (pairof k v r) r)"
+        "(identity (k type)) (mu d (oneof int symbol nil (pairof d d acyclic)))"
+        "(mapping (k type) (v type) (r region)) (arrayof (pairof k v r) r)"
         "(blobref (b type +) (f flat)) b"
         "(flat-arrayof (f flat) (n size)) int"
         "(flat-keyed (w size) (s flat)) int"
@@ -372,7 +374,12 @@
         ;; Views into bytes and into a string (Fixpt's e8613c90; C525): their
         ;; numbers, 22 and 23, which kayak's checker has not yet as types.
         "(bytesof (r region)) (arrayof u8 r)"
-        "(strof (r region)) (arrayof char r)"))
+        "(strof (r region)) (arrayof char r)"
+        ;; Mappings' entries, walks and ordered mappings (Fixpt's 6e9869aa,
+        ;; 4fbd1a81; C634): 24 to 26, which kayak's checker has not yet as types.
+        "(mapping-entry (k type) (v type) (r region)) (arrayof (pairof k v r) r)"
+        "(mapping-walk (k type) (v type) (r region) (g region)) (pairof (arrayof (pairof k v r) r) int g)"
+        "(ordered-mapping (k type) (v type) (r region)) (arrayof (pairof k v r) r)"))
 
 (define-rec
   (rp-nth-string (subr kfx (strings i64) string)
@@ -969,7 +976,7 @@
                 (if (null? n)
                     "?"
                     (let ((head (symbol->string (extract (car n) 2))) (args (extract (car n) 5)))
-                      (cond ((or (string=? head "spin") (string=? head "nondet") (string=? head "stage")) head)
+                      (cond ((or (string=? head "spin") (string=? head "nondet") (string=? head "stage") (string=? head "flush")) head)
                             ((string=? head "io") (tagcase (car args) (sym s (string-append "io:" (symbol->string s))) (else other "?")))
                             ((and (string=? head "read") (tagcase (car args) (node j (let ((m (rp-node-at ns j))) (and (not (null? m)) (string=? (symbol->string (extract (car m) 2)) "globals")))) (else other #f)))
                              "@globals")

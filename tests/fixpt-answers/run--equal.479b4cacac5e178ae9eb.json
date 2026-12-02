@@ -1,0 +1,31 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--machine",
+"fx-cells-rsinterp",
+"check",
+"--reps",
+"equal.fx"
+],
+"answers": [
+{
+"code": 101,
+"out": [
+""
+],
+"err": [
+"",
+"thread 'fixpt' (3719639) panicked at crates/fixpt-fx26/src/heap_syn.rs:1363:13:",
+"assertion `left == right` failed: syntax kept by another table's checker",
+"  left: 1",
+" right: 0",
+"note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

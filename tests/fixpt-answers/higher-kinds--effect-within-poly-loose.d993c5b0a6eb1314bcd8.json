@@ -9,7 +9,7 @@
 {
 "code": 1,
 "out": [
-"! <programs>/higher-kinds/effect-within-poly-loose.fx:8:3: `loose` is declared a (poly ((r region) (e effect)) (subr (read r) ((subr e () int)) int)): a (subr (read r) ((subr e () int)) int) is expected here, and this is a (subr (maxeff (read r) e) ((subr (maxeff (read r) e) () int)) int)",
+"! <kayak>-snapshot/tests/fx26/programs/higher-kinds/effect-within-poly-loose.fx:8:3: `loose` is declared a (poly ((r region) (e effect)) (subr (read r) ((subr e () int)) int)): a (subr (read r) ((subr e () int)) int) is expected here, and this is a (subr (maxeff (read r) e) ((subr (maxeff (read r) e) () int)) int)",
 "  beyond what is expected, it has e",
 "; both checkers agree",
 ""
@@ -18,7 +18,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

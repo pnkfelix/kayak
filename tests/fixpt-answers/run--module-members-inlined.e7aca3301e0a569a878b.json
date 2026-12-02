@@ -1,0 +1,28 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"module-members-inlined.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"m : (moduleof (desc box (sumof (#:holds (productof (1 (subr pure (int) int)))))) (val bump (subr pure (int) int)) (val twice (subr pure (int) int)) (val run (subr spin (int int) int)) (val by-parameter (subr pure ((subr pure (int) int) int) int)) (val by-let (subr pure (int) int)) (val by-letrec (subr pure (int) int)) (val holds (subr pure ((subr pure (int) int)) box)) (val by-arm (subr pure (box int) int)) (val by-module (subr pure (int) int)) (val nested (subr pure (int) int))) ! pure",
+"(2047 2 70 700 21 6 15) : (listof int acyclic) ! (maxeff spin (read (globals m)))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

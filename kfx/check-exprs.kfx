@@ -134,10 +134,11 @@
                             "" 0 0))
                       ((string=? d "%escape-tag")
                        (lst (list (sym "escape-tag" "" 0) (settled-sexp s (car args) #f) (settled-sexp s (car (cdr args)) #f) (settled-sexp s (car (cdr (cdr args))) #t)) "" 0 0))
-                      ((string=? d "%eqtable")
-                       (lst (list (sym "eqtable" "" 0) (settled-sexp s (car args) #f) (settled-sexp s (car (cdr args)) #f)
-                                  (settled-sexp s (car (cdr (cdr args))) #t) (settled-sexp s (car (cdr (cdr (cdr args)))) #t)) "" 0 0))
-                      ((or (string=? d "%addr") (string=? d "%inbox") (string=? d "%icell") (string=? d "%identity"))
+                      ((string=? d "%mapping")
+                       (lst (list (sym "mapping" "" 0) (settled-sexp s (car args) #f) (settled-sexp s (car (cdr args)) #f)
+                                  (settled-sexp s (car (cdr (cdr args))) #t)) "" 0 0))
+                      ((string=? d "%identity") (lst (list (sym "identity" "" 0) (settled-sexp s (car args) #f)) "" 0 0))
+                      ((or (string=? d "%addr") (string=? d "%inbox") (string=? d "%icell"))
                        (lst (list (sym (after-prefix d "%") "" 0) (settled-sexp s (car args) #f) (settled-sexp s (car (cdr args)) #t)) "" 0 0))
                       ((string=? d "%flat-sum")
                        (lst (cons (sym "sumof" "" 0)
@@ -1220,7 +1221,7 @@
                    (if (or (has-prefix? a "goto:") (has-prefix? a "comefrom:") (has-prefix? a "await:") (has-prefix? a "send:") (has-prefix? a "receive:"))
                        (the strings (list "*"))
                        nil))
-                  ((or (string=? a "spin") (string=? a "nondet") (string=? a "@globals") (string=? a "~!") (global-atom? a) (has-prefix? a "io:")) nil)
+                  ((or (string=? a "spin") (string=? a "nondet") (string=? a "flush") (string=? a "@globals") (string=? a "~!") (global-atom? a) (has-prefix? a "io:")) nil)
                   (else (the strings (list "*")))))))
 
       (define path-kills (subr kfx (cv st strings) st)
@@ -1549,9 +1550,9 @@
                                 (lst (map (lambda ((n string)) (lst (list (sym (written-binder n) "" 0) (sym (binder-kind n) "" 0)) "" 0 0)) (poly-binders-of args)) "" 0 0)
                                 (ty-sexp v s (poly-written args)))
                           "" 0 0))
-                    ((string=? d "%eqtable")
-                     (lst (cons (sym "eqtable" "" 0) (map (lambda ((x ty)) (ty-sexp v s x)) args)) "" 0 0))
-                    ((or (string=? d "%addr") (string=? d "%inbox") (string=? d "%icell") (string=? d "%identity"))
+                    ((or (string=? d "%mapping") (string=? d "%identity"))
+                     (lst (cons (sym (after-prefix d "%") "" 0) (map (lambda ((x ty)) (ty-sexp v s x)) args)) "" 0 0))
+                    ((or (string=? d "%addr") (string=? d "%inbox") (string=? d "%icell"))
                      (lst (list (sym (after-prefix d "%") "" 0) (ty-sexp v s (car args)) (ty-sexp v s (car (cdr args)))) "" 0 0))
                     ((string=? d "%flat-sum")
                      (lst (cons (sym "sumof" "" 0)
@@ -1797,7 +1798,7 @@
                     ;; A datatype of no parameters, by its variants, as one of some
                     ;; (C429: Fixpt's `syn` holds `datum`s, `Value`s in Rust).
                     ((and (null? args) (not (and (dt-named? d (cv-dts v)) (not (generative? v (walk s t)))))) #t)
-                    ((string=? d "%eqtable") "A table, a `RefCell` in Rust (C194): no thread shares it." #f)
+                    ((string=? d "%mapping") "A mapping, a `RefCell` in Rust (C194): no thread shares it." #f)
                     ((or (string=? d "%addr") (string=? d "%inbox") (string=? d "%icell") (string=? d "%identity")) (sync-type? v s (car args) seen))
                     ((string=? d "%pairof")
                      "A pair whose tail is a list is that list, in Rust (C68); any other a
@@ -2003,7 +2004,7 @@
          against a write; a send against a send; a receive against a send
          or a receive; I/O against I/O; an effect variable against all but
          an allocation, `spin` and `nondet` (`interferes`)."
-        (let* ((harmless (lambda ((x string)) (or (has-prefix? x "alloc:") (string=? x "spin") (string=? x "nondet")
+        (let* ((harmless (lambda ((x string)) (or (has-prefix? x "alloc:") (string=? x "spin") (string=? x "nondet") (string=? x "flush")
                                                   (global-atom? x) (string=? x "@globals"))))
                (one (and (region-atom? a) (region-atom? b) (regions-may-be-one? (atom-region a) (atom-region b))))
                (kind (lambda ((x string) (k string)) (has-prefix? x (string-append k ":")))))
@@ -2935,6 +2936,31 @@
               (string-append "`, a variable: give it its evidence, a `(" (string-append kind (string-append "rep " (string-append w
                 (string-append ")` (`reify-" (string-append kind "`), in `(given …)`")))))))))))))
 
+      (identity-of-form (subr kfx (cv st sexps) res)
+        (lambda (v s xs)
+          "`(identity-of T)` (Fixpt's 9a5d6a07, 4b4da4fc; C634): how a mapping
+           compares keys of type `T`, an `(identity T)`. Here only keys compared
+           whole by identity, a mutable object (a ref, array, i-cell or pair at
+           a region not frozen), whose description is `0`, and whose region it
+           writes, so that no witness compares frozen data by identity
+           (`keys.rs`, `identity_of_call`). Keys by value and by structure,
+           Fixpt's too, not yet (TODO.md §64). A pair's, KFX's not yet (C194)."
+          (let* ((t (parse-type v (cv-tvars v) (car xs)))
+                 (r (tagcase (walk s t)
+                      (ty-ref (e r) (list r))
+                      (ty-data (d args) (if (or (and (string=? d "%array") (i64= (size args) 2)) (and (string=? d "%icell") (i64= (size args) 2)))
+                                            (list (car (cdr args)))
+                                            (if (and (string=? d "%pairof") (i64= (size args) 3)) (list (car (cdr (cdr args)))) nil)))
+                      (else other nil)))
+                 (s (tagcase (walk s t)
+                      (ty-data (d args) (if (string=? d "%pairof") (kfx-restricted v s "`identity-of` a pair, FX-26's, which KFX has not yet: a list seen as a union's value might be rebuilt in Rust (C194)") s))
+                      (else other s))))
+            (cond ((null? r)
+                   (refuse v (string-append "`identity-of`: keys of type `" (string-append (show-ty s t) "` compared by value or by structure, FX-26's, which kayak has not yet (C634)"))))
+                  ((frozen-region? s (car r))
+                   (refuse v (string-append "`identity-of`: no table compares keys of type `" (string-append (show-ty s t) "`, frozen data, by identity"))))
+                  (else (res (ty-data "%identity" (list t)) (list (string-append "write:" (region-string s (car r)))) s))))))
+
       (reify-form (subr kfx (cv st string sexps) res)
         (lambda (v s kind xs)
           "`(reify-effect E (given g …))`, and `reify-type`, `reify-region` (C307;
@@ -3157,6 +3183,7 @@
                 ((and (or (string=? h "reify-effect") (string=? h "reify-type") (string=? h "reify-region"))
                       (or (i64= (size xs) 1) (i64= (size xs) 2)))
                  (reify-form v s (after-prefix h "reify-") xs))
+                ((and (string=? h "identity-of") (i64= (size xs) 1)) (identity-of-form v s xs))
                 ((string=? h "attempt-within") (attempt-within-form v s xs))
                 ((string=? h "attempt")
                  "FX-26's `attempt` (Fixpt b41a7fb), a form wherever it heads a list,
@@ -3331,7 +3358,7 @@
           (cond ((keyword-name? h) (check v s (keyword-constructed e) expected))
                 ((string=? h "spawn") (spawn-form v s xs (list expected)))
                 ((string=? h "spawn-monitored") (spawn-monitored-form v s xs (list expected)))
-                ((or (string=? h "self") (string=? h "race") (string=? h "attempt") (string=? h "attempt-within") (string=? h "%stage") (string=? h "%session-check") (string=? h "reify-effect") (string=? h "reify-type") (string=? h "reify-region") (and (string=? h "convention") (null? (scope-bind h v)))) (check-by-synth v s e expected))
+                ((or (string=? h "self") (string=? h "race") (string=? h "attempt") (string=? h "attempt-within") (string=? h "%stage") (string=? h "%session-check") (string=? h "reify-effect") (string=? h "reify-type") (string=? h "reify-region") (string=? h "identity-of") (and (string=? h "convention") (null? (scope-bind h v)))) (check-by-synth v s e expected))
                 ((and (string=? h "proj") (null? (scope-bind h v))) (check-by-synth v s e expected))
                 ((and (string=? h "the") (i64= (size xs) 2) (sized? (walk s expected) "%narray")
                       (tagcase (parse-type v (cv-tvars v) (car xs)) (ty-data (d args) (string=? d "%array")) (else other #f)))

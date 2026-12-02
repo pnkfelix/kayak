@@ -1,0 +1,27 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"mapping-lookup-many.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define m : (mapping int int @t) ! (alloc @t)",
+"unit ! (maxeff (alloc @t) (read (globals m)) (write @t))",
+"define loop : (subr (maxeff (read (globals loop m)) (read @t) spin) (int int) int) ! pure",
+"int ! (maxeff (read (globals loop m)) (read @t) spin)",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

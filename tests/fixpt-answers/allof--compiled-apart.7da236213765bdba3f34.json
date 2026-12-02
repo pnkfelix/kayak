@@ -9,7 +9,7 @@
 {
 "code": 1,
 "out": [
-"! <programs>/allof/compiled-apart.fx:6:3: `f` is declared a (allof (subr pure ((moduleof (val a int) (val b int))) int) (subr pure ((moduleof (val b int) (val a int))) int)): one body cannot be each member of this `allof`: checked as a (subr pure ((moduleof (val a int) (val b int))) int) and as a (subr pure ((moduleof (val b int) (val a int))) int), it would be compiled differently",
+"! <kayak>-snapshot/tests/fx26/programs/allof/compiled-apart.fx:6:3: `f` is declared a (allof (subr pure ((moduleof (val a int) (val b int))) int) (subr pure ((moduleof (val b int) (val a int))) int)): one body cannot be each member of this `allof`: checked as a (subr pure ((moduleof (val a int) (val b int))) int) and as a (subr pure ((moduleof (val b int) (val a int))) int), it would be compiled differently",
 "; both checkers agree",
 ""
 ],
@@ -17,7 +17,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

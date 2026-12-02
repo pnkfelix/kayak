@@ -1,0 +1,25 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"cell-eqtable.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"mk : (allof (subr (maxeff (write @k) (alloc @t)) () (mapping (ref int @k) ab @t)) (subr (maxeff (write @k) (alloc @t)) () (mapping (ref int @k) ac @t))) ! pure",
+""
+],
+"err": [
+"fixpt: <kayak>-snapshot/tests/fx26/programs/allof/cell-eqtable.fx:4:25: warning: a sum's label written `a`, not `#:a`, and 3 more in this file: a future version will take a sum's label only as a keyword, as types print it, in `sumof`'s variants and `sum`'s constructions: write `#:a`",
+"fixpt: <kayak>-snapshot/tests/fx26/programs/allof/cell-eqtable.fx:9:1: this call fits a (subr (maxeff (write @k) (alloc @t)) () (mapping (ref int @k) ab @t)) and a (subr (maxeff (write @k) (alloc @t)) () (mapping (ref int @k) ac @t)), whose results have no meet",
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

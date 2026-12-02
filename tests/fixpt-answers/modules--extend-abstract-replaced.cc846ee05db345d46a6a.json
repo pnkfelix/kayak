@@ -9,7 +9,7 @@
 {
 "code": 1,
 "out": [
-"! <programs>/modules/extend-abstract-replaced.fx:5:1: `zero`'s type mentions the first module's `t`, which the second's `t` replaces",
+"! <kayak>-snapshot/tests/fx26/programs/modules/extend-abstract-replaced.fx:5:1: `zero`'s type mentions the first module's `t`, which the second's `t` replaces",
 "; both checkers agree",
 ""
 ],
@@ -17,7 +17,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

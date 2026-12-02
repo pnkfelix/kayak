@@ -9,14 +9,14 @@
 {
 "code": 0,
 "out": [
-"rules : (moduleof (val shown int) (val %frame:77a59d4dbd26dcbe (moduleof (val named int)))) ! (read (globals %shared:<programs>/import-with-syntax/frame/rules.fx))",
+"rules : (moduleof (val shown int) (val %frame:77a59d4dbd26dcbe (moduleof (val named int)))) ! (read (globals %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/frame/rules.fx))",
 "#<product of 2> : (moduleof (val shown int) (val %frame:77a59d4dbd26dcbe (moduleof (val named int)))) ! (read (globals rules))",
-"er : (moduleof (val %frame:7afc3ea59c2adb49 (moduleof (val a int) (val b int)))) ! (read (globals %shared:<programs>/import-with-syntax/frame/er.fx))",
+"er : (moduleof (val %frame:7afc3ea59c2adb49 (moduleof (val a int) (val b int)))) ! (read (globals %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/frame/er.fx))",
 "#<product of 1> : (moduleof (val %frame:7afc3ea59c2adb49 (moduleof (val a int) (val b int)))) ! (read (globals er))",
-"plain : (moduleof (val b int)) ! (read (globals %shared:<programs>/import-with-syntax/frame/plain.fx))",
+"plain : (moduleof (val b int)) ! (read (globals %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/frame/plain.fx))",
 "#<product of 1> : (moduleof (val b int)) ! (read (globals plain))",
-"core : (moduleof (val core-helper (subr pure (int) int))) ! (read (globals %shared:<programs>/import-with-syntax/frame/core.fx))",
-"param : (moduleof (val %frame:de469999b2d69708 (moduleof (val own int) (val core-helper (subr pure (int) int))))) ! (read (globals %shared:input:<programs>/import-with-syntax/frame/param.fx core))",
+"core : (moduleof (val core-helper (subr pure (int) int))) ! (read (globals %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/frame/core.fx))",
+"param : (moduleof (val %frame:de469999b2d69708 (moduleof (val own int) (val core-helper (subr pure (int) int))))) ! (read (globals %shared:input:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/frame/param.fx core))",
 "#<product of 1> : (moduleof (val %frame:de469999b2d69708 (moduleof (val own int) (val core-helper (subr pure (int) int))))) ! (read (globals param))",
 ""
 ],
@@ -24,7 +24,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

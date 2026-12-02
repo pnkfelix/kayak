@@ -9,7 +9,7 @@
 {
 "code": 0,
 "out": [
-"u : (moduleof (val a int)) ! (read (globals %shared:<programs>/import-with-syntax/uses-via.fx))",
+"u : (moduleof (val a int)) ! (read (globals %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/uses-via.fx))",
 "7 : int ! (read (globals u))",
 ""
 ],
@@ -17,7 +17,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

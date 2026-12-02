@@ -12,13 +12,13 @@
 ""
 ],
 "err": [
-"fixpt: read error: <programs>/macros/infer-shown-every.fx:6:82: `m` is refused: no signature is written, and the one inferred from its clauses does not fit them: `body` is placed in no scope of the pattern's binders, but its signature says it is in the scope of `(f ...)`",
+"fixpt: read error: <kayak>-snapshot/tests/fx26/programs/macros/infer-shown-every.fx:6:82: `m` is refused: no signature is written, and the one inferred from its clauses does not fit them: `body` is placed in no scope of the pattern's binders, but its signature says it is in the scope of `(f ...)`",
 "  inferred: (macro (_ p1 @ ((f @ bvar lambda) ...) body @ (many expr)) expr (bind (f ...) in p1) (bind (f ...) in body))",
 "  write one: (define-syntax m SIGNATURE (syntax-rules …))",
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

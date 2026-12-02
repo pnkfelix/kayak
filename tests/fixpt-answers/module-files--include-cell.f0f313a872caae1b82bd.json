@@ -23,8 +23,8 @@
 {
 "code": 0,
 "out": [
-"; <programs>/module-files/include-cell.fx, checked as a module file",
-"(poly ((ed region)) (subr pure () (moduleof (desc cell (ref int ed)) (val mk (subr (alloc ed) () cell))))) ! (read (globals %shared:<programs>/module-files/include-cell.fx))",
+"; <kayak>-snapshot/tests/fx26/programs/module-files/include-cell.fx, checked as a module file",
+"(poly ((ed region)) (subr pure () (moduleof (desc cell (ref int ed)) (val mk (subr (alloc ed) () cell))))) ! (read (globals %shared:<kayak>-snapshot/tests/fx26/programs/module-files/include-cell.fx))",
 "; both checkers agree",
 ""
 ],
@@ -32,7 +32,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

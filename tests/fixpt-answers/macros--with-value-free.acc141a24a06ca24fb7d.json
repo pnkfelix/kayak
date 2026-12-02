@@ -12,11 +12,11 @@
 ""
 ],
 "err": [
-"fixpt: the FX-26 front end: <programs>/macros/with-value-free.fx:9:21: `int-order`, the module a template's `(with module name)` takes from, is bound by the template or given by a use: a top level's, not yet",
+"fixpt: the FX-26 front end: <kayak>-snapshot/tests/fx26/programs/macros/with-value-free.fx:9:21: `int-order`, the module a template's `(with module name)` takes from, is bound by the template or given by a use: a top level's, not yet",
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

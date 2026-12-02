@@ -17,11 +17,11 @@
 ""
 ],
 "err": [
-"fixpt: <programs>/allof/swap.fx:6:30: warning: a sum's label written `var`, not `#:var`, and 20 more in this file: a future version will take a sum's label only as a keyword, as types print it, in `sumof`'s variants and `sum`'s constructions: write `#:var`",
+"fixpt: <kayak>-snapshot/tests/fx26/programs/allof/swap.fx:6:30: warning: a sum's label written `var`, not `#:var`, and 20 more in this file: a future version will take a sum's label only as a keyword, as types print it, in `sumof`'s variants and `sum`'s constructions: write `#:var`",
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

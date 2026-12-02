@@ -9,7 +9,7 @@
 {
 "code": 0,
 "out": [
-"define lib : (moduleof (val limit int) (val a int) (val b int) (val c int) (val %raw:m997447852m817771019.1 int) (val d int) (val clamped int) (val %frame:e4372d8b63819924 (moduleof (val secret int)))) ! (read (globals %shared:<programs>/import-with-syntax/own.fx))",
+"define lib : (moduleof (val limit int) (val a int) (val b int) (val c int) (val %raw:m863952383m817771019.1 int) (val d int) (val clamped int) (val %frame:e4372d8b63819924 (moduleof (val secret int)))) ! (read (globals %shared:<programs>/import-with-syntax/own.fx))",
 "(listof int acyclic) ! (read (globals lib))",
 "; both checkers agree",
 ""
@@ -18,7 +18,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

@@ -180,7 +180,7 @@ WORDS = {"region",
          "current-marks", "marks-of", "keyword?", "symbol->keyword", "keyword->symbol",
          "effect-bound", "type-bound", "make-session", "session-redefines",
          "call-with-oneshot-continuation", "rmake-array", "datum-int?", "oneshot", "assume",
-         "assert", "char-in?", "nat?", "certify-nat", "rmake-icell", "pair-identity",
+         "assert", "char-in?", "nat?", "certify-nat", "rmake-icell",
          "make-flatarray", "flatarray-ref", "flatarray-set!", "flatarray-length", "flatlayout",
          "no-pair", "eq?", "set-car!", "set-cdr!", "stay-cellular", "list"}
 CTORS = {}

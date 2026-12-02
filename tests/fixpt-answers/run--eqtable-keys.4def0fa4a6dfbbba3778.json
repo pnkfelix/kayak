@@ -1,0 +1,66 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"eqtable-keys.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"syms : (mapping symbol int @t) ! (alloc @t)",
+"kws : (mapping keyword int @t) ! (alloc @t)",
+"ints : (mapping int int @t) ! (alloc @t)",
+"floats : (mapping f64 int @t) ! (alloc @t)",
+"p50 : int ! pure",
+"p48 : int ! (read (globals p50))",
+"#u : unit ! (maxeff (write @t) (alloc @t) (read (globals floats ints kws p48 p50 syms)))",
+"(2 2 1 2 1 2 3 3 1) : (listof int acyclic) ! (maxeff (read @t) (read (globals floats ints kws p50 syms)))",
+"strs : (mapping string int @t) ! (alloc @t)",
+"#u : unit ! (maxeff (write @t) (alloc @t) (read (globals strs)))",
+"texts : (mapping utf8 int @t) ! (alloc @t)",
+"#u : unit ! (maxeff (write @t) (alloc @t) (read (globals texts)))",
+"(2 2 0 1 3) : (listof int acyclic) ! (maxeff (read @t) (read (globals strs texts)))",
+"pts : (mapping pt int @t) ! (alloc @t)",
+"#u : unit ! (maxeff (write @t) (alloc @t) (read (globals pts)))",
+"circle : (subr pure (int) shape) ! pure",
+"rect : (subr pure (int int) shape) ! pure",
+"shapes : (mapping shape int @t) ! (alloc @t)",
+"#u : unit ! (maxeff (write @t) (alloc @t) (read (globals circle rect shapes)))",
+"lists : (mapping (listof int acyclic) int @t) ! (alloc @t)",
+"#u : unit ! (maxeff (write @t) (alloc @t) (read (globals lists)))",
+"(2 2 1 2 0 3 2 4) : (listof int acyclic) ! (maxeff (read @t) (read (globals circle lists pts rect shapes)))",
+"slots : (mapping slot int @t) ! (maxeff (write @k) (alloc @t))",
+"a : (ref int @k) ! (alloc @k)",
+"b : (ref int @k) ! (alloc @k)",
+"#u : unit ! (maxeff (write @t) (alloc @t) (read (globals a b slots)))",
+"(2 2) : (listof int acyclic) ! (maxeff (read @t) (read (globals a slots)))",
+"leaf : (subr pure (int) tree) ! pure",
+"node : (subr pure (tree tree) tree) ! pure",
+"trees : (mapping tree int @t) ! (alloc @t)",
+"#u : unit ! (maxeff (write @t) (alloc @t) (read (globals leaf node trees)))",
+"nan : f64 ! pure",
+"f3 : (mapping f32 int @t) ! (alloc @t)",
+"u8s : (mapping u8 int @t) ! (alloc @t)",
+"ms : (mapping (stringof @k) int @t) ! (maxeff (write @k) (alloc @t))",
+"s1 : (stringof @k) ! (alloc @k)",
+"#u : unit ! (maxeff (write @t) (alloc @t) (alloc @k) (read (globals f3 floats ms nan s1 u8s)))",
+"(2 2 4 5 1 1 2 3) : (listof int acyclic) ! (maxeff (read @t) (read (globals f3 floats leaf ms nan node s1 trees u8s)))",
+"(5 1 2) : (identity pt) ! pure",
+"(9 0 (6 (leaf (5 1)) (node (5 (10 0) (10 0))))) : (identity tree) ! pure",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

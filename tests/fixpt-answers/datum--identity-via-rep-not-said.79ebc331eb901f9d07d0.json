@@ -1,0 +1,24 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"identity-via-rep-not-said.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"m : (moduleof (abs lam type) (val lam-of (subr pure (int) lam))) ! pure",
+""
+],
+"err": [
+"fixpt: <kayak>-snapshot/tests/fx26/programs/datum/identity-via-rep-not-said.fx:5:1: `identity-of`: no table compares keys of type `m..lam`, a type variable",
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

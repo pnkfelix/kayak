@@ -1,0 +1,24 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"cell-eqtable.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"! <kayak>-snapshot/tests/fx26/programs/allof/cell-eqtable.fx:9:1: this call fits a (subr (maxeff (alloc @t) (write @k)) () (mapping (ref int @k) ab @t)) and a (subr (maxeff (alloc @t) (write @k)) () (mapping (ref int @k) ac @t)), whose results have no meet",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

@@ -13,18 +13,18 @@
 "",
 "word program (103 cells, cellular):",
 "     0: closure word lambda@1001:0 over 0",
-"     3: global! %shared:<programs>/modules/../module-files/dm-base.fx",
+"     3: global! %shared:<kayak>-snapshot/tests/fx26/programs/modules/../module-files/dm-base.fx",
 "     5: closure word input@1002:73 over 0",
 "     8: lit 37",
 "    10: slot 0",
 "    12: prim %make-frozen 2",
 "    15: slot! 0",
-"    17: global! %shared:input:<programs>/modules/../module-files/dm-user.fx",
-"    19: global %shared:<programs>/modules/../module-files/dm-base.fx",
+"    17: global! %shared:input:<kayak>-snapshot/tests/fx26/programs/modules/../module-files/dm-user.fx",
+"    19: global %shared:<kayak>-snapshot/tests/fx26/programs/modules/../module-files/dm-base.fx",
 "    21: tcall 0",
 "    23: global! b",
 "    25: global b",
-"    27: global %shared:input:<programs>/modules/../module-files/dm-user.fx",
+"    27: global %shared:input:<kayak>-snapshot/tests/fx26/programs/modules/../module-files/dm-user.fx",
 "    29: field 2",
 "    31: slot 1",
 "    33: slot! 1",
@@ -274,7 +274,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

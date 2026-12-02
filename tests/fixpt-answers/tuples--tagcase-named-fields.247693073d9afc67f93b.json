@@ -9,7 +9,7 @@
 {
 "code": 1,
 "out": [
-"! <programs>/tuples/tagcase-named-fields.fx:4:63: `rect` carries a (productof (#:w int) (#:h int)), which cannot be taken apart into 2 name(s): only a product labelled 1, 2, …, a `tupleof`, is taken apart by position; bind it to one name and `extract` its fields",
+"! <kayak>-snapshot/tests/fx26/programs/tuples/tagcase-named-fields.fx:4:63: `rect` carries a (productof (#:w int) (#:h int)), which cannot be taken apart into 2 name(s): only a product labelled 1, 2, …, a `tupleof`, is taken apart by position; bind it to one name and `extract` its fields",
 "; both checkers agree",
 ""
 ],
@@ -17,7 +17,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

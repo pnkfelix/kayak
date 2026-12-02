@@ -1,0 +1,35 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"identity-via-rep.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"as-var : (subr pure (int) var) ! pure",
+"var-number : (subr pure (var) int) ! pure",
+"vars : (mapping var symbol @t) ! (alloc @t)",
+"#u : unit ! (maxeff (write @t) (alloc @t) (read (globals as-var vars)))",
+"(x none) : (listof symbol acyclic) ! (maxeff (read @t) (read (globals as-var vars)))",
+"m : (moduleof (abs t type) (desc %keys-t int) (val t-of (subr pure (int) t))) ! pure",
+"ts : (mapping m..t int @t) ! (alloc @t)",
+"#u : unit ! (maxeff (write @t) (alloc @t) (read (globals m ts)))",
+"40 : int ! (maxeff (read @t) (read (globals m ts)))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

@@ -9,7 +9,7 @@
 {
 "code": 1,
 "out": [
-"! <programs>/anyof/distribute-missing.fx:7:17: `q` is declared a three: a three is expected here, and this is a (productof (1 ib) (2 ib))",
+"! <kayak>-snapshot/tests/fx26/programs/anyof/distribute-missing.fx:7:17: `q` is declared a three: a three is expected here, and this is a (productof (1 ib) (2 ib))",
 "; both checkers agree",
 ""
 ],
@@ -17,7 +17,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

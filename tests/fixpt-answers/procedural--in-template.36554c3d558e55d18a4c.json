@@ -12,13 +12,13 @@
 ""
 ],
 "err": [
-"fixpt: read error: <programs>/procedural/in-template.fx:6:42: `wrap` is refused: no signature is written, and the one inferred from its clauses does not fit them: `id` is a procedural macro, whose binding structure no signature says: not in a template",
+"fixpt: read error: <kayak>-snapshot/tests/fx26/programs/procedural/in-template.fx:6:42: `wrap` is refused: no signature is written, and the one inferred from its clauses does not fit them: `id` is a procedural macro, whose binding structure no signature says: not in a template",
 "  inferred: (macro (_ data) expr)",
 "  write one: (define-syntax wrap SIGNATURE (syntax-rules …))",
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

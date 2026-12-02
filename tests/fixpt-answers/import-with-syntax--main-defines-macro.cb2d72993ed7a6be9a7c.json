@@ -9,18 +9,18 @@
 {
 "code": 0,
 "out": [
-"defines : (moduleof (val limit int)) ! (read (globals %shared:<programs>/import-with-syntax/defines-macro.fx))",
+"defines : (moduleof (val limit int)) ! (read (globals %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/defines-macro.fx))",
 "limit : int ! (read (globals defines))",
 "; `limit` redefined: every use sees the new one",
 "limit : int ! pure",
-"13 : int ! (read (globals %shared:<programs>/import-with-syntax/defines-macro.fx limit))",
+"13 : int ! (read (globals %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/defines-macro.fx limit))",
 ""
 ],
 "err": [
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

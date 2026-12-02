@@ -1,0 +1,26 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--machine",
+"fx-cells-rsinterp",
+"check",
+"--reps",
+"main-stypes.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"st 465852310303086d6f64756c656f660564657363730476616c7300000300000002000100020100000002000000",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

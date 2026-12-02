@@ -12,12 +12,12 @@
 ""
 ],
 "err": [
-"fixpt: <programs>/modules/same-name-apart.fx:15:7: a (moduleof (abs susp type) (val delay (subr (maxeff (alloc @heap) f) ((subr f () int)) susp)) (val force (subr (maxeff (read @heap) f) (susp) int))) is expected here, and this is a (moduleof (abs susp type) (val delay (subr (maxeff (alloc @heap) f') ((subr f' () int)) susp)) (val force (subr (maxeff (read @heap) f') (susp) int)))",
+"fixpt: <kayak>-snapshot/tests/fx26/programs/modules/same-name-apart.fx:15:7: a (moduleof (abs susp type) (val delay (subr (maxeff (alloc @heap) f) ((subr f () int)) susp)) (val force (subr (maxeff (read @heap) f) (susp) int))) is expected here, and this is a (moduleof (abs susp type) (val delay (subr (maxeff (alloc @heap) f') ((subr f' () int)) susp)) (val force (subr (maxeff (read @heap) f') (susp) int)))",
 "  `f` and `f'` are different variables, each named `f`",
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]

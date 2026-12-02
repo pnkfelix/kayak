@@ -1,0 +1,30 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"mapping-read-only.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"ages : (mapping string int @t) ! (alloc @t)",
+"#u : unit ! (maxeff (write @t) (alloc @t) (read (globals ages)))",
+"age : (subr (maxeff (read @t) (read @globals) spin) (string) int) ! pure",
+"(36 36 0) : (listof int acyclic) ! (maxeff (read @t) (read @globals) spin nondet)",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+]
+}
+]
+}

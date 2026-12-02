@@ -48,40 +48,133 @@ what was already settled, what was decided, and the steps.
      - A thread per process: it doesn't scale to many processes.
    - Fixpt's transmissible rule keeps a heap per process open as a later
      choice: nothing a process can write is reachable by another.
-2. **A shared heap, collected, of identity-bearing objects.**
-   - I-cells and mailboxes (addresses) have identity, and messages share
-     them, so they live outside every worker's heap. They live in one
-     shared heap, which points into no worker's heap. An I-cell's value
-     is kept in a fragment of its own, as now.
-   - **Amended (2026-11-30, C633): which I-cells, by type.** FX-26 lets an
-     I-cell that never leaves its process hold anything (`(make-icell)` is
-     `(icell t r)` for any `t`): a reference, an array, where `eq?` is
-     exact, so a copy of its value would change an answer at one worker.
-     But an I-cell may cross into another process only if its values are
-     transmissible (fx26.md, "What a process may hold"), and copying
-     those is sound (`eq?` of immutable data may say `#f` of a copy). So
-     the checker settles each `make-icell`'s type with its definition's
-     (`settle-facts`): `icell-shared` if its values are transmissible (a
-     concrete transmissible type, or a binder of kind `sendable`), made in
-     the shared heap, its value copied into a fragment at its fill; else
-     made in the worker's heap, as Fixpt makes it, its value shared. No
-     I-cell is promoted later: one that may cross is shared from its
-     making. (The user, of the alternatives, promoting on crossing or on
-     each fill: I-cells are how processes on two workers answer each
-     other, so the shared case is the common one, not a rare one.)
-   - A `par` branch on another worker may fill a local I-cell of its
-     maker's (decision 4: the maker's heap held, read in place): `par`'s
-     step (5) says how.
-   - Its collection is a cycle across the workers. Its roots are each
-     worker's pointers into it: the barrier's store buffer, the stacks,
-     and the `%sched` states.
-   - First stop-the-world at a safepoint of every worker. Then
-     incremental, and moving per the thesis (the memory "Shared heap may
-     move"): no address an identity or a hash.
-   - Procedures in a message are copied, not shared: their environments
-     are transmissible.
+2. **A shared heap, collected: I-cells and mailboxes, and what a write
+   puts in them, moved there.** (Revised 2026-12-01; the first version
+   and its amendment are below, superseded.)
+   - **Every I-cell and mailbox is made in the shared heap**, which points
+     into no worker's heap. No rule by type decides it (C633's
+     `icell-shared` is to be reverted: polymorphic code makes cells whose
+     crossing no type at their making can say).
+   - **A write moves, it does not copy.** `icell-put!` moves the graph its
+     value reaches, what is not shared already, into the shared heap; its
+     old places forwarded, every reference rewritten. So identity is kept:
+     `eq?` stays exact, on mutable objects too, and a value is read in
+     place by any worker. A transmissible value is immutable, read by
+     many; one that is not is reachable from its own process alone (a
+     cell of it cannot cross), so its being moved changes nothing a
+     program sees.
+   - **Writes are buffered** (the user's): a write is enqueued, not moved
+     at once, and is moved by a collection, which rewrites every
+     reference anyway: the move's fix-up costs nothing past it. A write
+     may become visible to other workers at any point after it (any
+     collection before a flush may move it; a minor one, where what it
+     reaches is young), and is surely visible after a **flush**, which
+     does a major collection.
+     - **On its own worker a write is visible at once**: a get there
+       finds the value in the buffer, a wait there is woken at the write,
+       as now. So one worker is Fixpt's turns exactly.
+     - **The runtime flushes** when a worker has nothing to run, before it
+       idles, and before a deadlock is declared; at a form's end (the
+       barrier across workers), flushing and running what woke until
+       nothing changes; and at most every so many slices, so that a worker
+       that never idles (a server) holds no write for ever. FX-26 requires
+       each of these since Fixpt's 3d3fb596 (`docs/fx26.md`, "When a write
+       is seen: `flush`").
+     - **`flush`, FX-26's standard procedure** too (the user's: both), for
+       a program that wants its writes visible sooner. Proposed to Fixpt
+       first (`docs/requests/fixpt-icell-flush.md`); Fixpt made it a
+       procedure, `(subr flush () unit)`, not the form asked for, its effect
+       the atom `flush`, no region, never masked; a no-op under its
+       scheduler. kc's since C634, a no-op at one worker.
+     - Until it is moved, what a buffered write reaches is held by the
+       worker (the buffer a root), as a local value is.
+   - **A promoting barrier.** A store of a worker's object into a shared
+     one (a moved mutable object, written by its process) moves what the
+     stored value reaches too; buffered as a write is, the stored value
+     held meanwhile. Meanwhile that shared slot points into the worker's
+     heap: the invariant is "nothing in the shared heap points into a
+     worker's heap, but the slots in that worker's buffers", which that
+     worker's collections take as roots (rewriting them where what they
+     point to moves) and no other worker can reach (only a non-transmissible
+     object is written, so only its own process holds it).
+   - **Mailboxes**: a message is copied, as Fixpt copies it, into the
+     shared heap now, on its mailbox's queue; taken, it is read in place.
+   - **Waiters** are tasks, of their worker's heap: kept in each worker's
+     `%sched` state, by the cell or mailbox they wait on, not in it. A
+     flush wakes, on each worker, the waiters of what it made visible.
+   - **A cell written twice by two workers**, found only when the second
+     write is moved: settled by FX-26 (Fixpt's 3d3fb596). The writer whose
+     value the cell does not keep fails, at its `icell-put!` or no later
+     than its next flush; the other, and every reader, sees the value kept.
+     Which is kept may differ from run to run. So the move that finds a
+     cell full keeps the first value moved and fails the task whose write
+     it was moving.
+     - **Open, for review:** this clashes with "on its own worker a write is
+       visible at once" when two workers write one cell: a reader on the
+       loser's worker may have read the loser's value from its buffer, and
+       FX-26 says every reader sees the value kept. Either a get on the
+       writer's worker waits for the move when another worker may write the
+       cell (a worker cannot tell which may; a cell another holds is all it
+       could know), or a buffered write is claimed in the cell at once (an
+       atomic fill of its full flag, the value still moved later), so the
+       clash is found at the put, as Fixpt finds it. The second keeps the
+       user's rule and costs one atomic operation a write.
+   - **Its collection**: a cycle across the workers, its roots each
+     worker's pointers into it (the barrier's store buffer, the stacks,
+     the `%sched` states, the write buffers). First stop-the-world at a
+     safepoint of every worker; then incremental, and moving (the memory
+     "Shared heap may move": no address an identity or a hash). It holds
+     mutable objects, written by their own process alone: the barrier
+     tells its incremental marking of each store.
+   - Procedures a write reaches are moved with what they reach (their
+     environments); a message's are copied.
    - The same heap replaces kayak-rt's `leak_shared` I-cells and
      mailboxes.
+   - **Superseded (kept for the record):**
+     > - I-cells and mailboxes (addresses) have identity, and messages share
+     > them, so they live outside every worker's heap. They live in one
+     > shared heap, which points into no worker's heap. An I-cell's value
+     > is kept in a fragment of its own, as now.
+     > - **Amended (2026-11-30, C633): which I-cells, by type.** FX-26 lets an
+     > I-cell that never leaves its process hold anything (`(make-icell)` is
+     > `(icell t r)` for any `t`): a reference, an array, where `eq?` is
+     > exact, so a copy of its value would change an answer at one worker.
+     > But an I-cell may cross into another process only if its values are
+     > transmissible (fx26.md, "What a process may hold"), and copying
+     > those is sound (`eq?` of immutable data may say `#f` of a copy). So
+     > the checker settles each `make-icell`'s type with its definition's
+     > (`settle-facts`): `icell-shared` if its values are transmissible (a
+     > concrete transmissible type, or a binder of kind `sendable`), made in
+     > the shared heap, its value copied into a fragment at its fill; else
+     > made in the worker's heap, as Fixpt makes it, its value shared. No
+     > I-cell is promoted later: one that may cross is shared from its
+     > making. (The user, of the alternatives, promoting on crossing or on
+     > each fill: I-cells are how processes on two workers answer each
+     > other, so the shared case is the common one, not a rare one.)
+     > - A `par` branch on another worker may fill a local I-cell of its
+     > maker's (decision 4: the maker's heap held, read in place): `par`'s
+     > step (5) says how.
+     > - **Found after C633 (2026-12-01), step 1 paused, the model to be
+     > rethought (the user's choice):** the type at a `make-icell` cannot
+     > always say whether its cell will cross. Code polymorphic over a
+     > binder of kind `type` (Fixpt's `par` and `race`, `(icell (outcome
+     > a) @par)`) makes a cell C633 counts local, which a caller may
+     > instantiate at a transmissible type and send. So a copy that
+     > crosses may meet a local cell (and procedures, which today's copy
+     > shares), and a cell would have to be promoted then; `eq?`, exact on
+     > I-cells, would tell the promoted cell from its old local object.
+     > C633's `icell-shared` is then an optimization at most, not the rule.
+     > - Its collection is a cycle across the workers. Its roots are each
+     > worker's pointers into it: the barrier's store buffer, the stacks,
+     > and the `%sched` states.
+     > - First stop-the-world at a safepoint of every worker. Then
+     > incremental, and moving per the thesis (the memory "Shared heap may
+     > move"): no address an identity or a hash.
+     > - Procedures in a message are copied, not shared: their environments
+     > are transmissible.
+     > - The same heap replaces kayak-rt's `leak_shared` I-cells and
+     > mailboxes.
+
 3. **Frozen data copied, as Fixpt does** (Fixpt's `processes.md`, H3: a
    message's copy costs as much as its switch at about 50 cells).
    - Frozen data is copied on send, spawn and `par` like any data.
@@ -123,16 +216,21 @@ what was already settled, what was decided, and the steps.
 
 ## The steps, each a commit with its tests
 
-1. **The shared heap, one worker.**
-   - Which I-cells (C633): the checker's `icell-shared`, kc's `%sched`
-     operation 107 (`MAKE_SHARED_ICELL`), made as before until the space
-     holds them.
-   - kayak-heap's `shared` space, holding I-cells and mailboxes.
-   - kc's shared I-cells and mailboxes made there, and kayak-rt's
-     `leak_shared` ones too.
-   - Its collection stop-the-world from every thread's roots, checked by
-     the verifier: nothing in it points into a thread's heap, and every
+1. **The shared heap, one worker** (revised 2026-12-01, decision 2):
+   - C633's `icell-shared` reverted: every `make-icell` and mailbox made
+     in kayak-heap's `shared` space (kc's, then the engine's and the
+     cells machine's, which share `%sched`).
+   - Writes buffered; a collection moves what they reach into the shared
+     space, forwarding and rewriting; a get or wait on the writer's own
+     worker served from the buffer.
+   - The promoting barrier.
+   - The runtime's flushes (one worker: at a form's end, and as it would
+     idle); `flush` (C634 took it, a no-op until now) doing one.
+   - The shared space's collection, stop-the-world, checked by the
+     verifier: nothing in it points into a thread's heap, and every
      pointer into it is found.
+   - A stress mode: every collection moves every buffered write, so that
+     the moves run in the check at one worker.
 2. **`%sched` per worker, tasks numbered across workers**, still one
    worker. The form's end as the barrier it will be.
 3. **Workers**:

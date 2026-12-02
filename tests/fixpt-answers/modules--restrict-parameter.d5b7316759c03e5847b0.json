@@ -264,14 +264,14 @@
 "",
 "word program (87 cells, cellular):",
 "     0: closure word lambda@1001:0 over 0",
-"     3: global! %shared:<programs>/modules/../module-files/made-core.fx",
+"     3: global! %shared:<kayak>-snapshot/tests/fx26/programs/modules/../module-files/made-core.fx",
 "     5: closure word input@1002:200 over 0",
 "     8: lit 37",
 "    10: slot 0",
 "    12: prim %make-frozen 2",
 "    15: slot! 0",
-"    17: global! %shared:input:<programs>/modules/../module-files/made-tickets.fx",
-"    19: global %shared:<programs>/modules/../module-files/made-core.fx",
+"    17: global! %shared:input:<kayak>-snapshot/tests/fx26/programs/modules/../module-files/made-tickets.fx",
+"    19: global %shared:<kayak>-snapshot/tests/fx26/programs/modules/../module-files/made-core.fx",
 "    21: tcall 0",
 "    23: slot 0",
 "    25: lit 37",
@@ -281,7 +281,7 @@
 "    33: field 6",
 "    35: prim %make-frozen 3",
 "    38: slot! 1",
-"    40: global %shared:input:<programs>/modules/../module-files/made-tickets.fx",
+"    40: global %shared:input:<kayak>-snapshot/tests/fx26/programs/modules/../module-files/made-tickets.fx",
 "    42: field 2",
 "    44: slot 2",
 "    46: slot! 2",
@@ -506,7 +506,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
 ]
 }
 ]
