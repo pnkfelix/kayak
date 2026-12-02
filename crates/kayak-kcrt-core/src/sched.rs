@@ -70,10 +70,10 @@ impl Host for Kc {
     fn symbol(&self, name: &str) -> u64 {
         super::kc_intern(super::make_string(name))
     }
-    /// One worker, kc's (K8's step 1): a put claims its cell, made full at
-    /// a flush.
+    /// This thread's worker (K8 step 3a; 1, the run's first): a put
+    /// claims its cell, made full at a flush.
     fn worker(&self) -> u64 {
-        1
+        sched::this_worker()
     }
     /// The shared space's (K8): I-cells and mailboxes made there.
     fn shared_room(&mut self, words: u64) -> Result<u64, String> {
@@ -104,6 +104,31 @@ pub(crate) use sched::{clock_ns, preempt_done, unit};
 pub(crate) fn reset() {
     sched::reset();
     kayak_heap::roots::runtime_slots(Some(sched::roots));
+}
+
+/// The run's workers past the first (K8 step 3a, `KAYAK_WORKERS`): each a
+/// thread of a built program's stack, its roots exact
+/// (`roots::Exact`), its heap and `%sched` its own; idle till given work
+/// (step 3b). Once per process. A count the collector cannot serve
+/// (`sched::workers_refused`) ends the process, said.
+pub fn start_workers() {
+    static STARTED: std::sync::Once = std::sync::Once::new();
+    STARTED.call_once(|| {
+        if let Some(why) = sched::workers_refused() {
+            eprintln!("{why}");
+            std::process::exit(2);
+        }
+        for n in 2..=sched::workers() {
+            std::thread::Builder::new()
+                .name(format!("kc-worker-{n}"))
+                .stack_size(64 << 20)
+                .spawn(move || {
+                    kayak_heap::collect::set_thread_host(&kayak_heap::roots::Exact);
+                    sched::worker_main(n)
+                })
+                .expect("a worker's thread");
+        }
+    });
 }
 
 /// Each write parked written (`kayak_heap::sched::drained`), by kc's stdio.

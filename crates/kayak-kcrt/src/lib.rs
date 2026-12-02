@@ -141,6 +141,9 @@ fn program() -> i32 {
     // use on the standard input, the expansion's tag on its first line and
     // the use's text after; the program's definitions made, then its
     // `%phase1-apply` called on the two, and what it gives written.
+    // The run's other workers (K8 step 3a, `KAYAK_WORKERS`), this
+    // thread its first.
+    kayak_kcrt_core::start_workers();
     let apply = std::env::args().nth(1).as_deref() == Some("--apply");
     let mut input = String::new();
     if apply {

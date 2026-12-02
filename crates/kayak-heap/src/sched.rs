@@ -569,6 +569,81 @@ fn with<R>(f: impl FnOnce(&mut Sched) -> R) -> R {
     SCHED.with(|s| f(&mut s.borrow_mut()))
 }
 
+// ------------------------------------------------------------- workers (K8)
+
+/// `KAYAK_WORKERS` (K8 step 3a): the workers a run has, each a thread with
+/// its own heap and `%sched` state; 1 by default, Fixpt's turns exactly.
+pub fn workers() -> u64 {
+    static N: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
+    *N.get_or_init(|| {
+        std::env::var("KAYAK_WORKERS")
+            .ok()
+            .and_then(|v| v.parse::<u64>().ok())
+            .unwrap_or(1)
+            .max(1)
+    })
+}
+
+/// Why `workers()` cannot be had, if it cannot: past one, the collector
+/// must move every write a flush makes visible, which the `mark` and
+/// `copy` majors do not (K8 step 1e2).
+pub fn workers_refused() -> Option<String> {
+    (workers() > 1 && !crate::collect::incremental()).then(|| {
+        format!(
+            "kayak: KAYAK_WORKERS={} needs the incremental cycle; KAYAK_GC_MAJOR={} moves no old object a write reaches",
+            workers(),
+            std::env::var("KAYAK_GC_MAJOR").unwrap_or_default()
+        )
+    })
+}
+
+std::thread_local! {
+    /// This thread's worker's number, from 1 (the run's first thread's).
+    static WORKER: std::cell::Cell<u64> = const { std::cell::Cell::new(1) };
+}
+
+/// This thread's worker's number.
+pub fn this_worker() -> u64 {
+    WORKER.get()
+}
+
+/// The workers but the first, each idle or busy (K8 step 3a: idle always;
+/// 3b on, given work by their arrival queues).
+struct Pool {
+    /// The workers past the first started and idle now.
+    idle: u64,
+}
+
+static POOL: std::sync::Mutex<Pool> = std::sync::Mutex::new(Pool { idle: 0 });
+static POOL_CHANGED: std::sync::Condvar = std::sync::Condvar::new();
+
+/// A worker's thread past the first (its host made it, its roots exact):
+/// its number noted, then idle for ever, as it has no work to be given
+/// till step 3b.
+pub fn worker_main(n: u64) -> ! {
+    WORKER.set(n);
+    let mut p = POOL.lock().unwrap_or_else(|e| e.into_inner());
+    p.idle += 1;
+    POOL_CHANGED.notify_all();
+    loop {
+        p = POOL_CHANGED.wait(p).unwrap_or_else(|e| e.into_inner());
+    }
+}
+
+/// The barrier at a form's end (K8): the first worker, with nothing left
+/// to run, waits till every other worker is idle with nothing queued for
+/// it (FX-26: a form's tasks all done before the next form).
+fn barrier() {
+    let others = workers() - 1;
+    if others == 0 {
+        return;
+    }
+    let mut p = POOL.lock().unwrap_or_else(|e| e.into_inner());
+    while p.idle < others {
+        p = POOL_CHANGED.wait(p).unwrap_or_else(|e| e.into_inner());
+    }
+}
+
 /// Nanoseconds since the run began, Fixpt's `clock_ns` (which counts from
 /// its process's start too), a fixnum's for years.
 pub fn clock_ns() -> i64 {
@@ -1276,6 +1351,10 @@ fn timers_wait(h: &mut dyn Host, sleep: bool) -> Result<u64, String> {
         )
     });
     if earliest.is_none() && !input && outs.is_empty() && !processes {
+        // Nothing left here: the form's end once every worker is idle.
+        if this_worker() == 1 {
+            barrier();
+        }
         return Ok(falsity());
     }
     if sleep {

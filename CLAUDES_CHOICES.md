@@ -21083,3 +21083,37 @@ stack of its own, as a built one does.
 - **The full check**: `check: all passed`, 8 min 54 s; its first run
   failed with the disk full (Fixpt's `target/tmp`, cleared by another
   hand), not by this. The pre-check passed first (2 min 23 s).
+
+## C648. K8 step 3a: worker threads, nothing placed yet (2026-12-02)
+
+Step 2 dropped (the user's "if you think step 2 is useful": `%sched`'s
+state is a thread's already, `processes.fx` keeps none in globals, a
+task's number reaches no program), its parts given to step 3, which is
+split into seven commits in docs/research/k8-threads.md (the user's "Go
+ahead"). This is the first.
+- **`KAYAK_WORKERS`** (`sched::workers`), 1 by default. Past 1 under the
+  `mark` or `copy` majors the run is refused, said, status 2
+  (`sched::workers_refused`, step 1e2's gate).
+- **The workers past the first** (kcrt-core's `start_workers`, once per
+  process): threads `kc-worker-N`, 64 MB stacks, roots `roots::Exact`
+  (a thread's own host), each noting its number (`sched::worker_main`)
+  and idle on a condition variable: nothing is given them till 3b. A
+  built program starts them as it begins; in process, `kc-program`'s
+  start does, it being worker 1. `Kc::worker` is this thread's number
+  (`sched::this_worker`), so a put claims with it.
+- **The form's end as the barrier**: where the first worker finds
+  nothing left to run (`timers_wait`), it waits till every other worker
+  has started and is idle.
+- **Not yet** the shared space's sweep restricted: while all work is
+  worker 1's, every root of the shared space is its, so its sweep is
+  sound; the restriction (and buffered slots of objects it did not
+  reach kept) goes to 3b, where another worker can first hold one.
+- **Tests**: kc-steps runs each `tests/kc/tasks` program at 2 workers,
+  built and in process, against its executable at 1 (stdout, stderr,
+  status). By hand: the tasks and heap programs alike at 2, built and in
+  process; the refusal built and in process.
+- **The full check**: `check: all passed`, 10 min 54 s; kc-steps 405
+  programs, 0 wrong. kc-bench's verdicts of time on `plain` 100 (+15% to
+  +28%) under the check's load (17 to 35); measured alone after, the
+  medians' (cold 142.5 ms against 143.4, add 95.7 against 96.9,
+  fix-forward 97.6 against 99.3). The pre-check passed first (2 min 21 s).

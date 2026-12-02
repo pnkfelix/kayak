@@ -574,6 +574,14 @@ def swept(p, db):
     if not in_process:
         wrong.append("%s: kc run gives %s %s %d, the executable %s %s %d"
                      % (name, said(q.stdout), said(q.stderr), q.returncode, said(r.stdout), said(r.stderr), r.returncode))
+    # At two workers (K8 step 3a, `KAYAK_WORKERS`): a task program, built
+    # and in process, as its executable at one.
+    if name.split(os.sep)[0] == "tasks":
+        two = dict(os.environ, KAYAK_WORKERS="2")
+        for how, q in (("built", run([exe], env=two)), ("kc run", run([KC, "--db", db, "run", p], env=two))):
+            if (q.stdout, q.stderr, q.returncode) != (r.stdout, r.stderr, r.returncode):
+                wrong.append("%s: at 2 workers, %s gives %s %s %d, the executable at 1 %s %s %d"
+                             % (name, how, said(q.stdout), said(q.stderr), q.returncode, said(r.stdout), said(r.stderr), r.returncode))
     # And with a heap of a few words (C453): the collector called at
     # nearly every allocation, the program's answer its executable's.
     q = run([KC, "--db", db, "run", "--heap", str(TINY_HEAP), p])

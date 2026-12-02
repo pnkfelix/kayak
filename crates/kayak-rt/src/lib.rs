@@ -67,7 +67,11 @@ pub use kayak_jit::{HostForeign, set_host_foreign};
 /// takes back (`kayak:kc-give/1`, `kc-output`, `kc-failure`, `kc-done`)
 /// goes there too, the runtime's state being that thread's.
 pub fn run_native_apart() {
-    kayak_jit::set_apart(|| kayak_heap::collect::set_thread_host(&kayak_heap::roots::Exact));
+    kayak_jit::set_apart(|| {
+        kayak_heap::collect::set_thread_host(&kayak_heap::roots::Exact);
+        // Its first worker; the rest, `KAYAK_WORKERS` (K8 step 3a).
+        kayak_kcrt_core::start_workers();
+    });
 }
 #[cfg(feature = "unsafe-par")]
 pub use kayak_sync::Global;

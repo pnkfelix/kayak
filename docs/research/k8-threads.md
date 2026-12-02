@@ -407,16 +407,52 @@ what was already settled, what was decided, and the steps.
         collections ran asserts no write left unmoved, under the
         verifier; gc-stress fails a program's collection in process that
         pins a page, as a built one's.)
-2. **`%sched` per worker, tasks numbered across workers**, still one
-   worker. The form's end as the barrier it will be.
-3. **Workers**:
-   - `KAYAK_WORKERS`, 1 by default; past 1, refused under the `mark`
-     and `copy` majors (step 1e2: they move no old object a write
-     reaches);
-   - spawns placed;
-   - sends, I-cell fills and wakeups across workers, by fragments and
-     arrival queues;
-   - the processes corpus at N workers in the check.
+2. **`%sched` per worker, tasks numbered across workers**: dropped
+   (2026-12-02, the user's "if you think step 2 is useful"). `%sched`'s
+   state is a thread's already (`SCHED`), and Fixpt's `processes.fx` keeps
+   none in globals; a task's number reaches no program, and needs a
+   worker's number only once a reference to a task crosses workers; the
+   form's end is a barrier only once there are other workers. Each went to
+   step 3, where it can be tested.
+3. **Workers** (the user's "Go ahead", 2026-12-02), seven commits:
+   - 3a. **Worker threads, nothing placed**: `KAYAK_WORKERS`, 1 by
+     default; past 1, refused under the `mark` and `copy` majors (step
+     1e2). Each worker a thread with its own heap and `%sched`, its roots
+     exact (`roots::Exact`); in process, `kc-program` is worker 1. Work
+     stays on worker 1, the others idle. The form's end the barrier: every
+     worker idle, its queue empty. Tests: the task programs at 2
+     workers, built and in process. (As made, C648: `sched::workers`,
+     `workers_refused`, `this_worker`, `worker_main`; kcrt-core's
+     `start_workers` makes threads `kc-worker-N` of a built program's
+     stack, at a built program's start and with `kc-program` in process;
+     `Kc::worker` this thread's. The barrier where the first worker finds
+     nothing left (`timers_wait`): every other worker started and idle.
+     kc-steps runs each task program at 2 workers, built and in process,
+     against its executable at 1.)
+   - 3b. **Arrival queues, spawns placed**: each worker's queue of
+     fragments (many writers, one reader); tasks numbered by their
+     worker's number and their own; a spawn placed round robin, its
+     closure copied into a fragment, adopted at the worker's next poll.
+     From here, at more than one worker, no worker sweeps the shared
+     space's pages, nor drops a buffered slot of an object it did not
+     reach (another worker's roots may reach it): not reclaimed till 3f.
+     The processes corpus at 2 workers: a program whose top-level effects
+     have no `nondet` gives Fixpt's answers, the rest do not fail.
+   - 3c. **Mailboxes across workers**: a mailbox's waiter out of it, into
+     its worker's `%sched`; a mailbox its owner's worker's; a send from
+     another worker copied into a fragment on the owner's queue.
+   - 3d. **I-cell fills and wakeups across workers**: a flush that makes
+     claims full tells the other workers, each waking its waiters of
+     cells full now; `race`'s fill alike; a monitored group's failure
+     crosses as a message.
+   - 3e. **Idle and deadlock**: a worker flushes, then sleeps; a deadlock
+     only with every worker idle and nothing in flight. Timers and I/O
+     per worker.
+   - 3f. **The shared space's collection across workers**: stop-the-world
+     at each worker's safepoint, marking from every worker's roots, then
+     the sweep; 3a's restriction lifted.
+   - 3g. **The check**: the processes corpus at 2 and 4 workers, built and
+     in process, under gc-stress's modes, timed.
    - TODO §55 items 4, 5 and 6 with it: a run's output, a built
      program's states, a heap per run.
 4. **Migration**: an idle worker takes a parked process, copied.
