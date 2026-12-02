@@ -70,6 +70,11 @@ impl Host for Kc {
     fn symbol(&self, name: &str) -> u64 {
         super::kc_intern(super::make_string(name))
     }
+    /// One worker, kc's (K8's step 1): a put claims its cell, made full at
+    /// a flush.
+    fn worker(&self) -> u64 {
+        1
+    }
 }
 
 /// `%sched`'s operation, its operands the stack words `args` (`n`, `a`,
@@ -95,6 +100,15 @@ pub(crate) fn drained(fd: Option<i32>) {
         block: std::ptr::null_mut(),
     };
     sched::drained(&io, fd)
+}
+
+/// A run's end, FX-26's form's end: a flush (`kayak_heap::sched::flush`).
+pub(crate) fn flushed() {
+    let h = Kc {
+        args: std::ptr::null(),
+        block: std::ptr::null_mut(),
+    };
+    sched::flush(&h)
 }
 
 /// The current task failed (`kayak_heap::sched::task_failed`): the

@@ -978,7 +978,7 @@ pub mod kc_l0 {
                 } else if (string_eq_p(h, str_lit!("native-code?")) && i64_eq(size(xs), 1i64) && i64_lt(l0_number_of(h, env), 0i64) && string_eq_p(l0_global_kind(h, scope), str_lit!(""))) {
                     return l0_made(str_lit!("(bool 0)"), next);
                 } else if (string_eq_p(h, str_lit!("flush")) && i64_eq(size(xs), 1i64) && i64_lt(l0_number_of(h, env), 0i64) && string_eq_p(l0_global_kind(h, scope), str_lit!(""))) {
-                    return l0_made(str_lit!("(unit)"), next);
+                    return l0_made(str_lit!("(prim %sched (int 107) (unit) (unit))"), next);
                 } else if (string_eq_p(h, str_lit!("native-convention")) && i64_eq(size(xs), 1i64) && i64_lt(l0_number_of(h, env), 0i64) && string_eq_p(l0_global_kind(h, scope), str_lit!(""))) {
                     return l0_made(str_lit!("(prim %native-convention (unit))"), next);
                 } else if ((string_eq_p(h, str_lit!("assert")) || string_eq_p(h, str_lit!("assume"))) && i64_eq(size(xs), 2i64) && i64_lt(l0_number_of(h, env), 0i64) && string_eq_p(l0_global_kind(h, scope), str_lit!(""))) {
@@ -1289,6 +1289,18 @@ pub mod kc_l0 {
                     return l0_made(str_lit!("(prim new (unit))"), next);
                 } else if (null_p(cdr(xs)) && string_eq_p(h, str_lit!("make-icell"))) {
                     return l0_made(str_lit!("(prim %sched (int 100) (unit) (unit))"), next);
+                } else if (string_eq_p(h, str_lit!("%sched")) && i64_eq(size(xs), 4i64) && {
+                    let tagcase_ = second(xs);
+                    if Sexp::__is_Num(tagcase_) {
+                        let (k, f2, p2,) = Sexp::__Num(tagcase_);
+                        i64_eq(k, 14i64)
+                    } else {
+                        let other = tagcase_;
+                        false
+                    }
+                }) {
+                    e = lst(kayak_rt::heap_cons(sym(str_lit!("if"), f, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("%sched"), f, p), kayak_rt::heap_cons(num(108i64, f, p), kayak_rt::heap_cons(third(xs), kayak_rt::heap_cons(fourth(xs), kayak_rt::nil())))), f, l, p), kayak_rt::heap_cons(sym(str_lit!("#u"), f, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("error"), f, p), kayak_rt::heap_cons(str(str_lit!("an i-cell written twice"), f, p), kayak_rt::nil())), f, l, p), kayak_rt::nil())))), f, l, p);
+                    continue;
                 } else if (string_eq_p(h, str_lit!("rcons")) && i64_eq(size(xs), 4i64)) {
                     e = lst(kayak_rt::heap_cons(sym(str_lit!("cons"), f, p), kayak_rt::heap_cons(third(xs), kayak_rt::heap_cons(fourth(xs), kayak_rt::nil()))), f, l, p);
                     continue;

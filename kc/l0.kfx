@@ -506,10 +506,10 @@
                         ;; asks this would then run.
                         ((and (string=? h "native-code?") (i64= (size xs) 1) (i64< (l0-number-of h env) 0) (string=? (l0-global-kind h scope) ""))
                          (l0-made "(bool 0)" next))
-                        ;; `(flush)` (Fixpt's 3d3fb596; C634): a write is seen once
-                        ;; made while kc runs one worker, so nothing yet (K8).
+                        ;; `(flush)` (Fixpt's 3d3fb596; C634): the scheduler's operation
+                        ;; 107 (K8), each I-cell this worker claimed made full.
                         ((and (string=? h "flush") (i64= (size xs) 1) (i64< (l0-number-of h env) 0) (string=? (l0-global-kind h scope) ""))
-                         (l0-made "(unit)" next))
+                         (l0-made "(prim %sched (int 107) (unit) (unit))" next))
                         ;; `(native-convention)` (C624): its clauses, kcrt's.
                         ((and (string=? h "native-convention") (i64= (size xs) 1) (i64< (l0-number-of h env) 0) (string=? (l0-global-kind h scope) ""))
                          (l0-made "(prim %native-convention (unit))" next))
@@ -688,6 +688,17 @@
                         ;; kc's own, Fixpt's `%fx26-make-icell`.
                         ((and (null? (cdr xs)) (string=? h "make-icell"))
                          (l0-made "(prim %sched (int 100) (unit) (unit))" next))
+                        ;; An I-cell's put (`fx26:processes.fx`'s `fill`, operation
+                        ;; 14): operation 108, the put's claim and its value, or #f
+                        ;; if the cell was claimed already (K8), and then the
+                        ;; writer's failure, raised in its task as `error`'s is,
+                        ;; as Fixpt's (C637; a scheduler's operation's failure ends
+                        ;; kc's run).
+                        ((and (string=? h "%sched") (i64= (size xs) 4) (tagcase (second xs) (num (k f2 p2) (i64= k 14)) (else other #f)))
+                         (l0-of path scope env next
+                                (lst (list (sym "if" f p) (lst (list (sym "%sched" f p) (num 108 f p) (third xs) (fourth xs)) f l p) (sym "#u" f p)
+                                           (lst (list (sym "error" f p) (str "an i-cell written twice" f p)) f l p))
+                                     f l p)))
                         ;; A cons at a place (C544): kc's code has one heap, a place
                         ;; nothing at run time (`kc/front.kfx`'s `letrena`).
                         ((and (string=? h "rcons") (i64= (size xs) 4))

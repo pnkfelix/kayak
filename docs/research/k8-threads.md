@@ -238,6 +238,48 @@ what was already settled, what was decided, and the steps.
      pointer into it is found.
    - A stress mode: every collection moves every buffered write, so that
      the moves run in the check at one worker.
+   - **Its commits** (planned 2026-12-02, after reading kayak-heap):
+     a. C633's rule reverted (C636).
+     b. **The claim and the waiters out of the cell** (C637) (`sched.rs`, every
+        host: kc's, the engine's, the cells machine's). An I-cell's
+        `full` field is `#f` (empty), a worker's number (claimed by it,
+        its value not yet moved) or `#t` (full). A put claims it by one
+        compare-and-swap, to its worker's number (`Host::worker`; a
+        guest, which has no buffer, to `#t` at once); `full?`, `get` and
+        a wait take a claim of their own worker's as full; a flush (kc's
+        operation 107, `flush`; the runtime's at a run's end and before it
+        idles) makes its worker's claims full. Waiters kept in
+        the `%sched` state, by cell (exact roots, as its other values
+        are), not in the cell, so that a shared cell holds nothing of a
+        worker's heap but its buffered value. At one worker no answer
+        changes.
+     c. **The shared space** (kc's runtime first; `space.rs`, `collect.rs`):
+        pages of no worker's (an owner of their own, as a fragment's),
+        bumped under a lock; `make-icell` and mailboxes made there; the
+        barrier, given a slot of a shared object and a value of a worker's
+        heap, puts the slot in the worker's **buffer**, which the worker's
+        collections take as exact roots. The invariant, checked by the
+        verifier: no slot of the shared space points into a worker's heap
+        but one in that worker's buffer. At one worker the shared pages
+        are collected with the worker's major (stop-the-world being one
+        worker stopping), copied into shared pages. Nothing is moved into
+        the space yet: a value stays where it was put, buffered.
+     d. **The moves**: a collection that copies (a minor one, what it
+        reaches young; a copying major) copies what a buffered slot
+        reaches into shared pages, the buffer first, Cheney's queue
+        drained in the shared space before the other roots; a slot whose
+        target cannot move (pinned, or old in a minor) stays buffered,
+        and a field of a copy pointing into the worker's heap is buffered
+        too. A claim is made full once the buffer has nothing left of it
+        (first: once the buffer is empty). The runtime's flushes (a form's
+        end, as it would idle) and `flush` force a copying major. Stress
+        mode (`KAYAK_GC_STRESS`'s collections moving every buffered
+        write), in the check. Mailboxes' messages copied into the space.
+     Open for step 3: a major that marks in place (`KAYAK_GC_MAJOR=mark`,
+     the incremental cycle) moves nothing, so a flush there must complete
+     the cycle and copy, or evacuate what the buffer reaches; and a write
+     whose graph has a pinned object is never visible to another worker
+     until the pin goes.
 2. **`%sched` per worker, tasks numbered across workers**, still one
    worker. The form's end as the barrier it will be.
 3. **Workers**:

@@ -177,8 +177,10 @@ pub fn collections() -> u64 {
 /// left a dead noted object of the run pointing into words made again with
 /// no collection between (C540).
 pub fn done() {
-    // What its tasks' writes left parked written (C547), not lost.
+    // What its tasks' writes left parked written (C547), not lost; its
+    // I-cells' claims made full (FX-26's flush at a form's end).
     crate::sched::drained(None);
+    crate::sched::flushed();
     if let Some(l) = LENT.take()
         && !l.large
     {

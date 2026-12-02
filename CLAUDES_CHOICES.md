@@ -20714,3 +20714,42 @@ finds the clash' ==> we should do this, right?", then "Go ahead".
   320 (another session's); kc-bench 21% to 58% slower than the last five's
   medians for it; its `asm-entry mfacts` bodies beyond the need as every
   commit's since before C629. The pre-check passed first (51 s).
+
+## C637. K8 step 1b: a put's claim, waiters out of the cell, `flush` (2026-12-02)
+
+The user: "Go ahead" (K8's step 1, with the claim, C636). Step 1's
+commits planned in docs/research/k8-threads.md (a to d, after reading
+kayak-heap's space and collector); this is b.
+- **The claim** (`kayak_heap::sched`, every host): an I-cell's `full`
+  field `#f`, a worker's number (claimed, its value not yet moved) or
+  `#t`. A put claims it with one compare-and-swap from `#f`
+  (`icell_claim`): to `Host::worker`'s number, kc's 1, or, a host of no
+  buffer (the engine, the cells machine: `worker` 0), to `#t` at once.
+  `full?` (10), a wait (11) and `race`'s fill (34) take a claim of their
+  own worker's as full; 34's lost claim ignored. kc's claims kept in the
+  state (`claimed`, exact roots), made full by a flush.
+- **Waiters out of the cell**: `(cell, waker)` pairs in the state
+  (`icell_waiters`, in the order they began to wait, exact roots), not
+  the cell's field 4 (Fixpt's, left empty): a cell in the shared space
+  will hold nothing of a worker's heap but its buffered value. A wait
+  makes nothing in the heap now; 22 (stop waiting) a filter.
+- **`flush`**: kc's `(flush)` the scheduler's operation 107 (`FLUSH`,
+  107's number free since C636), was nothing; the runtime's own before
+  it idles or declares a deadlock (`timers_wait`) and at a run's end
+  (kcrt-core's `done`, `sched::flushed`). The engine's (281) and the
+  cells machine's stay nothing: they fill at once.
+- **Found by the test, fixed** (old, not K8's): a second write of an
+  I-cell in a task ended kc's whole run, where Fixpt fails that task
+  (its monitor told): a scheduler's operation's failure is the run's
+  (`kcrt_sched`, its routine's convention having no task to raise in).
+  kc's l0 now lowers `fx26:processes.fx`'s put, `(%sched 14 c v)`, to
+  `(if (%sched 108 c v) #u (error "an i-cell written twice"))`:
+  operation 108 (`PUT_CLAIMED`) claims and fills, answering whether it
+  claimed; `error` raises in the task.
+- **Test**: `tests/kc/tasks/icell-claim.fx` (1033, Fixpt's too): two
+  waiters woken in order, the second writer's failure told its monitor,
+  the value kept seen, a `race`, `flush`; in process, built, and built
+  under `KAYAK_GC_STRESS`.
+- **The full check**: `check: all passed`, 10 min 54 s under a load near
+  160-180; kc-bench 18% to 30% slower than the last five's medians for
+  it (C636's were 21% to 58% under 320). The pre-check passed first (61 s).

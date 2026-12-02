@@ -128,6 +128,13 @@ pub trait Host: Io {
     fn suffix_ref_base(&self) -> Option<u64> {
         None
     }
+    /// The worker this runs on, which a put claims its I-cell for (K8,
+    /// `docs/research/k8-threads.md`, "Claimed at the put"); 0 where a
+    /// put fills its cell at once, a runtime of one heap and no buffer
+    /// (the engine's, the cells machine's).
+    fn worker(&self) -> u64 {
+        0
+    }
 }
 
 std::thread_local! {
@@ -229,7 +236,8 @@ const KIND_FLAT_ARRAY: u64 = kayak_layout::kind("flat-array") as u64;
 /// the word `k` before the value's suffix (field 1 the trailer).
 const ICELL_FULL: u64 = 2;
 const ICELL_VALUE: u64 = 3;
-const ICELL_WAITERS: u64 = 4;
+// Field 4, its waiters, Fixpt's, left empty: kayak keeps them in the
+// state (`Sched::icell_waiters`, K8).
 const MB_FRONT: u64 = 2;
 const MB_BACK: u64 = 3;
 const MB_WAITER: u64 = 4;
@@ -248,6 +256,14 @@ pub const READ_BYTE: i64 = 103;
 pub const WRITE_OUT: i64 = 104;
 pub const WRITE_ERR: i64 = 105;
 pub const IO_DETAIL: i64 = 106;
+/// And `(flush)` (FX-26's, Fixpt's 3d3fb596): this worker's writes made
+/// visible to every worker, each I-cell it claimed full (K8: its value
+/// moved into the shared space, once there is one). Unit.
+pub const FLUSH: i64 = 107;
+/// And an I-cell's put as kc makes it (C637): its claim and its value, as
+/// `icell-put!`'s (14), and whether it claimed it; a writer that did not
+/// fails in its task (kc's `error`), where 14's failure ends the run.
+pub const PUT_CLAIMED: i64 = 108;
 /// What a read or write given an I-cell answers when it would block
 /// (C547): parked, the I-cell filled with its answer once the descriptor
 /// is ready, which its task waits for (`icell-get`).
@@ -350,6 +366,13 @@ struct Sched {
     output: Vec<(i64, u64)>,
     exit: Vec<(i64, u64)>,
     news: Vec<u64>,
+    /// Each task waiting for an I-cell, `(cell, waker)`, in the order they
+    /// began to wait (K8: kept here, not in the cell, which will be in the
+    /// shared space and hold nothing of a worker's heap but its value).
+    icell_waiters: Vec<(u64, u64)>,
+    /// The I-cells this worker claimed and has not made full (K8's
+    /// buffer: a flush makes them full).
+    claimed: Vec<u64>,
 }
 
 impl Sched {
@@ -392,6 +415,13 @@ impl Sched {
         }
         for w in &self.news {
             f(std::ptr::from_ref(w).addr());
+        }
+        for (c, w) in &self.icell_waiters {
+            f(std::ptr::from_ref(c).addr());
+            f(std::ptr::from_ref(w).addr());
+        }
+        for c in &self.claimed {
+            f(std::ptr::from_ref(c).addr());
         }
     }
 
@@ -673,15 +703,12 @@ pub fn op(h: &mut dyn Host) -> Result<u64, String> {
             }
             unit()
         }
-        10 => slot(a, ICELL_FULL),
+        10 => boolean(icell_full(h, a)),
         11 => {
-            if slot(a, ICELL_FULL) != falsity() {
+            if icell_full(h, a) {
                 with(|s| s.queue.push_back(b));
             } else {
-                let mut r = Room::get(h, 2)?;
-                let (c, w) = (h.operand(1), h.operand(2));
-                let ws = r.cons(w, slot(c, ICELL_WAITERS));
-                set_slot(h, c, ICELL_WAITERS, ws);
+                with(|s| s.icell_waiters.push((a, b)));
             }
             unit()
         }
@@ -724,17 +751,7 @@ pub fn op(h: &mut dyn Host) -> Result<u64, String> {
         }
         21 => timers_wait(h, true)?,
         22 => {
-            let ws = list_items(slot(a, ICELL_WAITERS));
-            if ws.contains(&b) {
-                let mut r = Room::get(h, 2 * (ws.len() as u64 - 1))?;
-                let (c, w) = (h.operand(1), h.operand(2));
-                let kept: Vec<u64> = list_items(slot(c, ICELL_WAITERS))
-                    .into_iter()
-                    .filter(|&x| x != w)
-                    .collect();
-                let l = r.list(&kept);
-                set_slot(h, c, ICELL_WAITERS, l);
-            }
+            with(|s| s.icell_waiters.retain(|&(c, w)| (c, w) != (a, b)));
             unit()
         }
         23 => {
@@ -789,12 +806,14 @@ pub fn op(h: &mut dyn Host) -> Result<u64, String> {
             with(|s| s.quiet_enter());
             unit()
         }
+        // RACE_FILL: the put's claim, its failure (the cell claimed or
+        // full already) ignored.
         34 => {
-            if slot(a, ICELL_FULL) != falsity() {
-                unit()
-            } else {
-                icell_put(h)?
+            let (c, v) = (h.operand(1), h.operand(2));
+            if icell_claim(h, c) {
+                icell_filled(h, c, v);
             }
+            unit()
         }
         35 | 39 => {
             with(|s| {
@@ -949,6 +968,20 @@ pub fn op(h: &mut dyn Host) -> Result<u64, String> {
             }
             unit()
         }
+        PUT_CLAIMED => {
+            if !is_kind(a, KIND_ICELL) {
+                return Err("expected an i-cell".to_string());
+            }
+            let claimed = icell_claim(h, a);
+            if claimed {
+                icell_filled(h, a, b);
+            }
+            boolean(claimed)
+        }
+        FLUSH => {
+            flush(h);
+            unit()
+        }
         MAKE_ICELL => {
             let mut r = Room::get(h, 5)?;
             r.bloblet(KIND_ICELL, &[falsity(), falsity(), null()])
@@ -1029,22 +1062,76 @@ pub fn drained(io: &dyn Io, fd: Option<i32>) {
     }
 }
 
-/// I-cell `c` given `v`, its one write; the tasks waiting for it run, in
-/// the order they began to wait.
+/// Whether I-cell `c` is full to this worker: full, or claimed by it.
+fn icell_full(h: &dyn Host, c: u64) -> bool {
+    let f = slot(c, ICELL_FULL);
+    f == boolean(true) || (f != falsity() && f == fixnum(h.worker() as i64))
+}
+
+/// I-cell `c` claimed for this worker's write (K8, "Claimed at the put"):
+/// one compare-and-swap of its state from empty, to this worker's number
+/// (full, where the runtime fills at once). Whether it was empty.
+#[allow(unsafe_code)]
+fn icell_claim(h: &dyn Host, c: u64) -> bool {
+    let to = match h.worker() {
+        0 => boolean(true),
+        w => fixnum(w as i64),
+    };
+    let at = slot_at(c, ICELL_FULL).wrapping_add(OFFSET.get());
+    // SAFETY: the state's word of an I-cell of the host's heap, aligned and
+    // live for the operation (as `raw_word`'s); other workers touch it
+    // only by this swap and by reading it. Its old and new words are
+    // immediate, so the heap's barrier has nothing to note.
+    let state = unsafe { std::sync::atomic::AtomicU64::from_ptr(at as *mut u64) };
+    state
+        .compare_exchange(
+            falsity(),
+            to,
+            std::sync::atomic::Ordering::AcqRel,
+            std::sync::atomic::Ordering::Acquire,
+        )
+        .is_ok()
+}
+
+/// I-cell `c` given `v`, its one write: claimed, or the writer fails, as
+/// Fixpt's; the tasks waiting for it run, in the order they began to wait.
 fn icell_fill(h: &mut dyn Host, c: u64, v: u64) -> Result<(), String> {
-    if slot(c, ICELL_FULL) != falsity() {
+    if !icell_claim(h, c) {
         return Err("an i-cell written twice".to_string());
     }
+    icell_filled(h, c, v);
+    Ok(())
+}
+
+/// The value of I-cell `c`, claimed by this write, put; its waiters run
+/// (on this worker: a claim of its own is full to it); the claim kept for
+/// the next flush.
+fn icell_filled(h: &mut dyn Host, c: u64, v: u64) {
     set_slot(h, c, ICELL_VALUE, v);
-    set_slot(h, c, ICELL_FULL, boolean(true));
-    let ws = list_items(slot(c, ICELL_WAITERS));
-    set_slot(h, c, ICELL_WAITERS, null());
     with(|s| {
-        for &w in ws.iter().rev() {
-            s.queue.push_back(w);
+        if h.worker() != 0 {
+            s.claimed.push(c);
+        }
+        let mut k = 0;
+        while k < s.icell_waiters.len() {
+            if s.icell_waiters[k].0 == c {
+                let (_, w) = s.icell_waiters.remove(k);
+                s.queue.push_back(w);
+            } else {
+                k += 1;
+            }
         }
     });
-    Ok(())
+}
+
+/// This worker's writes made visible to every worker (K8's flush): each
+/// I-cell it claimed full. (Its value will be moved into the shared space
+/// first; at one worker its waiters ran at the write.)
+pub fn flush(h: &dyn Host) {
+    let cs = with(|s| std::mem::take(&mut s.claimed));
+    for c in cs {
+        set_slot(h, c, ICELL_FULL, boolean(true));
+    }
 }
 
 /// What is parked and now ready done (C547): the reads, while the input
@@ -1098,6 +1185,9 @@ fn io_done(h: &mut dyn Host) -> Result<(), String> {
 /// input's wakers run if it is ready, and each timer due taken, its waker
 /// run (in the order of their times), and `#t` (Fixpt's `timers_wait`).
 fn timers_wait(h: &mut dyn Host, sleep: bool) -> Result<u64, String> {
+    // Nothing to run (FX-26: a flush before a worker idles, and before a
+    // deadlock is declared).
+    flush(h);
     let (earliest, input, outs, news, processes) = with(|s| {
         let mut outs: Vec<i32> = s.writes.iter().map(|p| p.fd).collect();
         outs.dedup();
