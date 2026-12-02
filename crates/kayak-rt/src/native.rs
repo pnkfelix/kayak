@@ -356,7 +356,9 @@ fn run(code: kayak_jit::Code, clo: u64, entry: usize, args: &[u64]) -> u64 {
     if !kayak_jit::live(code) {
         fail(FREED);
     }
-    match kayak_jit::call(clo, entry, args) {
+    // On the thread apart, where there is one (`run_apart`, kc's).
+    let args = args.to_vec();
+    match kayak_jit::apart(move || kayak_jit::call(clo, entry, &args)) {
         Ok(w) => w,
         Err(kayak_jit::Trap::Kind(k)) => fail(match k {
             1 => "evaluation step limit exceeded",

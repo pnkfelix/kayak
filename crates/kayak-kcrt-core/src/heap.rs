@@ -4,8 +4,9 @@
 //! Cheney's copy of two spaces (C453, `gc.rs`), is gone; in process its
 //! objects were kayak-rt's already (C538, kayak-rt's `obj::kc_heap`, which
 //! this was). The collector's runtime (`kayak_heap::collect::Host`, its
-//! roots) is the one thing that differs: kayak-rt's in process, the
-//! built program's own in `kayak-kcrt` (its stack and its cells).
+//! roots) is `roots::Exact` (its stack's frames and its cells), a built
+//! program's and, since K8 step 1e3, kc's code's in process, which runs
+//! on a thread of its own (`kayak_jit::apart`).
 //!
 //! kc's code bumps `%r12` to `%r13` in line. It is lent the rest of the
 //! thread's current page (`space::lend`), or a page or a large object

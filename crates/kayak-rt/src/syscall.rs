@@ -365,7 +365,7 @@ const SYSCALLS: &[Syscall] = &[
     Syscall {
         host: "kayak:kc-failure/1",
         canonical: "(subr (io sys) () string)",
-        run: |_| crate::leak_string(kayak_kcrt_core::failure_taken()).word(),
+        run: |_| crate::leak_string(kayak_jit::apart(kayak_kcrt_core::failure_taken)).word(),
     },
     // A transformer's input, for its run in process (C454): its tag, a
     // line, and its use, as a built one's `--apply` reads them.
@@ -373,7 +373,8 @@ const SYSCALLS: &[Syscall] = &[
         host: "kayak:kc-give/1",
         canonical: "(subr (io sys) (string) unit)",
         run: |a| {
-            kayak_kcrt_core::give(&crate::Str::of_word(a[0]).text());
+            let given = crate::Str::of_word(a[0]).text();
+            kayak_jit::apart(move || kayak_kcrt_core::give(&given));
             ().word()
         },
     },
@@ -381,7 +382,7 @@ const SYSCALLS: &[Syscall] = &[
     Syscall {
         host: "kayak:kc-output/1",
         canonical: "(subr (io sys) () string)",
-        run: |_| crate::leak_string(kayak_kcrt_core::output_taken()).word(),
+        run: |_| crate::leak_string(kayak_jit::apart(kayak_kcrt_core::output_taken)).word(),
     },
     // A run of kc's code in process over (C538): the room of this thread's
     // heap it was lent and did not give back dropped, its cells no roots.
@@ -389,7 +390,7 @@ const SYSCALLS: &[Syscall] = &[
         host: "kayak:kc-done/1",
         canonical: "(subr (io sys) () unit)",
         run: |_| {
-            kayak_kcrt_core::done();
+            kayak_jit::apart(kayak_kcrt_core::done);
             ().word()
         },
     },

@@ -1153,9 +1153,9 @@ fn icell_filled(h: &mut dyn Host, c: u64, v: u64) {
 /// its waiters ran at the write): every one, if no write reaches the
 /// worker's heap now; else those made before the last collection that
 /// left none (K8 step 1e2). One a collection could not move (one pinned,
-/// in process; an old one under the `mark` or `copy` majors) stays
-/// claimed, full to this worker alone, till one does: never made full
-/// with what it reaches still the worker's.
+/// where the roots are conservative; an old one under the `mark` or
+/// `copy` majors) stays claimed, full to this worker alone, till one
+/// does: never made full with what it reaches still the worker's.
 pub fn flush(h: &mut dyn Host) -> Result<(), String> {
     if h.worker() == 0 {
         let cs = with(|s| std::mem::take(&mut s.claimed));
@@ -1167,8 +1167,20 @@ pub fn flush(h: &mut dyn Host) -> Result<(), String> {
     // What the worker's writes reach moved into the shared space first (K8
     // step 1d3): collections forced while any is buffered (under
     // `KAYAK_GC_STRESS`, at every flush).
+    let mut forced = false;
     if crate::collect::flush_due() {
-        h.flush_collections(&mut crate::collect::flush_work)?;
+        h.flush_collections(&mut || {
+            crate::collect::flush_work();
+            forced = true;
+        })?;
+    }
+    // Sound at many workers (K8 step 1e): under the cycle, its roots
+    // exact, the collections forced leave no write unmoved; checked.
+    if forced && crate::space::verifying() && crate::collect::flush_moves_all() {
+        assert!(
+            crate::collect::writes_moved(),
+            "kayak: a flush's collections left a write unmoved into the shared space"
+        );
     }
     if crate::collect::writes_moved() {
         let cs = with(|s| std::mem::take(&mut s.claimed));

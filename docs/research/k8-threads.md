@@ -394,7 +394,19 @@ what was already settled, what was decided, and the steps.
         `KAYAK_WORKERS` past 1 is refused under those majors.)
       - e3. **`kc run`'s program on a thread of its own**, as a built
         program's is: kc's Rust frames (the conservative roots) on
-        another stack, so that in process too no page is pinned.
+        another stack, so that in process too no page is pinned. (As
+        made, C647: `kayak_jit::set_apart`/`apart`, a thread of 64 MB
+        made once (`kc-program`), kc's (`kayak_rt::run_native_apart`,
+        from kc's `main`): each native call runs there, and what kc gives
+        it and takes back (`kc-give`, `kc-output`, `kc-failure`,
+        `kc-done`), the runtime's state being that thread's; its heap that
+        thread's, its runtime `roots::Exact` (a thread's own host,
+        `collect::set_thread_host`; was kcrt's `Built`). Native code
+        there that calls a procedure of the host's fails. And the check:
+        under the cycle, the roots exact (`Host::exact`), a flush whose
+        collections ran asserts no write left unmoved, under the
+        verifier; gc-stress fails a program's collection in process that
+        pins a page, as a built one's.)
 2. **`%sched` per worker, tasks numbered across workers**, still one
    worker. The form's end as the barrier it will be.
 3. **Workers**:

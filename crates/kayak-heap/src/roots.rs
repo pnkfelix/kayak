@@ -327,6 +327,40 @@ pub fn exact_stack_roots(from: usize, exact: &mut Vec<usize>) {
     exact_roots(frames.unwrap_or((base, base)), exact);
 }
 
+/// The runtime of a thread that runs kc's code alone (K8 step 1d0's): its
+/// roots `exact_stack_roots`' (kc's frames, its cells, the runtime's
+/// slots), no word ambiguous, so no page pinned. It keeps nothing apart
+/// and reaches no other thread's kept blocks. A built program's (C541),
+/// and `kc run`'s program's thread's (K8 step 1e3).
+pub struct Exact;
+
+impl crate::collect::Host for Exact {
+    fn spill(&self, saved: &mut [usize; 12]) {
+        spill(saved);
+    }
+    fn roots(&self, _: &[usize; 12], from: usize) -> Gathered {
+        let mut exact = Vec::new();
+        exact_stack_roots(from, &mut exact);
+        Gathered {
+            words: Vec::new(),
+            constants: Vec::new(),
+            shared: Vec::new(),
+            kept: KeptIndex::default(),
+            reach_from: 0,
+            ends: [0; 3],
+            exact,
+        }
+    }
+    fn reported(&self, _: Vec<usize>, _: usize, _: bool) {}
+    fn retire(&self, _: &dyn Fn(usize) -> bool) {}
+    fn kept_extent(&self) -> (usize, usize) {
+        (0, 0)
+    }
+    fn exact(&self) -> bool {
+        true
+    }
+}
+
 /// The native code's frames (`with_native_frames`), where they are on the
 /// stack from `from` to `base`.
 fn native_frames(from: usize, base: usize) -> Option<(usize, usize)> {

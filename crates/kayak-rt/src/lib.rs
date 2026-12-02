@@ -58,6 +58,17 @@ pub use heap::*;
 pub use int::*;
 /// For a runtime's binary whose heap native code allocates in (C227).
 pub use kayak_jit::{HostForeign, set_host_foreign};
+
+/// kc's (K8 step 1e3): the native code it runs in process (`kc run`'s
+/// program, a transformer's) run on a thread of its own, as a built
+/// program runs, its heap that thread's and its roots exact
+/// (`roots::Exact`), so that no word of kayak-rt's Rust frames, which its
+/// collector reads as ambiguous, pins a page of it. What kc gives it and
+/// takes back (`kayak:kc-give/1`, `kc-output`, `kc-failure`, `kc-done`)
+/// goes there too, the runtime's state being that thread's.
+pub fn run_native_apart() {
+    kayak_jit::set_apart(|| kayak_heap::collect::set_thread_host(&kayak_heap::roots::Exact));
+}
 #[cfg(feature = "unsafe-par")]
 pub use kayak_sync::Global;
 pub use marks::{MarkKey, first_mark, make_continuation_mark_key, with_mark, with_mark_async};

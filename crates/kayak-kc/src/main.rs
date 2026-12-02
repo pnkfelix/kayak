@@ -14,6 +14,8 @@ static ALLOC: kayak_sys::Alloc = kayak_sys::Alloc;
 
 fn main() {
     kayak_rt::set_args(std::env::args().skip(1).collect());
+    // Its programs run in process on a thread of their own (K8 step 1e3).
+    kayak_rt::run_native_apart();
     let status = with_big_stack(|| int_to_i64(kc::main()));
     kayak_rt::finish();
     // What the heap was given, by type, with the `heap-stats` feature

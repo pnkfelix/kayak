@@ -1076,6 +1076,67 @@ fn new_state() -> &'static [Cell<u64>] {
     s
 }
 
+/// A job for the thread native code runs on apart (`apart`), and where its
+/// answer goes: a panic's payload, or nothing.
+type Job = Box<dyn FnOnce() + Send>;
+
+/// The thread native code runs on apart, once `set_apart` made it.
+static APART: std::sync::OnceLock<std::sync::Mutex<std::sync::mpsc::Sender<Job>>> =
+    std::sync::OnceLock::new();
+
+/// The stack of the thread apart: a built program's (kcrt's `STACK_BYTES`).
+const APART_STACK: usize = 64 << 20;
+
+thread_local! {
+    /// Whether this is the thread apart.
+    static ON_APART: Cell<bool> = const { Cell::new(false) };
+}
+
+/// From now on, `apart`'s work runs on a thread of its own, made now,
+/// `init` run first there (K8 step 1e3: `kc run`'s program, its heap the
+/// thread's and its roots exact, as a built program's, away from the
+/// host's Rust frames, whose words would pin its pages). Once.
+pub fn set_apart(init: fn()) {
+    let (tx, rx) = std::sync::mpsc::channel::<Job>();
+    if APART.set(std::sync::Mutex::new(tx)).is_err() {
+        return;
+    }
+    std::thread::Builder::new()
+        .name("kc-program".into())
+        .stack_size(APART_STACK)
+        .spawn(move || {
+            ON_APART.set(true);
+            init();
+            while let Ok(job) = rx.recv() {
+                job();
+            }
+        })
+        .expect("the thread native code runs on apart");
+}
+
+/// `f` run on the thread apart (`set_apart`), the caller waiting; a panic
+/// there goes on here. Here, if there is none, or this is it.
+pub fn apart<R: Send + 'static>(f: impl FnOnce() -> R + Send + 'static) -> R {
+    let Some(tx) = APART.get() else {
+        return f();
+    };
+    if ON_APART.get() {
+        return f();
+    }
+    let (back, answer) = std::sync::mpsc::channel();
+    let job: Job = Box::new(move || {
+        let _ = back.send(std::panic::catch_unwind(std::panic::AssertUnwindSafe(f)));
+    });
+    tx.lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .send(job)
+        .expect("the thread apart, running");
+    match answer.recv().expect("the thread apart's answer") {
+        Ok(r) => r,
+        Err(p) => std::panic::resume_unwind(p),
+    }
+}
+
 /// Call native closure `closure` (a reference of Fixpt's layout), whose
 /// code runs at `entry`, with `args`, Fixpt's values, at most eight; its
 /// answer, one too, or the trap it ended in. A panic of a foreign procedure
@@ -1121,6 +1182,12 @@ pub fn call(closure: u64, entry: usize, args: &[u64]) -> Result<u64, Trap> {
 )]
 extern "C" fn foreign(state: usize, closure: u64, count: u64, caller_fp: usize) -> u64 {
     let s = |off: usize| sys::get(state + off);
+    // The thread apart runs native code alone: no procedure of the host's,
+    // whose Rust frames its collector does not read (K8 step 1e3).
+    assert!(
+        !ON_APART.get(),
+        "native code run apart called a procedure of its host's"
+    );
     // A closure of the host runtime's (its code no number of ours): its own
     // procedure call, which allocates in the host heap from where native
     // code left it, and leaves it on from there.

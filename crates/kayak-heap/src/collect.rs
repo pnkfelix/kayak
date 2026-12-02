@@ -95,9 +95,20 @@ pub trait Host: Sync + 'static {
     fn retire(&self, reached: &dyn Fn(usize) -> bool);
     /// The thread's kept blocks, how many and their bytes, for a report.
     fn kept_extent(&self) -> (usize, usize);
+    /// Whether its roots are all exact, so that nothing is pinned.
+    fn exact(&self) -> bool {
+        false
+    }
 }
 
 static HOST: std::sync::OnceLock<&'static dyn Host> = std::sync::OnceLock::new();
+
+std::thread_local! {
+    /// A thread's own runtime, before the process's (K8 step 1e3: `kc
+    /// run`'s program on a thread of its own, its roots exact as a built
+    /// one's, in kc's process, whose roots are kayak-rt's).
+    static THREAD_HOST: std::cell::Cell<Option<&'static dyn Host>> = const { std::cell::Cell::new(None) };
+}
 
 /// The runtime whose heap this is, from now on (once).
 #[inline]
@@ -105,16 +116,24 @@ pub fn set_host(h: &'static dyn Host) {
     let _ = HOST.set(h);
 }
 
+/// The runtime of this thread's heap, from now on, before the process's.
+#[inline]
+pub fn set_thread_host(h: &'static dyn Host) {
+    THREAD_HOST.set(Some(h));
+}
+
 /// Whether a runtime has given its roots: without one, no collection.
 #[inline]
 pub fn hosted() -> bool {
-    HOST.get().is_some()
+    HOST.get().is_some() || THREAD_HOST.get().is_some()
 }
 
 fn host() -> &'static dyn Host {
-    *HOST
-        .get()
-        .expect("a collection with no runtime's roots (`collect::set_host`)")
+    THREAD_HOST.get().unwrap_or_else(|| {
+        *HOST
+            .get()
+            .expect("a collection with no runtime's roots (`collect::set_host`)")
+    })
 }
 
 /// A collection's count, for a test or a report.
@@ -573,8 +592,22 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
         let (kn, kb) = host().kept_extent();
         let (_, pages, large) = space::extent();
         eprintln!(
-            "kayak: collected: {} reached, {} moved, {} pages pinned, {} freed; space {} pages, large {} B; kept {} objects, {} B; young pages at its start {}",
-            l.reached, l.moved, l.pinned_pages, l.freed_pages, pages, large, kn, kb, young_at_start
+            "kayak: collected: {} reached, {} moved, {} pages pinned, {} freed; space {} pages, large {} B; kept {} objects, {} B; young pages at its start {}{}",
+            l.reached,
+            l.moved,
+            l.pinned_pages,
+            l.freed_pages,
+            pages,
+            large,
+            kn,
+            kb,
+            young_at_start,
+            // A thread named (`kc run`'s program's, `kc-program`), so
+            // named: whose collections pin nothing (K8 step 1e3).
+            std::thread::current()
+                .name()
+                .map(|n| format!("; thread {n}"))
+                .unwrap_or_default()
         );
     }
     space::end_collection(&from_pages, minor);
@@ -2220,6 +2253,13 @@ pub fn flush_work() {
 /// step 1e2: what a flush makes its claims full by).
 pub fn writes_moved() -> bool {
     !flush_due_moving()
+}
+
+/// Whether the collections a flush forces must leave no write unmoved
+/// (K8 step 1e): under the incremental cycle, its roots all exact (none
+/// pinned). What the verifier checks of each flush.
+pub fn flush_moves_all() -> bool {
+    hosted() && incremental() && host().exact()
 }
 
 /// `flush_due`, not under stress: whether a write still reaches an

@@ -73,8 +73,12 @@ heap_program() {
     # too, every 31st taking it minutes. Built, every 31st as the others.
     every=31
     case "$(basename "$f")" in tasks*) every=997 ;; esac
-    got=$(KAYAK_GC_STRESS=$every KAYAK_GC_POISON=1 KAYAK_GC_VERIFY=1 ./target/release/kc --db "$db/db" run "$f" 2>&1 | tail -1)
-    [ "$got" = "$want" ] || { echo "gc-stress: kc's $f in process: $got, not $want" >&2; return 1; }
+    # Its program on a thread of its own (K8 step 1e3, `kc-program`),
+    # whose collections, its roots exact, pin no page; kc's own do.
+    got=$(KAYAK_GC_STRESS=$every KAYAK_GC_POISON=1 KAYAK_GC_VERIFY=1 KAYAK_GC_VERBOSE=1 ./target/release/kc --db "$db/db" run "$f" 2>"$db/err" | tail -1)
+    [ "$got" = "$want" ] || { echo "gc-stress: kc's $f in process: $got, not $want" >&2; tail -3 "$db/err" >&2; return 1; }
+    pinned=$(grep -E 'thread kc-program$' "$db/err" | grep -oE '[0-9]+ pages pinned' | grep -cvE '^0 ' || true)
+    [ "$pinned" = 0 ] || { echo "gc-stress: kc's $f in process: $pinned of its program's collections pinned pages" >&2; return 1; }
     ./target/release/kc --db "$db/db" --rt target/release/libkayak_kcrt.a build "$f" "$db/exe" >/dev/null 2>&1 \
         || { echo "gc-stress: kc's $f: kc build fails" >&2; return 1; }
     # Built, every 31st; `tasks-cells.fx` at every one (C638: a minor

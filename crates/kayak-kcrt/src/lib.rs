@@ -18,39 +18,6 @@ unsafe extern "C" {
     fn kc_apply_run(state: *const u64);
 }
 
-/// The program's roots, the shared collector's runtime (C541,
-/// `kayak_heap::collect::Host`; the plan's step 3): kc's frames on its one
-/// thread's stack, kc's globals' cells (`heap.rs`'s, while kc's code runs)
-/// and the scheduler's slots, all exact (`roots::exact_stack_roots`; K8
-/// step 1d0: its Rust frames' words and its registers, ambiguous till
-/// then, hold none of kc's values, so pinned pages for nothing). It keeps
-/// nothing apart and has no other thread.
-struct Built;
-
-impl kayak_heap::collect::Host for Built {
-    fn spill(&self, saved: &mut [usize; 12]) {
-        kayak_heap::roots::spill(saved);
-    }
-    fn roots(&self, _: &[usize; 12], from: usize) -> kayak_heap::roots::Gathered {
-        let mut exact = Vec::new();
-        kayak_heap::roots::exact_stack_roots(from, &mut exact);
-        kayak_heap::roots::Gathered {
-            words: Vec::new(),
-            constants: Vec::new(),
-            shared: Vec::new(),
-            kept: kayak_heap::roots::KeptIndex::default(),
-            reach_from: 0,
-            ends: [0; 3],
-            exact,
-        }
-    }
-    fn reported(&self, _: Vec<usize>, _: usize, _: bool) {}
-    fn retire(&self, _: &dyn Fn(usize) -> bool) {}
-    fn kept_extent(&self) -> (usize, usize) {
-        (0, 0)
-    }
-}
-
 /// The state's words, and its fields kc's code reads (Fixpt's native
 /// convention's `state`, kayak-jit's `state::…`): the stack's limit, the
 /// fuel, the code distance, the fuel's reserve and the `poll` routine.
@@ -149,7 +116,12 @@ fn new_state(limit: usize) -> *const u64 {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn main(_argc: i32, _argv: *const *const u8) -> i32 {
-    kayak_heap::collect::set_host(&Built);
+    // The program's roots, the shared collector's runtime (C541; the
+    // plan's step 3): kc's frames on its one thread's stack, kc's globals'
+    // cells (`heap.rs`'s, while kc's code runs) and the scheduler's slots,
+    // all exact (K8 step 1d0: its Rust frames' words and its registers,
+    // ambiguous till then, hold none of kc's values).
+    kayak_heap::collect::set_host(&kayak_heap::roots::Exact);
     // The program on a stack of a known size (C451), so that kc's code
     // checks its limit.
     match std::thread::Builder::new()

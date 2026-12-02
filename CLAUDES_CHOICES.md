@@ -21044,3 +21044,42 @@ under the incremental cycle, the `mark` and `copy` majors kept for one.
 - **The full check**: `check: all passed`, 10 min 11 s under load;
   kc-bench's bodies beyond the need as before (`asm-entry mfacts`), no
   verdict of time. The pre-check passed first (2 min 19 s).
+
+## C647. K8 step 1e3: `kc run`'s program on a thread of its own, its roots exact (2026-12-02)
+
+The user's third step toward sound workers ("Could we 'just' eliminate
+rust frames from the kc runtime to avoid the pinning there?"): the frames
+that pinned were not the runtime's but kc's own, kayak-rt's Rust under
+the program on one stack, read as ambiguous; so the program runs on a
+stack of its own, as a built one does.
+- **The thread apart** (`kayak_jit::set_apart`, `apart`): made once, 64 MB
+  (a built program's stack), named `kc-program`; kc's `main` sets it
+  (`kayak_rt::run_native_apart`). Each native procedure's call
+  (kayak-rt's `native::run`) runs there, the caller waiting, a panic
+  carried back; and what kc gives the run and takes from it
+  (`kc-give`, `kc-output`, `kc-failure`, `kc-done`), the runtime's state
+  (its output, its lent room, its scheduler) being that thread's.
+  Without `set_apart` (other hosts, tests), all runs where it was.
+- **Its roots**: a thread's own host (`collect::set_thread_host`, before
+  the process's), `roots::Exact`: kcrt's `Built` moved into kayak-heap,
+  which built programs now use too. Its heap that thread's pages; kc's
+  thread's objects another live thread's, as ever not moved by it.
+- **Native code apart calling a procedure of its host's** (kayak-jit's
+  `foreign`) fails: kc's code calls none, and its Rust frames would be no
+  roots there.
+- **The check of soundness**: `Host::exact`; under the cycle with exact
+  roots, a flush whose collections ran asserts (under the verifier) that
+  no write is left unmoved. Seen to fire with the flush's work skipped.
+- **gc-stress**: its in-process runs fail a collection of the program's
+  thread that pins a page (the verbose line names the thread). The
+  heap tests: 0 pinned of each program's collections (barrier 2,
+  arrays-in-page 17, tasks-shared-writes-large 30, at stress 31/997).
+- **Time**: the full check's kc-bench gave verdicts of time (+15% to +29%)
+  under a load average of 174, another session's Fixpt tests. Measured
+  after, alternating kc with and without the thread apart, best of 3,
+  twice each: alike within noise (`plain` 100 cold 139 vs 137-140 ms,
+  `modules` 300 cold 418 vs 422, `macros` 300 cold 4582-4680 vs
+  4612-4615, `macros` add 861-869 vs 854-855).
+- **The full check**: `check: all passed`, 8 min 54 s; its first run
+  failed with the disk full (Fixpt's `target/tmp`, cleared by another
+  hand), not by this. The pre-check passed first (2 min 23 s).
