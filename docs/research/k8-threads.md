@@ -350,6 +350,19 @@ what was already settled, what was decided, and the steps.
           cycle run whole. The stress mode (`KAYAK_GC_STRESS`'s
           collections each promoting every buffered write), in the
           check. Mailboxes' messages moved into the space alike.
+          (As made, C643: `sched::flush` asks the host to run
+          `collect::flush_work` (`Host::flush_collections`; kc's runs it
+          as it makes room, its frames known: `heap::collecting`) when a
+          buffered slot still reaches a small object of the worker's
+          (`flush_due`), and under `KAYAK_GC_STRESS` at every flush: a
+          minor, then with incremental majors the cycle under way
+          finished and, if a write still reaches an old object, a cycle
+          run whole. A flush at a run's end (`heap::done`) forces none:
+          no frame of kc's is live there. What no collection moves (a
+          large object, a pinned one, any old one under `mark` or `copy`
+          majors) stays buffered and its claim is made full all the same,
+          which at one worker no one sees. A mailbox's message is a
+          shared slot, so it moves as an I-cell's value does.)
      Open for step 3: `KAYAK_GC_MAJOR=mark` and `=copy` majors move no
      old object of a write's (d2 is the cycle's; a copying major's first
      phase would copy onto shared pages its own sweep then frees); a

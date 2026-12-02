@@ -1883,7 +1883,6 @@ fn stress() -> u64 {
 }
 
 /// Whether collections run under stress.
-#[cfg_attr(not(test), allow(dead_code))]
 #[inline]
 pub fn stressed() -> bool {
     stress() > 0

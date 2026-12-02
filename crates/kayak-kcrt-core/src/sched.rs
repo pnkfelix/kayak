@@ -79,6 +79,15 @@ impl Host for Kc {
     fn shared_room(&mut self, words: u64) -> Result<u64, String> {
         Ok(kayak_heap::space::shared_words(words as usize).addr() as u64)
     }
+    /// A flush's collections (K8 step 1d3), as room is made: within an
+    /// operation of kc's code's (its frames known); none at a run's end,
+    /// where no frame of its is live and its form's values are settled.
+    fn flush_collections(&mut self, work: &mut dyn FnMut()) -> Result<(), String> {
+        if self.block.is_null() {
+            return Ok(());
+        }
+        crate::heap::collecting(self.block, work)
+    }
 }
 
 /// `%sched`'s operation, its operands the stack words `args` (`n`, `a`,
@@ -108,11 +117,12 @@ pub(crate) fn drained(fd: Option<i32>) {
 
 /// A run's end, FX-26's form's end: a flush (`kayak_heap::sched::flush`).
 pub(crate) fn flushed() {
-    let h = Kc {
+    let mut h = Kc {
         args: std::ptr::null(),
         block: std::ptr::null_mut(),
     };
-    sched::flush(&h)
+    // No collection runs here (`flush_collections`), the one failure.
+    let _ = sched::flush(&mut h);
 }
 
 /// The current task failed (`kayak_heap::sched::task_failed`): the

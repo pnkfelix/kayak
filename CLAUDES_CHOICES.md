@@ -20925,3 +20925,35 @@ object.
 - **The full check**: `check: all passed`, 11 min 09 s under load, no
   kc-bench verdict of time. The pre-check passed first (3 min 48 s);
   gc-stress 78 s.
+
+## C643. K8 step 1d3: a flush forces the collections that move its writes (2026-12-02)
+
+Step 1d3 (docs/research/k8-threads.md), the user's "I'm fine with the
+flush forcing collection work"; step 1d is done with it.
+- **`sched::flush`** (`(flush)`, op 107; before a worker idles,
+  `timers_wait`) asks its host to run `collect::flush_work` when a
+  buffered slot still reaches a small object of the worker's
+  (`collect::flush_due`), and under `KAYAK_GC_STRESS` at every flush, so
+  that its paths run in the stressed checks: a minor collection; then,
+  with incremental majors and an old object still reached, the cycle
+  under way finished and, if one still is (written after that cycle
+  began), a cycle begun and run whole. Then every claim is made full.
+- **`Host::flush_collections`** (none by default: the guests have no
+  shared space): kc's runs the work as it makes room
+  (`heap::collecting`): what was lent given back, its frames from the
+  heap routine's stack pointer exact roots, room lent again.
+- **At a run's end** (`heap::done`'s flush) no collection is forced: no
+  frame of kc's code is live there.
+- **What stays buffered** (a large object; a pinned one, in process; an
+  old one under `mark` or `copy` majors): its claim is made full all the
+  same, unseen at one worker: step 3's question, in the note.
+- **Mailboxes**: a message is a shared slot, buffered and moved as an
+  I-cell's value is.
+- **Test**: `tasks-shared-writes.fx` flushes every tenth turn (Fixpt
+  agrees, 10605200). Built, every mode, stress 1 and 31 with poison and the
+  verifier, the kc heap and task tests: all agree, the whole set in 14 s,
+  none over a second. `tasks-shared-writes` under incremental majors at
+  every allocation: 26 cycles, 1,562 objects moved.
+- **The full check**: `check: all passed`, 10 min 51 s under load, no
+  kc-bench verdict of time. The pre-check passed first (3 min 09 s);
+  gc-stress 78 s.

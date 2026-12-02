@@ -2157,6 +2157,46 @@ fn promote_bound(
     moved.len()
 }
 
+/// Whether a flush must force collections (K8 step 1d3): a slot of the
+/// shared space, buffered or noted since, pointing to a small object of
+/// the worker's heap (a large one no collection moves); under
+/// `KAYAK_GC_STRESS`, always, so that its paths run.
+pub fn flush_due() -> bool {
+    if !hosted() {
+        return false;
+    }
+    space::stressed() || flush_due_moving()
+}
+
+/// The collections a flush forces (K8 step 1d3), as its host runs them
+/// (its frames known): a minor one, which moves what the writes reach
+/// young; then, where the major is an incremental cycle and a write still
+/// reaches an old object, the cycle under way finished and, if one is
+/// still buffered (written after that cycle began), a cycle begun and run
+/// whole, which tags it at its start and moves it at its finish.
+pub fn flush_work() {
+    collect_minor();
+    if !incremental() || !flush_due_moving() {
+        return;
+    }
+    cycle_complete();
+    if flush_due_moving() {
+        cycle_begin();
+        cycle_complete();
+    }
+}
+
+/// `flush_due`, not under stress: whether a write still reaches a small
+/// object of the worker's.
+fn flush_due_moving() -> bool {
+    let view = View::new();
+    space::shared_buffer_peek(&view).into_iter().any(|slot| {
+        // SAFETY: a slot of a shared object of this thread's, read.
+        let w = unsafe { std::ptr::with_exposed_provenance::<u64>(slot).read() };
+        target(&view, w).is_some_and(|t| !space::in_shared(&view, t) && view.page_of(t).is_some())
+    })
+}
+
 /// The objects moved into the shared space at cycles' finishes (K8 step
 /// 1d2), over every thread.
 static PROMOTED: AtomicU64 = AtomicU64::new(0);

@@ -135,6 +135,29 @@ pub(crate) fn words(block: *mut u64, n: u64) -> Result<u64, String> {
     Ok(from as u64)
 }
 
+/// Collections run for a routine of this runtime's (K8 step 1d3, a
+/// flush's, `work`): what the run made since its room was lent given
+/// back, its frames from the stack pointer its wrapper kept (its
+/// arguments' words first) exact roots as `work` runs, then room lent
+/// again, none of it taken: the heap after it its block's (`B_NEXT`,
+/// `B_HI`), which its wrapper makes kc's code's.
+pub(crate) fn collecting(block: *mut u64, work: &mut dyn FnMut()) -> Result<(), String> {
+    given_back(block)?;
+    kayak_heap::roots::native_cells((
+        block_word(block, B_CELLS_LO) as usize,
+        block_word(block, B_CELLS_HI) as usize,
+    ));
+    let frames = (
+        block_word(block, B_SP) as usize,
+        block_word(block, B_STACK) as usize,
+    );
+    kayak_heap::roots::with_native_frames(frames, work);
+    let (from, end) = lent(block, block_word(block, B_SP), 1);
+    set_block_word(block, B_NEXT, from as u64);
+    set_block_word(block, B_HI, end as u64);
+    Ok(())
+}
+
 /// kc's code's barrier: a slot of a heap object about to be given `new`
 /// (before the store, C579).
 #[inline]

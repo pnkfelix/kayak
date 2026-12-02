@@ -141,6 +141,13 @@ pub trait Host: Io {
     fn shared_room(&mut self, words: u64) -> Result<u64, String> {
         self.room(words)
     }
+    /// `work`, collections a flush forces (K8 step 1d3), run as the
+    /// runtime runs a collection where it makes room: its frames known.
+    /// None where the runtime has no shared space, or none may run here.
+    fn flush_collections(&mut self, work: &mut dyn FnMut()) -> Result<(), String> {
+        let _ = work;
+        Ok(())
+    }
 }
 
 std::thread_local! {
@@ -995,7 +1002,7 @@ pub fn op(h: &mut dyn Host) -> Result<u64, String> {
             boolean(claimed)
         }
         FLUSH => {
-            flush(h);
+            flush(h)?;
             unit()
         }
         MAKE_ICELL => {
@@ -1140,14 +1147,24 @@ fn icell_filled(h: &mut dyn Host, c: u64, v: u64) {
     });
 }
 
-/// This worker's writes made visible to every worker (K8's flush): each
-/// I-cell it claimed full. (Its value will be moved into the shared space
-/// first; at one worker its waiters ran at the write.)
-pub fn flush(h: &dyn Host) {
+/// This worker's writes made visible to every worker (K8's flush): what
+/// they reach moved into the shared space (the collections it forces),
+/// then each I-cell it claimed full (at one worker its waiters ran at the
+/// write). What no collection moves (a large object, one pinned, any old
+/// one but by an incremental cycle) stays buffered, its claim made full
+/// all the same: at one worker no other reads it (step 3's question).
+pub fn flush(h: &mut dyn Host) -> Result<(), String> {
+    // What the worker's writes reach moved into the shared space first (K8
+    // step 1d3): collections forced while any is buffered (under
+    // `KAYAK_GC_STRESS`, at every flush).
+    if h.worker() != 0 && crate::collect::flush_due() {
+        h.flush_collections(&mut crate::collect::flush_work)?;
+    }
     let cs = with(|s| std::mem::take(&mut s.claimed));
     for (c, _) in cs {
         set_slot(h, c, ICELL_FULL, boolean(true));
     }
+    Ok(())
 }
 
 /// Each I-cell this worker claimed whose value a collection has moved into
@@ -1220,7 +1237,7 @@ fn io_done(h: &mut dyn Host) -> Result<(), String> {
 fn timers_wait(h: &mut dyn Host, sleep: bool) -> Result<u64, String> {
     // Nothing to run (FX-26: a flush before a worker idles, and before a
     // deadlock is declared).
-    flush(h);
+    flush(h)?;
     let (earliest, input, outs, news, processes) = with(|s| {
         let mut outs: Vec<i32> = s.writes.iter().map(|p| p.fd).collect();
         outs.dedup();
