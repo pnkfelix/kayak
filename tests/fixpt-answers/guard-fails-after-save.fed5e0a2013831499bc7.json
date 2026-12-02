@@ -1,0 +1,28 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"guard-fails-after-save.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define f : (subr pure (int) int) ! pure",
+"define g : (subr pure (int) int) ! pure",
+"define run : (subr (maxeff (read @globals) spin) (int int) int) ! pure",
+"define f : (subr pure (int) int) ! (read (globals g))",
+"int ! (maxeff (read @globals) spin)",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@a36fb65564720276bc6d1f87a46a8bb9beab7232"
+]
+}
+]
+}

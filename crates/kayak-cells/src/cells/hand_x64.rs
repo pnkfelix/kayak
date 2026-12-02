@@ -2888,6 +2888,29 @@ pub fn yno_link_pushed_x() -> () {
     ypush_x(y13())
 }
 
+// Where the link is (`h-link`) at each instruction a forward branch goes to,
+// as the branch left it, or -2 (C634): compiled in order, an instruction
+// nothing falls into (one after a `branch` or a `return`) takes it from
+// the branches to it, not from the one before it. A `global-guard` at a
+// word's entry fails, before `save`, to a `save` placed after the fast
+// version's own: there the link is on the machine stack still, which that
+// `save` pops (`--fixpt-calls`), else returns one word off.
+#[inline]
+pub fn h_link_at() -> Ref<FlatArray<i64>> {
+    kayak_rt::kept_constant!(ONCE: Ref<FlatArray<i64>>);
+    once(&ONCE, || {
+        kayak_rt::heap_new(make_flatarray_i64(1i64, -2i64))
+    })
+}
+
+#[inline]
+pub fn h_falls() -> Ref<bool> {
+    kayak_rt::kept_constant!(ONCE: Ref<bool>);
+    once(&ONCE, || {
+        kayak_rt::heap_new(true)
+    })
+}
+
 /// The link again, after a call: from the frame; before `save`, none.
 pub fn ylink_reloaded_x(m: Int) -> () {
     if _gt_eq(m, int_lit(0)) {
@@ -3576,8 +3599,26 @@ pub fn yreg_instructions_x(mut rw: i64, mut i: i64, mut n: i64, mut base: Int, m
             return ();
         } else {
             let nx = i64_plus(i, i64_plus(1i64, rop_operands(fix_val(slot_of(rw, i64_plus(f_cell0(), i))))));
+            let op = fix_val(slot_of(rw, i64_plus(f_cell0(), i)));
+            let t = branch_target(rw, i);
+            let w = flatarray_ref_i64(get(h_link_at()), i);
+            if i64_eq(w, -2i64) {
+                ()
+            } else if not(get(h_falls())) {
+                set(h_link(), i64_to_int(w))
+            } else if i64_eq(w, int_to_i64(get(h_link()))) {
+                ()
+            } else {
+                error(string_append(str_lit!("kayak-cells: the link's place differs where two ways join, at register instruction "), i64_to_string(i)))
+            };
+            if (i64_gt(t, i) && i64_lt_eq(t, n) && i64_eq(flatarray_ref_i64(get(h_link_at()), t), -2i64)) {
+                flatarray_set_i64_x(get(h_link_at()), t, int_to_i64(get(h_link())))
+            } else {
+                ()
+            };
             flatarray_set_i64_x(starts, i, 1i64);
             yreg_ins_x(rw, i, n, base, resumes);
+            set(h_falls(), not((i64_eq(op, ro_branch()) || i64_eq(op, ro_return()) || i64_eq(op, ro_tailinvoke()))));
             i = nx;
             continue;
         }
@@ -3735,6 +3776,8 @@ pub fn yregister_compiled_x(rw: i64, n_cells: Int, rt: Int) -> () {
     set(h_gbase(), get(hand_labels()));
     set(hand_labels(), _plus(get(hand_labels()), _star(int_lit(2), _plus(n_cells, int_lit(1)))));
     set(h_link(), int_lit(-1));
+    set(h_link_at(), make_flatarray_i64(i64_plus(n, 1i64), -2i64));
+    set(h_falls(), true);
     set(h_5_pushed(), make_flatarray_i64(i64_plus(n, 1i64), 0i64));
     set(h_stubs(), get(hand_labels()));
     set(hand_labels(), _plus(get(hand_labels()), _plus(n_cells, int_lit(1))));

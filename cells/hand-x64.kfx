@@ -957,6 +957,16 @@
   (lambda () "Leaving for the machine: the link, if it is on the machine stack, dropped." (if (y-pushed?) (yalui! a-add y-machine-sp 8) #u)))
 (define yno-link-pushed! (->* () unit) (lambda () (begin (yimm! y13 0) (ypush! y13))))
 
+"Where the link is (`h-link`) at each instruction a forward branch goes to,
+ as the branch left it, or -2 (C634): compiled in order, an instruction
+ nothing falls into (one after a `branch` or a `return`) takes it from
+ the branches to it, not from the one before it. A `global-guard` at a
+ word's entry fails, before `save`, to a `save` placed after the fast
+ version's own: there the link is on the machine stack still, which that
+ `save` pops (`--fixpt-calls`), else returns one word off."
+(define h-link-at (ref (flatarrayof i64 @c) @c) (new (make-flatarray-i64 1 -2)))
+(define h-falls (ref bool @c) (new #t))
+
 (define ylink-reloaded! (->* (int) unit)
   (lambda (m)
     "The link again, after a call: from the frame; before `save`, none."
@@ -1386,10 +1396,21 @@
       (if (i64>= i n)
           #u
           (let ((nx (i64+ i (i64+ 1 (rop-operands (fix-val (slot-of rw (i64+ f-cell0 i))))))))
-            (begin
-              (flatarray-set-i64! starts i 1)
-              (yreg-ins! rw i n base resumes)
-              (yreg-instructions! rw nx n base starts resumes)))))))
+            (let* ((op (fix-val (slot-of rw (i64+ f-cell0 i))))
+                   (t (branch-target rw i))
+                   (w (flatarray-ref-i64 (get h-link-at) i)))
+              (begin
+                (cond ((i64= w -2) #u)
+                      ((not (get h-falls)) (set h-link (i64->int w)))
+                      ((i64= w (int->i64 (get h-link))) #u)
+                      (else (error (string-append "kayak-cells: the link's place differs where two ways join, at register instruction " (i64->string i)))))
+                (if (and (i64> t i) (i64<= t n) (i64= (flatarray-ref-i64 (get h-link-at) t) -2))
+                    (flatarray-set-i64! (get h-link-at) t (int->i64 (get h-link)))
+                    #u)
+                (flatarray-set-i64! starts i 1)
+                (yreg-ins! rw i n base resumes)
+                (set h-falls (not (or (i64= op ro-branch) (i64= op ro-return) (i64= op ro-tailinvoke))))
+                (yreg-instructions! rw nx n base starts resumes))))))))
 
 (define-rec
   (yresumes-emitted! (->* (i64 i64 int int int (flatarrayof i64 @c)) unit)
@@ -1496,6 +1517,7 @@
         (set h-call-entry (label!))
         (set h-gbase (get hand-labels)) (set hand-labels (+ (get hand-labels) (* 2 (+ n-cells 1))))
         (set h-link -1)
+        (set h-link-at (make-flatarray-i64 (i64+ n 1) -2)) (set h-falls #t)
         (set h-5-pushed (make-flatarray-i64 (i64+ n 1) 0))
         (set h-stubs (get hand-labels)) (set hand-labels (+ (get hand-labels) (+ n-cells 1)))
         (if direct (t6-prepared! rw n) #u)

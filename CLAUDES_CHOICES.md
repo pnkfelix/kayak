@@ -20586,3 +20586,32 @@ heap, began with a question its design had not settled.
   reference, written through and `eq?` to what was put. kc-steps'
   `icells`: its code makes one I-cell by operation 107.
 - **The full check**: `check: all passed`, 10 min 08 s (the whole check 481 s). The pre-check passed first (51 s).
+
+## C634. Tier 5: a guard that fails before `save`, to one after another (2026-12-01)
+
+Found moving the pin to Fixpt 3d3fb596 (the user: "Update fixpt from
+github main"): Fixpt's `modules/inline-members.fx`, its compiler inlining
+a module's members (24e6baa1, 3c5d5a89), crashed kayak-cells under
+`--regs --compiled --fixpt-calls` and `--regs --direct --fixpt-calls`, a
+segmentation fault, the native code returning one word off. An old kayak
+bug, so fixed first, at the old pin, the pin move set aside as a patch
+(memory "Parity means the pinned Fixpt").
+- **The cause**: a word's register code, a guarded fast version then a
+  slow one, each with its `save`, and a `global-guard` at the entry whose
+  else goes to the slow `save`. Tier 5 compiles the instructions in order,
+  its link's place (`h-link`) carried from one to the next; so the slow
+  `save` was compiled as if the fast one's had run, the link in the
+  frame. Under Fixpt's convention it is still on the machine stack there,
+  where the `call` put it, and that `save` did not pop it. A guard had not
+  failed in a word whose fast version had a `save` before: a fast version
+  of registers alone has none, and the place carried in order was right.
+  A global written again after a word inlined it makes one fail.
+- **The fix** (cells/hand-x64.kfx, `h-link-at`, `h-falls`): each forward
+  branch's target noted with the link's place the branch had; an
+  instruction nothing falls into (after a `branch`, a `return` or a
+  `tailinvoke`) takes it from there. Where both reach it and disagree,
+  the compile fails, saying where.
+- **Test**: tests/fx26-kayak/toplevel/guard-fails-after-save.fx (`f`
+  inlined into `run` with `bitwise-xor`, `f` defined again): 18 every way,
+  `--fixpt-calls` and `--gc-stress` too.
+- **The full check**: `check: all passed`, 9 min 46 s; kc-steps 400 programs, 0 wrong. The pre-check passed first (89 s).
