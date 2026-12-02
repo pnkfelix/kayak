@@ -20814,3 +20814,31 @@ fixed what its test found, then applied again.
   evacuating: all agree.
 - **The full check**: `check: all passed`, 10 min 05 s under load. The
   pre-check passed first (3 min 04 s).
+
+## C640. K8 step 1d0: a built program's roots all exact, its pins none (2026-12-02)
+
+Step 1d, revised with the user (docs/research/k8-threads.md): the barrier
+notes each write, the collections between it and the flush promote what
+it reaches (d1 at a minor, d2 at a cycle's finish), a flush forcing what
+is left (d3). The default major marks in place (C589), so no copying major
+is asked for. A write whose graph has a pinned object could not move; in
+a built program the pins were the conservative scan's alone, so first:
+- **The roots** (`roots::exact_stack_roots`, kayak-kcrt's `Built`): kc's
+  frames, its globals' cells and the scheduler's slots, exact; its Rust
+  frames' words and its spilled registers no longer read. kc's code uses
+  no callee-saved register for a value (no `%rbx`; `%rbp`, `%r14` only in
+  entry glue) and pushes what it holds before `kc_gc_call`; a heap
+  routine's arguments are stack words, read after its room; a built
+  program collects only in `heap::lent`, its frames known (an idle slice
+  marks, never finishes). Frames not known, the verifier asserts none are
+  set. `stack_roots` (kayak-rt's, in process) shares the exact part.
+- **Before**: two or three pages pinned at each major of a built heap
+  test, of some 950 ambiguous words; now none, at every stress.
+- **Not a verifier of Rust frames** (as planned): a stale word would fail
+  it. A Rust local relied on is found by the stress mode with poison.
+- **gc-stress** fails a built program whose collections pin a page.
+- **Tests**: the kc heap and task tests built, `KAYAK_GC_STRESS` 1 and 31
+  with poison and the verifier, under `incremental`, `copy` and `mark`:
+  all agree, no page pinned.
+- **The full check**: `check: all passed`, 10 min 06 s under load. The
+  pre-check passed first (3 min 05 s); gc-stress 67 s.

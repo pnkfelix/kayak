@@ -81,8 +81,12 @@ heap_program() {
     # collection between a store a cycle logged and its next slice).
     built=31
     case "$(basename "$f")" in tasks-cells*) built=1 ;; esac
-    got=$(KAYAK_GC_STRESS=$built KAYAK_GC_POISON=1 KAYAK_GC_VERIFY=1 "$db/exe" 2>&1 | tail -1)
+    # Its roots all exact (K8 step 1d0): no page pinned, by its collections'
+    # reports.
+    got=$(KAYAK_GC_STRESS=$built KAYAK_GC_POISON=1 KAYAK_GC_VERIFY=1 KAYAK_GC_VERBOSE=1 "$db/exe" 2>"$db/err" | tail -1)
     [ "$got" = "$want" ] || { echo "gc-stress: kc's $f built: $got, not $want" >&2; return 1; }
+    pinned=$(grep -oE '[0-9]+ pages pinned' "$db/err" | grep -cvE '^0 ' || true)
+    [ "$pinned" = 0 ] || { echo "gc-stress: kc's $f built: $pinned collections pinned pages" >&2; return 1; }
 }
 pids=
 k=0

@@ -293,12 +293,7 @@ pub fn runtime_slots(f: Option<SlotsTold>) {
 /// `words` and `exact`.
 pub fn stack_roots(from: usize, words: &mut Vec<usize>, exact: &mut Vec<usize>) {
     let base = stack_base();
-    let (lo, hi) = NATIVE_FRAMES.get();
-    let (lo, hi) = if lo >= from && lo < hi && hi <= base {
-        (lo, hi)
-    } else {
-        (base, base)
-    };
+    let (lo, hi) = native_frames(from, base).unwrap_or((base, base));
     // SAFETY: this thread's own stack, from its caller's frame to its
     // base, which the thread is running on: the words below the native
     // frames and above them.
@@ -306,6 +301,41 @@ pub fn stack_roots(from: usize, words: &mut Vec<usize>, exact: &mut Vec<usize>) 
         scan_words(from, lo - from, &mut |w| words.push(w));
         scan_words(hi, base - hi, &mut |w| words.push(w));
     }
+    exact_roots((lo, hi), exact);
+}
+
+/// A built program's stack's roots (K8 step 1d0): exact alone, the native
+/// code's frames, its cells and the runtime's slots, its Rust frames' words
+/// and its registers none. Its code keeps no value in a register across a
+/// call that may collect (x64.kfx's `kc_gc_call` given them pushed; its
+/// heap routines' arguments in stack words), and its runtime none in a
+/// Rust local across one (each read again after, `Host::operand`); a
+/// collection is made only while it asks for room, its frames known. So
+/// no page is pinned. Its frames not known: none of kc's code's live, so
+/// none; checked (`KAYAK_GC_VERIFY`) against a stack of kc's code's frames
+/// left out.
+pub fn exact_stack_roots(from: usize, exact: &mut Vec<usize>) {
+    let base = stack_base();
+    let frames = native_frames(from, base);
+    if frames.is_none() && crate::space::verifying() {
+        let (lo, hi) = NATIVE_FRAMES.get();
+        assert!(
+            lo == hi,
+            "kayak: a collection's native frames [{lo:#x}, {hi:#x}) are not on the stack from {from:#x} to {base:#x}"
+        );
+    }
+    exact_roots(frames.unwrap_or((base, base)), exact);
+}
+
+/// The native code's frames (`with_native_frames`), where they are on the
+/// stack from `from` to `base`.
+fn native_frames(from: usize, base: usize) -> Option<(usize, usize)> {
+    let (lo, hi) = NATIVE_FRAMES.get();
+    (lo >= from && lo < hi && hi <= base).then_some((lo, hi))
+}
+
+/// The exact slots: the frames `[lo, hi)`, the native cells, the runtime's.
+fn exact_roots((lo, hi): (usize, usize), exact: &mut Vec<usize>) {
     let mut a = (lo + 7) & !7;
     while a + 8 <= hi {
         exact.push(a);

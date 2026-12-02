@@ -19,30 +19,28 @@ unsafe extern "C" {
 }
 
 /// The program's roots, the shared collector's runtime (C541,
-/// `kayak_heap::collect::Host`; the plan's step 3): the registers spilled,
-/// its one thread's stack from the collection's frame to its base, and
-/// kc's globals' cells (`heap.rs`'s, while kc's code runs). The Rust
-/// frames' words ambiguous, as kayak-rt's are; kc's frames' and its
-/// cells' exact (C542, `roots::stack_roots`). It keeps nothing apart and
-/// has no other thread.
+/// `kayak_heap::collect::Host`; the plan's step 3): kc's frames on its one
+/// thread's stack, kc's globals' cells (`heap.rs`'s, while kc's code runs)
+/// and the scheduler's slots, all exact (`roots::exact_stack_roots`; K8
+/// step 1d0: its Rust frames' words and its registers, ambiguous till
+/// then, hold none of kc's values, so pinned pages for nothing). It keeps
+/// nothing apart and has no other thread.
 struct Built;
 
 impl kayak_heap::collect::Host for Built {
     fn spill(&self, saved: &mut [usize; 12]) {
         kayak_heap::roots::spill(saved);
     }
-    fn roots(&self, saved: &[usize; 12], from: usize) -> kayak_heap::roots::Gathered {
-        let mut words: Vec<usize> = saved.to_vec();
+    fn roots(&self, _: &[usize; 12], from: usize) -> kayak_heap::roots::Gathered {
         let mut exact = Vec::new();
-        kayak_heap::roots::stack_roots(from, &mut words, &mut exact);
-        let n = words.len();
+        kayak_heap::roots::exact_stack_roots(from, &mut exact);
         kayak_heap::roots::Gathered {
-            words,
+            words: Vec::new(),
             constants: Vec::new(),
             shared: Vec::new(),
             kept: kayak_heap::roots::KeptIndex::default(),
             reach_from: 0,
-            ends: [n; 3],
+            ends: [0; 3],
             exact,
         }
     }

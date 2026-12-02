@@ -273,22 +273,55 @@ what was already settled, what was decided, and the steps.
         worker's claims till a flush, so a program that never idles keeps
         each, its value too: d's collections, moving, will make them
         full.)
-     d. **The moves**: a collection that copies (a minor one, what it
-        reaches young; a copying major) copies what a buffered slot
-        reaches into shared pages, the buffer first, Cheney's queue
-        drained in the shared space before the other roots; a slot whose
-        target cannot move (pinned, or old in a minor) stays buffered,
-        and a field of a copy pointing into the worker's heap is buffered
-        too. A claim is made full once the buffer has nothing left of it
-        (first: once the buffer is empty). The runtime's flushes (a form's
-        end, as it would idle) and `flush` force a copying major. Stress
-        mode (`KAYAK_GC_STRESS`'s collections moving every buffered
-        write), in the check. Mailboxes' messages copied into the space.
-     Open for step 3: a major that marks in place (`KAYAK_GC_MAJOR=mark`,
-     the incremental cycle) moves nothing, so a flush there must complete
-     the cycle and copy, or evacuate what the buffer reaches; and a write
-     whose graph has a pinned object is never visible to another worker
-     until the pin goes.
+     d. **The moves** (revised 2026-12-02, the user's: the barrier
+        notes each write, and the collections between it and the flush
+        promote what it reaches; a flush may force collection work). The
+        default major is the incremental cycle (C589), which marks in
+        place and evacuates sparse pages at its finish (C585), so no
+        copying major is asked for. In four commits:
+        - d0. **A built program's roots all exact** (no pins there):
+          kc's frames and cells are exact already (C542); the Rust
+          frames' words and the spilled registers, ambiguous now, are
+          dropped once kc's code is shown to hold no heap value in a
+          register across `kc_collect` and its heap routines, and the
+          runtime none in a Rust local across a collection. Pins stay
+          the in-process runs' (kayak-rt's conservative roots), step 3's
+          question. (As made: `roots::exact_stack_roots`. kc's code uses
+          no callee-saved register for a value, and pushes what it holds
+          before `kc_gc_call`; a built program collects only in
+          `heap::lent`, its frames known (an idle slice marks alone). A
+          Rust local relied on would be found by the stress mode with
+          poison, not by a verifier, which a stale word would fool;
+          gc-stress fails a built program whose collections pin a page.
+          Before: two or three pages pinned at each major, of some 950
+          ambiguous words.)
+        - d1. **The buffer, and promotion at a minor**: the barrier puts
+          a shared slot given a worker's value in the buffer (exact
+          roots); the verifier checks that no shared slot points into
+          the worker's heap but a buffered one. A minor copies what a
+          buffered slot reaches young into shared pages, not the old
+          generation, the buffer first; a copy's field pointing at an
+          old object is buffered in turn. A claim is made full once the
+          buffer has nothing of its value left (first: once the buffer
+          is empty).
+        - d2. **Promotion at a cycle's finish**: a cycle traces from the
+          buffer first and tags what it reaches (the writes' old
+          graphs), and its marking notes each slot pointing at a tagged
+          object (the barrier the stores made during the cycle, as
+          evacuation's summaries); at its finish the tagged objects are
+          copied into shared pages, the noted slots rewritten. A write
+          made during a cycle waits for the next one. What a write
+          reaches is never written (Fixpt shares nothing writable), so
+          only pointers to it move.
+        - d3. **Flush**: the runtime's flushes (a form's end, as it would
+          idle) and `flush` force what is left: a minor, the cycle under
+          way finished, and, if the buffer still holds an old graph, a
+          cycle run whole. The stress mode (`KAYAK_GC_STRESS`'s
+          collections each promoting every buffered write), in the
+          check. Mailboxes' messages moved into the space alike.
+     Open for step 3: `KAYAK_GC_MAJOR=mark` (no evacuation) needs d2's
+     moves made at its finish too; and in process, a write whose graph
+     has a pinned object stays buffered till the pin goes.
 2. **`%sched` per worker, tasks numbered across workers**, still one
    worker. The form's end as the barrier it will be.
 3. **Workers**:
