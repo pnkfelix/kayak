@@ -90,6 +90,12 @@ static POOL: Mutex<Pool> = Mutex::new(Pool {
 /// thread that made each.
 static LARGE: Mutex<Vec<(usize, usize, u64)>> = Mutex::new(Vec::new());
 
+/// The large objects of the shared space (K8): each one moved there by
+/// being noted here, in place, as a large object never moves; its owner
+/// the worker still, which marks and sweeps it as it does its shared
+/// pages.
+static SHARED_LARGE: Mutex<Vec<usize>> = Mutex::new(Vec::new());
+
 /// The thread's page: where the next object goes, where an allocation
 /// goes to `refill` (the page's end; under stress, where the next goes),
 /// the page's end, and its chunk; the pages it has, and how many it took
@@ -668,12 +674,19 @@ fn take_page(b: &Bump) {
 /// docs/research/k8-threads.md: an I-cell, a mailbox), zeroed, its first
 /// noted an object's start. Not a safepoint: no collection runs. At one
 /// worker the shared space's pages are the thread's own, marked shared:
-/// what reaches them is the thread's alone.
+/// what reaches them is the thread's alone. One past a page's quarter (a
+/// copy of one native code made in a page) a large object of the shared
+/// space's.
 pub fn shared_words(w: usize) -> *mut u64 {
-    assert!(
-        w > 0 && w * 8 <= LARGE_BYTES,
-        "kayak: an object of the shared space of {w} words"
-    );
+    assert!(w > 0, "kayak: an object of the shared space of no words");
+    if w * 8 > LARGE_BYTES {
+        let p = BUMP.with(|b| large(b, w));
+        SHARED_LARGE
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .push(p.addr());
+        return p;
+    }
     BUMP.with(|b| {
         let at = b.shared_at.get();
         if at.is_null() || (b.shared_limit.get().addr() - at.addr()) / 8 < w {
@@ -700,7 +713,32 @@ pub fn shared_words(w: usize) -> *mut u64 {
 /// Whether the allocation at `a` (its first word) is in the shared space.
 #[inline]
 pub fn in_shared(view: &View, a: usize) -> bool {
-    view.page_of(a).is_some_and(|(c, p)| c.is_shared(p))
+    match view.page_of(a) {
+        Some((c, p)) => c.is_shared(p),
+        None => large_of(&view.large, a).is_some_and(|(p, _, _)| view.is_shared_large(p)),
+    }
+}
+
+/// The worker's large object at `a` (its first word) moved into the
+/// shared space (K8): noted, in place, here and in `view`.
+pub fn share_large(view: &mut View, a: usize) {
+    if view.shared_large.insert(a) {
+        SHARED_LARGE
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .push(a);
+    }
+}
+
+/// Large objects freed, no longer of the shared space.
+fn unshare_large(gone: &std::collections::HashSet<usize>) {
+    if gone.is_empty() {
+        return;
+    }
+    SHARED_LARGE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .retain(|p| !gone.contains(p));
 }
 
 /// The worker's buffer (K8 step 1d1), taken, with each slot of a shared
@@ -955,6 +993,7 @@ pub struct View {
     chunks:
         std::collections::HashMap<usize, &'static Chunk, std::hash::BuildHasherDefault<Shifted>>,
     large: Vec<(usize, usize, u64)>,
+    shared_large: std::collections::HashSet<usize>,
     me: u64,
     dead: std::collections::HashSet<u64>,
 }
@@ -1026,6 +1065,12 @@ impl View {
             lo,
             chunks,
             large: LARGE.lock().unwrap_or_else(|e| e.into_inner()).clone(),
+            shared_large: SHARED_LARGE
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .iter()
+                .copied()
+                .collect(),
             me: thread_number(),
             dead: DEAD
                 .lock()
@@ -1073,6 +1118,13 @@ impl View {
     #[inline]
     pub fn large_owner(&self, addr: usize) -> Option<(usize, usize, Whose)> {
         large_of(&self.large, addr).map(|(p, w, o)| (p, w, self.whose(o)))
+    }
+
+    /// Whether the large object at `start` (its first word) is of the
+    /// shared space.
+    #[inline]
+    pub fn is_shared_large(&self, start: usize) -> bool {
+        self.shared_large.contains(&start)
     }
 
     /// This thread's large objects, each by its first word.
@@ -1227,6 +1279,7 @@ impl Drop for Fragment {
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .retain(|&(p, _, _)| !large.contains(&p));
+        unshare_large(&large);
         RETIRED
             .lock()
             .unwrap_or_else(|e| e.into_inner())
@@ -1721,6 +1774,7 @@ pub fn free_large(reached: impl Fn(usize) -> bool) {
                 }
             });
         b.large_pages.set(kept);
+        unshare_large(&dead.iter().map(|&(p, _)| p).collect());
         if !dead.is_empty() {
             let stamp = Epochs::lock().next;
             RETIRED

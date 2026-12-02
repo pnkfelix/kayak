@@ -20983,3 +20983,40 @@ its own commit.
   part 21 s, as before.
 - **The full check**: `check: all passed`, 10 min 12 s under load. The
   pre-check passed first (3 min 11 s).
+
+## C645. K8 step 1e1: a large object a write reaches moves into the shared space in place (2026-12-02)
+
+The user's "I want to support multiple workers soundly; I don't want to
+have to do crazy things": a claim is to be made full only with the
+buffer empty, and three things kept it from emptying. The user chose the
+order: large objects (this), then many workers only under the cycle,
+then `kc run`'s program on its own thread. Written into
+docs/research/k8-threads.md as step 1e.
+- **In place**: a large object never moves, so moving one into the
+  shared space is noting it so (`space::share_large`; a set beside
+  `LARGE`, read into each `View`; dropped as one is freed). `in_shared`
+  reads it, so the barrier's slots in one are the buffer's as a shared
+  page's are. Its owner stays the worker, which marks and sweeps it.
+- **A minor's first phase** (`Mark::share`): a large object of the
+  worker's a write reaches is noted shared, counted reached (a young one
+  kept), and its fields taken as a copy's (young ones copied into the
+  shared space, a slot left pointing into the worker's heap buffered).
+  So a flush's first collection moves it under every major; an old
+  small object beyond it waits for a cycle as before.
+- **A copy past a page's quarter** (kc's code makes one in a page, as
+  C644 found) is a large object of the shared space (`shared_words`); it
+  asserted before.
+- **The rest**: a major's buffer keeps a large object's slots by its
+  reach (`buffer_left` takes an object's liveness, page or large); the
+  verifier checks shared large objects' slots as shared pages'; a flush
+  is due while a write reaches any object of the worker's.
+- **Test**: `tests/kc/heap/tasks-shared-writes-large.fx` (Fixpt agrees,
+  10605200): an old array of 2000 and one of 1500 made each turn, each
+  given a young list and put into a cell; a flush every tenth turn.
+  Before, `kc run` failed on the assert. gc-stress runs it built at every
+  allocation under each major (0.4-0.5 s each) and in process at every
+  997th (15 s, as `tasks-shared-writes`). Both paths seen: in place, and
+  147 large copies, at stress 31 in process.
+- **The full check**: `check: all passed`, 10 min 07 s under load;
+  kc-bench's bodies beyond the need as before (`asm-entry mfacts`), no
+  verdict of time. The pre-check passed first (3 min 09 s).

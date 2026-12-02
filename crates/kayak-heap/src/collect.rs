@@ -454,7 +454,10 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
         std::mem::take(&mut m.buffered)
     } else {
         forget_bound();
-        buffer_left(&m.view, buffer, |c, _, o| c.is_marked(o))
+        buffer_left(&m.view, buffer, |o| match m.view.page_of(o) {
+            Some((c, _)) => c.is_marked(o),
+            None => m.others.contains(&o),
+        })
     };
 
     let Mark {
@@ -1351,7 +1354,8 @@ impl Mark<'_> {
     /// the shared space, recursively, by Cheney's loop over the copies; an
     /// old object of the worker's on the way passed through (its fields
     /// taken so, the object left, `BOUND`), and a young one pinned too.
-    /// The slots of the shared space left pointing into the worker's heap
+    /// A large object reached moves into the shared space in place. The
+    /// slots of the shared space left pointing into the worker's heap
     /// (a buffered slot's, a copy's field's), the buffer it leaves.
     fn promote(&mut self, slots: &[usize]) {
         for &slot in slots {
@@ -1440,13 +1444,22 @@ impl Mark<'_> {
                 }
             }
             None => {
+                // A large object of the worker's moves into the shared
+                // space in place (noted so, never copied): reached, so a
+                // young one is kept; its fields taken as a copy's are.
                 if !self
                     .view
                     .large_owner(s)
                     .is_some_and(|(_, _, whose)| whose == Whose::Mine)
+                    || self.view.is_shared_large(s)
+                    || target(&self.view, w) != Some(s)
                 {
                     return w;
                 }
+                space::share_large(&mut self.view, s);
+                self.others.insert(s);
+                self.shared_copies.push(s);
+                return w;
             }
         }
         // Not moving: an object of the worker's in place, checked as
@@ -1484,25 +1497,19 @@ impl Mark<'_> {
 }
 
 /// The buffer a major collection leaves (K8 step 1d1): each slot of a
-/// shared object it reached (`live`) still pointing into the worker's
-/// heap; one of a dead object, whose fields its sweep clears, dropped.
-fn buffer_left(
-    view: &View,
-    slots: Vec<usize>,
-    live: impl Fn(&'static space::Chunk, usize, usize) -> bool,
-) -> Vec<usize> {
+/// shared object it reached (`live`, by the object's first word) still
+/// pointing into the worker's heap; one of a dead object, whose fields its
+/// sweep clears (or a large one's, freed), dropped.
+fn buffer_left(view: &View, slots: Vec<usize>, live: impl Fn(usize) -> bool) -> Vec<usize> {
     slots
         .into_iter()
         .filter(|&slot| {
-            let Some((c, p)) = view.page_of(slot) else {
-                return false;
-            };
             let Some(o) = view.object_of(slot) else {
                 return false;
             };
             // SAFETY: a word of an allocation of the space, read.
             let w = unsafe { std::ptr::with_exposed_provenance::<u64>(slot).read() };
-            live(c, p, o) && target(view, w).is_some_and(|t| !space::in_shared(view, t))
+            live(o) && target(view, w).is_some_and(|t| !space::in_shared(view, t))
         })
         .collect()
 }
@@ -1512,26 +1519,31 @@ fn buffer_left(
 /// barrier noted since).
 fn verify_shared(view: &View, mine: &[(&'static space::Chunk, usize)], buffer: &[usize]) {
     let buffered: Set<usize> = buffer.iter().copied().collect();
-    for &(c, p) in mine {
-        if !c.is_shared(p) {
-            continue;
-        }
-        c.each_start(p, |a| {
-            each_object(view, a, |o| {
-                for f in o.fields {
-                    let slot = std::ptr::from_ref(f).addr();
-                    if let Some(t) = target(view, *f)
-                        && !space::in_shared(view, t)
-                        && view.whose_of(t) == Whose::Mine
-                        && !buffered.contains(&slot)
-                    {
-                        panic!(
-                            "kayak: a shared object's slot at {slot:#x} (of the object at {a:#x}) points to {t:#x}, in the worker's heap, and is not buffered"
-                        );
-                    }
+    let check = |a: usize| {
+        each_object(view, a, |o| {
+            for f in o.fields {
+                let slot = std::ptr::from_ref(f).addr();
+                if let Some(t) = target(view, *f)
+                    && !space::in_shared(view, t)
+                    && view.whose_of(t) == Whose::Mine
+                    && !buffered.contains(&slot)
+                {
+                    panic!(
+                        "kayak: a shared object's slot at {slot:#x} (of the object at {a:#x}) points to {t:#x}, in the worker's heap, and is not buffered"
+                    );
                 }
-            });
+            }
         });
+    };
+    for &(c, p) in mine {
+        if c.is_shared(p) {
+            c.each_start(p, check);
+        }
+    }
+    for a in view.my_large() {
+        if view.is_shared_large(a) {
+            check(a);
+        }
     }
 }
 
@@ -1956,7 +1968,8 @@ fn pins_now(m: &mut Mark<'_>, now: &Gathered) -> Set<(usize, usize)> {
 /// What the worker's writes reach of its own objects (K8 step 1d2), from
 /// each buffered slot: every object of a snapshot page (old, settled, not
 /// the shared space's) on the way, its fields followed. A large object
-/// stops the way (not moved; its slot stays buffered).
+/// stops the way: a minor collection (a flush's first) moves it, in
+/// place, and buffers its slots.
 fn writes_reach(
     view: &View,
     snapshot: &Set<(usize, usize)>,
@@ -2174,8 +2187,8 @@ fn promote_bound(
 }
 
 /// Whether a flush must force collections (K8 step 1d3): a slot of the
-/// shared space, buffered or noted since, pointing to a small object of
-/// the worker's heap (a large one no collection moves); under
+/// shared space, buffered or noted since, pointing to an object of the
+/// worker's heap; under
 /// `KAYAK_GC_STRESS`, always, so that its paths run.
 pub fn flush_due() -> bool {
     if !hosted() {
@@ -2202,14 +2215,15 @@ pub fn flush_work() {
     }
 }
 
-/// `flush_due`, not under stress: whether a write still reaches a small
+/// `flush_due`, not under stress: whether a write still reaches an
 /// object of the worker's.
 fn flush_due_moving() -> bool {
     let view = View::new();
     space::shared_buffer_peek(&view).into_iter().any(|slot| {
         // SAFETY: a slot of a shared object of this thread's, read.
         let w = unsafe { std::ptr::with_exposed_provenance::<u64>(slot).read() };
-        target(&view, w).is_some_and(|t| !space::in_shared(&view, t) && view.page_of(t).is_some())
+        target(&view, w)
+            .is_some_and(|t| !space::in_shared(&view, t) && view.whose_of(t) == Whose::Mine)
     })
 }
 
@@ -2796,8 +2810,11 @@ fn cycle_finish_from(saved: &[usize; 12], from: usize) {
     // The buffer it leaves (K8 step 1d1): what it was of objects live, a
     // page's not the snapshot's being so by its rule.
     forget_bound();
-    let buffer = buffer_left(&m.view, space::shared_buffer_take(&m.view), |c, p, o| {
-        !snapshot.contains(&space::page_key(c, p)) || c.is_marked(o)
+    let buffer = buffer_left(&m.view, space::shared_buffer_take(&m.view), |o| {
+        match m.view.page_of(o) {
+            Some((c, p)) => !snapshot.contains(&space::page_key(c, p)) || c.is_marked(o),
+            None => !large_at_start.contains(&o) || m.others.contains(&o),
+        }
     });
     let Mark {
         view,

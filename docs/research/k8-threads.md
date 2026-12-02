@@ -343,7 +343,7 @@ what was already settled, what was decided, and the steps.
           original dead (its first word its copy's again, unmarked, its
           fields cleared by the sweep). The verifier checks that no live
           field or exact root points at an original. A large object stays
-          buffered.)
+          buffered; since C645 a minor moves it, in place.)
         - d3. **Flush**: the runtime's flushes (a form's end, as it would
           idle) and `flush` force what is left: a minor, the cycle under
           way finished, and, if the buffer still holds an old graph, a
@@ -365,11 +365,29 @@ what was already settled, what was decided, and the steps.
           shared slot, so it moves as an I-cell's value does.)
      Open for step 3: `KAYAK_GC_MAJOR=mark` and `=copy` majors move no
      old object of a write's (d2 is the cycle's; a copying major's first
-     phase would copy onto shared pages its own sweep then frees); a
-     large object a write reaches stays buffered (the shared space takes
-     small ones); in process, a write whose graph has a pinned object
-     stays buffered till the pin goes; and the tagging at a cycle's
-     start is in its pause, its cost the old part of the writes' graphs.
+     phase would copy onto shared pages its own sweep then frees); in
+     process, a write whose graph has a pinned object stays buffered till
+     the pin goes; and the tagging at a cycle's start is in its pause,
+     its cost the old part of the writes' graphs.
+   e. **Sound at many workers** (the user's, 2026-12-02: "I want to
+      support multiple workers soundly; I don't want to have to do crazy
+      things"): a claim is made full only once the buffer is empty, which
+      the flush's forced collections must reach; what stays buffered is
+      a fault, not a claim made full all the same. Three steps, each its
+      own commit, before step 2:
+      - e1. **A large object moves in place**: its pages noted the shared
+        space's, nothing copied. (As made, C645: `space::share_large`, a
+        set of the shared space's large objects that `in_shared` reads; a
+        minor's first phase notes one a write reaches, keeps it if
+        young, and takes its fields as a copy's. A copy of one past a
+        page's quarter (made by kc's code in a page) is a large object of
+        the shared space. A major's buffer keeps a large object's slots
+        by its reach; the verifier checks shared large objects' slots.)
+      - e2. **Many workers only under the cycle**: the `mark` and `copy`
+        majors stay for one worker.
+      - e3. **`kc run`'s program on a thread of its own**, as a built
+        program's is: kc's Rust frames (the conservative roots) on
+        another stack, so that in process too no page is pinned.
 2. **`%sched` per worker, tasks numbered across workers**, still one
    worker. The form's end as the barrier it will be.
 3. **Workers**:

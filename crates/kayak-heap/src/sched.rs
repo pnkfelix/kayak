@@ -1150,9 +1150,9 @@ fn icell_filled(h: &mut dyn Host, c: u64, v: u64) {
 /// This worker's writes made visible to every worker (K8's flush): what
 /// they reach moved into the shared space (the collections it forces),
 /// then each I-cell it claimed full (at one worker its waiters ran at the
-/// write). What no collection moves (a large object, one pinned, any old
-/// one but by an incremental cycle) stays buffered, its claim made full
-/// all the same: at one worker no other reads it (step 3's question).
+/// write). What no collection moves (one pinned, any old one but by an
+/// incremental cycle) stays buffered, its claim made full all the same:
+/// at one worker no other reads it (step 1e's question).
 pub fn flush(h: &mut dyn Host) -> Result<(), String> {
     // What the worker's writes reach moved into the shared space first (K8
     // step 1d3): collections forced while any is buffered (under
