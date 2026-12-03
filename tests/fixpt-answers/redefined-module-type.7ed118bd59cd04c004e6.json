@@ -17,11 +17,11 @@
 ""
 ],
 "err": [
-"fixpt: <kayak>-snapshot/tests/fx26-kayak/modules/redefined-module-type.fx:7:2: `use` is broken, since `mid` was redefined (argument 2 is a string, where a int is expected): define it again to use it",
+"fixpt: <kayak>/tests/fx26-kayak/modules/redefined-module-type.fx:7:2: `use` is broken, since `mid` was redefined (argument 2 is a string, where a int is expected): define it again to use it",
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

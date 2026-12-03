@@ -28,6 +28,7 @@
         ((i64= op 49) (i64* 2 (i64+ (string-length-w a) 1)))
         ((i64= op 54) (i64+ (string-length-w a) 1))
         ((i64= op 70) (i64* 3 (i64+ (string-length-w a) 1)))
+        ((i64= op 282) (i64+ (string-length-i64 (written a)) 2))
         ((i64= op 71) (i64+ (list-count a 0) 1))
         ((i64= op 73) (i64+ (raw-length (obj-ref a 0)) 2))
         ((i64= op 83) (i64* 3 (i64+ (list-count a 0) 1)))
@@ -701,6 +702,9 @@
         ((i64= op 280) (bool-word (or (is-obj? a ob-utf8) (is-obj? a ob-utf8-ascii))))
         ;; `flush` (C634): a write is seen once made, here.
         ((i64= op 281) w-unit)
+        ;; `%written` (Fixpt's 33b3eb34): a datum as the machines write it,
+        ;; tier 1's writer, a string.
+        ((i64= op 282) (string-word! (written a)))
         ;; Strings at a region (C285), hand-written (gen-vprims.py has them not).
         ((i64= op 250) (string-made! (fixnum-value a) b))
         ((i64= op 255) (string-made! (fixnum-value b) c))

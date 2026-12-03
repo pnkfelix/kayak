@@ -17,21 +17,8 @@
 ""
 ],
 "by": [
-"aarch64-macos@0c2e4dd5bea8657ccdaf63ef769597cf2f6b3df0"
-]
-},
-{
-"code": 1,
-"out": [
-"b : pt ! (alloc @b)",
-""
-],
-"err": [
-"fixpt: <kayak>-snapshot/tests/fx26/programs/bloblet/blobref-unknown-flat.fx:5:14: which flat a new `blobref` points to is said by the type it is checked against: `(the (blobref B F) …)`",
-""
-],
-"by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"aarch64-macos@0c2e4dd5bea8657ccdaf63ef769597cf2f6b3df0",
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

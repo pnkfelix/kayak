@@ -9,17 +9,17 @@
 {
 "code": 1,
 "out": [
-"m : (moduleof (val lib (moduleof)) (val four int)) ! (read (globals %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/imports-hidden.fx))",
+"m : (moduleof (val lib (moduleof)) (val four int)) ! (read (globals %shared:<programs>/import-with-syntax/imports-hidden.fx))",
 "lib : (moduleof) ! (read (globals m))",
 "four : int ! (read (globals m))",
 ""
 ],
 "err": [
-"fixpt: <kayak>-snapshot/tests/fx26/programs/import-with-syntax/main-imports-hidden-not-given.fx:4:2: unbound variable `twice`",
+"fixpt: <programs>/import-with-syntax/main-imports-hidden-not-given.fx:4:2: unbound variable `twice`",
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

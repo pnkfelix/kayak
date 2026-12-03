@@ -12,11 +12,11 @@
 ""
 ],
 "err": [
-"fixpt: <kayak>-snapshot/tests/fx26/programs/modules/defined-twice-conversion.fx:3:11: `up-t` is defined twice in this module",
+"fixpt: <programs>/modules/defined-twice-conversion.fx:3:11: `up-t` is defined twice in this module",
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

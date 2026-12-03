@@ -99,9 +99,14 @@ pub fn substring(s: Str, start: Int, end: Int) -> Str {
     crate::str_of_points(&[&ps[start as usize..end as usize]])
 }
 
+/// Written as Fixpt writes one: between bars where it would not read back
+/// bare (Fixpt's 33b3eb34). A keyword, which KFX's Rust has as a symbol
+/// named `#:NAME` (C291), as Fixpt writes a keyword: `#:` and its name,
+/// written as a symbol is.
 impl Show for Symbol {
     fn show(&self, out: &mut String) {
-        out.extend(self.name().chars())
+        let name: String = self.name().chars().collect();
+        kayak_heap::write::put_symbol_or_keyword(out, &name)
     }
 }
 
@@ -118,7 +123,7 @@ pub fn symbol_to_string(s: Symbol) -> Str {
 
 // Ported from Fixpt (C121; scripts/fixpt-drift.py), the hashes
 // themselves `kayak_heap::text`'s since C536:
-// fixpt-source: crates/fixpt-heap/src/heap.rs@3d3fb59
+// fixpt-source: crates/fixpt-heap/src/heap.rs@b7396c3
 
 /// FX-26's `symbol-name-hash`, as Fixpt computes it (`symbol_hash_of`):
 /// FNV-1a of the name's bytes, its sign bit cleared, as a fixnum of 61

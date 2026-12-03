@@ -12,11 +12,11 @@
 ""
 ],
 "err": [
-"fixpt: <kayak>-snapshot/tests/fx26/programs/allof/poly-cell.fx:4:57: `c` is declared a (poly ((t type)) (ref (listof t acyclic) @h)): a `plambda` body must be pure, and this one has (alloc @h)",
+"fixpt: <programs>/allof/poly-cell.fx:4:57: `c` is declared a (poly ((t type)) (ref (listof t acyclic) @h)): a `plambda` body must be pure, and this one has (alloc @h)",
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

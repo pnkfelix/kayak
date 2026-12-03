@@ -40,8 +40,8 @@
 "    53: drop",
 "    54: drop",
 "    55: drop",
-"    56: global! %shared:<kayak>-snapshot/tests/fx26/programs/modules/../module-files/inline-members.fx",
-"    58: global %shared:<kayak>-snapshot/tests/fx26/programs/modules/../module-files/inline-members.fx",
+"    56: global! %shared:<programs>/modules/../module-files/inline-members.fx",
+"    58: global %shared:<programs>/modules/../module-files/inline-members.fx",
 "    60: global! lib",
 "    62: global lib",
 "    64: global! m",
@@ -429,8 +429,8 @@
 "    53: drop",
 "    54: drop",
 "    55: drop",
-"    56: global! %shared:<kayak>-snapshot/tests/fx26/programs/modules/../module-files/inline-members.fx",
-"    58: global %shared:<kayak>-snapshot/tests/fx26/programs/modules/../module-files/inline-members.fx",
+"    56: global! %shared:<programs>/modules/../module-files/inline-members.fx",
+"    58: global %shared:<programs>/modules/../module-files/inline-members.fx",
 "    60: global! lib",
 "    62: global lib",
 "    64: global! m",
@@ -795,7 +795,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

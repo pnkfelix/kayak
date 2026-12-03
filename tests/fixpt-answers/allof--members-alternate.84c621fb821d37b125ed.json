@@ -12,12 +12,12 @@
 ""
 ],
 "err": [
-"fixpt: <kayak>-snapshot/tests/fx26/programs/allof/members-alternate.fx:8:14: `f` is declared a (allof (subr pure (symbol nat) int) (subr pure (int nat) int)): a (subr pure (symbol nat) int) is expected here, and this is a (subr spin (symbol nat) int)",
+"fixpt: <programs>/allof/members-alternate.fx:8:14: `f` is declared a (allof (subr pure (symbol nat) int) (subr pure (int nat) int)): a (subr pure (symbol nat) int) is expected here, and this is a (subr spin (symbol nat) int)",
 "  beyond what is expected, it has spin; it may not end: nothing smaller, or related, is passed by the call of `f` in `f` (it counts up, but nothing fixed bounds the count above)",
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

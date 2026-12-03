@@ -49,6 +49,8 @@
      escape an abort (C105, as Fixpt runs them); else `n`."
     (cond ((string=? n "make-escape-tag") "make-continuation-prompt-tag")
           ((string=? n "escape") "abort-current-continuation")
+          ;; The scheduler's cell of anything (Fixpt's 89c267c0), an I-cell.
+          ((string=? n "%processes:make-local-icell") "make-icell")
           (else n))))
 
 (define prim-arity (subr kfx (string) i64)
@@ -79,7 +81,7 @@
           ((string-member? n (list "with-mark")) 3)
           ((string-member? n (list "current-marks")) 1)
           ((string-member? n (list "make-continuation-mark-key")) 0)
-          ((string-member? n (list "%identity" "bytevector-length" "string->utf8" "utf8->string" "bytes->utf8" "utf8->bytes" "utf8?" "flatarray-length-i64")) 1)
+          ((string-member? n (list "%identity" "bytevector-length" "string->utf8" "utf8->string" "bytes->utf8" "utf8->bytes" "utf8?" "flatarray-length-i64" "%written")) 1)
           ((string-member? n (list "append" "make-bytevector" "bytevector-u8-ref" "bytevector=?" "make-flatarray-i64" "flatarray-ref-i64")) 2)
           ((string-member? n (list "bytevector-u8-set!" "bytevector-copy" "flatarray-set-i64!")) 3)
           ((string=? n "bytevector-copy!") 5)
@@ -462,6 +464,7 @@
             ((string=? n "utf8->string") a)
             ;; Its `utf8` a string's value, which no test tells apart (C531).
             ((string=? n "utf8?") (flag #f))
+            ((string=? n "%written") (begin (failed-with! "the engine: `%written` in the tree evaluator, not yet") (v-unit)))
             ((string=? n "utf8->bytes") (v-bytes (utf8->bytes (string->utf8 (string-of a)))))
             ((string=? n "bytes->utf8")
              (tagcase (bytes->utf8 (bytes-of a)) (text t (v-sum "text" (v-string (utf8->string t)))) (bad k (v-sum "bad" (v-int k)))))

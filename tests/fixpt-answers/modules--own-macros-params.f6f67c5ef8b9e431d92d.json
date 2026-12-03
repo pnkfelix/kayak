@@ -9,8 +9,8 @@
 {
 "code": 0,
 "out": [
-"b : (moduleof (val one int)) ! (read (globals %shared:<kayak>-snapshot/tests/fx26/programs/modules/../module-files/own-macros-base.fx))",
-"u : (moduleof (val g (subr pure (int) int)) (val h (subr pure (int) int)) (val %frame:7dc9fc924faf9c7f (moduleof (val one int)))) ! (read (globals %shared:input:<kayak>-snapshot/tests/fx26/programs/modules/../module-files/own-macros-params.fx b))",
+"b : (moduleof (val one int)) ! (read (globals %shared:<programs>/modules/../module-files/own-macros-base.fx))",
+"u : (moduleof (val g (subr pure (int) int)) (val h (subr pure (int) int)) (val %frame:7dc9fc924faf9c7f (moduleof (val one int)))) ! (read (globals %shared:input:<programs>/modules/../module-files/own-macros-params.fx b))",
 "g : (subr pure (int) int) ! (read (globals u))",
 "h : (subr pure (int) int) ! (read (globals u))",
 "511 : int ! (read (globals g h))",
@@ -20,7 +20,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

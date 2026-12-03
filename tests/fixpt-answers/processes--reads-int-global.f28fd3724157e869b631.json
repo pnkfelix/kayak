@@ -1,0 +1,32 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"reads-int-global.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"n : int ! pure",
+"get-n : (subr (read (globals n)) () int) ! pure",
+"len : (subr (read (globals get-n n)) () int) ! pure",
+"out : (icell int @r) ! (alloc @r)",
+"w : (addr int @w) ! (maxeff (alloc @w) (init @r) nondet (read (globals get-n len n out)))",
+"13 : int ! (maxeff (await @r) (send @w) (read (globals out w)))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
+]
+}
+]
+}

@@ -13,11 +13,11 @@
 ""
 ],
 "err": [
-"fixpt: <kayak>-snapshot/tests/fx26/programs/modules/modnames-nested-fewer.fx:4:21: `inner` gives more than this names of it: a `modnames` seals a module's own names, not yet those of one inside it; name all of `inner`'s here, or seal it where it is defined",
+"fixpt: <programs>/modules/modnames-nested-fewer.fx:4:21: `inner` gives more than this names of it: a `modnames` seals a module's own names, not yet those of one inside it; name all of `inner`'s here, or seal it where it is defined",
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

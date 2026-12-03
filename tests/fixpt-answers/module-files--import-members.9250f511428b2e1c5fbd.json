@@ -1,0 +1,29 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"import-members.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"lib : (moduleof (val lit-var (subr pure (int) int)) (val lit-neg (subr pure (int) int)) (val lit-negative? (subr pure (int) bool)) (val twice (subr pure (int) int)) (val pick (subr pure (int) int)) (val greet (subr pure () string)) (val flip (subr pure (int) int)) (val adder (subr pure (int) (subr pure (int) int)))) ! (read (globals %shared:<programs>/module-files/inline-members.fx))",
+"lit-var : (subr pure (int) int) ! (read (globals lib))",
+"lit-neg : (subr pure (int) int) ! (read (globals lib))",
+"lit-negative? : (subr pure (int) bool) ! (read (globals lib))",
+"flip : (subr pure (int) int) ! (read (globals lib))",
+"run : (subr (maxeff (read @globals) spin) (int int int) int) ! pure",
+"flipped : (subr (maxeff (read @globals) spin) (int) int) ! pure",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
+]
+}
+]
+}

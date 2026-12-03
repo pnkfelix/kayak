@@ -9,7 +9,7 @@
 {
 "code": 1,
 "out": [
-"! <kayak>-snapshot/tests/fx26/programs/generative/knot-constant.fx:3:11: a procedure kept in `@c` reads `@c`, so it could reach itself: it must say `spin`, and it is a (subr (read @c) () int)",
+"! <programs>/generative/knot-constant.fx:3:11: a procedure kept in `@c` reads `@c`, so it could reach itself: it must say `spin`, and it is a (subr (read @c) () int)",
 "; both checkers agree",
 ""
 ],
@@ -17,7 +17,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

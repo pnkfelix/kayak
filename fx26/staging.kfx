@@ -200,15 +200,14 @@
                (if (null? past) m (list->string past))))
             (else m)))))
 
-(define* stage-worked (subr (maxeff (alloc @q) (alloc @w) (init @q) (await @q) (send @q) nondet spin (read @globals)) (sexp ty) string)
+(define stage-worked (subr (maxeff kfx nondet) (sexp ty) string)
   (lambda (prog t)
-    "The check by a worker, whose watcher, a relay of one message, puts what
-     it is sent where this waits: `` if it passed, else the refusal."
-    (let* ((out (the (icell string @q) (make-icell)))
-           (relay (the (addr string @q) (spawn (box string r) (icell-put! out (receive box))))))
-      (begin
-        (the (addr unit @w) (spawn-monitored relay stage-refused (box unit r) (send relay (stage-verdict prog t))))
-        (icell-get out)))))
+    "The check, its refusal caught (FX-26's `attempt`, as kc's front end
+     catches its checker's): `` if it passed, else the refusal. A process
+     ran it until Fixpt's 89c267c0, a monitored one whose failure was the
+     refusal; a procedure that reads any global, `@globals`, as the checker
+     does, may not cross into a process now."
+    (attempt (stage-verdict prog t) (lambda ((m string)) (stage-refused m)))))
 
 "The labels of `stage-failure`'s product, made at loading."
 (define stage-failure-labels (ref i64 @c) (new -1))
@@ -644,13 +643,10 @@
           (begin (session-top v form) #u))
       "")))
 
-(define* session-worked (subr (maxeff (alloc @q) (alloc @w) (init @q) (await @q) (send @q) nondet spin (read @globals)) (cv sexp ty i64) string)
+(define session-worked (subr (maxeff kfx nondet) (cv sexp ty i64) string)
   (lambda (v form t kind)
-    (let* ((out (the (icell string @q) (make-icell)))
-           (relay (the (addr string @q) (spawn (box string r) (icell-put! out (receive box))))))
-      (begin
-        (the (addr unit @w) (spawn-monitored relay stage-refused (box unit r) (send relay (session-verdict v form t kind))))
-        (icell-get out)))))
+    "As `stage-worked`, its refusal caught."
+    (attempt (session-verdict v form t kind) (lambda ((m string)) (stage-refused m)))))
 
 (define session-thunk (subr cwrite (sexp) sexp)
   (lambda (e)

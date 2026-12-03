@@ -100,6 +100,9 @@ def forms(text):
                 i += 1
         elif c == "#" and text.startswith("#|", i):
             i = text.index("|#", i) + 2
+        elif c == "#" and raw_end(text, i) is not None:
+            i = raw_end(text, i)
+            out.append(('"', 1))
         elif c == '"':
             i = skip_string(text, i)
             out.append(('"', 1))
@@ -113,7 +116,9 @@ def forms(text):
             # text and its list are its own, spaces and all.
             j = i
             while j < n and text[j] not in " \t\r\n)":
-                if text[j] == '"':
+                if text[j] == "#" and raw_end(text, j) is not None:
+                    j = raw_end(text, j)
+                elif text[j] == '"':
                     j = skip_string(text, j)
                 elif text[j] == "(":
                     j = skip_list(text, j) if j > i else j
@@ -132,10 +137,29 @@ def skip_string(text, i):
     return i + 1
 
 
+def raw_end(text, i):
+    """Past a raw string at `i` (Fixpt's 4f96367a, 7dc8d09e): `#r`, or
+    `#utf8r`, some `#`s, `"`, its text with no escape, `"` and as many
+    `#`s; None if none starts at `i`."""
+    for opening in ("#r", "#utf8r"):
+        if text.startswith(opening, i):
+            j = i + len(opening)
+            k = j
+            while k < len(text) and text[k] == "#":
+                k += 1
+            if k < len(text) and text[k] == '"':
+                close = '"' + "#" * (k - j)
+                return text.index(close, k + 1) + len(close)
+    return None
+
+
 def skip_list(text, i):
     depth = 0
     while True:
         c = text[i]
+        if c == "#" and raw_end(text, i) is not None:
+            i = raw_end(text, i)
+            continue
         if c == '"':
             i = skip_string(text, i)
             continue
@@ -165,6 +189,10 @@ def items(form):
         elif c == ";":
             while form[i] != "\n":
                 i += 1
+        elif c == "#" and raw_end(form, i) is not None:
+            j = raw_end(form, i)
+            out.append(form[i:j])
+            i = j
         elif c == '"':
             j = skip_string(form, i)
             out.append(form[i:j])

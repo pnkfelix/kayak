@@ -1,0 +1,29 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"reads-int-global.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define n : int ! pure",
+"define get-n : (subr (read (globals n)) () int) ! pure",
+"define len : (subr (read (globals get-n n)) () int) ! pure",
+"define out : (icell int @r) ! (alloc @r)",
+"define w : (addr int @w) ! (maxeff (alloc @w) (init @r) (read (globals get-n len n out)) nondet)",
+"int ! (maxeff (await @r) (read (globals out w)) (send @w))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
+]
+}
+]
+}

@@ -19,8 +19,8 @@
 "     4: slot 0",
 "     6: prim %make-frozen 2",
 "     9: slot! 0",
-"    11: global! %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/defns.fx",
-"    13: global %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/defns.fx",
+"    11: global! %shared:<programs>/import-with-syntax/defns.fx",
+"    13: global %shared:<programs>/import-with-syntax/defns.fx",
 "    15: global! defns",
 "    17: global defns",
 "    19: field 2",
@@ -34,14 +34,14 @@
 "    35: lit 50",
 "    37: global! %raw:75939643.1",
 "    39: global %raw:75939643.1",
-"    41: global %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/defns.fx",
+"    41: global %shared:<programs>/import-with-syntax/defns.fx",
 "    43: field 2",
 "    45: slot 1",
 "    47: slot! 1",
 "    49: swap",
 "    50: int-less",
 "    51: 0branch → 63",
-"    53: global %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/defns.fx",
+"    53: global %shared:<programs>/import-with-syntax/defns.fx",
 "    55: field 2",
 "    57: slot 0",
 "    59: slot! 0",
@@ -61,7 +61,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

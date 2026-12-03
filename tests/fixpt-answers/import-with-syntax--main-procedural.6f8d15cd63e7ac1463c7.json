@@ -26,8 +26,8 @@
 "    19: prim %make-frozen 3",
 "    22: slot! 0",
 "    24: drop",
-"    25: global! %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/procedural.fx",
-"    27: global %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/procedural.fx",
+"    25: global! %shared:<programs>/import-with-syntax/procedural.fx",
+"    27: global %shared:<programs>/import-with-syntax/procedural.fx",
 "    29: global! lib",
 "    31: global lib",
 "    33: field 2",
@@ -43,7 +43,7 @@
 "    54: global! helper",
 "    56: lit 10",
 "    58: lit 5",
-"    60: global %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/procedural.fx",
+"    60: global %shared:<programs>/import-with-syntax/procedural.fx",
 "    62: field 2",
 "    64: slot 2",
 "    66: slot! 2",
@@ -84,7 +84,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

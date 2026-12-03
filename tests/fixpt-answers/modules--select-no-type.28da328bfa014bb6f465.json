@@ -13,11 +13,11 @@
 ""
 ],
 "err": [
-"fixpt: <kayak>-snapshot/tests/fx26/programs/modules/select-no-type.fx:9:11: `(select counter u)`: `counter` has no type `u`",
+"fixpt: <programs>/modules/select-no-type.fx:9:11: `(select counter u)`: `counter` has no type `u`",
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

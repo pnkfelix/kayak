@@ -17,11 +17,11 @@
  lifting. Bloblets and floats: C152. Register code, each lambda's word's
  twin, the `regs-*.kfx` files' (C248), from the twins noted here
  (`cg-twins`); the form loop and the listing in `cg-top.kfx`, after them.
- fixpt-source: crates/fixpt-fx26/src/compile.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/compile-exps.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/compile-state.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/compile.fx@b7396c3
+ fixpt-source: crates/fixpt-fx26/src/compile-exps.fx@b7396c3
+ fixpt-source: crates/fixpt-fx26/src/compile-state.fx@b7396c3
  fixpt-source: crates/fixpt-fx26/src/compile-lift.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/compile-programs.fx@3d3fb59
+ fixpt-source: crates/fixpt-fx26/src/compile-programs.fx@b7396c3
  fixpt-source: crates/fixpt-fx26/src/parser-exps.fx@3d3fb59
  fixpt-source: crates/fixpt-fx26/src/parser.fx@3569ce5"
 

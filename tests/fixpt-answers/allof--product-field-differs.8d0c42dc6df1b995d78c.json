@@ -12,11 +12,11 @@
 ""
 ],
 "err": [
-"fixpt: <kayak>-snapshot/tests/fx26/programs/allof/product-field-differs.fx:4:18: an `allof`'s members differ at `n`, a int and a string: only procedures, and products of them, may",
+"fixpt: <programs>/allof/product-field-differs.fx:4:18: an `allof`'s members differ at `n`, a int and a string: only procedures, and products of them, may",
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

@@ -26,7 +26,7 @@
 
 // Ported from Fixpt (C544; one port since C577, the cells machine's and
 // the engine's too; scripts/fixpt-drift.py):
-// fixpt-source: crates/fixpt-runtime/src/sched.rs@6f7bd73
+// fixpt-source: crates/fixpt-runtime/src/sched.rs@b7396c3
 
 use std::cell::RefCell;
 use std::collections::VecDeque;
@@ -1057,6 +1057,11 @@ pub fn op(h: &mut dyn Host) -> Result<u64, String> {
             let now = h.now();
             int_made(h, now.saturating_add(ms.saturating_mul(1_000_000)))?
         }
+        // PLACE (Fixpt's 3b43f52f, kayak's request): whether the runtime
+        // takes a spawned process's task `a` and its monitor's handler `b`
+        // to run on another worker. Not yet (K8 step 3): the spawn forks it
+        // here.
+        56 => falsity(),
         CLOCK => fixnum(h.now()),
         SLEEP_UNTIL => {
             let t = (a as i64) >> 3;

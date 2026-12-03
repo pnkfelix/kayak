@@ -13,11 +13,11 @@
 ""
 ],
 "err": [
-"fixpt: <kayak>-snapshot/tests/fx26/programs/attempt/within-writes.fx:4:21: an `attempt`'s body may be stopped half way, so it must do nothing another could see, and this one has (write @x)",
+"fixpt: <programs>/attempt/within-writes.fx:4:21: an `attempt`'s body may be stopped half way, so it must do nothing another could see, and this one has (write @x)",
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

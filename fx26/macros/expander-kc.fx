@@ -13,38 +13,38 @@
  one host's asker's effect (C449, `ASKS`), which answers a
  procedural macro's transformer's request: expander.fx the
  engine's, expander-kc.fx kc's.
- fixpt-source: crates/fixpt-fx26/src/eager-reader-types.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/syn.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/parser-types.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/parser-loads.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/parser.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/macros-kernel.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/macros-syntax.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/macros-types.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/macros-env-types.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/macros-env-indexed.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/macros-nodes.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/macros-align.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/macros-scopes.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/macros-match.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/macros-exports.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/macros-facts.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/macros-files.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/macros-infer.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/macros-show.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/macros-shown.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/macros-solve.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/macros-fresh.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/macros-contracts.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/macros-written.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/macros-procedural.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/macros.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/macros-templates.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/macros-imports.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/macros-walk.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/macros-tree.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/macros-shaper.fx@3d3fb59
- fixpt-source: crates/fixpt-fx26/src/macros-shapes.fx@3d3fb59"
+ fixpt-source: crates/fixpt-fx26/src/eager-reader-types.fx@b7396c3
+ fixpt-source: crates/fixpt-fx26/src/syn.fx@b7396c3
+ fixpt-source: crates/fixpt-fx26/src/parser-types.fx@b7396c3
+ fixpt-source: crates/fixpt-fx26/src/parser-loads.fx@b7396c3
+ fixpt-source: crates/fixpt-fx26/src/parser.fx@b7396c3
+ fixpt-source: crates/fixpt-fx26/src/macros-kernel.fx@b7396c3
+ fixpt-source: crates/fixpt-fx26/src/macros-syntax.fx@b7396c3
+ fixpt-source: crates/fixpt-fx26/src/macros-types.fx@b7396c3
+ fixpt-source: crates/fixpt-fx26/src/macros-env-types.fx@b7396c3
+ fixpt-source: crates/fixpt-fx26/src/macros-env-indexed.fx@b7396c3
+ fixpt-source: crates/fixpt-fx26/src/macros-nodes.fx@b7396c3
+ fixpt-source: crates/fixpt-fx26/src/macros-align.fx@b7396c3
+ fixpt-source: crates/fixpt-fx26/src/macros-scopes.fx@b7396c3
+ fixpt-source: crates/fixpt-fx26/src/macros-match.fx@b7396c3
+ fixpt-source: crates/fixpt-fx26/src/macros-exports.fx@b7396c3
+ fixpt-source: crates/fixpt-fx26/src/macros-facts.fx@b7396c3
+ fixpt-source: crates/fixpt-fx26/src/macros-files.fx@b7396c3
+ fixpt-source: crates/fixpt-fx26/src/macros-infer.fx@b7396c3
+ fixpt-source: crates/fixpt-fx26/src/macros-show.fx@b7396c3
+ fixpt-source: crates/fixpt-fx26/src/macros-shown.fx@b7396c3
+ fixpt-source: crates/fixpt-fx26/src/macros-solve.fx@b7396c3
+ fixpt-source: crates/fixpt-fx26/src/macros-fresh.fx@b7396c3
+ fixpt-source: crates/fixpt-fx26/src/macros-contracts.fx@b7396c3
+ fixpt-source: crates/fixpt-fx26/src/macros-written.fx@b7396c3
+ fixpt-source: crates/fixpt-fx26/src/macros-procedural.fx@b7396c3
+ fixpt-source: crates/fixpt-fx26/src/macros.fx@b7396c3
+ fixpt-source: crates/fixpt-fx26/src/macros-templates.fx@b7396c3
+ fixpt-source: crates/fixpt-fx26/src/macros-imports.fx@b7396c3
+ fixpt-source: crates/fixpt-fx26/src/macros-walk.fx@b7396c3
+ fixpt-source: crates/fixpt-fx26/src/macros-tree.fx@b7396c3
+ fixpt-source: crates/fixpt-fx26/src/macros-shaper.fx@b7396c3
+ fixpt-source: crates/fixpt-fx26/src/macros-shapes.fx@b7396c3"
 (include (load-module "expander-types.fx"))
 
 "macros-shim.kfx: what Fixpt's expander, made KFX (fx26/macros/,
@@ -788,7 +788,7 @@
   (lambda (h u)
     (let ((n (string-length h)))
       (if (and (> n 8) (string=? (substring h 0 8) "literal:") (mx-syntax-tag-chars? h 8))
-          (string-append "#L" (string-append (substring h 8 n) (string-append "\"" (string-append (utf8->string u) "\""))))
+          (string-append "#L" (string-append (substring h 8 n) (%written (utf8->string u))))
           ""))))
 ;; `#Ltag"text"` if `h` is the name `literal:tag` and `t` a `utf8`; else "".
 (define show-tagged (->* (syn syn) string)
@@ -811,13 +811,11 @@
 (define show-datum (->* (datum) string)
   (lambda (d)
     (cond ((null? d) "()")
-          ((symbol? d) (symbol->string d))
-          ((mx-keyword? d) (string-append "#:" (symbol->string (mx-keyword->symbol d))))
-          ((string? d) (string-append "\"" (string-append d "\"")))
-          ((utf8? d) (string-append "#utf8\"" (string-append (utf8->string d) "\"")))
+          ;; As the machines write it, by their writer (`%written`): a
+          ;; symbol between bars where it would not read back bare.
+          ((or (symbol? d) (mx-keyword? d) (string? d) (utf8? d) (char? d)) (%written d))
           ((bytevector? d)
            (string-append "#u8(" (string-append (show-bytes d (- (bytevector-length d) 1) "") ")")))
-          ((char? d) (string-append "#\\" (char->string d)))
           ((int? d) (int->string d))
           ((f64? d) (f64->string d))
           ((bool? d) (if d "#t" "#f"))
@@ -9482,30 +9480,13 @@
 
 ;;; ============================================================ macros-written.fx (whole)
 
-(define mx-written-escaped (->* (string int string) string)
-  (lambda (s i out)
-    (if (>= i (string-length s))
-        out
-        (let ((c (string-ref s i)))
-          (mx-written-escaped s (+ i 1)
-                   (string-append out (cond ((char=? c #\") "\\\"")
-                                            ((char=? c #\\) "\\\\")
-                                            ((char=? c (integer->char 10)) "\\n")
-                                            (else (char->string c)))))))))
-(define char-text (->* (char) string)
-  (lambda (c)
-    (cond ((char=? c #\space) "#\\space")
-          ((char=? c (integer->char 10)) "#\\newline")
-          ((char=? c (integer->char 9)) "#\\tab")
-          (else (string-append "#\\" (char->string c))))))
 ;; `d`, an atom, as text the reader reads back.
 (define mx-written-datum-text (->* (datum) string)
   (lambda (d)
     (cond ((null? d) "()")
-          ((symbol? d) (symbol->string d))
-          ((mx-keyword? d) (string-append "#:" (symbol->string (mx-keyword->symbol d))))
-          ((string? d) (string-append "\"" (string-append (mx-written-escaped d 0 "") "\"")))
-          ((char? d) (char-text d))
+          ;; As the machines write it, by their writer (`%written`): a
+          ;; symbol between bars where it would not read back bare.
+          ((or (symbol? d) (mx-keyword? d) (string? d) (char? d)) (%written d))
           ((int? d) (int->string d))
           ((f64? d) (f64->string d))
           ((bool? d) (if d "#t" "#f"))

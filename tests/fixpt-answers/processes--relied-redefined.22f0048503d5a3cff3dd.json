@@ -1,0 +1,24 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"relied-redefined.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"! <programs>/processes/relied-redefined.fx:7:1: `n` is read by a procedure that may cross into a process, so it must hold what may cross, and a (ref int @c) is not: a reference at @c, which can be written",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
+]
+}
+]
+}

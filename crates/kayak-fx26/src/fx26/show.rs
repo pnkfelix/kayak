@@ -6,7 +6,7 @@ use super::*;
 // show.kfx: a value written as Fixpt's `write` writes it (C122), so that
 // tier 1's answers are compared with Fixpt's as text. Shared structure is
 // not labelled yet (Fixpt's `#n=`): a cyclic value would not end.
-// fixpt-source: crates/fixpt-runtime/src/print.rs@3d3fb59
+// fixpt-source: crates/fixpt-runtime/src/print.rs@b7396c3
 #[inline]
 pub fn hex_digit(d: i64) -> Str {
     char_to_string(string_ref_i64(str_lit!("0123456789abcdef"), d))
@@ -205,6 +205,157 @@ pub fn utf8_text_from(mut p: i64, mut i: i64, mut n: i64, mut out: Str) -> Str {
     }
 }
 
+#[inline]
+pub fn sw_code_at(s: Str, i: i64) -> i64 {
+    char_to_i64(string_ref_i64(s, i))
+}
+
+#[inline]
+pub fn sw_control_code_p(k: i64) -> bool {
+    (i64_lt(k, 32i64) || (i64_gt_eq(k, 127i64) && i64_lt_eq(k, 159i64)))
+}
+
+/// Rust's `char::is_whitespace`: Unicode's White_Space.
+pub fn sw_space_code_p(k: i64) -> bool {
+    ((i64_gt_eq(k, 9i64) && i64_lt_eq(k, 13i64)) || i64_eq(k, 32i64) || i64_eq(k, 133i64) || i64_eq(k, 160i64) || i64_eq(k, 5760i64) || (i64_gt_eq(k, 8192i64) && i64_lt_eq(k, 8202i64)) || i64_eq(k, 8232i64) || i64_eq(k, 8233i64) || i64_eq(k, 8239i64) || i64_eq(k, 8287i64) || i64_eq(k, 12288i64))
+}
+
+/// `( ) [ ] " ; ' ` , | \`
+pub fn sw_delimiter_code_p(k: i64) -> bool {
+    (i64_eq(k, 40i64) || i64_eq(k, 41i64) || i64_eq(k, 91i64) || i64_eq(k, 93i64) || i64_eq(k, 34i64) || i64_eq(k, 59i64) || i64_eq(k, 39i64) || i64_eq(k, 96i64) || i64_eq(k, 44i64) || i64_eq(k, 124i64) || i64_eq(k, 92i64))
+}
+
+pub fn sw_any_code_from_p(mut p: kayak_rt::Proc1s<'static, i64, bool>, mut s: Str, mut i: i64) -> bool {
+    loop {
+        if i64_lt(i, string_length_i64(s)) {
+            if p.call(sw_code_at(s, i)) {
+                return true;
+            } else {
+                i = i64_plus(i, 1i64);
+                continue;
+            }
+        } else {
+            return false;
+        }
+    }
+}
+
+/// Where the decimal digits from `i` end.
+pub fn sw_digits_from(mut s: Str, mut i: i64) -> i64 {
+    loop {
+        if (i64_lt(i, string_length_i64(s)) && i64_gt_eq(sw_code_at(s, i), 48i64) && i64_lt_eq(sw_code_at(s, i), 57i64)) {
+            i = i64_plus(i, 1i64);
+            continue;
+        } else {
+            return i;
+        }
+    }
+}
+
+/// Past a sign at `i`, if there is one.
+pub fn sw_signed_from(s: Str, i: i64) -> i64 {
+    if (i64_lt(i, string_length_i64(s)) && (i64_eq(sw_code_at(s, i), 43i64) || i64_eq(sw_code_at(s, i), 45i64))) {
+        i64_plus(i, 1i64)
+    } else {
+        i
+    }
+}
+
+/// An integer, its sign optional (Fixpt's `parse_integer`, radix 10).
+pub fn sw_integer_text_p(s: Str) -> bool {
+    let i = sw_signed_from(s, 0i64);
+    (i64_lt(i, string_length_i64(s)) && i64_eq(sw_digits_from(s, i), string_length_i64(s)))
+}
+
+/// What Rust's `f64` parse takes of a text with a `.`, `e` or `E` in it:
+/// a sign, digits, a point and digits, at least one digit, then an
+/// exponent's `e`, a sign and digits.
+pub fn sw_decimal_text_p(s: Str) -> bool {
+    let n = string_length_i64(s);
+    let i0 = sw_signed_from(s, 0i64);
+    let i1 = sw_digits_from(s, i0);
+    let i2 = if (i64_lt(i1, n) && i64_eq(sw_code_at(s, i1), 46i64)) {
+        sw_digits_from(s, i64_plus(i1, 1i64))
+    } else {
+        i1
+    };
+    let mantissa = i64_minus(i64_minus(i2, i0), if i64_eq(i2, i1) {
+        0i64
+    } else {
+        1i64
+    });
+    (i64_gt(mantissa, 0i64) && (i64_eq(i2, n) || ((i64_eq(sw_code_at(s, i2), 101i64) || i64_eq(sw_code_at(s, i2), 69i64)) && {
+        let j = sw_signed_from(s, i64_plus(i2, 1i64));
+        let k = sw_digits_from(s, j);
+        (i64_gt(k, j) && i64_eq(k, n))
+    })))
+}
+
+pub fn sw_code_index_from(mut s: Str, mut k: i64, mut i: i64) -> i64 {
+    loop {
+        if i64_gt_eq(i, string_length_i64(s)) {
+            return -1i64;
+        } else if i64_eq(sw_code_at(s, i), k) {
+            return i;
+        } else {
+            i = i64_plus(i, 1i64);
+            continue;
+        }
+    }
+}
+
+/// Whether `t`, no `#` first, reads as a number (Fixpt's `parse_real`, radix 10).
+pub fn sw_reads_as_number_p(t: Str) -> bool {
+    let (slash, n) = (sw_code_index_from(t, 47i64, 0i64), string_length_i64(t));
+    if (string_eq_p(t, str_lit!("+inf.0")) || string_eq_p(t, str_lit!("-inf.0")) || string_eq_p(t, str_lit!("+nan.0")) || string_eq_p(t, str_lit!("-nan.0"))) {
+        true
+    } else if i64_gt_eq(slash, 0i64) {
+        (sw_integer_text_p(substring(t, int_lit(0), i64_to_int(slash))) && sw_integer_text_p(substring(t, i64_to_int(i64_plus(slash, 1i64)), i64_to_int(n))))
+    } else if ((i64_gt_eq(sw_code_index_from(t, 46i64, 0i64), 0i64) || i64_gt_eq(sw_code_index_from(t, 101i64, 0i64), 0i64) || i64_gt_eq(sw_code_index_from(t, 69i64, 0i64), 0i64)) && not((i64_gt_eq(n, 3i64) && string_eq_p(substring(t, int_lit(0), int_lit(3)), str_lit!("..."))))) {
+        sw_decimal_text_p(t)
+    } else {
+        sw_integer_text_p(t)
+    }
+}
+
+pub fn sw_symbol_needs_bars_p(t: Str) -> bool {
+    (string_eq_p(t, str_lit!("")) || sw_any_code_from_p(kayak_rt::as_proc(kayak_rt::closure1s((), |(), k: i64| {
+        (sw_space_code_p(k) || sw_control_code_p(k) || sw_delimiter_code_p(k))
+    })), t, 0i64) || i64_eq(sw_code_at(t, 0i64), 35i64) || string_eq_p(t, str_lit!(".")) || sw_reads_as_number_p(t))
+}
+
+pub fn sw_bar_escaped(mut s: Str, mut i: i64, mut acc: Str) -> Str {
+    loop {
+        if i64_gt_eq(i, string_length_i64(s)) {
+            return acc;
+        } else {
+            let k = sw_code_at(s, i);
+            (i, acc) = (i64_plus(i, 1i64), string_append(acc, if (i64_eq(k, 124i64) || i64_eq(k, 92i64)) {
+                string_append(str_lit!("\\"), char_to_string(string_ref_i64(s, i)))
+            } else if i64_eq(k, 10i64) {
+                str_lit!("\\n")
+            } else if i64_eq(k, 9i64) {
+                str_lit!("\\t")
+            } else if i64_eq(k, 13i64) {
+                str_lit!("\\r")
+            } else if sw_control_code_p(k) {
+                string_append(str_lit!("\\x"), string_append(hex_text(k), str_lit!(";")))
+            } else {
+                char_to_string(string_ref_i64(s, i))
+            }));
+            continue;
+        }
+    }
+}
+
+pub fn symbol_written(t: Str) -> Str {
+    if (string_eq_p(t, str_lit!("#u")) || not(sw_symbol_needs_bars_p(t))) {
+        t
+    } else {
+        string_append(str_lit!("|"), string_append(sw_bar_escaped(t, 0i64, str_lit!("")), str_lit!("|")))
+    }
+}
+
 pub fn tag_chars_from_p(mut s: Str, mut i: i64) -> bool {
     loop {
         if i64_gt_eq(i, string_length_i64(s)) {
@@ -259,9 +410,9 @@ pub fn written(v: i64) -> Str {
     } else if is_kind_p(v, k_string()) {
         string_append(str_lit!("\""), string_append(escaped(string_text(v), 0i64, str_lit!("")), str_lit!("\"")))
     } else if is_kind_p(v, k_symbol()) {
-        symbol_text(v)
+        symbol_written(symbol_text(v))
     } else if is_kind_p(v, k_keyword()) {
-        string_append(str_lit!("#:"), symbol_text(slot_of(v, 2i64)))
+        string_append(str_lit!("#:"), symbol_written(symbol_text(slot_of(v, 2i64))))
     } else if (is_big_p(v) || is_flonum_p(v) || is_kind_p(v, k_ratnum())) {
         number_text(v)
     } else if is_kind_p(v, k_vector()) {

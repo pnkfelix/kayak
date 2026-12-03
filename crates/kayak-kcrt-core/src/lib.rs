@@ -776,6 +776,18 @@ pub extern "C" fn kcrt_int_to_string(args: *const u64, block: *mut u64) -> u64 {
     int_string(args, block).unwrap_or_else(|m| failed(&m))
 }
 
+/// `(%written d)` (Fixpt's 33b3eb34): datum `d` as the machines write it,
+/// a string, by this runtime's writer (`written`), Fixpt's.
+fn written_string(args: *const u64, block: *mut u64) -> Result<u64, String> {
+    let text = written(arg(args, 0));
+    string_in(block, &text)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kcrt_written(args: *const u64, block: *mut u64) -> u64 {
+    written_string(args, block).unwrap_or_else(|m| failed(&m))
+}
+
 // ------------------------------------------------- the expander's rest (C470)
 
 /// A character's code point (an immediate, its payload from bit 8).
@@ -1645,6 +1657,10 @@ extern "C" fn here_int_to_string(args: *const u64, block: *mut u64) -> u64 {
     int_string(args, block).unwrap_or_else(failed_here)
 }
 
+extern "C" fn here_written(args: *const u64, block: *mut u64) -> u64 {
+    written_string(args, block).unwrap_or_else(failed_here)
+}
+
 /// Its value may be 0, a fixnum's (C572: `(- n n)`), so its failure is
 /// said apart, as `%sched`'s is.
 extern "C" fn here_float_op(args: *const u64, block: *mut u64) -> Answered {
@@ -1710,6 +1726,7 @@ pub fn routine(name: &str) -> u64 {
         "kcrt_append" => here_append as *const (),
         "kcrt_reverse" => here_reverse as *const (),
         "kcrt_int_to_string" => here_int_to_string as *const (),
+        "kcrt_written" => here_written as *const (),
         "kcrt_int_op" => here_int_op as *const (),
         "kcrt_float_op" => here_float_op as *const (),
         "kcrt_native_convention" => here_native_convention as *const (),
@@ -1773,7 +1790,16 @@ fn atom(v: u64) -> String {
                 put_string(&mut out, &string_text(v));
                 out
             }
-            KIND_SYMBOL => string_text(kc_symbol_to_string(v)),
+            // Between bars where it would not read back bare (Fixpt's
+            // 33b3eb34); a keyword, a symbol named `#:NAME` here, as one.
+            KIND_SYMBOL => {
+                let mut out = String::new();
+                kayak_heap::write::put_symbol_or_keyword(
+                    &mut out,
+                    &string_text(kc_symbol_to_string(v)),
+                );
+                out
+            }
             // A bignum (C572), its decimal digits.
             KIND_BIGNUM => int_wide(v).map_or_else(|m| m, |w| w.decimal()),
             // An `f64` (C623).

@@ -22,11 +22,11 @@ use super::*;
 // lifting. Bloblets and floats: C152. Register code, each lambda's word's
 // twin, the `regs-*.kfx` files' (C248), from the twins noted here
 // (`cg-twins`); the form loop and the listing in `cg-top.kfx`, after them.
-// fixpt-source: crates/fixpt-fx26/src/compile.fx@3d3fb59
-// fixpt-source: crates/fixpt-fx26/src/compile-exps.fx@3d3fb59
-// fixpt-source: crates/fixpt-fx26/src/compile-state.fx@3d3fb59
+// fixpt-source: crates/fixpt-fx26/src/compile.fx@b7396c3
+// fixpt-source: crates/fixpt-fx26/src/compile-exps.fx@b7396c3
+// fixpt-source: crates/fixpt-fx26/src/compile-state.fx@b7396c3
 // fixpt-source: crates/fixpt-fx26/src/compile-lift.fx@3d3fb59
-// fixpt-source: crates/fixpt-fx26/src/compile-programs.fx@3d3fb59
+// fixpt-source: crates/fixpt-fx26/src/compile-programs.fx@b7396c3
 // fixpt-source: crates/fixpt-fx26/src/parser-exps.fx@3d3fb59
 // fixpt-source: crates/fixpt-fx26/src/parser.fx@3569ce5
 
@@ -753,6 +753,9 @@ pub mod made__load__1__cg {
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("symbol=?")) => {
                         str_lit!("eq?")
                     }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("%written")) => {
+                        str_lit!("%fx26-written")
+                    }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("rep-cell")) => {
                         str_lit!("%fx26-rep-cell")
                     }
@@ -946,6 +949,9 @@ pub mod made__load__1__cg {
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("wcell-pair")) => {
                         str_lit!("%fx26-pair-cell")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("%keys-plan")) => {
+                        str_lit!("%fx26-keys-plan")
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("dump-heap!")) => {
                         str_lit!("%fx26-dump-heap")
@@ -1614,6 +1620,16 @@ pub mod made__load__1__cg {
                 match n {
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("%macros:expand-procedural")) => {
                         str_lit!("%fx26-expand-procedural")
+                    }
+                    _ => {
+                        str_lit!("")
+                    }
+                }
+            }
+            case_ if kayak_rt::_eq(case_, int_lit(27)) => {
+                match n {
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("%processes:make-local-icell")) => {
+                        str_lit!("%fx26-make-icell")
                     }
                     _ => {
                         str_lit!("")

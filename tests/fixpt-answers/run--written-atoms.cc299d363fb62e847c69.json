@@ -1,0 +1,45 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"compile",
+"--full-literals",
+"written-atoms.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"",
+"word program (41 cells, cellular):",
+"     0: lit \"a\\x22;b\\x5c;c\\xa;d\\x9;e\\x1;\"",
+"     2: global! s",
+"     4: global s",
+"     6: global s",
+"     8: prim string->symbol 1",
+"    11: lit |hey look|",
+"    13: lit |xAy|",
+"    15: lit |1|",
+"    17: lit ||",
+"    19: lit |plain|",
+"    21: lit #\\x20",
+"    23: lit #\\x1",
+"    25: lit #\\x22",
+"    27: lit |k w|",
+"    29: prim %fx26-symbol->keyword 1",
+"    32: lit \"q\\x22;r\"",
+"    34: prim %fx26-string->utf8 1",
+"    37: prim list 12",
+"    40: exit",
+"; both compilers made this",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
+]
+}
+]
+}

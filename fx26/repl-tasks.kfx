@@ -1,33 +1,35 @@
-"repl-tasks.kfx: the REPL as FX-26 processes (C111), each entry running while
- the next is typed (docs/research/repl.md, stages 1 to 3), with nothing
- of it in Rust: what C103 did in kayak-fx26's Rust (two threads, keys
- read by a third, a refusal caught) done by FX-26's own processes,
- monitors and keys (C108, C109). C103's REPL, live-repl.kfx and its Rust,
- is kept beside this, behind kayak-fx26's `rust-repl` feature, to compare.
+"repl-tasks.kfx: the REPL in FX-26 (C111), each entry running while the
+ next is typed (docs/research/repl.md, stages 1 to 3), with nothing of it
+ in Rust: what C103 did in kayak-fx26's Rust (two threads, keys read by a
+ third, a refusal caught) done in FX-26. C103's REPL, live-repl.kfx and its
+ Rust, is kept beside this, behind kayak-fx26's `rust-repl` feature, to
+ compare.
 
- Four kinds of task:
- - **The machine**, the program's own computation: the engine, whose
-   heap is at `@h`, which no process may write, runs the entries by
-   slices. A failure of a run is a value (C110), since nothing catches
-   one here.
- - **The relay**, a process standing for the machine's mailbox, which the
-   program's own computation has not: it keeps the front's requests until
-   the machine asks for them, waiting or not.
- - **The front**, a process, its state in its own place: it reads the
-   keys (`pselect`'s key arm), edits, checks and draws, and is told by the
-   machine of each entry as it changes.
- - **Workers**, a process each, monitored: each check of the front's,
-   whose refusal, a failure, is the worker's alone, and comes back as a
-   value through its watcher (`worked`).
+ One loop, the program's own computation, in two halves:
+ - **The machine**: the engine, whose heap is at `@h`, runs the entries by
+   slices. A failure of a run is a value (C110).
+ - **The front**, its state in a place of its own (`letreap`): it reads
+   the keys, edits, checks and draws, and is told by the machine of each
+   entry as it changes. Each check's refusal, a failure, is caught
+   (`attempt`) as an outcome (`worked`).
+ Each time round, the front takes the keys that came and the machine's
+ news, and its requests are handed the machine; then the machine runs
+ slices for a sixtieth of a second at most, or until a key comes, or,
+ with nothing to run, a key or a spinner's frame is waited for. Until
+ Fixpt's 89c267c0 the front, a relay standing for the machine's mailbox
+ and each check were processes; a procedure that reads any global,
+ `@globals`, as the checker does, may not cross into one now, and a loop
+ that writes and does I/O is no `attempt`'s body, nor two that do I/O a
+ `par`'s branches.
 
  The machine lowers and runs what the front checked: an entry given it
- was checked, and lowered, by a worker first, so the machine's lowering
- cannot fail. The draft is checked as it is typed (C96, C97), each try a
- worker's; a finished expression that only reads and allocates is run
- early by the machine, as the task in slot 0."
+ was checked, and lowered, first, so the machine's lowering cannot fail.
+ The draft is checked as it is typed (C96, C97); a finished expression
+ that only reads and allocates is run early by the machine, as the task
+ in slot 0."
 
-"What the program's own computation and the processes share: what
- crosses is copied (shared, in Rust), so it is data alone.
+"What the front and the machine hand each other, data alone (copied
+ between processes, once).
 
  To the machine (`asked`): an entry given, checked (its number, text,
  label, whether timed; what is written after its value, its definitions'
@@ -36,15 +38,16 @@
  cancelled; the step limit; in a scripted session, a round's end, and
  where to say what it ran; the front's end, or its failure (a bug).
 
- From it (`told`), to the front's mailbox: an entry as it is now (its
+ From it (`told`), to the front: an entry as it is now (its
  number, state, line, the output since, when begun and ended, its steps,
  the collections meanwhile); the draft's run's outcome (its serial, its
  note, whether an error)."
 
-"The effects of the REPL's tasks (C111): a worker's waiting for its outcome;
- the machine's, the engine's and the relay's I-cells; the front's, keys,
- the screen, files, the workers, the relay; the whole session's."
-(define-effect working (maxeff (alloc @q) (alloc @w) (init @q) (await @q) (send @q) nondet spin))
+"The effects of the REPL's parts (C111): a check's, its refusal caught; the
+ machine's, the engine's; the front's, keys, the screen, files; the whole
+ session's. (Some name the I-cells and mailboxes of the processes the REPL
+ had until Fixpt's 89c267c0.)"
+(define-effect working (maxeff kfx nondet))
 (define-effect machining (maxeff running (io terminal) (alloc @m) (send @m) (await @m) (send @f) (init @q) nondet))
 (define-effect fronting (maxeff kfx nondet (io stdout) (io stderr) (io stdin) (io clock) (io fs-read) (io fs-write) (io terminal) (alloc @q) (alloc @w) (init @q) (await @q) (send @q) (send @m)
                                 ;; A procedural macro's transformer's request answered (C448).
@@ -72,12 +75,6 @@
         (round-ended i64 (icell ran @q))
         (front-ended)
         (front-failed string))
-
-      "The relay's mailbox: a request from the front; the machine asking for
-       those kept, into an I-cell, waiting for one or not."
-      (define-datatype relayed
-        (from-front asked)
-        (taken (icell (listof asked acyclic) @m) bool))
 
       "Entries' states, as each side keeps them."
       (define st-checking i64 0)
@@ -600,15 +597,13 @@ an entry naming one that has not ended waits for it.")
       (define* refusal (subr pure (string) done) (lambda (m) (refused-done m)))
 
 
-      (define* worked (subr working (job) done)
+      (define worked (subr working (job) done)
         (lambda (j)
-          "`j` done by a worker, whose watcher, a relay of one message, puts
-           what it is sent, the outcome or the refusal, where this waits."
-          (let* ((out (the (icell done @q) (make-icell)))
-                 (relay (the (addr done @q) (spawn (box done r) (icell-put! out (receive box))))))
-            (begin
-              (the (addr unit @w) (spawn-monitored relay refusal (box unit r) (send relay (job-done j))))
-              (icell-get out)))))
+          "`j` done, its refusal, a failure, caught (FX-26's `attempt`) as the
+           outcome `refused-done`. A monitored worker process did it until
+           Fixpt's 89c267c0: the checker reads any global, `@globals`, which
+           no procedure that crosses into a process may now."
+          (attempt (job-done j) refusal)))
 
 
       "The machine (C111): the program's own computation, at `@h`, as the
@@ -993,14 +988,9 @@ an entry naming one that has not ended waits for it.")
               (set m-news nil)
               (onto (entries-news es) (reversed-onto drafts nil))))))
 
-      "The machine's loops: asking the relay for the front's requests, by an
-       I-cell, waiting for one or not."
-
-
-      (define asked-of (subr machining ((addr relayed @m) bool) (listof asked acyclic))
-        (lambda (relay waiting)
-          (let ((c (the (icell (listof asked acyclic) @m) (make-icell))))
-            (begin (send relay (taken c waiting)) (icell-get c)))))
+      "The machine's turns (C111), the front's requests taken from its state
+       as the session's one loop goes round (since Fixpt's 89c267c0; a relay
+       process, the machine's mailbox, gave them until then)."
 
       (define now-ms (subr (io clock) () i64) (lambda () (i64-quotient (clock) 1000000)))
 
@@ -1009,35 +999,20 @@ an entry naming one that has not ended waits for it.")
           (lambda (rs now) (if (null? rs) #u (begin (m-asked! (car rs) now) (each-asked! (cdr rs) now))))))
 
       (define-rec
-        (each-told! (subr machining ((addr told @f) (listof told acyclic)) unit)
-          (lambda (front ns) (if (null? ns) #u (begin (send front (car ns)) (each-told! front (cdr ns)))))))
-
-      (define-rec
-        (live-slices! (subr machining ((addr relayed @m) i64) unit)
-          (lambda (relay began)
+        (live-slices! (subr (maxeff machining (io stdin)) (i64) unit)
+          (lambda (began)
             "Slices, the entries by turns, for a sixtieth of a second at most,
-             or until a request comes, which is taken then."
+             or until a key comes, for the front to take."
             (let ((k (next-task)) (now (now-ms)))
               (if (or (i64< k 0) (i64>= (i64- now began) 16))
                   #u
                   (begin
                     (slice! k now)
-                    (let ((rs (asked-of relay #f)))
-                      (if (null? rs) (live-slices! relay began) (each-asked! rs (now-ms))))))))))
+                    (if (stdin-ready?) #u (live-slices! began))))))))
 
       (define-rec
-        (machine-live! (subr machining ((addr relayed @m) (addr told @f)) unit)
-          (lambda (relay front)
-            "The machine of a live or plain session (C103's, in FX-26): requests
-             taken, waited for when nothing may run; slices; the news sent."
-            (begin
-              (each-asked! (asked-of relay (i64< (next-task) 0)) (now-ms))
-              (if (get m-over)
-                  #u
-                  (begin
-                    (live-slices! relay (now-ms))
-                    (each-told! front (news-taken!))
-                    (machine-live! relay front)))))))
+        (m-any-unfinished? (subr running ((listof mentry acyclic)) bool)
+          (lambda (es) (and (not (null? es)) (or (m-unfinished? (car es)) (m-any-unfinished? (cdr es)))))))
 
       (define-rec
         (scripted-slices! (subr machining (i64 i64) i64)
@@ -1050,76 +1025,9 @@ an entry naming one that has not ended waits for it.")
                   t
                   (begin (slice! k t) (scripted-slices! t (i64- n 1))))))))
 
-      (define-rec
-        (round-of (subr kfx ((listof asked acyclic)) (listof asked acyclic))
-          (lambda (rs)
-            "The first round's end among `rs`, if any."
-            (cond ((null? rs) nil)
-                  ((tagcase (car rs) (round-ended (c r) #t) (else o #f)) (list (car rs)))
-                  (else (round-of (cdr rs))))))
-        (before-round (subr kfx ((listof asked acyclic)) (listof asked acyclic))
-          (lambda (rs)
-            (cond ((null? rs) nil)
-                  ((tagcase (car rs) (round-ended (c r) #t) (else o #f)) nil)
-                  (else (cons (car rs) (before-round (cdr rs)))))))
-        (after-round (subr kfx ((listof asked acyclic)) (listof asked acyclic))
-          (lambda (rs)
-            (cond ((null? rs) nil)
-                  ((tagcase (car rs) (round-ended (c r) #t) (else o #f)) (cdr rs))
-                  (else (after-round (cdr rs)))))))
 
-      (define-rec
-        (ends? (subr kfx ((listof asked acyclic)) bool)
-          (lambda (rs)
-            (cond ((null? rs) #f)
-                  ((tagcase (car rs) (front-ended () #t) (front-failed (m) #t) (else o #f)) #t)
-                  (else (ends? (cdr rs)))))))
-
-      (define-rec
-        (machine-scripted! (subr machining ((addr relayed @m) (listof asked acyclic)) unit)
-          (lambda (relay pending)
-            "The machine of a scripted session, in step with the front (C103):
-             a round's requests taken at its clock, then 16 slices at most; what
-             they ran put where the front waits. Requests wait for their round's
-             end, which says the clock."
-            (let ((round (round-of pending)))
-              (cond ((get m-over) #u)
-                    ((not (null? round))
-                     (tagcase (car round)
-                       (round-ended (clock reply)
-                         (begin
-                           (each-asked! (before-round pending) clock)
-                           (let ((after (scripted-slices! clock 16)))
-                             (begin
-                               (icell-put! reply (ran (news-taken!) after (i64< (next-task) 0)))
-                               (machine-scripted! relay (after-round pending))))))
-                       (else o #u)))
-                    ((ends? pending) (each-asked! pending 0))
-                    (else (machine-scripted! relay (onto pending (asked-of relay #t)))))))))
-
-      "The relay (C111): the machine's mailbox. What the front asks is kept,
-       the oldest first, until the machine takes it, at once or once there is
-       some."
-      (define relay-made (subr (maxeff (alloc @m) (init @m) nondet spin (read @globals)) () (addr relayed @m))
-        (lambda ()
-          (spawn (box relayed p)
-            (letrec ((relaying (subr (maxeff (receive p) (init @m) nondet spin (read @globals)) ((listof asked acyclic) (listof (icell (listof asked acyclic) @m) acyclic)) unit)
-                       (lambda (kept waiting)
-                         (tagcase (receive box)
-                           (from-front (r)
-                             (if (null? waiting)
-                                 (relaying (cons r kept) waiting)
-                                 (begin (icell-put! (car waiting) (reversed-onto (cons r kept) nil)) (relaying nil nil))))
-                           (taken (c wait)
-                             (if (and wait (null? kept))
-                                 (relaying kept (list c))
-                                 (begin (icell-put! c (reversed-onto kept nil)) (relaying nil nil))))))))
-              (relaying nil nil)))))
-
-
-      "The front (C111): a process, its state in its place, `r`, which its
-       procedures are polymorphic in, since FX-26 lets a process write its
-       place alone. An entry as the front keeps it: its number, text, what
+      "The front (C111): its state in its place, `r`, which its procedures
+       are polymorphic in (a process's place until Fixpt's 89c267c0). An entry as the front keeps it: its number, text, what
        is written after its value, its definitions' lines, whether quiet, the
        results it names; its state, line, output not yet written, when it
        began and ended, the row its line is on (-1 if not yet written), the
@@ -1134,7 +1042,7 @@ an entry naming one that has not ended waits for it.")
        session had it; the screen, the draft and its editing, the history,
        the commands; the requests not yet sent; the checker's environment,
        the globals' names and the entries' count, as the machine will have
-       them; whether the input has ended; and the relay's address. And the
+       them; whether the input has ended. And the
        front's own instance of the expander (C439), made in its place, as
        its items: the reading state the entries so far left, an entry
        expanded from it, a draft, and whether a state has a macro."
@@ -1152,7 +1060,7 @@ an entry naming one that has not ended waits for it.")
                    (history (ref strings r)) (history-at (ref i64 r)) (stash (ref string r)) (history-path (ref string r))
                    (step-limit (ref i64 r)) (commands (ref i64 r)) (quitting (ref bool r))
                    (requests (ref (listof asked acyclic) r)) (cv (ref cv r)) (globals (ref strings r)) (count (ref i64 r))
-                   (input-ended (ref bool r)) (relay (addr relayed @m))
+                   (input-ended (ref bool r))
                    (mx-state (ref int r))
                    (mx-entry (subr (maxeff (read @globals) spin (read r) (write r) (alloc r) (goto r) (io process)) (datum int) (tupleof datum string int)))
                    (mx-draft (subr (maxeff (read @globals) spin (read r) (write r) (alloc r) (goto r) (io process)) (datum int) (tupleof datum string)))
@@ -1222,16 +1130,14 @@ an entry naming one that has not ended waits for it.")
         (plambda ((r region))
           (lambda (f q) (set (extract f requests) (cons q (get (extract f requests)))))))
 
-      (define* f-requests-sent! (poly ((r region)) (subr (maxeff (read @globals) spin fronting (read r) (write r) (alloc r) (goto r)) ((fstate r)) unit))
+      (define* f-requests-taken! (poly ((r region)) (subr (maxeff (read @globals) spin (read r) (write r)) ((fstate r)) (listof asked acyclic)))
         (plambda ((r region))
           (lambda (f)
-            "The requests not yet sent, the oldest first, to the relay."
+            "The requests not yet taken, the oldest first, for the machine."
             (let ((qs (reversed-onto (get (extract f requests)) nil)))
               (begin
                 (set (extract f requests) nil)
-                (letrec ((each (subr (maxeff fronting) ((addr relayed @m) (listof asked acyclic)) unit)
-                           (lambda (to qs) (if (null? qs) #u (begin (send to (from-front (car qs))) (each to (cdr qs)))))))
-                  (each (extract f relay) qs)))))))
+                qs)))))
 
       "What an entry's line says."
 
@@ -2074,13 +1980,12 @@ an entry naming one that has not ended waits for it.")
        process loaded, given as its items (C444): a process may load one, a
        load seeing the standard environment alone, where it may hold no
        procedure of a place (Fixpt's `closed-code.md`)."
-      (define* f-new (poly ((r region)) (subr (maxeff (alloc r) (read @globals) spin) ((addr relayed @m)
-                                                                                     (subr (maxeff (read @globals) spin (read r) (write r) (alloc r) (goto r) (io process)) (datum int) (tupleof datum string int))
+      (define* f-new (poly ((r region)) (subr (maxeff (alloc r) (read @globals) spin) ((subr (maxeff (read @globals) spin (read r) (write r) (alloc r) (goto r) (io process)) (datum int) (tupleof datum string int))
                                                                                      (subr (maxeff (read @globals) spin (read r) (write r) (alloc r) (goto r) (io process)) (datum int) (tupleof datum string))
                                                                                      (subr (maxeff (read @globals) spin (read r) (write r) (alloc r) (goto r)) (int) bool))
                                                      (fstate r)))
         (plambda ((r region))
-          (lambda (relay entry draft macros?)
+          (lambda (entry draft macros?)
            (begin
             (product (note (new "")) (note-error (new #f)) (speculated (new #f)) (spec-kept (new 0))
                      (spec-open (new nil)) (spec-finished (new #f)) (spec-type (new ""))
@@ -2095,7 +2000,7 @@ an entry naming one that has not ended waits for it.")
                      (history (new nil)) (history-at (new -1)) (stash (new "")) (history-path (new ""))
                      (step-limit (new -1)) (commands (new 0)) (quitting (new #f))
                      (requests (new nil)) (cv (new (cv nil nil nil nil "a type" nil "the REPL" 0 nil nil 0 (bempty) nil))) (globals (new nil)) (count (new 0))
-                     (input-ended (new #f)) (relay relay)
+                     (input-ended (new #f))
                      (mx-state (new 0))
                      (mx-entry entry) (mx-draft draft) (mx-macros? macros?))))))
 
@@ -2109,8 +2014,6 @@ an entry naming one that has not ended waits for it.")
             (tagcase b
               (byte k (f-key! f (int->i64 (u8->int k)) (now-ms)))
               (else other (begin (set (extract f input-ended) #t) (set (extract f leaving) #t)))))))
-
-      (define* front-failure (subr pure (string) relayed) (lambda (m) (from-front (front-failed m))))
 
       "A scripted session's keys: each line `MS TEXT`, TEXT's keys arriving
        at MS on a virtual clock (`\\n`, `\\r`, `\\t`, `\\e`, `\\\\`, `\\xHH`
@@ -2208,8 +2111,12 @@ an entry naming one that has not ended waits for it.")
       (lambda (history)
         "A live session, if the standard input is a terminal (raw mode, its
          size, the history in `history`); else a plain one, the entries run
-         one after another, each line written when it ends. The machine here,
-         the relay and the front processes."
+         one after another, each line written when it ends. One loop, the
+         program's own computation (since Fixpt's 89c267c0: the front, which
+         checks, reads any global, `@globals`, and so may be no process): the
+         keys that came taken, the machine's news, the requests handed it, the
+         draft checked and drawn; then the machine's slices, or, with nothing
+         to run, a wait for a key or a spinner's frame."
         (let* ((live (tagcase (terminal-raw) (done u #t) (else o #f)))
                ;; The terminal's size, or 24 by 80 if it says none (a new pty's is 0 by 0).
                (sized (tagcase (terminal-size) (size z (and (> (extract z rows) 0) (> (extract z columns) 0))) (else o #f)))
@@ -2219,82 +2126,79 @@ an entry naming one that has not ended waits for it.")
           (begin
             (repl-start!)
             (set m-live live)
-            ;; A slice at most some milliseconds, so that a request waits no longer.
+            ;; A slice at most some milliseconds, so that a key waits no longer.
             (if live (set m-slice-ns 4000000) #u)
-            (let* ((relay (relay-made))
-                   (front
-                    (the (addr told @f)
-                         (spawn-monitored relay front-failure (box told p)
-                           (let* ((x ((proj (load-module "macros/expander.fx") p)))
-                                  (f (the (fstate p) (f-new relay
-                                                            ;; An entry, each request of a procedural
-                                                            ;; macro's transformer it makes answered as
-                                                            ;; it is asked (C449; C448): the engine run
-                                                            ;; again (`phase1-asked`, a process of its own:
-                                                            ;; the machine's heap is live), each answer kept
-                                                            ;; by the instance for the session.
-                                                            (lambda ((forms datum) (k int))
-                                                              (begin (with x (drive-asker! phase1-asked))
-                                                                     (with x (drive-entry forms k))))
-                                                            ;; A draft, of the answers known alone: no
-                                                            ;; process run as one types.
-                                                            (lambda ((forms datum) (k int))
-                                                              (begin (with x (drive-asker! (lambda ((r string)) ""))) (with x (drive-draft forms k))))
-                                                            (lambda ((k int)) (with x (drive-macros? k)))))))
-                             (begin
-                               (write-out (f-started! f live height width path))
-                               ;; The prompt, before the first key.
-                               (f-written! f 0)
-                               (letrec ((drained (subr (maxeff front-loop (receive p) (read p) (write p) (alloc p) (goto p)) (bool) bool)
-                                          (lambda (typed)
-                                            "Keys that have come, and news, each taken, until none waits."
-                                            (if (and (not (get (extract f input-ended))) (stdin-ready?))
-                                                (begin (f-byte! f (read-byte)) (drained #t))
-                                                (pselect ((receive box) n (begin (f-news! f n (now-ms)) (drained typed)))
-                                                         ((sleep-until (int->i64 0)) u typed)))))
-                                        (go (subr (maxeff front-loop (receive p) (read p) (write p) (alloc p) (goto p)) () unit)
-                                          (lambda ()
-                                            "A key, news, or a spinner's frame waited for; all that came
-                                             taken; the requests sent; what was typed drawn, before the
-                                             draft is checked; drawn again."
-                                            (let* ((wait (f-wait-ms f))
-                                                   (until (i64+ (clock) (i64* wait 1000000)))
-                                                   (first (cond ((and (get (extract f input-ended)) (i64< wait 0))
-                                                                 (pselect ((receive box) n (begin (f-news! f n (now-ms)) #f))))
-                                                                ((get (extract f input-ended))
-                                                                 (pselect ((receive box) n (begin (f-news! f n (now-ms)) #f))
-                                                                          ((sleep-until until) u #f)))
-                                                                ((i64< wait 0)
-                                                                 (pselect ((read-byte) b (begin (f-byte! f b) #t))
-                                                                          ((receive box) n (begin (f-news! f n (now-ms)) #f))))
-                                                                (else
-                                                                 (pselect ((read-byte) b (begin (f-byte! f b) #t))
-                                                                          ((receive box) n (begin (f-news! f n (now-ms)) #f))
-                                                                          ((sleep-until until) u #f)))))
-                                                   (typed (drained first)))
-                                              (begin
-                                                (f-requests-sent! f)
-                                                (if typed (f-written! f (now-ms)) #u)
-                                                (f-speculating! f (now-ms))
-                                                (f-requests-sent! f)
-                                                (f-written! f (now-ms))
-                                                (if (f-over? f)
-                                                    (begin
-                                                      (if (get (extract f live)) (begin (write-out "\r\n") #u) #u)
-                                                      (send relay (from-front (front-ended))))
-                                                    (go)))))))
-                                 (go))))))))
-              (begin
-                (machine-live! relay front)
-                (terminal-restore)
-                0))))))
+            (letreap p
+              (let* ((x ((proj (load-module "macros/expander.fx") p)))
+                     (f (the (fstate p) (f-new
+                         ;; An entry, each request of a procedural macro's
+                         ;; transformer it makes answered as it is asked (C449;
+                         ;; C448): the engine run again (`phase1-asked`, a process
+                         ;; of the system's: the machine's heap is live), each
+                         ;; answer kept by the instance for the session.
+                         (lambda ((forms datum) (k int))
+                           (begin (with x (drive-asker! phase1-asked))
+                                  (with x (drive-entry forms k))))
+                         ;; A draft, of the answers known alone: no process run
+                         ;; as one types.
+                         (lambda ((forms datum) (k int))
+                           (begin (with x (drive-asker! (lambda ((r string)) ""))) (with x (drive-draft forms k))))
+                         (lambda ((k int)) (with x (drive-macros? k)))))))
+                (letrec ((keys (subr (maxeff repling (read p) (write p) (alloc p) (goto p)) (bool) bool)
+                           (lambda (typed)
+                             "Keys that have come, each taken, until none waits."
+                             (if (and (not (get (extract f input-ended))) (stdin-ready?))
+                                 (begin (f-byte! f (read-byte)) (keys #t))
+                                 typed)))
+                         (waited (subr (maxeff repling (read p) (write p) (alloc p) (goto p)) () unit)
+                           (lambda ()
+                             "Nothing to run: a key waited for, or a spinner's next frame;
+                              no longer than a few milliseconds while an entry is unfinished
+                              (it may sleep, the clock to wake it)."
+                             (let* ((frame (f-wait-ms f))
+                                    (wait (if (m-any-unfinished? (get m-entries)) (if (or (i64< frame 0) (i64> frame 10)) (the i64 10) frame) frame))
+                                    (until (i64+ (clock) (i64* wait 1000000))))
+                               (cond ((get (extract f input-ended)) (sleep-until (if (i64< wait 0) (i64+ (clock) 10000000) until)))
+                                     ((i64< wait 0) (pselect ((read-byte) b (f-byte! f b))))
+                                     (else (pselect ((read-byte) b (f-byte! f b)) ((sleep-until until) u #u)))))))
+                         (go (subr (maxeff repling (read p) (write p) (alloc p) (goto p)) () unit)
+                           (lambda ()
+                             "A round: keys, news and requests; the draft; the machine."
+                             (let ((typed (keys #f)))
+                               (begin
+                                 (f-each-news! f (news-taken!) (now-ms))
+                                 (each-asked! (f-requests-taken! f) (now-ms))
+                                 (if typed (f-written! f (now-ms)) #u)
+                                 (f-speculating! f (now-ms))
+                                 (each-asked! (f-requests-taken! f) (now-ms))
+                                 (f-written! f (now-ms))
+                                 (if (f-over? f)
+                                     (begin
+                                       (if (get (extract f live)) (begin (write-out "\r\n") #u) #u)
+                                       (set m-over #t))
+                                     (begin
+                                       (if (i64< (next-task) 0) (waited) (live-slices! (now-ms)))
+                                       (go))))))))
+                  (begin
+                    ;; A failure of the REPL's own, a bug (a run's is a value),
+                    ;; ends the program, the terminal restored by kayak-fx26's
+                    ;; hook (`say_repl_failures`): a loop that writes and does I/O
+                    ;; is no `attempt`'s body.
+                    (write-out (f-started! f live height width path))
+                    ;; The prompt, before the first key.
+                    (f-written! f 0)
+                    (go)
+                    (terminal-restore)
+                    0))))))))
 
     (define scripted! (subr repling (string) int)
       (lambda (path)
         "`--keys FILE`: a session from a script of keys at virtual times, the
          front and the machine in step, a round at a time, so that it replays
          the same; what a terminal of 24 rows and 80 columns would be sent
-         (the REPL's tests). The input ends after the last line."
+         (the REPL's tests). The input ends after the last line. Each round:
+         the keys by its clock taken, the draft checked, the requests handed
+         the machine, 16 slices at most, and what they ran told the front."
         (tagcase (the (sumof (data (bytevectorof @io)) (failed io-error)) (read-file path))
           (failed e (begin (write-err (string-append "kayak-fx26: " (string-append path (string-append ": " (string-append (extract e detail) "\n"))))) 66))
           (data bv
@@ -2302,51 +2206,44 @@ an entry naming one that has not ended waits for it.")
               (begin
                 (repl-start!)
                 (set m-live #t)
-                (let* ((relay (relay-made))
-                       (front
-                        (the (addr told @f)
-                             (spawn-monitored relay front-failure (box told p)
-                               (let* ((x ((proj (load-module "macros/expander.fx") p)))
-                                  (f (the (fstate p) (f-new relay
-                                                            ;; An entry, each request of a procedural
-                                                            ;; macro's transformer it makes answered as
-                                                            ;; it is asked (C449; C448): the engine run
-                                                            ;; again (`phase1-asked`, a process of its own:
-                                                            ;; the machine's heap is live), each answer kept
-                                                            ;; by the instance for the session.
-                                                            (lambda ((forms datum) (k int))
-                                                              (begin (with x (drive-asker! phase1-asked))
-                                                                     (with x (drive-entry forms k))))
-                                                            ;; A draft, of the answers known alone: no
-                                                            ;; process run as one types.
-                                                            (lambda ((forms datum) (k int))
-                                                              (begin (with x (drive-asker! (lambda ((r string)) ""))) (with x (drive-draft forms k))))
-                                                            (lambda ((k int)) (with x (drive-macros? k)))))))
-                                 (begin
-                                   (write-out (f-started! f #t 24 80 ""))
-                                   (letrec ((go (subr (maxeff front-loop (receive p) (read p) (write p) (alloc p) (goto p)) ((listof arrival acyclic) i64 bool) unit)
-                                              (lambda (as clock ended)
-                                                (let* ((left (f-arrived! f as clock))
-                                                       (now-ended (if (and (null? left) (not ended)) (begin (set (extract f leaving) #t) #t) ended))
-                                                       (reply (the (icell ran @q) (make-icell))))
-                                                  (begin
-                                                    (f-speculating! f clock)
-                                                    (f-asked! f (round-ended clock reply))
-                                                    (f-requests-sent! f)
-                                                    (tagcase (icell-get reply)
-                                                      (ran (news after idle)
-                                                        (begin
-                                                          (f-each-news! f news after)
-                                                          (f-written! f after)
-                                                          (if (f-over? f)
-                                                              (begin (write-out "\r\n") (send relay (from-front (front-ended))))
-                                                              (go left
-                                                                  (cond ((not idle) after)
-                                                                        ;; Nothing to run: the clock to the next key, or a frame on.
-                                                                        ((null? left) (i64+ after 80))
-                                                                        (else (tagcase (car left) (arrival (t bs) (if (i64> t (i64+ after 1)) t (i64+ after 1))))))
-                                                                  now-ended))))))))))
-                                     (go arrivals 0 #f))))))))
-                  (begin
-                    (machine-scripted! relay nil)
-                    0))))))))))
+                (letreap p
+                  (let* ((x ((proj (load-module "macros/expander.fx") p)))
+                         (f (the (fstate p) (f-new
+                         ;; An entry, each request of a procedural macro's
+                         ;; transformer it makes answered as it is asked (C449;
+                         ;; C448): the engine run again (`phase1-asked`, a process
+                         ;; of the system's: the machine's heap is live), each
+                         ;; answer kept by the instance for the session.
+                         (lambda ((forms datum) (k int))
+                           (begin (with x (drive-asker! phase1-asked))
+                                  (with x (drive-entry forms k))))
+                         ;; A draft, of the answers known alone: no process run
+                         ;; as one types.
+                         (lambda ((forms datum) (k int))
+                           (begin (with x (drive-asker! (lambda ((r string)) ""))) (with x (drive-draft forms k))))
+                         (lambda ((k int)) (with x (drive-macros? k)))))))
+                    (letrec ((go (subr (maxeff repling (read p) (write p) (alloc p) (goto p)) ((listof arrival acyclic) i64 bool) unit)
+                               (lambda (as clock ended)
+                                 (let* ((left (f-arrived! f as clock))
+                                        (now-ended (if (and (null? left) (not ended)) (begin (set (extract f leaving) #t) #t) ended)))
+                                   (begin
+                                     (f-speculating! f clock)
+                                     (each-asked! (f-requests-taken! f) clock)
+                                     (let* ((after (scripted-slices! clock 16))
+                                            (news (news-taken!))
+                                            (idle (i64< (next-task) 0)))
+                                       (begin
+                                         (f-each-news! f news after)
+                                         (f-written! f after)
+                                         (if (f-over? f)
+                                             (begin (write-out "\r\n") (set m-over #t))
+                                             (go left
+                                                 (cond ((not idle) after)
+                                                       ;; Nothing to run: the clock to the next key, or a frame on.
+                                                       ((null? left) (i64+ after 80))
+                                                       (else (tagcase (car left) (arrival (t bs) (if (i64> t (i64+ after 1)) t (i64+ after 1))))))
+                                                 now-ended)))))))))
+                      (begin
+                        (write-out (f-started! f #t 24 80 ""))
+                        (go arrivals 0 #f)
+                        0))))))))))))

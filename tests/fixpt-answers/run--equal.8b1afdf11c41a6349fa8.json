@@ -7,21 +7,29 @@
 ],
 "answers": [
 {
-"code": 101,
+"code": 0,
 "out": [
+"define big : int ! pure",
+"define nan : f64 ! pure",
+"(listof bool acyclic) ! (read (globals big nan))",
+"define ring : (subr pure (int int) (listof int const)) ! pure",
+"define ring4 : (subr pure (int int) (listof int const)) ! pure",
+"define ring1 : (subr pure (int) (listof int const)) ! pure",
+"(listof bool acyclic) ! (read (globals ring ring4))",
+"define loop : (subr (maxeff (alloc @k) (write @k)) (dk) (pairof dk dk @k)) ! pure",
+"define p : (pairof dk dk @k) ! (maxeff (alloc @k) (read (globals loop)) (write @k))",
+"define q : (pairof dk dk @k) ! (maxeff (alloc @k) (read (globals loop)) (write @k))",
+"(listof bool acyclic) ! (maxeff (alloc @k) (read (globals loop p q ring1)) (read @k) (write @k))",
+"define long : (subr (maxeff (read (globals long)) spin) (int (listof int acyclic)) (listof int acyclic)) ! pure",
+"(listof bool acyclic) ! (maxeff (read (globals long)) spin)",
+"; both checkers agree",
 ""
 ],
 "err": [
-"",
-"thread 'fixpt' (2901875) panicked at crates/fixpt-fx26/src/heap_syn.rs:1363:13:",
-"assertion `left == right` failed: syntax kept by another table's checker",
-"  left: 1",
-" right: 0",
-"note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

@@ -27,8 +27,8 @@
 "    20: field 2",
 "    22: prim %make-frozen 2",
 "    25: slot! 0",
-"    27: global! %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/lib.fx",
-"    29: global %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/lib.fx",
+"    27: global! %shared:<programs>/import-with-syntax/lib.fx",
+"    29: global %shared:<programs>/import-with-syntax/lib.fx",
 "    31: global! lib",
 "    33: global lib",
 "    35: field 2",
@@ -43,14 +43,14 @@
 "    53: lit 1",
 "    55: int-add",
 "    56: slot 2",
-"    58: global %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/lib.fx",
+"    58: global %shared:<programs>/import-with-syntax/lib.fx",
 "    60: field 2",
 "    62: slot 4",
 "    64: slot! 4",
 "    66: swap",
 "    67: int-less",
 "    68: 0branch → 80",
-"    70: global %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/lib.fx",
+"    70: global %shared:<programs>/import-with-syntax/lib.fx",
 "    72: field 2",
 "    74: slot 3",
 "    76: slot! 3",
@@ -73,7 +73,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

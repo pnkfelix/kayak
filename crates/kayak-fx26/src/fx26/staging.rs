@@ -456,35 +456,16 @@ pub fn refusal_said(m: Str) -> Str {
     }
 }
 
-/// The check by a worker, whose watcher, a relay of one message, puts what
-/// it is sent where this waits: `` if it passed, else the refusal.
+/// The check, its refusal caught (FX-26's `attempt`, as kc's front end
+/// catches its checker's): `` if it passed, else the refusal. A process
+/// ran it until Fixpt's 89c267c0, a monitored one whose failure was the
+/// refusal; a procedure that reads any global, `@globals`, as the checker
+/// does, may not cross into a process now.
+#[inline]
 pub fn stage_worked(prog: kayak_rt::data::DataAt<'static, Sexp>, t: kayak_rt::data::DataAt<'static, Ty>) -> Str {
-    let out = the::<ICell<Str>>(make_icell());
-    let relay = the::<Addr<Str>>(kayak_rt::process::spawn_env((out,), |r#box: kayak_rt::Inbox<Str>, (out,)| {
-        let _ = {
-            struct Region_R<'r> { phantom_: std::marker::PhantomData<(&'r (),)> }
-            impl<'r> Default for Region_R<'r> { fn default() -> Self { Region_R { phantom_: std::marker::PhantomData } } }
-            impl<'r> kayak_rt::Visit for Region_R<'r> { fn visit<'a_>(&'a_ self, _: &mut kayak_rt::Tracer<'a_>) { } }
-            fn letrena__r<'r>(r: &'r Region_R<'r>, out: ICell<Str>, r#box: Inbox<Str>) -> () {
-                kayak_rt::process::icell_put_x(out, kayak_rt::process::receive(r#box))
-            }
-            let r__arena = Region_R::default();
-            letrena__r(&r__arena, out, r#box)
-        };
-    }));
-    the::<Addr<()>>(kayak_rt::process::spawn_monitored_env(relay, kayak_rt::as_proc(stage_refused), (prog, t, relay,), |r#box: kayak_rt::Inbox<()>, (prog, t, relay,)| {
-        let _ = {
-            struct Region_R<'r> { phantom_: std::marker::PhantomData<(&'r (),)> }
-            impl<'r> Default for Region_R<'r> { fn default() -> Self { Region_R { phantom_: std::marker::PhantomData } } }
-            impl<'r> kayak_rt::Visit for Region_R<'r> { fn visit<'a_>(&'a_ self, _: &mut kayak_rt::Tracer<'a_>) { } }
-            fn letrena__r<'r>(r: &'r Region_R<'r>, relay: Addr<Str>, prog: kayak_rt::data::DataAt<'static, Sexp>, t: kayak_rt::data::DataAt<'static, Ty>) -> () {
-                kayak_rt::process::send(relay, stage_verdict(prog, t))
-            }
-            let r__arena = Region_R::default();
-            letrena__r(&r__arena, relay, prog, t)
-        };
-    }));
-    kayak_rt::process::icell_get(out)
+    kayak_rt::attempt(|| { stage_verdict(prog, t) }, |m: Str| {
+        stage_refused(m)
+    })
 }
 
 // The labels of `stage-failure`'s product, made at loading.
@@ -1708,33 +1689,12 @@ pub fn session_verdict(v: kayak_rt::data::DataAt<'static, Cv>, form: kayak_rt::d
     str_lit!("")
 }
 
+/// As `stage-worked`, its refusal caught.
+#[inline]
 pub fn session_worked(v: kayak_rt::data::DataAt<'static, Cv>, form: kayak_rt::data::DataAt<'static, Sexp>, t: kayak_rt::data::DataAt<'static, Ty>, kind: i64) -> Str {
-    let out = the::<ICell<Str>>(make_icell());
-    let relay = the::<Addr<Str>>(kayak_rt::process::spawn_env((out,), |r#box: kayak_rt::Inbox<Str>, (out,)| {
-        let _ = {
-            struct Region_R<'r> { phantom_: std::marker::PhantomData<(&'r (),)> }
-            impl<'r> Default for Region_R<'r> { fn default() -> Self { Region_R { phantom_: std::marker::PhantomData } } }
-            impl<'r> kayak_rt::Visit for Region_R<'r> { fn visit<'a_>(&'a_ self, _: &mut kayak_rt::Tracer<'a_>) { } }
-            fn letrena__r<'r>(r: &'r Region_R<'r>, out: ICell<Str>, r#box: Inbox<Str>) -> () {
-                kayak_rt::process::icell_put_x(out, kayak_rt::process::receive(r#box))
-            }
-            let r__arena = Region_R::default();
-            letrena__r(&r__arena, out, r#box)
-        };
-    }));
-    the::<Addr<()>>(kayak_rt::process::spawn_monitored_env(relay, kayak_rt::as_proc(stage_refused), (v, form, t, kind, relay,), |r#box: kayak_rt::Inbox<()>, (v, form, t, kind, relay,)| {
-        let _ = {
-            struct Region_R<'r> { phantom_: std::marker::PhantomData<(&'r (),)> }
-            impl<'r> Default for Region_R<'r> { fn default() -> Self { Region_R { phantom_: std::marker::PhantomData } } }
-            impl<'r> kayak_rt::Visit for Region_R<'r> { fn visit<'a_>(&'a_ self, _: &mut kayak_rt::Tracer<'a_>) { } }
-            fn letrena__r<'r>(r: &'r Region_R<'r>, relay: Addr<Str>, v: kayak_rt::data::DataAt<'static, Cv>, form: kayak_rt::data::DataAt<'static, Sexp>, t: kayak_rt::data::DataAt<'static, Ty>, kind: i64) -> () {
-                kayak_rt::process::send(relay, session_verdict(v, form, t, kind))
-            }
-            let r__arena = Region_R::default();
-            letrena__r(&r__arena, relay, v, form, t, kind)
-        };
-    }));
-    kayak_rt::process::icell_get(out)
+    kayak_rt::attempt(|| { session_verdict(v, form, t, kind) }, |m: Str| {
+        stage_refused(m)
+    })
 }
 
 #[inline]

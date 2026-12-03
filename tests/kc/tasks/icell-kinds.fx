@@ -1,9 +1,10 @@
 ;; => 42
 ;; An I-cell of transmissible values (`int`, a binder of kind `sendable`)
-;; filled by another process, and one of a reference, which can be written:
-;; what is got back is the reference put, written through and `eq?` to it
-;; (K8, docs/research/k8-threads.md: a write moves its value, it does not
-;; copy it, so identity is kept; C633's choice by type, reverted).
+;; filled by another process, and one its process keeps, of a list. An
+;; I-cell holds only what may cross into a process whether or not it ever
+;; does (Fixpt's 89c267c0, kayak's docs/requests/fixpt-icell-sendable.md):
+;; one of a reference, which this test filled before, is refused now
+;; (Fixpt's processes/icell-array.fx).
 (define-type (req (m type)) (productof (v m) (reply (icell m @r))))
 (define* make-echo
   (poly ((m sendable))
@@ -17,8 +18,6 @@
 (define echo (addr (req int) @e) ((proj make-echo int)))
 (define c (icell int @r) (make-icell))
 (send echo (product (v 40) (reply c)))
-(define r (ref int @h) (new 1))
-(define local (icell (ref int @h) @l) (make-icell))
-(icell-put! local r)
-(set (icell-get local) 2)
-(+ (icell-get c) (if (eq? (icell-get local) r) (get r) 0))
+(define local (icell (listof int) @l) (make-icell))
+(icell-put! local (list 1 1))
+(+ (icell-get c) (+ (car (icell-get local)) (car (cdr (icell-get local)))))

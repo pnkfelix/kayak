@@ -12,13 +12,13 @@
 ""
 ],
 "err": [
-"fixpt: <kayak>-snapshot/tests/fx26/programs/macros/nested-error.fx:7:17: argument 2 is a bool, where a int is expected",
-"  in the expansion of `add-one` at <kayak>-snapshot/tests/fx26/programs/macros/nested-error.fx:11:12",
-"  in the expansion of `twice-add` at <kayak>-snapshot/tests/fx26/programs/macros/nested-error.fx:12:1",
+"fixpt: <programs>/macros/nested-error.fx:7:17: argument 2 is a bool, where a int is expected",
+"  in the expansion of `add-one` at <programs>/macros/nested-error.fx:11:12",
+"  in the expansion of `twice-add` at <programs>/macros/nested-error.fx:12:1",
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

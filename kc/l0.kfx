@@ -68,6 +68,8 @@
               "cwcc" "current-marks"
               ;; Lists and numbers (C462).
               "reverse" "length" "int->string"
+              ;; A datum as the machines write it (Fixpt's 33b3eb34), kcrt's.
+              "%written"
               ;; `list-length`, `length`'s other name (C624).
               "list-length"
               ;; A `utf8` of a string, and its bytes (C625), kcrt's.
@@ -686,7 +688,7 @@
                          (l0-made "(prim new (unit))" next))
                         ;; An I-cell, empty (C544): the scheduler's operation 100,
                         ;; kc's own, Fixpt's `%fx26-make-icell`.
-                        ((and (null? (cdr xs)) (string=? h "make-icell"))
+                        ((and (null? (cdr xs)) (or (string=? h "make-icell") (string=? h "%processes:make-local-icell")))
                          (l0-made "(prim %sched (int 100) (unit) (unit))" next))
                         ;; An I-cell's put (`fx26:processes.fx`'s `fill`, operation
                         ;; 14): operation 108, the put's claim and its value, or #f

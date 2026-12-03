@@ -9,7 +9,7 @@
 {
 "code": 1,
 "out": [
-"! <kayak>-snapshot/tests/fx26/programs/generative/nested.fx:7:1: calling `size` may read any global, `size` too, so `size` may reach itself through a global: its type must say `spin`",
+"! <programs>/generative/nested.fx:7:1: calling `size` may read any global, `size` too, so `size` may reach itself through a global: its type must say `spin`",
 "; both checkers agree",
 ""
 ],
@@ -17,7 +17,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

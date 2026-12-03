@@ -15,11 +15,11 @@
 ""
 ],
 "err": [
-"fixpt: <programs>/terminate/cwcc-captures.fx:12:11: the tag allows its delimited computations (maxeff (write @d) (goto @k) (comefrom @k)), and this body also has spin",
+"fixpt: <programs>/terminate/cwcc-captures.fx:8:56: `t` is bound as sendable, and a (composable int int (maxeff (write @d) (goto @k) (comefrom @k)) @p) is not: a (composable int int (maxeff (write @d) (goto @k) (comefrom @k)) @p)",
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

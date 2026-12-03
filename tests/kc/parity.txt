@@ -632,6 +632,7 @@ both-refused module-files/ifm-b.fx
 both-refused module-files/ifm-c-define-alias.fx
 both-refused module-files/ifm-c-import-core.fx
 both-refused module-files/ifm-c-import-member.fx
+both-refused module-files/import-members.fx
 both-refused module-files/include-cell.fx
 both-refused module-files/include-in-file.fx
 both-refused module-files/include-in-params-file.fx
@@ -760,6 +761,7 @@ both-refused modules/import-from-member-define-alias.fx
 both-refused modules/import-from-member-import-core.fx
 both-refused modules/import-from-member-import-member.fx
 alike modules/import-list-and-family.fx
+alike modules/import-members.fx
 both-refused modules/import-not-module.fx
 both-refused modules/import-not-name.fx
 alike modules/import.fx
@@ -1061,6 +1063,7 @@ both-refused processes/deadlock.fx
 alike processes/exchange.fx
 both-refused processes/flush-pure.fx
 not-yet processes/flush.fx
+both-refused processes/icell-array.fx
 both-refused processes/message-ref.fx
 both-refused processes/nondet.fx
 alike processes/own-place.fx
@@ -1083,6 +1086,11 @@ alike processes/race-stopped.fx
 both-refused processes/race-types.fx
 both-refused processes/race-writes.fx
 alike processes/race.fx
+both-refused processes/reads-any-global.fx
+both-refused processes/reads-array-global.fx
+alike processes/reads-int-global.fx
+both-refused processes/relied-defined-later.fx
+both-refused processes/relied-redefined.fx
 alike processes/reply.fx
 alike processes/self.fx
 both-refused processes/sendable-ref.fx
@@ -1092,6 +1100,7 @@ both-refused processes/share-ref.fx
 both-refused processes/wait-frozen.fx
 alike processes/wait-masked-spin.fx
 both-refused processes/wait-masked.fx
+alike processes/worker-adopt-turn.fx
 both-refused processes/writes-outside.fx
 alike query/effects.fx
 alike query/shapes.fx
@@ -1195,6 +1204,8 @@ not-yet run/deep-handler.fx
 alike run/define-rec.fx
 not-yet run/eqtable-keys.fx
 not-yet run/eqtable.fx
+both-refused run/equal-kinds.fx
+both-refused run/equal-symbol.fx
 both-refused run/equal.fx
 both-refused run/eqv.fx
 alike run/evaluator-writes.fx
@@ -1247,6 +1258,7 @@ both-refused run/oneshot-twice.fx
 alike run/operand-order.fx
 alike run/prompt-delimits.fx
 alike run/quoted-parts.fx
+both-refused run/raw-strings.fx
 not-yet run/reap.fx
 alike run/recursion.fx
 not-yet run/redefinition.fx
@@ -1260,6 +1272,7 @@ not-yet run/shift-counts.fx
 alike run/sq.fx
 not-yet run/standard-refs.fx
 alike run/state.fx
+both-refused run/string-symbol.fx
 not-yet run/stringof.fx
 alike run/sum-join-args.fx
 alike run/sum-join.fx
@@ -1273,6 +1286,7 @@ alike run/variadic.fx
 alike run/versions.fx
 both-refused run/views.fx
 not-yet run/well-founded.fx
+both-refused run/written-atoms.fx
 alike schedules/arrival-order.fx
 both-refused schedules/process-fails.fx
 alike sizes/and-or-not-facts.fx

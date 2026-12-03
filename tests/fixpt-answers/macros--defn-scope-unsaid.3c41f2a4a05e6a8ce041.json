@@ -12,11 +12,11 @@
 ""
 ],
 "err": [
-"fixpt: read error: <kayak>-snapshot/tests/fx26/programs/macros/defn-scope-unsaid.fx:7:51: `e2` is placed in the scope of `a`, but its signature says it is in no scope of the pattern's binders",
+"fixpt: read error: <programs>/macros/defn-scope-unsaid.fx:7:51: `e2` is placed in the scope of `a`, but its signature says it is in no scope of the pattern's binders",
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

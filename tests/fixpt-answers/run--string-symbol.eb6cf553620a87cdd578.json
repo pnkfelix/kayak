@@ -1,0 +1,27 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"string-symbol.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define b : (subr pure (bool) int) ! pure",
+"define op-of : (subr (maxeff (read @globals) spin) (symbol) int) ! pure",
+"define made : (subr pure (string string) symbol) ! pure",
+"(listof int acyclic) ! (maxeff (read @globals) spin)",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
+]
+}
+]
+}

@@ -1173,6 +1173,7 @@
                   ;; digits, made in the heap by kcrt (`x64-heap-routine`).
                   ((string=? n "reverse") (x64-emit (x64-emit c "movq %rax, %rdi") "call kc_reverse"))
                   ((string=? n "int->string") (x64-emit (x64-emit c "movq %rax, %rdi") "call kc_int_to_string"))
+                  ((string=? n "%written") (x64-emit (x64-emit c "movq %rax, %rdi") "call kc_written"))
                   ;; A list's length, its pairs counted, a fixnum.
                   ((or (string=? n "length") (string=? n "list-length"))
                    (let* ((k (x64-fresh-label c)) (loop (x64-label c "len" k)) (done (x64-label c "lend" k))
@@ -1703,6 +1704,7 @@
                   (x64-heap-routine "kc_append" "kcrt_append" 2)
                   (x64-heap-routine "kc_reverse" "kcrt_reverse" 1)
                   (x64-heap-routine "kc_int_to_string" "kcrt_int_to_string" 1)
+                  (x64-heap-routine "kc_written" "kcrt_written" 1)
                   (x64-heap-routine "kc_int_op" "kcrt_int_op" 3)
                   (x64-heap-routine "kc_float_op" "kcrt_float_op" 3)
                   (x64-heap-routine "kc_native_convention" "kcrt_native_convention" 1)
@@ -1732,7 +1734,7 @@
             "kcrt_reverse" "kcrt_int_to_string" "kcrt_int_op" "kcrt_float_op" "kcrt_native_convention" "kcrt_datum_made"
             "kcrt_char_to_string" "kc_char_whitespace" "kc_char_numeric" "kc_string_hash" "kc_symbol_hash"
             "kcrt_f64_to_string" "kcrt_list_to_vector" "kc_error" "kc_string_search"
-            "kc_bytevector_length" "kcrt_bytevector_u8_ref" "kc_is_utf8" "kcrt_utf8_to_string"
+            "kc_bytevector_length" "kcrt_bytevector_u8_ref" "kc_is_utf8" "kcrt_utf8_to_string" "kcrt_written"
             ;; The write barrier (C538).
             "kc_remember"
             ;; The scheduler's operations (C544), and its preemption at a poll.
@@ -1743,7 +1745,7 @@
        not jumped to, so that its answer is seen."
       (define x64-failing strings (list "kc_fail" "kc_array_index_fail" "kc_make_array_fail" "kc_string_index_fail" "kc_error"))
       (define x64-may-fail strings (list "kcrt_string_append" "kcrt_substring" "kcrt_append" "kcrt_given" "kc_collect" "kcrt_capture" "kcrt_resume_copy" "kcrt_current_marks" "kcrt_marks_of" "kcrt_reverse" "kcrt_int_to_string"
-                                         "kcrt_char_to_string" "kcrt_f64_to_string" "kcrt_list_to_vector" "kcrt_bytevector_u8_ref" "kcrt_utf8_to_string"
+                                         "kcrt_char_to_string" "kcrt_f64_to_string" "kcrt_list_to_vector" "kcrt_bytevector_u8_ref" "kcrt_utf8_to_string" "kcrt_written"
                                          "kcrt_native_convention" "kcrt_datum_made"))
 
       ;; Of these a value may be 0, a fixnum's (`%sched`'s; an `int`'s, C572).

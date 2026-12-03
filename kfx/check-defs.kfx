@@ -150,6 +150,7 @@
    (string-compare (subr pure (string string) int)) (string-search (subr pure (string string int) int))
    (string-ci=? (subr pure (string string) bool)) (string-downcase (subr pure (string) string)) (substring (poly ((r region)) (subr (read r) ((stringof r) int int) string)))
    (string->symbol (subr pure (string) symbol)) (symbol->string (subr pure (symbol) string))
+   (%written (subr pure (datum) string))
    (symbol->keyword (subr pure (symbol) keyword)) (keyword->symbol (subr pure (keyword) symbol)) (symbol=? (subr pure (symbol symbol) bool))
    (symbol-compare (subr pure (symbol symbol) int))
    (symbol-name-hash (subr pure (symbol) int)) (string-hash (subr pure (string) int))
@@ -223,7 +224,8 @@
    (car (poly ((r region) (t type)) (subr (read r) ((listof t r)) t)))
    (cdr (poly ((r region) (t type)) (subr (read r) ((listof t r)) (listof t r))))
    (null? (poly ((r region) (t type)) (subr pure ((listof t r)) bool)))
-   (make-icell (poly ((r region) (t type)) (subr (alloc r) () (icell t r))))
+   (make-icell (poly ((r region) (t sendable)) (subr (alloc r) () (icell t r))))
+   (%processes:make-local-icell (poly ((r region) (t type)) (subr (alloc r) () (icell t r))))
    (flush (subr flush () unit))
    (icell-get (poly ((r region) (t type)) (subr (await r) ((icell t r)) t)))
    (icell-put! (poly ((r region) (t type)) (subr (init r) ((icell t r) t) unit)))")
@@ -608,10 +610,25 @@
 
 (define new-state (subr kfx () st) (lambda () (st nil 0 nil nil)))
 
+(define relied-fact? (subr kfx (fact) bool)
+  (lambda (f) (tagcase f (fact (file pos what) (string=? file "%relied")))))
+
 (define with-facts (subr kfx (cv facts) cv)
   (lambda (v more)
-    "`v`, with a definition's facts."
-    (tagcase v (cv (bs ds als es here group file line fs tv at ix mk) (cv bs ds als es here group file line (onto more fs) tv at ix mk)))))
+    "`v`, with a definition's facts; each global it relied on to hold what
+     may cross (`relied-noted`) a mark, `%relied NAME`, found by its index
+     at the global's definitions after (`relied-defined`), not among the
+     facts."
+    (let ((relied (filter relied-fact? more))
+          (rest (filter (lambda ((f fact)) (not (relied-fact? f))) more)))
+      (tagcase v
+        (cv (bs ds als es here group file line fs tv at ix mk)
+          (let ((w (cv bs ds als es here group file line (onto rest fs) tv at ix mk)))
+            (if (null? relied)
+                w
+                (with-binds w (map (lambda ((f fact))
+                                     (tagcase f (fact (file pos what) (bind (string-append "%relied " what) (scheme nil (ty-unit)) "mark"))))
+                                   relied)))))))))
 
 
 (define reads-unspun? (subr kfx (strings strings) bool)
@@ -645,6 +662,23 @@
      `k-first-read`)."
     (let ((m (filter (lambda ((n string)) (string-member? (string-append "g:" n) es)) group)))
       (if (null? m) "" (car m)))))
+
+(define relied-defined (subr kfx (cv strings scheme) cv)
+  (lambda (v group sc)
+    "Each of `group` a procedure found transmissible read (`%relied NAME`,
+     `relied-noted`), before or now defined again, must hold what may cross
+     (Fixpt's `relied_defined`, its 89c267c0): else an error here, said as
+     Fixpt says it."
+    (let ((relied (filter (lambda ((n string)) (not (null? (scope-bind (string-append "%relied " n) v)))) group)))
+      (if (null? relied)
+          v
+          (tagcase sc
+            (scheme (tvars t)
+              (let ((why (with expressions (untransmissible v (new-state) t tvars nil))))
+                (if (string=? why "")
+                    v
+                    (refuse v (string-append "`" (string-append (car relied) (string-append "` is read by a procedure that may cross into a process, so it must hold what may cross, and a "
+                              (string-append (show-ty (new-state) t) (string-append " is not: " why))))))))))))))
 
 (define no-reaching-itself (subr kfx (cv strings scheme) cv)
   (lambda (v group sc)
@@ -846,7 +880,8 @@
         v
         (let ((ys (items (car bindings))))
           (if (lambda-form? (third ys))
-              (check-members (check-procedure (no-reaching-itself (at v (name-of v (car ys)) group) names (parse-scheme v (second ys)))
+              (check-members (check-procedure (relied-defined (no-reaching-itself (at v (name-of v (car ys)) group) names (parse-scheme v (second ys)))
+                                                              (list (name-of v (car ys))) (parse-scheme v (second ys)))
                                               (third ys)
                                               (parse-scheme v (second ys)))
                              (cdr bindings) group names)
@@ -985,7 +1020,7 @@
                          (fs (tagcase found (res (u es s) (with expressions (settle-facts v s))))))
                     (if (effs-within? es (effs-union (list "@globals") declared))
                         (let* ((sc (scheme tvars (ty-proc (absorbed (effs-union (global-reads es) declared)) ps r)))
-                               (w (with-binds (no-reaching-itself v (list name) sc) (list (global v name sc)))))
+                               (w (with-binds (relied-defined (no-reaching-itself v (list name) sc) (list name) sc) (list (global v name sc)))))
                           (with-facts (with-place-needs (with-facts w fs) name sc (size (cv-facts w)) src-file src-pos)
                             (onto
                               ;; Whether its body may suspend or runs an effect not
@@ -1623,7 +1658,7 @@
                      (let* ((name (name-of v (second xs)))
                             (sc (parse-scheme v (third xs)))
                             (v (at v name (if (ends-alone? v name sc (fourth xs)) nil (list name))))
-                            (v (no-reaching-itself v (list name) sc))
+                            (v (relied-defined (no-reaching-itself v (list name) sc) (list name) sc))
                             (named (with-binds v (list (global v name sc)))))
                        (if (lambda-form? (fourth xs))
                            (with-facts (with-place-needs (check-procedure (with-tvars named (place-marks (third xs))) (fourth xs) sc) name sc (size (cv-facts named)) src-file src-pos)

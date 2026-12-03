@@ -12,11 +12,11 @@
 ""
 ],
 "err": [
-"fixpt: read error: <kayak>-snapshot/tests/fx26/programs/macros/defn-defines-macro-dots.fx:6:50: `...` in a macro a template defines is the template's (R7RS), and repeats nothing here: the defined macro's is written `(... ...)`",
+"fixpt: read error: <programs>/macros/defn-defines-macro-dots.fx:6:50: `...` in a macro a template defines is the template's (R7RS), and repeats nothing here: the defined macro's is written `(... ...)`",
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

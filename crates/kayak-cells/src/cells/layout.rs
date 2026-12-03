@@ -8,7 +8,7 @@ use super::*;
 // its immediates and its routines' names, which `layout.fx` does not
 // hold, written here after Fixpt's sources:
 // fixpt-source: crates/fixpt-heap/src/value.rs@3d3fb59
-// fixpt-source: crates/fixpt-heap/src/layout.rs@c5b5991
+// fixpt-source: crates/fixpt-heap/src/layout.rs@b7396c3
 pub mod lay {
     use super::*;
 

@@ -55,6 +55,8 @@ pub fn op_need(op: i64, args: i64) -> i64 {
         i64_plus(string_length_w(a), 1i64)
     } else if i64_eq(op, 70i64) {
         i64_star(3i64, i64_plus(string_length_w(a), 1i64))
+    } else if i64_eq(op, 282i64) {
+        i64_plus(string_length_i64(written(a)), 2i64)
     } else if i64_eq(op, 71i64) {
         i64_plus(list_count(a, 0i64), 1i64)
     } else if i64_eq(op, 73i64) {
@@ -1351,6 +1353,8 @@ pub fn apply_op(op: i64, args: i64) -> i64 {
         bool_word((is_obj_p(a, ob_utf8()) || is_obj_p(a, ob_utf8_ascii())))
     } else if i64_eq(op, 281i64) {
         w_unit()
+    } else if i64_eq(op, 282i64) {
+        string_word_x(written(a))
     } else if i64_eq(op, 250i64) {
         string_made_x(fixnum_value(a), b)
     } else if i64_eq(op, 255i64) {

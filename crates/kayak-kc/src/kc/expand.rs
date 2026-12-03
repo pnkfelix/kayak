@@ -6721,7 +6721,7 @@ pub mod made__load__1__expand {
     pub fn tagged_text(h: Str, u: Utf8) -> Str {
         let n = string_length(h);
         if (_gt(n, int_lit(8)) && string_eq_p(substring(h, int_lit(0), int_lit(8)), str_lit!("literal:")) && mx_syntax_tag_chars_p(h, int_lit(8))) {
-            string_append(str_lit!("#L"), string_append(substring(h, int_lit(8), n), string_append(str_lit!("\""), string_append(utf8_to_string(u), str_lit!("\"")))))
+            string_append(str_lit!("#L"), string_append(substring(h, int_lit(8), n), _pctwritten(kayak_rt::value::ToValue::to_value(utf8_to_string(u)))))
         } else {
             str_lit!("")
         }
@@ -6771,18 +6771,10 @@ pub mod made__load__1__expand {
     pub fn show_datum(d: kayak_rt::value::Value) -> Str {
         if kayak_rt::value::null_p(d) {
             str_lit!("()")
-        } else if symbol_p(d) {
-            symbol_to_string(kayak_rt::value::unbox::<Symbol>(d))
-        } else if mx_keyword_p(d) {
-            string_append(str_lit!("#:"), symbol_to_string(mx_keyword_to_symbol(d)))
-        } else if string_p(d) {
-            string_append(str_lit!("\""), string_append(kayak_rt::value::unbox::<Str>(d), str_lit!("\"")))
-        } else if utf8_p(d) {
-            string_append(str_lit!("#utf8\""), string_append(utf8_to_string(kayak_rt::value::unbox_other::<Utf8>(d)), str_lit!("\"")))
+        } else if (symbol_p(d) || mx_keyword_p(d) || string_p(d) || utf8_p(d) || char_p(d)) {
+            _pctwritten(d)
         } else if bytevector_p(d) {
             string_append(str_lit!("#u8("), string_append(show_bytes(kayak_rt::value::unbox_other::<Bytes>(d), _minus(bytevector_length(kayak_rt::value::unbox_other::<Bytes>(d)), int_lit(1)), str_lit!("")), str_lit!(")")))
-        } else if char_p(d) {
-            string_append(str_lit!("#\\"), char_to_string(kayak_rt::value::unbox::<char>(d)))
         } else if int_p(d) {
             int_to_string(kayak_rt::value::unbox::<Int>(d))
         } else if f64_p(d) {
@@ -23000,49 +22992,11 @@ pub mod made__load__1__expand {
         }
     }
 
-    pub fn mx_written_escaped(mut s: Str, mut i: Int, mut out: Str) -> Str {
-        loop {
-            if _gt_eq(i, string_length(s)) {
-                return out;
-            } else {
-                let c = string_ref(s, i);
-                (i, out) = (_plus(i, int_lit(1)), string_append(out, if char_eq_p(c, '"') {
-                    str_lit!("\\\"")
-                } else if char_eq_p(c, '\\') {
-                    str_lit!("\\\\")
-                } else if char_eq_p(c, integer_to_char(int_lit(10))) {
-                    str_lit!("\\n")
-                } else {
-                    char_to_string(c)
-                }));
-                continue;
-            }
-        }
-    }
-
-    pub fn char_text(c: char) -> Str {
-        if char_eq_p(c, ' ') {
-            str_lit!("#\\space")
-        } else if char_eq_p(c, integer_to_char(int_lit(10))) {
-            str_lit!("#\\newline")
-        } else if char_eq_p(c, integer_to_char(int_lit(9))) {
-            str_lit!("#\\tab")
-        } else {
-            string_append(str_lit!("#\\"), char_to_string(c))
-        }
-    }
-
     pub fn mx_written_datum_text(d: kayak_rt::value::Value) -> Str {
         if kayak_rt::value::null_p(d) {
             str_lit!("()")
-        } else if symbol_p(d) {
-            symbol_to_string(kayak_rt::value::unbox::<Symbol>(d))
-        } else if mx_keyword_p(d) {
-            string_append(str_lit!("#:"), symbol_to_string(mx_keyword_to_symbol(d)))
-        } else if string_p(d) {
-            string_append(str_lit!("\""), string_append(mx_written_escaped(kayak_rt::value::unbox::<Str>(d), int_lit(0), str_lit!("")), str_lit!("\"")))
-        } else if char_p(d) {
-            char_text(kayak_rt::value::unbox::<char>(d))
+        } else if (symbol_p(d) || mx_keyword_p(d) || string_p(d) || char_p(d)) {
+            _pctwritten(d)
         } else if int_p(d) {
             int_to_string(kayak_rt::value::unbox::<Int>(d))
         } else if f64_p(d) {

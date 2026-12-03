@@ -39,8 +39,8 @@
 "    47: field 5",
 "    49: prim %make-frozen 3",
 "    52: slot! 0",
-"    54: global! %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/frame/rules.fx",
-"    56: global %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/frame/rules.fx",
+"    54: global! %shared:<programs>/import-with-syntax/frame/rules.fx",
+"    56: global %shared:<programs>/import-with-syntax/frame/rules.fx",
 "    58: global! rules",
 "    60: global rules",
 "    62: drop",
@@ -71,8 +71,8 @@
 "   109: field 4",
 "   111: prim %make-frozen 2",
 "   114: slot! 0",
-"   116: global! %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/frame/er.fx",
-"   118: global %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/frame/er.fx",
+"   116: global! %shared:<programs>/import-with-syntax/frame/er.fx",
+"   118: global %shared:<programs>/import-with-syntax/frame/er.fx",
 "   120: global! er",
 "   122: global er",
 "   124: drop",
@@ -89,14 +89,14 @@
 "   145: field 3",
 "   147: prim %make-frozen 2",
 "   150: slot! 0",
-"   152: global! %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/frame/plain.fx",
-"   154: global %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/frame/plain.fx",
+"   152: global! %shared:<programs>/import-with-syntax/frame/plain.fx",
+"   154: global %shared:<programs>/import-with-syntax/frame/plain.fx",
 "   156: global! plain",
 "   158: global plain",
 "   160: drop",
 "   161: closure word lambda@1004:0 over 0",
-"   164: global! %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/frame/core.fx",
-"   166: global %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/frame/core.fx",
+"   164: global! %shared:<programs>/import-with-syntax/frame/core.fx",
+"   166: global %shared:<programs>/import-with-syntax/frame/core.fx",
 "   168: tcall 0",
 "   170: global! core",
 "   172: closure word input@1005:0 over 0",
@@ -104,9 +104,9 @@
 "   177: slot 0",
 "   179: prim %make-frozen 2",
 "   182: slot! 0",
-"   184: global! %shared:input:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/frame/param.fx",
+"   184: global! %shared:input:<programs>/import-with-syntax/frame/param.fx",
 "   186: global core",
-"   188: global %shared:input:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/frame/param.fx",
+"   188: global %shared:input:<programs>/import-with-syntax/frame/param.fx",
 "   190: field 2",
 "   192: slot 1",
 "   194: slot! 1",
@@ -268,7 +268,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

@@ -24,7 +24,7 @@
 {
 "code": 1,
 "out": [
-"! <kayak>-snapshot/tests/fx26/programs/higher-kinds/self-through-app.fx:6:35: a (subr pure ((mu %2 (subr pure ((f %2)) int)) (mu %2 (f (subr pure (%2) int)))) int) is expected here, and this is a (subr spin ((mu %2 (subr pure ((f %2)) int)) (mu %2 (f (subr pure (%2) int)))) int)",
+"! <programs>/higher-kinds/self-through-app.fx:6:35: a (subr pure ((mu %2 (subr pure ((f %2)) int)) (mu %2 (f (subr pure (%2) int)))) int) is expected here, and this is a (subr spin ((mu %2 (subr pure ((f %2)) int)) (mu %2 (f (subr pure (%2) int)))) int)",
 "  beyond what is expected, it has spin",
 "; both checkers agree",
 ""
@@ -33,7 +33,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

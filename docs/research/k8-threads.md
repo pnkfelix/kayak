@@ -489,6 +489,16 @@ what was already settled, what was decided, and the steps.
      number; one that fills an I-cell; then globals read across workers;
      each step building only what its program needs. 3c and 3d come
      early this way; 3f last.
+   - **Fixpt's hooks for workers, asked and landed** (the user's choice,
+     to wait for them: `docs/requests/fixpt-sched-workers.md`; Fixpt's
+     3b43f52f, in the pin since C650). A spawn offers the runtime its task
+     and its monitor's handler, `%sched` operation 56 (`PLACE`), before
+     forking it; `%adopt` forks a task given; `%turn` fires the deadlines
+     due, drains, then runs at most one parked task (Fixpt's amendment: a
+     process preempted as it spins would never run again on a worker that
+     only drains). kayak's 56 answers `#f` until step 3 places a process;
+     the placement at first a test mode (each spawn the next worker's, the
+     user's), an idle worker taking a process not yet started later.
 4. **Migration**: an idle worker takes a parked process, copied.
 5. **`par`**: the worker yields and holds its heap, and the branches run
    on others.

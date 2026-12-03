@@ -9,7 +9,7 @@
 {
 "code": 1,
 "out": [
-"! <kayak>-snapshot/tests/fx26/programs/unions/overlap.fx:3:16: a `oneof`'s members must be told apart at run time: a (subr pure (int) int) and a (subr pure (bool) int) cannot be",
+"! <programs>/unions/overlap.fx:3:16: a `oneof`'s members must be told apart at run time: a (subr pure (int) int) and a (subr pure (bool) int) cannot be",
 "; both checkers agree",
 ""
 ],
@@ -17,7 +17,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

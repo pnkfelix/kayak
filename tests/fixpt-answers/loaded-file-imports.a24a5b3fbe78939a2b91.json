@@ -19,8 +19,8 @@
 "     4: slot 0",
 "     6: prim %make-frozen 2",
 "     9: slot! 0",
-"    11: global! %shared:<kayak>-snapshot/tests/fx26-kayak/macros/loaded-file-imports/lib.fx",
-"    13: global %shared:<kayak>-snapshot/tests/fx26-kayak/macros/loaded-file-imports/lib.fx",
+"    11: global! %shared:<kayak>/tests/fx26-kayak/macros/loaded-file-imports/lib.fx",
+"    13: global %shared:<kayak>/tests/fx26-kayak/macros/loaded-file-imports/lib.fx",
 "    15: lit 37",
 "    17: slot 0",
 "    19: prim %make-frozen 2",
@@ -31,7 +31,7 @@
 "    30: field 2",
 "    32: prim %make-frozen 2",
 "    35: slot! 0",
-"    37: global %shared:<kayak>-snapshot/tests/fx26-kayak/macros/loaded-file-imports/lib.fx",
+"    37: global %shared:<kayak>/tests/fx26-kayak/macros/loaded-file-imports/lib.fx",
 "    39: closure word g@1001:127 over 0",
 "    42: lit 37",
 "    44: slot 0",
@@ -51,8 +51,8 @@
 "    71: field 4",
 "    73: prim %make-frozen 4",
 "    76: slot! 0",
-"    78: global! %shared:<kayak>-snapshot/tests/fx26-kayak/macros/loaded-file-imports/user.fx",
-"    80: global %shared:<kayak>-snapshot/tests/fx26-kayak/macros/loaded-file-imports/user.fx",
+"    78: global! %shared:<kayak>/tests/fx26-kayak/macros/loaded-file-imports/user.fx",
+"    80: global %shared:<kayak>/tests/fx26-kayak/macros/loaded-file-imports/user.fx",
 "    82: global! u",
 "    84: global u",
 "    86: field 2",
@@ -78,7 +78,7 @@
 "   126: slot! 1",
 "   128: tcall 1",
 "   130: lit 7",
-"   132: global %shared:<kayak>-snapshot/tests/fx26-kayak/macros/loaded-file-imports/lib.fx",
+"   132: global %shared:<kayak>/tests/fx26-kayak/macros/loaded-file-imports/lib.fx",
 "   134: field 2",
 "   136: slot 2",
 "   138: slot! 2",
@@ -88,7 +88,7 @@
 "",
 "word g@1001:127 (12 cells, cellular):",
 "     0: slot 0",
-"     2: global %shared:<kayak>-snapshot/tests/fx26-kayak/macros/loaded-file-imports/lib.fx",
+"     2: global %shared:<kayak>/tests/fx26-kayak/macros/loaded-file-imports/lib.fx",
 "     4: field 2",
 "     6: slot 2",
 "     8: slot! 2",
@@ -96,13 +96,13 @@
 "    11: return",
 "  its register code (32 cells, not compiled):",
 "       0: args 1",
-"       2: global-guard %shared:<kayak>-snapshot/tests/fx26-kayak/macros/loaded-file-imports/lib.fx written 1 else → 16",
+"       2: global-guard %shared:<kayak>/tests/fx26-kayak/macros/loaded-file-imports/lib.fx written 1 else → 16",
 "       6: const 100",
 "       8: setreg 2",
 "      10: reg 1",
 "      12: op2 int-add 2",
 "      15: return",
-"      16: global %shared:<kayak>-snapshot/tests/fx26-kayak/macros/loaded-file-imports/lib.fx",
+"      16: global %shared:<kayak>/tests/fx26-kayak/macros/loaded-file-imports/lib.fx",
 "      18: field 2",
 "      20: setreg 2",
 "      22: reg 2",
@@ -117,7 +117,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

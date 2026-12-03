@@ -12,13 +12,13 @@
 ""
 ],
 "err": [
-"fixpt: the FX-26 front end: <kayak>-snapshot/tests/fx26/programs/procedural/in-template.fx:6:42: `wrap` is refused: no signature is written, and the one inferred from its clauses does not fit them: `id` is a procedural macro, whose binding structure no signature says: not in a template",
+"fixpt: the FX-26 front end: <programs>/procedural/in-template.fx:6:42: `wrap` is refused: no signature is written, and the one inferred from its clauses does not fit them: `id` is a procedural macro, whose binding structure no signature says: not in a template",
 "  inferred: (macro (_ data) expr)",
 "  write one: (define-syntax wrap SIGNATURE (syntax-rules …))",
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

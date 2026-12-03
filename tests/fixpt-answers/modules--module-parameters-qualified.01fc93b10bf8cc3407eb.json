@@ -24,8 +24,8 @@
 {
 "code": 0,
 "out": [
-"m-base : (moduleof (desc pt (productof (#:x int) (#:y int))) (val twice (subr pure (int) int))) ! (read (globals %shared:<kayak>-snapshot/tests/fx26/programs/modules/../module-files/mp-base.fx))",
-"m-q : (moduleof (val four (subr pure () int)) (val six (subr pure () int))) ! (read (globals %shared:input:<kayak>-snapshot/tests/fx26/programs/modules/../module-files/mp-qualified.fx m-base))",
+"m-base : (moduleof (desc pt (productof (#:x int) (#:y int))) (val twice (subr pure (int) int))) ! (read (globals %shared:<programs>/modules/../module-files/mp-base.fx))",
+"m-q : (moduleof (val four (subr pure () int)) (val six (subr pure () int))) ! (read (globals %shared:input:<programs>/modules/../module-files/mp-qualified.fx m-base))",
 "10 : int ! (read (globals m-q))",
 ""
 ],
@@ -33,7 +33,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

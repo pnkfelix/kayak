@@ -133,8 +133,8 @@
 "    38: drop",
 "    39: drop",
 "    40: drop",
-"    41: global! %shared:<kayak>-snapshot/tests/fx26/programs/modules/../module-files/counter.fx",
-"    43: global %shared:<kayak>-snapshot/tests/fx26/programs/modules/../module-files/counter.fx",
+"    41: global! %shared:<programs>/modules/../module-files/counter.fx",
+"    43: global %shared:<programs>/modules/../module-files/counter.fx",
 "    45: global! c",
 "    47: global c",
 "    49: field 2",
@@ -206,7 +206,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

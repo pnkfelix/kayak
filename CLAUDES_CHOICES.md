@@ -21143,3 +21143,78 @@ into our proposal", then "Okay yes".
 - **The full check**: `check: all passed`, 4 min 17 s; kc-bench no time
   verdicts. The pre-check passed first (14 s). The plan's paragraph on
   Fixpt's planned rule was added after the check (docs only).
+
+## C650. The pin moved to Fixpt b7396c3: I-cells of what may cross, a spawn offered the runtime, symbols between bars (2026-12-02)
+
+The user: "Update your Fixpt from github". 3d3fb596 to b7396c3a, 20
+commits, fetched from the clone's GitHub `origin`; among them Fixpt's
+answers to kayak's two requests of this session.
+- **I-cells of what may cross** (89c267c0; `docs/requests/fixpt-icell-sendable.md`):
+  - `make-icell` binds `t` as `sendable`. The scheduler's cell of anything
+    is `%processes:make-local-icell`, named only by a built-in module file,
+    as `%sched` is; kc, the engine and the cells machine lower it as
+    `make-icell`.
+  - A global's read crosses only if the global holds what may cross
+    (`fx-crossing-atom?`); `@globals` never.
+  - A global read so is relied on: each later definition of it must hold
+    what may cross, else Fixpt's words (`relied-defined`). The checker
+    notes `%relied` facts in its state (`types-relied`, `atoms-relied`) at a
+    process's held names, body and messages, and at a `sendable` binder's
+    call. `with-facts` makes each a mark, `%relied NAME`, found by the
+    index at the global's definitions.
+- **What the rule refused in kayak's own KFX**:
+  - `fx26/staging.kfx`'s checks, and the live REPL (C111), whose front and
+    workers were processes running the checker, which reads `@globals`
+    (KFX's effect `kfx`).
+  - Of the user's three choices, the REPL was reworked with no processes:
+    - One loop, the program's own computation: the front's state in a
+      `letreap` place, its requests taken by the machine from it; the
+      machine's slices until a key comes, or, with nothing to run, a key
+      or a spinner's frame waited for. The scripted sessions in the same
+      rounds.
+    - Each check's refusal caught by `attempt` (as `kc/front.kfx`'s), in
+      staging too. The relay and the workers are gone.
+    - The REPL's own failure, a bug, is no longer caught: a loop that
+      writes and does I/O is no `attempt`'s body. kayak-fx26's REPL hook
+      (`say_repl_failures`) restores the terminal and says it.
+    - Lost: a check no longer runs while the machine's slices do (KFX's
+      processes are threads). The user asked whether the REPL could resolve
+      its globals to locals and dispatch: not as the rule judges a
+      procedure, by what it reaches. Since the checker defines no mutable
+      global, precise global effects in KFX in place of `@globals` would let
+      checks cross again: a step of its own, not taken.
+  - `tests/kfx/process-load-place.kfx` (C442) moved to `tests/kfx-refused`:
+    Fixpt refuses it now.
+  - Two of kayak's tests the census named, rewritten:
+    - `tests/kc/heap/tasks-shared-writes-large.fx`: large strings in its
+      cells, the array the barrier's alone.
+    - `tests/kc/tasks/icell-kinds.fx`: no cell of a reference.
+- **A spawn offered the runtime, `%adopt`, `%turn`** (3b43f52f;
+  `docs/requests/fixpt-sched-workers.md`, with Fixpt's amendment, `%turn`
+  running one parked task): through `processes.fx`, built in.
+  kayak-heap's `%sched` answers operation 56 (`PLACE`) `#f` until K8
+  step 3 places a process. b7396c3a's reset fix: kayak's reset makes the
+  state anew already.
+- **Symbols between bars, `%written`** (33b3eb34):
+  - The writers: kayak-heap's `put_symbol` (with `symbol_needs_bars`, a
+    number's test as Fixpt's reader's), used by kcrt-core and kayak-rt,
+    and `cells/show.kfx`'s `symbol-written` (the engine's and the cells
+    machine's).
+  - kc and KFX's Rust have a keyword as a symbol named `#:NAME` (C291):
+    `put_symbol_or_keyword` writes it as one.
+  - `%written`, the datum's text, a standard procedure Fixpt's expander now
+    calls: kc (`kcrt_written`), KFX's Rust (`_pctwritten`), the engine's
+    VM (282), the cells machine (238); the engine's tree evaluator "not
+    yet".
+  - The reader's half, `|…|` and raw strings, not carried (TODO §65), nor
+    the rest: `equal?`'s, inlining, the table's hash, dumps (TODO §65).
+    `scripts/run-fixpt-programs.py` steps over raw strings.
+- **K8's plan**: the hooks landed, the placement at first a test mode.
+- **Tests**: Fixpt's 14 new programs (`fx26-tests.py`). Beyond KFX, the
+  engine agrees on 500 (498 before); its checker refuses 108. kc-parity
+  blessed, 14 new programs, 534 alike, no differs. The REPL's 14 sessions
+  give their bytes as before. Each ported source at the pin
+  (`fixpt-drift.py`).
+- **The full check**: `check: all passed`, 8 min 54 s; kc-bench no time
+  verdicts. The pre-check passed first (25 s). A run before failed:
+  async-check, at `process-load-place.kfx`, mended above.

@@ -9,16 +9,16 @@
 {
 "code": 0,
 "out": [
-"lib : (moduleof (val base int)) ! (read (globals %shared:<kayak>-snapshot/tests/fx26-kayak/macros/loaded-file-imports/lib.fx))",
+"lib : (moduleof (val base int)) ! (read (globals %shared:<kayak>/tests/fx26-kayak/macros/loaded-file-imports/lib.fx))",
 "base : int ! (read (globals lib))",
-"g : (subr (read (globals %shared:<kayak>-snapshot/tests/fx26-kayak/macros/loaded-file-imports/lib.fx)) (int) int) ! pure",
+"g : (subr (read (globals %shared:<kayak>/tests/fx26-kayak/macros/loaded-file-imports/lib.fx)) (int) int) ! pure",
 ""
 ],
 "err": [
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

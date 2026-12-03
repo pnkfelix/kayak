@@ -1,0 +1,24 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"written-atoms.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"s : string ! pure",
+"(\"a\\\"b\\\\c\\nd\\te\\x1;\" |a\"b\\\\c\\nd\\te\\x1;| |hey look| xAy |1| || plain #\\space #\\x1 #\\\" #:|k w| #utf8\"q\\\"r\") : (listof datum acyclic) ! (read (globals s))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
+]
+}
+]
+}

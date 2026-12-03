@@ -1686,6 +1686,35 @@
 
 
     (define-rec
+      (global-binding-in (subr kfx (string binds) (listof scheme acyclic))
+        (lambda (g bs)
+          "The scheme of global `g`'s binding, the newest, though a local of
+           its name be bound inside it (Fixpt's `global_binding_type`); none
+           if it is not defined (yet)."
+          (cond ((null? bs) nil)
+                (else (tagcase (car bs)
+                        (bind (n sc wher)
+                          (if (and (string=? n g) (string=? wher "global")) (list sc) (global-binding-in g (cdr bs))))))))))
+
+
+    (define-rec
+      (fx-crossing-atom? (subr kfx (cv st strings strings string) bool)
+        (lambda (v s bound seen a)
+          "Whether a procedure that may cross into a process may have atom `a`
+           (Fixpt's `crossing_atom_in`, its 89c267c0): reading a global's binding
+           only if what it holds may cross, one not defined yet relied on to
+           (`relied-defined`); reading any global's, `@globals`, never; else
+           as `crossing-atom?`. `seen`: the globals looked into already (a
+           procedure that reads its own global)."
+          (cond ((string=? a "@globals") #f)
+                ((global-atom? a)
+                 (or (string-member? a seen)
+                     (let ((found (global-binding-in (after-prefix a "g:") (cv-binds v))))
+                       (or (null? found)
+                           (tagcase (car found)
+                             (scheme (tvars t) (string=? (untransmissible v s t tvars (cons a seen)) "")))))))
+                (else (crossing-atom? bound a)))))
+
       (untransmissible (subr kfx (cv st ty strings strings) string)
         (lambda (v s t bound seen)
           "Why a value of type `t` may not cross into another process, or \"\"
@@ -1705,7 +1734,7 @@
               (ty-tag (a h d r) (string-append "a " (show-ty s t)))
               (ty-shape (p ls ts) (untransmissible-all v s ts bound seen))
               (ty-proc (es ps r)
-                (let ((bad (any-of (lambda ((a string)) (not (crossing-atom? bound a))) es)))
+                (let ((bad (any-of (lambda ((a string)) (not (fx-crossing-atom? v s bound seen a))) es)))
                   (if (null? bad)
                       (untransmissible-all v s (cons r ps) bound seen)
                       (string-append "a procedure that has " (show-effs bad)))))
@@ -1734,7 +1763,52 @@
               (else other "")))))
       (untransmissible-all (subr kfx (cv st tys strings strings) string)
         (lambda (v s ts bound seen)
-          (if (null? ts) "" (or-else (untransmissible v s (car ts) bound seen) (untransmissible-all v s (cdr ts) bound seen))))))
+          (if (null? ts) "" (or-else (untransmissible v s (car ts) bound seen) (untransmissible-all v s (cdr ts) bound seen)))))
+
+      (atoms-relied (subr kfx (cv st strings strings) strings)
+        (lambda (v s es seen)
+          "The globals whose bindings atoms `es` read, and those their
+           bindings' procedures read in turn (`seen`, as `g:NAME`, those
+           looked into): what asking whether `es` may cross relies on (Fixpt's
+           `relied`, its 89c267c0)."
+          (concat (map (lambda ((a string))
+                         (if (and (global-atom? a) (not (string-member? a seen)))
+                             (cons (after-prefix a "g:")
+                                   (let ((found (global-binding-in (after-prefix a "g:") (cv-binds v))))
+                                     (if (null? found)
+                                         nil
+                                         (tagcase (car found) (scheme (tvars t) (types-relied v s t (cons a seen)))))))
+                             nil))
+                       es))))
+
+      (types-relied (subr kfx (cv st ty strings) strings)
+        (lambda (v s t seen)
+          "The globals what may cross of type `t` relies on: each procedure's
+           within it, as `untransmissible` looks into them."
+          (tagcase (walk s t)
+            (ty-list (e r) (types-relied v s e seen))
+            (ty-ref (e r) (types-relied v s e seen))
+            (ty-shape (p ls ts) (concat (map (lambda ((x ty)) (types-relied v s x seen)) ts)))
+            (ty-proc (es ps r)
+              (onto (atoms-relied v s es seen) (concat (map (lambda ((x ty)) (types-relied v s x seen)) (cons r ps)))))
+            (ty-data (d args)
+              (cond ((or (null? args) (string=? d "%addr") (string=? d "%inbox")) nil)
+                    ((or (string=? d "%icell") (string=? d "%array")) (types-relied v s (car args) seen))
+                    ((string=? d "%mu") (types-relied v s (car (cdr args)) seen))
+                    ((string-member? d seen) nil)
+                    ((and (dt-named? d (cv-dts v)) (not (generative? v (walk s t))))
+                     (concat (map (lambda ((x ty)) (types-relied v s x (cons d seen)))
+                                  (concat (map (lambda ((x variant)) (tagcase x (variant (tag fields) fields)))
+                                               (instantiate-variants (family-of v d) args (variants-of v d)))))))
+                    (else nil)))
+            (else other nil)))))
+
+    (define-rec
+      (relied-noted (subr kfx (st strings) st)
+        (lambda (s gs)
+          "Each global of `gs` noted relied on to hold what may cross, for
+           its definitions to be held to it (`relied-defined`)."
+          (if (null? gs) s (relied-noted (note-fact s "%relied" 0 (car gs)) (cdr gs))))))
 
     (define settle-facts (subr kfx (cv st) facts)
       (lambda (v s)
@@ -1944,35 +2018,35 @@
     (define holds-checked (subr kfx (cv st i64) st)
       (lambda (v s id)
         "Each name a process's body holds from outside it, of a transmissible
-         type: but the standard bindings, which are the runtime's."
-        (begin
-          (map (lambda ((f fact))
+         type: but the standard bindings, which are the runtime's. The globals
+         their procedures read noted relied on (`relied-noted`)."
+        (relied-noted s
+          (concat (map (lambda ((f fact))
                  (tagcase f
                    (fact (file pos what)
                      (if (and (string=? file "%process") (i64= pos id) (has-prefix? what "held "))
                          (let* ((name (after-prefix what "held "))
                                 (found (scope-bind name v)))
                            (if (null? found)
-                               #u
+                               (the strings nil)
                                (tagcase (car found)
                                  (bind (n sc wher)
                                    ;; A load's module, or a file of a place's maker (C442): a
                                    ;; load sees the standard environment alone, so it holds
                                    ;; nothing, as Fixpt's `shared_globals` exempts it.
                                    (if (or (string=? wher "prim") (has-prefix? name "made--load--"))
-                                       #u
+                                       (the strings nil)
                                        (tagcase sc
                                          (scheme (tvars t)
                                            (let ((why (untransmissible v s t tvars nil)))
                                              (if (string=? why "")
-                                                 #u
+                                                 (types-relied v s t nil)
                                                  (begin
                                                    (refuse v (string-append "a process may share nothing that can be written, and its body holds `"
                                                                (string-append name (string-append "`: " why))))
-                                                   #u))))))))))
-                         #u))))
-               (st-facts s))
-          s)))
+                                                   (the strings nil)))))))))))
+                         (the strings nil)))))
+               (st-facts s))))))
 
 
     (define interferes? (subr kfx (string string) bool)
@@ -2282,11 +2356,11 @@
                  "As a value, Fixpt's `vsubr` (C188); FX-26's."
                  (tagcase (variadic-standard s name)
                    (res (t es s) (res t nil (kfx-restricted v s (string-append name " as a value, FX-26's variadic one, which KFX has not (C188)"))))))
-                ((and (string=? name "%sched") (std-prim? v name) (not (has-prefix? (cv-file v) "fx26:")))
+                ((and (or (string=? name "%sched") (has-prefix? name "%processes:")) (std-prim? v name) (not (has-prefix? (cv-file v) "fx26:")))
                  "The scheduler's runtime (C218), named only by a module file built in,
                   as Fixpt's `built_in_only` has it: it says nothing of what the tasks
-                  it is given do."
-                 (refuse v "%sched is named only by a module file built in"))
+                  it is given do; and its cell of anything (Fixpt's 89c267c0)."
+                 (refuse v (string-append name " is named only by a module file built in")))
                 ((and (string=? name "certify-nat") (std-prim? v name))
                  "Named only to call it (C187; Fixpt's F16): bound to another name,
                   its call would escape the rule."
@@ -2698,7 +2772,8 @@
                           (let* ((s (holds-checked v s id))
                                  (why (untransmissible v s m nil nil))
                                  (seen (masked (map (lambda ((a string)) (resolve-atom s a)) es) name))
-                                 (bad (any-of (lambda ((a string)) (not (crossing-atom? nil a))) seen)))
+                                 (bad (any-of (lambda ((a string)) (not (fx-crossing-atom? v s nil nil a))) seen))
+                                 (s (relied-noted s (onto (types-relied v s m nil) (atoms-relied v s seen nil)))))
                             (cond ((not (string=? why ""))
                                    (refuse v (string-append "a process's messages are copied to it, so they must be transmissible, and a "
                                                (string-append (show-ty s m) (string-append " is not: " why)))))
@@ -4704,8 +4779,8 @@
                 (refuse v "(proj f arg ...) of a poly procedure named")
                 (tagcase (car found)
                   (bind (n sc wher)
-                    (if (and (string=? n "%sched") (string=? wher "prim") (not (has-prefix? (cv-file v) "fx26:")))
-                        (refuse v "%sched is named only by a module file built in")
+                    (if (and (or (string=? n "%sched") (has-prefix? n "%processes:")) (string=? wher "prim") (not (has-prefix? (cv-file v) "fx26:")))
+                        (refuse v (string-append n " is named only by a module file built in"))
                     (if (string=? wher "broken")
                         (refuse v (broken-said v n))
                     (tagcase sc
@@ -6036,7 +6111,22 @@
                     (if (any? (lambda ((b string)) (has-prefix? b "%distinct ")) tvars)
                         (distinct-held v s tvars (counted-metas from (size (filter (lambda ((b string)) (not (tvar-marker? b))) tvars))) u)
                         #u)
-                    r)))))))
+                    ;; What a `sendable` binder's type's procedures read, relied
+                    ;; on (Fixpt's 89c267c0).
+                    (res t es (relied-noted s (kinds-relied v s tvars from))))))))))
+
+      (kinds-relied (subr kfx (cv st strings i64) strings)
+        (lambda (v s tvars k)
+          "The globals a `sendable` binder's type, where the call solved it,
+           relies on (`types-relied`), as `kinds-each` finds the binders."
+          (if (null? tvars)
+              nil
+              (onto (if (and (string-member? (binder-kind (car tvars)) expressions-names-10) (string=? (binder-kind (car tvars)) "sendable"))
+                        (tagcase (walk s (ty-meta k))
+                          (ty-meta (j) (the strings nil))
+                          (else other (types-relied v s (zonk s other) nil)))
+                        nil)
+                    (kinds-relied v s (cdr tvars) (i64+ k 1))))))
 
       (counted-metas (subr kfx (i64 i64) tys)
         (lambda (from n)

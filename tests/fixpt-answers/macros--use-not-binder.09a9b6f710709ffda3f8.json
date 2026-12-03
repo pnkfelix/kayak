@@ -12,11 +12,11 @@
 ""
 ],
 "err": [
-"fixpt: the FX-26 front end: <kayak>-snapshot/tests/fx26/programs/macros/use-not-binder.fx:7:8: a use of `let1`: `(f 1)` is not a name that may be bound",
+"fixpt: the FX-26 front end: <programs>/macros/use-not-binder.fx:7:8: a use of `let1`: `(f 1)` is not a name that may be bound",
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

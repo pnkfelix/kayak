@@ -619,6 +619,14 @@ impl crate::Trace for Value {
     }
 }
 
+/// `(%written d)` (Fixpt's 33b3eb34): datum `d` as the machines write it,
+/// a string.
+pub fn _pctwritten(d: Value) -> Str {
+    let mut out = String::new();
+    d.show(&mut out);
+    crate::shown(out)
+}
+
 /// Written as Fixpt writes the member it holds.
 impl Show for Value {
     fn show(&self, out: &mut String) {

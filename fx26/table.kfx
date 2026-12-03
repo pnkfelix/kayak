@@ -212,7 +212,9 @@
         ;; A `utf8`'s test (C531): 280.
         "utf8?"
         ;; `flush` (Fixpt's 3d3fb596; C634): 281.
-        "flush"))
+        "flush"
+        ;; A datum as the machines write it (Fixpt's 33b3eb34): 282.
+        "%written"))
 
 (define-rec
   (list-position (subr kfx (string strings i64) i64)

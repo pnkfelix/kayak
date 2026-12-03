@@ -14,17 +14,17 @@
 "word program (80 cells, cellular):",
 "     0: lit 37",
 "     2: prim %make-frozen 1",
-"     5: global! %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/param/base.fx",
-"     7: global %shared:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/param/base.fx",
+"     5: global! %shared:<programs>/import-with-syntax/param/base.fx",
+"     7: global %shared:<programs>/import-with-syntax/param/base.fx",
 "     9: global! base",
 "    11: closure word input@1002:149 over 0",
 "    14: lit 37",
 "    16: slot 0",
 "    18: prim %make-frozen 2",
 "    21: slot! 0",
-"    23: global! %shared:input:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/param/lib.fx",
+"    23: global! %shared:input:<programs>/import-with-syntax/param/lib.fx",
 "    25: global base",
-"    27: global %shared:input:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/param/lib.fx",
+"    27: global %shared:input:<programs>/import-with-syntax/param/lib.fx",
 "    29: field 2",
 "    31: slot 1",
 "    33: slot! 1",
@@ -35,10 +35,10 @@
 "    44: slot 0",
 "    46: prim %make-frozen 2",
 "    49: slot! 0",
-"    51: global! %shared:input:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/param/user-param.fx",
+"    51: global! %shared:input:<programs>/import-with-syntax/param/user-param.fx",
 "    53: global base",
 "    55: global lib",
-"    57: global %shared:input:<kayak>-snapshot/tests/fx26/programs/import-with-syntax/param/user-param.fx",
+"    57: global %shared:input:<programs>/import-with-syntax/param/user-param.fx",
 "    59: field 2",
 "    61: slot 2",
 "    63: slot! 2",
@@ -248,7 +248,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

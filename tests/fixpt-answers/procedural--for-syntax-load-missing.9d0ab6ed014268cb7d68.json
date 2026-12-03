@@ -12,11 +12,11 @@
 ""
 ],
 "err": [
-"fixpt: read error: <kayak>-snapshot/tests/fx26/programs/procedural/for-syntax-load-missing.fx:3:29: `begin-for-syntax`: cannot read `no-such-file.fx`: No such file or directory (os error 2)",
+"fixpt: read error: <programs>/procedural/for-syntax-load-missing.fx:3:29: `begin-for-syntax`: cannot read `no-such-file.fx`: No such file or directory (os error 2)",
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

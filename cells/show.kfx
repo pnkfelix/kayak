@@ -1,7 +1,7 @@
 "show.kfx: a value written as Fixpt's `write` writes it (C122), so that
  tier 1's answers are compared with Fixpt's as text. Shared structure is
  not labelled yet (Fixpt's `#n=`): a cyclic value would not end.
- fixpt-source: crates/fixpt-runtime/src/print.rs@3d3fb59"
+ fixpt-source: crates/fixpt-runtime/src/print.rs@b7396c3"
 
 (define hex-digit (subr kfx (i64) string)
   (lambda (d) (char->string (string-ref-i64 "0123456789abcdef" d))))
@@ -102,6 +102,100 @@
                            (else (i64-or (i64-shl (i64-and b0 7) 18) (i64-or (i64-shl (more 1) 12) (i64-or (i64-shl (more 2) 6) (more 3))))))))
             (utf8-text-from p (i64+ i w) n (string-append out (char->string (i64->char cp)))))))))
 
+;; A symbol written as Fixpt writes one (33b3eb34, `writer.rs`'s
+;; `put_symbol`): bare if it reads back as itself, else between bars, a
+;; bar, a backslash and a control character escaped as in a string; `#u`
+;; bare, unit where unit is a symbol (`print.rs`).
+(define sw-code-at (subr kfx (string i64) i64)
+  (lambda (s i) (char->i64 (string-ref-i64 s i))))
+(define sw-control-code? (subr kfx (i64) bool)
+  (lambda (k) (or (i64< k 32) (and (i64>= k 127) (i64<= k 159)))))
+(define sw-space-code? (subr kfx (i64) bool)
+  (lambda (k)
+    "Rust's `char::is_whitespace`: Unicode's White_Space."
+    (or (and (i64>= k 9) (i64<= k 13)) (i64= k 32) (i64= k 133) (i64= k 160) (i64= k 5760)
+        (and (i64>= k 8192) (i64<= k 8202)) (i64= k 8232) (i64= k 8233) (i64= k 8239) (i64= k 8287) (i64= k 12288))))
+(define sw-delimiter-code? (subr kfx (i64) bool)
+  (lambda (k)
+    "`( ) [ ] \" ; ' ` , | \\`"
+    (or (i64= k 40) (i64= k 41) (i64= k 91) (i64= k 93) (i64= k 34) (i64= k 59) (i64= k 39) (i64= k 96) (i64= k 44) (i64= k 124) (i64= k 92))))
+(define-rec
+  (sw-any-code-from? (subr kfx ((subr kfx (i64) bool) string i64) bool)
+    (lambda (p s i)
+      (and (i64< i (string-length-i64 s))
+           (or (p (sw-code-at s i)) (sw-any-code-from? p s (i64+ i 1)))))))
+(define-rec
+  (sw-digits-from (subr kfx (string i64) i64)
+    (lambda (s i)
+      "Where the decimal digits from `i` end."
+      (if (and (i64< i (string-length-i64 s)) (i64>= (sw-code-at s i) 48) (i64<= (sw-code-at s i) 57))
+          (sw-digits-from s (i64+ i 1))
+          i))))
+(define sw-signed-from (subr kfx (string i64) i64)
+  (lambda (s i)
+    "Past a sign at `i`, if there is one."
+    (if (and (i64< i (string-length-i64 s)) (or (i64= (sw-code-at s i) 43) (i64= (sw-code-at s i) 45))) (i64+ i 1) i)))
+(define sw-integer-text? (subr kfx (string) bool)
+  (lambda (s)
+    "An integer, its sign optional (Fixpt's `parse_integer`, radix 10)."
+    (let ((i (sw-signed-from s 0)))
+      (and (i64< i (string-length-i64 s)) (i64= (sw-digits-from s i) (string-length-i64 s))))))
+(define sw-decimal-text? (subr kfx (string) bool)
+  (lambda (s)
+    "What Rust's `f64` parse takes of a text with a `.`, `e` or `E` in it:
+     a sign, digits, a point and digits, at least one digit, then an
+     exponent's `e`, a sign and digits."
+    (let* ((n (string-length-i64 s))
+           (i0 (sw-signed-from s 0))
+           (i1 (sw-digits-from s i0))
+           (i2 (if (and (i64< i1 n) (i64= (sw-code-at s i1) 46)) (sw-digits-from s (i64+ i1 1)) i1))
+           (mantissa (i64- (i64- i2 i0) (if (i64= i2 i1) 0 1))))
+      (and (i64> mantissa 0)
+           (or (i64= i2 n)
+               (and (or (i64= (sw-code-at s i2) 101) (i64= (sw-code-at s i2) 69))
+                    (let* ((j (sw-signed-from s (i64+ i2 1))) (k (sw-digits-from s j)))
+                      (and (i64> k j) (i64= k n)))))))))
+(define-rec
+  (sw-code-index-from (subr kfx (string i64 i64) i64)
+    (lambda (s k i)
+      (cond ((i64>= i (string-length-i64 s)) -1)
+            ((i64= (sw-code-at s i) k) i)
+            (else (sw-code-index-from s k (i64+ i 1)))))))
+(define sw-reads-as-number? (subr kfx (string) bool)
+  (lambda (t)
+    "Whether `t`, no `#` first, reads as a number (Fixpt's `parse_real`, radix 10)."
+    (let ((slash (sw-code-index-from t 47 0)) (n (string-length-i64 t)))
+      (cond ((or (string=? t "+inf.0") (string=? t "-inf.0") (string=? t "+nan.0") (string=? t "-nan.0")) #t)
+            ((i64>= slash 0) (and (sw-integer-text? (substring t 0 (i64->int slash))) (sw-integer-text? (substring t (i64->int (i64+ slash 1)) (i64->int n)))))
+            ((and (or (i64>= (sw-code-index-from t 46 0) 0) (i64>= (sw-code-index-from t 101 0) 0) (i64>= (sw-code-index-from t 69 0) 0))
+                  (not (and (i64>= n 3) (string=? (substring t 0 3) "..."))))
+             (sw-decimal-text? t))
+            (else (sw-integer-text? t))))))
+(define sw-symbol-needs-bars? (subr kfx (string) bool)
+  (lambda (t)
+    (or (string=? t "")
+        (sw-any-code-from? (lambda ((k i64)) (or (sw-space-code? k) (sw-control-code? k) (sw-delimiter-code? k))) t 0)
+        (i64= (sw-code-at t 0) 35)
+        (string=? t ".")
+        (sw-reads-as-number? t))))
+(define-rec
+  (sw-bar-escaped (subr kfx (string i64 string) string)
+    (lambda (s i acc)
+      (if (i64>= i (string-length-i64 s))
+          acc
+          (let ((k (sw-code-at s i)))
+            (sw-bar-escaped s (i64+ i 1)
+              (string-append acc
+                (cond ((or (i64= k 124) (i64= k 92)) (string-append "\\" (char->string (string-ref-i64 s i))))
+                      ((i64= k 10) "\\n") ((i64= k 9) "\\t") ((i64= k 13) "\\r")
+                      ((sw-control-code? k) (string-append "\\x" (string-append (hex-text k) ";")))
+                      (else (char->string (string-ref-i64 s i)))))))))))
+(define symbol-written (subr kfx (string) string)
+  (lambda (t)
+    (if (or (string=? t "#u") (not (sw-symbol-needs-bars? t)))
+        t
+        (string-append "|" (string-append (sw-bar-escaped t 0 "") "|")))))
+
 ;; A tagged literal's name, `literal:TAG` (Fixpt 9025322f, `writer.rs`'s
 ;; `literal_tag`): TAG letters, digits and `-`, at least one.
 (define-rec
@@ -144,8 +238,8 @@
                  (string-append "\"" (string-append (escaped (utf8-text-from (address u) 0 (suffix-bytes u) "") 0 "") "\""))))))
             ((is-pair? v) (string-append "(" (string-append (written (pair-car v)) (string-append (tail-written (pair-cdr v)) ")"))))
             ((is-kind? v k-string) (string-append "\"" (string-append (escaped (string-text v) 0 "") "\"")))
-            ((is-kind? v k-symbol) (symbol-text v))
-            ((is-kind? v k-keyword) (string-append "#:" (symbol-text (slot-of v 2))))
+            ((is-kind? v k-symbol) (symbol-written (symbol-text v)))
+            ((is-kind? v k-keyword) (string-append "#:" (symbol-written (symbol-text (slot-of v 2)))))
             ((or (is-big? v) (is-flonum? v) (is-kind? v k-ratnum)) (number-text v))
             ((is-kind? v k-vector) (string-append "#(" (string-append (elements-written v 0 (obj-length v)) ")")))
             ((is-kind? v k-bytevector)

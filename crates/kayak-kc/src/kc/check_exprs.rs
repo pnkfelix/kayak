@@ -3755,6 +3755,53 @@ pub mod expressions {
         }
     }
 
+    /// The scheme of global `g`'s binding, the newest, though a local of
+    /// its name be bound inside it (Fixpt's `global_binding_type`); none
+    /// if it is not defined (yet).
+    pub fn global_binding_in(mut g: Str, mut bs: Binds) -> List<kayak_rt::data::DataAt<'static, Scheme>> {
+        loop {
+            if null_p(bs) {
+                return nil::<kayak_rt::data::DataAt<'static, Scheme>>();
+            } else {
+                let tagcase_ = car(bs);
+                if Bind::__is_Bind(tagcase_) {
+                    let (n, sc, wher,) = Bind::__Bind(tagcase_);
+                    if (string_eq_p(n, g) && string_eq_p(wher, str_lit!("global"))) {
+                        return kayak_rt::heap_cons(sc, kayak_rt::nil());
+                    } else {
+                        bs = cdr(bs);
+                        continue;
+                    }
+                } else { kayak_rt::data::no_variant() }
+            }
+        }
+    }
+
+    /// Whether a procedure that may cross into a process may have atom `a`
+    /// (Fixpt's `crossing_atom_in`, its 89c267c0): reading a global's binding
+    /// only if what it holds may cross, one not defined yet relied on to
+    /// (`relied-defined`); reading any global's, `@globals`, never; else
+    /// as `crossing-atom?`. `seen`: the globals looked into already (a
+    /// procedure that reads its own global).
+    pub fn fx_crossing_atom_p(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data::DataAt<'static, St>, bound: Strings, seen: Strings, a: Str) -> bool {
+        if string_eq_p(a, str_lit!("@globals")) {
+            false
+        } else if global_atom_p(a) {
+            (string_member_p(a, seen) || {
+                let found = global_binding_in(after_prefix(a, str_lit!("g:")), cv_binds(v));
+                (null_p(found) || {
+                    let tagcase_ = car(found);
+                    if Scheme::__is_Scheme(tagcase_) {
+                        let (tvars, t,) = Scheme::__Scheme(tagcase_);
+                        string_eq_p(untransmissible(v, s, t, tvars, kayak_rt::heap_cons(a, seen)), str_lit!(""))
+                    } else { kayak_rt::data::no_variant() }
+                })
+            })
+        } else {
+            crossing_atom_p(bound, a)
+        }
+    }
+
     /// Why a value of type `t` may not cross into another process, or ""
     /// if it may (`untransmissible`): `bound`, the binders of the polys
     /// around; `seen`, the datatypes looked into.
@@ -3796,8 +3843,8 @@ pub mod expressions {
                 return untransmissible_all(v, s, ts, bound, seen);
             } else if Ty::__is_TyProc(tagcase_) {
                 let (es, ps, r,) = Ty::__TyProc(tagcase_);
-                let bad = any_of(kayak_rt::as_proc(kayak_rt::closure1s((bound,), |(bound,), a: Str| {
-                    not(crossing_atom_p(bound, a))
+                let bad = any_of(kayak_rt::as_proc(kayak_rt::closure1s((v, s, bound, seen,), |(v, s, bound, seen,), a: Str| {
+                    not(fx_crossing_atom_p(v, s, bound, seen, a))
                 })), es);
                 if null_p(bad) {
                     return untransmissible_all(v, s, kayak_rt::heap_cons(r, ps), bound, seen);
@@ -3862,6 +3909,99 @@ pub mod expressions {
             str_lit!("")
         } else {
             or_else(untransmissible(v, s, car(ts), bound, seen), untransmissible_all(v, s, cdr(ts), bound, seen))
+        }
+    }
+
+    /// The globals whose bindings atoms `es` read, and those their
+    /// bindings' procedures read in turn (`seen`, as `g:NAME`, those
+    /// looked into): what asking whether `es` may cross relies on (Fixpt's
+    /// `relied`, its 89c267c0).
+    pub fn atoms_relied(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data::DataAt<'static, St>, es: Strings, seen: Strings) -> Strings {
+        concat(map(kayak_rt::as_proc(kayak_rt::closure1s((v, s, seen,), |(v, s, seen,), a: Str| {
+            if (global_atom_p(a) && not(string_member_p(a, seen))) {
+                kayak_rt::heap_cons(after_prefix(a, str_lit!("g:")), {
+                    let found = global_binding_in(after_prefix(a, str_lit!("g:")), cv_binds(v));
+                    if null_p(found) {
+                        nil::<Str>()
+                    } else {
+                        let tagcase_ = car(found);
+                        if Scheme::__is_Scheme(tagcase_) {
+                            let (tvars, t,) = Scheme::__Scheme(tagcase_);
+                            types_relied(v, s, t, kayak_rt::heap_cons(a, seen))
+                        } else { kayak_rt::data::no_variant() }
+                    }
+                })
+            } else {
+                nil::<Str>()
+            }
+        })), es))
+    }
+
+    /// The globals what may cross of type `t` relies on: each procedure's
+    /// within it, as `untransmissible` looks into them.
+    pub fn types_relied(mut v: kayak_rt::data::DataAt<'static, Cv>, mut s: kayak_rt::data::DataAt<'static, St>, mut t: kayak_rt::data::DataAt<'static, Ty>, mut seen: Strings) -> Strings {
+        loop {
+            let tagcase_ = walk(s, t);
+            if Ty::__is_TyList(tagcase_) {
+                let (e, r,) = Ty::__TyList(tagcase_);
+                t = e;
+                continue;
+            } else if Ty::__is_TyRef(tagcase_) {
+                let (e, r,) = Ty::__TyRef(tagcase_);
+                t = e;
+                continue;
+            } else if Ty::__is_TyShape(tagcase_) {
+                let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+                return concat(map(kayak_rt::as_proc(kayak_rt::closure1s((v, s, seen,), |(v, s, seen,), x: kayak_rt::data::DataAt<'static, Ty>| {
+                    types_relied(v, s, x, seen)
+                })), ts));
+            } else if Ty::__is_TyProc(tagcase_) {
+                let (es, ps, r,) = Ty::__TyProc(tagcase_);
+                return onto(atoms_relied(v, s, es, seen), concat(map(kayak_rt::as_proc(kayak_rt::closure1s((v, s, seen,), |(v, s, seen,), x: kayak_rt::data::DataAt<'static, Ty>| {
+                    types_relied(v, s, x, seen)
+                })), kayak_rt::heap_cons(r, ps))));
+            } else if Ty::__is_TyData(tagcase_) {
+                let (d, args,) = Ty::__TyData(tagcase_);
+                if (null_p(args) || string_eq_p(d, str_lit!("%addr")) || string_eq_p(d, str_lit!("%inbox"))) {
+                    return nil::<Str>();
+                } else if (string_eq_p(d, str_lit!("%icell")) || string_eq_p(d, str_lit!("%array"))) {
+                    t = car(args);
+                    continue;
+                } else if string_eq_p(d, str_lit!("%mu")) {
+                    t = car(cdr(args));
+                    continue;
+                } else if string_member_p(d, seen) {
+                    return nil::<Str>();
+                } else if (dt_named_p(d, cv_dts(v)) && not(generative_p(v, walk(s, t)))) {
+                    return concat(map(kayak_rt::as_proc(kayak_rt::closure1s((v, s, seen, d,), |(v, s, seen, d,), x: kayak_rt::data::DataAt<'static, Ty>| {
+                        types_relied(v, s, x, kayak_rt::heap_cons(d, seen))
+                    })), concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Variant>| {
+                        let tagcase_ = x;
+                        if Variant::__is_Variant(tagcase_) {
+                            let (tag, fields,) = Variant::__Variant(tagcase_);
+                            fields
+                        } else { kayak_rt::data::no_variant() }
+                    })), instantiate_variants(family_of(v, d), args, variants_of(v, d))))));
+                } else {
+                    return nil::<Str>();
+                }
+            } else {
+                let other = tagcase_;
+                return nil::<Str>();
+            }
+        }
+    }
+
+    /// Each global of `gs` noted relied on to hold what may cross, for
+    /// its definitions to be held to it (`relied-defined`).
+    pub fn relied_noted(mut s: kayak_rt::data::DataAt<'static, St>, mut gs: Strings) -> kayak_rt::data::DataAt<'static, St> {
+        loop {
+            if null_p(gs) {
+                return s;
+            } else {
+                (s, gs) = (note_fact(s, str_lit!("%relied"), 0i64, car(gs)), cdr(gs));
+                continue;
+            }
         }
     }
 
@@ -4259,9 +4399,10 @@ pub mod expressions {
     }
 
     /// Each name a process's body holds from outside it, of a transmissible
-    /// type: but the standard bindings, which are the runtime's.
+    /// type: but the standard bindings, which are the runtime's. The globals
+    /// their procedures read noted relied on (`relied-noted`).
     pub fn holds_checked(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data::DataAt<'static, St>, id: i64) -> kayak_rt::data::DataAt<'static, St> {
-        map(kayak_rt::as_proc(kayak_rt::closure1s((v, s, id,), |(v, s, id,), f: kayak_rt::data::DataAt<'static, Fact>| {
+        relied_noted(s, concat(map(kayak_rt::as_proc(kayak_rt::closure1s((v, s, id,), |(v, s, id,), f: kayak_rt::data::DataAt<'static, Fact>| {
             let tagcase_ = f;
             if Fact::__is_Fact(tagcase_) {
                 let (file, pos, what,) = Fact::__Fact(tagcase_);
@@ -4269,34 +4410,33 @@ pub mod expressions {
                     let name = after_prefix(what, str_lit!("held "));
                     let found = scope_bind(name, v);
                     if null_p(found) {
-                        ()
+                        the::<Strings>(nil::<Str>())
                     } else {
                         let tagcase_ = car(found);
                         if Bind::__is_Bind(tagcase_) {
                             let (n, sc, wher,) = Bind::__Bind(tagcase_);
                             if (string_eq_p(wher, str_lit!("prim")) || has_prefix_p(name, str_lit!("made--load--"))) {
-                                ()
+                                the::<Strings>(nil::<Str>())
                             } else {
                                 let tagcase_ = sc;
                                 if Scheme::__is_Scheme(tagcase_) {
                                     let (tvars, t,) = Scheme::__Scheme(tagcase_);
                                     let why = untransmissible(v, s, t, tvars, nil::<Str>());
                                     if string_eq_p(why, str_lit!("")) {
-                                        ()
+                                        types_relied(v, s, t, nil::<Str>())
                                     } else {
                                         match refuse(v, string_append(str_lit!("a process may share nothing that can be written, and its body holds `"), string_append(name, string_append(str_lit!("`: "), why)))) {};
-                                        ()
+                                        the::<Strings>(nil::<Str>())
                                     }
                                 } else { kayak_rt::data::no_variant() }
                             }
                         } else { kayak_rt::data::no_variant() }
                     }
                 } else {
-                    ()
+                    the::<Strings>(nil::<Str>())
                 }
             } else { kayak_rt::data::no_variant() }
-        })), st_facts(s));
-        s
+        })), st_facts(s))))
     }
 
     /// Whether atom `a` interferes with `b`, one way, on regions that may be
@@ -4874,11 +5014,11 @@ pub mod expressions {
                 let (t, es, s,) = Res::__Res(tagcase_);
                 res(t, nil::<Str>(), kfx_restricted(v, s, string_append(name, str_lit!(" as a value, FX-26's variadic one, which KFX has not (C188)"))))
             } else { kayak_rt::data::no_variant() }
-        } else if (string_eq_p(name, str_lit!("%sched")) && std_prim_p(v, name) && not(has_prefix_p(cv_file(v), str_lit!("fx26:")))) {
+        } else if ((string_eq_p(name, str_lit!("%sched")) || has_prefix_p(name, str_lit!("%processes:"))) && std_prim_p(v, name) && not(has_prefix_p(cv_file(v), str_lit!("fx26:")))) {
             // The scheduler's runtime (C218), named only by a module file built in,
             // as Fixpt's `built_in_only` has it: it says nothing of what the tasks
-            // it is given do.
-            match refuse(v, str_lit!("%sched is named only by a module file built in")) {}
+            // it is given do; and its cell of anything (Fixpt's 89c267c0).
+            match refuse(v, string_append(name, str_lit!(" is named only by a module file built in"))) {}
         } else if (string_eq_p(name, str_lit!("certify-nat")) && std_prim_p(v, name)) {
             // Named only to call it (C187; Fixpt's F16): bound to another name,
             // its call would escape the rule.
@@ -5697,9 +5837,10 @@ pub mod expressions {
                     let seen = masked(map(kayak_rt::as_proc(kayak_rt::closure1s((s,), |(s,), a: Str| {
                         resolve_atom(s, a)
                     })), es), name);
-                    let bad = any_of(kayak_rt::as_proc(kayak_rt::closure1s((), |(), a: Str| {
-                        not(crossing_atom_p(nil::<Str>(), a))
+                    let bad = any_of(kayak_rt::as_proc(kayak_rt::closure1s((v, s,), |(v, s,), a: Str| {
+                        not(fx_crossing_atom_p(v, s, nil::<Str>(), nil::<Str>(), a))
                     })), seen);
+                    let s = relied_noted(s, onto(types_relied(v, s, m, nil::<Str>()), atoms_relied(v, s, seen, nil::<Str>())));
                     if not(string_eq_p(why, str_lit!(""))) {
                         match refuse(v, string_append(str_lit!("a process's messages are copied to it, so they must be transmissible, and a "), string_append(show_ty(s, m), string_append(str_lit!(" is not: "), why)))) {}
                     } else if not(null_p(bad)) {
@@ -9953,8 +10094,8 @@ pub mod expressions {
                     let tagcase_ = car(found);
                     if Bind::__is_Bind(tagcase_) {
                         let (n, sc, wher,) = Bind::__Bind(tagcase_);
-                        if (string_eq_p(n, str_lit!("%sched")) && string_eq_p(wher, str_lit!("prim")) && not(has_prefix_p(cv_file(v), str_lit!("fx26:")))) {
-                            return match refuse(v, str_lit!("%sched is named only by a module file built in")) {};
+                        if ((string_eq_p(n, str_lit!("%sched")) || has_prefix_p(n, str_lit!("%processes:"))) && string_eq_p(wher, str_lit!("prim")) && not(has_prefix_p(cv_file(v), str_lit!("fx26:")))) {
+                            return match refuse(v, string_append(n, str_lit!(" is named only by a module file built in"))) {};
                         } else {
                             if string_eq_p(wher, str_lit!("broken")) {
                                 return match refuse(v, broken_said(v, n)) {};
@@ -12592,9 +12733,30 @@ pub mod expressions {
                 } else {
                     ()
                 };
-                r
+                res(t, es, relied_noted(s, kinds_relied(v, s, tvars, from)))
             } else { kayak_rt::data::no_variant() }
         } else { kayak_rt::data::no_variant() }
+    }
+
+    /// The globals a `sendable` binder's type, where the call solved it,
+    /// relies on (`types-relied`), as `kinds-each` finds the binders.
+    pub fn kinds_relied(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data::DataAt<'static, St>, tvars: Strings, k: i64) -> Strings {
+        if null_p(tvars) {
+            nil::<Str>()
+        } else {
+            onto(if (string_member_p(binder_kind(car(tvars)), expressions_names_10()) && string_eq_p(binder_kind(car(tvars)), str_lit!("sendable"))) {
+                let tagcase_ = walk(s, ty_meta(k));
+                if Ty::__is_TyMeta(tagcase_) {
+                    let (j,) = Ty::__TyMeta(tagcase_);
+                    the::<Strings>(nil::<Str>())
+                } else {
+                    let other = tagcase_;
+                    types_relied(v, s, zonk(s, other), nil::<Str>())
+                }
+            } else {
+                nil::<Str>()
+            }, kinds_relied(v, s, cdr(tvars), i64_plus(k, 1i64)))
+        }
     }
 
     #[inline]

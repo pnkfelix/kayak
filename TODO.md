@@ -2938,3 +2938,24 @@ rest, counted so (`run-fixpt-programs`, 102), and kc has none of it:
   `fx26/cg.kfx`'s port has it not; an optimization, no answer changes.
 - **KFX**: a mapping keyed by pairs still waits (C194, §36); KFX's Rust
   mapping keys by address alone.
+- **Since the pin moved to Fixpt b7396c3a (C650)**, refused by the engine's
+  checker (108) and by kc, or not carried:
+  - **`|…|` symbols and raw strings** (33b3eb34, 4f96367a, 7dc8d09e):
+    kayak's reader (`kfx/read.kfx`) reads neither a symbol between bars
+    nor `#r"…"`, `#utf8r"…"`. The writers carry 33b3eb34 (a symbol
+    between bars where it would not read back bare, `%written`).
+    `run/written-atoms.fx`, `run/raw-strings.fx`.
+  - **`equal?` by the operands' types, of a quoted symbol** (d7827d3d,
+    155c8862), `eqv?`'s witness's plan (b5226f6e): with `equal?` above.
+    `run/equal-kinds.fx`, `run/string-symbol.fx`; `run/equal-symbol.fx`
+    needs `gensym` too.
+  - **`(string->symbol "lit")` compiled as the quote** (07b3b623): an
+    optimization of Fixpt's compiler, not in `fx26/cg.kfx`'s port.
+  - **A module file's members inlined into another, and a member that
+    reads a field** (a8bf94fe, 3e5a1c35): with the inlining above.
+    `module-files/import-members.fx` (its `hide` in a module file).
+  - **A table's hash, 32 bits, its index slot keeping it** (7f216a08,
+    bd090a49): the runtime of keys by value above.
+  - **What a heap dump keeps** (451fa7ca): kayak makes no dump.
+  - **A standard type family read in the right table** (11b93cca): a bug
+    of Fixpt's Rust checker alone.

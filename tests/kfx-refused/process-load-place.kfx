@@ -1,7 +1,8 @@
 "A process loading a module file of a place parameter in its own place
- (C442), as Fixpt's docs/research/closed-code.md has it: a load sees the
- standard environment alone, so a process may hold it, and its state is
- the process's, made in its place."
+ (C442, which ran it). Refused since Fixpt's 89c267c0: the load's value is
+ a global's, and a process may read only a global that holds what may
+ cross, which a module of a procedure of a place does not (Fixpt says
+ `(read @globals)`, kayak the global the load made)."
 (define-effect kfx (maxeff (read @globals) spin))
 (define* start (subr (maxeff (alloc @w) (init @o) nondet spin) ((icell i64 @o)) (addr unit @w))
   (lambda (out)

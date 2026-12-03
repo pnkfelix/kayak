@@ -13,12 +13,12 @@
 ""
 ],
 "err": [
-"fixpt: <kayak>-snapshot/tests/fx26/programs/allof/cell-pair.fx:5:26: warning: a sum's label written `a`, not `#:a`, and 5 more in this file: a future version will take a sum's label only as a keyword, as types print it, in `sumof`'s variants and `sum`'s constructions: write `#:a`",
-"fixpt: <kayak>-snapshot/tests/fx26/programs/allof/cell-pair.fx:9:10: this call fits a (subr (alloc @h) () (pairof ab int @h)) and a (subr (alloc @h) () (pairof ac int @h)), whose results have no meet",
+"fixpt: <programs>/allof/cell-pair.fx:5:26: warning: a sum's label written `a`, not `#:a`, and 5 more in this file: a future version will take a sum's label only as a keyword, as types print it, in `sumof`'s variants and `sum`'s constructions: write `#:a`",
+"fixpt: <programs>/allof/cell-pair.fx:9:10: this call fits a (subr (alloc @h) () (pairof ab int @h)) and a (subr (alloc @h) () (pairof ac int @h)), whose results have no meet",
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

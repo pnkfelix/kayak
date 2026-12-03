@@ -9,7 +9,7 @@
 {
 "code": 1,
 "out": [
-"! <kayak>-snapshot/tests/fx26/programs/bloblet/flat-tagcase-apart.fx:7:21: `p` carries a (blobref o (productof (#:x i32) (#:y i32))), which cannot be taken apart into 2 name(s)",
+"! <programs>/bloblet/flat-tagcase-apart.fx:7:21: `p` carries a (blobref o (productof (#:x i32) (#:y i32))), which cannot be taken apart into 2 name(s)",
 "; both checkers agree",
 ""
 ],
@@ -17,7 +17,7 @@
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

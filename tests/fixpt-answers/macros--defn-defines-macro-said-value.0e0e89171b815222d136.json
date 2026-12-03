@@ -12,11 +12,11 @@
 ""
 ],
 "err": [
-"fixpt: the FX-26 front end: <kayak>-snapshot/tests/fx26/programs/macros/defn-defines-macro-said-value.fx:7:1: a use of `def-five`: its signature says it defines `five`, a macro of `(macro (_) expr)`, and its expansion does not",
+"fixpt: the FX-26 front end: <programs>/macros/defn-defines-macro-said-value.fx:7:1: a use of `def-five`: its signature says it defines `five`, a macro of `(macro (_) expr)`, and its expansion does not",
 ""
 ],
 "by": [
-"x86_64-linux@3d3fb5963dfdb8a80bc8edc4f0643500b3e73148"
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
 ]
 }
 ]

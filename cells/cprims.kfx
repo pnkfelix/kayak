@@ -6,7 +6,7 @@
  takes, at least and at most; Fixpt's own numbers, later, with the
  layout. What tier 1 does not do yet as Fixpt does is marked `(C122)`,
  and counted as not yet, never as an answer.
- fixpt-source: crates/fixpt-runtime/src/prim.rs@3d3fb59"
+ fixpt-source: crates/fixpt-runtime/src/prim.rs@b7396c3"
 
 "Each primitive: its name, how many arguments it takes, at least and at
  most (-1: any), and its operation."
@@ -266,6 +266,8 @@
 (define o-flush i64 236)
 "`(identity-of T)` as Fixpt's compiler calls it (C635): its description, given."
 (define o-identity-of i64 237)
+"`%written` (Fixpt's 33b3eb34): a datum as the machines write it, a string."
+(define o-written i64 238)
 (define o-fixed i64 1000)
 (define o-f64 i64 1200)
 (define o-f32-ops i64 1300)
@@ -401,7 +403,7 @@
          (pdef "%fx26-write-file" 2 2 o-write-file)
          (pdef "%fx26-sched" 3 3 o-sched) (pdef "%fx26-icell-put!" 2 2 o-icell-put) (pdef "%fx26-preempt-done" 0 0 o-preempt-done)
          (pdef "%fx26-clock" 0 0 o-clock) (pdef "%fx26-sleep-until" 1 1 o-sleep-until) (pdef "%fx26-address-identity" 0 0 o-address-identity)
-         (pdef "%fx26-flush" 0 0 o-flush) (pdef "%fx26-identity-of" 1 1 o-identity-of)
+         (pdef "%fx26-flush" 0 0 o-flush) (pdef "%fx26-identity-of" 1 1 o-identity-of) (pdef "%fx26-written" 1 1 o-written)
          (pdef "%fx26-char-in?" 2 2 o-char-in))
    (onto (fixed-families fixed-widths 0)
          (onto (family "%fx26-f64" f64-suffixes o-f64 0 13)
@@ -2417,6 +2419,7 @@
         ((i64= op o-address-identity) (fix 0))
         ((i64= op o-flush) v-unit-word)
         ((i64= op o-identity-of) a)
+        ((i64= op o-written) (make-string! (written a)))
         ((i64= op o-intern-datum) (intern-datum! a))
         ((i64= op o-keyword-p) (boolean (is-kind? a k-keyword)))
         ((i64= op o-symbol-keyword) (if (is-kind? a k-symbol) (keyword-made! a) (expected! "a symbol")))

@@ -1,0 +1,28 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--machine",
+"fx-cells-rsinterp",
+"check",
+"--reps",
+"relied-redefined.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"n 465852310202046261736503696e74000001000000010401",
+"cell 465852310d0d056963656c6c04737562720863656c6c756c617206656666656374047370696e047265616406676c6f62616c016e06706172616d73046261736503696e740672636f6e737402406b00000a0000000200010009010000040002000300070008020000000301000200040005040000000500000100060600000104070800000009000001040a0b000001040c",
+""
+],
+"err": [
+"fixpt: <programs>/processes/relied-redefined.fx:7:1: `n` is read by a procedure that may cross into a process, so it must hold what may cross, and a (ref int @c) is not: a reference at @c, which can be written",
+""
+],
+"by": [
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
+]
+}
+]
+}

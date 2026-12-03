@@ -1,0 +1,30 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"reads-any-global.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"n : int ! pure",
+"len : (subr (maxeff (read @globals) spin) () int) ! pure",
+"out : (icell int @r) ! (alloc @r)",
+""
+],
+"err": [
+"fixpt: <programs>/processes/reads-any-global.fx:8:25: `w` is declared a (addr int @w): a process may share nothing that can be written, and its body holds `len`: a procedure that has (read @globals)",
+""
+],
+"by": [
+"x86_64-linux@b7396c3a19b017854a35d5572c6f89b52ccf88c4"
+]
+}
+]
+}

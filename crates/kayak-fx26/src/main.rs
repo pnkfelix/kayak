@@ -78,9 +78,33 @@ fn say_failures() {
     }));
 }
 
+/// The REPL's own failure, a bug (a run's is a value in its entry): the
+/// terminal put back as it was before raw mode, then said. Its front was a
+/// monitored process whose failure the machine said until Fixpt's
+/// 89c267c0; the session is one loop now, which no `attempt` may hold.
+/// Inside an `attempt` (a check's refusal) nothing is said: kayak-rt's
+/// quiet hook wraps this one.
+fn say_repl_failures() {
+    std::panic::set_hook(Box::new(|info| {
+        let _ = kayak_rt::terminal_restore();
+        let p = info.payload();
+        let m = p
+            .downcast_ref::<String>()
+            .map(String::as_str)
+            .or_else(|| p.downcast_ref::<&str>().copied())
+            .unwrap_or("a failure");
+        eprintln!("kayak-fx26: the REPL failed: {m}");
+        if std::env::var_os("KAYAK_FX26_BACKTRACE").is_some() {
+            eprintln!("{}", std::backtrace::Backtrace::force_capture());
+        }
+    }));
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if !(args.is_empty() || args == ["repl"]) {
+    if args.is_empty() || args == ["repl"] {
+        say_repl_failures();
+    } else {
         say_failures();
     }
     let status = run(args);
