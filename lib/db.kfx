@@ -66,13 +66,14 @@
                           (io native) (io sys)))
 
 "A value as a node keeps it (C472): its text, made in this run and not
- yet in a file; its text, as its file has it (read, or written); in its
+ yet in a file; a datum, made in this run (C659), its text written only
+ when it is saved (`db-datum-text`); its text, as its file has it (read, or written); in its
  file, not read yet (the node's number, which names the file); in its
  shard's file, a small one (C473): the shard's number, its offset in the
  shard's values and length, and whether it is escaped there (past ASCII),
  cut out when it is read; or none, a value the database was not asked to
  keep, made again when it is read."
-(define-datatype value (v-text string) (v-read string) (v-file i64) (v-at i64 i64 i64 bool) (v-none))
+(define-datatype value (v-text string) (v-read string) (v-file i64) (v-at i64 i64 i64 bool) (v-none) (v-data sexp))
 
 "What a node read (kayak-db 4): its number, and the fingerprint its value
  had when read, by which the node is verified (`db-reads-durability`). Of
@@ -95,6 +96,9 @@
  `lib/query.kfx`'s `fmap`."
 (define-datatype imap (im-none) (im-node imap i64 node i64 imap))
 (define-datatype kmap (km-none) (km-node kmap string i64 i64 kmap))
+"Text values read as data (C659, `db-get-data`), by their nodes' numbers:
+ each the fingerprint it was read at, and the datum."
+(define-datatype pmap (pm-none) (pm-node pmap i64 i64 sexp i64 pmap))
 
 "A query being run: its key's number, what it has read so far (the newest
  first), the least durability of that, and its query's name (`db-guard!`)."
@@ -176,7 +180,9 @@
              (chains (ref (listof shard-chain acyclic) @q))
              ;; Each shard opened lazily, its segments, the newest first
              ;; (kayak-db 8); one read whole, none.
-             (segs (ref (listof shard-segs acyclic) @q))))
+             (segs (ref (listof shard-segs acyclic) @q))
+             ;; Text values read as data (C659, `db-get-data`).
+             (parsed (ref pmap @q))))
 
 "What runs a query: given the database and a key, its value."
 (define-type runner (subr qe (db sexp) string))
@@ -268,6 +274,106 @@
             ((null? (cdr xs)) (key-text (car xs)))
             (else (string-append (key-text (car xs)) (string-append " " (keys-text (cdr xs)))))))))
 
+;;; ------------------------------------------------------------ data as values
+
+"A value as data (C659; the user's: \"We should explore changing it to be
+ s-exp based\"): a datum's text, `db-datum-text`, as kc's writer has always
+ written its values (a character by its code, `#\\x20`; a string with its
+ escapes), which the reader reads back as it. Where it is and what file
+ are no part of it: a datum value is the same wherever it was made. Its
+ fingerprint, `db-datum-fingerprint`, is that text's, made by a walk of the
+ datum, no text made: so a value is the same value, as data or as text."
+(define-rec
+  (db-datum-escape (subr kfx (char) string)
+    (lambda (c)
+      "Character `c` in a string, as `db-datum-text` writes it."
+      (let ((k (char->i64 c)))
+        (cond ((char=? c #\") "\\\"")
+              ((char=? c #\\) "\\\\")
+              ((char=? c #\newline) "\\n")
+              ((char=? c #\tab) "\\t")
+              ((i64< k 32) (string-append "\\x" (string-append (hex-of k "") ";")))
+              (else (list->string (list c))))))))
+
+(define-rec
+  (db-datum-plain? (subr kfx (string i64 i64) bool)
+    (lambda (s i n)
+      "Whether `s` from `i` has no character `db-datum-escape` writes otherwise
+       than as it is."
+      (if (i64>= i n)
+          #t
+          (let ((k (char->i64 (string-ref-i64 s i))))
+            (and (i64>= k 32) (not (i64= k 34)) (not (i64= k 92)) (db-datum-plain? s (i64+ i 1) n)))))))
+
+(define-rec
+  (db-datum-text (subr kfx (sexp) string)
+    (lambda (e)
+      "Datum `e` as text."
+      (tagcase e
+        (sym (s f p) s)
+        (num (k f p) (i64->string k))
+        (big (t f p) t)
+        (real (t f p) t)
+        (chr (c f p) (string-append "#\\x" (hex-of (char->i64 c) "")))
+        (str (s f p)
+          (string-append "\"" (string-append (if (db-datum-plain? s 0 (string-length-i64 s))
+                                                 s
+                                                 (string-list-append (map db-datum-escape (string-chars s))))
+                                             "\"")))
+        (lst (xs f l p) (string-append "(" (string-append (string-list-append (db-data-text-onto xs nil)) ")"))))))
+  (db-data-text-onto (subr kfx (sexps (listof string acyclic)) (listof string acyclic))
+    (lambda (xs acc)
+      "Each of `xs` as text, spaced, in order: joined once, by the caller."
+      (cond ((null? xs) (reverse acc))
+            ((null? (cdr xs)) (reverse (cons (db-datum-text (car xs)) acc)))
+            (else (db-data-text-onto (cdr xs) (cons " " (cons (db-datum-text (car xs)) acc))))))))
+
+(define-rec
+  (db-fnv-chars (subr kfx (string i64 i64 i64) i64)
+    (lambda (s i n h)
+      "`s`'s characters from `i`, of `n`, onto `h`, as `fnv-string` takes them."
+      (if (i64= i n) h (db-fnv-chars s (i64+ i 1) n (i64* (i64-xor h (char->i64 (string-ref-i64 s i))) 1099511628211))))))
+
+(define db-fnv-text (subr kfx (string i64) i64)
+  (lambda (s h) (db-fnv-chars s 0 (string-length-i64 s) h)))
+
+(define-rec
+  (db-fnv-string-chars (subr kfx (string i64 i64 i64) i64)
+    (lambda (s i n h)
+      "A string's characters from `i` as `db-datum-text` writes them, onto `h`."
+      (if (i64= i n)
+          h
+          (db-fnv-string-chars s (i64+ i 1) n
+                            (let ((c (string-ref-i64 s i)))
+                              (let ((k (char->i64 c)))
+                                (if (and (i64>= k 32) (not (i64= k 34)) (not (i64= k 92)))
+                                    (i64* (i64-xor h k) 1099511628211)
+                                    (db-fnv-text (db-datum-escape c) h)))))))))
+
+(define-rec
+  (db-fnv-datum (subr kfx (sexp i64) i64)
+    (lambda (e h)
+      "`db-datum-text` of `e` onto `h`, a character at a time, no text made but
+       a number's."
+      (tagcase e
+        (sym (s f p) (db-fnv-text s h))
+        (num (k f p) (db-fnv-text (i64->string k) h))
+        (big (t f p) (db-fnv-text t h))
+        (real (t f p) (db-fnv-text t h))
+        (chr (c f p) (db-fnv-text (hex-of (char->i64 c) "") (db-fnv-text "#\\x" h)))
+        (str (s f p) (db-fnv-text "\"" (db-fnv-string-chars s 0 (string-length-i64 s) (db-fnv-text "\"" h))))
+        (lst (xs f l p) (db-fnv-text ")" (db-fnv-data xs (db-fnv-text "(" h)))))))
+  (db-fnv-data (subr kfx (sexps i64) i64)
+    (lambda (xs h)
+      (cond ((null? xs) h)
+            ((null? (cdr xs)) (db-fnv-datum (car xs) h))
+            (else (db-fnv-data (cdr xs) (db-fnv-text " " (db-fnv-datum (car xs) h))))))))
+
+"A datum value's fingerprint: its text's, `fnv-string`'s (its separator,
+ then its characters), made by a walk."
+(define db-datum-fingerprint (subr kfx (sexp) i64)
+  (lambda (e) (db-fnv-datum e (i64* (i64-xor (with queries fnv-offset) 31) 1099511628211))))
+
 ;;; ------------------------------------------------------------ the trees
 
 (define im-height (subr kfx (imap) i64)
@@ -318,6 +424,49 @@
       (tagcase t
         (im-none () acc)
         (im-node (l k x h r) (im-list l (cons k (im-list r acc))))))))
+
+;; The parsed values' tree (C659), as `imap`'s.
+(define pm-height (subr kfx (pmap) i64)
+  (lambda (t) (tagcase t (pm-none () 0) (pm-node (l k f x h r) h))))
+
+(define pm-make (subr kfx (pmap i64 i64 sexp pmap) pmap)
+  (lambda (l k f x r) (pm-node l k f x (i64+ 1 (let ((a (pm-height l)) (b (pm-height r))) (if (i64> a b) a b))) r)))
+
+(define pm-balanced (subr kfx (pmap i64 i64 sexp pmap) pmap)
+  (lambda (l k f x r)
+    (let ((hl (pm-height l)) (hr (pm-height r)))
+      (cond ((i64> hl (i64+ hr 1))
+             (tagcase l
+               (pm-node (ll lk lf lx lh lr)
+                 (if (i64>= (pm-height ll) (pm-height lr))
+                     (pm-make ll lk lf lx (pm-make lr k f x r))
+                     (tagcase lr (pm-node (rl rk rf rx rh rr) (pm-make (pm-make ll lk lf lx rl) rk rf rx (pm-make rr k f x r))) (pm-none () (pm-make l k f x r)))))
+               (pm-none () (pm-make l k f x r))))
+            ((i64> hr (i64+ hl 1))
+             (tagcase r
+               (pm-node (rl rk rf rx rh rr)
+                 (if (i64>= (pm-height rr) (pm-height rl))
+                     (pm-make (pm-make l k f x rl) rk rf rx rr)
+                     (tagcase rl (pm-node (ml mk mf mx mh mr) (pm-make (pm-make l k f x ml) mk mf mx (pm-make mr rk rf rx rr))) (pm-none () (pm-make l k f x r)))))
+               (pm-none () (pm-make l k f x r))))
+            (else (pm-make l k f x r))))))
+
+(define-rec
+  (pm-put (subr kfx (pmap i64 i64 sexp) pmap)
+    (lambda (t n fp x)
+      (tagcase t
+        (pm-none () (pm-node (pm-none) n fp x 1 (pm-none)))
+        (pm-node (l k f y h r)
+          (cond ((i64= n k) (pm-node l k fp x h r))
+                ((i64< n k) (pm-balanced (pm-put l n fp x) k f y r))
+                (else (pm-balanced l k f y (pm-put r n fp x))))))))
+  (pm-get (subr kfx (pmap i64 i64) (listof sexp acyclic))
+    (lambda (t n fp)
+      "`n`'s datum, read at fingerprint `fp`, as a list of one, or none."
+      (tagcase t
+        (pm-none () nil)
+        (pm-node (l k f x h r)
+          (cond ((i64= n k) (if (i64= f fp) (list x) nil)) ((i64< n k) (pm-get l n fp)) (else (pm-get r n fp))))))))
 
 (define km-height (subr kfx (kmap) i64)
   (lambda (t) (tagcase t (km-none () 0) (km-node (l k x h r) h))))
@@ -1438,7 +1587,8 @@
              (touched (the (ref (listof i64 acyclic) @q) (new nil)))
              (wholes (the (ref (listof i64 acyclic) @q) (new nil)))
              (chains (the (ref (listof shard-chain acyclic) @q) (new nil)))
-             (segs (the (ref (listof shard-segs acyclic) @q) (new nil))))))
+             (segs (the (ref (listof shard-segs acyclic) @q) (new nil)))
+             (parsed (the (ref pmap @q) (new (pm-none)))))))
 
 (define db-revision (subr qe (db) i64) (lambda (d) (get (extract d rev))))
 
@@ -1564,7 +1714,8 @@
                (b (i64+ (shard-values-start t) o))
                (x (substring t (i64->int b) (i64->int (i64+ b len)))))
           (if esc (ascii-unescaped (string-chars x) nil) x)))
-      (v-none () ""))))
+      (v-none () "")
+      (v-data (e) (db-datum-text e)))))
 
 (define node-value (subr qe (db node) string)
   (lambda (d n) (node-value-in d n)))
@@ -1593,17 +1744,16 @@
  has asked for (a transformer's phase-1 file, `phase1 REQUEST`) without
  sending every node to be verified again. Not in `models/db.qnt` yet,
  whose inputs all are from the first."
-(define db-set! (subr qe (db sexp string i64) unit)
-  (lambda (d k text du)
-    (let* ((fp ((with queries fnv-string) text (with queries fnv-offset)))
-           (i (db-id d k))
+(define db-set-value! (subr qe (db sexp i64 value i64) unit)
+  (lambda (d k fp val du)
+    (let* ((i (db-id d k))
            (old (db-node-at d i)))
       (cond
         ((and (not (null? old)) (node-input? (car old)) (i64= (node-fp (car old)) fp) (i64= (node-durability (car old)) du))
          #u)
         ((null? old)
          (let ((r (get (extract d rev))))
-           (db-put! d i (node k #t r r fp nil du (v-text text)))))
+           (db-put! d i (node k #t r r fp nil du val))))
         (else
           (let ((r (i64+ (get (extract d rev)) 1)))
             (begin
@@ -1614,7 +1764,17 @@
               (set (extract d last) (bumped (get (extract d last))
                                             (if (and (not (null? old)) (i64> (node-durability (car old)) du)) (node-durability (car old)) du)
                                             r 0))
-              (db-put! d i (node k #t r r fp nil du (v-text text))))))))))
+              (db-put! d i (node k #t r r fp nil du val)))))))))
+
+(define db-set! (subr qe (db sexp string i64) unit)
+  (lambda (d k text du)
+    (db-set-value! d k ((with queries fnv-string) text (with queries fnv-offset)) (v-text text) du)))
+
+"Input `k` set to datum `e` (C659), as `db-set!` sets one to its text:
+ the same value, and fingerprint, as `(db-datum-text e)`, kept as data."
+(define db-set-data! (subr qe (db sexp sexp i64) unit)
+  (lambda (d k e du)
+    (db-set-value! d k (db-datum-fingerprint e) (v-data e) du)))
 
 "Whether input `k` is `text`, by its fingerprint, as `db-set!` finds it
  so: its value not read."
@@ -1777,6 +1937,40 @@
                       (db-put-quiet! d i n)
                       (db-put! d i n)))))
             x))))))
+
+"`k`'s value as data (C659), current, and that the query being run read
+ it, as `db-get`: a datum value as it was made; a text value read, its
+ first datum (an empty list of none), and kept so, by its node's number
+ and fingerprint, so that it is read once, however many read it, until it
+ changes (its text kept too: a save writes what it read)."
+(define db-get-data (subr qe (db runner sexp) sexp)
+  (lambda (d run k)
+    (let ((i (db-id d k)))
+      (if (id-in? i (get (extract d frames)))
+          (begin (error (string-append "a cycle of queries, through " (key-text k))) (lst nil "" 0 0))
+          (begin
+            (db-guarded d k)
+            (db-made-current d run i k)
+            (db-node-read! d i)
+            (let* ((n0 (car (db-node-at d i)))
+                   (text (if (node-has-value? n0)
+                             ""
+                             (begin (db-said-why! d k "its value not kept, or its file gone") (db-execute d run i k (list n0)))))
+                   (n (car (db-node-at d i))))
+              (begin
+                (note-read! d i (node-durability n) (node-fp n))
+                (tagcase (node-kept n)
+                  (v-data (e) e)
+                  (else other
+                    (let ((had (pm-get (get (extract d parsed)) i (node-fp n))))
+                      (if (not (null? had))
+                          (car had)
+                          (let* ((t (if (string=? text "") (node-value-in d n) text))
+                                 (es (read-all t (key-query k) 1))
+                                 (e (if (null? es) (lst nil "" 0 0) (car es))))
+                            (begin
+                              (set (extract d parsed) (pm-put (get (extract d parsed)) i (node-fp n) e))
+                              e)))))))))))))
 
 "`k` made current, its value's fingerprint, and that the query being run
  read it (C418): a reader of a fingerprint is run again when it changes,
@@ -1962,7 +2156,13 @@
           (v-text (t)
             (if (i64> (string-length-i64 t) inline-most)
                 (in-file (list t))
-                (in-shard (payload-text t) (not (ascii-only? (string-chars t))))))))))
+                (in-shard (payload-text t) (not (ascii-only? (string-chars t))))))
+          ;; A datum (C659), written as its text.
+          (v-data (e)
+            (let ((t (db-datum-text e)))
+              (if (i64> (string-length-i64 t) inline-most)
+                  (in-file (list t))
+                  (in-shard (payload-text t) (not (ascii-only? (string-chars t)))))))))))
 
 (define-rec
   (nodes-files (subr qe (db i64 (listof i64 acyclic) (subr kfx (sexp) bool) bool made-files) made-files)

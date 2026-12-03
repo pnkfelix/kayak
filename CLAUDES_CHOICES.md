@@ -21553,3 +21553,42 @@ the change to key module facts per form *first* here?", and "Go ahead".
 - **The full check**: `check: all passed`, 4 min 54 s; kc-bench:
   variadic-300 cold 402.6 ms (-25%), body 252.0 ms (-34%), against the
   last five commits' medians. The pre-check passed first (36 s).
+
+## C659. The database's values as data: a datum value, its fingerprint by a walk, a text value read once (2026-12-03)
+
+The user, told that kc's database keeps every value as text: "We should
+explore changing it to be s-exp based", then "Yes start on (a)": the
+database's half, every query still giving text, nothing of kc changed.
+- **A value may be a datum** (`v-data`), made in the run: written as its
+  text only when saved (`value-placed`, `node-value-in`), so the files
+  are as before, and read back as text.
+- **Its text and fingerprint** (`db-datum-text`, `db-datum-fingerprint`):
+  the text kc's writer has always written (`kc-datum`'s: a character by
+  its code, a string's escapes), and its fingerprint that text's, FNV-1a
+  by a walk of the datum, no text made but a number's. So a value is the
+  same value as data or as text: an input set as one and then the other
+  makes no new revision, and a query that comes to give data keeps its
+  fingerprint. Where a datum is and its file are no part of it, as the
+  writer drops them.
+- **`db-get-data`**: a datum value as made; a text value read, its first
+  datum, kept in a side tree by the node's number and fingerprint
+  (`pmap`, `parsed`), so that a value many read is read once until it
+  changes. Its text stays as it was: text, read and written again, need
+  not be the same text (a quote, a character, spacing), and a shard
+  rewritten must hold what its fingerprint is of.
+- **`db-set-data!`**: an input set as a datum (`db-set-value!`, which
+  `db-set!` is now too).
+- **Names**: `db-` before each, `kfx/check-defs.kfx` having a
+  `datum-text` of its own.
+- **Tests**: the db corpus program's `data-values`: the fingerprint by a
+  walk the text's (a string's escapes, a character, a non-ASCII string,
+  a negative number, nested and empty lists); an input set as data read
+  as text and as data; set again as its text, no new revision; a query
+  reading it as data not run again, then run again when it changes; saved
+  and read back. Fixpt's answer, and kayak's (the corpus re-blessed:
+  db, db-verify).
+- **Next (b)**: kc's reads of values as text then read
+  (`(car (read-all (db-get …)))`, 26 places) by `db-get-data`.
+- **The full check**: `check: all passed`, 9 min 24 s; kc-bench as C658
+  (the variadic family's gains still against the medians before it). The
+  pre-check passed first (36 s).

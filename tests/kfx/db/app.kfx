@@ -71,6 +71,9 @@
               ;; Why a read of a file's text, as `len` reads it, would fail,
               ;; by a query a guard keeps from it (`guarded`).
               ((string=? q "peek") (db-guard-refusal d (k-of (string-append "file " (after-space k)))))
+              ;; How many items a `form`'s datum has (C659), read as data.
+              ((string=? q "items")
+               (i64->string (tagcase (db-get-data d run (k-of (string-append "form " (after-space k)))) (lst (xs f l p) (size xs)) (else other -1))))
               ((string=? q "total") (i64->string (sum-lens d (words-from (string-chars (db-get d run (k-of "files"))) nil nil) 0)))
               (else (begin (error (string-append "no query " k)) "")))))))
   (sum-lens (subr qe (db (listof string acyclic) i64) i64)
@@ -211,6 +214,32 @@
           (list "guarded=" (db-get d run (k-of "len a")) "," (db-get d run (k-of "file a")) ","
                 (db-get d run (k-of "peek a"))))))))
 
+"Values as data (C659): a datum's fingerprint, by a walk, is its text's;
+ an input set as data reads back as its text and as itself; set again as
+ that text, it is the same value (no new revision); a query reading it as
+ data runs again only when it changes; saved, it is written as its text
+ and read back as data."
+(define data-values (subr qe () string)
+  (lambda ()
+    (let* ((e (car (read-all "(a \"b\\n\\\"q\" #\\A 12 -3 (c d) \"λ\" ())" "test" 1)))
+           (d (db-make))
+           (fp (if (i64= (db-datum-fingerprint e) ((with queries fnv-string) (db-datum-text e) (with queries fnv-offset))) "same" "differs"))
+           (set1 (db-set-data! d (k-of "form x") e 0))
+           (text (db-get d run (k-of "form x")))
+           (back (db-datum-text (db-get-data d run (k-of "form x"))))
+           (rev (db-revision d))
+           (again (begin (db-set! d (k-of "form x") text 0) (if (i64= rev (db-revision d)) "kept" "new")))
+           (n1 (db-get d run (k-of "items x")))
+           (runs (db-runs d))
+           (n2 (db-get d run (k-of "items x")))
+           (ran2 (i64- (db-runs d) runs))
+           (n3 (begin (db-set-data! d (k-of "form x") (lst (list (sym "z" "" 0)) "" 0 0) 0) (db-get d run (k-of "items x"))))
+           (d2 (extract (reread d "test") 1))
+           (saved (db-datum-text (db-get-data d2 run (k-of "form x")))))
+      (string-list-append
+        (list "data=" fp "," (if (string=? text back) "as-text" "not-as-text") "," text "," again ","
+              n1 "/" n2 ":" (i64->string ran2) "," n3 "," saved)))))
+
 (define main (subr qe () string)
   (lambda ()
     (let ((d (db-make)))
@@ -236,4 +265,4 @@
                (collected (collect d2 (extract r2 2)))
                (chained (chained-saves d2 (extract r2 2)))
                (clash (at-once-clash d2 (extract r2 2))))
-          (string-list-append (list first " " again " " same " " longer " " side " " read-back " " edited " " other " " merged " " collected " " chained " " clash " " (guarded))))))))
+          (string-list-append (list first " " again " " same " " longer " " side " " read-back " " edited " " other " " merged " " collected " " chained " " clash " " (guarded) " " (data-values))))))))
