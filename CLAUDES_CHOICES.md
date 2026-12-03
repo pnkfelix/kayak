@@ -21218,3 +21218,56 @@ answers to kayak's two requests of this session.
 - **The full check**: `check: all passed`, 8 min 54 s; kc-bench no time
   verdicts. The pre-check passed first (25 s). A run before failed:
   async-check, at `process-load-place.kfx`, mended above.
+
+## C651. K8 step 3.1: a process placed on another worker, that only ends (2026-12-02)
+
+The user's "add todo with this design, and go to K8 step 3's first
+program" (the Ghuloum-style plan, Fixpt's hooks in the pin since C650).
+- **TODO §66**: KFX's procedures with precise global reads (`kfx` without
+  `@globals`, `define*` writing the reads in; the precision the types',
+  as Fixpt judges a procedure by its type), so that the REPL's checks may
+  cross into processes again. The user's question (resolve the globals to
+  locals and dispatch) answered: FX-26 has each piece already.
+- **`KAYAK_PLACE=spread`**, a test mode (the user's): `%sched` operation 56
+  places a spawn the first worker makes, not monitored, on the next of the
+  others in turn, answering `#t`. Its task copied whole into the shared
+  space, closures too (`placed_copy`): what a spawn's body holds may cross,
+  so the copy is sharing. Then on the worker's arrivals (`Pool`).
+- **kc's entry keeps what a worker calls**: `kc_gc_init` puts `kc_call2`'s,
+  `%adopt`'s and `%turn`'s addresses (the scheduler's procedures as kc
+  flattens `fx26:processes.fx`, `x64-scheduler-proc`) in the state's words
+  1224 to 1240; the state 156 words (kcrt's `STATE_WORDS`, kayak-jit's
+  `WORDS_IN_STATE`).
+- **A worker's loop** (kcrt-core's `worker_loop`): its state block made
+  from the first worker's at its first arrival:
+  - its stack's limit, its run's words, its heap's (none, so that its first
+    object asks for room from its own pages) and its marking word, its own;
+  - the globals' cells no roots of its collections.
+
+  Then `%adopt` on the task and `%turn` till nothing is queued, parked or
+  due; idle till the next.
+- **The run's end** (`sched::run_ended`, kcrt's `program` and kcrt-core's
+  `done`): every worker idle with nothing to take. In the test mode,
+  `kayak: placed N, adopted N` on the standard error.
+- **Past one worker, the shared space kept whole** (`shared_kept`): no
+  major or cycle frees a shared page, a shared large object, or a buffered
+  slot of an object it did not reach. 3b's restriction, here; lifted in 3f.
+- **Tests**: `tests/kc/workers/ends.fx` (=> 3): three processes, one
+  making lists on its worker's heap through a global procedure. kc-steps
+  runs `tests/kc/workers` at two workers placed, built and in process, as
+  its executable at one but for the placed line, which must say N placed
+  and N adopted, N > 0. gc-stress builds each, placed at two workers,
+  every 31st allocation, verified, under the cycle (its marking job's
+  `mark` and `copy` are refused past one worker). By hand: four workers, a
+  tiny heap, stress 1.
+- **Not yet** (docs/research/k8-threads.md, 3.1):
+  - a form's end as the barrier (the run's only);
+  - a placed process that writes, sends, fills or fails;
+  - a global read on a worker;
+  - a failure on a worker in process (its trampoline is the first
+    worker's).
+- **The full check**: `check: all passed`, 7 min 56 s; kc-steps 406
+  programs, 0 wrong; kc-bench no time verdicts. The pre-check passed
+  first (2 min 19 s). A run before failed: gc-stress's marking job ran the
+  workers' program under `mark`, refused past one worker; it runs under
+  the cycle now.

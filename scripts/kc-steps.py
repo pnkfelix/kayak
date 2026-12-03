@@ -582,6 +582,21 @@ def swept(p, db):
             if (q.stdout, q.stderr, q.returncode) != (r.stdout, r.stderr, r.returncode):
                 wrong.append("%s: at 2 workers, %s gives %s %s %d, the executable at 1 %s %s %d"
                              % (name, how, said(q.stdout), said(q.stderr), q.returncode, said(r.stdout), said(r.stderr), r.returncode))
+    # Placed (K8 step 3): a workers' program at two workers, each process
+    # the first spawns placed on the second (`KAYAK_PLACE=spread`), built and
+    # in process; as its executable at one, but that it says it placed some
+    # and the second adopted each.
+    if name.split(os.sep)[0] == "workers":
+        two = dict(os.environ, KAYAK_WORKERS="2", KAYAK_PLACE="spread")
+        for how, q in (("built", run([exe], env=two)), ("kc run", run([KC, "--db", db, "run", p], env=two))):
+            lines = q.stderr.splitlines()
+            told = [l for l in lines if l.startswith("kayak: placed ")]
+            rest = "".join(l + "\n" for l in lines if not l.startswith("kayak: placed "))
+            counts = [l[len("kayak: placed "):].split(", adopted ") for l in told]
+            placed_ok = len(counts) == 1 and counts[0][0] == counts[0][1] and int(counts[0][0]) > 0
+            if (q.stdout, rest, q.returncode) != (r.stdout, r.stderr, r.returncode) or not placed_ok:
+                wrong.append("%s: placed at 2 workers, %s gives %s %s %d, the executable at 1 %s %s %d"
+                             % (name, how, said(q.stdout), said(q.stderr), q.returncode, said(r.stdout), said(r.stderr), r.returncode))
     # And with a heap of a few words (C453): the collector called at
     # nearly every allocation, the program's answer its executable's.
     q = run([KC, "--db", db, "run", "--heap", str(TINY_HEAP), p])
@@ -614,7 +629,7 @@ def slowest_first(ps):
     scheduler's) begun first, so that no worker is left with one at the end."""
     def rank(p):
         top = os.path.relpath(p, TESTS).split(os.sep)[0]
-        return (0 if top == "loads" else 1 if top == "tasks" else 2, p)
+        return (0 if top == "loads" else 1 if top in ("tasks", "workers") else 2, p)
     return sorted(ps, key=rank)
 
 

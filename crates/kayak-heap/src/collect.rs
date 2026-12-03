@@ -473,9 +473,12 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
         std::mem::take(&mut m.buffered)
     } else {
         forget_bound();
-        buffer_left(&m.view, buffer, |o| match m.view.page_of(o) {
-            Some((c, _)) => c.is_marked(o),
-            None => m.others.contains(&o),
+        buffer_left(&m.view, buffer, |o| {
+            shared_kept()
+                || match m.view.page_of(o) {
+                    Some((c, _)) => c.is_marked(o),
+                    None => m.others.contains(&o),
+                }
         })
     };
 
@@ -502,6 +505,7 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
     // by a major one, of those it began with (a copy it made it reached).
     space::free_large(|a| {
         others.contains(&a)
+            || (shared_kept() && view.is_shared_large(a))
             || if minor {
                 !young_large.contains(&a)
             } else {
@@ -530,6 +534,10 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
         }
         let shared = !minor && c.is_shared(p);
         if unsettled.contains(&k) || !(pinned.contains(&k) || in_place || shared) {
+            continue;
+        }
+        if shared && shared_kept() {
+            c.clear_marks(p);
             continue;
         }
         if shared && !in_place {
@@ -1533,6 +1541,15 @@ impl Mark<'_> {
 /// shared object it reached (`live`, by the object's first word) still
 /// pointing into the worker's heap; one of a dead object, whose fields its
 /// sweep clears (or a large one's, freed), dropped.
+/// Whether the shared space is kept whole (K8 step 3): past one worker,
+/// another's roots may reach what this one's do not, so no collection of
+/// one frees a shared page, a shared large object or a buffered slot of
+/// an object it did not reach, till the shared space is collected across
+/// the workers (step 3f).
+fn shared_kept() -> bool {
+    crate::sched::workers() > 1
+}
+
 fn buffer_left(view: &View, slots: Vec<usize>, live: impl Fn(usize) -> bool) -> Vec<usize> {
     slots
         .into_iter()
@@ -2858,10 +2875,11 @@ fn cycle_finish_from(saved: &[usize; 12], from: usize) {
     // page's not the snapshot's being so by its rule.
     forget_bound();
     let buffer = buffer_left(&m.view, space::shared_buffer_take(&m.view), |o| {
-        match m.view.page_of(o) {
-            Some((c, p)) => !snapshot.contains(&space::page_key(c, p)) || c.is_marked(o),
-            None => !large_at_start.contains(&o) || m.others.contains(&o),
-        }
+        shared_kept()
+            || match m.view.page_of(o) {
+                Some((c, p)) => !snapshot.contains(&space::page_key(c, p)) || c.is_marked(o),
+                None => !large_at_start.contains(&o) || m.others.contains(&o),
+            }
     });
     let Mark {
         view,
@@ -2872,7 +2890,11 @@ fn cycle_finish_from(saved: &[usize; 12], from: usize) {
         ..
     } = m;
     host().reported(report.into_iter().collect(), roots.reach_from, false);
-    space::free_large(|a| others.contains(&a) || !large_at_start.contains(&a));
+    space::free_large(|a| {
+        others.contains(&a)
+            || (shared_kept() && view.is_shared_large(a))
+            || !large_at_start.contains(&a)
+    });
     let mut swept: Vec<(&'static space::Chunk, usize)> = freed;
     let mut sparse: Vec<(&'static space::Chunk, usize, usize)> = Vec::new();
     let unsettled = space::unsettled();
@@ -2881,7 +2903,7 @@ fn cycle_finish_from(saved: &[usize; 12], from: usize) {
         if evacuated.contains(&k) {
             continue;
         }
-        if !snapshot.contains(&k) || unsettled.contains(&k) {
+        if !snapshot.contains(&k) || unsettled.contains(&k) || (c.is_shared(p) && shared_kept()) {
             c.clear_marks(p);
             continue;
         }

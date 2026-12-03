@@ -97,6 +97,21 @@ heap_program() {
         [ "$pinned" = 0 ] || { echo "gc-stress: kc's $f built, major $major: $pinned collections pinned pages" >&2; return 1; }
     done
 }
+# A workers' program (K8 step 3), built: at two workers, each process the
+# first spawns placed on the second (`KAYAK_PLACE=spread`), a collection
+# every 31st allocation on each, verified, under the cycle (past one
+# worker the others are refused); placed and adopted alike.
+workers_program() {
+    f=$1
+    db=$2
+    want=$(sed -n '1s/^;; => //p' "$f")
+    ./target/release/kc --db "$db/db" --rt target/release/libkayak_kcrt.a build "$f" "$db/exe" >/dev/null 2>&1 \
+        || { echo "gc-stress: kc's $f: kc build fails" >&2; return 1; }
+    got=$(KAYAK_GC_MAJOR=cycle KAYAK_WORKERS=2 KAYAK_PLACE=spread KAYAK_GC_STRESS=31 KAYAK_GC_POISON=1 KAYAK_GC_VERIFY=1 "$db/exe" 2>"$db/err" | tail -1)
+    [ "$got" = "$want" ] || { echo "gc-stress: kc's $f built, placed at 2 workers: $got, not $want" >&2; tail -3 "$db/err" >&2; return 1; }
+    grep -qE '^kayak: placed ([1-9][0-9]*), adopted \1$' "$db/err" \
+        || { echo "gc-stress: kc's $f built, placed at 2 workers: $(grep 'kayak: placed' "$db/err" || echo 'none placed')" >&2; return 1; }
+}
 pids=
 k=0
 for f in tests/kc/heap/*.fx; do
@@ -105,11 +120,17 @@ for f in tests/kc/heap/*.fx; do
     heap_program "$f" "$kcdb/$k" &
     pids="$pids $!"
 done
+for f in tests/kc/workers/*.fx; do
+    k=$((k + 1))
+    mkdir "$kcdb/$k"
+    workers_program "$f" "$kcdb/$k" &
+    pids="$pids $!"
+done
 failed=0
 for p in $pids; do wait "$p" || failed=1; done
 [ $failed = 0 ] || { rm -rf "$kcdb"; exit 1; }
 rm -rf "$kcdb"
-echo "gc-stress: kc's code in kayak-rt's heap, in process and built (each major), a collection every 31 allocations, verified"
+echo "gc-stress: kc's code in kayak-rt's heap, in process and built (each major), a collection every 31 allocations, verified; the workers' programs placed at 2 workers"
 fi
 if wants compiler; then
 # The compiler making itself, every 300007th: boot/src/kfx/ again.

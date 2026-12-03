@@ -75,6 +75,15 @@ impl Host for Kc {
     fn worker(&self) -> u64 {
         sched::this_worker()
     }
+    /// The state block, the routine's block's address less its offset,
+    /// 688 (x64.kfx's `kc_gc`): what a worker's is made from (K8 step 3).
+    fn run_state(&self) -> u64 {
+        if self.block.is_null() {
+            0
+        } else {
+            self.block as u64 - BLOCK_AT
+        }
+    }
     /// The shared space's (K8): I-cells and mailboxes made there.
     fn shared_room(&mut self, words: u64) -> Result<u64, String> {
         Ok(kayak_heap::space::shared_words(words as usize).addr() as u64)
@@ -106,11 +115,86 @@ pub(crate) fn reset() {
     kayak_heap::roots::runtime_slots(Some(sched::roots));
 }
 
+/// The state block's words (x64.kfx's layout, kcrt's `STATE_WORDS`) and
+/// those a worker's own is made from or sets apart: the stack's limit,
+/// kc's run's words from 664 (the prompts, the run's base, the heap's next
+/// word), the collector's block from 688 (its space, end, stack base,
+/// globals' cells' run), the marking word's address, and what a worker
+/// calls, `kc_call2`, `%adopt` and `%turn`.
+const STATE_WORDS: usize = 156;
+const BLOCK_AT: u64 = 688;
+const W_STACK_LIMIT: usize = 16 / 8;
+const W_RUN: usize = 664 / 8;
+const W_RUN_END: usize = 752 / 8;
+const W_MARKING: usize = 1216 / 8;
+const W_CALL2: usize = 1224 / 8;
+const W_ADOPT: usize = 1232 / 8;
+const W_TURN: usize = 1240 / 8;
+const WORKER_STACK: usize = 64 << 20;
+const WORKER_STACK_ROOM: usize = 1 << 20;
+
+/// `#f`'s word.
+const FALSE: u64 = kayak_layout::value::Value::FALSE.raw();
+
+/// `kc_call2`: procedure `p` of kc's code called on `a` and `b` on state
+/// `state`, the heap as the state keeps it between calls.
+type Call2 = unsafe extern "C" fn(u64, u64, u64, u64, *const u64) -> u64;
+
+/// A worker's state block, made from the first worker's (`template`, kc's
+/// code's): its code's distance, fuel and routines the same; its stack's
+/// limit this thread's; its run's words, its heap's (none yet, so its first
+/// object asks for room, lent from this thread's pages) and its marking
+/// word's, its own; the globals' cells no roots of its collections, which
+/// are the first worker's.
+fn worker_state(template: u64) -> &'static mut [u64] {
+    // SAFETY: the first worker's state block, alive for the run, read whole.
+    let from = unsafe { std::slice::from_raw_parts(template as *const u64, STATE_WORDS) };
+    let s: &'static mut [u64] = Vec::leak(from.to_vec());
+    let here = 0u8;
+    s[W_STACK_LIMIT] =
+        (&here as *const u8 as usize).saturating_sub(WORKER_STACK - WORKER_STACK_ROOM) as u64;
+    for w in &mut s[W_RUN..W_RUN_END] {
+        *w = 0;
+    }
+    s[W_MARKING] = 0;
+    s
+}
+
+/// A worker's loop past the first (K8 step 3): each task placed on it
+/// adopted (`%adopt`, forked by its own scheduler), then turns (`%turn`)
+/// till nothing is left to run; idle till the next.
+fn worker_loop(n: u64) -> ! {
+    reset();
+    let mut state: Option<&'static mut [u64]> = None;
+    loop {
+        let (template, task) = sched::worker_next(n);
+        let s = state.get_or_insert_with(|| worker_state(template));
+        let (adopt, turn) = (s[W_ADOPT], s[W_TURN]);
+        if s[W_CALL2] == 0 || adopt == 0 || turn == 0 {
+            super::failed("kc: a process placed on a worker, and no scheduler to run it");
+        }
+        // SAFETY: `kc_call2`, kc's code's, its address `kc_gc_init` kept.
+        let call2: Call2 = unsafe { std::mem::transmute::<usize, Call2>(s[W_CALL2] as usize) };
+        let at = s.as_ptr();
+        // SAFETY: kc's code's procedures, on this worker's state block.
+        unsafe { call2(adopt, task, FALSE, 0, at) };
+        while sched::worker_has_work() {
+            // SAFETY: as above.
+            unsafe { call2(turn, 0, 0, 0, at) };
+        }
+    }
+}
+
+/// The run's end (K8 step 3): every worker idle, what was placed run.
+pub fn run_ended() {
+    sched::run_ended()
+}
+
 /// The run's workers past the first (K8 step 3a, `KAYAK_WORKERS`): each a
 /// thread of a built program's stack, its roots exact
-/// (`roots::Exact`), its heap and `%sched` its own; idle till given work
-/// (step 3b). Once per process. A count the collector cannot serve
-/// (`sched::workers_refused`) ends the process, said.
+/// (`roots::Exact`), its heap and `%sched` its own; each runs what is
+/// placed on it (step 3). Once per process. A count the collector cannot
+/// serve (`sched::workers_refused`) ends the process, said.
 pub fn start_workers() {
     static STARTED: std::sync::Once = std::sync::Once::new();
     STARTED.call_once(|| {
@@ -121,10 +205,11 @@ pub fn start_workers() {
         for n in 2..=sched::workers() {
             std::thread::Builder::new()
                 .name(format!("kc-worker-{n}"))
-                .stack_size(64 << 20)
+                .stack_size(WORKER_STACK)
                 .spawn(move || {
                     kayak_heap::collect::set_thread_host(&kayak_heap::roots::Exact);
-                    sched::worker_main(n)
+                    sched::worker_started(n);
+                    worker_loop(n)
                 })
                 .expect("a worker's thread");
         }

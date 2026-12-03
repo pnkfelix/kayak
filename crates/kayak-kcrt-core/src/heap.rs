@@ -203,6 +203,7 @@ pub fn collections() -> u64 {
 pub fn done() {
     // What its tasks' writes left parked written (C547), not lost; its
     // I-cells' claims made full (FX-26's flush at a form's end).
+    crate::sched::run_ended();
     crate::sched::drained(None);
     crate::sched::flushed();
     if let Some(l) = LENT.take()

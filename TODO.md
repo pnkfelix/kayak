@@ -2959,3 +2959,34 @@ rest, counted so (`run-fixpt-programs`, 102), and kc has none of it:
   - **What a heap dump keeps** (451fa7ca): kayak makes no dump.
   - **A standard type family read in the right table** (11b93cca): a bug
     of Fixpt's Rust checker alone.
+
+## 66. KFX's procedures with precise global reads, so checks may cross into processes again (the user, 2026-12-02)
+
+Since Fixpt's 89c267c0 (C650) a procedure crosses into a process only if
+each global it reads holds what may cross, and one that reads any global,
+`@globals`, never. KFX's sources declare `(define-effect kfx (maxeff (read
+@globals) spin))` everywhere, so no KFX procedure may cross: the live
+REPL's checks, workers since C111, run in its one loop now (a long check
+stops the machine's slices), and staging's under `attempt`. The checker
+defines no mutable global (none in `kfx/base` to `kfx/check-defs`), so
+with precise effects its procedures would cross.
+
+FX-26 has every piece (no new research): the atom `(read (globals g …))`;
+`define*`, whose type takes the reads its body is found to have (C179; the
+checker finds them for every body, to check them against what is
+declared); and transmissibility judged by recursing into each global a
+procedure reads (89c267c0). The design:
+1. **In the types, not beside them.** Fixpt judges a procedure by its
+   type, so the checker may not use the reads it found while the declared
+   type says `@globals`: that would accept a spawn Fixpt refuses (KFX ⊂
+   FX-26). The precision is the sources'.
+2. **`kfx` without `@globals`**: `(maxeff spin)`, and each definition whose
+   effect named it a `define*` (a `define-rec` group's members alike,
+   module members too), so that the checker writes its reads in. By a
+   script, mechanically; what a hand-written effect names, kept.
+3. **Measured**: the checker's own time and kfx's self-compile, the types
+   longer by the globals they name (`absorbed` keeps them in order).
+4. **Then the REPL's checks back on worker processes** (C111's `worked`,
+   its refusal a monitored failure), the front still the program's own
+   computation: its state is the REPL's mutable globals (`m-entries` and
+   eleven more) and it does terminal I/O.

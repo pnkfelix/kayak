@@ -499,6 +499,27 @@ what was already settled, what was decided, and the steps.
      only drains). kayak's 56 answers `#f` until step 3 places a process;
      the placement at first a test mode (each spawn the next worker's, the
      user's), an idle worker taking a process not yet started later.
+   - **3.1, a process placed that only ends** (`tests/kc/workers/ends.fx`;
+     as made, C651):
+     - `KAYAK_PLACE=spread`, a test mode: a spawn the first worker makes,
+       not monitored, placed on the next of the others in turn (56 answers
+       `#t`). Its task copied whole into the shared space, closures too (a
+       spawn's body holds only what may cross, so the copy is sharing);
+       the copy on the worker's arrivals.
+     - A worker's loop (kcrt-core's `worker_loop`): its state block made
+       from the first worker's (its stack's limit, its run's words, its
+       heap's, its own; the globals' cells no roots of its collections),
+       then `%adopt` and `%turn` called by `kc_call2`, whose addresses
+       `kc_gc_init` keeps in the state (words 1224 to 1240; 156 words now),
+       turning till nothing is queued, parked or due.
+     - The run's end waits for every worker idle, nothing left to take
+       (`sched::run_ended`); in the test mode it says how many were placed
+       and adopted, which kc-steps and gc-stress check.
+     - Past one worker no collection frees a shared page, a shared large
+       object or a buffered slot (3b's restriction, here; lifted in 3f).
+     - Not yet: a form's end as the barrier (only the run's); a placed
+       process that writes, sends, fills or fails; reading a global (none
+       moved into the shared space yet); a failure on a worker in process.
 4. **Migration**: an idle worker takes a parked process, copied.
 5. **`par`**: the worker yields and holds its heap, and the branches run
    on others.

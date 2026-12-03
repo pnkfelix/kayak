@@ -135,6 +135,12 @@ pub trait Host: Io {
     fn worker(&self) -> u64 {
         0
     }
+    /// The state block kc's code runs on, its address (K8 step 3): what a
+    /// worker's own is made from, to run a process placed on it; 0 for a
+    /// host whose code no worker runs, which places none.
+    fn run_state(&self) -> u64 {
+        0
+    }
     /// Room of `words` words in the shared space (K8: an I-cell's, a
     /// mailbox's), its first's address; no collection runs. The heap's own
     /// room where the runtime has no shared space.
@@ -607,41 +613,208 @@ pub fn this_worker() -> u64 {
     WORKER.get()
 }
 
-/// The workers but the first, each idle or busy (K8 step 3a: idle always;
-/// 3b on, given work by their arrival queues).
+/// The workers but the first, each idle or busy, and what is placed on
+/// them (K8 step 3): each arrival, the worker it is for and the task, a
+/// copy in the shared space; the state block a worker's is made from (the
+/// first worker's, kc's code's); the next worker a spawn is placed on; and
+/// how many were placed and adopted, said at the run's end in the test
+/// mode.
 struct Pool {
     /// The workers past the first started and idle now.
     idle: u64,
+    arrivals: Vec<(u64, u64)>,
+    template: u64,
+    next: u64,
+    placed: u64,
+    adopted: u64,
 }
 
-static POOL: std::sync::Mutex<Pool> = std::sync::Mutex::new(Pool { idle: 0 });
+static POOL: std::sync::Mutex<Pool> = std::sync::Mutex::new(Pool {
+    idle: 0,
+    arrivals: Vec::new(),
+    template: 0,
+    next: 0,
+    placed: 0,
+    adopted: 0,
+});
 static POOL_CHANGED: std::sync::Condvar = std::sync::Condvar::new();
 
+fn pool() -> std::sync::MutexGuard<'static, Pool> {
+    POOL.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// `KAYAK_PLACE=spread` (K8 step 3, the user's: a test mode first): each
+/// process the first worker spawns placed on the next of the others in
+/// turn. Else none is placed, each forked where it is spawned.
+pub fn place_mode() -> bool {
+    static ON: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ON.get_or_init(|| std::env::var("KAYAK_PLACE").is_ok_and(|v| v == "spread"))
+}
+
 /// A worker's thread past the first (its host made it, its roots exact):
-/// its number noted, then idle for ever, as it has no work to be given
-/// till step 3b.
-pub fn worker_main(n: u64) -> ! {
+/// its number noted.
+pub fn worker_started(n: u64) {
     WORKER.set(n);
-    let mut p = POOL.lock().unwrap_or_else(|e| e.into_inner());
+}
+
+/// What worker `n` is given next, waited for, idle meanwhile: the state
+/// block its own is made from and the task, a copy in the shared space.
+pub fn worker_next(n: u64) -> (u64, u64) {
+    let mut p = pool();
     p.idle += 1;
     POOL_CHANGED.notify_all();
     loop {
+        if let Some(i) = p.arrivals.iter().position(|&(w, _)| w == n) {
+            let (_, task) = p.arrivals.remove(i);
+            p.idle -= 1;
+            p.adopted += 1;
+            return (p.template, task);
+        }
         p = POOL_CHANGED.wait(p).unwrap_or_else(|e| e.into_inner());
     }
 }
 
+/// Whether this worker's scheduler has a task to run, queued or parked,
+/// or a deadline due (a worker's loop turns till it has none).
+pub fn worker_has_work() -> bool {
+    let now = clock_ns();
+    with(|s| !s.queue.is_empty() || !s.parked.is_empty() || s.timers.iter().any(|&(t, _)| t <= now))
+}
+
 /// The barrier at a form's end (K8): the first worker, with nothing left
-/// to run, waits till every other worker is idle with nothing queued for
-/// it (FX-26: a form's tasks all done before the next form).
+/// to run, waits till every other worker is idle with nothing placed on it
+/// still to take (FX-26: a form's tasks all done before the next form).
 fn barrier() {
     let others = workers() - 1;
     if others == 0 {
         return;
     }
-    let mut p = POOL.lock().unwrap_or_else(|e| e.into_inner());
-    while p.idle < others {
+    let mut p = pool();
+    while p.idle < others || !p.arrivals.is_empty() {
         p = POOL_CHANGED.wait(p).unwrap_or_else(|e| e.into_inner());
     }
+}
+
+/// A run's end (K8 step 3): the barrier, every placed process run; in the
+/// test mode, how many were placed and adopted said on the standard
+/// error, for the tests to see that they were.
+pub fn run_ended() {
+    if this_worker() != 1 || workers() == 1 {
+        return;
+    }
+    barrier();
+    let mut p = pool();
+    if place_mode() && p.placed > 0 {
+        eprintln!("kayak: placed {}, adopted {}", p.placed, p.adopted);
+        (p.placed, p.adopted) = (0, 0);
+    }
+}
+
+/// PLACE (56): the task a spawn offers, placed on the next worker, if the
+/// test mode is on, this is the first worker, and it is not monitored (a
+/// handler's crossing, a later step's); else not (`#f`), the spawn forks
+/// it here. Its copy is made in the shared space, every object it reaches
+/// that is not there, closures too: what a spawn's body may hold is
+/// transmissible (FX-26), so copying it is sharing it.
+fn place(h: &mut dyn Host) -> Result<u64, String> {
+    if !(place_mode()
+        && workers() > 1
+        && this_worker() == 1
+        && h.operand(2) == falsity()
+        && h.run_state() != 0)
+    {
+        return Ok(falsity());
+    }
+    let words = {
+        let view = crate::space::View::new();
+        placed_words(&view, h.operand(1), &mut std::collections::HashSet::new())
+    };
+    let mut r = Room::shared(h, words.max(1))?;
+    let task = {
+        let view = crate::space::View::new();
+        placed_copy(
+            &view,
+            h.operand(1),
+            &mut r,
+            &mut std::collections::HashMap::new(),
+        )
+    };
+    let state = h.run_state();
+    let mut p = pool();
+    let w = 2 + p.next % (workers() - 1);
+    p.next += 1;
+    p.template = state;
+    p.placed += 1;
+    p.arrivals.push((w, task));
+    POOL_CHANGED.notify_all();
+    Ok(boolean(true))
+}
+
+/// Whether `v` is copied to be placed: a pair or a bloblet of the space
+/// not in the shared space already.
+fn to_place(view: &crate::space::View, v: u64) -> bool {
+    (v & TAG_MASK == TAG_PAIR || v & TAG_MASK == TAG_BLOBLET)
+        && crate::collect::target_word(view, v).is_some_and(|a| !crate::space::in_shared(view, a))
+}
+
+/// The words of `v`'s copy to be placed, and of what it holds copied too,
+/// each object once.
+fn placed_words(
+    view: &crate::space::View,
+    v: u64,
+    seen: &mut std::collections::HashSet<u64>,
+) -> u64 {
+    if !to_place(view, v) || !seen.insert(v) {
+        return 0;
+    }
+    if v & TAG_MASK == TAG_PAIR {
+        let (a, d) = pair(v);
+        return 2 + placed_words(view, a, seen) + placed_words(view, d, seen);
+    }
+    let (h, o) = object_of(v);
+    let mut n = (o.end - o.main) as u64 / 8;
+    for k in 1..=o.traced as u64 {
+        n += placed_words(view, word(h + 8 * k), seen);
+    }
+    n
+}
+
+/// `v` copied into room `r` of the shared space, what it holds copied too
+/// (`placed_words`), each object once.
+fn placed_copy(
+    view: &crate::space::View,
+    v: u64,
+    r: &mut Room,
+    done: &mut std::collections::HashMap<u64, u64>,
+) -> u64 {
+    if !to_place(view, v) {
+        return v;
+    }
+    if let Some(&c) = done.get(&v) {
+        return c;
+    }
+    if v & TAG_MASK == TAG_PAIR {
+        let at = r.take(2);
+        done.insert(v, at + TAG_PAIR);
+        let (a, d) = pair(v);
+        let (a, d) = (placed_copy(view, a, r, done), placed_copy(view, d, r, done));
+        set(at, a);
+        set(at + 8, d);
+        return at + TAG_PAIR;
+    }
+    let (h, o) = object_of(v);
+    let n = (o.end - o.main) as u64 / 8;
+    let at = r.take(n);
+    for k in 0..n {
+        set(at + 8 * k, word(h + 8 * k));
+    }
+    let c = at + (v - h);
+    done.insert(v, c);
+    for k in 1..=o.traced as u64 {
+        let f = placed_copy(view, word(h + 8 * k), r, done);
+        set(at + 8 * k, f);
+    }
+    c
 }
 
 /// Nanoseconds since the run began, Fixpt's `clock_ns` (which counts from
@@ -1061,7 +1234,7 @@ pub fn op(h: &mut dyn Host) -> Result<u64, String> {
         // takes a spawned process's task `a` and its monitor's handler `b`
         // to run on another worker. Not yet (K8 step 3): the spawn forks it
         // here.
-        56 => falsity(),
+        56 => place(h)?,
         CLOCK => fixnum(h.now()),
         SLEEP_UNTIL => {
             let t = (a as i64) >> 3;

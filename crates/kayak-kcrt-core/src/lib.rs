@@ -37,7 +37,7 @@ mod heap;
 mod sched;
 mod stdio;
 pub use heap::{B_CELLS_HI, B_CELLS_LO, B_HI, B_NEXT, Heap, collections, done};
-pub use sched::start_workers;
+pub use sched::{run_ended, start_workers};
 
 // Fixpt's tags, immediates and kinds, from kayak-layout's table, Fixpt's
 // own (TODO §56, step 1), under this crate's names.

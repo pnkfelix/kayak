@@ -356,7 +356,11 @@
          752  arguments past the sixth, 58 words (C464)
          1216 the address of the thread's marking word (C590; kcrt-core's
               `know_marking`), 0 till the barrier's slow path first runs
-       153 words in all (kayak-jit's `state::WORDS_IN_STATE`, kcrt's
+         1224 `kc_call2`'s address, and 1232, 1240 those of the scheduler's
+              `%adopt` and `%turn` (0 if the program has none): what a
+              worker calls (K8 step 3; kcrt-core's `sched.rs`), kept by
+              `kc_gc_init`
+       156 words in all (kayak-jit's `state::WORDS_IN_STATE`, kcrt's
        `STATE_WORDS`). The globals' cells stay the image's: a program's
        definitions, made once, what FX-26's processes share.
 
@@ -1539,6 +1543,26 @@
 
     (hide
       (define-rec
+        (x64-scheduler-proc (subr kfx ((listof string acyclic) (listof string acyclic) string) string)
+          (lambda (kinds names member)
+            "The scheduler's procedure `member` (`%adopt`, `%turn`), as kc
+             flattens `fx26:processes.fx`'s load, `made--load--K--…scheduler…..member`;
+             `` if the program has none (K8 step 3)."
+            (let ((tail (string-append ".." member)))
+              (cond ((or (null? kinds) (null? names)) "")
+                    ((and (string=? (car kinds) "proc") (has-prefix? (car names) "made--load--")
+                          (has-suffix? (car names) tail) (>= (string-search (car names) "scheduler" 0) 0))
+                     (car names))
+                    (else (x64-scheduler-proc (cdr kinds) (cdr names) member)))))))
+
+      (define x64-worker-entry (subr kfx (string i64) string)
+        (lambda (name at)
+          "Procedure `name`'s address kept in the state's word `at`; 0 if none."
+          (if (string=? name "")
+              (string-append "    movq $0, " (string-append (i64->string at) "(%r15)\n"))
+              (string-list-append (list "    leaq " (x64-proc-symbol name) "(%rip), %rax\n    movq %rax, " (i64->string at) "(%r15)\n")))))
+
+      (define-rec
         (x64-applies? (subr kfx ((listof string acyclic) (listof string acyclic)) bool)
           (lambda (kinds names)
             "Whether the program defines `%phase1-apply`, a procedure (C448)."
@@ -1641,8 +1665,8 @@
        the first kept in a stack word the collector moves, above a base of
        its own), and its answer written (`kc_show`); a program with none
        failed (`kc_fail`, 9)."
-      (define x64-entry-support (subr kfx (bool) string)
-        (lambda (applies)
+      (define x64-entry-support (subr kfx (bool string string) string)
+        (lambda (applies adopt turn)
           (string-list-append
             (list "    .text\n    .globl kc_poll\nkc_poll:\n    call *560(%r15)\n    subq $8, %rsp\n    movq %r15, %rdi\n    call kcrt_preempt_due\n"
                   "    testq %rax, %rax\n    je .Lkc_poll_none\n    movq %rax, %r10\n    call *-28(%r10)\n    call kcrt_preempt_done\n"
@@ -1650,7 +1674,11 @@
                   "    .text\nkc_gc_init:\n    movq $0, 664(%r15)\n    leaq 8(%rsp), %rax\n"
                   "    movq %r12, 688(%r15)\n    movq %r13, 696(%r15)\n    movq %rax, 704(%r15)\n"
                   "    leaq kc_cells_lo(%rip), %rax\n    subq 208(%r15), %rax\n    subq $4, %rax\n    movq %rax, 712(%r15)\n"
-                  "    leaq kc_cells_hi(%rip), %rax\n    subq 208(%r15), %rax\n    subq $4, %rax\n    movq %rax, 720(%r15)\n    ret\n"
+                  "    leaq kc_cells_hi(%rip), %rax\n    subq 208(%r15), %rax\n    subq $4, %rax\n    movq %rax, 720(%r15)\n"
+                  ;; What a worker calls (K8 step 3): `kc_call2`, `%adopt`, `%turn`.
+                  "    leaq kc_call2(%rip), %rax\n    movq %rax, 1224(%r15)\n"
+                  (x64-worker-entry adopt 1232) (x64-worker-entry turn 1240)
+                  "    ret\n"
                   "    .globl kc_gc_call\nkc_gc_call:\n    movq %r12, 728(%r15)\n    leaq 8(%rsp), %rsi\n    leaq 688(%r15), %rdx\n"
                   ;; The heap's end kept in the block too (C616, TODO §64): a
                   ;; heap routine that makes nothing (a `%sched` op's) and
@@ -1853,7 +1881,7 @@
                  (append (map2 (lambda ((k string) (x sexp)) (if (string=? k "proc") "" (x64-part x 2))) kinds its)
                   (append (list "    movq %r12, 680(%r15)\n" "    addq $" (i64->string frame) ", %rsp\n    popq %r12\n    popq %r13\n    popq %r14\n    popq %r15\n    ret\n")
                    (append (map2 (lambda ((k string) (x sexp)) (if (string=? k "proc") "" (x64-part x 3))) kinds its)
-                           (list (x64-quotes-text its) (x64-entry-support (x64-applies? kinds names)) "    .section .note.GNU-stack,\"\",@progbits\n")))))))))))))
+                           (list (x64-quotes-text its) (x64-entry-support (x64-applies? kinds names) (x64-scheduler-proc kinds names "%adopt") (x64-scheduler-proc kinds names "%turn")) "    .section .note.GNU-stack,\"\",@progbits\n")))))))))))))
 
     "`asm-entry PATH` (C419): the object of what is no procedure's: each
      global's cell; `kc_entry`, which keeps the heap in `%r12` and `%r13` and
@@ -1881,7 +1909,7 @@
                (append (map (lambda ((x sexp)) (x64-part x 2)) its)
                 (append (list "    movq %r12, 680(%r15)\n" "    addq $" (i64->string frame) ", %rsp\n    popq %r12\n    popq %r13\n    popq %r14\n    popq %r15\n    ret\n")
                  (append (map (lambda ((x sexp)) (x64-part x 3)) its)
-                         (list quotes (x64-entry-support (x64-applies? kinds names)) "    .section .note.GNU-stack,\"\",@progbits\n")))))))))))
+                         (list quotes (x64-entry-support (x64-applies? kinds names) (x64-scheduler-proc kinds names "%adopt") (x64-scheduler-proc kinds names "%turn")) "    .section .note.GNU-stack,\"\",@progbits\n")))))))))))
 
     "A procedure's object's assembly (C419), of its `asm-item`."
     (define x64-object-text (subr kfx (sexp) string)

@@ -23,7 +23,7 @@ unsafe extern "C" {
 /// fuel, the code distance, the fuel's reserve and the `poll` routine.
 /// Fixpt's convention's words, kayak's `leave`, and kc's run's own past
 /// them (C466, kc/x64.kfx's layout; kayak-jit's `state::WORDS_IN_STATE`).
-const STATE_WORDS: usize = 153;
+const STATE_WORDS: usize = 156;
 /// kc's run's words from 664 (3, the collector's 7, the entry's stack
 /// pointer, 58 arguments) fit.
 const _: () = assert!(664 + 8 * (3 + 7 + 1 + 58) <= 8 * STATE_WORDS);
@@ -161,6 +161,8 @@ fn program() -> i32 {
     // word and its end and the state, and writes each top-level
     // expression's value.
     unsafe { kc_entry(start, start, state) };
+    // What was placed on the other workers run (K8 step 3).
+    kayak_kcrt_core::run_ended();
     kayak_kcrt_core::io_drained();
     if apply {
         give(&input);
