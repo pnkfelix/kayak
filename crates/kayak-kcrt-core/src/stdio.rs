@@ -228,6 +228,15 @@ pub fn wait_any(until: Option<i64>, input: bool, outs: &[i32]) {
             revents: 0,
         });
     }
+    // Past one worker, this thread's doorbell too (K8 step 3.5): the pool's
+    // news ends the wait (`kayak_heap::sched::bell`).
+    if let Some(fd) = kayak_heap::sched::bell() {
+        ps.push(libc::pollfd {
+            fd,
+            events: libc::POLLIN,
+            revents: 0,
+        });
+    }
     let ms = until.map_or(-1, |t| {
         ((t - crate::sched::clock_ns()).max(0) as u64)
             .div_ceil(1_000_000)

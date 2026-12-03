@@ -243,6 +243,9 @@ pub fn start_workers() {
             eprintln!("{why}");
             std::process::exit(2);
         }
+        // A worker's idle wait with I/O parked polls as the first's does
+        // (K8 step 3.5), its doorbell among the descriptors.
+        sched::poller_set(crate::stdio::wait_any);
         for n in 2..=sched::workers() {
             std::thread::Builder::new()
                 .name(format!("kc-worker-{n}"))

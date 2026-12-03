@@ -21405,3 +21405,40 @@ The user: "Okay what's most important to cover next ?", then "Yeah survey"
   placed; input on a worker.
 - **The full check**: `check: all passed`, 10 min 05 s; kc-bench no time
   verdicts. The pre-check passed first (2 min 20 s).
+
+## C655. K8 step 3.5: a placed process's output; doorbells for a worker's waits (2026-12-03)
+
+The user: "Okay keep going" (after C654: output, failures, monitored
+spawns placed), then, of a first try that looked at parked I/O each
+millisecond: "Polling descriptors every millisecond? What".
+- **Probes first**: a placed process's output, and its failure
+  unmonitored, were as at one worker already (a failure ends the run,
+  said as there; the first worker's `#u` may come first, a late effect).
+  Monitored spawns are not placed (below). A write the descriptor could not
+  take, on a worker, was parked; idle, the worker went quiet, and the first
+  said a deadlock.
+- **Doorbells, not a millisecond's poll** (the user's objection; the first
+  try was not committed): each thread an eventfd (`sched::bell`); each
+  change of the pool rings the doorbells of the threads in a poll
+  (`changed`, `Pool::bells`). An idle worker with I/O parked, or a waiter
+  of the input, is not quiet and waits in one poll of those descriptors
+  and its doorbell, its earliest deadline the timeout (the host's poll,
+  `poller_set`). Measured: no CPU in two seconds blocked.
+- **The first worker's sleep** on deadlines or its own I/O watches its
+  doorbell too past one worker (`polled_with_bell`, news since it last
+  looked not slept on): another worker's fill ends it. Before, it slept
+  till its deadline (`tests/kc/workers/wakes.fx`: 50 ms, not 2 s).
+- **In process, one output buffer for the process** (`OUTPUT`, a mutex,
+  was a thread's): a placed process's output in `kc run` went to its
+  worker's own and was lost. kc-steps found it.
+- **Tests**: `tests/kc/workers/output.fx` (three thousand lines, more than
+  a pipe holds; built and in process byte for byte as at one worker, and
+  behind a slow reader stressed at two to four workers), `wakes.fx`.
+- **Monitored spawns placed need a hook of Fixpt's**: the handler runs
+  where the process was spawned (`on-fail` need not cross), so the
+  failure must come back and the handler run in the scheduler's code on
+  that worker. A request drafted (`docs/requests/fixpt-sched-monitored.md`,
+  next, for the user to send); meanwhile none is placed, as now.
+- **The full check**: `check: all passed`, 10 min 06 s; kc-bench no time
+  verdicts. The pre-check passed first (2 min 23 s). A first full check
+  had failed in clippy (a function type named, `Poller`).

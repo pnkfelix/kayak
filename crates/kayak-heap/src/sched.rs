@@ -665,6 +665,11 @@ struct Pool {
     /// 2: one spinning, as a process that never ends spins. The run may
     /// end with it so, as at one worker, whose end runs no parked task.
     spinning: Vec<bool>,
+    /// The doorbells of the threads in a poll now (K8 step 3.5): rung at
+    /// each change, as the condition variable is notified, so that a
+    /// thread waiting for descriptors or a deadline wakes for the pool's
+    /// news too.
+    bells: Vec<i32>,
 }
 
 /// An idle worker's `looked` when it has no waiter to look at.
@@ -709,11 +714,96 @@ static POOL: std::sync::Mutex<Pool> = std::sync::Mutex::new(Pool {
     looked: Vec::new(),
     timed: Vec::new(),
     spinning: Vec::new(),
+    bells: Vec::new(),
 });
 static POOL_CHANGED: std::sync::Condvar = std::sync::Condvar::new();
 
 fn pool() -> std::sync::MutexGuard<'static, Pool> {
     POOL.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// The pool changed: every thread waiting on its condition variable woken,
+/// and every one in a poll (its doorbell rung, `Pool::bells`).
+#[allow(unsafe_code)]
+fn changed(p: &Pool) {
+    POOL_CHANGED.notify_all();
+    for &fd in &p.bells {
+        let one: u64 = 1;
+        // SAFETY: an eventfd of a thread in a poll, open for the run; eight
+        // bytes written from a live `u64`. A full count (never, at 2^64)
+        // would only fail the write, the bell rung already.
+        unsafe { libc::write(fd, std::ptr::from_ref(&one).cast(), 8) };
+    }
+}
+
+std::thread_local! {
+    /// This thread's doorbell (K8 step 3.5): an eventfd, made the first
+    /// time it is asked for past one worker; -1 before.
+    static BELL: std::cell::Cell<i32> = const { std::cell::Cell::new(-1) };
+}
+
+/// This thread's doorbell, past one worker, for a poll to watch beside its
+/// descriptors (`Pool::bells`): read ready once the pool has changed since
+/// the thread joined the poll's bells. None at one worker.
+#[allow(unsafe_code)]
+pub fn bell() -> Option<i32> {
+    if workers() == 1 {
+        return None;
+    }
+    if BELL.get() < 0 {
+        // SAFETY: a new eventfd, no pointer given.
+        let fd = unsafe { libc::eventfd(0, libc::EFD_NONBLOCK | libc::EFD_CLOEXEC) };
+        assert!(fd >= 0, "kayak: no eventfd for a worker's doorbell");
+        BELL.set(fd);
+    }
+    Some(BELL.get())
+}
+
+/// This thread's doorbell emptied, after a poll.
+#[allow(unsafe_code)]
+pub fn bell_drained() {
+    let fd = BELL.get();
+    if fd >= 0 {
+        let mut n: u64 = 0;
+        // SAFETY: the thread's own nonblocking eventfd; eight bytes read
+        // into a live `u64`; nothing to read fails harmlessly.
+        unsafe { libc::read(fd, std::ptr::from_mut(&mut n).cast(), 8) };
+    }
+}
+
+/// A host's wait: until a deadline, the input ready (if asked), or one of
+/// the descriptors writable (`Io::wait_any`).
+pub type Poller = fn(Option<i64>, bool, &[i32]);
+
+/// The host's wait for descriptors or a deadline (`Io::wait_any`'s, which
+/// watches the thread's doorbell too past one worker), for a worker's
+/// idle wait with I/O parked (K8 step 3.5): set by the host that starts
+/// workers.
+static POLLER: std::sync::OnceLock<Poller> = std::sync::OnceLock::new();
+
+/// The host's poll given (`POLLER`).
+pub fn poller_set(f: Poller) {
+    let _ = POLLER.set(f);
+}
+
+/// `wait` run with this thread's doorbell among the pool's bells (unless
+/// the pool already changed since `seen`, the events it had seen, when it
+/// is not run): a poll the pool's news ends.
+fn polled_with_bell(seen: u64, wait: impl FnOnce()) {
+    let Some(b) = bell() else {
+        wait();
+        return;
+    };
+    {
+        let mut p = pool();
+        if p.events != seen {
+            return;
+        }
+        p.bells.push(b);
+    }
+    wait();
+    pool().bells.retain(|&x| x != b);
+    bell_drained();
 }
 
 /// `KAYAK_PLACE=spread` (K8 step 3, the user's: a test mode first): each
@@ -765,7 +855,7 @@ pub fn worker_turning(n: u64) {
             p.spinning.resize(k + 1, false);
         }
         p.spinning[k] = spinning;
-        POOL_CHANGED.notify_all();
+        changed(&p);
     }
 }
 
@@ -780,9 +870,20 @@ pub fn events() -> u64 {
 /// from; or, if it has waiters, I-cells made full since `seen` (the
 /// `events` it read before it last looked at them, K8 step 3.3), `None`,
 /// for it to look again; or, if it has a deadline (K8 step 3.4), once its
-/// earliest is due, `None`, for a turn to fire it.
+/// earliest is due, `None`, for a turn to fire it; or, with I/O parked (K8
+/// step 3.5), once a descriptor is ready or the pool changed, `None`, for
+/// a turn to look.
 pub fn worker_next(n: u64, seen: u64) -> Option<(u64, u64)> {
     let waiting = with(|s| !s.icell_waiters.is_empty() || !s.mail_waiters.is_empty());
+    // Parked reads or writes, or a waiter of the input (K8 step 3.5): the
+    // worker polls their descriptors and its doorbell till one is ready,
+    // its deadline comes, or the pool changes, then turns (`io_done`).
+    let (input, outs) = with(|s| {
+        let mut outs: Vec<i32> = s.writes.iter().map(|p| p.fd).collect();
+        outs.dedup();
+        (!s.reads.is_empty() || !s.stdin_waiters.is_empty(), outs)
+    });
+    let io = input || !outs.is_empty();
     let earliest = with(|s| s.timers.iter().map(|&(t, _)| t).min());
     let k = (n - 2) as usize;
     let mut p = pool();
@@ -798,8 +899,8 @@ pub fn worker_next(n: u64, seen: u64) -> Option<(u64, u64)> {
     }
     p.idle += 1;
     p.looked[k] = if waiting { seen } else { NO_WAITERS };
-    p.timed[k] = earliest.is_some();
-    POOL_CHANGED.notify_all();
+    p.timed[k] = earliest.is_some() || io;
+    changed(&p);
     let woken = |p: &mut Pool| {
         p.idle -= 1;
         p.looked[k] = NO_WAITERS;
@@ -813,6 +914,23 @@ pub fn worker_next(n: u64, seen: u64) -> Option<(u64, u64)> {
             return Some((p.template, task));
         }
         if waiting && p.events != seen {
+            woken(&mut p);
+            return None;
+        }
+        if io && let Some(poll) = POLLER.get() {
+            if earliest.is_some_and(|t| t <= clock_ns()) {
+                woken(&mut p);
+                return None;
+            }
+            let Some(b) = bell() else {
+                unreachable!("past one worker")
+            };
+            p.bells.push(b);
+            drop(p);
+            poll(earliest, input, &outs);
+            p = pool();
+            p.bells.retain(|&x| x != b);
+            bell_drained();
             woken(&mut p);
             return None;
         }
@@ -855,7 +973,7 @@ fn others_told() {
     if workers() > 1 {
         let mut p = pool();
         p.events += 1;
-        POOL_CHANGED.notify_all();
+        changed(&p);
     }
 }
 
@@ -968,7 +1086,7 @@ fn place(h: &mut dyn Host) -> Result<u64, String> {
     p.template = state;
     p.placed += 1;
     p.arrivals.push((w, task));
-    POOL_CHANGED.notify_all();
+    changed(&p);
     Ok(boolean(true))
 }
 
@@ -1752,6 +1870,15 @@ fn timers_wait(h: &mut dyn Host, sleep: bool) -> Result<u64, String> {
         crate::collect::cycle_idle(&|| h.now(), earliest);
         if processes {
             h.process_wait(earliest.unwrap_or(-1), input);
+        } else if workers() > 1 {
+            // Past one worker (K8 step 3.5), the wait ends too at another's
+            // news (its doorbell, `polled_with_bell`): a cell it filled, a
+            // message, which this worker's tasks may wait for.
+            // News it has not looked at since its last wait: none slept.
+            let now = pool().events;
+            if LOOKED.replace(now) == now {
+                polled_with_bell(now, || h.wait_any(earliest, input, &outs));
+            }
         } else if input || !outs.is_empty() {
             h.wait_any(earliest, input, &outs);
         } else if let Some(t) = earliest {

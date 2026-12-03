@@ -617,6 +617,33 @@ what was already settled, what was decided, and the steps.
        as it is); module members promoted by kc's naming.
      - Not yet: a placed process that writes output or fails; monitored
        spawns placed; input waited for on a worker.
+   - **3.5, output and failures of a placed process** (probes first:
+     `tests/kc/workers/output.fx`, three thousand lines; as made, C655):
+     - A placed process's output, and its failure unmonitored, are as at
+       one worker already (its failure ends the run, said as there; what
+       the first worker's forms wrote before it may come first, a late
+       effect, admissible).
+     - A write the descriptor cannot take at once is parked on the worker;
+       idle, it went quiet, and the first worker said a deadlock. Now an
+       idle worker with I/O parked, or a waiter of the input, is not quiet,
+       and waits in one poll of those descriptors and its doorbell (an
+       eventfd per thread, `sched::bell`), with its earliest deadline as
+       the timeout; each change of the pool rings the doorbells of the
+       threads in such a poll (`changed`, `Pool::bells`). No CPU while it
+       waits (measured: 0.00 s over two seconds blocked).
+     - The first worker's sleep, on its deadlines or its own I/O, watches
+       its doorbell too past one worker (`polled_with_bell`): another
+       worker's fill or message ends it (`tests/kc/workers/wakes.fx`: 50 ms,
+       not its deadline's two seconds). Before, it slept on till its
+       deadline.
+     - In process (`kc run`), what kc's code writes is the process's one
+       buffer, not a thread's (`OUTPUT`): a placed process's output went
+       to its worker's own, which no one took.
+     - Not yet: monitored spawns placed. A placed process's handler runs
+       where it was spawned (Fixpt's `spawn-monitored`: `on-fail` need not
+       cross), so the failure is relayed back and the handler called on
+       the first worker, which needs the scheduler's code there: a hook
+       of Fixpt's, as `%adopt` and `%turn` were.
 4. **Migration**: an idle worker takes a parked process, copied.
 5. **`par`**: the worker yields and holds its heap, and the branches run
    on others.

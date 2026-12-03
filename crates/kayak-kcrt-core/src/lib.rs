@@ -1515,11 +1515,18 @@ pub fn failure_taken() -> String {
     FAILURE.with(|f| f.borrow_mut().take()).unwrap_or_default()
 }
 
+/// What kc's code wrote in process (C454), each value's line: given to
+/// KFX (`kayak:kc-output/1`), which writes it (`kc run`) or reads its last
+/// line (a transformer's answer). The process's, not a thread's (K8 step
+/// 3.5): a process placed on another worker writes here too, in one order
+/// with the first worker's values.
+static OUTPUT: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+
+fn output() -> std::sync::MutexGuard<'static, String> {
+    OUTPUT.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 std::thread_local! {
-    /// What kc's code wrote in process (C454), each value's line: given
-    /// to KFX (`kayak:kc-output/1`), which writes it (`kc run`) or reads
-    /// its last line (a transformer's answer).
-    static OUTPUT: std::cell::RefCell<String> = const { std::cell::RefCell::new(String::new()) };
     /// What a transformer's run in process is given (C454,
     /// `kayak:kc-give/1`): its expansion's tag and its use, as a built
     /// transformer's `--apply` reads them from its standard input.
@@ -1529,7 +1536,7 @@ std::thread_local! {
 /// Text kc's code wrote in process (C546, `write-out`), after the values
 /// written before it.
 pub(crate) fn output_push(s: &str) {
-    OUTPUT.with(|o| o.borrow_mut().push_str(s));
+    output().push_str(s);
 }
 
 std::thread_local! {
@@ -1544,7 +1551,7 @@ pub(crate) fn here() -> bool {
 
 /// kc's code's output in process, taken.
 pub fn output_taken() -> String {
-    OUTPUT.with(|o| std::mem::take(&mut *o.borrow_mut()))
+    std::mem::take(&mut *output())
 }
 
 /// A transformer's input in process: the tag on its first line, the use
@@ -1556,11 +1563,9 @@ pub fn give(input: &str) {
 
 extern "C" fn here_show(v: u64) {
     let line = written(v);
-    OUTPUT.with(|o| {
-        let mut o = o.borrow_mut();
-        o.push_str(&line);
-        o.push('\n');
-    });
+    let mut o = output();
+    o.push_str(&line);
+    o.push('\n');
 }
 
 /// What the transformer is given (`give`): the use (0) or the tag (the
