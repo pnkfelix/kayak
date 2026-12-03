@@ -21518,3 +21518,38 @@ the pin since C656).
   `schedules/arrival-order.fx`). kc-steps and gc-stress run it at 2.
 - **The full check**: `check: all passed`, 10 min 10 s; kc-bench no time
   verdicts. The pre-check passed first (2 min 19 s).
+
+## C658. A form's module facts found by search, not by reading every fact (2026-12-03)
+
+The user asked how incremental compilation stands, then: "should we make
+the change to key module facts per form *first* here?", and "Go ahead".
+- **Measured first** (perf, a one-body edit):
+  - `plain`, 1000 procedures, 450 ms: `checked` ~28% of the samples, of
+    which the check itself (`check_program_memo`, C415's memos) ~6%, the
+    rest reading the expanded program back whole (`checks PATH`, ~22%);
+    loading the file ~27%; the collector ~25%; the reader ~40% in all.
+  - `variadic`, 300, 400 ms: `mfacts` ~41%. The edit drops a `vcall`
+    fact, so `mfacts-all` changes and each of the 302 forms' `mfacts`
+    runs again, each parsing every fact to keep its own: quadratic.
+- **`mfacts-all`'s text a line each file** (`\nFILE\tFACT ...`, the file
+  a datum, its facts the newest first as before), and `mfacts` finds
+  each of its form's files by `string-search`, its facts' text cut out,
+  nothing parsed. Facts are looked up by file, place and kind
+  (`mfact-at`, `mfact-has?`), so grouping by file keeps their answers.
+- **Measured after**: the variadic edit's queries 333 to 188 ms; `mfacts`
+  ~10% of the samples, mostly each form's located text read to learn its
+  files (`kc-lform`). The 302 runs remain until a form's check gives
+  its own facts (the per-form check, step 2 of the plan).
+- **The plan next** (the user's: the per-form check first among the
+  speedups): 1, the check reads only the forms whose memo misses, by the
+  database's fingerprints; 3, the file loaded by its forms' texts; 2,
+  `checked PATH KEY`, a chain of per-form checks with early cutoff, its
+  facts its own.
+- **The user's question, then**: why facts are made by appending strings.
+  kc's database keeps every value as text (`lib/db.kfx`: keys are data,
+  values text, C417), so each reader parses again what a body wrote; the
+  reader is ~40% of an edit. The user: "We should explore changing it to
+  be s-exp based": values as data, text only on disk, next.
+- **The full check**: `check: all passed`, 4 min 54 s; kc-bench:
+  variadic-300 cold 402.6 ms (-25%), body 252.0 ms (-34%), against the
+  last five commits' medians. The pre-check passed first (36 s).
