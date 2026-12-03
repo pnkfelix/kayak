@@ -411,6 +411,23 @@ struct Sched {
     /// waker)`, kept here, as an I-cell's are, not in the mailbox, which
     /// another worker's sender writes.
     mail_waiters: Vec<(u64, u64)>,
+    /// On the worker that spawned them (K8 step 3.6): each placed
+    /// monitored process's handler, by its relay's number, kept here till
+    /// its failure is relayed back (`TAKE_RELAYED`) or its group ends
+    /// (`Pool::released`).
+    relays: Vec<(u64, u64)>,
+    /// On the worker that adopted them: each monitored group whose
+    /// handler relays its failure (Fixpt's `%adopt`), and its relay's
+    /// worker and number.
+    relaying: Vec<(i64, Relay)>,
+}
+
+/// A placed monitored process's relay (K8 step 3.6): the worker that
+/// spawned it, where its handler is, and its number there.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Relay {
+    worker: u64,
+    id: u64,
 }
 
 impl Sched {
@@ -465,6 +482,9 @@ impl Sched {
         for (m, v) in self.outbox.iter().chain(&self.mail_waiters) {
             f(std::ptr::from_ref(m).addr());
             f(std::ptr::from_ref(v).addr());
+        }
+        for (_, w) in &self.relays {
+            f(std::ptr::from_ref(w).addr());
         }
     }
 
@@ -528,6 +548,20 @@ impl Sched {
     fn forget(&mut self, t: i64) {
         self.cancelled.retain(|&c| c != t);
         self.groups.retain(|&(u, _)| u != t);
+        // A relaying group whose last task ended without failing: its
+        // handler on the spawner's worker no longer needed (K8 step 3.6).
+        if !self.relaying.is_empty() {
+            let groups = &self.groups;
+            let (done, keep): (Vec<_>, Vec<_>) = self
+                .relaying
+                .iter()
+                .partition(|&&(g, _)| !groups.iter().any(|&(_, h)| h == g));
+            if !done.is_empty() {
+                self.relaying = keep;
+                let mut p = pool();
+                p.released.extend(done.into_iter().map(|(_, r)| r));
+            }
+        }
         self.monitors.retain(|&(u, _)| u != t);
         self.parents.retain(|&(a, b)| a != t && b != t);
         self.waiting.retain(|&(u, _)| u != t);
@@ -644,7 +678,7 @@ pub fn this_worker() -> u64 {
 struct Pool {
     /// The workers past the first started and idle now.
     idle: u64,
-    arrivals: Vec<(u64, u64)>,
+    arrivals: Vec<(u64, u64, Option<Relay>)>,
     template: u64,
     next: u64,
     placed: u64,
@@ -670,6 +704,16 @@ struct Pool {
     /// thread waiting for descriptors or a deadline wakes for the pool's
     /// news too.
     bells: Vec<i32>,
+    /// Failures relayed (K8 step 3.6, `RELAY`), each to the worker that
+    /// spawned its process, for its scheduler to take (`TAKE_RELAYED`):
+    /// the relay and the message. Something to wait for there: a
+    /// supervisor waiting for its `on-fail` message, nothing runnable,
+    /// is not deadlocked (Fixpt's `docs/fx26.md`).
+    relayed: Vec<(Relay, String)>,
+    /// Relays whose group ended without failing, their handlers to drop.
+    released: Vec<Relay>,
+    /// The last relay's number.
+    relays: u64,
 }
 
 /// An idle worker's `looked` when it has no waiter to look at.
@@ -715,6 +759,9 @@ static POOL: std::sync::Mutex<Pool> = std::sync::Mutex::new(Pool {
     timed: Vec::new(),
     spinning: Vec::new(),
     bells: Vec::new(),
+    relayed: Vec::new(),
+    released: Vec::new(),
+    relays: 0,
 });
 static POOL_CHANGED: std::sync::Condvar = std::sync::Condvar::new();
 
@@ -820,15 +867,33 @@ pub fn worker_started(n: u64) {
     WORKER.set(n);
 }
 
+std::thread_local! {
+    /// The relay of the monitored process this worker is adopting (K8 step
+    /// 3.6), for its group's monitor (35) to take as `%adopt` forks it.
+    static ADOPTING: std::cell::Cell<Option<Relay>> = const { std::cell::Cell::new(None) };
+    /// The relay of the failure just taken (37), for its group's handler
+    /// to relay (`RELAY`).
+    static FAILED_RELAY: std::cell::Cell<Option<Relay>> = const { std::cell::Cell::new(None) };
+}
+
+/// Arrival `i`, taken for adoption: its task, and whether it is a
+/// monitored process's (`%adopt`'s second operand), its relay noted for
+/// the group `%adopt` makes (`ADOPTING`).
+fn arrival_taken(p: &mut Pool, i: usize) -> (u64, bool) {
+    let (_, task, relay) = p.arrivals.remove(i);
+    p.adopted += 1;
+    ADOPTING.set(relay);
+    (task, relay.is_some())
+}
+
 /// A task placed on worker `n`, taken if there is one, without waiting
 /// (K8 step 3.4): a busy worker takes its arrivals between turns, so that
-/// one placed behind a process that never ends still runs.
-pub fn worker_arrival(n: u64) -> Option<u64> {
+/// one placed behind a process that never ends still runs. With whether
+/// it is monitored (K8 step 3.6).
+pub fn worker_arrival(n: u64) -> Option<(u64, bool)> {
     let mut p = pool();
-    let i = p.arrivals.iter().position(|&(w, _)| w == n)?;
-    let (_, task) = p.arrivals.remove(i);
-    p.adopted += 1;
-    Some(task)
+    let i = p.arrivals.iter().position(|&(w, _, _)| w == n)?;
+    Some(arrival_taken(&mut p, i))
 }
 
 std::thread_local! {
@@ -873,7 +938,7 @@ pub fn events() -> u64 {
 /// earliest is due, `None`, for a turn to fire it; or, with I/O parked (K8
 /// step 3.5), once a descriptor is ready or the pool changed, `None`, for
 /// a turn to look.
-pub fn worker_next(n: u64, seen: u64) -> Option<(u64, u64)> {
+pub fn worker_next(n: u64, seen: u64) -> Option<(u64, u64, bool)> {
     let waiting = with(|s| !s.icell_waiters.is_empty() || !s.mail_waiters.is_empty());
     // Parked reads or writes, or a waiter of the input (K8 step 3.5): the
     // worker polls their descriptors and its doorbell till one is ready,
@@ -907,13 +972,12 @@ pub fn worker_next(n: u64, seen: u64) -> Option<(u64, u64)> {
         p.timed[k] = false;
     };
     loop {
-        if let Some(i) = p.arrivals.iter().position(|&(w, _)| w == n) {
-            let (_, task) = p.arrivals.remove(i);
+        if let Some(i) = p.arrivals.iter().position(|&(w, _, _)| w == n) {
             woken(&mut p);
-            p.adopted += 1;
-            return Some((p.template, task));
+            let (task, monitored) = arrival_taken(&mut p, i);
+            return Some((p.template, task, monitored));
         }
-        if waiting && p.events != seen {
+        if (waiting && p.events != seen) || p.relayed.iter().any(|(r, _)| r.worker == n) {
             woken(&mut p);
             return None;
         }
@@ -1017,16 +1081,20 @@ fn others_waited(h: &dyn Host) -> bool {
     // step 3.4, `spinner.fx` at four workers, the other worker spinning
     // for ever, so never quiet).
     let seen = LOOKED.get();
-    let now = pool().events;
+    let me = this_worker();
+    let (now, relayed) = {
+        let p = pool();
+        (p.events, p.relayed.iter().any(|(r, _)| r.worker == me))
+    };
     LOOKED.set(now);
-    if now != seen || full_waiters_woken(h) {
+    if now != seen || relayed || full_waiters_woken(h) {
         return true;
     }
     let mut p = pool();
-    while p.events == now && !p.quiet() {
+    while p.events == now && !p.quiet() && !p.relayed.iter().any(|(r, _)| r.worker == me) {
         p = POOL_CHANGED.wait(p).unwrap_or_else(|e| e.into_inner());
     }
-    let told = p.events != now;
+    let told = p.events != now || p.relayed.iter().any(|(r, _)| r.worker == me);
     LOOKED.set(p.events);
     drop(p);
     full_waiters_woken(h) || told
@@ -1054,38 +1122,95 @@ pub fn run_ended() {
     }
     barrier();
     let mut p = pool();
+    p.relayed.clear();
+    p.released.clear();
     if place_mode() && p.placed > 0 {
         eprintln!("kayak: placed {}, adopted {}", p.placed, p.adopted);
         (p.placed, p.adopted) = (0, 0);
     }
 }
 
+/// TAKE_RELAYED (58, K8 step 3.6): the oldest failure relayed to this
+/// worker, `(message . handler)`, else `#f`; the handlers of relays
+/// released (`Pool::released`) dropped.
+fn relay_taken(h: &mut dyn Host) -> Result<u64, String> {
+    if workers() == 1 {
+        return Ok(falsity());
+    }
+    let me = this_worker();
+    let n = {
+        let mut p = pool();
+        let gone: Vec<u64> = p
+            .released
+            .iter()
+            .filter(|r| r.worker == me)
+            .map(|r| r.id)
+            .collect();
+        if !gone.is_empty() {
+            p.released.retain(|r| r.worker != me);
+            with(|s| s.relays.retain(|(id, _)| !gone.contains(id)));
+        }
+        match p.relayed.iter().find(|(r, _)| r.worker == me) {
+            None => return Ok(falsity()),
+            Some((_, m)) => m.chars().count(),
+        }
+    };
+    let mut r = Room::get(h, crate::text::string_words(n) as u64 + 2)?;
+    let (relay, m) = {
+        let mut p = pool();
+        let i = p
+            .relayed
+            .iter()
+            .position(|(r, _)| r.worker == me)
+            .expect("a relay");
+        p.relayed.remove(i)
+    };
+    let handler = with(|s| {
+        let i = s
+            .relays
+            .iter()
+            .position(|&(id, _)| id == relay.id)
+            .expect("a relay's handler");
+        s.relays.remove(i).1
+    });
+    let m = string_made(&mut r, &m);
+    Ok(r.cons(m, handler))
+}
+
 /// PLACE (56): the task a spawn offers, placed on the next worker, if the
-/// test mode is on, this is the first worker, and it is not monitored (a
-/// handler's crossing, a later step's); else not (`#f`), the spawn forks
-/// it here. The task is promoted into the shared space (`promoted`), what
+/// test mode is on and this is the first worker; else not (`#f`), the
+/// spawn forks it here. A monitored one's handler (operand 2) stays here
+/// (K8 step 3.6; Fixpt's `spawn-monitored`: `on-fail` need not cross),
+/// kept by its relay's number (`Sched::relays`); the worker that adopts
+/// it relays its failure back (`RELAY`, `TAKE_RELAYED`). The task is promoted into the shared space (`promoted`), what
 /// it reaches with it, closures too, each the same object still (an
 /// I-cell it holds is its spawner's: K8 step 3.3; 3.1 copied them); one
 /// that could not move forked here.
 fn place(h: &mut dyn Host) -> Result<u64, String> {
-    if !(place_mode()
-        && workers() > 1
-        && this_worker() == 1
-        && h.operand(2) == falsity()
-        && h.run_state() != 0)
-    {
+    if !(place_mode() && workers() > 1 && this_worker() == 1 && h.run_state() != 0) {
         return Ok(falsity());
     }
     let Some(task) = promoted(h, 1)? else {
         return Ok(falsity());
     };
     let state = h.run_state();
+    let handler = h.operand(2);
     let mut p = pool();
     let w = 2 + p.next % (workers() - 1);
     p.next += 1;
     p.template = state;
     p.placed += 1;
-    p.arrivals.push((w, task));
+    let relay = (handler != falsity()).then(|| {
+        p.relays += 1;
+        Relay {
+            worker: this_worker(),
+            id: p.relays,
+        }
+    });
+    if let Some(r) = relay {
+        with(|s| s.relays.push((r.id, handler)));
+    }
+    p.arrivals.push((w, task, relay));
     changed(&p);
     Ok(boolean(true))
 }
@@ -1393,6 +1518,13 @@ pub fn op(h: &mut dyn Host) -> Result<u64, String> {
                 }
                 s.groups.push((task, task));
                 s.monitors.push((task, b));
+                // The group `%adopt` makes of a placed monitored process
+                // (K8 step 3.6): its failure relayed.
+                if n == 35
+                    && let Some(r) = ADOPTING.take()
+                {
+                    s.relaying.push((task, r));
+                }
             });
             unit()
         }
@@ -1415,6 +1547,13 @@ pub fn op(h: &mut dyn Host) -> Result<u64, String> {
                     let (m, handler) = with(|s| {
                         let f = s.failure.take().expect("a failure");
                         let t = s.current as i64;
+                        // A relaying group's failure (K8 step 3.6): its
+                        // handler, `%adopt`'s, relays it (`RELAY`).
+                        if let Some(g) = s.group_of(t)
+                            && let Some(i) = s.relaying.iter().position(|&(u, _)| u == g)
+                        {
+                            FAILED_RELAY.set(Some(s.relaying.remove(i).1));
+                        }
                         s.end(t);
                         f
                     });
@@ -1534,14 +1673,32 @@ pub fn op(h: &mut dyn Host) -> Result<u64, String> {
         // here.
         56 => place(h)?,
         // RELAY (Fixpt's 4372677f, kayak's
-        // `docs/requests/fixpt-sched-monitored.md`): a placed monitored
-        // process's failure, message `a`, handed back toward the worker
-        // that spawned it. None is placed yet, so a relay is a fault, as
-        // in Fixpt's runtime.
-        57 => return Err("%fx26-sched: a failure relayed, and no worker to take it".to_string()),
+        // `docs/requests/fixpt-sched-monitored.md`; K8 step 3.6): a placed
+        // monitored process's failure, message `a`, handed back to the
+        // worker that spawned it (`Pool::relayed`), the others told. A
+        // relay of no failure taken here is a fault, as in Fixpt's
+        // runtime.
+        57 => {
+            let Some(r) = FAILED_RELAY.take() else {
+                return Err("%fx26-sched: a failure relayed, and no worker to take it".to_string());
+            };
+            if !is_kind(a, KIND_STRING) {
+                return Err("expected a string".to_string());
+            }
+            let m: String = string_points(a)
+                .iter()
+                .map(|&c| char::from_u32(c).unwrap_or('\u{fffd}'))
+                .collect();
+            let mut p = pool();
+            p.relayed.push((r, m));
+            p.events += 1;
+            changed(&p);
+            unit()
+        }
         // TAKE_RELAYED: a failure relayed to this worker, `(message .
-        // handler)`, else `#f`; none yet.
-        58 => falsity(),
+        // handler)`, its handler the one kept at its placing; else `#f`.
+        // The handlers of groups that ended without failing dropped first.
+        58 => relay_taken(h)?,
         CLOCK => fixnum(h.now()),
         SLEEP_UNTIL => {
             let t = (a as i64) >> 3;

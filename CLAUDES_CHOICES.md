@@ -21480,3 +21480,41 @@ fetched from the clone's GitHub `origin`.
   plan for the relay's step.
 - **The full check**: `check: all passed`, 10 min 25 s; kc-bench no time
   verdicts. The pre-check passed first (60 s).
+
+## C657. K8 step 3.6: monitored spawns placed, their failures relayed back (2026-12-03)
+
+The user: "Do placing monitored spawns with the relay" (Fixpt's hooks in
+the pin since C656).
+- **Placing**: PLACE (56) places a monitored spawn too. Its handler stays
+  on the spawner's worker (`on-fail` need not cross), rooted in its
+  scheduler by a relay's number (`Sched::relays`); the arrival carries
+  the relay (`Relay`: the spawner's worker, the number).
+- **Adopting**: `worker_next` and `worker_arrival` say whether the task is
+  monitored; kcrt-core's `worker_loop` passes `%adopt` `#t` then. The
+  group `%adopt`'s `fork-group` makes is noted relaying at its monitor
+  (35), from `ADOPTING`, set as the arrival is taken.
+- **The relay**: the group's failure taken (37) notes its relay
+  (`FAILED_RELAY`); `%adopt`'s handler gives RELAY (57) the message, kept
+  as a Rust string in `Pool::relayed` (nothing of either heap crosses),
+  the others told. TAKE_RELAYED (58) on the spawner gives `(message .
+  handler)`, its own handler, which `relayed` runs as `run-task` runs a
+  failure's. A relay with no failure taken still fails, as Fixpt's.
+- **Something to wait for** (Fixpt's `docs/fx26.md`, the user's
+  reminder): the first worker's wait (`others_waited`) returns on a relay
+  for it, before and while it waits for quiet; an idle worker wakes for
+  one (`worker_next`); the telling rings doorbells.
+  `tests/kc/workers/relays.fx`: the main task waits, nothing runnable,
+  while a placed monitored process sleeps 50 ms and fails; its
+  `on-fail` message reaches the collector (1100), at 1 to 4 workers.
+- **Released**: a relaying group whose last task ends without failing
+  releases its relay (`Sched::forget`, `Pool::released`); the spawner
+  drops the handler at its next take. A run's end forgets both lists.
+- **Probes**: the monitored task programs (`trap`, `worker-fails`,
+  `one-message`, `par-branch`, `race-lost`, `race-all-lost`,
+  `icell-claim`, `relays`) built, placed at 2 and 4 workers, stressed
+  (`cycle`, 31, poison, verify): each as at one worker, but
+  `icell-claim.fx` at 4, 1042 or 1033: its two waiters on two workers,
+  their sends to the counter in either order, admissible (as
+  `schedules/arrival-order.fx`). kc-steps and gc-stress run it at 2.
+- **The full check**: `check: all passed`, 10 min 10 s; kc-bench no time
+  verdicts. The pre-check passed first (2 min 19 s).

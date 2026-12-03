@@ -645,11 +645,30 @@ what was already settled, what was decided, and the steps.
        the first worker, which needs the scheduler's code there: a hook
        of Fixpt's, as `%adopt` and `%turn` were. Fixpt's 4372677f (C656)
        has it: `%adopt`'s bool, `%sched` 57 (RELAY) and 58
-       (TAKE_RELAYED, by `relayed`, in `main-wait` and `%turn`). The
-       step owes: a failure relayed to a worker counts as something to
-       wait for (`Pool::quiet`, op 21's wait) and rings its doorbell,
-       else a supervisor waiting for its `on-fail` message, nothing
-       runnable, is reported deadlocked.
+       (TAKE_RELAYED, by `relayed`, in `main-wait` and `%turn`).
+   - **3.6, monitored spawns placed** (`tests/kc/workers/relays.fx`; as
+     made, C657):
+     - PLACE keeps a monitored process's handler on the spawner's worker,
+       rooted in its scheduler by a relay's number (`Sched::relays`); the
+       arrival carries the relay. The adopting worker calls `%adopt` with
+       `#t`; the group its monitor (35) makes is noted relaying
+       (`ADOPTING`, `Sched::relaying`).
+     - Its failure taken (37) notes the group's relay; the handler
+       `%adopt` gave it relays the message (57), a Rust string, nothing of
+       either heap crossing, to `Pool::relayed`, a telling. The spawner's
+       scheduler takes it (58) as `(message . handler)`, its own handler,
+       and runs it as a failure of its own: `on-fail`'s message sent from
+       there.
+     - Fixpt's warning: a relay is something to wait for. The first
+       worker's wait (`others_waited`) returns on one for it, and an idle
+       worker wakes for one (`worker_next`); the telling rings doorbells.
+       `relays.fx`: the main task waits, nothing runnable, 50 ms for the
+       failure: an answer, not a deadlock.
+     - A relaying group that ends without failing releases its relay
+       (`Pool::released`), its handler dropped at the spawner's next take.
+     - `tasks/icell-claim.fx` at four workers: its two waiters on two
+       workers, their sends' order is free (1042 or 1033), as
+       `schedules/arrival-order.fx`'s.
 4. **Migration**: an idle worker takes a parked process, copied.
 5. **`par`**: the worker yields and holds its heap, and the branches run
    on others.

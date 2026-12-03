@@ -133,8 +133,15 @@ const W_TURN: usize = 1240 / 8;
 const WORKER_STACK: usize = 64 << 20;
 const WORKER_STACK_ROOM: usize = 1 << 20;
 
-/// `#f`'s word.
+/// `#f`'s word, and `#t`'s.
 const FALSE: u64 = kayak_layout::value::Value::FALSE.raw();
+const TRUE: u64 = kayak_layout::value::Value::TRUE.raw();
+
+/// `%adopt`'s second operand: whether the task is a monitored process's
+/// (K8 step 3.6, Fixpt's 4372677f), its failure relayed back.
+fn monitored(m: bool) -> u64 {
+    if m { TRUE } else { FALSE }
+}
 
 /// `kc_call2`: procedure `p` of kc's code called on `a` and `b` on state
 /// `state`, the heap as the state keeps it between calls.
@@ -171,7 +178,7 @@ fn worker_loop(n: u64) -> ! {
         let next = sched::worker_next(n, seen);
         seen = sched::events();
         let s = match (next, state.as_mut()) {
-            (Some((template, _)), None) => state.insert(worker_state(template)),
+            (Some((template, _, _)), None) => state.insert(worker_state(template)),
             (_, Some(s)) => s,
             (None, None) => continue,
         };
@@ -184,7 +191,7 @@ fn worker_loop(n: u64) -> ! {
         let at = s.as_ptr();
         match next {
             // SAFETY: kc's code's procedures, on this worker's state block.
-            Some((_, task)) => unsafe { call2(adopt, task, FALSE, 0, at) },
+            Some((_, task, m)) => unsafe { call2(adopt, task, monitored(m), 0, at) },
             // I-cells made full or messages delivered by another worker
             // since this one idled, its waiters to look at (K8 steps 3.3,
             // 3.4), or its earliest deadline due: a turn looks and fires
@@ -215,9 +222,9 @@ fn worker_loop(n: u64) -> ! {
             }
             // One placed on it since, adopted (K8 step 3.4): it may be
             // behind a process that never ends.
-            if let Some(task) = sched::worker_arrival(n) {
+            if let Some((task, m)) = sched::worker_arrival(n) {
                 // SAFETY: as above.
-                unsafe { call2(adopt, task, FALSE, 0, at) };
+                unsafe { call2(adopt, task, monitored(m), 0, at) };
             }
             sched::worker_turning(n);
             // SAFETY: as above.
