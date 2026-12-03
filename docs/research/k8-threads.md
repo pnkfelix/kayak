@@ -643,7 +643,13 @@ what was already settled, what was decided, and the steps.
        where it was spawned (Fixpt's `spawn-monitored`: `on-fail` need not
        cross), so the failure is relayed back and the handler called on
        the first worker, which needs the scheduler's code there: a hook
-       of Fixpt's, as `%adopt` and `%turn` were.
+       of Fixpt's, as `%adopt` and `%turn` were. Fixpt's 4372677f (C656)
+       has it: `%adopt`'s bool, `%sched` 57 (RELAY) and 58
+       (TAKE_RELAYED, by `relayed`, in `main-wait` and `%turn`). The
+       step owes: a failure relayed to a worker counts as something to
+       wait for (`Pool::quiet`, op 21's wait) and rings its doorbell,
+       else a supervisor waiting for its `on-fail` message, nothing
+       runnable, is reported deadlocked.
 4. **Migration**: an idle worker takes a parked process, copied.
 5. **`par`**: the worker yields and holds its heap, and the branches run
    on others.

@@ -26,7 +26,7 @@
 
 // Ported from Fixpt (C544; one port since C577, the cells machine's and
 // the engine's too; scripts/fixpt-drift.py):
-// fixpt-source: crates/fixpt-runtime/src/sched.rs@b7396c3
+// fixpt-source: crates/fixpt-runtime/src/sched.rs@4372677
 
 use std::cell::RefCell;
 use std::collections::VecDeque;
@@ -1533,6 +1533,15 @@ pub fn op(h: &mut dyn Host) -> Result<u64, String> {
         // to run on another worker. Not yet (K8 step 3): the spawn forks it
         // here.
         56 => place(h)?,
+        // RELAY (Fixpt's 4372677f, kayak's
+        // `docs/requests/fixpt-sched-monitored.md`): a placed monitored
+        // process's failure, message `a`, handed back toward the worker
+        // that spawned it. None is placed yet, so a relay is a fault, as
+        // in Fixpt's runtime.
+        57 => return Err("%fx26-sched: a failure relayed, and no worker to take it".to_string()),
+        // TAKE_RELAYED: a failure relayed to this worker, `(message .
+        // handler)`, else `#f`; none yet.
+        58 => falsity(),
         CLOCK => fixnum(h.now()),
         SLEEP_UNTIL => {
             let t = (a as i64) >> 3;

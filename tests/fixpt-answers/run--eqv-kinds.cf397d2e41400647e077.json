@@ -1,0 +1,39 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"eqv-kinds.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define b : (subr pure (bool) int) ! pure",
+"define syms : rd ! pure",
+"define ints : (subr (maxeff (read @globals) spin) (int int) int) ! pure",
+"define strs : (subr (maxeff (read @globals) spin) (string string) int) ! pure",
+"define texts : (subr (maxeff (read @globals) spin) (utf8 utf8) int) ! pure",
+"define bvs : (subr (maxeff (read @globals) spin) (bytevector bytevector) int) ! pure",
+"define opt : (subr (maxeff (read @globals) spin) ((oneof nil symbol) (oneof nil symbol)) int) ! pure",
+"define refs : (subr (maxeff (read @globals) spin) ((ref int @k) (ref int @k)) int) ! pure",
+"define flos : (subr (maxeff (read @globals) spin) (f64 f64) int) ! pure",
+"define lists : (subr (maxeff (read @globals) spin) ((listof int acyclic) (listof int acyclic)) int) ! pure",
+"define both : (allof (subr pure (int int) bool) (subr pure (symbol symbol) bool)) ! pure",
+"define big : int ! pure",
+"define s1 : string ! pure",
+"define v1 : bytevector ! pure",
+"define r1 : (ref int @k) ! (alloc @k)",
+"(listof int acyclic) ! (maxeff (alloc @k) (read @globals) spin)",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@4372677f44fc02da96866ebd6904dfbf6ac5aec1"
+]
+}
+]
+}

@@ -1100,6 +1100,7 @@ both-refused processes/share-ref.fx
 both-refused processes/wait-frozen.fx
 alike processes/wait-masked-spin.fx
 both-refused processes/wait-masked.fx
+both-refused processes/worker-adopt-relay.fx
 alike processes/worker-adopt-turn.fx
 both-refused processes/writes-outside.fx
 alike query/effects.fx
@@ -1207,6 +1208,7 @@ not-yet run/eqtable.fx
 both-refused run/equal-kinds.fx
 both-refused run/equal-symbol.fx
 both-refused run/equal.fx
+both-refused run/eqv-kinds.fx
 both-refused run/eqv.fx
 alike run/evaluator-writes.fx
 alike run/f32.fx

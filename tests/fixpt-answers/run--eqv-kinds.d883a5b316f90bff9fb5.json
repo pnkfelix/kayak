@@ -1,0 +1,42 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"eqv-kinds.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"b : (subr pure (bool) int) ! pure",
+"syms : rd ! pure",
+"ints : (subr (maxeff (read @globals) spin) (int int) int) ! pure",
+"strs : (subr (maxeff (read @globals) spin) (string string) int) ! pure",
+"texts : (subr (maxeff (read @globals) spin) (utf8 utf8) int) ! pure",
+"bvs : (subr (maxeff (read @globals) spin) (bytevector bytevector) int) ! pure",
+"opt : (subr (maxeff (read @globals) spin) ((oneof nil symbol) (oneof nil symbol)) int) ! pure",
+"refs : (subr (maxeff (read @globals) spin) ((ref int @k) (ref int @k)) int) ! pure",
+"flos : (subr (maxeff (read @globals) spin) (f64 f64) int) ! pure",
+"lists : (subr (maxeff (read @globals) spin) ((listof int acyclic) (listof int acyclic)) int) ! pure",
+"both : (allof (subr pure (int int) bool) (subr pure (symbol symbol) bool)) ! pure",
+"big : int ! pure",
+"s1 : string ! pure",
+"v1 : bytevector ! pure",
+"r1 : (ref int @k) ! (alloc @k)",
+"(1 0 1 1 0 1 0 1 0 1 0 1 1 0 1 0 0 1 1 0 1 0) : (listof int acyclic) ! (maxeff (read @globals) (alloc @k) spin)",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@4372677f44fc02da96866ebd6904dfbf6ac5aec1"
+]
+}
+]
+}

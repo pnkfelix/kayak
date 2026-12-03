@@ -21442,3 +21442,41 @@ millisecond: "Polling descriptors every millisecond? What".
 - **The full check**: `check: all passed`, 10 min 06 s; kc-bench no time
   verdicts. The pre-check passed first (2 min 23 s). A first full check
   had failed in clippy (a function type named, `Poller`).
+
+## C656. The pin moved to Fixpt 4372677: a placed monitored process's failure relayed, `eqv?` by its witness (2026-12-03)
+
+The user: "Update fixpt from github". b7396c3a to 4372677f, 4 commits,
+fetched from the clone's GitHub `origin`.
+- **A placed monitored process's failure relayed** (4372677f; kayak's
+  `docs/requests/fixpt-sched-monitored.md`, committed here as sent):
+  - `%adopt` takes a thunk and whether it is monitored. kcrt-core's
+    `worker_loop` passes `#f` already, the old `#f` handler's word.
+  - A monitored one is adopted in a group whose handler hands the
+    failure's message to the runtime (`%sched` 57, RELAY); the spawner's
+    scheduler takes it back once a round (58, TAKE_RELAYED), in
+    `main-wait` and `%turn`, through `relayed`.
+  - kayak-heap answers as Fixpt's runtime of one worker does: 58 `#f`, 57
+    a failure (`processes/worker-adopt-relay.fx`'s). The relay between
+    workers, and placing monitored spawns, is K8's next step.
+- **`eqv?` run as its witness says** (ad3fd59d): not carried, with
+  `equal?` by its operands' types (TODO §65). kc and the engine have no
+  `eqv?` yet: `run/eqv-kinds.fx` is refused by both, as `run/eqv.fx` is.
+- **Fixpt's measurements of keyed tables** (344dad10, 4e718fe2): its
+  TODO and docs alone.
+- **Ports**: `check.rs` (kfx/reps.kfx's generative declarations: only a
+  visibility and a comment changed), `compile-exps.fx` and
+  `compile-state.fx` (fx26/cg.kfx: the `eqv?` lowering, not carried) and
+  `fixpt-runtime/src/sched.rs` (kayak-heap) stamped at the pin; each
+  ported source at the pin (`fixpt-drift.py`). `kfx/built-in.kfx`
+  rewritten (`processes.fx`), regenerated.
+- **Tests**: Fixpt's 2 new programs (`fx26-tests.py`); kc-parity blessed,
+  1476 programs, 534 alike, the 2 new both refused.
+  Beyond KFX, the engine agrees on 501 (500 before: the relay's fault,
+  as Fixpt's); its checker refuses 109 (`eqv-kinds.fx` more).
+- **What the relay will owe** (Fixpt's `docs/fx26.md`, said again by the
+  user): a worker with nothing runnable must count a failure relayed to
+  it as something to wait for, else a supervisor waiting for its
+  `on-fail` message is reported deadlocked. Kept in TODO §65 and K8's
+  plan for the relay's step.
+- **The full check**: `check: all passed`, 10 min 25 s; kc-bench no time
+  verdicts. The pre-check passed first (60 s).

@@ -2959,6 +2959,19 @@ rest, counted so (`run-fixpt-programs`, 102), and kc has none of it:
   - **What a heap dump keeps** (451fa7ca): kayak makes no dump.
   - **A standard type family read in the right table** (11b93cca): a bug
     of Fixpt's Rust checker alone.
+- **Since the pin moved to Fixpt 4372677 (C656)**, not carried:
+  - **`eqv?` run as its witness says** (ad3fd59d): with `equal?` by the
+    operands' types above; kc and the engine have no `eqv?` yet
+    (`run/eqv.fx`, `run/eqv-kinds.fx`). Nor the runtime's key comparison
+    a word at a time (`eqtable.rs`): the runtime of keys by value above.
+  - **A placed monitored process's failure relayed** (4372677f, kayak's
+    `docs/requests/fixpt-sched-monitored.md`): kayak-heap answers 58 `#f`
+    and fails at 57, as Fixpt's one worker does, until K8 places a
+    monitored process. Then a failure relayed to a worker must count as
+    something to wait for (`Pool::quiet`, the main task's wait, 21) and
+    ring its doorbell (`others_told`), else a supervisor waiting for its
+    `on-fail` message, with nothing runnable, is reported deadlocked
+    (Fixpt's `docs/fx26.md`; the user's, 2026-12-03).
 
 ## 66. KFX's procedures with precise global reads, so checks may cross into processes again (the user, 2026-12-02)
 
