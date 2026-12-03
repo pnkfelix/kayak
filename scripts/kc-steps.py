@@ -575,13 +575,18 @@ def swept(p, db):
         wrong.append("%s: kc run gives %s %s %d, the executable %s %s %d"
                      % (name, said(q.stdout), said(q.stderr), q.returncode, said(r.stdout), said(r.stderr), r.returncode))
     # At two workers (K8 step 3a, `KAYAK_WORKERS`): a task program, built
-    # and in process, as its executable at one.
+    # and in process, as its executable at one; and so with each process
+    # it spawns unmonitored placed on the second (K8 step 3.4,
+    # `KAYAK_PLACE=spread`; what it says of how many, aside: a program that
+    # fails says none).
     if name.split(os.sep)[0] == "tasks":
-        two = dict(os.environ, KAYAK_WORKERS="2")
-        for how, q in (("built", run([exe], env=two)), ("kc run", run([KC, "--db", db, "run", p], env=two))):
-            if (q.stdout, q.stderr, q.returncode) != (r.stdout, r.stderr, r.returncode):
-                wrong.append("%s: at 2 workers, %s gives %s %s %d, the executable at 1 %s %s %d"
-                             % (name, how, said(q.stdout), said(q.stderr), q.returncode, said(r.stdout), said(r.stderr), r.returncode))
+        for where, two in (("", dict(os.environ, KAYAK_WORKERS="2")),
+                           ("placed ", dict(os.environ, KAYAK_WORKERS="2", KAYAK_PLACE="spread"))):
+            for how, q in (("built", run([exe], env=two)), ("kc run", run([KC, "--db", db, "run", p], env=two))):
+                rest = "".join(l + "\n" for l in q.stderr.splitlines() if not l.startswith("kayak: placed "))
+                if (q.stdout, rest, q.returncode) != (r.stdout, r.stderr, r.returncode):
+                    wrong.append("%s: %sat 2 workers, %s gives %s %s %d, the executable at 1 %s %s %d"
+                                 % (name, where, how, said(q.stdout), said(q.stderr), q.returncode, said(r.stdout), said(r.stderr), r.returncode))
     # Placed (K8 step 3): a workers' program at two workers, each process
     # the first spawns placed on the second (`KAYAK_PLACE=spread`), built and
     # in process; as its executable at one, but that it says it placed some

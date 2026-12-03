@@ -1765,7 +1765,7 @@ pub mod kc_l0 {
                             let other = tagcase_;
                             false
                         }
-                    } && i64_eq(l0_index(string_append(str_lit!("%shared "), form_name().call(f)), scope), 1i64)) {
+                    } && (string_has_p(form_name().call(f), str_lit!("..")) || i64_eq(l0_index(string_append(str_lit!("%shared "), form_name().call(f)), scope), 1i64))) {
                         lst(kayak_rt::heap_cons(sym(str_lit!("%sched"), str_lit!(""), 0i64), kayak_rt::heap_cons(num(109i64, str_lit!(""), 0i64), kayak_rt::heap_cons(define_value().call(f), kayak_rt::heap_cons(sym(str_lit!("#u"), str_lit!(""), 0i64), kayak_rt::nil())))), str_lit!(""), 0i64, 0i64)
                     } else {
                         define_value().call(f)

@@ -979,10 +979,16 @@
                     ;; scheduler's operation 109, which promotes it into the
                     ;; shared space past one worker, as it is stored. Not
                     ;; asked of a literal, whose value is immediate or a
-                    ;; quote's, never the worker's heap's.
+                    ;; quote's, never the worker's heap's. So too, unasked, a
+                    ;; module's member kc flattened (`M..N`, after the check):
+                    ;; the scheduler's own procedures (`%processes..receive`)
+                    ;; every worker's code calls, whose types are no process's
+                    ;; to hold. Promotion keeps each object the same, so it is
+                    ;; never wrong, only work.
                     (tagcase (l0-of path scope nil 0
                                     (if (and (tagcase (define-value f) (lst (xs f2 l2 p2) #t) (else other #f))
-                                             (i64= (l0-index (string-append "%shared " (form-name f)) scope) 1))
+                                             (or (string-has? (form-name f) "..")
+                                                 (i64= (l0-index (string-append "%shared " (form-name f)) scope) 1)))
                                         (lst (list (sym "%sched" "" 0) (num 109 "" 0) (define-value f) (sym "#u" "" 0)) "" 0 0)
                                         (define-value f)))
                       (l0-made (t n) (string-list-append (list "(global " (form-name f) " " (l0-run t n) ")"))))

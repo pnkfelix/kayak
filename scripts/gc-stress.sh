@@ -96,6 +96,15 @@ heap_program() {
         pinned=$(grep -oE '[0-9]+ pages pinned' "$db/err" | grep -cvE '^0 ' || true)
         [ "$pinned" = 0 ] || { echo "gc-stress: kc's $f built, major $major: $pinned collections pinned pages" >&2; return 1; }
     done
+    # A program of processes, at two workers, each process placed on the
+    # second (K8 step 3.4: placed, `tasks-cells.fx` called the scheduler's
+    # procedures, globals of the first worker's heap, as its collections
+    # moved them).
+    case "$(basename "$f")" in tasks*)
+        got=$(KAYAK_GC_MAJOR=cycle KAYAK_WORKERS=2 KAYAK_PLACE=spread KAYAK_GC_STRESS=$built KAYAK_GC_POISON=1 KAYAK_GC_VERIFY=1 "$db/exe" 2>"$db/err" | tail -1)
+        [ "$got" = "$want" ] || { echo "gc-stress: kc's $f built, placed at 2 workers: $got, not $want" >&2; tail -3 "$db/err" >&2; return 1; }
+        ;;
+    esac
 }
 # A workers' program (K8 step 3), built: at two workers, each process the
 # first spawns placed on the second (`KAYAK_PLACE=spread`), a collection
@@ -112,6 +121,28 @@ workers_program() {
     grep -qE '^kayak: placed ([1-9][0-9]*), adopted \1$' "$db/err" \
         || { echo "gc-stress: kc's $f built, placed at 2 workers: $(grep 'kayak: placed' "$db/err" || echo 'none placed')" >&2; return 1; }
 }
+# A task program (K8 step 3.4), built: at two workers, each process it
+# spawns unmonitored placed on the second, a collection every 31st
+# allocation on each, verified, under the cycle; what it writes and its
+# status as at one worker, unstressed (what it says of how many placed
+# aside; one that fails says none).
+tasks_program() {
+    f=$1
+    db=$2
+    ./target/release/kc --db "$db/db" --rt target/release/libkayak_kcrt.a build "$f" "$db/exe" >/dev/null 2>&1 \
+        || { echo "gc-stress: kc's $f: kc build fails" >&2; return 1; }
+    # Each status kept (`set -e`: a program that fails, as one may mean to).
+    rc1=0
+    KAYAK_WORKERS=1 "$db/exe" >"$db/out1" 2>"$db/err1" </dev/null || rc1=$?
+    rc2=0
+    KAYAK_GC_MAJOR=cycle KAYAK_WORKERS=2 KAYAK_PLACE=spread KAYAK_GC_STRESS=31 KAYAK_GC_POISON=1 KAYAK_GC_VERIFY=1 "$db/exe" >"$db/out2" 2>"$db/err2" </dev/null || rc2=$?
+    grep -v '^kayak: placed ' "$db/err2" >"$db/err2b" || true
+    if [ $rc1 != $rc2 ] || ! cmp -s "$db/out1" "$db/out2" || ! cmp -s "$db/err1" "$db/err2b"; then
+        echo "gc-stress: kc's $f built, placed at 2 workers: status $rc2, not $rc1; or what it writes differs" >&2
+        tail -3 "$db/err2" >&2
+        return 1
+    fi
+}
 pids=
 k=0
 for f in tests/kc/heap/*.fx; do
@@ -126,11 +157,17 @@ for f in tests/kc/workers/*.fx; do
     workers_program "$f" "$kcdb/$k" &
     pids="$pids $!"
 done
+for f in tests/kc/tasks/*.fx; do
+    k=$((k + 1))
+    mkdir "$kcdb/$k"
+    tasks_program "$f" "$kcdb/$k" &
+    pids="$pids $!"
+done
 failed=0
 for p in $pids; do wait "$p" || failed=1; done
 [ $failed = 0 ] || { rm -rf "$kcdb"; exit 1; }
 rm -rf "$kcdb"
-echo "gc-stress: kc's code in kayak-rt's heap, in process and built (each major), a collection every 31 allocations, verified; the workers' programs placed at 2 workers"
+echo "gc-stress: kc's code in kayak-rt's heap, in process and built (each major), a collection every 31 allocations, verified; the workers' and the task programs placed at 2 workers"
 fi
 if wants compiler; then
 # The compiler making itself, every 300007th: boot/src/kfx/ again.

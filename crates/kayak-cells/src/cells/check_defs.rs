@@ -1467,13 +1467,17 @@ pub fn check_define_star(v: kayak_rt::data::DataAt<'static, Cv>, xs: Sexps, src_
                         the::<Facts>(kayak_rt::heap_cons(fact(src_file, src_pos, str_lit!("suspends")), kayak_rt::nil()))
                     } else {
                         nil::<kayak_rt::data::DataAt<'static, Fact>>()
+                    }, onto(if (head_is_p(defined, str_lit!("plambda")) && string_eq_p(expressions::untransmissible(v, new_state(), t, tvars, nil::<Str>()), str_lit!(""))) {
+                        the::<Facts>(kayak_rt::heap_cons(fact(src_file, src_pos, string_append(str_lit!("shared "), name)), kayak_rt::nil()))
+                    } else {
+                        nil::<kayak_rt::data::DataAt<'static, Fact>>()
                     }, concat(map(kayak_rt::as_proc(kayak_rt::closure1s((src_file, src_pos, name,), |(src_file, src_pos, name,), m: Str| {
                         if has_prefix_p(m, str_lit!("%within ")) {
                             the::<Facts>(kayak_rt::heap_cons(fact(src_file, src_pos, string_append(str_lit!("region-within "), string_append(name, string_append(str_lit!(" "), after_prefix(m, str_lit!("%within ")))))), kayak_rt::nil()))
                         } else {
                             nil::<kayak_rt::data::DataAt<'static, Fact>>()
                         }
-                    })), place_marks(third(xs))))))
+                    })), place_marks(third(xs)))))))
                 } else {
                     match refuse(v, string_append(str_lit!("a define* whose effect "), string_append(show_effs(es), string_append(str_lit!(" is not within "), show_effs(declared))))) {}
                 }

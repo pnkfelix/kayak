@@ -402,6 +402,15 @@ struct Sched {
     /// The holder of a value being promoted (`promoted`), a pair of the
     /// shared space, or 0.
     promoting: u64,
+    /// Past one worker (K8 step 3.4): each message sent and not yet
+    /// delivered, `(mailbox, message)`, the message copied into this
+    /// worker's heap, oldest first; the next flush promotes them all and
+    /// delivers each (`outbox_delivered`).
+    outbox: Vec<(u64, u64)>,
+    /// Past one worker: each task waiting for a message, `(mailbox,
+    /// waker)`, kept here, as an I-cell's are, not in the mailbox, which
+    /// another worker's sender writes.
+    mail_waiters: Vec<(u64, u64)>,
 }
 
 impl Sched {
@@ -453,6 +462,10 @@ impl Sched {
             f(std::ptr::from_ref(c).addr());
         }
         f(std::ptr::from_ref(&self.promoting).addr());
+        for (m, v) in self.outbox.iter().chain(&self.mail_waiters) {
+            f(std::ptr::from_ref(m).addr());
+            f(std::ptr::from_ref(v).addr());
+        }
     }
 
     fn task_live(&self, t: i64) -> bool {
@@ -644,6 +657,14 @@ struct Pool {
     /// `NO_WAITERS`. A worker idle with an event unlooked at may still run
     /// a waiter, so is not yet quiet.
     looked: Vec<u64>,
+    /// Each idle worker's having a deadline (K8 step 3.4), by its number
+    /// less 2: it wakes at its earliest, so it is not quiet.
+    timed: Vec<bool>,
+    /// Each busy worker's having only parked tasks to run, none queued,
+    /// no deadline due, nothing to flush (K8 step 3.4), by its number less
+    /// 2: one spinning, as a process that never ends spins. The run may
+    /// end with it so, as at one worker, whose end runs no parked task.
+    spinning: Vec<bool>,
 }
 
 /// An idle worker's `looked` when it has no waiter to look at.
@@ -660,6 +681,20 @@ impl Pool {
                 .looked
                 .iter()
                 .all(|&l| l == NO_WAITERS || l == self.events)
+            && !self.timed.iter().any(|&t| t)
+    }
+
+    /// Whether the run may end (K8 step 3.4): every worker but the first
+    /// quiet (`quiet`), or busy only spinning (`spinning`).
+    fn ended(&self) -> bool {
+        let spinning = self.spinning.iter().filter(|&&b| b).count() as u64;
+        self.idle + spinning == workers() - 1
+            && self.arrivals.is_empty()
+            && self
+                .looked
+                .iter()
+                .all(|&l| l == NO_WAITERS || l == self.events)
+            && !self.timed.iter().any(|&t| t)
     }
 }
 
@@ -672,6 +707,8 @@ static POOL: std::sync::Mutex<Pool> = std::sync::Mutex::new(Pool {
     adopted: 0,
     events: 0,
     looked: Vec::new(),
+    timed: Vec::new(),
+    spinning: Vec::new(),
 });
 static POOL_CHANGED: std::sync::Condvar = std::sync::Condvar::new();
 
@@ -693,6 +730,45 @@ pub fn worker_started(n: u64) {
     WORKER.set(n);
 }
 
+/// A task placed on worker `n`, taken if there is one, without waiting
+/// (K8 step 3.4): a busy worker takes its arrivals between turns, so that
+/// one placed behind a process that never ends still runs.
+pub fn worker_arrival(n: u64) -> Option<u64> {
+    let mut p = pool();
+    let i = p.arrivals.iter().position(|&(w, _)| w == n)?;
+    let (_, task) = p.arrivals.remove(i);
+    p.adopted += 1;
+    Some(task)
+}
+
+std::thread_local! {
+    /// What this worker last told the pool of its spinning.
+    static SPINNING: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Worker `n` about to turn (K8 step 3.4): whether it has only parked
+/// tasks to run told the pool (`Pool::spinning`), when that changes.
+pub fn worker_turning(n: u64) {
+    let now = clock_ns();
+    let spinning = with(|s| {
+        s.queue.is_empty()
+            && !s.parked.is_empty()
+            && !s.timers.iter().any(|&(t, _)| t <= now)
+            && s.claimed.is_empty()
+            && s.outbox.is_empty()
+    });
+    if SPINNING.get() != spinning {
+        SPINNING.set(spinning);
+        let k = (n - 2) as usize;
+        let mut p = pool();
+        if p.spinning.len() <= k {
+            p.spinning.resize(k + 1, false);
+        }
+        p.spinning[k] = spinning;
+        POOL_CHANGED.notify_all();
+    }
+}
+
 /// How many times a worker has made I-cells full so far (K8 step 3.3): a
 /// worker reads it before it looks at its waiters.
 pub fn events() -> u64 {
@@ -703,31 +779,58 @@ pub fn events() -> u64 {
 /// on it, a copy in the shared space, with the state block its own is made
 /// from; or, if it has waiters, I-cells made full since `seen` (the
 /// `events` it read before it last looked at them, K8 step 3.3), `None`,
-/// for it to look again.
+/// for it to look again; or, if it has a deadline (K8 step 3.4), once its
+/// earliest is due, `None`, for a turn to fire it.
 pub fn worker_next(n: u64, seen: u64) -> Option<(u64, u64)> {
-    let waiting = with(|s| !s.icell_waiters.is_empty());
+    let waiting = with(|s| !s.icell_waiters.is_empty() || !s.mail_waiters.is_empty());
+    let earliest = with(|s| s.timers.iter().map(|&(t, _)| t).min());
     let k = (n - 2) as usize;
     let mut p = pool();
     if p.looked.len() <= k {
         p.looked.resize(k + 1, NO_WAITERS);
+        p.timed.resize(k + 1, false);
+    }
+    if SPINNING.get() {
+        SPINNING.set(false);
+        if let Some(b) = p.spinning.get_mut(k) {
+            *b = false;
+        }
     }
     p.idle += 1;
     p.looked[k] = if waiting { seen } else { NO_WAITERS };
+    p.timed[k] = earliest.is_some();
     POOL_CHANGED.notify_all();
+    let woken = |p: &mut Pool| {
+        p.idle -= 1;
+        p.looked[k] = NO_WAITERS;
+        p.timed[k] = false;
+    };
     loop {
         if let Some(i) = p.arrivals.iter().position(|&(w, _)| w == n) {
             let (_, task) = p.arrivals.remove(i);
-            p.idle -= 1;
-            p.looked[k] = NO_WAITERS;
+            woken(&mut p);
             p.adopted += 1;
             return Some((p.template, task));
         }
         if waiting && p.events != seen {
-            p.idle -= 1;
-            p.looked[k] = NO_WAITERS;
+            woken(&mut p);
             return None;
         }
-        p = POOL_CHANGED.wait(p).unwrap_or_else(|e| e.into_inner());
+        match earliest {
+            None => p = POOL_CHANGED.wait(p).unwrap_or_else(|e| e.into_inner()),
+            Some(t) => {
+                let now = clock_ns();
+                if t <= now {
+                    woken(&mut p);
+                    return None;
+                }
+                let d = std::time::Duration::from_nanos((t - now) as u64);
+                p = POOL_CHANGED
+                    .wait_timeout(p, d)
+                    .unwrap_or_else(|e| e.into_inner())
+                    .0;
+            }
+        }
     }
 }
 
@@ -739,14 +842,16 @@ pub fn worker_has_work() -> bool {
 }
 
 /// Whether this worker holds claims a flush has not yet made full (its loop
-/// flushes before it idles: FX-26's flush before a worker waits).
+/// flushes before it idles: FX-26's flush before a worker waits); or
+/// messages sent, not yet delivered (K8 step 3.4).
 pub fn worker_has_claims() -> bool {
-    with(|s| !s.claimed.is_empty())
+    with(|s| !s.claimed.is_empty() || !s.outbox.is_empty())
 }
 
-/// I-cells made full by this worker, told to the others (K8 step 3.2),
-/// each waiter of theirs to look again.
-fn cells_made_full() {
+/// I-cells made full by this worker (K8 step 3.2), or messages it
+/// delivered (3.4), told to the others, each waiter of theirs to look
+/// again.
+fn others_told() {
     if workers() > 1 {
         let mut p = pool();
         p.events += 1;
@@ -754,21 +859,30 @@ fn cells_made_full() {
     }
 }
 
-/// The waiters of this worker's whose I-cell is full now, run (a cell
-/// another worker filled, its flush told): whether any. Each worker looks
-/// at each turn (`timers_wait`), and an idle one at each I-cells made full
-/// (`worker_next`).
+/// The waiters of this worker's whose I-cell is full now, or whose
+/// mailbox has a message (K8 step 3.4), run (another worker's flush told
+/// of it): whether any. Each worker looks at each turn (`timers_wait`),
+/// and an idle one at each telling (`worker_next`).
 fn full_waiters_woken(h: &dyn Host) -> bool {
     let ws = with(|s| s.icell_waiters.clone());
     let full: Vec<(u64, u64)> = ws.into_iter().filter(|&(c, _)| icell_full(h, c)).collect();
-    if full.is_empty() {
+    let ms = with(|s| s.mail_waiters.clone());
+    let mail: Vec<(u64, u64)> = ms.into_iter().filter(|&(mb, _)| mail_there(mb)).collect();
+    if full.is_empty() && mail.is_empty() {
         return false;
     }
     with(|s| {
         s.icell_waiters.retain(|x| !full.contains(x));
-        s.queue.extend(full.iter().map(|&(_, w)| w));
+        s.mail_waiters.retain(|x| !mail.contains(x));
+        s.queue.extend(full.iter().chain(&mail).map(|&(_, w)| w));
     });
     true
+}
+
+std::thread_local! {
+    /// The tellings (`Pool::events`) the first worker's main task had
+    /// seen when it last waited for the others (`others_waited`).
+    static LOOKED: std::cell::Cell<u64> = const { std::cell::Cell::new(0) };
 }
 
 /// Nothing left to run on the first worker, past one (K8 step 3.2): what
@@ -776,33 +890,39 @@ fn full_waiters_woken(h: &dyn Host) -> bool {
 /// else, once every other worker is quiet (`Pool::quiet`), nothing can be
 /// (a deadlock, or the form's tasks done). No barrier at a form's end:
 /// a placed process's effects may come after it (the user's: concurrency
-/// is nondeterministic). Whether any waiter runs.
+/// is nondeterministic). Whether anything was told (a waiter may run, or
+/// the main task, which waits by looking, K8 step 3.4, may find what it
+/// waits for), or, quiet, whether a waiter runs.
 fn others_waited(h: &dyn Host) -> bool {
-    loop {
-        let seen = pool().events;
-        if full_waiters_woken(h) {
-            return true;
-        }
-        let mut p = pool();
-        while p.events == seen && !p.quiet() {
-            p = POOL_CHANGED.wait(p).unwrap_or_else(|e| e.into_inner());
-        }
-        let quiet = p.events == seen;
-        drop(p);
-        if quiet {
-            return full_waiters_woken(h);
-        }
+    // The tellings since the main task last waited here, it having looked
+    // after that (a telling between its look and this wait not lost: K8
+    // step 3.4, `spinner.fx` at four workers, the other worker spinning
+    // for ever, so never quiet).
+    let seen = LOOKED.get();
+    let now = pool().events;
+    LOOKED.set(now);
+    if now != seen || full_waiters_woken(h) {
+        return true;
     }
+    let mut p = pool();
+    while p.events == now && !p.quiet() {
+        p = POOL_CHANGED.wait(p).unwrap_or_else(|e| e.into_inner());
+    }
+    let told = p.events != now;
+    LOOKED.set(p.events);
+    drop(p);
+    full_waiters_woken(h) || told
 }
 
 /// The barrier at the run's end (K8): the first worker waits till every
-/// other is quiet (`Pool::quiet`), so no placed process's output is lost.
+/// other is quiet or only spinning (`Pool::ended`), so no placed
+/// process's output is lost that one worker would have written.
 fn barrier() {
     if workers() == 1 {
         return;
     }
     let mut p = pool();
-    while !p.quiet() {
+    while !p.ended() {
         p = POOL_CHANGED.wait(p).unwrap_or_else(|e| e.into_inner());
     }
 }
@@ -1025,8 +1145,10 @@ pub fn op(h: &mut dyn Host) -> Result<u64, String> {
         8 => mailbox_take(h)?,
         // MAILBOX_WAIT: run at once if a message is there.
         9 => {
-            if slot(a, MB_FRONT) & TAG_MASK == TAG_PAIR || slot(a, MB_BACK) & TAG_MASK == TAG_PAIR {
+            if mail_there(a) {
                 with(|s| s.queue.push_back(b));
+            } else if workers() > 1 {
+                with(|s| s.mail_waiters.push((a, b)));
             } else {
                 set_slot(h, a, MB_WAITER, b);
             }
@@ -1061,9 +1183,7 @@ pub fn op(h: &mut dyn Host) -> Result<u64, String> {
         // REAP_ENTER: the task's place, as the host has one (kc's code has
         // none at run time, a place unit, `kc/front.kfx`'s `letrena`).
         16 => h.region_enter(),
-        17 => boolean(
-            slot(a, MB_FRONT) & TAG_MASK == TAG_PAIR || slot(a, MB_BACK) & TAG_MASK == TAG_PAIR,
-        ),
+        17 => boolean(mail_there(a)),
         18 => {
             let t = i64_of(a)?.clamp(FIXNUM_MIN, FIXNUM_MAX);
             if h.now() >= t {
@@ -1084,7 +1204,9 @@ pub fn op(h: &mut dyn Host) -> Result<u64, String> {
             unit()
         }
         23 => {
-            if slot(a, MB_WAITER) == b {
+            if workers() > 1 {
+                with(|s| s.mail_waiters.retain(|&(m, w)| (m, w) != (a, b)));
+            } else if slot(a, MB_WAITER) == b {
                 set_slot(h, a, MB_WAITER, falsity());
             }
             unit()
@@ -1482,6 +1604,11 @@ pub fn flush(h: &mut dyn Host) -> Result<(), String> {
         }
         return Ok(());
     }
+    // The outbox's messages (K8 step 3.4) each stored into a pair of the
+    // shared space through the barrier, so that the collections below move
+    // them, the outbox's roots then the moved: delivered after, with the
+    // claims.
+    outbox_held(h)?;
     // What the worker's writes reach moved into the shared space first (K8
     // step 1d3): collections forced while any is buffered (under
     // `KAYAK_GC_STRESS`, at every flush).
@@ -1501,13 +1628,17 @@ pub fn flush(h: &mut dyn Host) -> Result<(), String> {
         );
     }
     if crate::collect::writes_moved() {
+        // The messages first, then the cells: what this worker did seen
+        // by another in the order it did it (a send, then a put, as
+        // `pselect-stop.fx` has it).
+        outbox_delivered(h)?;
         let cs = with(|s| std::mem::take(&mut s.claimed));
         let any = !cs.is_empty();
         for (c, _) in cs {
             set_slot(h, c, ICELL_FULL, boolean(true));
         }
         if any {
-            cells_made_full();
+            others_told();
         }
     } else {
         settle_claims(h);
@@ -1521,7 +1652,9 @@ pub fn flush(h: &mut dyn Host) -> Result<(), String> {
 fn settle_claims(h: &dyn Host) {
     let moved = crate::space::moved_through();
     let cs = with(|s| {
-        if s.claimed.first().is_none_or(|&(_, e)| e >= moved) {
+        // Not while a message sent before is still to be delivered (K8
+        // step 3.4): the next flush delivers it, then makes these full.
+        if !s.outbox.is_empty() || s.claimed.first().is_none_or(|&(_, e)| e >= moved) {
             return Vec::new();
         }
         let k = s.claimed.partition_point(|&(_, e)| e < moved);
@@ -1532,7 +1665,7 @@ fn settle_claims(h: &dyn Host) {
         set_slot(h, c, ICELL_FULL, boolean(true));
     }
     if any {
-        cells_made_full();
+        others_told();
     }
 }
 
@@ -1813,15 +1946,50 @@ fn copied(
     c
 }
 
+/// The lock of every mailbox's lists past one worker (K8 step 3.4): a
+/// sender's delivery and a receiver's look and take, each on a worker of
+/// its own. One for all, for now (a mailbox's own word, later).
+static MAIL: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn mail_lock() -> Option<std::sync::MutexGuard<'static, ()>> {
+    (workers() > 1).then(|| MAIL.lock().unwrap_or_else(|e| e.into_inner()))
+}
+
+/// Whether mailbox `mb` holds a message.
+fn mail_there(mb: u64) -> bool {
+    let _l = mail_lock();
+    slot(mb, MB_FRONT) & TAG_MASK == TAG_PAIR
+        || slot(mb, MB_BACK) & TAG_MASK == TAG_PAIR
+        || with(|s| s.outbox.iter().any(|&(m, _)| m == mb))
+}
+
 /// MAILBOX_PUT: the message copied, at the back; the receiver, if it
-/// waits, run.
+/// waits, run. Past one worker (K8 step 3.4), the copy is put in the
+/// outbox instead, which the next flush promotes and delivers (a flush's
+/// batch: the user's, of `flush`'s purpose); its receiver may be another
+/// worker's.
 fn mailbox_put(h: &mut dyn Host) -> Result<u64, String> {
     let base = h.suffix_ref_base();
     let words = copy_words(h.operand(2), base, &mut std::collections::HashSet::new());
-    let mut r = Room::get(h, words + 2)?;
+    // Past one worker no pair is made here: the room the copy alone (a
+    // room's words each an object's, every one written).
+    let outbox = workers() > 1 && h.worker() != 0;
+    let mut r = Room::get(h, words + if outbox { 0 } else { 2 })?;
     let (mb, msg) = (h.operand(1), h.operand(2));
     let msg = copied(msg, base, &mut r, &mut std::collections::HashMap::new());
     with(|s| s.copied += words as i64);
+    if outbox {
+        // Sent, to this worker's tasks at once (as a cell it claimed is
+        // full to it): a waiter of its for the mailbox run.
+        with(|s| {
+            s.outbox.push((mb, msg));
+            if let Some(k) = s.mail_waiters.iter().position(|&(m, _)| m == mb) {
+                let (_, w) = s.mail_waiters.remove(k);
+                s.queue.push_back(w);
+            }
+        });
+        return Ok(unit());
+    }
     let back = r.cons(msg, slot(mb, MB_BACK));
     set_slot(h, mb, MB_BACK, back);
     let w = slot(mb, MB_WAITER);
@@ -1835,6 +2003,9 @@ fn mailbox_put(h: &mut dyn Host) -> Result<u64, String> {
 /// MAILBOX_TAKE: the oldest message, taken; the back turned to the front
 /// first if the front is empty.
 fn mailbox_take(h: &mut dyn Host) -> Result<u64, String> {
+    if workers() > 1 && h.worker() != 0 {
+        return shared_mail_taken(h);
+    }
     let a = h.operand(1);
     if slot(a, MB_FRONT) & TAG_MASK != TAG_PAIR {
         let back = list_items(slot(a, MB_BACK));
@@ -1853,6 +2024,94 @@ fn mailbox_take(h: &mut dyn Host) -> Result<u64, String> {
     let (m, rest) = pair(slot(a, MB_FRONT));
     set_slot(h, a, MB_FRONT, rest);
     Ok(m)
+}
+
+/// A pair of the shared space, an allocation of its own: the shared space
+/// knows its objects by where each allocation begins (a run of pairs
+/// carved from one would be one object to it).
+fn shared_cons(h: &mut dyn Host, a: u64, d: u64) -> Result<u64, String> {
+    Room::shared(h, 2).map(|mut r| r.cons(a, d))
+}
+
+/// MAILBOX_TAKE past one worker (K8 step 3.4): the oldest message, under
+/// the lock; the back's turned to the front made in the shared space, as
+/// all the mailbox holds is (its messages promoted at delivery). Room of
+/// the shared space runs no collection, so it is made under the lock. If
+/// none was delivered, one this worker sent, not yet delivered.
+fn shared_mail_taken(h: &mut dyn Host) -> Result<u64, String> {
+    let _l = mail_lock();
+    let a = h.operand(1);
+    if slot(a, MB_FRONT) & TAG_MASK != TAG_PAIR {
+        let back = list_items(slot(a, MB_BACK));
+        if back.is_empty() {
+            // None delivered: this worker's own, sent and not yet
+            // delivered, its oldest (each delivered one came before it).
+            return with(|s| {
+                let k = s.outbox.iter().position(|&(m, _)| m == a)?;
+                Some(s.outbox.remove(k).1)
+            })
+            .ok_or_else(|| "%fx26-sched: an empty mailbox taken from".to_string());
+        }
+        let mut front = null();
+        for &m in &back {
+            front = shared_cons(h, m, front)?;
+        }
+        let a = h.operand(1);
+        set(slot_at(a, MB_FRONT), front);
+        set(slot_at(a, MB_BACK), null());
+    }
+    let (m, rest) = pair(slot(a, MB_FRONT));
+    set(slot_at(a, MB_FRONT), rest);
+    Ok(m)
+}
+
+/// The outbox's messages held from the shared space (K8 step 3.4): each
+/// stored into a pair of it, through the barrier, which buffers each that
+/// is this worker's; a flush's collections then move them (the outbox's
+/// roots updated). The pairs are reached by nothing else.
+fn outbox_held(h: &mut dyn Host) -> Result<(), String> {
+    let n = with(|s| s.outbox.len()) as u64;
+    if n == 0 {
+        return Ok(());
+    }
+    for (_, msg) in with(|s| s.outbox.clone()) {
+        let at = shared_cons(h, falsity(), null())? - TAG_PAIR;
+        h.before_store(at, msg);
+        set(at, msg);
+    }
+    Ok(())
+}
+
+/// This worker's outbox delivered (K8 step 3.4), its messages promoted
+/// already (`flush`): each put at the back of its mailbox, in a pair of
+/// the shared space, under the lock; a waiter of this worker's for it run;
+/// the others told. Whether any was.
+fn outbox_delivered(h: &mut dyn Host) -> Result<bool, String> {
+    let n = with(|s| s.outbox.len()) as u64;
+    if n == 0 {
+        return Ok(false);
+    }
+    let out = with(|s| std::mem::take(&mut s.outbox));
+    {
+        let _l = mail_lock();
+        for &(mb, msg) in &out {
+            let back = shared_cons(h, msg, slot(mb, MB_BACK))?;
+            set(slot_at(mb, MB_BACK), back);
+        }
+    }
+    with(|s| {
+        let mut k = 0;
+        while k < s.mail_waiters.len() {
+            if out.iter().any(|&(mb, _)| mb == s.mail_waiters[k].0) {
+                let (_, w) = s.mail_waiters.remove(k);
+                s.queue.push_back(w);
+            } else {
+                k += 1;
+            }
+        }
+    });
+    others_told();
+    Ok(true)
 }
 
 /// The current task failed with `message` (C544; Fixpt's

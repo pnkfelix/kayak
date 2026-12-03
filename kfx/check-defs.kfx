@@ -1043,11 +1043,18 @@
                               ;; known, at the definition: where a register code's
                               ;; fast version is unsound (C248; Fixpt's summary 3).
                               (if (suspends? es) (the facts (list (fact src-file src-pos "suspends"))) nil)
-                              (concat (map (lambda ((m string))
-                                             (if (has-prefix? m "%within ")
-                                                 (the facts (list (fact src-file src-pos (string-append "region-within " (string-append name (string-append " " (after-prefix m "%within ")))))))
-                                                 nil))
-                                           (place-marks (third xs)))))))
+                              ;; A poly's, a closure made at its definition, that may
+                              ;; cross (K8 step 3.4, as `define`'s: `shared-noted`).
+                              (onto
+                                (if (and (head-is? defined "plambda")
+                                         (string=? (with expressions (untransmissible v (new-state) t tvars nil)) ""))
+                                    (the facts (list (fact src-file src-pos (string-append "shared " name))))
+                                    nil)
+                                (concat (map (lambda ((m string))
+                                               (if (has-prefix? m "%within ")
+                                                   (the facts (list (fact src-file src-pos (string-append "region-within " (string-append name (string-append " " (after-prefix m "%within ")))))))
+                                                   nil))
+                                             (place-marks (third xs))))))))
                         (refuse v (string-append "a define* whose effect " (string-append (show-effs es)
                                   (string-append " is not within " (show-effs declared))))))))
                 (else other (refuse v "a define* is of a procedure")))))))))

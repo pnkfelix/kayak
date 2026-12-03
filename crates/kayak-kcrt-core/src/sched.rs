@@ -185,8 +185,10 @@ fn worker_loop(n: u64) -> ! {
         match next {
             // SAFETY: kc's code's procedures, on this worker's state block.
             Some((_, task)) => unsafe { call2(adopt, task, FALSE, 0, at) },
-            // I-cells made full by another worker since this one idled, its
-            // waiters to look at (K8 step 3.3): a turn looks (`timers_wait`).
+            // I-cells made full or messages delivered by another worker
+            // since this one idled, its waiters to look at (K8 steps 3.3,
+            // 3.4), or its earliest deadline due: a turn looks and fires
+            // (`timers_wait`).
             // SAFETY: as above.
             None => unsafe { call2(turn, 0, 0, 0, at) },
         };
@@ -195,16 +197,29 @@ fn worker_loop(n: u64) -> ! {
         // more after a task's last write, before the worker idles (FX-26:
         // a flush before a worker waits). Under the cycle a flush's
         // collections move every write (K8 step 1e2), so few suffice.
+        // A flush that delivered messages or made cells full (`events`
+        // moved) made progress: a round of two processes' exchange on this
+        // worker may take one (K8 step 3.4).
         let mut flushes = 0;
+        let mut told = sched::events();
         while sched::worker_has_work() || sched::worker_has_claims() {
-            flushes = if sched::worker_has_work() {
+            let now_told = sched::events();
+            flushes = if sched::worker_has_work() || now_told != told {
                 0
             } else {
                 flushes + 1
             };
+            told = now_told;
             if flushes > 64 {
                 super::failed("kc: a worker's writes not made visible after 64 flushes");
             }
+            // One placed on it since, adopted (K8 step 3.4): it may be
+            // behind a process that never ends.
+            if let Some(task) = sched::worker_arrival(n) {
+                // SAFETY: as above.
+                unsafe { call2(adopt, task, FALSE, 0, at) };
+            }
+            sched::worker_turning(n);
             // SAFETY: as above.
             unsafe { call2(turn, 0, 0, 0, at) };
         }

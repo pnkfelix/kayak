@@ -571,6 +571,52 @@ what was already settled, what was decided, and the steps.
        costs a minor collection, to be batched first).
      - Not yet: a deadline or input waited for while another worker runs;
        a placed process that writes, sends or fails.
+   - **3.4, messages across workers; deadlines on a worker** (a survey
+     first, the user's: the 50 programs that spawn, Fixpt's 24 kc runs
+     alike and kayak's 26, each placed at two workers; 32 the same, the
+     rest failing on sends (7), deadlines (2) and a spinner (1).
+     `tests/kc/workers/messages.fx`, a thousand rounds between two placed
+     processes; as made, C654):
+     - **A send past one worker goes to its worker's outbox**, the message
+       copied into the sender's heap as before; the next flush promotes
+       the outbox in its collections (each message stored into a pair of
+       the shared space through the barrier) and delivers each, in a pair
+       of its own of the shared space, under one lock of every mailbox
+       (`MAIL`; a mailbox's own word later). The batch is flush's purpose
+       (the user's).
+     - **A receiver's waiter is its worker's** (`Sched::mail_waiters`, as an
+       I-cell's), never the mailbox's, which another worker's sender
+       writes: 3.1's mailbox held it, and a sender ran another worker's
+       task (`no such task (op 1)`).
+     - **Order**: a worker's sends seen before its later puts. Its own tasks
+       see its outbox at once (as a cell it claimed is full to it), a local
+       waiter run at the send; a flush delivers the outbox before it makes
+       claims full; a claim is not settled while a send before it waits
+       (`pselect-stop.fx`).
+     - **Deadlines**: an idle worker with a deadline waits till its earliest
+       (`worker_next`), and is not quiet meanwhile (`Pool::timed`).
+     - **A busy worker takes its arrivals between turns** (`worker_arrival`):
+       one placed behind a process that spins for ever ran never.
+     - **The run's end** waits for every worker quiet or only spinning, with
+       nothing queued (`Pool::ended`, `worker_turning`), as one worker's
+       run ends with a parked spinner.
+     - **The main task's wait** returns on any telling since it last waited
+       (`LOOKED`), not only on its own waiters: it waits by looking, and a
+       telling between its look and its wait was lost while another worker
+       spun.
+     - **Globals promoted besides** (both found by the placed programs under
+       stress): a module's members kc flattens (`M..N`, the scheduler's own
+       procedures every process calls; by name, after the check), and a
+       poly `define*`'s closure that may cross (the checker's fact).
+     - **Checks**: kc-steps runs each task program placed at two workers
+       too; gc-stress runs each placed, stressed and verified, against its
+       run at one worker, and the heap's task programs placed.
+     - **Debts**: one lock for every mailbox; two processes exchanging on
+       one worker take a flush, so a forced minor collection, a round
+       (a receiver known to be on the sender's worker could take the copy
+       as it is); module members promoted by kc's naming.
+     - Not yet: a placed process that writes output or fails; monitored
+       spawns placed; input waited for on a worker.
 4. **Migration**: an idle worker takes a parked process, copied.
 5. **`par`**: the worker yields and holds its heap, and the branches run
    on others.

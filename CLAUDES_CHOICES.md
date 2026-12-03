@@ -21355,3 +21355,53 @@ for a cell another worker fills).
   modules-300 and +1 in variadic-300 (the items asking `%shared`). The
   pre-check passed first (38 s). The first full check had failed in
   kc-steps (the Rust back end, and `moves`), fixed as above.
+
+## C654. K8 step 3.4: messages across workers, deadlines on a worker, spinners; placed task programs checked (2026-12-03)
+
+The user: "Okay what's most important to cover next ?", then "Yeah survey"
+(each program that spawns run placed at two workers), then "Go ahead"
+(sends across workers, the deadline fix after).
+- **The survey** (50 programs: Fixpt's 24 kc runs alike, kayak's 26):
+  32 the same placed; the rest sends to another worker's process (7),
+  deadlines on a worker (2), a spinner (1). Now all 50 the same at two
+  and four workers, plain and stressed and verified, but
+  `schedules/arrival-order.fx` at four, independent processes arriving in
+  another order (admissible: the user's, concurrency is nondeterministic).
+- **A send past one worker goes to its worker's outbox**; the next flush
+  promotes it in its collections and delivers each message, in a pair of
+  the shared space of its own, under one lock of every mailbox (the batch
+  is flush's purpose, the user's). A receiver's waiter is its worker's
+  (`mail_waiters`), not the mailbox's (3.1's had a sender run another
+  worker's task: `no such task (op 1)`).
+- **Order kept**: a worker's own tasks see its outbox at once, as a cell
+  it claimed is full to it; a flush delivers before it makes claims full;
+  no claim settled while a send before it waits (`pselect-stop.fx`, at two
+  workers unplaced, caught it).
+- **Deadlines**: an idle worker waits till its earliest, and is not quiet.
+- **Spinners**: a busy worker takes arrivals between turns; the run ends
+  with workers quiet or only spinning (`Pool::ended`), as one worker's
+  ends with a parked spinner.
+- **Old bugs the new checks found, fixed here** (each in what this step
+  changes, which their fixes need):
+  - the main task's wait lost a telling between its look and its wait
+    (`LOOKED`): `spinner.fx` hung 1 in 8 at four workers stressed;
+  - the scheduler's own procedures (globals kc flattens, `M..N`) and a
+    poly `define*`'s closure stayed in the first worker's heap, which its
+    collections moved under the placed processes calling them: now
+    promoted (by name, after the check; the checker's fact, for the
+    `define*`).
+- **Shared-space pairs each an allocation of their own**: the shared space
+  knows objects by where allocations begin (the verifier caught a run of
+  pairs carved from one); a message's room no longer has two words unused.
+- **A worker's 64-flush guard** counts a flush that told something as
+  progress (two processes exchanging on one worker take a flush a round).
+- **Checks**: kc-steps runs each task program placed at two workers too;
+  gc-stress runs each placed, stressed and verified, against its run at
+  one worker (and the heap's task programs placed); a new
+  `tests/kc/workers/messages.fx` (=> 500500).
+- **Debts** (k8-threads.md): one lock for all mailboxes; a forced minor
+  collection per round on one worker; module members chosen by name.
+- **Not yet**: a placed process's output or failure; monitored spawns
+  placed; input on a worker.
+- **The full check**: `check: all passed`, 10 min 05 s; kc-bench no time
+  verdicts. The pre-check passed first (2 min 20 s).
