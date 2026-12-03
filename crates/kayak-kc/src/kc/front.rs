@@ -3883,7 +3883,9 @@ pub mod kc_front {
                     let tagcase_ = car(fs);
                     if Fact::__is_Fact(tagcase_) {
                         let (file, pos, what,) = Fact::__Fact(tagcase_);
-                        if has_prefix_p(what, str_lit!("extract-index ")) {
+                        if has_prefix_p(what, str_lit!("shared ")) {
+                            kayak_rt::heap_cons(string_list_append(kayak_rt::heap_cons(str_lit!("(%index "), kayak_rt::heap_cons(kc_datum(str(string_append(str_lit!("%shared "), after_prefix(what, str_lit!("shared "))), str_lit!(""), 0i64)), kayak_rt::heap_cons(str_lit!(" 1)"), kayak_rt::nil())))), acc)
+                        } else if has_prefix_p(what, str_lit!("extract-index ")) {
                             kayak_rt::heap_cons(string_list_append(kayak_rt::heap_cons(str_lit!("(%index "), kayak_rt::heap_cons(kc_datum(str(string_append(file, string_append(str_lit!(":"), i64_to_string(pos))), str_lit!(""), 0i64)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(after_prefix(what, str_lit!("extract-index ")), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))))), acc)
                         } else if (string_eq_p(what, str_lit!("vcall")) || has_prefix_p(what, str_lit!("with-spec ")) || has_prefix_p(what, str_lit!("with-names ")) || has_prefix_p(what, str_lit!("module-arg ")) || has_prefix_p(what, str_lit!("module-had ")) || has_prefix_p(what, str_lit!("module-made "))) {
                             kayak_rt::heap_cons(string_list_append(kayak_rt::heap_cons(str_lit!("(%mfact "), kayak_rt::heap_cons(kc_datum(str(file, str_lit!(""), 0i64)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(pos), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(kc_datum(str(what, str_lit!(""), 0i64)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))))))), acc)

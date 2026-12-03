@@ -166,9 +166,15 @@ fn worker_state(template: u64) -> &'static mut [u64] {
 fn worker_loop(n: u64) -> ! {
     reset();
     let mut state: Option<&'static mut [u64]> = None;
+    let mut seen = 0;
     loop {
-        let (template, task) = sched::worker_next(n);
-        let s = state.get_or_insert_with(|| worker_state(template));
+        let next = sched::worker_next(n, seen);
+        seen = sched::events();
+        let s = match (next, state.as_mut()) {
+            (Some((template, _)), None) => state.insert(worker_state(template)),
+            (_, Some(s)) => s,
+            (None, None) => continue,
+        };
         let (adopt, turn) = (s[W_ADOPT], s[W_TURN]);
         if s[W_CALL2] == 0 || adopt == 0 || turn == 0 {
             super::failed("kc: a process placed on a worker, and no scheduler to run it");
@@ -176,8 +182,14 @@ fn worker_loop(n: u64) -> ! {
         // SAFETY: `kc_call2`, kc's code's, its address `kc_gc_init` kept.
         let call2: Call2 = unsafe { std::mem::transmute::<usize, Call2>(s[W_CALL2] as usize) };
         let at = s.as_ptr();
-        // SAFETY: kc's code's procedures, on this worker's state block.
-        unsafe { call2(adopt, task, FALSE, 0, at) };
+        match next {
+            // SAFETY: kc's code's procedures, on this worker's state block.
+            Some((_, task)) => unsafe { call2(adopt, task, FALSE, 0, at) },
+            // I-cells made full by another worker since this one idled, its
+            // waiters to look at (K8 step 3.3): a turn looks (`timers_wait`).
+            // SAFETY: as above.
+            None => unsafe { call2(turn, 0, 0, 0, at) },
+        };
         // Turns till nothing is left to run, and its claims made full: a
         // turn flushes first (`%turn`'s deadlines, `timers_wait`), so one
         // more after a task's last write, before the worker idles (FX-26:

@@ -544,6 +544,33 @@ what was already settled, what was decided, and the steps.
      - Not yet: a waiter on a worker but the first (a placed process
        waiting for a cell another fills), a deadline or input waited for
        while another worker runs.
+   - **3.3, waits both ways; globals and tasks promoted, not copied**
+     (`tests/kc/workers/waits.fx`, a hundred rounds of asks and answers
+     between a spawner and a placed process; `captures.fx`, a local I-cell
+     the placed process captures; as made, C653):
+     - Every worker looks at its waiters at each turn (`timers_wait`); an
+       idle worker with waiters wakes at each I-cells made full
+       (`worker_next` given the `events` it read before it last looked),
+       and turns once.
+     - Quiet (`Pool::quiet`, before a deadlock is said and at the run's
+       end): every other worker idle, nothing to take, and each with
+       waiters having looked since the last cells made full.
+     - Found by `waits.fx` under stress: the placed process read the
+       globals' values in the first worker's heap, which its collections
+       moved under it; and 3.1's copy of a task made a captured I-cell
+       another cell. Both now go through promotion (`sched::promoted`): the
+       value stored into a pair of the shared space through the barrier,
+       then flushed, so that the collections it forces move what it
+       reaches, each object kept the same. A spawn placed promotes its task
+       (one that could not move is forked here); a global's definition
+       promotes its value if its type may cross (the checker's fact
+       `shared NAME`, kc's `(%index "%shared NAME" 1)`, its item's value
+       given to kc's operation 109, `SHARED`), decision 2's rule.
+     - Past one worker only, for now: at one, 109 gives its value back
+       as it is (decision 2 says at one worker too; a flush per definition
+       costs a minor collection, to be batched first).
+     - Not yet: a deadline or input waited for while another worker runs;
+       a placed process that writes, sends or fails.
 4. **Migration**: an idle worker takes a parked process, copied.
 5. **`par`**: the worker yields and holds its heap, and the branches run
    on others.

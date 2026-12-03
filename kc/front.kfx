@@ -1779,7 +1779,14 @@
                 (check-indices (cdr fs)
                                (tagcase (car fs)
                                  (fact (file pos what)
-                                   (cond ((has-prefix? what "extract-index ")
+                                   (cond ;; A global that may cross (K8 step 3.3, the
+                                         ;; checker's `shared-noted`): `(%index "%shared
+                                         ;; NAME" 1)`, which its item asks for as for a
+                                         ;; field's index (`l0-item-text`).
+                                         ((has-prefix? what "shared ")
+                                          (cons (string-list-append (list "(%index " (kc-datum (str (string-append "%shared " (after-prefix what "shared ")) "" 0)) " 1)"))
+                                                acc))
+                                         ((has-prefix? what "extract-index ")
                                           (cons (string-list-append (list "(%index " (kc-datum (str (string-append file (string-append ":" (i64->string pos))) "" 0))
                                                                           " " (after-prefix what "extract-index ") ")"))
                                                 acc))

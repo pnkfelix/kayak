@@ -21309,3 +21309,49 @@ kayak's to choose; the Fixpt-first rule is for what programs may say.)
 - **The full check**: `check: all passed`, 10 min 12 s; kc-steps 407
   programs, 0 wrong; kc-bench no time verdicts. The pre-check passed
   first (2 min 18 s).
+
+## C653. K8 step 3.3: waits across workers both ways; globals and placed tasks promoted into the shared space (2026-12-03)
+
+The user: "Go ahead" (step 3's next program: a placed process that waits
+for a cell another worker fills).
+- **Every worker looks at its waiters at each turn** (`timers_wait`, past
+  one worker); an idle worker with waiters wakes at each I-cells made full
+  (`worker_next`, given the `events` it read before it last looked) and
+  turns once.
+- **Quiet** (`Pool::quiet`, before a deadlock is said and at the run's
+  end): every other worker idle, nothing to take, each with waiters having
+  looked since the last cells made full (else a wake in flight was missed).
+- **Found under stress, fixed here rather than in a commit of its own**
+  (the new test exposed them, and they share one fix; neither was reached
+  by an earlier test's checks):
+  - a placed process read globals' values in the first worker's heap,
+    which its collections moved under it;
+  - 3.1's copy of a placed task made a captured I-cell another cell.
+- **Promotion, not copying** (`sched::promoted`): the value stored into a
+  pair of the shared space through the barrier, then flushed, the forced
+  collections moving what it reaches, each object the same. A placed
+  spawn promotes its task (one that cannot move forks here). A global's
+  definition promotes its value if its type may cross and it is no literal
+  (the checker's `shared-noted`, the fact `shared NAME`; kc's `(%index
+  "%shared NAME" 1)`, asked by the item as a field's index is, so an item
+  reads only its own; its value given to kc's operation 109, `SHARED`):
+  decision 2's globals rule. kc's Rust back end gives the value as it is.
+- **Past one worker only, for now**: decision 2 says at one too; a flush
+  per definition costs a minor collection, to be batched first (noted in
+  k8-threads.md).
+- **Literals asked nothing**: their values are immediate or quotes', never
+  a worker heap's; and so a new `(define zz int 1)` leaves `checked`'s
+  value as it was (kc-steps' `moves` caught the extra queries otherwise).
+- **Tests**: `tests/kc/workers/waits.fx` (=> 10100), a hundred rounds of
+  asks and answers between a spawner and a placed process through lists of
+  I-cells held by globals; `captures.fx` (=> 42), a local I-cell captured.
+  By hand: each worker program 100 runs at two and at four workers and 30
+  at each with a collection every 31 allocations, poisoned and verified,
+  all right; a deadlock across workers said as at one worker.
+- **Not yet**: a deadline or input waited for while another worker runs;
+  a placed process that writes, sends or fails; promotion at one worker.
+- **The full check**: `check: all passed`, 9 min 55 s; kc-steps 409
+  programs, 0 wrong; kc-bench: no time verdicts, query bodies +10 in
+  modules-300 and +1 in variadic-300 (the items asking `%shared`). The
+  pre-check passed first (38 s). The first full check had failed in
+  kc-steps (the Rust back end, and `moves`), fixed as above.

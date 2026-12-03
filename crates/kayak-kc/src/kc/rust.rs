@@ -358,6 +358,9 @@ pub mod kc_rust {
             } else if (string_eq_p(h, str_lit!("prim")) && string_eq_p(prim_name().call(t), str_lit!("int->i64"))) {
                 t = car(prim_args().call(t));
                 continue;
+            } else if (string_eq_p(h, str_lit!("prim")) && string_eq_p(prim_name().call(t), str_lit!("%sched")) && string_eq_p(term_head().call(car(prim_args().call(t))), str_lit!("int")) && i64_eq(term_number().call(car(prim_args().call(t))), 109i64)) {
+                t = second(prim_args().call(t));
+                continue;
             } else if (string_eq_p(h, str_lit!("prim")) && string_eq_p(prim_name().call(t), str_lit!("pair?"))) {
                 return string_list_append(kayak_rt::heap_cons(str_lit!("(!null_p("), kayak_rt::heap_cons(rust_of(car(prim_args().call(t))), kayak_rt::heap_cons(str_lit!("))"), kayak_rt::nil()))));
             } else if (string_eq_p(h, str_lit!("prim")) && string_eq_p(prim_name().call(t), str_lit!("eq?"))) {

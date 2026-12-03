@@ -680,6 +680,22 @@
                     (refuse v (string-append "`" (string-append (car relied) (string-append "` is read by a procedure that may cross into a process, so it must hold what may cross, and a "
                               (string-append (show-ty (new-state) t) (string-append " is not: " why))))))))))))))
 
+;; ── Globals a worker may read ───────────────────────────────────────────
+
+(define shared-noted (subr kfx (cv st string ty sexp string i64) st)
+  (lambda (v s name t e file pos)
+    "`s`, with the fact `shared NAME` at the definition if global `name`'s
+     type `t` may cross into a process and its value `e` is no literal,
+     whose value is immediate or a quote's (K8 step 3.3): kc's code promotes
+     its value into the shared space as the definition stores it, past one
+     worker, so that a process on another worker reads it there (the
+     globals' rule of `docs/research/k8-threads.md`, decision 2). No change
+     to what is checked."
+    (if (and (tagcase e (lst (xs f l p) #t) (else other #f))
+             (string=? (with expressions (untransmissible v (new-state) t nil nil)) ""))
+        (note-fact s file pos (string-append "shared " name))
+        s)))
+
 (define no-reaching-itself (subr kfx (cv strings scheme) cv)
   (lambda (v group sc)
     "A global whose latent effect reads itself, or a member of its group,
@@ -1681,7 +1697,7 @@
                              (scheme (tvars t)
                                (if (null? tvars)
                                    (tagcase (with expressions (check (saying v (fourth xs) (declared-said v t)) (new-state) (fourth xs) t))
-                                     (res (u es s) (with-facts named (with expressions (settle-facts v (constant-made v s (fourth xs) es t))))))
+                                     (res (u es s) (with-facts named (with expressions (settle-facts v (shared-noted v (constant-made v s (fourth xs) es t) name t (fourth xs) src-file src-pos))))))
                                    (refuse v "a poly constant: only a procedure may be poly"))))))))
                 ((string=? h "define-rec") (check-rec v (cdr xs)))
                 ((string=? h "define*") (check-define* v xs src-file src-pos))

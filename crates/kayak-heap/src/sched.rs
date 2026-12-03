@@ -283,6 +283,11 @@ pub const FLUSH: i64 = 107;
 /// `icell-put!`'s (14), and whether it claimed it; a writer that did not
 /// fails in its task (kc's `error`), where 14's failure ends the run.
 pub const PUT_CLAIMED: i64 = 108;
+/// And a global's value as its definition stores it, one of a type that
+/// may cross (K8 step 3.3, the checker's `(%shared NAME)`): past one
+/// worker, promoted into the shared space (`promoted`), so that a process
+/// on another reads it there; else, or if it could not move, as it is.
+pub const SHARED: i64 = 109;
 /// What a read or write given an I-cell answers when it would block
 /// (C547): parked, the I-cell filled with its answer once the descriptor
 /// is ready, which its task waits for (`icell-get`).
@@ -394,6 +399,9 @@ struct Sched {
     /// collection has moved each write made before it began, K8 step
     /// 1d1), each with the collection count (`space::epoch`) at its put.
     claimed: Vec<(u64, u64)>,
+    /// The holder of a value being promoted (`promoted`), a pair of the
+    /// shared space, or 0.
+    promoting: u64,
 }
 
 impl Sched {
@@ -444,6 +452,7 @@ impl Sched {
         for (c, _) in &self.claimed {
             f(std::ptr::from_ref(c).addr());
         }
+        f(std::ptr::from_ref(&self.promoting).addr());
     }
 
     fn task_live(&self, t: i64) -> bool {
@@ -630,6 +639,28 @@ struct Pool {
     /// How many times a worker made I-cells full (K8 step 3.2): a waiter
     /// on another worker looks again at each.
     events: u64,
+    /// Each idle worker's last look at its waiters (K8 step 3.3), by its
+    /// number less 2: the `events` it had seen before it looked, or
+    /// `NO_WAITERS`. A worker idle with an event unlooked at may still run
+    /// a waiter, so is not yet quiet.
+    looked: Vec<u64>,
+}
+
+/// An idle worker's `looked` when it has no waiter to look at.
+const NO_WAITERS: u64 = u64::MAX;
+
+impl Pool {
+    /// Whether every worker but the first is idle, nothing placed on one
+    /// still to take, each having looked at its waiters since the last
+    /// I-cells made full: nothing more can run on them.
+    fn quiet(&self) -> bool {
+        self.idle == workers() - 1
+            && self.arrivals.is_empty()
+            && self
+                .looked
+                .iter()
+                .all(|&l| l == NO_WAITERS || l == self.events)
+    }
 }
 
 static POOL: std::sync::Mutex<Pool> = std::sync::Mutex::new(Pool {
@@ -640,6 +671,7 @@ static POOL: std::sync::Mutex<Pool> = std::sync::Mutex::new(Pool {
     placed: 0,
     adopted: 0,
     events: 0,
+    looked: Vec::new(),
 });
 static POOL_CHANGED: std::sync::Condvar = std::sync::Condvar::new();
 
@@ -661,18 +693,39 @@ pub fn worker_started(n: u64) {
     WORKER.set(n);
 }
 
-/// What worker `n` is given next, waited for, idle meanwhile: the state
-/// block its own is made from and the task, a copy in the shared space.
-pub fn worker_next(n: u64) -> (u64, u64) {
+/// How many times a worker has made I-cells full so far (K8 step 3.3): a
+/// worker reads it before it looks at its waiters.
+pub fn events() -> u64 {
+    pool().events
+}
+
+/// What worker `n` is given next, waited for, idle meanwhile: a task placed
+/// on it, a copy in the shared space, with the state block its own is made
+/// from; or, if it has waiters, I-cells made full since `seen` (the
+/// `events` it read before it last looked at them, K8 step 3.3), `None`,
+/// for it to look again.
+pub fn worker_next(n: u64, seen: u64) -> Option<(u64, u64)> {
+    let waiting = with(|s| !s.icell_waiters.is_empty());
+    let k = (n - 2) as usize;
     let mut p = pool();
+    if p.looked.len() <= k {
+        p.looked.resize(k + 1, NO_WAITERS);
+    }
     p.idle += 1;
+    p.looked[k] = if waiting { seen } else { NO_WAITERS };
     POOL_CHANGED.notify_all();
     loop {
         if let Some(i) = p.arrivals.iter().position(|&(w, _)| w == n) {
             let (_, task) = p.arrivals.remove(i);
             p.idle -= 1;
+            p.looked[k] = NO_WAITERS;
             p.adopted += 1;
-            return (p.template, task);
+            return Some((p.template, task));
+        }
+        if waiting && p.events != seen {
+            p.idle -= 1;
+            p.looked[k] = NO_WAITERS;
+            return None;
         }
         p = POOL_CHANGED.wait(p).unwrap_or_else(|e| e.into_inner());
     }
@@ -702,7 +755,9 @@ fn cells_made_full() {
 }
 
 /// The waiters of this worker's whose I-cell is full now, run (a cell
-/// another worker filled, its flush told): whether any.
+/// another worker filled, its flush told): whether any. Each worker looks
+/// at each turn (`timers_wait`), and an idle one at each I-cells made full
+/// (`worker_next`).
 fn full_waiters_woken(h: &dyn Host) -> bool {
     let ws = with(|s| s.icell_waiters.clone());
     let full: Vec<(u64, u64)> = ws.into_iter().filter(|&(c, _)| icell_full(h, c)).collect();
@@ -718,19 +773,18 @@ fn full_waiters_woken(h: &dyn Host) -> bool {
 
 /// Nothing left to run on the first worker, past one (K8 step 3.2): what
 /// another worker does waited for. A waiter of a cell it made full run;
-/// else, once every other worker is idle with nothing to take, nothing can
-/// be (a deadlock, or the form's tasks done). No barrier at a form's end:
+/// else, once every other worker is quiet (`Pool::quiet`), nothing can be
+/// (a deadlock, or the form's tasks done). No barrier at a form's end:
 /// a placed process's effects may come after it (the user's: concurrency
 /// is nondeterministic). Whether any waiter runs.
 fn others_waited(h: &dyn Host) -> bool {
-    let others = workers() - 1;
     loop {
         let seen = pool().events;
         if full_waiters_woken(h) {
             return true;
         }
         let mut p = pool();
-        while p.events == seen && !(p.idle == others && p.arrivals.is_empty()) {
+        while p.events == seen && !p.quiet() {
             p = POOL_CHANGED.wait(p).unwrap_or_else(|e| e.into_inner());
         }
         let quiet = p.events == seen;
@@ -741,16 +795,14 @@ fn others_waited(h: &dyn Host) -> bool {
     }
 }
 
-/// The barrier at a form's end (K8): the first worker, with nothing left
-/// to run, waits till every other worker is idle with nothing placed on it
-/// still to take (FX-26: a form's tasks all done before the next form).
+/// The barrier at the run's end (K8): the first worker waits till every
+/// other is quiet (`Pool::quiet`), so no placed process's output is lost.
 fn barrier() {
-    let others = workers() - 1;
-    if others == 0 {
+    if workers() == 1 {
         return;
     }
     let mut p = pool();
-    while p.idle < others || !p.arrivals.is_empty() {
+    while !p.quiet() {
         p = POOL_CHANGED.wait(p).unwrap_or_else(|e| e.into_inner());
     }
 }
@@ -773,9 +825,10 @@ pub fn run_ended() {
 /// PLACE (56): the task a spawn offers, placed on the next worker, if the
 /// test mode is on, this is the first worker, and it is not monitored (a
 /// handler's crossing, a later step's); else not (`#f`), the spawn forks
-/// it here. Its copy is made in the shared space, every object it reaches
-/// that is not there, closures too: what a spawn's body may hold is
-/// transmissible (FX-26), so copying it is sharing it.
+/// it here. The task is promoted into the shared space (`promoted`), what
+/// it reaches with it, closures too, each the same object still (an
+/// I-cell it holds is its spawner's: K8 step 3.3; 3.1 copied them); one
+/// that could not move forked here.
 fn place(h: &mut dyn Host) -> Result<u64, String> {
     if !(place_mode()
         && workers() > 1
@@ -785,19 +838,8 @@ fn place(h: &mut dyn Host) -> Result<u64, String> {
     {
         return Ok(falsity());
     }
-    let words = {
-        let view = crate::space::View::new();
-        placed_words(&view, h.operand(1), &mut std::collections::HashSet::new())
-    };
-    let mut r = Room::shared(h, words.max(1))?;
-    let task = {
-        let view = crate::space::View::new();
-        placed_copy(
-            &view,
-            h.operand(1),
-            &mut r,
-            &mut std::collections::HashMap::new(),
-        )
+    let Some(task) = promoted(h, 1)? else {
+        return Ok(falsity());
     };
     let state = h.run_state();
     let mut p = pool();
@@ -810,71 +852,27 @@ fn place(h: &mut dyn Host) -> Result<u64, String> {
     Ok(boolean(true))
 }
 
-/// Whether `v` is copied to be placed: a pair or a bloblet of the space
-/// not in the shared space already.
-fn to_place(view: &crate::space::View, v: u64) -> bool {
-    (v & TAG_MASK == TAG_PAIR || v & TAG_MASK == TAG_BLOBLET)
-        && crate::collect::target_word(view, v).is_some_and(|a| !crate::space::in_shared(view, a))
-}
-
-/// The words of `v`'s copy to be placed, and of what it holds copied too,
-/// each object once.
-fn placed_words(
-    view: &crate::space::View,
-    v: u64,
-    seen: &mut std::collections::HashSet<u64>,
-) -> u64 {
-    if !to_place(view, v) || !seen.insert(v) {
-        return 0;
-    }
-    if v & TAG_MASK == TAG_PAIR {
-        let (a, d) = pair(v);
-        return 2 + placed_words(view, a, seen) + placed_words(view, d, seen);
-    }
-    let (h, o) = object_of(v);
-    let mut n = (o.end - o.main) as u64 / 8;
-    for k in 1..=o.traced as u64 {
-        n += placed_words(view, word(h + 8 * k), seen);
-    }
-    n
-}
-
-/// `v` copied into room `r` of the shared space, what it holds copied too
-/// (`placed_words`), each object once.
-fn placed_copy(
-    view: &crate::space::View,
-    v: u64,
-    r: &mut Room,
-    done: &mut std::collections::HashMap<u64, u64>,
-) -> u64 {
-    if !to_place(view, v) {
-        return v;
-    }
-    if let Some(&c) = done.get(&v) {
-        return c;
-    }
-    if v & TAG_MASK == TAG_PAIR {
-        let at = r.take(2);
-        done.insert(v, at + TAG_PAIR);
-        let (a, d) = pair(v);
-        let (a, d) = (placed_copy(view, a, r, done), placed_copy(view, d, r, done));
-        set(at, a);
-        set(at + 8, d);
-        return at + TAG_PAIR;
-    }
-    let (h, o) = object_of(v);
-    let n = (o.end - o.main) as u64 / 8;
-    let at = r.take(n);
-    for k in 0..n {
-        set(at + 8 * k, word(h + 8 * k));
-    }
-    let c = at + (v - h);
-    done.insert(v, c);
-    for k in 1..=o.traced as u64 {
-        let f = placed_copy(view, word(h + 8 * k), r, done);
-        set(at + 8 * k, f);
-    }
-    c
+/// Operand `k`'s value promoted into the shared space (K8 step 3.3): what
+/// it reaches of this worker's heap moved there, each object kept the same
+/// (every reference to it now to its new place), as a flush moves what a
+/// write into the shared space reaches. It is stored into a pair of the
+/// shared space, through the barrier, and flushed: the collections the
+/// flush forces move it. Its new word, or `None` if a collection could
+/// not move it all (one pinned, or old under the `mark` or `copy`
+/// majors), left where it is. A flush's other work done too: this
+/// worker's claims made full.
+fn promoted(h: &mut dyn Host, k: u64) -> Result<Option<u64>, String> {
+    let mut r = Room::shared(h, 2)?;
+    let holder = r.cons(falsity(), null());
+    with(|s| s.promoting = holder);
+    let v = h.operand(k);
+    let at = holder - TAG_PAIR;
+    h.before_store(at, v);
+    set(at, v);
+    flush(h)?;
+    let holder = with(|s| std::mem::replace(&mut s.promoting, 0));
+    let moved = crate::collect::writes_moved();
+    Ok(moved.then(|| pair(holder).0))
 }
 
 /// Nanoseconds since the run began, Fixpt's `clock_ns` (which counts from
@@ -1318,6 +1316,13 @@ pub fn op(h: &mut dyn Host) -> Result<u64, String> {
             flush(h)?;
             unit()
         }
+        SHARED => {
+            if workers() > 1 && h.worker() != 0 && h.run_state() != 0 {
+                promoted(h, 1)?.unwrap_or_else(|| h.operand(1))
+            } else {
+                a
+            }
+        }
         MAKE_ICELL => {
             let mut r = Room::shared(h, 5)?;
             r.bloblet(KIND_ICELL, &[falsity(), falsity(), null()])
@@ -1585,6 +1590,10 @@ fn timers_wait(h: &mut dyn Host, sleep: bool) -> Result<u64, String> {
     // Nothing to run (FX-26: a flush before a worker idles, and before a
     // deadlock is declared).
     flush(h)?;
+    // Past one worker, each waiter whose I-cell another worker made full
+    // run (K8 step 3.3); then no sleep.
+    let woken = workers() > 1 && full_waiters_woken(h);
+    let sleep = sleep && !woken;
     let (earliest, input, outs, news, processes) = with(|s| {
         let mut outs: Vec<i32> = s.writes.iter().map(|p| p.fd).collect();
         outs.dedup();
@@ -1599,7 +1608,7 @@ fn timers_wait(h: &mut dyn Host, sleep: bool) -> Result<u64, String> {
     if earliest.is_none() && !input && outs.is_empty() && !processes {
         // Nothing left here: past one worker, the first waits for what
         // the others do (K8 step 3.2), when its main task waits (`sleep`).
-        if sleep && this_worker() == 1 && workers() > 1 && others_waited(h) {
+        if woken || (sleep && this_worker() == 1 && workers() > 1 && others_waited(h)) {
             return Ok(boolean(true));
         }
         return Ok(falsity());

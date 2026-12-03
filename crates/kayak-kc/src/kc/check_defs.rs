@@ -786,6 +786,30 @@ pub fn relied_defined(v: kayak_rt::data::DataAt<'static, Cv>, group: Strings, sc
     }
 }
 
+/// `s`, with the fact `shared NAME` at the definition if global `name`'s
+/// type `t` may cross into a process and its value `e` is no literal,
+/// whose value is immediate or a quote's (K8 step 3.3): kc's code promotes
+/// its value into the shared space as the definition stores it, past one
+/// worker, so that a process on another worker reads it there (the
+/// globals' rule of `docs/research/k8-threads.md`, decision 2). No change
+/// to what is checked.
+pub fn shared_noted(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data::DataAt<'static, St>, name: Str, t: kayak_rt::data::DataAt<'static, Ty>, e: kayak_rt::data::DataAt<'static, Sexp>, file: Str, pos: i64) -> kayak_rt::data::DataAt<'static, St> {
+    if ({
+        let tagcase_ = e;
+        if Sexp::__is_Lst(tagcase_) {
+            let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
+            true
+        } else {
+            let other = tagcase_;
+            false
+        }
+    } && string_eq_p(expressions::untransmissible(v, new_state(), t, nil::<Str>(), nil::<Str>()), str_lit!(""))) {
+        note_fact(s, file, pos, string_append(str_lit!("shared "), name))
+    } else {
+        s
+    }
+}
+
 /// A global whose latent effect reads itself, or a member of its group,
 /// may reach itself through the store: its type says `spin`, as FX-26's
 /// must (`no_reaching_itself`). So does one that reads `@globals`, which
@@ -2750,7 +2774,7 @@ pub fn check_top_found(v: kayak_rt::data::DataAt<'static, Cv>, form: kayak_rt::d
                             let tagcase_ = expressions::check(saying(v, fourth(xs), declared_said(v, t)), new_state(), fourth(xs), t);
                             if Res::__is_Res(tagcase_) {
                                 let (u, es, s,) = Res::__Res(tagcase_);
-                                with_facts(named, expressions::settle_facts(v, constant_made(v, s, fourth(xs), es, t)))
+                                with_facts(named, expressions::settle_facts(v, shared_noted(v, constant_made(v, s, fourth(xs), es, t), name, t, fourth(xs), src_file, src_pos)))
                             } else { kayak_rt::data::no_variant() }
                         } else {
                             match refuse(v, str_lit!("a poly constant: only a procedure may be poly")) {}

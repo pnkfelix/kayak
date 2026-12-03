@@ -1756,7 +1756,20 @@ pub mod kc_l0 {
             } else {
                 let l = lambda_of().call(define_value().call(f));
                 if null_p(l) {
-                    let tagcase_ = l0_of(path, scope, nil::<kayak_rt::data::DataAt<'static, kc_l0::L0Bound>>(), 0i64, define_value().call(f));
+                    let tagcase_ = l0_of(path, scope, nil::<kayak_rt::data::DataAt<'static, kc_l0::L0Bound>>(), 0i64, if ({
+                        let tagcase_ = define_value().call(f);
+                        if Sexp::__is_Lst(tagcase_) {
+                            let (xs, f2, l2, p2,) = Sexp::__Lst(tagcase_);
+                            true
+                        } else {
+                            let other = tagcase_;
+                            false
+                        }
+                    } && i64_eq(l0_index(string_append(str_lit!("%shared "), form_name().call(f)), scope), 1i64)) {
+                        lst(kayak_rt::heap_cons(sym(str_lit!("%sched"), str_lit!(""), 0i64), kayak_rt::heap_cons(num(109i64, str_lit!(""), 0i64), kayak_rt::heap_cons(define_value().call(f), kayak_rt::heap_cons(sym(str_lit!("#u"), str_lit!(""), 0i64), kayak_rt::nil())))), str_lit!(""), 0i64, 0i64)
+                    } else {
+                        define_value().call(f)
+                    });
                     if L0Made::__is_L0Made(tagcase_) {
                         let (t, n,) = L0Made::__L0Made(tagcase_);
                         string_list_append(kayak_rt::heap_cons(str_lit!("(global "), kayak_rt::heap_cons(form_name().call(f), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(l0_run(t, n), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))))

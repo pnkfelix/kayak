@@ -974,7 +974,17 @@
               (tagcase (l0-of path scope nil 0 f) (l0-made (t n) (string-append "(expr " (string-append (l0-run t n) ")"))))
               (let ((l (lambda-of (define-value f))))
                 (if (null? l)
-                    (tagcase (l0-of path scope nil 0 (define-value f))
+                    ;; A global that may cross (K8 step 3.3, the checker's
+                    ;; `(%index "%shared NAME" 1)`): its value given to the
+                    ;; scheduler's operation 109, which promotes it into the
+                    ;; shared space past one worker, as it is stored. Not
+                    ;; asked of a literal, whose value is immediate or a
+                    ;; quote's, never the worker's heap's.
+                    (tagcase (l0-of path scope nil 0
+                                    (if (and (tagcase (define-value f) (lst (xs f2 l2 p2) #t) (else other #f))
+                                             (i64= (l0-index (string-append "%shared " (form-name f)) scope) 1))
+                                        (lst (list (sym "%sched" "" 0) (num 109 "" 0) (define-value f) (sym "#u" "" 0)) "" 0 0)
+                                        (define-value f)))
                       (l0-made (t n) (string-list-append (list "(global " (form-name f) " " (l0-run t n) ")"))))
                     (let ((lx (items (car l))))
                       (tagcase (l0-params (items (second lx)) 0 nil nil)

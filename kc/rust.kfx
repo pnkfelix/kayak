@@ -138,6 +138,12 @@
                    (string-list-append (list "heap_cons(" (rust-args (cdr (items t))) ")")))
                   ;; An `i64` an `Int` here (C572): `int->i64` nothing.
                   ((and (string=? h "prim") (string=? (prim-name t) "int->i64")) (rust-of (car (prim-args t))))
+                  ;; A global's value promoted past one worker (K8 step 3.3,
+                  ;; kc's operation 109, `l0-item-text`): here, one thread,
+                  ;; the value as it is.
+                  ((and (string=? h "prim") (string=? (prim-name t) "%sched")
+                        (string=? (term-head (car (prim-args t))) "int") (i64= (term-number (car (prim-args t))) 109))
+                   (rust-of (second (prim-args t))))
                   ((and (string=? h "prim") (string=? (prim-name t) "pair?"))
                    (string-list-append (list "(!null_p(" (rust-of (car (prim-args t))) "))")))
                   ((and (string=? h "prim") (string=? (prim-name t) "eq?"))
