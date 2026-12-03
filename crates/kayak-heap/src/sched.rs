@@ -627,6 +627,9 @@ struct Pool {
     next: u64,
     placed: u64,
     adopted: u64,
+    /// How many times a worker made I-cells full (K8 step 3.2): a waiter
+    /// on another worker looks again at each.
+    events: u64,
 }
 
 static POOL: std::sync::Mutex<Pool> = std::sync::Mutex::new(Pool {
@@ -636,6 +639,7 @@ static POOL: std::sync::Mutex<Pool> = std::sync::Mutex::new(Pool {
     next: 0,
     placed: 0,
     adopted: 0,
+    events: 0,
 });
 static POOL_CHANGED: std::sync::Condvar = std::sync::Condvar::new();
 
@@ -679,6 +683,62 @@ pub fn worker_next(n: u64) -> (u64, u64) {
 pub fn worker_has_work() -> bool {
     let now = clock_ns();
     with(|s| !s.queue.is_empty() || !s.parked.is_empty() || s.timers.iter().any(|&(t, _)| t <= now))
+}
+
+/// Whether this worker holds claims a flush has not yet made full (its loop
+/// flushes before it idles: FX-26's flush before a worker waits).
+pub fn worker_has_claims() -> bool {
+    with(|s| !s.claimed.is_empty())
+}
+
+/// I-cells made full by this worker, told to the others (K8 step 3.2),
+/// each waiter of theirs to look again.
+fn cells_made_full() {
+    if workers() > 1 {
+        let mut p = pool();
+        p.events += 1;
+        POOL_CHANGED.notify_all();
+    }
+}
+
+/// The waiters of this worker's whose I-cell is full now, run (a cell
+/// another worker filled, its flush told): whether any.
+fn full_waiters_woken(h: &dyn Host) -> bool {
+    let ws = with(|s| s.icell_waiters.clone());
+    let full: Vec<(u64, u64)> = ws.into_iter().filter(|&(c, _)| icell_full(h, c)).collect();
+    if full.is_empty() {
+        return false;
+    }
+    with(|s| {
+        s.icell_waiters.retain(|x| !full.contains(x));
+        s.queue.extend(full.iter().map(|&(_, w)| w));
+    });
+    true
+}
+
+/// Nothing left to run on the first worker, past one (K8 step 3.2): what
+/// another worker does waited for. A waiter of a cell it made full run;
+/// else, once every other worker is idle with nothing to take, nothing can
+/// be (a deadlock, or the form's tasks done). No barrier at a form's end:
+/// a placed process's effects may come after it (the user's: concurrency
+/// is nondeterministic). Whether any waiter runs.
+fn others_waited(h: &dyn Host) -> bool {
+    let others = workers() - 1;
+    loop {
+        let seen = pool().events;
+        if full_waiters_woken(h) {
+            return true;
+        }
+        let mut p = pool();
+        while p.events == seen && !(p.idle == others && p.arrivals.is_empty()) {
+            p = POOL_CHANGED.wait(p).unwrap_or_else(|e| e.into_inner());
+        }
+        let quiet = p.events == seen;
+        drop(p);
+        if quiet {
+            return full_waiters_woken(h);
+        }
+    }
 }
 
 /// The barrier at a form's end (K8): the first worker, with nothing left
@@ -1437,8 +1497,12 @@ pub fn flush(h: &mut dyn Host) -> Result<(), String> {
     }
     if crate::collect::writes_moved() {
         let cs = with(|s| std::mem::take(&mut s.claimed));
+        let any = !cs.is_empty();
         for (c, _) in cs {
             set_slot(h, c, ICELL_FULL, boolean(true));
+        }
+        if any {
+            cells_made_full();
         }
     } else {
         settle_claims(h);
@@ -1458,8 +1522,12 @@ fn settle_claims(h: &dyn Host) {
         let k = s.claimed.partition_point(|&(_, e)| e < moved);
         s.claimed.drain(..k).collect::<Vec<_>>()
     });
+    let any = !cs.is_empty();
     for (c, _) in cs {
         set_slot(h, c, ICELL_FULL, boolean(true));
+    }
+    if any {
+        cells_made_full();
     }
 }
 
@@ -1529,9 +1597,10 @@ fn timers_wait(h: &mut dyn Host, sleep: bool) -> Result<u64, String> {
         )
     });
     if earliest.is_none() && !input && outs.is_empty() && !processes {
-        // Nothing left here: the form's end once every worker is idle.
-        if this_worker() == 1 {
-            barrier();
+        // Nothing left here: past one worker, the first waits for what
+        // the others do (K8 step 3.2), when its main task waits (`sleep`).
+        if sleep && this_worker() == 1 && workers() > 1 && others_waited(h) {
+            return Ok(boolean(true));
         }
         return Ok(falsity());
     }

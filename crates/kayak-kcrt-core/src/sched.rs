@@ -178,7 +178,21 @@ fn worker_loop(n: u64) -> ! {
         let at = s.as_ptr();
         // SAFETY: kc's code's procedures, on this worker's state block.
         unsafe { call2(adopt, task, FALSE, 0, at) };
-        while sched::worker_has_work() {
+        // Turns till nothing is left to run, and its claims made full: a
+        // turn flushes first (`%turn`'s deadlines, `timers_wait`), so one
+        // more after a task's last write, before the worker idles (FX-26:
+        // a flush before a worker waits). Under the cycle a flush's
+        // collections move every write (K8 step 1e2), so few suffice.
+        let mut flushes = 0;
+        while sched::worker_has_work() || sched::worker_has_claims() {
+            flushes = if sched::worker_has_work() {
+                0
+            } else {
+                flushes + 1
+            };
+            if flushes > 64 {
+                super::failed("kc: a worker's writes not made visible after 64 flushes");
+            }
             // SAFETY: as above.
             unsafe { call2(turn, 0, 0, 0, at) };
         }

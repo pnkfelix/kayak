@@ -74,12 +74,19 @@ what was already settled, what was decided, and the steps.
        finds the value in the buffer, a wait there is woken at the write,
        as now. So one worker is Fixpt's turns exactly.
      - **The runtime flushes** when a worker has nothing to run, before it
-       idles, and before a deadlock is declared; at a form's end (the
-       barrier across workers), flushing and running what woke until
-       nothing changes; and at most every so many slices, so that a worker
-       that never idles (a server) holds no write for ever. FX-26 requires
-       each of these since Fixpt's 3d3fb596 (`docs/fx26.md`, "When a write
-       is seen: `flush`").
+       idles, and before a deadlock is declared; and at most every so many
+       slices, so that a worker that never idles (a server) holds no write
+       for ever (`docs/fx26.md`, "When a write is seen: `flush`", Fixpt's
+       3d3fb596).
+     - **No barrier at a form's end** (the user's, 2026-12-02: "it's okay
+       for the visible effects to occur late"; "It's concurrency, it's non
+       deterministic": the schedule is kayak's to choose, Fixpt's order one
+       of many, no request needed). A placed process's output, sends and
+       fills may come after the form that spawned it. Every worker quiet
+       only before a deadlock is declared, and at the run's end, so that
+       nothing a process would do is lost. fx26.md's "a form still ends with
+       every task that can run having run" (from kayak's flush request) is
+       Fixpt's schedule, not kayak's.
      - **`flush`, FX-26's standard procedure** too (the user's: both), for
        a program that wants its writes visible sooner. Proposed to Fixpt
        first (`docs/requests/fixpt-icell-flush.md`); Fixpt made it a
@@ -139,7 +146,10 @@ what was already settled, what was decided, and the steps.
      uniform at any number of workers). A process only reads globals, and
      a definition writes its global once, at its form's end. So a
      transmissible global's value moves into the shared heap at its
-     definition, behind the form's-end barrier, at one worker too; the rest
+     definition, at one worker too (its cell written after: a process on
+     another worker reads the value moved, or the global not yet defined;
+     with no form-end barrier, which is the schedule's, as a read of an
+     undefined global's is at one worker); the rest
      stay in the main heap, which no process can name (spawn's free
      variables are transmissible). No change to FX-26. Measured over
      Fixpt's 1,458 test programs (a census in a scratch clone of the pin,
@@ -229,8 +239,10 @@ what was already settled, what was decided, and the steps.
   writers, one reader). The receiver adopts it at its `%sched`'s next
   poll. A send within a worker copies within its heap, as Fixpt's
   `copy_within` does.
-- **A top-level form's end** is a barrier across the workers: every
-  worker idle, its run queue empty, nothing in flight.
+- **A top-level form's end** is no barrier across the workers (revised
+  2026-12-02, the user's; decision 2, "No barrier at a form's end"): only
+  a deadlock's declaring and the run's end wait for every worker idle,
+  its run queue empty, nothing in flight.
 - **Monitors and groups** across workers: a failure is a message, so it
   crosses as a message does.
 - **Timers and I/O** are per worker. I/O parks the task, not the worker
@@ -517,9 +529,21 @@ what was already settled, what was decided, and the steps.
        and adopted, which kc-steps and gc-stress check.
      - Past one worker no collection frees a shared page, a shared large
        object or a buffered slot (3b's restriction, here; lifted in 3f).
-     - Not yet: a form's end as the barrier (only the run's); a placed
-       process that writes, sends, fills or fails; reading a global (none
-       moved into the shared space yet); a failure on a worker in process.
+     - Not yet: a placed process that writes, sends or fails; reading a
+       global (none moved into the shared space yet); a failure on a worker
+       in process.
+   - **3.2, a placed process fills cells its spawner waits on**
+     (`tests/kc/workers/fills.fx`; as made, C652):
+     - A worker turns while it holds claims, so that a turn's flush (its
+       first act) makes its last writes full before it idles.
+     - A flush that makes cells full tells the others (`Pool::events`).
+     - The first worker, its main task with nothing to run, waits for the
+       others (`others_waited`): its waiters of cells full now run; once
+       every other is idle with nothing to take and none woke, nothing can,
+       and the deadlock is said as at one worker.
+     - Not yet: a waiter on a worker but the first (a placed process
+       waiting for a cell another fills), a deadline or input waited for
+       while another worker runs.
 4. **Migration**: an idle worker takes a parked process, copied.
 5. **`par`**: the worker yields and holds its heap, and the branches run
    on others.

@@ -21271,3 +21271,41 @@ program" (the Ghuloum-style plan, Fixpt's hooks in the pin since C650).
   first (2 min 19 s). A run before failed: gc-stress's marking job ran the
   workers' program under `mark`, refused past one worker; it runs under
   the cycle now.
+
+## C652. K8 step 3.2: a placed process fills cells its spawner waits on; no barrier at a form's end (2026-12-02)
+
+The user, of a barrier at each top-level form's end across the workers:
+"it's okay for the visible effects to occur late … loosen your notion of
+what the admissible semantics of fx26 are"; `flush` was for batching the
+evacuation that promotion to the shared space costs; and, of asking
+Fixpt to loosen fx26.md's "a form still ends with every task that can run
+having run": "I'm in charge of this project. You don't need to ask Fixpt
+for permission to deviate on the operational semantics here. It's
+concurrency, it's non deterministic." (A memory now: the schedule is
+kayak's to choose; the Fixpt-first rule is for what programs may say.)
+- **No barrier at a form's end** (docs/research/k8-threads.md, decision
+  2): a placed process's output, sends and fills may come after its form.
+  Every worker quiet only before a deadlock is declared and at the run's
+  end (`run_ended`). A process may read a global defined later before its
+  definition runs: an error of the schedule's, as at one worker.
+- **A worker flushes before it idles** (kcrt-core's `worker_loop`): it
+  turns while it holds claims, a turn's first act a flush (`%turn`'s
+  operation 30), at most 64 such before failing loudly.
+- **A flush that makes cells full tells the others** (`cells_made_full`,
+  `Pool::events`).
+- **The first worker waits for the others** (`others_waited`, from
+  `timers_wait` when its main task waits with nothing to run): its waiters
+  of cells full now run; once every other worker is idle with nothing to
+  take and none woke, nothing can, and the deadlock is said as at one
+  worker.
+- **Tests**: `tests/kc/workers/fills.fx` (=> 500500): a placed process
+  fills a number and a list made on its worker's heap. kc-steps and
+  gc-stress run it placed at two workers. By hand: 200 runs at two
+  workers, 30 at four with a collection at every allocation, all right; a
+  deadlock said as at one worker.
+- **Not yet**: a waiter on a worker but the first; a deadline or input
+  waited for while another worker runs; a placed process that writes,
+  sends or fails; a global read on a worker.
+- **The full check**: `check: all passed`, 10 min 12 s; kc-steps 407
+  programs, 0 wrong; kc-bench no time verdicts. The pre-check passed
+  first (2 min 18 s).
