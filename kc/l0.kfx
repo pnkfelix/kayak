@@ -1034,11 +1034,11 @@
           (l0-item-of d run path at f
                       (if (or (string=? (form-name f) "") (null? (lambda-of (define-value f))))
                           nil
-                          (list (car (read-all (db-get d run (key2 "interface" path key)) "scope" 1))))))))
+                          (list (db-get-data d run (key2 "interface" path key))))))))
 
     "An item of the program, as a term."
     (define l0-item (subr qe (db runner string string) sexp)
-      (lambda (d run path key) (car (read-all (db-get d run (key2 "l0-item" path key)) "l0" 1))))
+      (lambda (d run path key) (db-get-data d run (key2 "l0-item" path key))))
 
     "A term's head, and its number (`(int N)`'s `N`, `(char C)`'s `C`, `(bool B)`'s `B`)."
     (define term-head (subr kfx (sexp) string)

@@ -4650,12 +4650,41 @@ pub fn db_execute(d: Db, run: Runner, i: i64, k: kayak_rt::data::DataAt<'static,
     x
 }
 
+// The file a datum's reading gave it.
+pub fn db_datum_file(e: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
+    let tagcase_ = e;
+    if Sexp::__is_Sym(tagcase_) {
+        let (n, f, p,) = Sexp::__Sym(tagcase_);
+        f
+    } else if Sexp::__is_Str(tagcase_) {
+        let (s, f, p,) = Sexp::__Str(tagcase_);
+        f
+    } else if Sexp::__is_Num(tagcase_) {
+        let (v, f, p,) = Sexp::__Num(tagcase_);
+        f
+    } else if Sexp::__is_Big(tagcase_) {
+        let (v, f, p,) = Sexp::__Big(tagcase_);
+        f
+    } else if Sexp::__is_Chr(tagcase_) {
+        let (c, f, p,) = Sexp::__Chr(tagcase_);
+        f
+    } else if Sexp::__is_Lst(tagcase_) {
+        let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
+        f
+    } else if Sexp::__is_Real(tagcase_) {
+        let (v, f, p,) = Sexp::__Real(tagcase_);
+        f
+    } else { kayak_rt::data::no_variant() }
+}
+
 // `k`'s value as data (C659), current, and that the query being run read
 // it, as `db-get`: a datum value as it was made; a text value read, its
 // first datum (an empty list of none), and kept so, by its node's number
 // and fingerprint, so that it is read once, however many read it, until it
-// changes (its text kept too: a save writes what it read).
-pub fn db_get_data(d: Db, run: Runner, k: kayak_rt::data::DataAt<'static, Sexp>) -> kayak_rt::data::DataAt<'static, Sexp> {
+// changes (its text kept too: a save writes what it read). Read as of the
+// file `file`, its data's places that file's (as kc's located forms want);
+// read again if asked for as of another file.
+pub fn db_get_data_in(d: Db, run: Runner, k: kayak_rt::data::DataAt<'static, Sexp>, file: Str) -> kayak_rt::data::DataAt<'static, Sexp> {
     let i = db_id(d, k);
     if id_in_p(i, get(d.8)) {
         error(string_append(str_lit!("a cycle of queries, through "), key_text(k)));
@@ -4680,7 +4709,7 @@ pub fn db_get_data(d: Db, run: Runner, k: kayak_rt::data::DataAt<'static, Sexp>)
         } else {
             let other = tagcase_;
             let had = pm_get(get(d.25), i, node_fp(n));
-            if not(null_p(had)) {
+            if (not(null_p(had)) && string_eq_p(db_datum_file(car(had)), file)) {
                 car(had)
             } else {
                 let t = if string_eq_p(text, str_lit!("")) {
@@ -4688,7 +4717,7 @@ pub fn db_get_data(d: Db, run: Runner, k: kayak_rt::data::DataAt<'static, Sexp>)
                 } else {
                     text
                 };
-                let es = read_all(t, key_query(k), 1i64);
+                let es = read_all(t, file, 1i64);
                 let e = if null_p(es) {
                     lst(nil::<kayak_rt::data::DataAt<'static, Sexp>>(), str_lit!(""), 0i64, 0i64)
                 } else {
@@ -4699,6 +4728,12 @@ pub fn db_get_data(d: Db, run: Runner, k: kayak_rt::data::DataAt<'static, Sexp>)
             }
         }
     }
+}
+
+// `k`'s value as data, as of its query's name as its file.
+#[inline]
+pub fn db_get_data(d: Db, run: Runner, k: kayak_rt::data::DataAt<'static, Sexp>) -> kayak_rt::data::DataAt<'static, Sexp> {
+    db_get_data_in(d, run, k, key_query(k))
 }
 
 // `k` made current, its value's fingerprint, and that the query being run

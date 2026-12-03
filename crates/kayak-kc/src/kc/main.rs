@@ -685,7 +685,7 @@ pub mod kc_driver {
             if null_p(ks) {
                 return string_list_append(reverse(acc));
             } else {
-                (ks, acc) = (cdr(ks), kayak_rt::heap_cons(x64_object_text().call(car(read_all(db_get(d, run, key2(str_lit!("asm-item"), file, {
+                (ks, acc) = (cdr(ks), kayak_rt::heap_cons(x64_object_text().call(db_get_data(d, run, key2(str_lit!("asm-item"), file, {
                     let tagcase_ = car(ks);
                     if Sexp::__is_Str(tagcase_) {
                         let (t, f, p,) = Sexp::__Str(tagcase_);
@@ -694,7 +694,7 @@ pub mod kc_driver {
                         let other = tagcase_;
                         str_lit!("")
                     }
-                })), str_lit!("asm"), 1i64))), acc));
+                }))), acc));
                 continue;
             }
         }

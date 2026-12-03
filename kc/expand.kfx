@@ -173,12 +173,12 @@
 
       "Form `key` as written, read alone, its file its key's."
       (define written-form (subr qe (db runner string string) sexp)
-        (lambda (d run path key) (car (read-all (db-get d run (key2 "written" path key)) (form-file key) 1))))
+        (lambda (d run path key) (db-get-data-in d run (key2 "written" path key) (form-file key))))
 
       (define keys-in (subr qe (db runner sexp) strings)
         (lambda (d run k)
           (map (lambda ((x sexp)) (tagcase x (sym (n f p) n) (str (t f p) t) (else other "")))
-               (items (car (read-all (db-get d run k) "keys" 1))))))
+               (items (db-get-data-in d run k "keys")))))
 
       (define wpos (subr qe (db runner string string) i64)
         (lambda (d run path key) (string->i64 (db-get d run (key2 "wpos" path key)))))
@@ -229,8 +229,8 @@
         (let ((prev (last-before d run path (keys-in d run (key1 "wkeys" path)) (wpos d run path key) "" -1)))
           (if (string=? prev "")
               "()"
-              (let* ((before (items (car (read-all (db-get d run (key2 "made" path prev)) "made" 1))))
-                     (v (car (read-all (db-get d run (key2 "expansion" path prev)) "expansion" 1)))
+              (let* ((before (items (db-get-data d run (key2 "made" path prev))))
+                     (v (db-get-data d run (key2 "expansion" path prev)))
                      (mine (if (and (has-prefix? prev "#w") (sym-is? (car (items v)) "ok"))
                                (map (lambda ((e sexp)) (car (read-all (string-list-append (list "(" (kc-datum (car (items e))) " " (kc-datum (str prev "" 0)) " " (kc-datum (second (items e))) ")")) "made" 1)))
                                     (items (third (items v))))
@@ -246,7 +246,7 @@
      `((NAME KIND SHAPES) ...)`; `()` of a refused one."
     (define q-entry xbody
       (lambda (d run path key name)
-        (let ((v (car (read-all (db-get d run (key2 "expansion" path key)) "expansion" 1))))
+        (let ((v (db-get-data d run (key2 "expansion" path key))))
           (if (sym-is? (car (items v)) "ok")
               (string-append "(" (string-append (words-of (map kc-datum (filter (lambda ((e sexp)) (sym-is? (car (items e)) name)) (items (third (items v)))))) ")"))
               "()"))))
@@ -453,7 +453,7 @@
                 ((i64> (wpos d run path j) (wpos d run path w)) j)
                 (else w))))
       (define made-at (subr qe (db runner string string) sexps)
-        (lambda (d run path at) (items (car (read-all (db-get d run (key2 "made" path at)) "made" 1)))))
+        (lambda (d run path at) (items (db-get-data d run (key2 "made" path at)))))
       (define macro-at (subr qe (db runner string string string) string)
         (lambda (d run path at n)
           (newer d run path (db-get d run (key3 "macro-in" path at n)) (made-by n #t (made-at d run path at)))))
@@ -517,14 +517,14 @@
                                 (made-by (car ns) #f (made-at d run path key)))))
                   (if (string=? g "")
                       (entries-of d run path key (cdr ns))
-                      (onto (items (car (read-all (db-get d run (key3 "entry" path g (car ns))) "entry" 1)))
+                      (onto (items (db-get-data d run (key3 "entry" path g (car ns))))
                             (entries-of d run path key (cdr ns)))))))))
 
       "Form `k`, as the expander is given it: `(form counts)`, located."
       (define given (subr qe (db runner string string) datum)
         (lambda (d run path k)
           (the datum (cons (sexp-located (written-form d run path k))
-                           (the datum (cons (sexp-datum (car (read-all (db-get d run (key2 "wseen" path k)) "wseen" 1))) (the datum nil)))))))
+                           (the datum (cons (sexp-datum (db-get-data d run (key2 "wseen" path k))) (the datum nil)))))))
 
       (define-rec
         (given-each (subr qe (db runner string strings) datum)
@@ -596,7 +596,7 @@
      `file-macros`."
     (define q-expansion qbody
       (lambda (d run path key)
-        (let* ((m (items (car (read-all (db-get d run (key2 "macros-for" path key)) "macros-for" 1))))
+        (let* ((m (items (db-get-data d run (key2 "macros-for" path key))))
                (strs (lambda ((x sexp)) (map (lambda ((y sexp)) (tagcase y (str (t f p) t) (else other ""))) (items x))))
                (defs (strs (car m)))
                (names (strs (second m)))
@@ -830,7 +830,7 @@
           (lambda (d run ns)
             (if (null? ns)
                 nil
-                (cons (kx-lplace (car ns) (map kx-packed-of (items (car (read-all (db-get d run (key1 "file-places" (car ns))) "file-places" 1)))))
+                (cons (kx-lplace (car ns) (map kx-packed-of (items (db-get-data d run (key1 "file-places" (car ns))))))
                       (kx-lplaces d run (cdr ns)))))))
       (define-rec
         (kx-lplace-of (subr kfx (string (listof kx-lplace acyclic)) (listof kx-packed acyclic))
@@ -883,7 +883,7 @@
                            (why (unwritten-why (symbols-of (car forms) nil) ds ms)))
                       (if (not (string=? why ""))
                           (expanded-refused (string-list-append (list "kfx: " path ":" (i64->string here) ": " why)))
-                          (let ((v (car (read-all (db-get d run (key2 "expansion" path (car ks))) "expansion" 1))))
+                          (let ((v (db-get-data d run (key2 "expansion" path (car ks)))))
                             (cond
                               ((sym-is? (car (items v)) "refused")
                                 (let* ((xs (cdr (items v)))

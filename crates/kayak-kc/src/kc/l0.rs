@@ -1833,14 +1833,14 @@ pub mod kc_l0 {
         l0_item_of(d, run, path, at, f, if (string_eq_p(form_name().call(f), str_lit!("")) || null_p(lambda_of().call(define_value().call(f)))) {
             nil::<kayak_rt::data::DataAt<'static, Sexp>>()
         } else {
-            kayak_rt::heap_cons(car(read_all(db_get(d, run, key2(str_lit!("interface"), path, key)), str_lit!("scope"), 1i64)), kayak_rt::nil())
+            kayak_rt::heap_cons(db_get_data(d, run, key2(str_lit!("interface"), path, key)), kayak_rt::nil())
         })
     }
 
     // An item of the program, as a term.
     #[inline]
     pub fn l0_item(d: Db, run: Runner, path: Str, key: Str) -> kayak_rt::data::DataAt<'static, Sexp> {
-        car(read_all(db_get(d, run, key2(str_lit!("l0-item"), path, key)), str_lit!("l0"), 1i64))
+        db_get_data(d, run, key2(str_lit!("l0-item"), path, key))
     }
 
     // A term's head, and its number (`(int N)`'s `N`, `(char C)`'s `C`, `(bool B)`'s `B`).

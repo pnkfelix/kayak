@@ -2291,7 +2291,7 @@ pub mod kc_x64 {
 
     #[inline]
     pub fn x64_asm_of(d: Db, run: Runner, path: Str, key: Str) -> kayak_rt::data::DataAt<'static, Sexp> {
-        car(read_all(db_get(d, run, key2(str_lit!("asm-item"), path, key)), str_lit!("asm"), 1i64))
+        db_get_data(d, run, key2(str_lit!("asm-item"), path, key))
     }
 
     #[inline]

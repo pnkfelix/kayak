@@ -381,17 +381,15 @@
     (hide
       ;;; ------------------------------------------------------------ the forms
       "Each of `ks` asked of the database as `(QUERY PATH KEY)`, in order: their
-       values (KFX's `map` takes no procedure that reads the database)."
+       values as data (KFX's `map` takes no procedure that reads the database)."
       (define-rec
-        (kc-get-all (subr qe (db runner string string (listof string acyclic)) (listof string acyclic))
+        (kc-get-all (subr qe (db runner string string (listof string acyclic)) sexps)
           (lambda (d run query path ks)
-            (if (null? ks) nil (cons (db-get d run (key2 query path (car ks))) (kc-get-all d run query path (cdr ks))))))))
+            (if (null? ks) nil (cons (db-get-data d run (key2 query path (car ks))) (kc-get-all d run query path (cdr ks))))))))
 
     "Each of `ks`, of a file's forms, asked as `QUERY PATH KEY`, read as data."
     (define kc-items-of (subr qe (db runner string string (listof string acyclic)) sexps)
-      (lambda (d run query path ks)
-        (map (lambda ((t string)) (car (read-all t query 1)))
-             (kc-get-all d run query path ks))))
+      (lambda (d run query path ks) (kc-get-all d run query path ks)))
 
     (define form-name (subr kfx (sexp) string)
       (lambda (f)
@@ -1675,7 +1673,7 @@
 
     (define kc-keys (subr qe (db runner string) (listof string acyclic))
       (lambda (d run path)
-        (map (lambda ((x sexp)) (tagcase x (sym (n f p) n) (else other ""))) (items (car (read-all (db-get d run (key1 "keys" path)) "keys" 1))))))
+        (map (lambda ((x sexp)) (tagcase x (sym (n f p) n) (else other ""))) (items (db-get-data d run (key1 "keys" path))))))
 
     "`form PATH KEY` of a key `kc-load!` set none of: a name the program does
      not define, `()`; and `position PATH KEY`, -1 (C414)."
@@ -1692,7 +1690,7 @@
         (lambda (d run path) (kc-program-forms d run path))))
 
     (define kc-form (subr qe (db runner string string) sexp)
-      (lambda (d run path key) (car (read-all (db-get d run (key2 "form" path key)) path 1))))
+      (lambda (d run path key) (db-get-data-in d run (key2 "form" path key) path)))
 
     "A definition's value, and whether it is a `lambda` (perhaps under `the`)."
     (define define-value (subr kfx (sexp) sexp)
@@ -1733,7 +1731,7 @@
      comparison again, and no item: its answer is as it was."
     (define q-seen (subr qe (db runner string string string) string)
       (lambda (d run path key name)
-        (let ((i (car (read-all (db-get d run (key2 "interface" path name)) "scope" 1))))
+        (let ((i (db-get-data d run (key2 "interface" path name))))
           (if (and (or (sym-is? (car (items i)) "proc") (sym-is? (car (items i)) "value"))
                    (i64<= (kc-position d run path name) (kc-position d run path key)))
               (kc-datum i)
@@ -1745,10 +1743,10 @@
         ;; `interface` `(none NAME)`, one node for every form: `seen`, a node
         ;; for each form and name (C609), only of a name it defines (C627:
         ;; three a procedure of `plain`'s, of 11 nodes a form).
-        (let ((i (car (read-all (db-get d run (key2 "interface" path name)) "scope" 1))))
+        (let ((i (db-get-data d run (key2 "interface" path name))))
           (if (not (or (sym-is? (car (items i)) "proc") (sym-is? (car (items i)) "value")))
               (lst (list (sym "none" "" 0) (sym name "" 0)) "" 0 0)
-              (car (read-all (db-get d run (lst (list (sym "seen" "" 0) (str path "" 0) (str key "" 0) (str name "" 0)) "" 0 0)) "scope" 1))))))
+              (db-get-data d run (lst (list (sym "seen" "" 0) (str path "" 0) (str key "" 0) (str name "" 0)) "" 0 0))))))
 
     ;;; ------------------------------------------------------------ checking
     (hide
@@ -1843,10 +1841,10 @@
     (hide
       (define kc-checked-types (subr qe (db runner string) sexps)
         (lambda (d run path)
-          (let ((v (db-get d run (key1 "checked" path))))
-            (if (string=? (kc-refusal v) "")
-                (cdr (items (car (read-all v "checked" 1))))
-                (begin (error (kc-refusal v)) nil))))))
+          (let ((x (items (db-get-data d run (key1 "checked" path)))))
+            (if (sym-is? (car x) "refused")
+                (begin (error (tagcase (second x) (str (m f p) m) (else other "?"))) nil)
+                (cdr x))))))
 
     "`type PATH NAME`: a definition's type, as written, or as the checker
      found it (C407)."
@@ -1886,8 +1884,7 @@
        located."
       (define kc-lform (subr qe (db runner string string) sexp)
         (lambda (d run path key)
-          (let ((t (db-get d run (key2 "lform" path key))))
-            (if (string=? t "") (lst nil "" 0 0) (kc-unlocated (car (read-all t "lform" 1))))))))
+          (kc-unlocated (db-get-data d run (key2 "lform" path key))))))
 
     "`mfacts PATH KEY`: the checker's facts of modules (C614: `with-spec`,
      `module-arg`, `module-had`, `module-made`) in the form `KEY`, each
@@ -1944,7 +1941,7 @@
 
     "A form's module facts, `mfacts PATH KEY`'s, read."
     (define kc-mfacts (subr qe (db runner string string) sexps)
-      (lambda (d run path key) (items (car (read-all (db-get d run (key2 "mfacts" path key)) "mfacts" 1)))))
+      (lambda (d run path key) (items (db-get-data d run (key2 "mfacts" path key)))))
 
     "The form `KEY`, located, its modules made values (C614,
      `kc-modules-lowered`) by its facts `fs`."
@@ -1952,7 +1949,7 @@
       (lambda (d run path key fs) (kc-modules-lowered (kc-lform d run path key) fs)))
 
     (define kc-type (subr qe (db runner string string) sexp)
-      (lambda (d run path name) (car (read-all (db-get d run (key2 "type" path name)) "type" 1))))
+      (lambda (d run path name) (db-get-data d run (key2 "type" path name))))
 
     "`kfx PATH`: the file checked and passing KFX's restrictions, whatever its
      name says, as the Rust back end needs it; `ok`."

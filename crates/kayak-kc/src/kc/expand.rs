@@ -32973,7 +32973,7 @@ pub mod kc_expand {
     // Form `key` as written, read alone, its file its key's.
     #[inline]
     pub fn written_form(d: Db, run: Runner, path: Str, key: Str) -> kayak_rt::data::DataAt<'static, Sexp> {
-        car(read_all(db_get(d, run, key2(str_lit!("written"), path, key)), form_file(key), 1i64))
+        db_get_data_in(d, run, key2(str_lit!("written"), path, key), form_file(key))
     }
 
     pub fn keys_in(d: Db, run: Runner, k: kayak_rt::data::DataAt<'static, Sexp>) -> Strings {
@@ -32989,7 +32989,7 @@ pub mod kc_expand {
                 let other = tagcase_;
                 str_lit!("")
             }
-        })), items(car(read_all(db_get(d, run, k), str_lit!("keys"), 1i64))))
+        })), items(db_get_data_in(d, run, k, str_lit!("keys"))))
     }
 
     #[inline]
@@ -33103,8 +33103,8 @@ pub mod kc_expand {
         if string_eq_p(prev, str_lit!("")) {
             str_lit!("()")
         } else {
-            let before = items(car(read_all(db_get(d, run, key2(str_lit!("made"), path, prev)), str_lit!("made"), 1i64)));
-            let v = car(read_all(db_get(d, run, key2(str_lit!("expansion"), path, prev)), str_lit!("expansion"), 1i64));
+            let before = items(db_get_data(d, run, key2(str_lit!("made"), path, prev)));
+            let v = db_get_data(d, run, key2(str_lit!("expansion"), path, prev));
             let mine = if (has_prefix_p(prev, str_lit!("#w")) && sym_is_p(car(items(v)), str_lit!("ok"))) {
                 map(kayak_rt::as_proc(kayak_rt::closure1s((prev,), |(prev,), e: kayak_rt::data::DataAt<'static, Sexp>| {
                     car(read_all(string_list_append(kayak_rt::heap_cons(str_lit!("("), kayak_rt::heap_cons(kc_datum().call(car(items(e))), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(kc_datum().call(str(prev, str_lit!(""), 0i64)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(kc_datum().call(second(items(e))), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))))))), str_lit!("made"), 1i64))
@@ -33125,7 +33125,7 @@ pub mod kc_expand {
     // `entry PATH KEY NAME`: the entries of form `key`'s expansion of `name`,
     // `((NAME KIND SHAPES) ...)`; `()` of a refused one.
     pub fn q_entry(d: Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, run: kayak_rt::Proc2<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, kayak_rt::data::DataAt<'static, Sexp>, Str>, path: Str, key: Str, name: Str) -> Str {
-        let v = car(read_all(db_get(d, run, key2(str_lit!("expansion"), path, key)), str_lit!("expansion"), 1i64));
+        let v = db_get_data(d, run, key2(str_lit!("expansion"), path, key));
         if sym_is_p(car(items(v)), str_lit!("ok")) {
             string_append(str_lit!("("), string_append(words_of(map(kc_datum(), filter(kayak_rt::as_proc(kayak_rt::closure1s((name,), |(name,), e: kayak_rt::data::DataAt<'static, Sexp>| {
                 sym_is_p(car(items(e)), name)
@@ -33711,7 +33711,7 @@ pub mod kc_expand {
 
     #[inline]
     pub fn made_at(d: Db, run: Runner, path: Str, at: Str) -> Sexps {
-        items(car(read_all(db_get(d, run, key2(str_lit!("made"), path, at)), str_lit!("made"), 1i64)))
+        items(db_get_data(d, run, key2(str_lit!("made"), path, at)))
     }
 
     pub fn macro_at(d: Db, run: Runner, path: Str, at: Str, n: Str) -> Str {
@@ -33822,7 +33822,7 @@ pub mod kc_expand {
                     ns = cdr(ns);
                     continue;
                 } else {
-                    return onto(items(car(read_all(db_get(d, run, key3(str_lit!("entry"), path, g, car(ns))), str_lit!("entry"), 1i64))), entries_of(d, run, path, key, cdr(ns)));
+                    return onto(items(db_get_data(d, run, key3(str_lit!("entry"), path, g, car(ns)))), entries_of(d, run, path, key, cdr(ns)));
                 }
             }
         }
@@ -33830,7 +33830,7 @@ pub mod kc_expand {
 
     // Form `k`, as the expander is given it: `(form counts)`, located.
     pub fn given(d: Db, run: Runner, path: Str, k: Str) -> kayak_rt::value::Value {
-        the::<kayak_rt::value::Value>(kayak_rt::value::cons(sexp_located(written_form(d, run, path, k)), the::<kayak_rt::value::Value>(kayak_rt::value::cons(sexp_datum(car(read_all(db_get(d, run, key2(str_lit!("wseen"), path, k)), str_lit!("wseen"), 1i64))), the::<kayak_rt::value::Value>(kayak_rt::value::Value::Nil)))))
+        the::<kayak_rt::value::Value>(kayak_rt::value::cons(sexp_located(written_form(d, run, path, k)), the::<kayak_rt::value::Value>(kayak_rt::value::cons(sexp_datum(db_get_data(d, run, key2(str_lit!("wseen"), path, k))), the::<kayak_rt::value::Value>(kayak_rt::value::Value::Nil)))))
     }
 
     pub fn given_each(d: Db, run: Runner, path: Str, ks: Strings) -> kayak_rt::value::Value {
@@ -33953,7 +33953,7 @@ pub mod kc_expand {
     // `import-with-syntax`, the files the program loads given, each its
     // `file-macros`.
     pub fn q_expansion(d: Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, run: kayak_rt::Proc2<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, kayak_rt::data::DataAt<'static, Sexp>, Str>, path: Str, key: Str) -> Str {
-        let m = items(car(read_all(db_get(d, run, key2(str_lit!("macros-for"), path, key)), str_lit!("macros-for"), 1i64)));
+        let m = items(db_get_data(d, run, key2(str_lit!("macros-for"), path, key)));
         let strs = kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
             map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), y: kayak_rt::data::DataAt<'static, Sexp>| {
                 let tagcase_ = y;
@@ -34812,7 +34812,7 @@ pub mod kc_expand {
         if null_p(ns) {
             nil::<kayak_rt::data::DataAt<'static, kc_expand::KxLplace>>()
         } else {
-            kayak_rt::heap_cons(kx_lplace(car(ns), map(kayak_rt::as_proc(kx_packed_of), items(car(read_all(db_get(d, run, key1(str_lit!("file-places"), car(ns))), str_lit!("file-places"), 1i64))))), kx_lplaces(d, run, cdr(ns)))
+            kayak_rt::heap_cons(kx_lplace(car(ns), map(kayak_rt::as_proc(kx_packed_of), items(db_get_data(d, run, key1(str_lit!("file-places"), car(ns)))))), kx_lplaces(d, run, cdr(ns)))
         }
     }
 
@@ -35047,7 +35047,7 @@ pub mod kc_expand {
                     if not(string_eq_p(why, str_lit!(""))) {
                         return expanded_refused(string_list_append(kayak_rt::heap_cons(str_lit!("kfx: "), kayak_rt::heap_cons(path, kayak_rt::heap_cons(str_lit!(":"), kayak_rt::heap_cons(i64_to_string(here), kayak_rt::heap_cons(str_lit!(": "), kayak_rt::heap_cons(why, kayak_rt::nil()))))))));
                     } else {
-                        let v = car(read_all(db_get(d, run, key2(str_lit!("expansion"), path, car(ks))), str_lit!("expansion"), 1i64));
+                        let v = db_get_data(d, run, key2(str_lit!("expansion"), path, car(ks)));
                         if sym_is_p(car(items(v)), str_lit!("refused")) {
                             let xs = cdr(items(v));
                             let f = {

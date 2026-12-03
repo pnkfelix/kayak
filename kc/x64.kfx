@@ -1508,7 +1508,7 @@
 
     (hide
       (define x64-asm-of (subr qe (db runner string string) sexp)
-        (lambda (d run path key) (car (read-all (db-get d run (key2 "asm-item" path key)) "asm" 1))))
+        (lambda (d run path key) (db-get-data d run (key2 "asm-item" path key))))
 
       (define x64-part (subr kfx (sexp i64) string)
         (lambda (x i) (tagcase (sexp-at (items x) i) (str (s f p) s) (else other ""))))

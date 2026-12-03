@@ -1938,13 +1938,22 @@
                       (db-put! d i n)))))
             x))))))
 
+"The file a datum's reading gave it."
+(define db-datum-file (subr kfx (sexp) string)
+  (lambda (e)
+    (tagcase e
+      (sym (n f p) f) (str (s f p) f) (num (v f p) f) (big (v f p) f)
+      (chr (c f p) f) (lst (xs f l p) f) (real (v f p) f))))
+
 "`k`'s value as data (C659), current, and that the query being run read
  it, as `db-get`: a datum value as it was made; a text value read, its
  first datum (an empty list of none), and kept so, by its node's number
  and fingerprint, so that it is read once, however many read it, until it
- changes (its text kept too: a save writes what it read)."
-(define db-get-data (subr qe (db runner sexp) sexp)
-  (lambda (d run k)
+ changes (its text kept too: a save writes what it read). Read as of the
+ file `file`, its data's places that file's (as kc's located forms want);
+ read again if asked for as of another file."
+(define db-get-data-in (subr qe (db runner sexp string) sexp)
+  (lambda (d run k file)
     (let ((i (db-id d k)))
       (if (id-in? i (get (extract d frames)))
           (begin (error (string-append "a cycle of queries, through " (key-text k))) (lst nil "" 0 0))
@@ -1963,14 +1972,18 @@
                   (v-data (e) e)
                   (else other
                     (let ((had (pm-get (get (extract d parsed)) i (node-fp n))))
-                      (if (not (null? had))
+                      (if (and (not (null? had)) (string=? (db-datum-file (car had)) file))
                           (car had)
                           (let* ((t (if (string=? text "") (node-value-in d n) text))
-                                 (es (read-all t (key-query k) 1))
+                                 (es (read-all t file 1))
                                  (e (if (null? es) (lst nil "" 0 0) (car es))))
                             (begin
                               (set (extract d parsed) (pm-put (get (extract d parsed)) i (node-fp n) e))
                               e)))))))))))))
+
+"`k`'s value as data, as of its query's name as its file."
+(define db-get-data (subr qe (db runner sexp) sexp)
+  (lambda (d run k) (db-get-data-in d run k (key-query k))))
 
 "`k` made current, its value's fingerprint, and that the query being run
  read it (C418): a reader of a fingerprint is run again when it changes,

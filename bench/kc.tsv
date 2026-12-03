@@ -4526,3 +4526,48 @@ ff44433bd	variadic-300	add	226.1	159.5	2.2	279.7	14	-
 056498325	variadic-300	error2	117.1	75.5	0.0	158.1	1	-
 056498325	variadic-300	fix-forward	209.8	161.1	2.4	276.8	9	-
 056498325	variadic-300	add	239.9	176.0	2.3	276.2	14	-
+e65ff122c	100	cold	144.7	121.8	2.9	112.5	419	-
+e65ff122c	100	same	9.6	1.0	2.7	113.2	0	none
+e65ff122c	100	comment	29.9	14.5	2.0	114.0	0	none
+e65ff122c	100	body	99.0	90.4	2.1	113.5	7	asm-entry mfacts
+e65ff122c	100	error	49.7	44.2	0.0	76.7	1	none
+e65ff122c	100	undo	51.7	45.6	2.2	113.5	1	none
+e65ff122c	100	error2	50.0	30.4	0.0	76.9	1	none
+e65ff122c	100	fix-forward	99.4	92.5	1.8	112.8	7	asm-entry mfacts
+e65ff122c	100	add	100.2	118.4	2.2	114.0	14	-
+e65ff122c	1000	cold	911.1	748.8	3.1	848.6	4019	-
+e65ff122c	1000	same	51.0	16.5	2.0	856.0	0	none
+e65ff122c	1000	comment	198.1	104.4	2.5	846.9	0	none
+e65ff122c	1000	body	455.3	330.2	2.3	853.6	7	asm-entry mfacts
+e65ff122c	1000	error	310.4	256.4	0.0	435.1	1	none
+e65ff122c	1000	undo	353.0	276.4	2.3	854.2	1	none
+e65ff122c	1000	error2	314.1	200.8	0.0	433.3	1	none
+e65ff122c	1000	fix-forward	455.7	355.3	2.2	861.2	7	asm-entry mfacts
+e65ff122c	1000	add	533.2	359.5	2.6	863.0	14	-
+e65ff122c	modules-300	cold	416.5	360.8	2.5	146.6	1576	-
+e65ff122c	modules-300	same	21.7	3.1	2.0	148.0	0	-
+e65ff122c	modules-300	comment	65.6	39.1	2.3	147.3	0	-
+e65ff122c	modules-300	body	228.6	170.3	1.8	146.6	21	-
+e65ff122c	modules-300	error	97.4	86.9	0.0	32.8	1	-
+e65ff122c	modules-300	undo	131.8	90.2	1.9	147.1	1	-
+e65ff122c	modules-300	error2	101.0	87.6	0.0	33.1	1	-
+e65ff122c	modules-300	fix-forward	211.6	200.5	2.3	146.2	7	-
+e65ff122c	modules-300	add	265.5	203.6	1.9	146.9	327	-
+e65ff122c	macros-300	cold	4516.4	3878.5	4.4	294.2	12988	-
+e65ff122c	macros-300	same	60.6	2.8	2.7	296.3	0	-
+e65ff122c	macros-300	comment	203.2	154.8	2.3	298.2	0	-
+e65ff122c	macros-300	body	514.5	736.9	2.1	296.0	162	-
+e65ff122c	macros-300	error	397.2	272.1	0.0	177.9	9	-
+e65ff122c	macros-300	undo	414.1	287.3	2.2	295.2	5	-
+e65ff122c	macros-300	error2	415.9	282.7	0.0	176.4	5	-
+e65ff122c	macros-300	fix-forward	489.4	381.8	2.3	294.0	11	-
+e65ff122c	macros-300	add	875.4	786.0	2.5	295.0	346	-
+e65ff122c	variadic-300	cold	410.0	352.9	3.0	276.5	1534	-
+e65ff122c	variadic-300	same	22.8	5.8	2.1	279.6	0	-
+e65ff122c	variadic-300	comment	72.2	46.9	2.5	276.9	0	-
+e65ff122c	variadic-300	body	249.0	186.7	1.9	276.2	310	-
+e65ff122c	variadic-300	error	109.8	80.1	0.0	159.4	1	-
+e65ff122c	variadic-300	undo	131.3	110.1	2.5	279.3	1	-
+e65ff122c	variadic-300	error2	118.9	75.6	0.0	159.8	1	-
+e65ff122c	variadic-300	fix-forward	211.3	155.6	1.7	273.9	9	-
+e65ff122c	variadic-300	add	222.8	179.7	2.5	278.7	14	-

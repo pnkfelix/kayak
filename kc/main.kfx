@@ -244,7 +244,7 @@
             (if (null? ks)
                 (string-list-append (reverse acc))
                 (members-text d run file (cdr ks)
-                              (cons (x64-object-text (car (read-all (db-get d run (key2 "asm-item" file (tagcase (car ks) (str (t f p) t) (else other "")))) "asm" 1)))
+                              (cons (x64-object-text (db-get-data d run (key2 "asm-item" file (tagcase (car ks) (str (t f p) t) (else other "")))))
                                     acc))))))
 
       (define-rec

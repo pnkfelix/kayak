@@ -958,21 +958,19 @@ pub mod kc_front {
     }
 
     // Each of `ks` asked of the database as `(QUERY PATH KEY)`, in order: their
-    // values (KFX's `map` takes no procedure that reads the database).
-    pub fn kc_get_all(d: Db, run: Runner, query: Str, path: Str, ks: List<Str>) -> List<Str> {
+    // values as data (KFX's `map` takes no procedure that reads the database).
+    pub fn kc_get_all(d: Db, run: Runner, query: Str, path: Str, ks: List<Str>) -> Sexps {
         if null_p(ks) {
-            nil::<Str>()
+            nil::<kayak_rt::data::DataAt<'static, Sexp>>()
         } else {
-            kayak_rt::heap_cons(db_get(d, run, key2(query, path, car(ks))), kc_get_all(d, run, query, path, cdr(ks)))
+            kayak_rt::heap_cons(db_get_data(d, run, key2(query, path, car(ks))), kc_get_all(d, run, query, path, cdr(ks)))
         }
     }
 
     // Each of `ks`, of a file's forms, asked as `QUERY PATH KEY`, read as data.
     #[inline]
     pub fn kc_items_of(d: Db, run: Runner, query: Str, path: Str, ks: List<Str>) -> Sexps {
-        map(kayak_rt::as_proc(kayak_rt::closure1s((query,), |(query,), t: Str| {
-            car(read_all(t, query, 1i64))
-        })), kc_get_all(d, run, query, path, ks))
+        kc_get_all(d, run, query, path, ks)
     }
 
     /// A definition's name, `define`'s or `define*`'s (C426: its effect found
@@ -3669,7 +3667,7 @@ pub mod kc_front {
                 let other = tagcase_;
                 str_lit!("")
             }
-        })), items(car(read_all(db_get(d, run, key1(str_lit!("keys"), path)), str_lit!("keys"), 1i64))))
+        })), items(db_get_data(d, run, key1(str_lit!("keys"), path))))
     }
 
     // `form PATH KEY` of a key `kc-load!` set none of: a name the program does
@@ -3698,7 +3696,7 @@ pub mod kc_front {
 
     #[inline]
     pub fn kc_form(d: Db, run: Runner, path: Str, key: Str) -> kayak_rt::data::DataAt<'static, Sexp> {
-        car(read_all(db_get(d, run, key2(str_lit!("form"), path, key)), path, 1i64))
+        db_get_data_in(d, run, key2(str_lit!("form"), path, key), path)
     }
 
     // A definition's value, and whether it is a `lambda` (perhaps under `the`).
@@ -3753,7 +3751,7 @@ pub mod kc_front {
     // asks, so that a form put before both, which moves each, makes the
     // comparison again, and no item: its answer is as it was.
     pub fn q_seen(d: Db, run: Runner, path: Str, key: Str, name: Str) -> Str {
-        let i = car(read_all(db_get(d, run, key2(str_lit!("interface"), path, name)), str_lit!("scope"), 1i64));
+        let i = db_get_data(d, run, key2(str_lit!("interface"), path, name));
         if ((sym_is_p(car(items(i)), str_lit!("proc")) || sym_is_p(car(items(i)), str_lit!("value"))) && i64_lt_eq(kc_position(d, run, path, name), kc_position(d, run, path, key))) {
             kc_datum(i)
         } else {
@@ -3762,11 +3760,11 @@ pub mod kc_front {
     }
 
     pub fn kc_scope_entry(d: Db, run: Runner, path: Str, key: Str, name: Str) -> kayak_rt::data::DataAt<'static, Sexp> {
-        let i = car(read_all(db_get(d, run, key2(str_lit!("interface"), path, name)), str_lit!("scope"), 1i64));
+        let i = db_get_data(d, run, key2(str_lit!("interface"), path, name));
         if not((sym_is_p(car(items(i)), str_lit!("proc")) || sym_is_p(car(items(i)), str_lit!("value")))) {
             lst(kayak_rt::heap_cons(sym(str_lit!("none"), str_lit!(""), 0i64), kayak_rt::heap_cons(sym(name, str_lit!(""), 0i64), kayak_rt::nil())), str_lit!(""), 0i64, 0i64)
         } else {
-            car(read_all(db_get(d, run, lst(kayak_rt::heap_cons(sym(str_lit!("seen"), str_lit!(""), 0i64), kayak_rt::heap_cons(str(path, str_lit!(""), 0i64), kayak_rt::heap_cons(str(key, str_lit!(""), 0i64), kayak_rt::heap_cons(str(name, str_lit!(""), 0i64), kayak_rt::nil())))), str_lit!(""), 0i64, 0i64)), str_lit!("scope"), 1i64))
+            db_get_data(d, run, lst(kayak_rt::heap_cons(sym(str_lit!("seen"), str_lit!(""), 0i64), kayak_rt::heap_cons(str(path, str_lit!(""), 0i64), kayak_rt::heap_cons(str(key, str_lit!(""), 0i64), kayak_rt::heap_cons(str(name, str_lit!(""), 0i64), kayak_rt::nil())))), str_lit!(""), 0i64, 0i64))
         }
     }
 
@@ -3945,12 +3943,21 @@ pub mod kc_front {
     }
 
     pub fn kc_checked_types(d: Db, run: Runner, path: Str) -> Sexps {
-        let v = db_get(d, run, key1(str_lit!("checked"), path));
-        if string_eq_p(kc_refusal(v), str_lit!("")) {
-            cdr(items(car(read_all(v, str_lit!("checked"), 1i64))))
-        } else {
-            error(kc_refusal(v));
+        let x = items(db_get_data(d, run, key1(str_lit!("checked"), path)));
+        if sym_is_p(car(x), str_lit!("refused")) {
+            error({
+                let tagcase_ = second(x);
+                if Sexp::__is_Str(tagcase_) {
+                    let (m, f, p,) = Sexp::__Str(tagcase_);
+                    m
+                } else {
+                    let other = tagcase_;
+                    str_lit!("?")
+                }
+            });
             nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+        } else {
+            cdr(x)
         }
     }
 
@@ -4029,13 +4036,9 @@ pub mod kc_front {
 
     // A form as `lform PATH KEY` keeps it, located (C614); `()` of one not
     // located.
+    #[inline]
     pub fn kc_lform(d: Db, run: Runner, path: Str, key: Str) -> kayak_rt::data::DataAt<'static, Sexp> {
-        let t = db_get(d, run, key2(str_lit!("lform"), path, key));
-        if string_eq_p(t, str_lit!("")) {
-            lst(nil::<kayak_rt::data::DataAt<'static, Sexp>>(), str_lit!(""), 0i64, 0i64)
-        } else {
-            kc_unlocated(car(read_all(t, str_lit!("lform"), 1i64)))
-        }
+        kc_unlocated(db_get_data(d, run, key2(str_lit!("lform"), path, key)))
     }
 
     // `mfacts PATH KEY`: the checker's facts of modules (C614: `with-spec`,
@@ -4128,7 +4131,7 @@ pub mod kc_front {
     // A form's module facts, `mfacts PATH KEY`'s, read.
     #[inline]
     pub fn kc_mfacts(d: Db, run: Runner, path: Str, key: Str) -> Sexps {
-        items(car(read_all(db_get(d, run, key2(str_lit!("mfacts"), path, key)), str_lit!("mfacts"), 1i64)))
+        items(db_get_data(d, run, key2(str_lit!("mfacts"), path, key)))
     }
 
     // The form `KEY`, located, its modules made values (C614,
@@ -4140,7 +4143,7 @@ pub mod kc_front {
 
     #[inline]
     pub fn kc_type(d: Db, run: Runner, path: Str, name: Str) -> kayak_rt::data::DataAt<'static, Sexp> {
-        car(read_all(db_get(d, run, key2(str_lit!("type"), path, name)), str_lit!("type"), 1i64))
+        db_get_data(d, run, key2(str_lit!("type"), path, name))
     }
 
     // `kfx PATH`: the file checked and passing KFX's restrictions, whatever its

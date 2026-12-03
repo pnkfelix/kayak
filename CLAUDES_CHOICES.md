@@ -21592,3 +21592,37 @@ database's half, every query still giving text, nothing of kc changed.
 - **The full check**: `check: all passed`, 9 min 24 s; kc-bench as C658
   (the variadic family's gains still against the medians before it). The
   pre-check passed first (36 s).
+
+## C660. kc reads its values as data: a value read once until it changes, not at each reader (2026-12-03)
+
+The user: "Go on with (b)", the plan's second step: kc's readers of a
+value that read its text as data at once now ask the database for it as
+data (C659's `db-get-data`), so a value many read, or read again run after
+run in `kc serve`, is read once until it changes.
+- **The 22 places that read a value's text then its first datum**
+  (`(car (read-all (db-get …) FILE 1))`, in expand, front, l0, main, x64)
+  now `db-get-data`.
+- **Three more read a little later**: `checked`'s types
+  (`kc-checked-types`, its refusal seen in the datum), `lform`
+  (`kc-lform`, an empty value an empty list as before), and each form's
+  `interface`, `l0-item`, `asm-item` and `rust-item` (`kc-items-of`, by
+  `kc-get-all`, which now gives data: KFX's `map` takes no procedure that
+  reads the database).
+- **A datum's file**: a datum read records the file it was read as of.
+  The names given before were only labels (`"scope"`, `"l0"`, `"asm"`,
+  and the query's own name), kept by none, so these read as of their
+  query's name, one cached datum for every reader. Two give a real
+  file, the place of what is read: `form PATH KEY` (`PATH`) and
+  `written` (the form's file). For them, `db-get-data-in`, reading as
+  of the file given; a datum kept from another file is read again
+  (`db-datum-file`).
+- **Not yet**: `checks PATH` (a file's forms, several data, read whole,
+  ~22% of a one-body edit's samples) and `mfacts-all`, whose values are
+  still several data or text searched (C658). Making them data is step
+  (c).
+- **Measured** (kc-bench, against C658's rows): `kc` about as before,
+  as a run of `kc` reads each value once anyway; `kc serve`, which keeps
+  what it read between edits, the variadic one-body edit 188 to 138 ms,
+  macros 707 to 674 ms.
+- **The full check**: all passed, 9 min 58 s (pre-check 36 s); kc-bench's
+  variadic one-body edit 228.7 ms (-39% on the last five commits' median).
