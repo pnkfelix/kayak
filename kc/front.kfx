@@ -167,6 +167,29 @@
         (lambda (xs pf) (map (lambda ((x sexp)) (located-datum x pf)) xs))))
     (define kc-located-short-datum (subr kfx (sexp) sexp) (lambda (e) (located-datum e "")))
 
+    "A fingerprint of `e` located (C665), by a walk of `e` in the order of
+     `kc-located-short`'s text, nothing made but a number's text: of its
+     atoms and their places, so of its datum and its layout. Compared only
+     with another so made (`fsum PATH`), never with a value's."
+    (define-rec
+      (located-fp (subr kfx (sexp string i64) i64)
+        (lambda (e pf h)
+          (let* ((f (kc-atom-file e))
+                 (same (string=? f pf))
+                 (h1 (db-fnv-text "(" h))
+                 ;; Tag 2 or 3; or tag 1 or 0 and the file (`located-in`).
+                 (head (lambda ((short string) (long string) (after string))
+                         (if same
+                             (db-fnv-text short h1)
+                             (db-fnv-text after (db-fnv-datum (str f "" 0) (db-fnv-text long h1)))))))
+            (tagcase e
+              (lst (xs f2 l p)
+                (db-fnv-text ")" (located-fps xs f (db-fnv-text (i64->string p) (db-fnv-text " " (db-fnv-text (i64->string l) (head "2 " "1 " " ")))))))
+              (else other
+                (db-fnv-text ")" (db-fnv-datum e (db-fnv-text " " (db-fnv-text (i64->string (datum-pos e)) (head "3 " "0 " " 0 "))))))))))
+      (located-fps (subr kfx (sexps string i64) i64)
+        (lambda (xs pf h) (if (null? xs) h (located-fps (cdr xs) pf (located-fp (car xs) pf (db-fnv-text " " h)))))))
+
     "A located datum's text (C445), as kc's `expanded PATH` and `expansion
      PATH KEY` keep a form's: `(1 file line pos node ...)`, a list,
      `(0 file line pos atom)`, an atom, each where it is; read as the
@@ -580,26 +603,54 @@
                         (else (forms-keyed (cdr fs) k (cons (keyed-as n (car fs) #f) acc)))))))))
 
       (define-rec
-        (kc-set-forms! (subr qe (db string sexps i64) unit)
-          (lambda (d path keyed i)
+        (fsum-from (subr kfx (string sexps) sexps)
+          (lambda (k es)
+            "`es` from the summary's entry of the form `k` (`kc-set-forms!`),
+             `()` if it has none."
+            (cond ((null? es) nil)
+                  ((tagcase (car (items (car es))) (str (t f p) (string=? t k)) (else other #f)) es)
+                  (else (fsum-from k (cdr es)))))))
+
+      (define fsum-num (subr kfx (sexp i64) i64)
+        (lambda (e i) (tagcase (if (i64= i 1) (second (items e)) (third (items e))) (num (n f p) n) (else other -1))))
+
+      (define-rec
+        (kc-set-forms! (subr qe (db string sexps i64 sexps sexps sexps) sexps)
+          (lambda (d path keyed i old all acc)
             "Each `(KEY DATUM)`'s inputs, `i` its position; `(KEY DATUM same)`
              at the position of the one before, a `define-rec`'s member
              (C426), so that its group's members see each other. A DATUM
              located (`kc-located`, C614), its places relative to its form,
              set as `lform PATH KEY` too, read only by a form the checker
              noted a module's fact in (`mfacts`), so that no other is made
-             again when its layout changes: `form PATH KEY` its datum alone."
+             again when its layout changes: `form PATH KEY` its datum alone.
+             Only a form's whose summary (`fsum PATH`, C665: its key, its
+             position, and its located datum's fingerprint, which its datum
+             and its places are of) is not as it was, `all` the last load's,
+             `old` what of it is after the form before: the rest neither
+             written nor looked up. The summary of these given back."
             (if (null? keyed)
-                #u
+                (reverse acc)
                 (let* ((x (items (car keyed)))
                        (k (tagcase (car x) (sym (n f p) n) (else other "")))
                        (same (i64= (size x) 3))
-                       (at (if same (i64- i 1) i)))
+                       (at (if same (i64- i 1) i))
+                       (fp (located-fp (second x) "" (with queries fnv-offset)))
+                       ;; In order, mostly: looked for after the last found, then
+                       ;; from the start.
+                       (ahead (fsum-from k old))
+                       (was (if (null? ahead) (fsum-from k all) ahead)))
                   (begin
-                    (db-set! d (key2 "form" path k) (kc-datum (second x)) 0)
-                    (db-set! d (key2 "lform" path k) (kc-located-short (second x)) 0)
-                    (db-set! d (key2 "position" path k) (i64->string at) 0)
-                    (kc-set-forms! d path (cdr keyed) (i64+ at 1))))))))
+                    (if (or (null? was) (not (i64= (fsum-num (car was) 2) fp)))
+                        (begin
+                          (db-set! d (key2 "form" path k) (kc-datum (second x)) 0)
+                          (db-set! d (key2 "lform" path k) (kc-located-short (second x)) 0))
+                        #u)
+                    (if (or (null? was) (not (i64= (fsum-num (car was) 1) at)))
+                        (db-set! d (key2 "position" path k) (i64->string at) 0)
+                        #u)
+                    (kc-set-forms! d path (cdr keyed) (i64+ at 1) (if (null? ahead) old (cdr ahead)) all
+                                   (cons (lst (list (str k "" 0) (num at "" 0) (num fp "" 0)) "" 0 0) acc))))))))
 
       (define-rec
         (kc-unset-forms! (subr qe (db string (listof string acyclic)) unit)
@@ -1667,7 +1718,12 @@
             (if (has-prefix? expanded "(refused ")
                 (db-set! d (key1 "checks" path) expanded 0)
                 (db-set-data! d (key1 "checks" path) (lst (map kc-located-short-datum forms) "" 0 0) 0))
-            (kc-set-forms! d path keyed 0)
+            ;; Each form's inputs, where its summary changed (C665).
+            (let* ((n (db-node d (key1 "fsum" path)))
+                   (t (if (null? n) "" (node-value d (car n))))
+                   (es (read-all t "fsum" 1))
+                   (all (if (null? es) nil (items (car es)))))
+              (db-set-data! d (key1 "fsum" path) (lst (kc-set-forms! d path keyed 0 all all nil) "" 0 0) 0))
             (if (and (not (null? old)) (not (string=? (node-value d (car old)) keys-text)))
                 (kc-unset-forms! d path (filter (lambda ((k string)) (not (string-member? k keys))) old-keys))
                 #u)

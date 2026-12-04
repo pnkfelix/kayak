@@ -312,6 +312,42 @@ pub mod kc_front {
         located_datum(e, str_lit!(""))
     }
 
+    // A fingerprint of `e` located (C665), by a walk of `e` in the order of
+    // `kc-located-short`'s text, nothing made but a number's text: of its
+    // atoms and their places, so of its datum and its layout. Compared only
+    // with another so made (`fsum PATH`), never with a value's.
+    pub fn located_fp(e: kayak_rt::data::DataAt<'static, Sexp>, pf: Str, h: i64) -> i64 {
+        let f = kc_atom_file(e);
+        let same = string_eq_p(f, pf);
+        let h1 = db_fnv_text(str_lit!("("), h);
+        let head = kayak_rt::closure3s((f, same, h1,), |(f, same, h1,), short: Str, long: Str, after: Str| {
+            if same {
+                db_fnv_text(short, h1)
+            } else {
+                db_fnv_text(after, db_fnv_datum(str(f, str_lit!(""), 0i64), db_fnv_text(long, h1)))
+            }
+        });
+        let tagcase_ = e;
+        if Sexp::__is_Lst(tagcase_) {
+            let (xs, f2, l, p,) = Sexp::__Lst(tagcase_);
+            db_fnv_text(str_lit!(")"), located_fps(xs, f, db_fnv_text(i64_to_string(p), db_fnv_text(str_lit!(" "), db_fnv_text(i64_to_string(l), head.call(str_lit!("2 "), str_lit!("1 "), str_lit!(" ")))))))
+        } else {
+            let other = tagcase_;
+            db_fnv_text(str_lit!(")"), db_fnv_datum(e, db_fnv_text(str_lit!(" "), db_fnv_text(i64_to_string(datum_pos(e)), head.call(str_lit!("3 "), str_lit!("0 "), str_lit!(" 0 "))))))
+        }
+    }
+
+    pub fn located_fps(mut xs: Sexps, mut pf: Str, mut h: i64) -> i64 {
+        loop {
+            if null_p(xs) {
+                return h;
+            } else {
+                (xs, h) = (cdr(xs), located_fp(car(xs), pf, db_fnv_text(str_lit!(" "), h)));
+                continue;
+            }
+        }
+    }
+
     // A located datum's text (C445), as kc's `expanded PATH` and `expansion
     // PATH KEY` keep a form's: `(1 file line pos node ...)`, a list,
     // `(0 file line pos atom)`, an atom, each where it is; read as the
@@ -1327,6 +1363,45 @@ pub mod kc_front {
         }
     }
 
+    /// `es` from the summary's entry of the form `k` (`kc-set-forms!`),
+    /// `()` if it has none.
+    pub fn fsum_from(mut k: Str, mut es: Sexps) -> Sexps {
+        loop {
+            if null_p(es) {
+                return nil::<kayak_rt::data::DataAt<'static, Sexp>>();
+            } else if {
+                let tagcase_ = car(items(car(es)));
+                if Sexp::__is_Str(tagcase_) {
+                    let (t, f, p,) = Sexp::__Str(tagcase_);
+                    string_eq_p(t, k)
+                } else {
+                    let other = tagcase_;
+                    false
+                }
+            } {
+                return es;
+            } else {
+                es = cdr(es);
+                continue;
+            }
+        }
+    }
+
+    pub fn fsum_num(e: kayak_rt::data::DataAt<'static, Sexp>, i: i64) -> i64 {
+        let tagcase_ = if i64_eq(i, 1i64) {
+            second(items(e))
+        } else {
+            third(items(e))
+        };
+        if Sexp::__is_Num(tagcase_) {
+            let (n, f, p,) = Sexp::__Num(tagcase_);
+            n
+        } else {
+            let other = tagcase_;
+            -1i64
+        }
+    }
+
     /// Each `(KEY DATUM)`'s inputs, `i` its position; `(KEY DATUM same)`
     /// at the position of the one before, a `define-rec`'s member
     /// (C426), so that its group's members see each other. A DATUM
@@ -1334,10 +1409,15 @@ pub mod kc_front {
     /// set as `lform PATH KEY` too, read only by a form the checker
     /// noted a module's fact in (`mfacts`), so that no other is made
     /// again when its layout changes: `form PATH KEY` its datum alone.
-    pub fn kc_set_forms_x(mut d: Db, mut path: Str, mut keyed: Sexps, mut i: i64) -> () {
+    /// Only a form's whose summary (`fsum PATH`, C665: its key, its
+    /// position, and its located datum's fingerprint, which its datum
+    /// and its places are of) is not as it was, `all` the last load's,
+    /// `old` what of it is after the form before: the rest neither
+    /// written nor looked up. The summary of these given back.
+    pub fn kc_set_forms_x(mut d: Db, mut path: Str, mut keyed: Sexps, mut i: i64, mut old: Sexps, mut all: Sexps, mut acc: Sexps) -> Sexps {
         loop {
             if null_p(keyed) {
-                return ();
+                return reverse(acc);
             } else {
                 let x = items(car(keyed));
                 let k = {
@@ -1356,10 +1436,29 @@ pub mod kc_front {
                 } else {
                     i
                 };
-                db_set_x(d, key2(str_lit!("form"), path, k), kc_datum(second(x)), 0i64);
-                db_set_x(d, key2(str_lit!("lform"), path, k), kc_located_short(second(x)), 0i64);
-                db_set_x(d, key2(str_lit!("position"), path, k), i64_to_string(at), 0i64);
-                (keyed, i) = (cdr(keyed), i64_plus(at, 1i64));
+                let fp = located_fp(second(x), str_lit!(""), queries::fnv_offset());
+                let ahead = fsum_from(k, old);
+                let was = if null_p(ahead) {
+                    fsum_from(k, all)
+                } else {
+                    ahead
+                };
+                if (null_p(was) || not(i64_eq(fsum_num(car(was), 2i64), fp))) {
+                    db_set_x(d, key2(str_lit!("form"), path, k), kc_datum(second(x)), 0i64);
+                    db_set_x(d, key2(str_lit!("lform"), path, k), kc_located_short(second(x)), 0i64)
+                } else {
+                    ()
+                };
+                if (null_p(was) || not(i64_eq(fsum_num(car(was), 1i64), at))) {
+                    db_set_x(d, key2(str_lit!("position"), path, k), i64_to_string(at), 0i64)
+                } else {
+                    ()
+                };
+                (keyed, i, old, acc) = (cdr(keyed), i64_plus(at, 1i64), if null_p(ahead) {
+                    old
+                } else {
+                    cdr(ahead)
+                }, kayak_rt::heap_cons(lst(kayak_rt::heap_cons(str(k, str_lit!(""), 0i64), kayak_rt::heap_cons(num(at, str_lit!(""), 0i64), kayak_rt::heap_cons(num(fp, str_lit!(""), 0i64), kayak_rt::nil()))), str_lit!(""), 0i64, 0i64), acc));
                 continue;
             }
         }
@@ -3647,7 +3746,21 @@ pub mod kc_front {
         } else {
             db_set_data_x(d, key1(str_lit!("checks"), path), lst(map(kayak_rt::as_proc(kc_located_short_datum), forms), str_lit!(""), 0i64, 0i64), 0i64)
         };
-        kc_set_forms_x(d, path, keyed, 0i64);
+        {
+            let n = db_node(d, key1(str_lit!("fsum"), path));
+            let t = if null_p(n) {
+                str_lit!("")
+            } else {
+                node_value(d, car(n))
+            };
+            let es = read_all(t, str_lit!("fsum"), 1i64);
+            let all = if null_p(es) {
+                nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+            } else {
+                items(car(es))
+            };
+            db_set_data_x(d, key1(str_lit!("fsum"), path), lst(kc_set_forms_x(d, path, keyed, 0i64, all, all, nil::<kayak_rt::data::DataAt<'static, Sexp>>()), str_lit!(""), 0i64, 0i64), 0i64)
+        };
         if (not(null_p(old)) && not(string_eq_p(node_value(d, car(old)), keys_text))) {
             kc_unset_forms_x(d, path, filter(kayak_rt::as_proc(kayak_rt::closure1s((keys,), |(keys,), k: Str| {
                 not(string_member_p(k, keys))

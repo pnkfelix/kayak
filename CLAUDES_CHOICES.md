@@ -21755,3 +21755,36 @@ its running time".
 - **The full check**: all passed, 4 min 06 s (pre-check 12 s, the edits
   1 s); kc-bench's plain 1000 comment edit 229.6 ms (+16%) again, as at
   C663: C663's, to look into.
+
+## C665. A file loaded, only its changed forms' inputs set: a summary each file (2026-12-03)
+
+The user: "Go for it", per-form load.
+- **Measured first** (perf, plain 1000, a one-body edit, load ~146 of
+  ~410 ms): the source's parse ~9% of the samples; setting each form's
+  three inputs (`kc-set-forms!`: `form` and `lform`, each the datum
+  written, and `position`) ~14%, mostly the database finding each key's
+  node (`db-id`), its shard read lazily, to learn it was as it was.
+- **Not the parse spared**: a run of `kc` begins with nothing read, and
+  the check walks every form for its memo's key (C662), so a form not
+  read from the file would be read from the database's text instead.
+- **`fsum PATH`**, an input of data: each keyed form's key, position and
+  a fingerprint of it located (`located-fp`, a walk of its atoms and
+  places, nothing made: its datum and its layout, which `form` and
+  `lform` are of). A load sets `form` and `lform` only of a form whose
+  fingerprint is not the summary's, `position` of one whose position is
+  not; the rest neither written nor looked up. The last load's summary
+  found in order (after the form before's entry, else from the start).
+- **The fingerprint by a walk**: first by `db-datum-fingerprint` of the
+  located datum (C662's `located-datum`), whose making, a datum each form
+  each load, left the collector to finish in the save (a one-form add
+  with a save 23 to 75 ms); by a walk, as before.
+- **Measured** (kc-bench, plain 1000, against C663's runs): load 150 to
+  127 ms; a comment edit 198 to 187, a one-body edit 418 to 401, an
+  error 269 to 239, a form added 441 to 462 (the summary written, its
+  1000 entries). kc-bench's phases are of the round fastest in all, so
+  one round's save can stand out (macros' add 228 ms in one, 91 in a
+  replay of the session).
+- **Next**: `objects`' reads of every form's `asm-item`; the cold save.
+- **The full check**: all passed, 5 min 08 s (pre-check 2 min 19 s);
+  kc-bench within 15% of the last five commits' median but modules' add,
+  215.2 ms (-19%); no step slower beyond it.
