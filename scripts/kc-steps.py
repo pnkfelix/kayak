@@ -3,7 +3,13 @@ compiled by each of kc's back ends that takes it, run, and its value
 compared with the one it states (`;; => V`), which must be Fixpt's (the
 pinned Fixpt's `eval`, on the fx-cells-rsinterp machine).
 
-usage: python3 -I scripts/kc-steps.py
+usage: python3 -I scripts/kc-steps.py [--edits]
+
+  --edits  the edits alone (`cutoff`, `moves`, `expansions`): what runs
+           again as programs are edited, each its own database, cold; no
+           sweep, no Fixpt, no Rust (scripts/pre-check.sh runs it, C664,
+           the user: "especially while we are doing surgery on the
+           incremental internals").
 
   native  every program: `kc build` (C419), its objects assembled and
           linked by kc with the system's cc against crates/kayak-kcrt, run;
@@ -731,7 +737,21 @@ def rust(ps):
     return wrong, ran
 
 
+def edits_only():
+    """The edits alone, at once (`--edits`)."""
+    with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex:
+        fs = [ex.submit(f) for f in (cutoff, moves, expansions)]
+        wrong = [w for f in fs for w in f.result()]
+    for w in wrong:
+        print("kc-steps: " + w)
+    print("kc-steps --edits: %d wrong" % len(wrong))
+    sys.exit(1 if wrong else 0)
+
+
 def main():
+    if sys.argv[1:] == ["--edits"]:
+        os.makedirs(WORK, exist_ok=True)
+        edits_only()
     if sys.argv[1:]:
         sys.exit(__doc__)
     os.makedirs(WORK, exist_ok=True)

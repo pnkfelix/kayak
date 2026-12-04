@@ -21730,3 +21730,28 @@ both?" Both, facts first: their cost is a fan-out (every form's
   edit 190.7 ms (-17%), `asm-entry` alone beyond the need; plain 1000's
   comment edit 227.8 ms (+16%; 196 in a run before it, to watch); cold
   builds within 15%.
+
+## C664. kc's edits in the pre-check: `kc-steps.py --edits` (2026-12-03)
+
+The user, after C663's first full check failed at kc-steps' expected
+runs: "How long does kc-steps take to run? I'm wondering if we should
+move it to precheck, especially while we are doing surgery on the
+incremental internals", then "make a kc-steps --edits mode and measure
+its running time".
+- **kc-steps whole**: ~95 s (94 s the mean of 175 runs in the full
+  check), most of it the sweep (413 programs built cold and warm, run,
+  Fixpt's answers, the Rust crate), which tests the back end and the
+  runtime more than the database.
+- **`--edits`**: the edits alone (`cutoff`, `moves`, `expansions`), at
+  once, each its own database: what runs again as programs are edited,
+  the part that caught C663's change. 56 runs of `kc` on small programs
+  (cutoff 34 in 0.86 s, moves 9 in 0.24 s, expansions 13 in 0.58 s):
+  ~0.9 s together. Not `convention` (kc's calling convention, not the
+  database) nor `parking` (waits on the clock).
+- **In the pre-check** (scripts/pre-check.sh), after `gen`, timed as
+  `kc-steps-edits` and recorded however short (not `run`'s
+  `--at-least 5`, which takes a short step for one whose work was
+  done). The full check runs kc-steps whole, as before.
+- **The full check**: all passed, 4 min 06 s (pre-check 12 s, the edits
+  1 s); kc-bench's plain 1000 comment edit 229.6 ms (+16%) again, as at
+  C663: C663's, to look into.

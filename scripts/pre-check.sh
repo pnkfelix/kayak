@@ -3,7 +3,9 @@
 # what would fail it fails sooner and alone, in under a minute (C571; the
 # user: "I'd like to get it down to like 30 to 60 seconds"): what the tree
 # generates of itself, where stale (scripts/gen.py, C596), clippy of the workspace and of kayak-rt
-# with each feature the check does not lint so, and Fixpt's programs but
+# with each feature the check does not lint so, kc's edits (what runs
+# again as programs are edited: `kc-steps.py --edits`, C664, under a
+# second), and Fixpt's programs but
 # the few slowest on the engine (`run-fixpt-programs.py --quick`). The
 # collector's stress, the `rust-repl` and `unsafe-par` builds and the
 # slowest programs are the full check's alone (they were 2 of this
@@ -28,6 +30,8 @@ run() {
 # What the tree generates, made where stale, in order (C596, scripts/gen.py:
 # the expander's port, formatting, the identity, regen, lang items).
 scripts/timed --at-least 5 gen python3 -I scripts/gen.py || failed="$failed gen"
+# Fast, not because its work is done: recorded however short.
+scripts/timed kc-steps-edits python3 -I scripts/kc-steps.py --edits || failed="$failed kc-steps-edits"
 run clippy-workspace cargo clippy --release --workspace --all-targets --quiet -- -D warnings
 run clippy-heap-stats cargo clippy --release -p kayak-rt --all-targets --features heap-stats --quiet -- -D warnings
 run clippy-unsafe-par cargo clippy --release -p kayak-rt --all-targets --features unsafe-par --quiet -- -D warnings
