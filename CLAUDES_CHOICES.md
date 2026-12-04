@@ -21875,3 +21875,47 @@ save; an edit's load; the check's walk).
 - **The full check**: all passed (9 min 41 s); kc-bench's verdicts:
   plain 1000 comment 184 ms against the last 5 commits' median 220
   (-16%), macros cold -57% (C667's).
+
+## C669. The reader indexes its text, not a list of its characters; the db survey and a request to Fixpt (2026-12-04)
+
+The user, after C668's profile: "Do a broader survey of how to
+rearchitect the db", then "Also look into what data formats FX26 can read
+most quickly in *principle* (not necessarily the way Fixpt does it), and
+use that to inform both db changes *and* KFX changes", then "We can also
+make requests upstream of FX26 features we should add to enable faster
+paths here"; told the request was in the Fixpt team's hands: "No don't
+worry about trimming the request".
+- **The survey**: `docs/research/db-architecture.md` (an edit's time by
+  part; FX-26's formats ranked by work a byte; axes A to G: a resident
+  process, verification pull or push, tables by number, keys by number,
+  values in a binary form, records apart from values, reading what
+  changed; three architectures; the order). Prior art read by an agent:
+  coopt's in-memory Salsa and its formats, Fixpt's whole-file caches.
+- **The request**: `docs/requests/fixpt-fast-data.md`, as sent (multi-byte
+  integers in bytes, `map-file`, a stable fingerprint, append, rename,
+  delete and make a directory, data in a binary form, a local socket).
+  Asked which of them kayak's syscalls (C224) could do: 2 to 4 wholly or
+  mostly, 1, 5 and 6 in part (what crosses a syscall: no `utf8`, no
+  view, no datatype).
+- **kfx's reader** (kfx/read.kfx), the survey's first step: `read-all`
+  made the whole text a list of its characters (`string-chars`, a pair
+  each) and read from that; now `here` is a line and an offset, and each
+  character is read where it is (`read-char-at`, `text-end?`,
+  `text-begins?`), the same `sexp`s at the same places. The helpers that
+  take a token's characters (`token-atom`'s) stay, a token at a time.
+  One generation of kfx to the fixed point; the corpus re-blessed.
+- **Measured** (A/B, plain 1000, five one-body edits each, alternating):
+  load ~130 to ~112 ms; queries and save the same; the program's answers
+  the same. A cold build's load ~118 to ~104 (its other phases noisy, the
+  machine loaded). kfx's own compiles about the same (its time is the
+  check's, not the reading's).
+- **The full check**: all passed (10 min 31 s), the machine loaded
+  (load ~11, another's work); kc-bench's verdicts: plain 1000 comment
+  -16%, macros cold -56% (C667's); plain 100's cold, body, fix-forward
+  and add +15 to +23%, macros add +19%, in the loaded window where the
+  alternating A/B above had edits faster: to be measured again quiet.
+- **From here, for the sprint** (the user, after this check: "These
+  checks might be taking too long for the kind of iterative development
+  I want us to undertake for the sprint we are embarking on"; chose the
+  pre-check per commit): each commit needs the pre-check and the db
+  corpus; the full check every few commits, and before any push.

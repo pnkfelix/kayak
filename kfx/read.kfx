@@ -18,70 +18,87 @@
 
 (define-type sexps (listof sexp acyclic))
 
-"Where reading is: the text left, its line, and its offset."
-(define-datatype here (here chars i64 i64))
+"Where reading is: its line, and its offset in the text, from 0 (C669:
+ the text indexed where it is, `string-ref`, not first made a list of its
+ characters, a pair each)."
+(define-datatype here (here i64 i64))
 
 "A datum, and where reading is after it; the same for the items of a
- list; a token, the text after it, and its length, which a token's end
- leaves on its line."
+ list; a token, the offset after it, and its length."
 (define-datatype got (got sexp here))
 (define-datatype gots (gots sexps here))
-(define-datatype tok (tok string chars i64))
+(define-datatype tok (tok string i64 i64))
 
 (define read-error (subr kfx (string i64 string) void)
   (lambda (file line message)
     (error (string-append "kfx: " (string-append file (string-append ":"
              (string-append (i64->string line) (string-append ": " message))))))))
 
-(define skip-line (subr kfx (chars i64) here)
-  (lambda (cs pos)
-    "A comment's text, to the newline that ends it, which is left. The line
-     is not counted here, but by `skip`, which meets the newline."
-    (cond ((null? cs) (here cs 0 pos))
-          ((char=? (car cs) #\newline) (here cs 0 pos))
-          (else (skip-line (cdr cs) (i64+ pos 1))))))
+"Whether `t` has no character at `i`; `t`'s character there."
+(define text-end? (subr kfx (string i64) bool) (lambda (t i) (i64>= i (string-length-i64 t))))
+(define read-char-at (subr kfx (string i64) char) (lambda (t i) (string-ref-i64 t i)))
 
-(define skip-at (subr kfx (chars i64 i64) here)
-  (lambda (cs line pos)
-    "Skips whitespace and comments, counting lines and characters; a `here`
-     made only where they end (C363)."
-    (cond ((null? cs) (here cs line pos))
-          ((char=? (car cs) #\newline) (skip-at (cdr cs) (i64+ line 1) (i64+ pos 1)))
-          ((char-whitespace? (car cs)) (skip-at (cdr cs) line (i64+ pos 1)))
-          ((char=? (car cs) #\;)
-           (tagcase (skip-line (cdr cs) (i64+ pos 1))
-             (here (rest zero after) (skip-at rest line after))))
-          (else (here cs line pos)))))
+"Whether `t` at `i` begins with `want`."
+(define-rec
+  (text-begins-from? (subr kfx (string i64 string i64) bool)
+    (lambda (t i want k)
+      (cond ((i64>= k (string-length-i64 want)) #t)
+            ((text-end? t (i64+ i k)) #f)
+            ((char=? (read-char-at t (i64+ i k)) (string-ref-i64 want k)) (text-begins-from? t i want (i64+ k 1)))
+            (else #f)))))
 
-(define skip (subr kfx (here) here)
-  (lambda (h) (tagcase h (here (cs line pos) (skip-at cs line pos)))))
+(define text-begins? (subr kfx (string i64 string) bool)
+  (lambda (t i want) (text-begins-from? t i want 0)))
+
+(define skip-line (subr kfx (string i64) i64)
+  (lambda (t pos)
+    "A comment's text, to the newline that ends it, which is left: where
+     it is. The line is not counted here, but by `skip-at`, which meets the
+     newline."
+    (cond ((text-end? t pos) pos)
+          ((char=? (read-char-at t pos) #\newline) pos)
+          (else (skip-line t (i64+ pos 1))))))
+
+(define skip-at (subr kfx (string i64 i64) here)
+  (lambda (t line pos)
+    "Skips whitespace and comments, counting lines; a `here` made only
+     where they end (C363)."
+    (cond ((text-end? t pos) (here line pos))
+          ((char=? (read-char-at t pos) #\newline) (skip-at t (i64+ line 1) (i64+ pos 1)))
+          ((char-whitespace? (read-char-at t pos)) (skip-at t line (i64+ pos 1)))
+          ((char=? (read-char-at t pos) #\;) (skip-at t line (skip-line t (i64+ pos 1))))
+          (else (here line pos)))))
+
+(define skip (subr kfx (string here) here)
+  (lambda (t h) (tagcase h (here (line pos) (skip-at t line pos)))))
 
 (define delimiter? (subr kfx (char) bool)
   (lambda (c)
     (or (char-whitespace? c) (char=? c #\() (char=? c #\)) (char=? c #\") (char=? c #\;))))
 
-(define token-at (subr kfx (chars string i64 i64) tok)
-  (lambda (cs text from n)
-    "A token, `n` characters of it already read, from offset `from` of
-     `text`, whose rest is `cs`: its text, a `substring` of `text` (C363),
-     and `n`, how many."
-    (if (or (null? cs) (delimiter? (car cs)))
-        (tok (substring text (i64->int from) (i64->int (i64+ from n))) cs n)
-        (token-at (cdr cs) text from (i64+ n 1)))))
+(define token-at (subr kfx (string i64 i64) tok)
+  (lambda (text from n)
+    "A token of `text` from offset `from`, `n` characters of it already
+     read: its text, a `substring` of `text` (C363), the offset after it,
+     and how many characters it has."
+    (let ((i (i64+ from n)))
+      (if (or (text-end? text i) (delimiter? (read-char-at text i)))
+          (tok (substring text (i64->int from) (i64->int i)) i n)
+          (token-at text from (i64+ n 1))))))
 
 (define unescape (subr kfx (char) char)
   (lambda (c) (case c ((#\n) #\newline) ((#\t) #\tab) ((#\r) (i64->char 13)) (else c))))
 
-(define hex-escape (subr kfx (chars i64 i64) tok)
-  (lambda (cs n k)
-    "R7RS's hex escape in a string (a backslash, `x41;`), after its `x`: the hex digits' value `n`,
-     `k` of them read, up to the `;`; the rest, as a token's text, the
-     character it names."
-    (cond ((null? cs) (tok "" cs k))
-          ((i64= (char->i64 (car cs)) 59) (tok (char->string (i64->char n)) (cdr cs) (i64+ k 1)))
+(define hex-escape (subr kfx (string i64 i64 i64) tok)
+  (lambda (t i n k)
+    "R7RS's hex escape in a string (a backslash, `x41;`), at `i`, after its
+     `x`: the hex digits' value `n`, `k` of them read, up to the `;`; the
+     character it names as a token's text, the offset after it."
+    (cond ((text-end? t i) (tok "" i k))
+          ((i64= (char->i64 (read-char-at t i)) 59) (tok (char->string (i64->char n)) (i64+ i 1) (i64+ k 1)))
           (else
-           (let* ((c (car cs)) (d (char->i64 c)))
-             (hex-escape (cdr cs)
+           (let* ((d (char->i64 (read-char-at t i))))
+             (hex-escape t (i64+ i 1)
                          (i64+ (i64* n 16)
                                (cond ((and (i64>= d 48) (i64<= d 57)) (i64- d 48))
                                      ((and (i64>= d 97) (i64<= d 102)) (i64- d 87))
@@ -89,28 +106,30 @@
                                      (else 0)))
                          (i64+ k 1)))))))
 
-(define string-body (subr kfx (chars string strings i64 string i64 i64 i64 i64) got)
-  (lambda (cs text runs from file start at line pos)
-    "A string's characters, after its opening quote on line `start`, at
-     offset `at`: its runs between escapes, `substring`s of `text` (C363),
-     newest first, the one now from `from`."
-    (cond ((null? cs) (read-error file start "a string is not closed"))
-          ((char=? (car cs) #\")
+(define string-body (subr kfx (string strings i64 string i64 i64 i64 i64) got)
+  (lambda (text runs from file start at line pos)
+    "A string's characters, from `pos`, after its opening quote on line
+     `start`, at offset `at`: its runs between escapes, `substring`s of
+     `text` (C363), newest first, the one now from `from`."
+    (cond ((text-end? text pos) (read-error file start "a string is not closed"))
+          ((char=? (read-char-at text pos) #\")
            (got (str (string-list-append (reverse (cons (substring text (i64->int from) (i64->int pos)) runs))) file at)
-                (here (cdr cs) line (i64+ pos 1))))
-          ((and (char=? (car cs) #\\) (not (null? (cdr cs))) (i64= (char->i64 (car (cdr cs))) 120))
-           (tagcase (hex-escape (cdr (cdr cs)) 0 0)
-             (tok (t rest k)
+                (here line (i64+ pos 1))))
+          ((and (char=? (read-char-at text pos) #\\) (not (text-end? text (i64+ pos 1))) (i64= (char->i64 (read-char-at text (i64+ pos 1))) 120))
+           (tagcase (hex-escape text (i64+ pos 2) 0 0)
+             (tok (t after k)
                (if (string=? t "")
                    (read-error file start "a string's hex escape is not closed by ;")
-                   (string-body rest text (cons t (cons (substring text (i64->int from) (i64->int pos)) runs))
-                                (i64+ pos (i64+ k 2)) file start at line (i64+ pos (i64+ k 2)))))))
-          ((char=? (car cs) #\\)
-           (string-body (cdr (cdr cs)) text (cons (char->string (unescape (car (cdr cs)))) (cons (substring text (i64->int from) (i64->int pos)) runs))
-                        (i64+ pos 2) file start at line (i64+ pos 2)))
-          ((char=? (car cs) #\newline)
-           (string-body (cdr cs) text runs from file start at (i64+ line 1) (i64+ pos 1)))
-          (else (string-body (cdr cs) text runs from file start at line (i64+ pos 1))))))
+                   (string-body text (cons t (cons (substring text (i64->int from) (i64->int pos)) runs))
+                                after file start at line after)))))
+          ((char=? (read-char-at text pos) #\\)
+           (if (text-end? text (i64+ pos 1))
+               (read-error file start "a string is not closed")
+               (string-body text (cons (char->string (unescape (read-char-at text (i64+ pos 1)))) (cons (substring text (i64->int from) (i64->int pos)) runs))
+                            (i64+ pos 2) file start at line (i64+ pos 2))))
+          ((char=? (read-char-at text pos) #\newline)
+           (string-body text runs from file start at (i64+ line 1) (i64+ pos 1)))
+          (else (string-body text runs from file start at line (i64+ pos 1))))))
 
 (define digits-value (subr kfx (chars i64 string i64) i64)
   (lambda (cs n file line)
@@ -315,31 +334,24 @@
                        (i64->char k))))
                 (else (read-error file line (string-append "no character is named " s))))))))
 
-(define chars-begin? (subr kfx (chars chars) bool)
-  (lambda (cs want)
-    "Whether `cs` begins with `want`."
-    (cond ((null? want) #t)
-          ((null? cs) #f)
-          ((char=? (car cs) (car want)) (chars-begin? (cdr cs) (cdr want)))
-          (else #f))))
-
-(define utf8-opening? (subr kfx (chars) bool)
-  (lambda (cs) "Whether `cs` begins `#utf8\"`." (chars-begin? cs (string-chars "#utf8\""))))
+(define utf8-opening? (subr kfx (string i64) bool)
+  (lambda (t i) "Whether `t` at `i` begins `#utf8\"`." (text-begins? t i "#utf8\"")))
 
 "`#u8(…)` and `#u8\"…\"` (Fixpt 3569ce51; C527): bytes, each `0` to `255`,
  read `(#u8 BYTE …)`, a head no KFX name is, as `#(…)`'s. A byte string's
  characters ASCII, each its byte, a string's escapes, `\\xHH;` any byte;
  its bytes' nodes at offsets within its text, one apart."
 (define-rec
-  (byte-text-ascii? (subr kfx (chars) bool)
-    (lambda (cs)
-      "Whether a byte string's characters, to its closing quote, are ASCII."
-      (cond ((null? cs) #t)
-            ((char=? (car cs) #\") #t)
-            ((i64> (char->i64 (car cs)) 127) #f)
-            ((and (char=? (car cs) #\\) (not (null? (cdr cs))))
-             (and (i64<= (char->i64 (car (cdr cs))) 127) (byte-text-ascii? (cdr (cdr cs)))))
-            (else (byte-text-ascii? (cdr cs))))))
+  (byte-text-ascii? (subr kfx (string i64) bool)
+    (lambda (t i)
+      "Whether a byte string's characters, from `i` to its closing quote,
+       are ASCII."
+      (cond ((text-end? t i) #t)
+            ((char=? (read-char-at t i) #\") #t)
+            ((i64> (char->i64 (read-char-at t i)) 127) #f)
+            ((and (char=? (read-char-at t i) #\\) (not (text-end? t (i64+ i 1))))
+             (and (i64<= (char->i64 (read-char-at t (i64+ i 1))) 127) (byte-text-ascii? t (i64+ i 2))))
+            (else (byte-text-ascii? t (i64+ i 1))))))
   (text-bytes (subr kfx (chars string i64 i64 i64) sexps)
     (lambda (cs file line at n)
       "The text's characters, each at most `FF`, as bytes."
@@ -371,81 +383,77 @@
 (define-rec
   (read-datum (subr kfx (here string string) got)
     (lambda (h text file)
-      "A datum at the start of `h`'s text, the rest of `text`, which `file`
-       holds."
+      "A datum at `h` in `text`, which `file` holds."
       (tagcase h
-        (here (cs line pos)
-          (let ((c (car cs)))
+        (here (line pos)
+          (let ((c (read-char-at text pos))
+                (more (not (text-end? text (i64+ pos 1)))))
             (cond ((char=? c #\()
-                   (tagcase (read-items (here (cdr cs) line (i64+ pos 1)) text file)
+                   (tagcase (read-items (here line (i64+ pos 1)) text file)
                      (gots (xs after) (got (lst xs file line pos) after))))
                   ((char=? c #\)) (read-error file line "a ) with no ("))
-                  ((and (i64= (char->i64 c) 39) (not (null? (cdr cs))) (not (string=? file "")))
+                  ((and (i64= (char->i64 c) 39) more (not (string=? file "")))
                    "`'d`, FX-26's `(quote d)` (C56), in a program's text; in the
                     checker's own (a file named ``), `'r` is a region binder's name."
-                   (tagcase (read-datum (skip-at (cdr cs) line (i64+ pos 1)) text file)
+                   (tagcase (read-datum (skip-at text line (i64+ pos 1)) text file)
                      (got (x after) (got (lst (list (sym "quote" file pos) x) file line pos) after))))
-                  ((and (or (i64= (char->i64 c) 96) (i64= (char->i64 c) 44)) (not (null? (cdr cs))) (not (string=? file "")))
+                  ((and (or (i64= (char->i64 c) 96) (i64= (char->i64 c) 44)) more (not (string=? file "")))
                    "`` `d ``, `,d` and `,@d`: FX-26's `quasiquote`, `unquote` and
                     `unquote-splicing` (C79), in a program's text."
-                   (let* ((splice (and (i64= (char->i64 c) 44) (char=? (car (cdr cs)) #\@)))
-                          (rest (if splice (cdr (cdr cs)) (cdr cs)))
+                   (let* ((splice (and (i64= (char->i64 c) 44) (char=? (read-char-at text (i64+ pos 1)) #\@)))
                           (head (cond ((i64= (char->i64 c) 96) "quasiquote") (splice "unquote-splicing") (else "unquote"))))
-                     (tagcase (read-datum (skip-at rest line (i64+ pos (if splice 2 1))) text file)
+                     (tagcase (read-datum (skip-at text line (i64+ pos (if splice 2 1))) text file)
                        (got (x after) (got (lst (list (sym head file pos) x) file line pos) after)))))
-                  ((and (char=? c #\#) (not (null? (cdr cs))) (char=? (car (cdr cs)) #\() (not (string=? file "")))
+                  ((and (char=? c #\#) more (char=? (read-char-at text (i64+ pos 1)) #\() (not (string=? file "")))
                    "`#(d ...)`, a vector (C80): `(#vector d ...)`, a head no KFX name
                     is, which only a quote takes."
-                   (tagcase (read-items (here (cdr (cdr cs)) line (i64+ pos 2)) text file)
+                   (tagcase (read-items (here line (i64+ pos 2)) text file)
                      (gots (xs after) (got (lst (cons (sym "#vector" file pos) xs) file line pos) after))))
-                  ((and (char=? c #\#) (not (null? (cdr cs))) (or (char=? (car (cdr cs)) #\L) (char=? (car (cdr cs)) #\l))
+                  ((and (char=? c #\#) more (or (char=? (read-char-at text (i64+ pos 1)) #\L) (char=? (read-char-at text (i64+ pos 1)) #\l))
                         (not (string=? file "")))
                    "`#Ltag\"text\"` (`tag-chars?`): its nodes at five offsets, the
                     `#`, the `L`, the tag's first, the `\"` (the text's) and the
                     one after it (`#utf8`'s)."
-                   (tagcase (token-at (cdr (cdr cs)) text (i64+ pos 2) 0)
+                   (tagcase (token-at text (i64+ pos 2) 0)
                      (tok (tag after n)
                        (let ((word (substring text (i64->int pos) (i64->int (i64+ pos (i64+ n 2)))))
                              (q (i64+ pos (i64+ n 2))))
                          (cond ((or (i64= n 0) (not (tag-chars? (string-chars tag))))
                                 (read-error file line (string-append "a tagged literal's tag is letters, digits and `-`, at least one: `" (string-append word "`"))))
-                               ((or (null? after) (not (char=? (car after) #\")))
+                               ((or (text-end? text after) (not (char=? (read-char-at text after) #\")))
                                 (read-error file line (string-append "expected `\"` after `" (string-append word "`"))))
                                (else
-                                (tagcase (string-body (cdr after) text nil (i64+ q 1) file line q line (i64+ q 1))
+                                (tagcase (string-body text nil (i64+ q 1) file line q line (i64+ q 1))
                                   (got (x rest)
                                     (got (lst (list (sym (string-append "literal:" tag) file (i64+ pos 1))
                                                     (lst (list (sym "#utf8" file (i64+ q 1)) x) file line (i64+ pos 2)))
                                               file line pos)
                                          rest)))))))))
-                  ((and (utf8-opening? cs) (not (string=? file "")))
+                  ((and (utf8-opening? text pos) (not (string=? file "")))
                    "`#utf8\"…\"`, UTF-8 text (Fixpt 06a3666): `(#utf8 \"…\")`, a
                     head no KFX name is, as `#(…)`'s; a string's escapes. Its
                     three nodes at three offsets, the `#`, the `u`, the `\"`."
-                   (let ((body (cdr (cdr (cdr (cdr (cdr (cdr cs))))))))
-                     (tagcase (string-body body text nil (i64+ pos 6) file line (i64+ pos 5) line (i64+ pos 6))
-                       (got (x after) (got (lst (list (sym "#utf8" file (i64+ pos 1)) x) file line pos) after)))))
-                  ((and (chars-begin? cs (string-chars "#u8(")) (not (string=? file "")))
-                   (tagcase (read-items (here (cdr (cdr (cdr (cdr cs)))) line (i64+ pos 4)) text file)
+                   (tagcase (string-body text nil (i64+ pos 6) file line (i64+ pos 5) line (i64+ pos 6))
+                     (got (x after) (got (lst (list (sym "#utf8" file (i64+ pos 1)) x) file line pos) after))))
+                  ((and (text-begins? text pos "#u8(") (not (string=? file "")))
+                   (tagcase (read-items (here line (i64+ pos 4)) text file)
                      (gots (xs after) (got (lst (cons (sym "#u8" file (i64+ pos 1)) (bytes-checked xs file line)) file line pos) after))))
-                  ((and (chars-begin? cs (string-chars "#u8\"")) (not (string=? file "")))
-                   (let ((body (cdr (cdr (cdr (cdr cs))))))
-                     (if (not (byte-text-ascii? body))
-                         (read-error file line "a byte string's characters are ASCII: `\\xHH;` for another byte")
-                         (tagcase (string-body body text nil (i64+ pos 4) file line (i64+ pos 3) line (i64+ pos 4))
-                           (got (x after)
-                             (got (lst (cons (sym "#u8" file (i64+ pos 1))
-                                             (text-bytes (string-chars (tagcase x (str (t f p) t) (else other ""))) file line (i64+ pos 4) 0))
-                                       file line pos)
-                                  after))))))
-                  ((char=? c #\") (string-body (cdr cs) text nil (i64+ pos 1) file line pos line (i64+ pos 1)))
-                  ((and (char=? c #\#) (not (null? (cdr cs))) (char=? (car (cdr cs)) #\\))
-                   (let ((name (cdr (cdr cs))))
-                     (tagcase (token-at (cdr name) text (i64+ pos 2) 1)
-                       (tok (s after n) (got (chr (char-named s file line) file pos) (here after line (i64+ pos (i64+ n 2))))))))
+                  ((and (text-begins? text pos "#u8\"") (not (string=? file "")))
+                   (if (not (byte-text-ascii? text (i64+ pos 4)))
+                       (read-error file line "a byte string's characters are ASCII: `\\xHH;` for another byte")
+                       (tagcase (string-body text nil (i64+ pos 4) file line (i64+ pos 3) line (i64+ pos 4))
+                         (got (x after)
+                           (got (lst (cons (sym "#u8" file (i64+ pos 1))
+                                           (text-bytes (string-chars (tagcase x (str (t f p) t) (else other ""))) file line (i64+ pos 4) 0))
+                                     file line pos)
+                                after)))))
+                  ((char=? c #\") (string-body text nil (i64+ pos 1) file line pos line (i64+ pos 1)))
+                  ((and (char=? c #\#) more (char=? (read-char-at text (i64+ pos 1)) #\\))
+                   (tagcase (token-at text (i64+ pos 2) 1)
+                     (tok (s after n) (got (chr (char-named s file line) file pos) (here line after)))))
                   (else
-                   (tagcase (token-at cs text pos 0)
-                     (tok (s after n) (got (token-atom s file line pos) (here after line (i64+ pos n))))))))))))
+                   (tagcase (token-at text pos 0)
+                     (tok (s after n) (got (token-atom s file line pos) (here line after)))))))))))
   (read-items (subr kfx (here string string) gots)
     (lambda (h text file) (read-items-onto h text file nil)))
   (read-items-onto (subr kfx (here string string sexps) gots)
@@ -453,11 +461,11 @@
       "A list's items, onto `acc` reversed, to its `)`: a loop (C524), not a
        frame for each, each holding what it read (pinning a page as a
        collection runs). `at`, not `h`, which a binding of it would hide."
-      (let ((at (skip h)))
+      (let ((at (skip text h)))
         (tagcase at
-          (here (cs line pos)
-            (cond ((null? cs) (read-error file line "a ( with no )"))
-                  ((char=? (car cs) #\)) (gots (reverse acc) (here (cdr cs) line (i64+ pos 1))))
+          (here (line pos)
+            (cond ((text-end? text pos) (read-error file line "a ( with no )"))
+                  ((char=? (read-char-at text pos) #\)) (gots (reverse acc) (here line (i64+ pos 1))))
                   (else
                    (tagcase (read-datum at text file)
                      (got (x after) (read-items-onto after text file (cons x acc))))))))))))
@@ -465,10 +473,10 @@
 "Each datum from `h`, onto `acc` reversed, then in order: a loop (C524)."
 (define read-onto (subr kfx (here string string sexps) sexps)
   (lambda (h text file acc)
-    (let ((at (skip h)))
+    (let ((at (skip text h)))
       (tagcase at
-        (here (cs line pos)
-          (if (null? cs)
+        (here (line pos)
+          (if (text-end? text pos)
               (reverse acc)
               (tagcase (read-datum at text file)
                 (got (x after) (read-onto after text file (cons x acc))))))))))
@@ -479,7 +487,7 @@
 (define read-all (subr kfx (string string i64) sexps)
   (lambda (text file line)
     "Every datum in `text`, of `file` from `line`."
-    (read-from (here (string-chars text) line 0) text file)))
+    (read-from (here line 0) text file)))
 
 "Datum labels (C417), as Fixpt's reader has them for data
  (`fixpt-read`'s `datum_labels`) and its listings write them: `#N=` before
