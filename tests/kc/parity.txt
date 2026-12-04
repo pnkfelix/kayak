@@ -970,7 +970,7 @@ not-yet native/adapters.fx
 both-refused native/apply-cyclic.fx
 not-yet native/bloblet-tree.fx
 not-yet native/blobrefs.fx
-both-refused native/byte-int-edges.fx
+not-yet native/byte-int-edges.fx
 not-yet native/bytevector-sum.fx
 not-yet native/capture-across-collecting.fx
 not-yet native/captures.fx
@@ -1204,7 +1204,7 @@ alike run/array-length.fx
 alike run/big-literals.fx
 alike run/bignums.fx
 alike run/boolean-tests.fx
-both-refused run/byte-ints.fx
+not-yet run/byte-ints.fx
 both-refused run/byte-strings.fx
 not-yet run/bytevector-frozen.fx
 alike run/bytevector-printed.fx
