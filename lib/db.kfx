@@ -96,6 +96,10 @@
  `lib/query.kfx`'s `fmap`."
 (define-datatype imap (im-none) (im-node imap i64 node i64 imap))
 (define-datatype kmap (km-none) (km-node kmap string i64 i64 kmap))
+"Numbers by a key's text, by its fingerprint (C670): open addressing over
+ flat arrays, each slot a fingerprint, a number (-1 empty) and the text,
+ compared on a hit; a power of two of slots, and how many are full."
+(define-datatype ktab (ktab (flatarrayof i64 @q) (flatarrayof i64 @q) (arrayof string @q) i64))
 "Text values read as data (C659, `db-get-data`), by their nodes' numbers:
  each the fingerprint it was read at, and the datum."
 (define-datatype pmap (pm-none) (pm-node pmap i64 i64 sexp i64 pmap))
@@ -141,8 +145,11 @@
  has run, and whose (for tests and measures)."
 (define-type db
   (productof (rev (ref i64 @q))
+             ;; Nodes by number (C670): each shard's in an array by place
+             ;; (`rows`); a shard's past `rows-most` (a union's, C559), the tree.
+             (rows (ref (arrayof (arrayof (listof node acyclic) @q) @q) @q))
              (nodes (ref imap @q))
-             (ids (ref kmap @q))
+             (ids (ref ktab @q))
              (shards (ref smap @q))
              (groups (ref kmap @q))
              (nshards (ref i64 @q))
@@ -564,6 +571,148 @@
             ((tagcase (car fs) (frame (fk ds du fq) (i64= fk k))) #t)
             (else (id-in? k (cdr fs)))))))
 
+;;; ------------------------------------------------------------ the tables (C670)
+
+"Shards numbered below this have their nodes in arrays; above (a union's
+ shard, `union-shard`), in the tree."
+(define rows-most i64 65536)
+
+"An empty table of keys of `n` slots, `n` a power of two."
+(define ktab-made (subr qe (i64) ktab)
+  (lambda (n)
+    (ktab (make-flatarray-i64 n 0) (make-flatarray-i64 n -1)
+          (the (arrayof string @q) (make-array (i64->int n) "")) 0)))
+
+"A key's text's fingerprint, as its table hashes it."
+(define ktab-hash (subr kfx (string) i64)
+  (lambda (t) ((with queries fnv-string) t (with queries fnv-offset))))
+
+(define-rec
+  (ktab-find (subr qe (ktab string i64 i64) i64)
+    (lambda (tb t h j)
+      "The slot of text `t` (hash `h`), from slot `j`: its own, or the
+       empty one where it would go."
+      (tagcase tb
+        (ktab (fps ns ts n)
+          (let ((m (i64- (int->i64 (array-length ts)) 1)))
+            (cond ((i64< (flatarray-ref-i64 ns j) 0) j)
+                  ((and (i64= (flatarray-ref-i64 fps j) h) (string=? (array-ref ts (i64->int j)) t)) j)
+                  (else (ktab-find tb t h (i64-and (i64+ j 1) m))))))))))
+
+(define ktab-slot (subr qe (ktab string i64) i64)
+  (lambda (tb t h)
+    (tagcase tb
+      (ktab (fps ns ts n) (ktab-find tb t h (i64-and h (i64- (int->i64 (array-length ts)) 1)))))))
+
+"Text `t`'s number; -1 if it has none."
+(define ids-get (subr qe (db string) i64)
+  (lambda (d t)
+    (let* ((tb (get (extract d ids))) (h (ktab-hash t)))
+      (tagcase tb (ktab (fps ns ts n) (flatarray-ref-i64 ns (ktab-slot tb t h)))))))
+
+(define-rec
+  (ktab-moved! (subr qe (ktab ktab i64) ktab)
+    (lambda (from to j)
+      "Each full slot of `from` from `j` put in `to`."
+      (tagcase from
+        (ktab (fps ns ts n)
+          (if (i64>= j (int->i64 (array-length ts)))
+              to
+              (let ((id (flatarray-ref-i64 ns j)))
+                (if (i64< id 0)
+                    (ktab-moved! from to (i64+ j 1))
+                    (ktab-moved! from (ktab-placed! to (array-ref ts (i64->int j)) (flatarray-ref-i64 fps j) id) (i64+ j 1)))))))))
+  (ktab-placed! (subr qe (ktab string i64 i64) ktab)
+    (lambda (tb t h id)
+      "`t`'s number `id` in `tb`, which has room; `tb`, its count after."
+      (tagcase tb
+        (ktab (fps ns ts n)
+          (let* ((j (ktab-slot tb t h)) (new? (i64< (flatarray-ref-i64 ns j) 0)))
+            (begin
+              (flatarray-set-i64! fps j h)
+              (flatarray-set-i64! ns j id)
+              (array-set! ts (i64->int j) t)
+              (if new? (ktab fps ns ts (i64+ n 1)) tb))))))))
+
+"Text `t`'s number set, `id`: the table twice as large first when three
+ quarters full."
+(define ids-put! (subr qe (db string i64) unit)
+  (lambda (d t id)
+    (let* ((tb (get (extract d ids)))
+           (tb2 (tagcase tb
+                  (ktab (fps ns ts n)
+                    (if (i64>= (i64* 4 (i64+ n 1)) (i64* 3 (int->i64 (array-length ts))))
+                        (ktab-moved! tb (ktab-made (i64* 2 (int->i64 (array-length ts)))) 0)
+                        tb)))))
+      (set (extract d ids) (ktab-placed! tb2 t (ktab-hash t) id)))))
+
+"Node `i`, as a list of one, or none."
+(define nodes-get (subr qe (db i64) (listof node acyclic))
+  (lambda (d i)
+    (if (i64< i 0)
+        nil
+        (let ((sh (i64-quotient i shard-span)))
+          (if (i64>= sh rows-most)
+              (nodes-get d i)
+              (let ((rs (get (extract d rows))) (k (i64- i (i64* sh shard-span))))
+                (if (i64>= sh (int->i64 (array-length rs)))
+                    nil
+                    (let ((r (array-ref rs (i64->int sh))))
+                      (if (i64>= k (int->i64 (array-length r))) nil (array-ref r (i64->int k)))))))))))
+
+(define-rec
+  (rows-copied! (subr qe ((arrayof (arrayof (listof node acyclic) @q) @q) (arrayof (arrayof (listof node acyclic) @q) @q) i64) unit)
+    (lambda (from to j)
+      (if (i64>= j (int->i64 (array-length from)))
+          #u
+          (begin (array-set! to (i64->int j) (array-ref from (i64->int j))) (rows-copied! from to (i64+ j 1)))))))
+
+(define-rec
+  (row-copied! (subr qe ((arrayof (listof node acyclic) @q) (arrayof (listof node acyclic) @q) i64) unit)
+    (lambda (from to j)
+      (if (i64>= j (int->i64 (array-length from)))
+          #u
+          (begin (array-set! to (i64->int j) (array-ref from (i64->int j))) (row-copied! from to (i64+ j 1)))))))
+
+"At least `n`, a power of two, from `m`."
+(define-rec
+  (grown (subr kfx (i64 i64) i64)
+    (lambda (m n) (if (i64>= m n) m (grown (i64* 2 m) n)))))
+
+"Node `i` set, `x`: its shard's array, and the array of shards, made
+ larger as need be (doubled)."
+(define nodes-put! (subr qe (db i64 node) unit)
+  (lambda (d i x)
+    (let ((sh (i64-quotient i shard-span)))
+      (if (or (i64< i 0) (i64>= sh rows-most))
+          (nodes-put! d i x)
+          (let* ((k (i64- i (i64* sh shard-span)))
+                 (rs0 (get (extract d rows)))
+                 (rs (if (i64< sh (int->i64 (array-length rs0)))
+                         rs0
+                         (let ((rs1 (the (arrayof (arrayof (listof node acyclic) @q) @q)
+                                         (make-array (i64->int (grown 4 (i64+ sh 1))) (the (arrayof (listof node acyclic) @q) (make-array 0 nil))))))
+                           (begin (rows-copied! rs0 rs1 0) (set (extract d rows) rs1) rs1))))
+                 (r0 (array-ref rs (i64->int sh)))
+                 (r (if (i64< k (int->i64 (array-length r0)))
+                        r0
+                        (let ((r1 (the (arrayof (listof node acyclic) @q) (make-array (i64->int (grown 64 (i64+ k 1))) nil))))
+                          (begin (row-copied! r0 r1 0) (array-set! rs (i64->int sh) r1) r1)))))
+            (array-set! r (i64->int k) (list x)))))))
+
+(define-rec
+  (rows-keys (subr qe ((arrayof (arrayof (listof node acyclic) @q) @q) i64 i64 sexps) sexps)
+    (lambda (rs sh k acc)
+      "Every node's key, shard `sh` from place `k` down, and the shards
+       before, onto `acc`: in order of number."
+      (cond ((i64< sh 0) acc)
+            ((i64< k 0)
+             (if (i64= sh 0) acc
+                 (rows-keys rs (i64- sh 1) (i64- (int->i64 (array-length (array-ref rs (i64->int (i64- sh 1))))) 1) acc)))
+            (else
+             (let ((x (array-ref (array-ref rs (i64->int sh)) (i64->int k))))
+               (rows-keys rs sh (i64- k 1) (if (null? x) acc (cons (node-key (car x)) acc)))))))))
+
 "The graph's scanner's first parts (C417)."
 (define-datatype scanned (scanned i64 i64))
 (define sc-char (subr kfx (string i64 i64) i64)
@@ -795,8 +944,8 @@
                                 (text (string-append "(" (string-append (string-list-append (texts-spaced ts nil)) ")"))))
                             (let ((id (i64+ (i64* sh shard-span) k)))
                               (begin
-                                (set (extract d ids) (km-put (get (extract d ids)) text id))
-                                (set (extract d nodes) (im-put (get (extract d nodes)) id (node key #f -1 -1 0 nil 0 (v-none))))
+                                (ids-put! d text id)
+                                (nodes-put! d id (node key #f -1 -1 0 nil 0 (v-none)))
                                 (keys-scanned! d s after n atoms2 (if (i64> k top) k top) sh))))))))))))))))
 
 (define-rec
@@ -873,9 +1022,9 @@
               (scanned (len b)
                 (tagcase (sc-digits s (i64+ b 2) n 0)
                   (scanned (k0 e)
-                    (let* ((k (i64+ (i64* sh shard-span) k0)) (x (car (im-get (get (extract d nodes)) k))))
+                    (let* ((k (i64+ (i64* sh shard-span) k0)) (x (car (nodes-get d k))))
                       (begin
-                        (set (extract d nodes) (im-put (get (extract d nodes)) k (node (node-key x) #f -1 i 0 nil 0 (v-none))))
+                        (nodes-put! d k (node (node-key x) #f -1 i 0 nil 0 (v-none)))
                         (nodes-scanned! d s (i64+ (i64+ b 1) len) n sh))))))))))))
 
 "A value file's text if its fingerprint is `fp`; else none (C472): a
@@ -1025,7 +1174,7 @@
         (let ((id (i64+ (i64* n shard-span) next)))
           (begin
             (sm-set! d n (shard h where text (i64+ next 1) loaded dirty))
-            (set (extract d ids) (km-put (get (extract d ids)) t id))
+            (ids-put! d t id)
             id))))))
 
 (define-rec
@@ -1038,7 +1187,7 @@
           (tuple remap keys)
           (tagcase (car es)
             (key-entry (k key t)
-              (let* ((i (km-get (get (extract d ids)) t)) (id (if (i64>= i 0) i (shard-place! d n t))))
+              (let* ((i (ids-get d t)) (id (if (i64>= i 0) i (shard-place! d n t))))
                 (keys-remapped! d n (cdr es) (km-put remap (i64->string k) id)
                                 (im-put keys k (node key #f -1 -1 0 nil 0 (v-none)))))))))))
 
@@ -1068,7 +1217,7 @@
           added
           (let* ((k (extract (car recs) 1)) (off (extract (car recs) 2))
                  (j (km-get remap (i64->string k)))
-                 (have (if (i64< j 0) nil (im-get (get (extract d nodes)) j)))
+                 (have (if (i64< j 0) nil (nodes-get d j)))
                  (recorded (and (not (null? have)) (not (and (i64= (node-verified (car have)) -1) (i64< (node-changed (car have)) 0))))))
             (if (or (i64< j 0) recorded)
                 (records-merged! d text (cdr recs) remap keys foreign added)
@@ -1077,9 +1226,7 @@
                   (tagcase x
                     (node (key inp v c f ds du val)
                       (begin
-                        (set (extract d nodes)
-                             (im-put (get (extract d nodes)) j
-                                     (node key inp v c f (deps-remapped ds remap keys) du
+                        (nodes-put! d j (node key inp v c f (deps-remapped ds remap keys) du
                                            (tagcase val
                                              (v-at (sh o len esc)
                                                (let* ((b (i64+ (shard-values-start text) o))
@@ -1088,7 +1235,7 @@
                                                  ;; would be written `file`, of no file):
                                                  ;; placed as any new value at the save.
                                                  (v-text (if esc (ascii-unescaped (string-chars t) nil) t))))
-                                             (else other val)))))
+                                             (else other val))))
                         (records-merged! d text (cdr recs) remap keys foreign #t)))))))))))
 
 "Another file of group `n`'s, its nodes the shard has no record of put in
@@ -1158,13 +1305,13 @@
           (tagcase (car es)
             (key-entry (k key t)
               (let* ((id (i64+ (i64* n shard-span) k))
-                     (have (km-get (get (extract d ids)) t))
-                     (at (im-get (get (extract d nodes)) id)))
+                     (have (ids-get d t))
+                     (at (nodes-get d id)))
                 (if (or (and (i64>= have 0) (not (i64= have id)))
                         (and (not (null? at)) (not (string=? (key-text (node-key (car at))) t))))
                     nil
                     (begin
-                      (if (i64< have 0) (set (extract d ids) (km-put (get (extract d ids)) t id)) #u)
+                      (if (i64< have 0) (ids-put! d t id) #u)
                       (tagcase (db-shard d n)
                         (shard (h w x next loaded dirty)
                           (if (i64> (i64+ k 1) next) (sm-set! d n (shard h w x (i64+ k 1) loaded dirty)) #u)))
@@ -1185,15 +1332,13 @@
             (tagcase x
               (node (key inp v c f ds du val)
                 (begin
-                  (set (extract d nodes)
-                       (im-put (get (extract d nodes)) (i64+ (i64* n shard-span) k)
-                               (node key inp v c f ds du
+                  (nodes-put! d (i64+ (i64* n shard-span) k) (node key inp v c f ds du
                                      (tagcase val
                                        (v-at (sh o len esc)
                                          (let* ((b (i64+ (shard-values-start text) o))
                                                 (t (substring text (i64->int b) (i64->int (i64+ b len)))))
                                            (v-text (if esc (ascii-unescaped (string-chars t) nil) t))))
-                                       (else other val)))))
+                                       (else other val))))
                   (delta-records! d n text (cdr recs) keys foreign)))))))))
 
 "A delta of shard `n` laid over it (kayak-db 7): its keys and records put
@@ -1424,8 +1569,8 @@
                 nil
                 (let ((x (extract (car r) 1)) (t (extract (car r) 2)))
                   (begin
-                    (if (i64< (km-get (get (extract d ids)) t) 0) (set (extract d ids) (km-put (get (extract d ids)) t i)) #u)
-                    (set (extract d nodes) (im-put (get (extract d nodes)) i x))
+                    (if (i64< (ids-get d t) 0) (ids-put! d t i) #u)
+                    (nodes-put! d i x)
                     (list x)))))))))
 
 (define-rec
@@ -1560,7 +1705,7 @@
  that it is made again."
 (define db-node-read! (subr qe (db i64) unit)
   (lambda (d i)
-    (let ((n (im-get (get (extract d nodes)) i)))
+    (let ((n (nodes-get d i)))
       (if (null? n)
           #u
           (tagcase (node-kept (car n))
@@ -1570,7 +1715,7 @@
                   (node (k inp v c f ds du val)
                     (begin
                       (if (null? x) (db-said-why! d k (string-append "its value's file gone: " (value-file-of (get (extract d mark)) k f))) #u)
-                      (set (extract d nodes) (im-put (get (extract d nodes)) i (node k inp v c f ds du (if (null? x) (v-none) (v-read (car x)))))))))))
+                      (nodes-put! d i (node k inp v c f ds du (if (null? x) (v-none) (v-read (car x))))))))))
             (else other #u))))))
 
 ;;; ------------------------------------------------------------ the database
@@ -1578,8 +1723,10 @@
 (define db-make (subr qe () db)
   (lambda ()
     (product (rev (the (ref i64 @q) (new 1)))
+             (rows (the (ref (arrayof (arrayof (listof node acyclic) @q) @q) @q)
+                        (new (the (arrayof (arrayof (listof node acyclic) @q) @q) (make-array 0 (the (arrayof (listof node acyclic) @q) (make-array 0 nil)))))))
              (nodes (the (ref imap @q) (new (im-none))))
-             (ids (the (ref kmap @q) (new (km-none))))
+             (ids (the (ref ktab @q) (new (ktab-made 64))))
              (shards (the (ref smap @q) (new (sm-none))))
              (groups (the (ref kmap @q) (new (km-none))))
              (nshards (the (ref i64 @q) (new 0)))
@@ -1610,11 +1757,11 @@
  shard, the first time the key is met."
 (define db-id (subr qe (db sexp) i64)
   (lambda (d k)
-    (let* ((t (key-text k)) (i (km-get (get (extract d ids)) t)))
+    (let* ((t (key-text k)) (i (ids-get d t)))
       (if (i64>= i 0)
           i
           (let* ((s (db-shard-of-group! d (key-group k)))
-                 (j (km-get (get (extract d ids)) t))
+                 (j (ids-get d t))
                  ;; A shard opened lazily (kayak-db 8): its key by its index.
                  (p (if (i64>= j 0) (the i64 -1) (lazy-place d s t))))
             (cond
@@ -1626,7 +1773,7 @@
                     (let ((n (i64+ (i64* s shard-span) next)))
                       (begin
                         (sm-set! d s (shard h where text (i64+ next 1) loaded dirty))
-                        (set (extract d ids) (km-put (get (extract d ids)) t n))
+                        (ids-put! d t n)
                         n)))))))))))
 
 "A read's number: its own, or its key's (kayak-db 5: another group's key,
@@ -1641,7 +1788,7 @@
  asked for; one whose key has no record, none."
 (define db-node-at (subr qe (db i64) (listof node acyclic))
   (lambda (d i)
-    (let* ((n0 (begin (db-shard-read! d (shard-of-number i)) (im-get (get (extract d nodes)) i)))
+    (let* ((n0 (begin (db-shard-read! d (shard-of-number i)) (nodes-get d i)))
            ;; Not yet read, of a shard opened lazily (kayak-db 8).
            (n (if (null? n0) (lazy-node! d i) n0)))
       (if (or (null? n) (not (i64= (node-verified (car n)) -1)))
@@ -1651,7 +1798,7 @@
               (let ((x (node-record (shard-text (db-shard d (shard-of-number i))) (node-changed (car n)) (node-key (car n))
                                     (shard-of-number i) (get (extract d foreign)))))
                 (begin
-                  (set (extract d nodes) (im-put (get (extract d nodes)) i x))
+                  (nodes-put! d i x)
                   (list x))))))))
 
 (define db-node (subr qe (db sexp) (listof node acyclic))
@@ -1664,7 +1811,7 @@
       (set (extract d touched) (cons i (get (extract d touched))))
       (tagcase (db-shard d (shard-of-number i))
         (shard (h where text next loaded dirty) (sm-set! d (shard-of-number i) (shard h where text next loaded #t))))
-      (set (extract d nodes) (im-put (get (extract d nodes)) i n)))))
+      (nodes-put! d i n))))
 
 "Node `i` as `n` in this run alone, its shard not to be written for it
  (C566): one verified (`db-made-current`), or made again as its file has
@@ -1675,7 +1822,7 @@
  and `kc run`, its `asm` not kept, made again, its program's at each.
  Written with its shard if that is written for another."
 (define db-put-quiet! (subr qe (db i64 node) unit)
-  (lambda (d i n) (set (extract d nodes) (im-put (get (extract d nodes)) i n))))
+  (lambda (d i n) (nodes-put! d i n)))
 
 (define-rec
   (deps-same? (subr kfx ((listof db-dep acyclic) (listof db-dep acyclic)) bool)
@@ -2157,7 +2304,7 @@
                                 (reads-out (cons (string-list-append (list "#" (i64->string (i64- (dep-id x) (i64* sh shard-span))) "# " fp)) sep)
                                            fkeys frecs fn))
                     (let* ((k (if (i64>= (dep-id x) 0)
-                                  (let ((n (im-get (get (extract d nodes)) (dep-id x)))) (if (null? n) (key1 "%gone" "") (node-key (car n))))
+                                  (let ((n (nodes-get d (dep-id x)))) (if (null? n) (key1 "%gone" "") (node-key (car n))))
                                   (dep-key x)))
                            (t (key-text k))
                            (j (km-get fkeys t))
@@ -2242,7 +2389,7 @@
                             #u
                             (tagcase n
                               (node (k inp v c f ds du val)
-                                (set (extract d nodes) (im-put (get (extract d nodes)) (car is) (node k inp v c f ds du (car after)))))))
+                                (nodes-put! d (car is) (node k inp v c f ds du (car after))))))
                         (nodes-files d sh (cdr is) keep relocate
                           (made-files (cons (length-first (string-append (string-list-append (reverse key-parts)) ")")) keys)
                                       (cons (length-first (string-list-append
@@ -2290,7 +2437,7 @@
       "The own files of the values of nodes `is` (kayak-db 5), each once."
       (if (null? is)
           (reverse acc)
-          (let ((n (im-get (get (extract d nodes)) (car is))))
+          (let ((n (nodes-get d (car is))))
             (db-value-names d (cdr is)
                          (if (null? n)
                              acc
@@ -2797,4 +2944,8 @@
     (begin
       ;; Every shard read (C472): this one asks for all.
       (shards-read! d (sm-numbers (get (extract d shards)) nil))
-      (im-keys (get (extract d nodes)) nil))))
+      (let ((rs (get (extract d rows))))
+        (if (i64= (int->i64 (array-length rs)) 0)
+            (im-keys (get (extract d nodes)) nil)
+            (let ((last (i64- (int->i64 (array-length rs)) 1)))
+              (rows-keys rs last (i64- (int->i64 (array-length (array-ref rs (i64->int last)))) 1) (im-keys (get (extract d nodes)) nil))))))))

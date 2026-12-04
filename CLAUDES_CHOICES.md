@@ -21919,3 +21919,29 @@ worry about trimming the request".
   I want us to undertake for the sprint we are embarking on"; chose the
   pre-check per commit): each commit needs the pre-check and the db
   corpus; the full check every few commits, and before any push.
+
+## C670. The database's nodes in arrays by place, its keys in a table by fingerprint (2026-12-04)
+
+The user: "Go ahead", the survey's step 2 (`docs/research/db-architecture.md`
+§C: verification ~22% of an edit, a third of it the AVL trees by text).
+- **Not a `mapping`**: kayak-rt's mappings key by identity alone, and
+  KFX's checker refuses keys by value (TODO §64), so the tables are
+  lib/db.kfx's own, of what KFX has.
+- **Nodes** (`rows`): a node's number is its shard's times `shard-span`
+  and a place, dense from 0; each shard's nodes in an array by place, the
+  shards in an array, each doubled as need be (`nodes-get`,
+  `nodes-put!`); a shard numbered past `rows-most` (a union's,
+  `union-shard`) in the tree as before. A put is a store, not a path of
+  the tree made again.
+- **Keys** (`ids`, `ktab`): open addressing over two flat arrays of
+  `i64` (a key's FNV-1a, `fnv-string`'s, and its number, -1 empty) and an
+  array of the texts, compared on a hit; doubled at three quarters full
+  (`ids-get`, `ids-put!`).
+- `db-keys` walks the arrays in order, then the tree: every key in order
+  of number, as before. Every site of the trees rewritten (11 puts and 8
+  gets of nodes, 5 and 5 of keys).
+- **Measured** (A/B, plain 1000, six one-body edits each, alternating):
+  queries ~200 to ~185 ms (best 194 to 165); load a little less; the
+  answers the same.
+- **Checked** (the sprint's gate): the pre-check (37 s, kc-steps --edits
+  0 wrong) and the db corpus, re-blessed and run.
