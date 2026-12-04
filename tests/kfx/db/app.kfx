@@ -25,7 +25,7 @@
   (lambda (k) (if (string=? (key-arg k 0) "") (key-query k) (string-append (key-query k) (string-append " " (key-arg k 0))))))
 
 (define-rec
-  (file-in (subr qe ((listof db-file acyclic) string reader) string)
+  (file-in (subr qe ((listof db-file acyclic) string reader) dbytes)
     (lambda (fs name before)
       (cond ((null? fs) (before name))
             ((tagcase (car fs) (db-file (n t) (string=? n name))) (tagcase (car fs) (db-file (n t) t)))
@@ -167,8 +167,8 @@
            (fs (onto f2 (onto f1 f0)))
            (x3 (opened-from fs before))
            (f3 (begin (db-set! x3 (k-of "file a") "qqq" 0) (db-saved x3 "test" keep "000000000008-x3")))
-           (all (cons (db-file "h.0000000001.000000000001-f" "(kayak-db 6 \"another\" 1 0 (0 0 0 0) ())\n")
-                      (cons (db-file (string-append "g" (string-append (db-mark "another") "1.000000000001-f")) "")
+           (all (cons (db-file "h.0000000001.000000000001-f" (db-text-bytes "(kayak-db 6 \"another\" 1 0 (0 0 0 0) ())\n"))
+                      (cons (db-file (string-append "g" (string-append (db-mark "another") "1.000000000001-f")) (bytes-none))
                             (onto f3 fs))))
            (rd (lambda ((name string)) (file-in all name before)))
            (names (files-named all))

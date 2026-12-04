@@ -22198,3 +22198,38 @@ kfx's code (the user's point at C678).
 - **kayak-db 9's design**: `docs/research/db-binary.md`.
 - **Checked**: the pre-check, the corpus, the self-hosting check; the full
   check after.
+
+## C680. kayak-db 9: a segment's records in binary, read where they are (2026-12-04)
+
+The user: "resume: kayak-db 9: binary records using the new multi-byte
+integers" (C674). Design: `docs/research/db-binary.md`.
+- **The format**: a segment one file as before, its first line kayak-db
+  8's (`(kayak-shard 9 NEXT VLEN KIND NAME ...)`), then bytes: a
+  directory; its values' UTF-8 (no escapes: an offset a byte's); each
+  record's key's text, whole (no `(atoms`); the other groups' keys its
+  records read, a table; records of 64 bytes by place; reads of 16; an
+  index of 16 by hash. Little-endian, read by `bytevector-u32-ref` and
+  `-s64-ref`; written into one bytevector made whole (`segment-bytes`).
+- **lib/db.kfx**: a file read is bytes (`reader`, `db-file`); a head's and a
+  value's own file decoded where read. The segment's scanners gone
+  (`node-record`, `reads-scanned`, `segment-atoms`, `keys-scanned!`,
+  `nodes-scanned!`, `places-find`, kayak-db 8's tables, the values'
+  escapes); `rec-node`, `rec-key`, `rec-of-place`, `ix-first`, `seg-foreign`
+  read a record where it lies. The lazy open (kayak-db 8), a whole read
+  (`seg-scanned!`), deltas and the union of runs at once (C559) over them,
+  as before. A key's text made a key by `sc-parts` (keys are flat).
+  KFX's `filter` and `map` take pure procedures: `segs-all-ok?`,
+  `segs-opened`, `texts-bytes` written out.
+- **kayak-rt**: the endianness compared in place (`Str::is`): a `String`
+  made at each multi-byte read and write before (queries 165 → 155 ms).
+- **kc**: its database's files read and written as bytes
+  (`read-bytes-or-none`, `write-bytes`); the tests' in-memory files too.
+- **Measured** (kc-bench, plain 1000, best of 3, against C679's run):
+  cold 808 → 675 ms, same 45.7 → 27.3, comment 167.8 → 140.5, body
+  342.3 → 313.7 (load 105 → 88, queries 189 → 155, save 38 → 62: a
+  collection falls in the save now), fix-forward 355.5 → 319.5. A whole
+  segment 3.66 MB, kayak-db 8's 4.45.
+- A database of kayak-db 8 is not read (`db-format`): kc starts again.
+- **Checked** (the sprint's gate): the pre-check, the corpus (the db
+  tests' answers unchanged: chains, compaction, the union, collection),
+  kc-steps --edits 0 wrong; the full check after.

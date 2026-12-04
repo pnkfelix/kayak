@@ -75,7 +75,7 @@ pub fn files_named(fs: List<kayak_rt::data::DataAt<'static, DbFile>>) -> List<St
     }
 }
 
-pub fn file_in(mut fs: List<kayak_rt::data::DataAt<'static, DbFile>>, mut name: Str, mut before: Reader) -> Str {
+pub fn file_in(mut fs: List<kayak_rt::data::DataAt<'static, DbFile>>, mut name: Str, mut before: Reader) -> Dbytes {
     loop {
         if null_p(fs) {
             return before.call(name);

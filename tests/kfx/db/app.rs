@@ -54,7 +54,7 @@ pub fn k_text(k: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
     }
 }
 
-pub fn file_in(mut fs: List<kayak_rt::data::DataAt<'static, DbFile>>, mut name: Str, mut before: Reader) -> Str {
+pub fn file_in(mut fs: List<kayak_rt::data::DataAt<'static, DbFile>>, mut name: Str, mut before: Reader) -> Dbytes {
     loop {
         if null_p(fs) {
             return before.call(name);
@@ -335,7 +335,7 @@ pub fn collect(base: Db, dir: List<kayak_rt::data::DataAt<'static, DbFile>>) -> 
         db_set_x(x3, k_of(str_lit!("file a")), str_lit!("qqq"), 0i64);
         db_saved(x3, str_lit!("test"), keep, str_lit!("000000000008-x3"))
     };
-    let all = kayak_rt::heap_cons(db_file(str_lit!("h.0000000001.000000000001-f"), str_lit!("(kayak-db 6 \"another\" 1 0 (0 0 0 0) ())\n")), kayak_rt::heap_cons(db_file(string_append(str_lit!("g"), string_append(db_mark(str_lit!("another")), str_lit!("1.000000000001-f"))), str_lit!("")), onto(f3, fs)));
+    let all = kayak_rt::heap_cons(db_file(str_lit!("h.0000000001.000000000001-f"), db_text_bytes(str_lit!("(kayak-db 6 \"another\" 1 0 (0 0 0 0) ())\n"))), kayak_rt::heap_cons(db_file(string_append(str_lit!("g"), string_append(db_mark(str_lit!("another")), str_lit!("1.000000000001-f"))), bytes_none()), onto(f3, fs)));
     let rd = kayak_rt::closure1((before, all,), |(before, all,), name: Str| {
         file_in(all, name, before)
     });

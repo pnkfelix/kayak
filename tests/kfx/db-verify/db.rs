@@ -806,6 +806,12 @@ pub fn db_guard(f0: Str, f1: List<Str>) -> kayak_rt::data::DataAt<'static, DbGua
     kayak_rt::data::data_heap::<DbGuard, 0>((f0, f1,))
 }
 
+// A file of the database as read and written (kayak-db 9,
+// `docs/research/db-binary.md`): its bytes. A head's and a value's own file
+// are text, decoded where read; a segment's are read where they are, a
+// record a few loads (C674's multi-byte integers), nothing widened.
+pub type Dbytes = Bytes;
+
 // A shard of the graph (C472): the keys of one group, a key's first
 // argument (a file's path, most) or its query's name, and their nodes. Its
 // group's hash, by which the head names it; where it is (kayak-db 5): its
@@ -815,11 +821,11 @@ pub fn db_guard(f0: Str, f1: List<Str>) -> kayak_rt::data::DataAt<'static, DbGua
 // read, and whether a node of it changed since.
 #[derive(Clone, Copy)]
 pub enum Shard {
-    Shard(Str, Str, Str, i64, bool, bool),
+    Shard(Str, Str, Dbytes, i64, bool, bool),
 }
 
 impl kayak_rt::data::Variant<0> for Shard {
-    type Fields = (Str, Str, Str, i64, bool, bool,);
+    type Fields = (Str, Str, Dbytes, i64, bool, bool,);
     #[inline(always)]
     fn tag() -> &'static kayak_rt::SymObj {
         kayak_rt::tag_lit!("shard")
@@ -858,7 +864,7 @@ impl kayak_rt::data::Datatype for Shard {
     }
 }
 
-pub fn shard(f0: Str, f1: Str, f2: Str, f3: i64, f4: bool, f5: bool) -> kayak_rt::data::DataAt<'static, Shard> {
+pub fn shard(f0: Str, f1: Str, f2: Dbytes, f3: i64, f4: bool, f5: bool) -> kayak_rt::data::DataAt<'static, Shard> {
     kayak_rt::data::data_heap::<Shard, 0>((f0, f1, f2, f3, f4, f5,))
 }
 
@@ -994,17 +1000,16 @@ pub fn shard_chain(f0: i64, f1: List<Str>, f2: i64) -> kayak_rt::data::DataAt<'s
     kayak_rt::data::data_heap::<ShardChain, 0>((f0, f1, f2,))
 }
 
-// A segment opened lazily (kayak-db 8): its text, its atoms, its other
-// groups' reads by label, where its index is and its count of entries,
-// where its places are, and whether it is its chain's whole (its values'
-// offsets the shard's text's).
+// A segment opened lazily (kayak-db 9): its bytes, its other groups' reads
+// by label, where its directory is, and whether it is its chain's whole
+// (its values' offsets the shard's bytes').
 #[derive(Clone, Copy)]
 pub enum Seg {
-    Seg(Str, kayak_rt::data::DataAt<'static, Amap>, kayak_rt::data::DataAt<'static, Imap>, i64, i64, i64, bool),
+    Seg(Dbytes, kayak_rt::data::DataAt<'static, Imap>, i64, bool),
 }
 
 impl kayak_rt::data::Variant<0> for Seg {
-    type Fields = (Str, kayak_rt::data::DataAt<'static, Amap>, kayak_rt::data::DataAt<'static, Imap>, i64, i64, i64, bool,);
+    type Fields = (Dbytes, kayak_rt::data::DataAt<'static, Imap>, i64, bool,);
     #[inline(always)]
     fn tag() -> &'static kayak_rt::SymObj {
         kayak_rt::tag_lit!("seg")
@@ -1027,8 +1032,8 @@ impl kayak_rt::data::Datatype for Seg {
     #[inline]
     fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
         if w.is::<0>() {
-            let (f0, f1, f2, f3, f4, f5, f6,) = w.fields::<0>();
-            Self::Seg(f0, f1, f2, f3, f4, f5, f6)
+            let (f0, f1, f2, f3,) = w.fields::<0>();
+            Self::Seg(f0, f1, f2, f3)
         } else {
             kayak_rt::data::no_variant()
         }
@@ -1043,8 +1048,8 @@ impl kayak_rt::data::Datatype for Seg {
     }
 }
 
-pub fn seg(f0: Str, f1: kayak_rt::data::DataAt<'static, Amap>, f2: kayak_rt::data::DataAt<'static, Imap>, f3: i64, f4: i64, f5: i64, f6: bool) -> kayak_rt::data::DataAt<'static, Seg> {
-    kayak_rt::data::data_heap::<Seg, 0>((f0, f1, f2, f3, f4, f5, f6,))
+pub fn seg(f0: Dbytes, f1: kayak_rt::data::DataAt<'static, Imap>, f2: i64, f3: bool) -> kayak_rt::data::DataAt<'static, Seg> {
+    kayak_rt::data::data_heap::<Seg, 0>((f0, f1, f2, f3,))
 }
 
 #[derive(Clone, Copy)]
@@ -1098,7 +1103,7 @@ pub fn shard_segs(f0: i64, f1: List<kayak_rt::data::DataAt<'static, Seg>>) -> ka
 
 // What reads a file of the database by its name (`` the head's): its text,
 // or `` if there is none.
-pub type Reader = kayak_rt::Proc1<'static, Str, Str>;
+pub type Reader = kayak_rt::Proc1<'static, Str, Dbytes>;
 
 // The database: the revision; the nodes, by number, those read or made; the
 // numbers, by key, of the shards read; the shards, by number, and their
@@ -2408,36 +2413,6 @@ pub fn sc_int(s: Str, i: i64, n: i64) -> kayak_rt::data::DataAt<'static, Scanned
     }
 }
 
-/// A node's reads, to their `)`, in order (kayak-db 5): `#L# FP`, a key
-/// of its own shard `sh`, at its place `L`; `@L@ FP`, another group's,
-/// its `(reads` label `L`, of `foreign`.
-pub fn reads_scanned(s: Str, i: i64, n: i64, sh: i64, foreign: kayak_rt::data::DataAt<'static, Imap>, acc: List<kayak_rt::data::DataAt<'static, DbDep>>) -> List<kayak_rt::data::DataAt<'static, DbDep>> {
-    let i = sc_ws(s, i, n);
-    let c = sc_char(s, i, n);
-    if not((i64_eq(c, 35i64) || i64_eq(c, 64i64))) {
-        reverse(acc)
-    } else {
-        let tagcase_ = sc_digits(s, i64_plus(i, 1i64), n, 0i64);
-        if Scanned::__is_Scanned(tagcase_) {
-            let (k, e,) = Scanned::__Scanned(tagcase_);
-            let tagcase_ = sc_int(s, i64_plus(e, 1i64), n);
-            if Scanned::__is_Scanned(tagcase_) {
-                let (f, e2,) = Scanned::__Scanned(tagcase_);
-                reads_scanned(s, e2, n, sh, foreign, kayak_rt::heap_cons(if i64_eq(c, 35i64) {
-                    db_dep(i64_plus(i64_star(sh, shard_span()), k), f, no_key())
-                } else {
-                    let x = im_get(foreign, i64_plus(i64_star(sh, shard_span()), k));
-                    db_dep(-1i64, f, if null_p(x) {
-                        no_key()
-                    } else {
-                        node_key(car(x))
-                    })
-                }, acc))
-            } else { kayak_rt::data::no_variant() }
-        } else { kayak_rt::data::no_variant() }
-    }
-}
-
 pub fn sc_ints(mut s: Str, mut i: i64, mut n: i64, mut count: i64, mut acc: List<i64>) -> List<i64> {
     loop {
         if i64_lt_eq(count, 0i64) {
@@ -2451,39 +2426,6 @@ pub fn sc_ints(mut s: Str, mut i: i64, mut n: i64, mut count: i64, mut acc: List
             } else { kayak_rt::data::no_variant() }
         }
     }
-}
-
-// A node's record of the graph at offset `i` (C417): `(LEN #L# INPUT
-// VERIFIED CHANGED FINGERPRINT DURABILITY (#M# FP @J@ FP ...) VALUE)`, its
-// key `key`, of shard `sh` (kayak-db 5: places and labels its file's).
-pub fn node_record(s: Str, i: i64, key: kayak_rt::data::DataAt<'static, Sexp>, sh: i64, foreign: kayak_rt::data::DataAt<'static, Imap>) -> kayak_rt::data::DataAt<'static, Node> {
-    let n = string_length_i64(s);
-    let tagcase_ = sc_int(s, i64_plus(i, 1i64), n);
-    if Scanned::__is_Scanned(tagcase_) {
-        let (len, b,) = Scanned::__Scanned(tagcase_);
-        let tagcase_ = sc_digits(s, i64_plus(b, 2i64), n, 0i64);
-        if Scanned::__is_Scanned(tagcase_) {
-            let (k, e,) = Scanned::__Scanned(tagcase_);
-            let ns = sc_ints(s, i64_plus(e, 1i64), n, 5i64, nil::<i64>());
-            let p = sc_ws(s, db_nth(ns, 5i64), n);
-            let deps = reads_scanned(s, i64_plus(p, 1i64), n, sh, foreign, nil::<kayak_rt::data::DataAt<'static, DbDep>>());
-            let v = sc_ws(s, i64_plus(sc_close(s, i64_plus(p, 1i64), n), 1i64), n);
-            let val = if i64_eq(sc_char(s, v, n), 102i64) {
-                v_file(k)
-            } else if i64_eq(sc_char(s, v, n), 40i64) {
-                let x = i64_eq(sc_char(s, i64_plus(v, 3i64), n), 120i64);
-                let os = sc_ints(s, i64_plus(v, if x {
-                    4i64
-                } else {
-                    3i64
-                }), n, 2i64, nil::<i64>());
-                v_at(sh, db_nth(os, 0i64), db_nth(os, 1i64), x)
-            } else {
-                v_none()
-            };
-            node(key, i64_eq(db_nth(ns, 0i64), 1i64), db_nth(ns, 1i64), db_nth(ns, 2i64), db_nth(ns, 3i64), deps, db_nth(ns, 4i64), val)
-        } else { kayak_rt::data::no_variant() }
-    } else { kayak_rt::data::no_variant() }
 }
 
 // Reading them back: the graph scanned by offset (C417), never made a list
@@ -2964,99 +2906,287 @@ pub fn sc_parts(s: Str, i: i64, n: i64, atoms: kayak_rt::data::DataAt<'static, A
     }
 }
 
-// A segment's atoms (kayak-db 8), `(atoms #N=TEXT ...)` at `k0`, after its
-// values: the texts its keys name by label; and where its keys' records
-// begin, after `(keys`.
-pub fn segment_atoms(text: Str, k0: i64) -> Product_11_12<kayak_rt::data::DataAt<'static, Amap>, i64> {
-    let m = string_length_i64(text);
-    let tagcase_ = sc_parts(text, i64_plus(k0, 6i64), m, am_none(), nil::<kayak_rt::data::DataAt<'static, Sexp>>(), nil::<Str>());
-    if Parts::__is_Parts(tagcase_) {
-        let (xs, ts, atoms, e,) = Parts::__Parts(tagcase_);
-        Product_11_12(atoms, i64_plus(sc_ws(text, e, m), 5i64))
-    } else { kayak_rt::data::no_variant() }
+// A value file's text if its fingerprint is `fp`; else none (C472): a
+// file cut short, or written after the graph that names it was (a save cut
+// short), is not believed.
+#[inline]
+pub fn value_checked(x: Str, fp: i64) -> List<Str> {
+    if i64_eq(queries::fnv_string(x, queries::fnv_offset()), fp) {
+        kayak_rt::heap_cons(x, kayak_rt::nil())
+    } else {
+        nil::<Str>()
+    }
 }
 
-pub fn texts_spaced(mut ts: List<Str>, mut acc: List<Str>) -> List<Str> {
+#[inline]
+pub fn bytes_none() -> Dbytes {
+    the::<Dbytes>(make_bytevector(int_lit(0), int_to_u8(int_lit(0))))
+}
+
+#[inline]
+pub fn bytes_count(b: Dbytes) -> i64 {
+    int_to_i64(bytevector_length(b))
+}
+
+// Bytes as text (UTF-8); `` if they are none.
+#[inline]
+pub fn db_bytes_text(b: Dbytes) -> Str {
+    let tagcase_ = bytes_to_utf8(b);
+    let tag_ = kayak_rt::sum_tag(tagcase_);
+    if tag_ == const { kayak_rt::tag_hash("text") } {
+        let u: Utf8 = kayak_rt::sum_payload::<Utf8>(tagcase_);
+        utf8_to_string(u)
+    } else if tag_ == const { kayak_rt::tag_hash("bad") } {
+        let k: Int = kayak_rt::sum_payload::<Int>(tagcase_);
+        str_lit!("")
+    } else { unreachable!() }
+}
+
+#[inline]
+pub fn db_text_bytes(t: Str) -> Dbytes {
+    utf8_to_bytes(string_to_utf8(t))
+}
+
+#[inline]
+pub fn b_u32(b: Dbytes, at: i64) -> i64 {
+    int_to_i64(bytevector_u32_ref(b, i64_to_int(at), kayak_rt::sym_lit!("little")))
+}
+
+#[inline]
+pub fn b_s64(b: Dbytes, at: i64) -> i64 {
+    int_to_i64(bytevector_s64_ref(b, i64_to_int(at), kayak_rt::sym_lit!("little")))
+}
+
+#[inline]
+pub fn b_u32_set_x(b: Dbytes, at: i64, x: i64) -> () {
+    bytevector_u32_set_x(b, i64_to_int(at), i64_to_int(x), kayak_rt::sym_lit!("little"))
+}
+
+#[inline]
+pub fn b_s64_set_x(b: Dbytes, at: i64, x: i64) -> () {
+    bytevector_s64_set_x(b, i64_to_int(at), i64_to_int(x), kayak_rt::sym_lit!("little"))
+}
+
+// The text of `len` bytes at `at`.
+#[inline]
+pub fn b_slice_text(b: Dbytes, at: i64, len: i64) -> Str {
+    db_bytes_text(bytevector_copy(b, i64_to_int(at), i64_to_int(i64_plus(at, len))))
+}
+
+#[inline]
+pub fn b_slice(b: Dbytes, at: i64, len: i64) -> Dbytes {
+    bytevector_copy(b, i64_to_int(at), i64_to_int(i64_plus(at, len)))
+}
+
+/// Where the first `\n` from `i` is; -1 if none.
+pub fn seg_nl(mut b: Dbytes, mut i: i64, mut n: i64) -> i64 {
     loop {
-        if null_p(ts) {
-            return acc;
+        if i64_gt_eq(i, n) {
+            return -1i64;
+        } else if i64_eq(int_to_i64(u8_to_int(bytevector_u8_ref(b, i64_to_int(i)))), 10i64) {
+            return i;
         } else {
-            (ts, acc) = (cdr(ts), kayak_rt::heap_cons(car(ts), if null_p(acc) {
-                acc
-            } else {
-                kayak_rt::heap_cons(str_lit!(" "), acc)
-            }));
+            i = i64_plus(i, 1i64);
             continue;
         }
     }
 }
 
-/// Each record `(LEN #L=(KEY ...))` of the keys, to its `)`, `L` its place
-/// in shard `sh` (kayak-db 5); the greatest place, and where the keys
-/// end.
-pub fn keys_scanned_x(d: Db, s: Str, i: i64, n: i64, atoms: kayak_rt::data::DataAt<'static, Amap>, top: i64, sh: i64) -> kayak_rt::data::DataAt<'static, Scanned> {
-    let i = sc_ws(s, i, n);
-    if not(i64_eq(sc_char(s, i, n), 40i64)) {
-        scanned(top, i64_plus(i, 1i64))
+// A segment's first line, as kayak-db 8's: `(kayak-shard 9 NEXT VLEN KIND
+// NAME ...)`, `VLEN` its values' bytes; `` if it is no shard's.
+#[inline]
+pub fn seg_head_line(b: Dbytes) -> Str {
+    let e = seg_nl(b, 0i64, bytes_count(b));
+    if i64_lt(e, 0i64) {
+        str_lit!("")
     } else {
-        let tagcase_ = sc_int(s, i64_plus(i, 1i64), n);
-        if Scanned::__is_Scanned(tagcase_) {
-            let (len, b,) = Scanned::__Scanned(tagcase_);
-            let b = i64_plus(b, 1i64);
-            let after = i64_plus(b, len);
-            let tagcase_ = sc_digits(s, i64_plus(b, 1i64), n, 0i64);
-            if Scanned::__is_Scanned(tagcase_) {
-                let (k, e,) = Scanned::__Scanned(tagcase_);
-                let tagcase_ = sc_parts(s, i64_plus(e, 2i64), n, atoms, nil::<kayak_rt::data::DataAt<'static, Sexp>>(), nil::<Str>());
-                if Parts::__is_Parts(tagcase_) {
-                    let (xs, ts, atoms2, e2,) = Parts::__Parts(tagcase_);
-                    let (key, text) = (lst(reverse(xs), str_lit!(""), 0i64, 0i64), string_append(str_lit!("("), string_append(string_list_append(texts_spaced(ts, nil::<Str>())), str_lit!(")"))));
-                    let id = i64_plus(i64_star(sh, shard_span()), k);
-                    ids_put_x(d, text, id);
-                    nodes_put_x(d, id, node(key, false, -1i64, -1i64, 0i64, nil::<kayak_rt::data::DataAt<'static, DbDep>>(), 0i64, v_none()));
-                    keys_scanned_x(d, s, after, n, atoms2, if i64_gt(k, top) {
-                        k
-                    } else {
-                        top
-                    }, sh)
-                } else { kayak_rt::data::no_variant() }
-            } else { kayak_rt::data::no_variant() }
-        } else { kayak_rt::data::no_variant() }
+        b_slice_text(b, 0i64, e)
     }
 }
 
-/// Each record `(LEN @J=(KEY ...))` of another group's keys a shard's
-/// nodes read (kayak-db 5), to its `)`, each put in `m` by `sh` and `J`
-/// (a node of no record holding its key); `m` after, and where they
-/// end. A key's parts written whole, no label.
-pub fn reads_table_into(s: Str, i: i64, n: i64, sh: i64, m: kayak_rt::data::DataAt<'static, Imap>) -> Product_11_12<kayak_rt::data::DataAt<'static, Imap>, i64> {
-    let i = sc_ws(s, i, n);
-    if not(i64_eq(sc_char(s, i, n), 40i64)) {
-        Product_11_12(m, i64_plus(i, 1i64))
-    } else {
-        let tagcase_ = sc_int(s, i64_plus(i, 1i64), n);
-        if Scanned::__is_Scanned(tagcase_) {
-            let (len, b,) = Scanned::__Scanned(tagcase_);
-            let b = i64_plus(b, 1i64);
-            let after = i64_plus(b, len);
-            let tagcase_ = sc_digits(s, i64_plus(b, 1i64), n, 0i64);
-            if Scanned::__is_Scanned(tagcase_) {
-                let (k, e,) = Scanned::__Scanned(tagcase_);
-                let tagcase_ = sc_parts(s, i64_plus(e, 2i64), n, am_none(), nil::<kayak_rt::data::DataAt<'static, Sexp>>(), nil::<Str>());
-                if Parts::__is_Parts(tagcase_) {
-                    let (xs, ts, atoms2, e2,) = Parts::__Parts(tagcase_);
-                    reads_table_into(s, after, n, sh, im_put(m, i64_plus(i64_star(sh, shard_span()), k), node(lst(reverse(xs), str_lit!(""), 0i64, 0i64), false, -1i64, -1i64, 0i64, nil::<kayak_rt::data::DataAt<'static, DbDep>>(), 0i64, v_none())))
-                } else { kayak_rt::data::no_variant() }
-            } else { kayak_rt::data::no_variant() }
-        } else { kayak_rt::data::no_variant() }
+// Where a segment's directory is, past its first line: eight `s64`s, where
+// its values, keys, other groups' reads, records, reads and index begin,
+// where it ends, and its count of records.
+#[inline]
+pub fn seg_dir(b: Dbytes) -> i64 {
+    i64_plus(seg_nl(b, 0i64, bytes_count(b)), 1i64)
+}
+
+#[inline]
+pub fn seg_at(b: Dbytes, dir: i64, k: i64) -> i64 {
+    b_s64(b, i64_plus(dir, i64_star(8i64, k)))
+}
+
+#[inline]
+pub fn seg_count(b: Dbytes, dir: i64) -> i64 {
+    seg_at(b, dir, 7i64)
+}
+
+// Record `r`'s offset: 64 bytes each, by place (`db-binary.md`): place,
+// flags, verified, changed, fingerprint, its value's offset and length, its
+// key's, its first read's index and count.
+#[inline]
+pub fn rec_at(b: Dbytes, dir: i64, r: i64) -> i64 {
+    i64_plus(seg_at(b, dir, 3i64), i64_star(64i64, r))
+}
+
+/// The record of place `p` among records `lo` to `hi`, by halves; -1 if
+/// none.
+pub fn rec_of_place(mut b: Dbytes, mut dir: i64, mut lo: i64, mut hi: i64, mut p: i64) -> i64 {
+    loop {
+        if i64_gt_eq(lo, hi) {
+            return -1i64;
+        } else {
+            let mid = i64_plus(lo, i64_quotient(i64_minus(hi, lo), 2i64));
+            let q = b_u32(b, rec_at(b, dir, mid));
+            if i64_eq(q, p) {
+                return mid;
+            } else if i64_lt(q, p) {
+                lo = i64_plus(mid, 1i64);
+                continue;
+            } else {
+                hi = mid;
+                continue;
+            }
+        }
     }
 }
 
-/// The shard's `(reads` table into `foreign`; where it ends.
-pub fn reads_table_scanned_x(d: Db, s: Str, i: i64, n: i64, sh: i64) -> i64 {
-    let r = reads_table_into(s, i, n, sh, get(d.10));
-    set(d.10, r.0);
-    r.1
+// A key's text as a key (kayak-db 9 keeps each key's text whole): its
+// parts, as `key-text` wrote them.
+pub fn key_of_text(t: Str) -> kayak_rt::data::DataAt<'static, Sexp> {
+    let tagcase_ = sc_parts(t, 1i64, string_length_i64(t), am_none(), nil::<kayak_rt::data::DataAt<'static, Sexp>>(), nil::<Str>());
+    if Parts::__is_Parts(tagcase_) {
+        let (xs, ts, a, e,) = Parts::__Parts(tagcase_);
+        lst(reverse(xs), str_lit!(""), 0i64, 0i64)
+    } else { kayak_rt::data::no_variant() }
+}
+
+// Record `r`'s key and its text.
+pub fn rec_key(b: Dbytes, dir: i64, r: i64) -> Product_11_12<kayak_rt::data::DataAt<'static, Sexp>, Str> {
+    let at = rec_at(b, dir, r);
+    let t = b_slice_text(b, i64_plus(seg_at(b, dir, 1i64), b_u32(b, i64_plus(at, 40i64))), b_u32(b, i64_plus(at, 44i64)));
+    Product_11_12(key_of_text(t), t)
+}
+
+/// The first index entry from `lo`, before `hi`, whose hash is at least
+/// `h` (16 bytes each, by hash).
+pub fn ix_first(mut b: Dbytes, mut ix: i64, mut lo: i64, mut hi: i64, mut h: i64) -> i64 {
+    loop {
+        if i64_gt_eq(lo, hi) {
+            return lo;
+        } else {
+            let mid = i64_plus(lo, i64_quotient(i64_minus(hi, lo), 2i64));
+            if i64_lt(b_s64(b, i64_plus(ix, i64_star(16i64, mid))), h) {
+                lo = i64_plus(mid, 1i64);
+                continue;
+            } else {
+                hi = mid;
+                continue;
+            }
+        }
+    }
+}
+
+/// The places of the entries from `j` whose hash is `h`.
+pub fn ix_places(mut b: Dbytes, mut ix: i64, mut j: i64, mut count: i64, mut h: i64, mut acc: List<i64>) -> List<i64> {
+    loop {
+        if (i64_gt_eq(j, count) || not(i64_eq(b_s64(b, i64_plus(ix, i64_star(16i64, j))), h))) {
+            return acc;
+        } else {
+            (j, acc) = (i64_plus(j, 1i64), kayak_rt::heap_cons(b_u32(b, i64_plus(i64_plus(ix, i64_star(16i64, j)), 8i64)), acc));
+            continue;
+        }
+    }
+}
+
+/// The other groups' keys a segment's records read (kayak-db 5's
+/// `(reads`), from the `j`th, each a node of no record holding its key,
+/// by `sh` and its index.
+pub fn foreign_into(mut b: Dbytes, mut at: i64, mut count: i64, mut j: i64, mut sh: i64, mut m: kayak_rt::data::DataAt<'static, Imap>) -> kayak_rt::data::DataAt<'static, Imap> {
+    loop {
+        if i64_gt_eq(j, count) {
+            return m;
+        } else {
+            let e = i64_plus(i64_plus(at, 4i64), i64_star(8i64, j));
+            let t = b_slice_text(b, i64_plus(i64_plus(i64_plus(at, 4i64), i64_star(8i64, count)), b_u32(b, e)), b_u32(b, i64_plus(e, 4i64)));
+            (j, m) = (i64_plus(j, 1i64), im_put(m, i64_plus(i64_star(sh, shard_span()), j), node(key_of_text(t), false, -1i64, -1i64, 0i64, nil::<kayak_rt::data::DataAt<'static, DbDep>>(), 0i64, v_none())));
+            continue;
+        }
+    }
+}
+
+#[inline]
+pub fn seg_foreign(b: Dbytes, dir: i64, sh: i64, m: kayak_rt::data::DataAt<'static, Imap>) -> kayak_rt::data::DataAt<'static, Imap> {
+    let at = seg_at(b, dir, 2i64);
+    foreign_into(b, at, b_u32(b, at), 0i64, sh, m)
+}
+
+/// A record's reads, `n` from the `j`th, in order: what it read (a
+/// place of shard `sh`, or another group's key, `-1 - J`) and the
+/// fingerprint it had.
+pub fn rec_deps(mut b: Dbytes, mut at: i64, mut j: i64, mut n: i64, mut sh: i64, mut foreign: kayak_rt::data::DataAt<'static, Imap>, mut acc: List<kayak_rt::data::DataAt<'static, DbDep>>) -> List<kayak_rt::data::DataAt<'static, DbDep>> {
+    loop {
+        if i64_lt_eq(n, 0i64) {
+            return reverse(acc);
+        } else {
+            let e = i64_plus(at, i64_star(16i64, j));
+            let t = b_s64(b, e);
+            let fp = b_s64(b, i64_plus(e, 8i64));
+            (j, n, acc) = (i64_plus(j, 1i64), i64_minus(n, 1i64), kayak_rt::heap_cons(if i64_gt_eq(t, 0i64) {
+                db_dep(i64_plus(i64_star(sh, shard_span()), t), fp, no_key())
+            } else {
+                let x = im_get(foreign, i64_plus(i64_star(sh, shard_span()), i64_minus(-1i64, t)));
+                db_dep(-1i64, fp, if null_p(x) {
+                    no_key()
+                } else {
+                    node_key(car(x))
+                })
+            }, acc));
+            continue;
+        }
+    }
+}
+
+// Record `r`'s node, of key `key`, of shard `sh`: its value `(v-at SH O L
+// #f)` in the segment's values, its own file's, or none.
+pub fn rec_node(b: Dbytes, dir: i64, r: i64, key: kayak_rt::data::DataAt<'static, Sexp>, sh: i64, foreign: kayak_rt::data::DataAt<'static, Imap>) -> kayak_rt::data::DataAt<'static, Node> {
+    let at = rec_at(b, dir, r);
+    let flags = b_u32(b, i64_plus(at, 4i64));
+    let kind = i64_and(i64_shr(flags, int_lit(1)), 3i64);
+    let val = if i64_eq(kind, 0i64) {
+        v_at(sh, b_u32(b, i64_plus(at, 32i64)), b_u32(b, i64_plus(at, 36i64)), false)
+    } else if i64_eq(kind, 1i64) {
+        v_file(b_u32(b, at))
+    } else {
+        v_none()
+    };
+    node(key, i64_eq(i64_and(flags, 1i64), 1i64), b_s64(b, i64_plus(at, 8i64)), b_s64(b, i64_plus(at, 16i64)), b_s64(b, i64_plus(at, 24i64)), rec_deps(b, seg_at(b, dir, 4i64), b_u32(b, i64_plus(at, 48i64)), b_u32(b, i64_plus(at, 52i64)), sh, foreign, nil::<kayak_rt::data::DataAt<'static, DbDep>>()), i64_and(i64_shr(flags, int_lit(4)), 15i64), val)
+}
+
+// A value in a segment's values: its text.
+#[inline]
+pub fn seg_value_text(b: Dbytes, o: i64, len: i64) -> Str {
+    b_slice_text(b, i64_plus(seg_at(b, seg_dir(b), 0i64), o), len)
+}
+
+// A node read from a segment not the shard's whole: its value, if in that
+// segment, its text (`v-text`), made here.
+pub fn node_value_own(b: Dbytes, x: kayak_rt::data::DataAt<'static, Node>) -> kayak_rt::data::DataAt<'static, Node> {
+    let tagcase_ = x;
+    if Node::__is_Node(tagcase_) {
+        let (key, inp, v, c, f, ds, du, val,) = Node::__Node(tagcase_);
+        node(key, inp, v, c, f, ds, du, {
+            let tagcase_ = val;
+            if Value::__is_VAt(tagcase_) {
+                let (sh, o, len, esc,) = Value::__VAt(tagcase_);
+                v_text(seg_value_text(b, o, len))
+            } else {
+                let other = tagcase_;
+                val
+            }
+        })
+    } else { kayak_rt::data::no_variant() }
 }
 
 // A key of another file of a group's (C559's union): its label there, the
@@ -3110,88 +3240,194 @@ pub fn key_entry(f0: i64, f1: kayak_rt::data::DataAt<'static, Sexp>, f2: Str) ->
     kayak_rt::data::data_heap::<KeyEntry, 0>((f0, f1, f2,))
 }
 
-/// As `keys-scanned!`, each key listed, not interned; and where the keys
-/// end.
-pub fn keys_listed(s: Str, i: i64, n: i64, atoms: kayak_rt::data::DataAt<'static, Amap>, acc: List<kayak_rt::data::DataAt<'static, KeyEntry>>) -> Product_11_12<List<kayak_rt::data::DataAt<'static, KeyEntry>>, i64> {
-    let i = sc_ws(s, i, n);
-    if not(i64_eq(sc_char(s, i, n), 40i64)) {
-        Product_11_12(reverse(acc), i64_plus(i, 1i64))
-    } else {
-        let tagcase_ = sc_int(s, i64_plus(i, 1i64), n);
-        if Scanned::__is_Scanned(tagcase_) {
-            let (len, b,) = Scanned::__Scanned(tagcase_);
-            let b = i64_plus(b, 1i64);
-            let after = i64_plus(b, len);
-            let tagcase_ = sc_digits(s, i64_plus(b, 1i64), n, 0i64);
-            if Scanned::__is_Scanned(tagcase_) {
-                let (k, e,) = Scanned::__Scanned(tagcase_);
-                let tagcase_ = sc_parts(s, i64_plus(e, 2i64), n, atoms, nil::<kayak_rt::data::DataAt<'static, Sexp>>(), nil::<Str>());
-                if Parts::__is_Parts(tagcase_) {
-                    let (xs, ts, atoms2, e2,) = Parts::__Parts(tagcase_);
-                    keys_listed(s, after, n, atoms2, kayak_rt::heap_cons(key_entry(k, lst(reverse(xs), str_lit!(""), 0i64, 0i64), string_append(str_lit!("("), string_append(string_list_append(texts_spaced(ts, nil::<Str>())), str_lit!(")")))), acc))
+/// Each record's key, by place, from the `r`th.
+pub fn seg_key_entries(mut b: Dbytes, mut dir: i64, mut r: i64, mut count: i64, mut acc: List<kayak_rt::data::DataAt<'static, KeyEntry>>) -> List<kayak_rt::data::DataAt<'static, KeyEntry>> {
+    loop {
+        if i64_gt_eq(r, count) {
+            return reverse(acc);
+        } else {
+            let k = rec_key(b, dir, r);
+            (r, acc) = (i64_plus(r, 1i64), kayak_rt::heap_cons(key_entry(b_u32(b, rec_at(b, dir, r)), k.0, k.1), acc));
+            continue;
+        }
+    }
+}
+
+/// Each record's place and its index, from the `r`th.
+pub fn seg_recs(mut b: Dbytes, mut dir: i64, mut r: i64, mut count: i64, mut acc: List<Product_11_12<i64, i64>>) -> List<Product_11_12<i64, i64>> {
+    loop {
+        if i64_gt_eq(r, count) {
+            return reverse(acc);
+        } else {
+            (r, acc) = (i64_plus(r, 1i64), kayak_rt::heap_cons(Product_11_12(b_u32(b, rec_at(b, dir, r)), r), acc));
+            continue;
+        }
+    }
+}
+
+// A segment's record to write (kayak-db 9): its place, flags, verified,
+// changed, fingerprint, its value's offset and length in the values, its
+// key's text, and its reads, each what it read (a place, or `-1 - J`) and
+// the fingerprint.
+#[derive(Clone, Copy)]
+pub enum Rec9 {
+    Rec9(i64, i64, i64, i64, i64, i64, i64, Str, List<Product_11_12<i64, i64>>),
+}
+
+impl kayak_rt::data::Variant<0> for Rec9 {
+    type Fields = (i64, i64, i64, i64, i64, i64, i64, Str, List<Product_11_12<i64, i64>>,);
+    #[inline(always)]
+    fn tag() -> &'static kayak_rt::SymObj {
+        kayak_rt::tag_lit!("rec9")
+    }
+}
+
+#[allow(non_snake_case)]
+impl Rec9 {
+    #[inline(always)]
+    pub fn __is_Rec9(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+        w.is::<0>()
+    }
+    #[inline(always)]
+    pub fn __Rec9(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
+        w.fields::<0>()
+    }
+}
+
+impl kayak_rt::data::Datatype for Rec9 {
+    #[inline]
+    fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
+        if w.is::<0>() {
+            let (f0, f1, f2, f3, f4, f5, f6, f7, f8,) = w.fields::<0>();
+            Self::Rec9(f0, f1, f2, f3, f4, f5, f6, f7, f8)
+        } else {
+            kayak_rt::data::no_variant()
+        }
+    }
+    fn reach<'a>(w: kayak_rt::data::DataAt<'a, Self>, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
+        if w.is::<0>() { return t.reach(w.obj::<0>()); }
+    }
+    fn has(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+        if w.is::<0>() { return true; }
+        let _ = w;
+        false
+    }
+}
+
+pub fn rec9(f0: i64, f1: i64, f2: i64, f3: i64, f4: i64, f5: i64, f6: i64, f7: Str, f8: List<Product_11_12<i64, i64>>) -> kayak_rt::data::DataAt<'static, Rec9> {
+    kayak_rt::data::data_heap::<Rec9, 0>((f0, f1, f2, f3, f4, f5, f6, f7, f8,))
+}
+
+pub fn bytes_total(mut bs: List<Dbytes>, mut n: i64) -> i64 {
+    loop {
+        if null_p(bs) {
+            return n;
+        } else {
+            (bs, n) = (cdr(bs), i64_plus(n, bytes_count(car(bs))));
+            continue;
+        }
+    }
+}
+
+/// Each of `bs` copied into `to` from `at`, one after another; where
+/// they end.
+pub fn bytes_copied_x(mut to: Dbytes, mut at: i64, mut bs: List<Dbytes>) -> i64 {
+    loop {
+        if null_p(bs) {
+            return at;
+        } else {
+            bytevector_copy_x(to, i64_to_int(at), car(bs), int_lit(0), bytevector_length(car(bs)));
+            (at, bs) = (i64_plus(at, bytes_count(car(bs))), cdr(bs));
+            continue;
+        }
+    }
+}
+
+pub fn deps_count(mut rs: List<kayak_rt::data::DataAt<'static, Rec9>>, mut n: i64) -> i64 {
+    loop {
+        if null_p(rs) {
+            return n;
+        } else {
+            (rs, n) = (cdr(rs), {
+                let tagcase_ = car(rs);
+                if Rec9::__is_Rec9(tagcase_) {
+                    let (p, fl, v, c, f, vo, vl, kt, ds,) = Rec9::__Rec9(tagcase_);
+                    i64_plus(n, size(ds))
                 } else { kayak_rt::data::no_variant() }
+            });
+            continue;
+        }
+    }
+}
+
+pub fn deps_filled_x(mut b: Dbytes, mut at: i64, mut ds: List<Product_11_12<i64, i64>>) -> i64 {
+    loop {
+        if null_p(ds) {
+            return at;
+        } else {
+            b_s64_set_x(b, at, car(ds).0);
+            b_s64_set_x(b, i64_plus(at, 8i64), car(ds).1);
+            (at, ds) = (i64_plus(at, 16i64), cdr(ds));
+            continue;
+        }
+    }
+}
+
+/// Each record at `at`, its reads from the `j`th at `deps-at`, its key
+/// at `ko` in the keys (`kbs`, the keys' bytes, in order).
+pub fn recs_filled_x(mut b: Dbytes, mut at: i64, mut deps_at: i64, mut j: i64, mut rs: List<kayak_rt::data::DataAt<'static, Rec9>>, mut kbs: List<Dbytes>, mut ko: i64) -> () {
+    loop {
+        if null_p(rs) {
+            return ();
+        } else {
+            let tagcase_ = car(rs);
+            if Rec9::__is_Rec9(tagcase_) {
+                let (p, fl, v, c, f, vo, vl, kt, ds,) = Rec9::__Rec9(tagcase_);
+                b_u32_set_x(b, at, p);
+                b_u32_set_x(b, i64_plus(at, 4i64), fl);
+                b_s64_set_x(b, i64_plus(at, 8i64), v);
+                b_s64_set_x(b, i64_plus(at, 16i64), c);
+                b_s64_set_x(b, i64_plus(at, 24i64), f);
+                b_u32_set_x(b, i64_plus(at, 32i64), vo);
+                b_u32_set_x(b, i64_plus(at, 36i64), vl);
+                b_u32_set_x(b, i64_plus(at, 40i64), ko);
+                b_u32_set_x(b, i64_plus(at, 44i64), bytes_count(car(kbs)));
+                b_u32_set_x(b, i64_plus(at, 48i64), j);
+                b_u32_set_x(b, i64_plus(at, 52i64), size(ds));
+                deps_filled_x(b, i64_plus(deps_at, i64_star(16i64, j)), ds);
+                (at, j, rs, kbs, ko) = (i64_plus(at, 64i64), i64_plus(j, size(ds)), cdr(rs), cdr(kbs), i64_plus(ko, bytes_count(car(kbs))));
+                continue;
             } else { kayak_rt::data::no_variant() }
-        } else { kayak_rt::data::no_variant() }
+        }
     }
 }
 
-/// Each node's record, its label and its offset, to their `)`.
-pub fn records_listed(s: Str, i: i64, n: i64, acc: List<Product_11_12<i64, i64>>) -> List<Product_11_12<i64, i64>> {
-    let i = sc_ws(s, i, n);
-    if not(i64_eq(sc_char(s, i, n), 40i64)) {
-        reverse(acc)
-    } else {
-        let tagcase_ = sc_int(s, i64_plus(i, 1i64), n);
-        if Scanned::__is_Scanned(tagcase_) {
-            let (len, b,) = Scanned::__Scanned(tagcase_);
-            let tagcase_ = sc_digits(s, i64_plus(b, 2i64), n, 0i64);
-            if Scanned::__is_Scanned(tagcase_) {
-                let (k, e,) = Scanned::__Scanned(tagcase_);
-                records_listed(s, i64_plus(i64_plus(b, 1i64), len), n, kayak_rt::heap_cons(Product_11_12(k, i), acc))
-            } else { kayak_rt::data::no_variant() }
-        } else { kayak_rt::data::no_variant() }
+pub fn ix_filled_x(mut b: Dbytes, mut at: i64, mut es: List<Product_11_12<i64, i64>>) -> () {
+    loop {
+        if null_p(es) {
+            return ();
+        } else {
+            b_s64_set_x(b, at, car(es).0);
+            b_u32_set_x(b, i64_plus(at, 8i64), car(es).1);
+            (at, es) = (i64_plus(at, 16i64), cdr(es));
+            continue;
+        }
     }
 }
 
-/// Each record of the nodes, to their `)`: its offset noted in its key's
-/// node, the record stepped over by its length, not read (C417).
-pub fn nodes_scanned_x(d: Db, s: Str, i: i64, n: i64, sh: i64) -> () {
-    let i = sc_ws(s, i, n);
-    if not(i64_eq(sc_char(s, i, n), 40i64)) {
-        ()
-    } else {
-        let tagcase_ = sc_int(s, i64_plus(i, 1i64), n);
-        if Scanned::__is_Scanned(tagcase_) {
-            let (len, b,) = Scanned::__Scanned(tagcase_);
-            let tagcase_ = sc_digits(s, i64_plus(b, 2i64), n, 0i64);
-            if Scanned::__is_Scanned(tagcase_) {
-                let (k0, e,) = Scanned::__Scanned(tagcase_);
-                let k = i64_plus(i64_star(sh, shard_span()), k0);
-                let x = car(nodes_get(d, k));
-                nodes_put_x(d, k, node(node_key(x), false, -1i64, i, 0i64, nil::<kayak_rt::data::DataAt<'static, DbDep>>(), 0i64, v_none()));
-                nodes_scanned_x(d, s, i64_plus(i64_plus(b, 1i64), len), n, sh)
-            } else { kayak_rt::data::no_variant() }
-        } else { kayak_rt::data::no_variant() }
+/// The other groups' keys' table entries from `at`, their texts' offsets
+/// from `off`.
+pub fn frecs_filled_x(mut b: Dbytes, mut at: i64, mut off: i64, mut fs: List<Dbytes>) -> () {
+    loop {
+        if null_p(fs) {
+            return ();
+        } else {
+            b_u32_set_x(b, at, off);
+            b_u32_set_x(b, i64_plus(at, 4i64), bytes_count(car(fs)));
+            (at, off, fs) = (i64_plus(at, 8i64), i64_plus(off, bytes_count(car(fs))), cdr(fs));
+            continue;
+        }
     }
-}
-
-// A value file's text if its fingerprint is `fp`; else none (C472): a
-// file cut short, or written after the graph that names it was (a save cut
-// short), is not believed.
-#[inline]
-pub fn value_checked(x: Str, fp: i64) -> List<Str> {
-    if i64_eq(queries::fnv_string(x, queries::fnv_offset()), fp) {
-        kayak_rt::heap_cons(x, kayak_rt::nil())
-    } else {
-        nil::<Str>()
-    }
-}
-
-// Where a shard's values begin in its file's text (C473): after its first
-// line, `(kayak-shard 5 NEXT LENGTH)`.
-#[inline]
-pub fn shard_values_start(t: Str) -> i64 {
-    i64_plus(sc_close(t, 0i64, string_length_i64(t)), 2i64)
 }
 
 // A key's group, which its shard is of (C472): its first argument, a
@@ -3214,7 +3450,7 @@ pub fn group_hash(g: Str) -> Str {
 }
 
 #[inline]
-pub fn shard_text(x: kayak_rt::data::DataAt<'static, Shard>) -> Str {
+pub fn shard_text(x: kayak_rt::data::DataAt<'static, Shard>) -> Dbytes {
     let tagcase_ = x;
     if Shard::__is_Shard(tagcase_) {
         let (h, r#where, text, next, loaded, dirty,) = Shard::__Shard(tagcase_);
@@ -3227,7 +3463,35 @@ pub fn shard_text(x: kayak_rt::data::DataAt<'static, Shard>) -> Str {
 // the shard) or `delta` (those changed since the segments it names).
 #[inline]
 pub fn shard_head() -> Str {
-    str_lit!("(kayak-shard 8 ")
+    str_lit!("(kayak-shard 9 ")
+}
+
+// Whether bytes `b` are a shard's segment (kayak-db 9).
+pub fn seg_ok_p(b: Dbytes) -> bool {
+    let h = seg_head_line(b);
+    (i64_gt(string_length_i64(h), string_length_i64(shard_head())) && string_eq_p(substring(h, int_lit(0), string_length(shard_head())), shard_head()))
+}
+
+pub fn segs_all_ok_p(mut bs: List<Dbytes>) -> bool {
+    loop {
+        if null_p(bs) {
+            return true;
+        } else {
+            if seg_ok_p(car(bs)) {
+                bs = cdr(bs);
+                continue;
+            } else {
+                return false;
+            }
+        }
+    }
+}
+
+// A segment's next place, its first line's `NEXT`.
+#[inline]
+pub fn seg_next(b: Dbytes) -> i64 {
+    let h = seg_head_line(b);
+    db_nth(sc_ints(h, string_length_i64(shard_head()), string_length_i64(h), 1i64, nil::<i64>()), 0i64)
 }
 
 #[inline]
@@ -3341,7 +3605,7 @@ pub fn db_shard(d: Db, n: i64) -> kayak_rt::data::DataAt<'static, Shard> {
     let x = sm_get(get(d.4), n);
     if null_p(x) {
         error(str_lit!("kayak-db: no such shard"));
-        shard(str_lit!(""), str_lit!(""), str_lit!(""), 0i64, true, false)
+        shard(str_lit!(""), str_lit!(""), bytes_none(), 0i64, true, false)
     } else {
         car(x)
     }
@@ -3426,40 +3690,6 @@ pub fn value_file_of(m: Str, k: kayak_rt::data::DataAt<'static, Sexp>, fp: i64) 
     string_append(str_lit!("v"), string_append(m, string_append(group_hash(key_text(k)), string_append(str_lit!("."), i64_to_string(fp)))))
 }
 
-pub fn ascii_unescaped(mut cs: List<char>, mut acc: List<char>) -> Str {
-    loop {
-        if null_p(cs) {
-            return list_to_string(reverse(acc));
-        } else if (char_eq_p(car(cs), '\\') && not(null_p(cdr(cs))) && char_eq_p(car(cdr(cs)), '\\')) {
-            (cs, acc) = (cdr(cdr(cs)), kayak_rt::heap_cons('\\', acc));
-            continue;
-        } else if (char_eq_p(car(cs), '\\') && not(null_p(cdr(cs))) && char_eq_p(car(cdr(cs)), 'u')) {
-            return ascii_code(cdr(cdr(cdr(cs))), 0i64, acc);
-        } else {
-            (cs, acc) = (cdr(cs), kayak_rt::heap_cons(car(cs), acc));
-            continue;
-        }
-    }
-}
-
-pub fn ascii_code(mut cs: List<char>, mut n: i64, mut acc: List<char>) -> Str {
-    loop {
-        if null_p(cs) {
-            return list_to_string(reverse(acc));
-        } else if char_eq_p(car(cs), '}') {
-            return ascii_unescaped(cdr(cs), kayak_rt::heap_cons(i64_to_char(n), acc));
-        } else {
-            let k = char_to_i64(car(cs));
-            (cs, n) = (cdr(cs), i64_plus(i64_star(n, 16i64), if i64_lt(k, 58i64) {
-                i64_minus(k, 48i64)
-            } else {
-                i64_minus(k, 87i64)
-            }));
-            continue;
-        }
-    }
-}
-
 // Another file of a group's places, while its nodes are put in (C559's
 // union): a shard number no shard has.
 #[inline]
@@ -3532,14 +3762,15 @@ pub fn deps_remapped(ds: List<kayak_rt::data::DataAt<'static, DbDep>>, remap: ka
 
 /// Each node of another file of the group that the shard has no record
 /// of, its record read, put in: its reads by their numbers here, its
-/// value, if in that file, its text. Whether any was.
-pub fn records_merged_x(mut d: Db, mut text: Str, mut recs: List<Product_11_12<i64, i64>>, mut remap: kayak_rt::data::DataAt<'static, Kmap>, mut keys: kayak_rt::data::DataAt<'static, Imap>, mut foreign: kayak_rt::data::DataAt<'static, Imap>, mut added: bool) -> bool {
+/// value, if in that file, its text (`node-value-own`: placed as any new
+/// value at the save). Whether any was.
+pub fn records_merged_x(mut d: Db, mut b: Dbytes, mut dir: i64, mut recs: List<Product_11_12<i64, i64>>, mut remap: kayak_rt::data::DataAt<'static, Kmap>, mut keys: kayak_rt::data::DataAt<'static, Imap>, mut foreign: kayak_rt::data::DataAt<'static, Imap>, mut added: bool) -> bool {
     loop {
         if null_p(recs) {
             return added;
         } else {
             let k = car(recs).0;
-            let off = car(recs).1;
+            let r = car(recs).1;
             let j = km_get(remap, i64_to_string(k));
             let have = if i64_lt(j, 0i64) {
                 nil::<kayak_rt::data::DataAt<'static, Node>>()
@@ -3552,30 +3783,15 @@ pub fn records_merged_x(mut d: Db, mut text: Str, mut recs: List<Product_11_12<i
                 continue;
             } else {
                 let e = im_get(keys, k);
-                let x = node_record(text, off, if null_p(e) {
+                let x = node_value_own(b, rec_node(b, dir, r, if null_p(e) {
                     no_key()
                 } else {
                     node_key(car(e))
-                }, union_shard(), foreign);
+                }, union_shard(), foreign));
                 let tagcase_ = x;
                 if Node::__is_Node(tagcase_) {
                     let (key, inp, v, c, f, ds, du, val,) = Node::__Node(tagcase_);
-                    nodes_put_x(d, j, node(key, inp, v, c, f, deps_remapped(ds, remap, keys), du, {
-                        let tagcase_ = val;
-                        if Value::__is_VAt(tagcase_) {
-                            let (sh, o, len, esc,) = Value::__VAt(tagcase_);
-                            let b = i64_plus(shard_values_start(text), o);
-                            let t = substring(text, i64_to_int(b), i64_to_int(i64_plus(b, len)));
-                            v_text(if esc {
-                                ascii_unescaped(string_chars(t), nil::<char>())
-                            } else {
-                                t
-                            })
-                        } else {
-                            let other = tagcase_;
-                            val
-                        }
-                    }));
+                    nodes_put_x(d, j, node(key, inp, v, c, f, deps_remapped(ds, remap, keys), du, val));
                     (recs, added) = (cdr(recs), true);
                     continue;
                 } else { kayak_rt::data::no_variant() }
@@ -3586,21 +3802,15 @@ pub fn records_merged_x(mut d: Db, mut text: Str, mut recs: List<Product_11_12<i
 
 // Another file of group `n`'s, its nodes the shard has no record of put in
 // (C559's union, of files two runs at once wrote); whether any was.
-pub fn extra_merged_x(d: Db, n: i64, text: Str) -> bool {
-    let m = string_length_i64(text);
-    let hd = shard_head();
-    let ok = (i64_gt(m, string_length_i64(hd)) && string_eq_p(substring(text, int_lit(0), string_length(hd)), hd));
-    if not(ok) {
+pub fn extra_merged_x(d: Db, n: i64, b: Dbytes) -> bool {
+    if not(seg_ok_p(b)) {
         false
     } else {
-        let counts = sc_ints(text, string_length_i64(hd), m, 2i64, nil::<i64>());
-        let k0 = sc_ws(text, i64_plus(shard_values_start(text), db_nth(counts, 1i64)), m);
-        let sa = segment_atoms(text, k0);
-        let kl = keys_listed(text, sa.1, m, sa.0, nil::<kayak_rt::data::DataAt<'static, KeyEntry>>());
-        let rt = reads_table_into(text, i64_plus(sc_ws(text, kl.1, m), 6i64), m, union_shard(), im_none());
-        let recs = records_listed(text, i64_plus(sc_ws(text, rt.1, m), 6i64), m, nil::<Product_11_12<i64, i64>>());
-        let rk = keys_remapped_x(d, n, kl.0, km_none(), im_none());
-        records_merged_x(d, text, recs, rk.0, rk.1, rt.0, false)
+        let dir = seg_dir(b);
+        let count = seg_count(b, dir);
+        let foreign = seg_foreign(b, dir, union_shard(), im_none());
+        let rk = keys_remapped_x(d, n, seg_key_entries(b, dir, 0i64, count, nil::<kayak_rt::data::DataAt<'static, KeyEntry>>()), km_none(), im_none());
+        records_merged_x(d, b, dir, seg_recs(b, dir, 0i64, count, nil::<Product_11_12<i64, i64>>()), rk.0, rk.1, foreign, false)
     }
 }
 
@@ -3608,7 +3818,8 @@ pub fn extra_merged_x(d: Db, n: i64, text: Str) -> bool {
 // its counts: `whole` or `delta`; its values' own files, and the files of
 // its group it replaces (a whole's) or is made over (a delta's); none if it
 // is no shard's.
-pub fn shard_words(text: Str) -> List<Str> {
+pub fn shard_words(b: Dbytes) -> List<Str> {
+    let text = seg_head_line(b);
     let m = string_length_i64(text);
     let hd = shard_head();
     if not((i64_gt(m, string_length_i64(hd)) && string_eq_p(substring(text, int_lit(0), string_length(hd)), hd))) {
@@ -3619,7 +3830,7 @@ pub fn shard_words(text: Str) -> List<Str> {
 }
 
 #[inline]
-pub fn shard_names(text: Str) -> List<Str> {
+pub fn shard_names(text: Dbytes) -> List<Str> {
     let ws = shard_words(text);
     if null_p(ws) {
         nil::<Str>()
@@ -3629,7 +3840,7 @@ pub fn shard_names(text: Str) -> List<Str> {
 }
 
 #[inline]
-pub fn shard_kind(text: Str) -> Str {
+pub fn shard_kind(text: Dbytes) -> Str {
     let ws = shard_words(text);
     if null_p(ws) {
         str_lit!("")
@@ -3709,43 +3920,23 @@ pub fn delta_keys_x(mut d: Db, mut n: i64, mut es: List<kayak_rt::data::DataAt<'
 
 /// Each record of a delta put in at its place, the node it was: its reads
 /// of its own shard by place, another group's by the delta's own
-/// `(reads`; its value, if in the delta, its text (the delta not the
-/// shard's text).
-pub fn delta_records_x(mut d: Db, mut n: i64, mut text: Str, mut recs: List<Product_11_12<i64, i64>>, mut keys: kayak_rt::data::DataAt<'static, Imap>, mut foreign: kayak_rt::data::DataAt<'static, Imap>) -> () {
+/// reads table; its value, if in the delta, its text (the delta not the
+/// shard's bytes).
+pub fn delta_records_x(mut d: Db, mut n: i64, mut b: Dbytes, mut dir: i64, mut recs: List<Product_11_12<i64, i64>>, mut keys: kayak_rt::data::DataAt<'static, Imap>, mut foreign: kayak_rt::data::DataAt<'static, Imap>) -> () {
     loop {
         if null_p(recs) {
             return ();
         } else {
             let k = car(recs).0;
-            let off = car(recs).1;
+            let r = car(recs).1;
             let e = im_get(keys, k);
-            let x = node_record(text, off, if null_p(e) {
+            nodes_put_x(d, i64_plus(i64_star(n, shard_span()), k), node_value_own(b, rec_node(b, dir, r, if null_p(e) {
                 no_key()
             } else {
                 node_key(car(e))
-            }, n, foreign);
-            let tagcase_ = x;
-            if Node::__is_Node(tagcase_) {
-                let (key, inp, v, c, f, ds, du, val,) = Node::__Node(tagcase_);
-                nodes_put_x(d, i64_plus(i64_star(n, shard_span()), k), node(key, inp, v, c, f, ds, du, {
-                    let tagcase_ = val;
-                    if Value::__is_VAt(tagcase_) {
-                        let (sh, o, len, esc,) = Value::__VAt(tagcase_);
-                        let b = i64_plus(shard_values_start(text), o);
-                        let t = substring(text, i64_to_int(b), i64_to_int(i64_plus(b, len)));
-                        v_text(if esc {
-                            ascii_unescaped(string_chars(t), nil::<char>())
-                        } else {
-                            t
-                        })
-                    } else {
-                        let other = tagcase_;
-                        val
-                    }
-                }));
-                recs = cdr(recs);
-                continue;
-            } else { kayak_rt::data::no_variant() }
+            }, n, foreign)));
+            recs = cdr(recs);
+            continue;
         }
     }
 }
@@ -3754,20 +3945,16 @@ pub fn delta_records_x(mut d: Db, mut n: i64, mut text: Str, mut recs: List<Prod
 // in, each at its place, newer than what the shard had; the shard not made
 // dirty by it. Whether it could be: else (two runs' places) it is put in as
 // another run's file is (C559's union), and the shard written whole.
-pub fn delta_applied_x(d: Db, n: i64, text: Str) -> bool {
-    let m = string_length_i64(text);
-    let counts = sc_ints(text, string_length_i64(shard_head()), m, 2i64, nil::<i64>());
-    let k0 = sc_ws(text, i64_plus(shard_values_start(text), db_nth(counts, 1i64)), m);
-    let sa = segment_atoms(text, k0);
-    let kl = keys_listed(text, sa.1, m, sa.0, nil::<kayak_rt::data::DataAt<'static, KeyEntry>>());
-    let rt = reads_table_into(text, i64_plus(sc_ws(text, kl.1, m), 6i64), m, n, im_none());
-    let recs = records_listed(text, i64_plus(sc_ws(text, rt.1, m), 6i64), m, nil::<Product_11_12<i64, i64>>());
-    let ks = delta_keys_x(d, n, kl.0, im_none());
+pub fn delta_applied_x(d: Db, n: i64, b: Dbytes) -> bool {
+    let dir = seg_dir(b);
+    let count = seg_count(b, dir);
+    let foreign = seg_foreign(b, dir, n, im_none());
+    let ks = delta_keys_x(d, n, seg_key_entries(b, dir, 0i64, count, nil::<kayak_rt::data::DataAt<'static, KeyEntry>>()), im_none());
     if null_p(ks) {
-        extra_merged_x(d, n, text);
+        extra_merged_x(d, n, b);
         false
     } else {
-        delta_records_x(d, n, text, recs, car(ks), rt.0);
+        delta_records_x(d, n, b, dir, seg_recs(b, dir, 0i64, count, nil::<Product_11_12<i64, i64>>()), car(ks), foreign);
         true
     }
 }
@@ -3777,11 +3964,11 @@ pub fn delta_applied_x(d: Db, n: i64, text: Str) -> bool {
 // name and text (`` of none); and the files older than it.
 #[derive(Clone, Copy)]
 pub enum Chain {
-    Chain(List<Str>, Str, Str, List<Str>),
+    Chain(List<Dbytes>, Str, Dbytes, List<Str>),
 }
 
 impl kayak_rt::data::Variant<0> for Chain {
-    type Fields = (List<Str>, Str, Str, List<Str>,);
+    type Fields = (List<Dbytes>, Str, Dbytes, List<Str>,);
     #[inline(always)]
     fn tag() -> &'static kayak_rt::SymObj {
         kayak_rt::tag_lit!("chain")
@@ -3820,14 +4007,14 @@ impl kayak_rt::data::Datatype for Chain {
     }
 }
 
-pub fn chain(f0: List<Str>, f1: Str, f2: Str, f3: List<Str>) -> kayak_rt::data::DataAt<'static, Chain> {
+pub fn chain(f0: List<Dbytes>, f1: Str, f2: Dbytes, f3: List<Str>) -> kayak_rt::data::DataAt<'static, Chain> {
     kayak_rt::data::data_heap::<Chain, 0>((f0, f1, f2, f3,))
 }
 
-pub fn chain_of(mut d: Db, mut gs: List<Str>, mut deltas: List<Str>) -> kayak_rt::data::DataAt<'static, Chain> {
+pub fn chain_of(mut d: Db, mut gs: List<Str>, mut deltas: List<Dbytes>) -> kayak_rt::data::DataAt<'static, Chain> {
     loop {
         if null_p(gs) {
-            return chain(deltas, str_lit!(""), str_lit!(""), nil::<Str>());
+            return chain(deltas, str_lit!(""), bytes_none(), nil::<Str>());
         } else {
             let t = (get(d.7)).call(car(gs));
             if string_eq_p(shard_kind(t), str_lit!("delta")) {
@@ -3906,24 +4093,6 @@ pub fn chain_names(mut gs: List<Str>, mut k: i64, mut acc: List<Str>) -> List<St
     }
 }
 
-// A segment's tables' widths (kayak-db 8): an index entry ` HASH PLACE`,
-// a places entry ` PLACE KEY-AT NODE-AT`, the last line `(at READS INDEX
-// COUNT PLACES)`.
-#[inline]
-pub fn index_width() -> i64 {
-    29i64
-}
-
-#[inline]
-pub fn places_width() -> i64 {
-    31i64
-}
-
-#[inline]
-pub fn trailer_width() -> i64 {
-    47i64
-}
-
 // A key's hash in a segment's index (kayak-db 8): its text's FNV-1a, its
 // sign cleared.
 #[inline]
@@ -3931,127 +4100,21 @@ pub fn key_hash(t: Str) -> i64 {
     i64_and(queries::fnv_string(t, queries::fnv_offset()), 9223372036854775807i64)
 }
 
-// A segment's tables (kayak-db 8), by its last line `(at READS INDEX COUNT
-// PLACES)`: `READS INDEX COUNT PLACES`; none if it has none.
-pub fn segment_tables(t: Str) -> List<i64> {
-    let m = string_length_i64(t);
-    if (i64_gt(m, trailer_width()) && string_eq_p(substring(t, i64_to_int(i64_minus(m, trailer_width())), i64_to_int(i64_plus(i64_minus(m, trailer_width()), 4i64))), str_lit!("(at "))) {
-        sc_ints(t, i64_plus(i64_minus(m, trailer_width()), 4i64), m, 4i64, nil::<i64>())
+// Segment `b` of shard `n` opened (kayak-db 9): its directory found, its
+// other groups' reads read; its keys and records not.
+#[inline]
+pub fn segment_opened(b: Dbytes, n: i64, whole: bool) -> kayak_rt::data::DataAt<'static, Seg> {
+    let dir = seg_dir(b);
+    seg(b, seg_foreign(b, dir, n, im_none()), dir, whole)
+}
+
+#[inline]
+pub fn segs_opened(bs: List<Dbytes>, n: i64) -> List<kayak_rt::data::DataAt<'static, Seg>> {
+    if null_p(bs) {
+        nil::<kayak_rt::data::DataAt<'static, Seg>>()
     } else {
-        nil::<i64>()
+        kayak_rt::heap_cons(segment_opened(car(bs), n, false), segs_opened(cdr(bs), n))
     }
-}
-
-// Segment `t` of shard `n` opened: its atoms and its reads read, its keys
-// and nodes not.
-pub fn segment_opened(t: Str, n: i64, whole: bool) -> kayak_rt::data::DataAt<'static, Seg> {
-    let m = string_length_i64(t);
-    let tb = segment_tables(t);
-    let counts = sc_ints(t, string_length_i64(shard_head()), m, 2i64, nil::<i64>());
-    let k0 = sc_ws(t, i64_plus(shard_values_start(t), db_nth(counts, 1i64)), m);
-    let sa = segment_atoms(t, k0);
-    let rt = reads_table_into(t, i64_plus(db_nth(tb, 0i64), 6i64), m, n, im_none());
-    seg(t, sa.0, rt.0, db_nth(tb, 1i64), db_nth(tb, 2i64), db_nth(tb, 3i64), whole)
-}
-
-/// The first entry of the index at `at` from `lo`, before `hi`, whose
-/// hash is at least `h`.
-pub fn index_first(mut t: Str, mut at: i64, mut lo: i64, mut hi: i64, mut h: i64) -> i64 {
-    loop {
-        if i64_gt_eq(lo, hi) {
-            return lo;
-        } else {
-            let mid = i64_plus(lo, i64_quotient(i64_minus(hi, lo), 2i64));
-            let tagcase_ = sc_digits(t, i64_plus(i64_plus(at, i64_star(mid, index_width())), 1i64), string_length_i64(t), 0i64);
-            if Scanned::__is_Scanned(tagcase_) {
-                let (x, e,) = Scanned::__Scanned(tagcase_);
-                if i64_lt(x, h) {
-                    lo = i64_plus(mid, 1i64);
-                    continue;
-                } else {
-                    hi = mid;
-                    continue;
-                }
-            } else { kayak_rt::data::no_variant() }
-        }
-    }
-}
-
-/// The places of the entries from `j` whose hash is `h`.
-pub fn index_places(mut t: Str, mut at: i64, mut j: i64, mut count: i64, mut h: i64, mut acc: List<i64>) -> List<i64> {
-    loop {
-        if i64_gt_eq(j, count) {
-            return acc;
-        } else {
-            let m = string_length_i64(t);
-            let e0 = i64_plus(i64_plus(at, i64_star(j, index_width())), 1i64);
-            let tagcase_ = sc_digits(t, e0, m, 0i64);
-            if Scanned::__is_Scanned(tagcase_) {
-                let (x, e,) = Scanned::__Scanned(tagcase_);
-                if not(i64_eq(x, h)) {
-                    return acc;
-                } else {
-                    let tagcase_ = sc_digits(t, i64_plus(e, 1i64), m, 0i64);
-                    if Scanned::__is_Scanned(tagcase_) {
-                        let (p, e2,) = Scanned::__Scanned(tagcase_);
-                        (j, acc) = (i64_plus(j, 1i64), kayak_rt::heap_cons(p, acc));
-                        continue;
-                    } else { kayak_rt::data::no_variant() }
-                }
-            } else { kayak_rt::data::no_variant() }
-        }
-    }
-}
-
-/// Place `p`'s key's record's offset and its node's, by the places at
-/// `at`, between `lo` and `hi`; none if it has none.
-pub fn places_find(mut t: Str, mut at: i64, mut lo: i64, mut hi: i64, mut p: i64) -> List<Product_11_12<i64, i64>> {
-    loop {
-        if i64_gt_eq(lo, hi) {
-            return nil::<Product_11_12<i64, i64>>();
-        } else {
-            let m = string_length_i64(t);
-            let mid = i64_plus(lo, i64_quotient(i64_minus(hi, lo), 2i64));
-            let e0 = i64_plus(i64_plus(at, i64_star(mid, places_width())), 1i64);
-            let tagcase_ = sc_digits(t, e0, m, 0i64);
-            if Scanned::__is_Scanned(tagcase_) {
-                let (x, e,) = Scanned::__Scanned(tagcase_);
-                if i64_lt(x, p) {
-                    lo = i64_plus(mid, 1i64);
-                    continue;
-                } else if i64_gt(x, p) {
-                    hi = mid;
-                    continue;
-                } else {
-                    let os = sc_ints(t, i64_plus(e, 1i64), m, 2i64, nil::<i64>());
-                    return kayak_rt::heap_cons(Product_11_12(db_nth(os, 0i64), db_nth(os, 1i64)), kayak_rt::nil());
-                }
-            } else { kayak_rt::data::no_variant() }
-        }
-    }
-}
-
-// The key of a segment's key record at `i`, and its text (as
-// `keys-scanned!` reads it).
-pub fn seg_key_at(g: kayak_rt::data::DataAt<'static, Seg>, i: i64) -> Product_11_12<kayak_rt::data::DataAt<'static, Sexp>, Str> {
-    let tagcase_ = g;
-    if Seg::__is_Seg(tagcase_) {
-        let (t, atoms, foreign, ix, count, pl, whole,) = Seg::__Seg(tagcase_);
-        let m = string_length_i64(t);
-        let tagcase_ = sc_int(t, i64_plus(i, 1i64), m);
-        if Scanned::__is_Scanned(tagcase_) {
-            let (len, b,) = Scanned::__Scanned(tagcase_);
-            let tagcase_ = sc_digits(t, i64_plus(b, 2i64), m, 0i64);
-            if Scanned::__is_Scanned(tagcase_) {
-                let (k, e,) = Scanned::__Scanned(tagcase_);
-                let tagcase_ = sc_parts(t, i64_plus(e, 2i64), m, atoms, nil::<kayak_rt::data::DataAt<'static, Sexp>>(), nil::<Str>());
-                if Parts::__is_Parts(tagcase_) {
-                    let (xs, ts, atoms2, e2,) = Parts::__Parts(tagcase_);
-                    Product_11_12(lst(reverse(xs), str_lit!(""), 0i64, 0i64), string_append(str_lit!("("), string_append(string_list_append(texts_spaced(ts, nil::<Str>())), str_lit!(")"))))
-                } else { kayak_rt::data::no_variant() }
-            } else { kayak_rt::data::no_variant() }
-        } else { kayak_rt::data::no_variant() }
-    } else { kayak_rt::data::no_variant() }
 }
 
 /// Of places `ps`, the one whose key's text is `text`; -1 if none.
@@ -4062,9 +4125,9 @@ pub fn seg_place_of(mut g: kayak_rt::data::DataAt<'static, Seg>, mut text: Str, 
         } else {
             let tagcase_ = g;
             if Seg::__is_Seg(tagcase_) {
-                let (t, atoms, foreign, ix, count, pl, whole,) = Seg::__Seg(tagcase_);
-                let f = places_find(t, pl, 0i64, count, car(ps));
-                if (not(null_p(f)) && string_eq_p(seg_key_at(g, car(f).0).1, text)) {
+                let (b, foreign, dir, whole,) = Seg::__Seg(tagcase_);
+                let r = rec_of_place(b, dir, 0i64, seg_count(b, dir), car(ps));
+                if (i64_gt_eq(r, 0i64) && string_eq_p(rec_key(b, dir, r).1, text)) {
                     return car(ps);
                 } else {
                     ps = cdr(ps);
@@ -4084,8 +4147,10 @@ pub fn segs_place_of(mut gs: List<kayak_rt::data::DataAt<'static, Seg>>, mut tex
         } else {
             let tagcase_ = car(gs);
             if Seg::__is_Seg(tagcase_) {
-                let (t, atoms, foreign, ix, count, pl, whole,) = Seg::__Seg(tagcase_);
-                let p = seg_place_of(car(gs), text, index_places(t, ix, index_first(t, ix, 0i64, count, h), count, h, nil::<i64>()));
+                let (b, foreign, dir, whole,) = Seg::__Seg(tagcase_);
+                let ix = seg_at(b, dir, 5i64);
+                let count = seg_count(b, dir);
+                let p = seg_place_of(car(gs), text, ix_places(b, ix, ix_first(b, ix, 0i64, count, h), count, h, nil::<i64>()));
                 if i64_gt_eq(p, 0i64) {
                     return p;
                 } else {
@@ -4156,37 +4221,18 @@ pub fn segs_node(mut gs: List<kayak_rt::data::DataAt<'static, Seg>>, mut n: i64,
         } else {
             let tagcase_ = car(gs);
             if Seg::__is_Seg(tagcase_) {
-                let (t, atoms, foreign, ix, count, pl, whole,) = Seg::__Seg(tagcase_);
-                let f = places_find(t, pl, 0i64, count, p);
-                if null_p(f) {
+                let (b, foreign, dir, whole,) = Seg::__Seg(tagcase_);
+                let r = rec_of_place(b, dir, 0i64, seg_count(b, dir), p);
+                if i64_lt(r, 0i64) {
                     gs = cdr(gs);
                     continue;
                 } else {
-                    let kt = seg_key_at(car(gs), car(f).0);
-                    let x = node_record(t, car(f).1, kt.0, n, foreign);
+                    let kt = rec_key(b, dir, r);
+                    let x = rec_node(b, dir, r, kt.0, n, foreign);
                     return kayak_rt::heap_cons(Product_11_12(if whole {
                         x
                     } else {
-                        let tagcase_ = x;
-                        if Node::__is_Node(tagcase_) {
-                            let (key, inp, v, c, f2, ds, du, val,) = Node::__Node(tagcase_);
-                            node(key, inp, v, c, f2, ds, du, {
-                                let tagcase_ = val;
-                                if Value::__is_VAt(tagcase_) {
-                                    let (sh, o, len, esc,) = Value::__VAt(tagcase_);
-                                    let b = i64_plus(shard_values_start(t), o);
-                                    let vt = substring(t, i64_to_int(b), i64_to_int(i64_plus(b, len)));
-                                    v_text(if esc {
-                                        ascii_unescaped(string_chars(vt), nil::<char>())
-                                    } else {
-                                        vt
-                                    })
-                                } else {
-                                    let other = tagcase_;
-                                    val
-                                }
-                            })
-                        } else { kayak_rt::data::no_variant() }
+                        node_value_own(b, x)
                     }, kt.1), kayak_rt::nil());
                 }
             } else { kayak_rt::data::no_variant() }
@@ -4238,7 +4284,7 @@ pub fn string_list_eq_p(mut a: List<Str>, mut b: List<Str>) -> bool {
 /// Whether each delta of `ts`, the newest first, names as its group's
 /// files those after it in the chain, `names` (its own first): a chain
 /// one run after another wrote.
-pub fn segs_linear_p(mut ts: List<Str>, mut names: List<Str>) -> bool {
+pub fn segs_linear_p(mut ts: List<Dbytes>, mut names: List<Str>) -> bool {
     loop {
         if null_p(ts) {
             return true;
@@ -4256,13 +4302,39 @@ pub fn segs_linear_p(mut ts: List<Str>, mut names: List<Str>) -> bool {
 }
 
 /// Each delta of `ts`, the oldest first; whether each could be.
-pub fn deltas_applied_x(d: Db, n: i64, ts: List<Str>) -> bool {
+pub fn deltas_applied_x(d: Db, n: i64, ts: List<Dbytes>) -> bool {
     if null_p(ts) {
         true
     } else {
         let a = delta_applied_x(d, n, car(ts));
         (deltas_applied_x(d, n, cdr(ts)) && a)
     }
+}
+
+/// Each record from the `r`th: its key interned, its node noted, read
+/// when asked for (C417): verified -1, its record's index as its
+/// revision of change.
+pub fn recs_noted_x(mut d: Db, mut b: Dbytes, mut dir: i64, mut r: i64, mut count: i64, mut n: i64) -> () {
+    loop {
+        if i64_gt_eq(r, count) {
+            return ();
+        } else {
+            let k = rec_key(b, dir, r);
+            let id = i64_plus(i64_star(n, shard_span()), b_u32(b, rec_at(b, dir, r)));
+            ids_put_x(d, k.1, id);
+            nodes_put_x(d, id, node(k.0, false, -1i64, r, 0i64, nil::<kayak_rt::data::DataAt<'static, DbDep>>(), 0i64, v_none()));
+            r = i64_plus(r, 1i64);
+            continue;
+        }
+    }
+}
+
+// A shard's whole read whole (not lazily): its keys interned, its records
+// noted, its other groups' reads read.
+pub fn seg_scanned_x(d: Db, b: Dbytes, n: i64) -> () {
+    let dir = seg_dir(b);
+    set(d.10, seg_foreign(b, dir, n, get(d.10)));
+    recs_noted_x(d, b, dir, 0i64, seg_count(b, dir), n)
 }
 
 // Shard `n` read, if the database has it and it is not yet (C472): its
@@ -4281,7 +4353,7 @@ pub fn db_shard_read_x(d: Db, n: i64) -> () {
             if loaded {
                 ()
             } else {
-                let ch = chain_of(d, where_files(r#where), nil::<Str>());
+                let ch = chain_of(d, where_files(r#where), nil::<Bytes>());
                 let deltas = {
                     let tagcase_ = ch;
                     if Chain::__is_Chain(tagcase_) {
@@ -4315,17 +4387,8 @@ pub fn db_shard_read_x(d: Db, n: i64) -> () {
                     } else { kayak_rt::data::no_variant() }
                 };
                 let names = shard_names(text);
-                let m = string_length_i64(text);
-                let hd = shard_head();
-                let ok = (i64_gt(m, string_length_i64(hd)) && string_eq_p(substring(text, int_lit(0), string_length(hd)), hd));
-                let counts = if ok {
-                    sc_ints(text, string_length_i64(hd), m, 2i64, nil::<i64>())
-                } else {
-                    the::<List<i64>>(kayak_rt::heap_cons(the::<i64>(0i64), kayak_rt::heap_cons(the::<i64>(0i64), kayak_rt::nil())))
-                };
-                if (ok && not(null_p(segment_tables(text))) && null_p(filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), t: Str| {
-                    null_p(segment_tables(t))
-                })), deltas)) && null_p(filter(kayak_rt::as_proc(kayak_rt::closure1s((names,), |(names,), x: Str| {
+                let ok = seg_ok_p(text);
+                if (ok && segs_all_ok_p(deltas) && null_p(filter(kayak_rt::as_proc(kayak_rt::closure1s((names,), |(names,), x: Str| {
                     (db_prefix_p(x, str_lit!("g")) && not(string_member_p(x, names)))
                 })), {
                     let tagcase_ = ch;
@@ -4340,11 +4403,9 @@ pub fn db_shard_read_x(d: Db, n: i64) -> () {
                     } else {
                         car(deltas)
                     };
-                    let nx = db_nth(sc_ints(newest, string_length_i64(hd), string_length_i64(newest), 1i64, nil::<i64>()), 0i64);
+                    let nx = seg_next(newest);
                     sm_set_x(d, n, shard(h, r#where, text, nx, true, dirty));
-                    segs_set_x(d, n, append(map(kayak_rt::as_proc(kayak_rt::closure1s((n,), |(n,), t: Str| {
-                        segment_opened(t, n, false)
-                    })), deltas), kayak_rt::heap_cons(segment_opened(text, n, true), kayak_rt::nil())));
+                    segs_set_x(d, n, append(segs_opened(deltas, n), kayak_rt::heap_cons(segment_opened(text, n, true), kayak_rt::nil())));
                     chain_set_x(d, n, append(dn, kayak_rt::heap_cons(file, kayak_rt::nil())))
                 } else {
                     if string_eq_p(file, str_lit!("")) {
@@ -4361,23 +4422,14 @@ pub fn db_shard_read_x(d: Db, n: i64) -> () {
                     sm_set_x(d, n, shard(h, r#where, if ok {
                         text
                     } else {
-                        str_lit!("")
+                        bytes_none()
                     }, if ok {
-                        db_nth(counts, 0i64)
+                        seg_next(text)
                     } else {
                         next
                     }, true, dirty));
                     if ok {
-                        let k0 = sc_ws(text, i64_plus(shard_values_start(text), db_nth(counts, 1i64)), m);
-                        let tagcase_ = {
-                            let sa = segment_atoms(text, k0);
-                            keys_scanned_x(d, text, sa.1, m, sa.0, -1i64, n)
-                        };
-                        if Scanned::__is_Scanned(tagcase_) {
-                            let (top, e,) = Scanned::__Scanned(tagcase_);
-                            let e2 = reads_table_scanned_x(d, text, i64_plus(sc_ws(text, e, m), 6i64), m, n);
-                            nodes_scanned_x(d, text, i64_plus(sc_ws(text, e2, m), 6i64), m, n)
-                        } else { kayak_rt::data::no_variant() }
+                        seg_scanned_x(d, text, n)
                     } else {
                         ()
                     };
@@ -4434,7 +4486,7 @@ pub fn db_shard_of_group_x(d: Db, g: Str) -> i64 {
         let m = get(d.6);
         set(d.6, i64_plus(m, 1i64));
         set(d.5, km_put(get(d.5), h, m));
-        sm_set_x(d, m, shard(h, str_lit!(""), str_lit!(""), 0i64, true, false));
+        sm_set_x(d, m, shard(h, str_lit!(""), bytes_none(), 0i64, true, false));
         m
     }
 }
@@ -4482,7 +4534,7 @@ pub fn db_node_read_x(d: Db, i: i64) -> () {
         let tagcase_ = node_kept(car(n));
         if Value::__is_VFile(tagcase_) {
             let (j,) = Value::__VFile(tagcase_);
-            let x = value_checked((get(d.7)).call(value_file_of(get(d.15), node_key(car(n)), node_fp(car(n)))), node_fp(car(n)));
+            let x = value_checked(db_bytes_text((get(d.7)).call(value_file_of(get(d.15), node_key(car(n)), node_fp(car(n))))), node_fp(car(n)));
             let tagcase_ = car(n);
             if Node::__is_Node(tagcase_) {
                 let (k, inp, v, c, f, ds, du, val,) = Node::__Node(tagcase_);
@@ -4506,7 +4558,7 @@ pub fn db_node_read_x(d: Db, i: i64) -> () {
 
 pub fn db_make() -> Db {
     Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed(the::<Ref<i64>>(kayak_rt::heap_new(1i64)), the::<Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>>(kayak_rt::heap_new(the::<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>(make_array(int_lit(0), the::<Array<List<kayak_rt::data::DataAt<'static, Node>>>>(make_array(int_lit(0), nil::<kayak_rt::data::DataAt<'static, Node>>())))))), the::<Ref<kayak_rt::data::DataAt<'static, Imap>>>(kayak_rt::heap_new(im_none())), the::<Ref<kayak_rt::data::DataAt<'static, Ktab>>>(kayak_rt::heap_new(ktab_made(64i64))), the::<Ref<kayak_rt::data::DataAt<'static, Smap>>>(kayak_rt::heap_new(sm_none())), the::<Ref<kayak_rt::data::DataAt<'static, Kmap>>>(kayak_rt::heap_new(km_none())), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<Reader>>(kayak_rt::heap_new(kayak_rt::closure1((), |(), name: Str| {
-        str_lit!("")
+        bytes_none()
     }))), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<List<kayak_rt::data::DataAt<'static, Frame>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, Frame>>())), the::<Ref<kayak_rt::data::DataAt<'static, Imap>>>(kayak_rt::heap_new(im_none())), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<Str>>(kayak_rt::heap_new(str_lit!(""))), the::<Ref<List<i64>>>(kayak_rt::heap_new(zeros(durabilities()))), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<Sexps>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, Sexp>>())), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, DbGuard>>())), the::<Ref<List<i64>>>(kayak_rt::heap_new(nil::<i64>())), the::<Ref<List<i64>>>(kayak_rt::heap_new(nil::<i64>())), the::<Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, ShardChain>>())), the::<Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, ShardSegs>>())), the::<Ref<kayak_rt::data::DataAt<'static, Pmap>>>(kayak_rt::heap_new(pm_none())))
 }
 
@@ -4581,7 +4633,8 @@ pub fn db_node_at(d: Db, i: i64) -> List<kayak_rt::data::DataAt<'static, Node>> 
         if i64_lt(node_changed(car(n)), 0i64) {
             nil::<kayak_rt::data::DataAt<'static, Node>>()
         } else {
-            let x = node_record(shard_text(db_shard(d, shard_of_number(i))), node_changed(car(n)), node_key(car(n)), shard_of_number(i), get(d.10));
+            let b = shard_text(db_shard(d, shard_of_number(i)));
+            let x = rec_node(b, seg_dir(b), node_changed(car(n)), node_key(car(n)), shard_of_number(i), get(d.10));
             nodes_put_x(d, i, x);
             kayak_rt::heap_cons(x, kayak_rt::nil())
         }
@@ -4648,25 +4701,6 @@ pub fn db_dirty_p(d: Db) -> bool {
     get(d.8)
 }
 
-/// A value's characters as the payload keeps them, the newest first.
-pub fn ascii_escaped(mut cs: List<char>, mut acc: List<Str>) -> List<Str> {
-    loop {
-        if null_p(cs) {
-            return acc;
-        } else {
-            let k = char_to_i64(car(cs));
-            (cs, acc) = (cdr(cs), kayak_rt::heap_cons(if char_eq_p(car(cs), '\\') {
-                str_lit!("\\\\")
-            } else if i64_gt(k, 127i64) {
-                string_append(str_lit!("\\u{"), string_append(hex_of(k, str_lit!("")), str_lit!("}")))
-            } else {
-                list_to_string(kayak_rt::heap_cons(car(cs), kayak_rt::nil()))
-            }, acc));
-            continue;
-        }
-    }
-}
-
 /// Whether `s` from `i` (of `n`) is ASCII: by index, no list of its
 /// characters made (a save asks it of each value).
 pub fn ascii_from_p(mut s: Str, mut i: i64, mut n: i64) -> bool {
@@ -4682,20 +4716,6 @@ pub fn ascii_from_p(mut s: Str, mut i: i64, mut n: i64) -> bool {
     }
 }
 
-#[inline]
-pub fn ascii_only_p(s: Str) -> bool {
-    ascii_from_p(s, 0i64, string_length_i64(s))
-}
-
-#[inline]
-pub fn payload_text(x: Str) -> Str {
-    if ascii_only_p(x) {
-        x
-    } else {
-        string_list_append(reverse(ascii_escaped(string_chars(x), nil::<Str>())))
-    }
-}
-
 // A node's value as text: kept, read from its file or its shard's, or `` if
 // none is kept (a reader makes it again first, `db-node-read!`).
 pub fn node_value_in(d: Db, n: kayak_rt::data::DataAt<'static, Node>) -> Str {
@@ -4708,7 +4728,7 @@ pub fn node_value_in(d: Db, n: kayak_rt::data::DataAt<'static, Node>) -> Str {
         s
     } else if Value::__is_VFile(tagcase_) {
         let (i,) = Value::__VFile(tagcase_);
-        let x = value_checked((get(d.7)).call(value_file_of(get(d.15), node_key(n), node_fp(n))), node_fp(n));
+        let x = value_checked(db_bytes_text((get(d.7)).call(value_file_of(get(d.15), node_key(n), node_fp(n)))), node_fp(n));
         if null_p(x) {
             str_lit!("")
         } else {
@@ -4716,14 +4736,7 @@ pub fn node_value_in(d: Db, n: kayak_rt::data::DataAt<'static, Node>) -> Str {
         }
     } else if Value::__is_VAt(tagcase_) {
         let (sh, o, len, esc,) = Value::__VAt(tagcase_);
-        let t = shard_text(db_shard(d, sh));
-        let b = i64_plus(shard_values_start(t), o);
-        let x = substring(t, i64_to_int(b), i64_to_int(i64_plus(b, len)));
-        if esc {
-            ascii_unescaped(string_chars(x), nil::<char>())
-        } else {
-            x
-        }
+        seg_value_text(shard_text(db_shard(d, sh)), o, len)
     } else if Value::__is_VNone(tagcase_) {
         str_lit!("")
     } else if Value::__is_VData(tagcase_) {
@@ -5216,21 +5229,20 @@ pub fn db_fingerprint(d: Db, run: Runner, k: kayak_rt::data::DataAt<'static, Sex
 // union), and the deltas newer than it laid over it, the oldest first, at
 // their places. A save writes a delta, or, with no chain there, another
 // run's files put in, or `chain-most` files in the chain, a whole.
-// Then its values of `inline-most`
-// characters or fewer (C473), one after another, `LENGTH` in all, each
-// written with each `` `\` and each character past ASCII `u{HEX}` if
-// it has one past ASCII, and marked so; then `(keys #L=KEY ...)`, each
-// key labelled by its place in the shard where it is written, each text
-// in them written more than once (a path) labelled where first written;
-// then `(reads @J=KEY ...)`, the other groups' keys its nodes read, each
-// written whole; then `(nodes (#L# INPUT VERIFIED CHANGED FINGERPRINT
-// DURABILITY (#M# FP @J@ FP ...) VALUE) ...)`, each node's key, and what
-// it read, a key of the shard by its place, another by its label, and
-// the fingerprint it had when read; its value `(at OFFSET LENGTH)` (or
-// `atx`, escaped) in the shard's values, `file`, or `none`; each record
-// `(LEN ...)`, stepped over unread until its node is asked for (C417).
-// ASCII alone, so that an offset is a character's. No number of a run's
-// is in a file, so that two runs' files may be put together;
+// Then, past that first line, its bytes (kayak-db 9,
+// `docs/research/db-binary.md`): a directory of where each part begins;
+// its values of `inline-most` characters or fewer (C473), their UTF-8,
+// one after another, `LENGTH` bytes in all; its records' keys' texts,
+// each whole; the other groups' keys its records read, a table of them;
+// its records, 64 bytes each by place (its key's place, whether an
+// input, verified, changed, fingerprint, durability, its value's offset
+// and length in the values, its own `file`, or none, its key's, its
+// reads'); its reads, 16 bytes each (a place of the shard, or another
+// group's key, `-1 - J`, and the fingerprint it had when read); its
+// index, its keys' hashes and places by hash. Little-endian, read in
+// place (C674's multi-byte integers), each record when its node is asked
+// for (C417). No number of a run's is in a file, so that two runs'
+// files may be put together;
 // - a longer value's file, `vMARKKEYHASH.FP` (`value-file-of`): its text, as it
 // is, read when it is asked for and believed if its fingerprint is the
 // graph's. Small values are not files of their own, since each file
@@ -5243,17 +5255,17 @@ pub fn db_fingerprint(d: Db, run: Runner, k: kayak_rt::data::DataAt<'static, Sex
 // saves (`db-collectable`), those not written lately.
 #[inline]
 pub fn db_format() -> Str {
-    str_lit!("kayak-db 8")
+    str_lit!("kayak-db 9")
 }
 
 // A file to write: its name, and its text.
 #[derive(Clone, Copy)]
 pub enum DbFile {
-    DbFile(Str, Str),
+    DbFile(Str, Dbytes),
 }
 
 impl kayak_rt::data::Variant<0> for DbFile {
-    type Fields = (Str, Str,);
+    type Fields = (Str, Dbytes,);
     #[inline(always)]
     fn tag() -> &'static kayak_rt::SymObj {
         kayak_rt::tag_lit!("db-file")
@@ -5292,41 +5304,58 @@ impl kayak_rt::data::Datatype for DbFile {
     }
 }
 
-pub fn db_file(f0: Str, f1: Str) -> kayak_rt::data::DataAt<'static, DbFile> {
+pub fn db_file(f0: Str, f1: Dbytes) -> kayak_rt::data::DataAt<'static, DbFile> {
     kayak_rt::data::data_heap::<DbFile, 0>((f0, f1,))
 }
 
-#[derive(Clone, Copy)]
-pub enum KeyedOut {
-    KeyedOut(List<Str>, kayak_rt::data::DataAt<'static, Kmap>, i64),
+// A shard's records made: its keys', its nodes', the values' files to
+// write; the texts seen in keys, and the next label.
+
+// The most characters a value kept in its shard's file has (C473): one
+// longer is a file of its own, as the expander's maker's code is; one so
+// short is not, since each file written is flushed to the disk (FX-26's
+// `write-file`), which a cold build of a program of a thousand procedures,
+// a file a value, paid five seconds for.
+#[inline]
+pub fn inline_most() -> i64 {
+    4096i64
 }
 
-impl kayak_rt::data::Variant<0> for KeyedOut {
-    type Fields = (List<Str>, kayak_rt::data::DataAt<'static, Kmap>, i64,);
+// A segment's records made (kayak-db 9): its records, the values' own files
+// to write, and its values kept in it, the newest first; the values' bytes
+// so far; the other groups' keys its records read, by text to label, their
+// texts the newest first, and the next label.
+#[derive(Clone, Copy)]
+pub enum Made9 {
+    Made9(List<kayak_rt::data::DataAt<'static, Rec9>>, List<kayak_rt::data::DataAt<'static, DbFile>>, List<Dbytes>, i64, kayak_rt::data::DataAt<'static, Kmap>, List<Str>, i64),
+}
+
+impl kayak_rt::data::Variant<0> for Made9 {
+    type Fields = (List<kayak_rt::data::DataAt<'static, Rec9>>, List<kayak_rt::data::DataAt<'static, DbFile>>, List<Dbytes>, i64, kayak_rt::data::DataAt<'static, Kmap>, List<Str>, i64,);
     #[inline(always)]
     fn tag() -> &'static kayak_rt::SymObj {
-        kayak_rt::tag_lit!("keyed-out")
+        kayak_rt::tag_lit!("made9")
     }
 }
 
 #[allow(non_snake_case)]
-impl KeyedOut {
+impl Made9 {
     #[inline(always)]
-    pub fn __is_KeyedOut(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+    pub fn __is_Made9(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
         w.is::<0>()
     }
     #[inline(always)]
-    pub fn __KeyedOut(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
+    pub fn __Made9(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
         w.fields::<0>()
     }
 }
 
-impl kayak_rt::data::Datatype for KeyedOut {
+impl kayak_rt::data::Datatype for Made9 {
     #[inline]
     fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
         if w.is::<0>() {
-            let (f0, f1, f2,) = w.fields::<0>();
-            Self::KeyedOut(f0, f1, f2)
+            let (f0, f1, f2, f3, f4, f5, f6,) = w.fields::<0>();
+            Self::Made9(f0, f1, f2, f3, f4, f5, f6)
         } else {
             kayak_rt::data::no_variant()
         }
@@ -5341,100 +5370,48 @@ impl kayak_rt::data::Datatype for KeyedOut {
     }
 }
 
-pub fn keyed_out(f0: List<Str>, f1: kayak_rt::data::DataAt<'static, Kmap>, f2: i64) -> kayak_rt::data::DataAt<'static, KeyedOut> {
-    kayak_rt::data::data_heap::<KeyedOut, 0>((f0, f1, f2,))
+pub fn made9(f0: List<kayak_rt::data::DataAt<'static, Rec9>>, f1: List<kayak_rt::data::DataAt<'static, DbFile>>, f2: List<Dbytes>, f3: i64, f4: kayak_rt::data::DataAt<'static, Kmap>, f5: List<Str>, f6: i64) -> kayak_rt::data::DataAt<'static, Made9> {
+    kayak_rt::data::data_heap::<Made9, 0>((f0, f1, f2, f3, f4, f5, f6,))
 }
 
-/// Key `k` as text onto `acc` (newest first), each text in it by its
-/// label, each seen first labelled, from `n` (kayak-db 8: defined in
-/// the segment's `(atoms`, so that a key's record is read alone).
-pub fn key_written(k: kayak_rt::data::DataAt<'static, Sexp>, seen: kayak_rt::data::DataAt<'static, Kmap>, n: i64, acc: List<Str>) -> kayak_rt::data::DataAt<'static, KeyedOut> {
-    let tagcase_ = k;
-    if Sexp::__is_Str(tagcase_) {
-        let (s, f, p,) = Sexp::__Str(tagcase_);
-        let j = km_get(seen, s);
-        if i64_gt_eq(j, 0i64) {
-            keyed_out(kayak_rt::heap_cons(string_append(str_lit!("#"), string_append(i64_to_string(j), str_lit!("#"))), acc), seen, n)
-        } else {
-            keyed_out(kayak_rt::heap_cons(string_append(str_lit!("#"), string_append(i64_to_string(n), str_lit!("#"))), acc), km_put(seen, s, n), i64_plus(n, 1i64))
-        }
-    } else if Sexp::__is_Lst(tagcase_) {
-        let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
-        let tagcase_ = keys_written(xs, seen, n, kayak_rt::heap_cons(str_lit!("("), acc));
-        if KeyedOut::__is_KeyedOut(tagcase_) {
-            let (acc2, seen2, n2,) = KeyedOut::__KeyedOut(tagcase_);
-            keyed_out(kayak_rt::heap_cons(str_lit!(")"), acc2), seen2, n2)
-        } else { kayak_rt::data::no_variant() }
-    } else {
-        let other = tagcase_;
-        keyed_out(kayak_rt::heap_cons(key_text(k), acc), seen, n)
-    }
-}
-
-pub fn keys_written(mut xs: Sexps, mut seen: kayak_rt::data::DataAt<'static, Kmap>, mut n: i64, mut acc: List<Str>) -> kayak_rt::data::DataAt<'static, KeyedOut> {
-    loop {
-        if null_p(xs) {
-            return keyed_out(acc, seen, n);
-        } else {
-            let tagcase_ = key_written(car(xs), seen, n, acc);
-            if KeyedOut::__is_KeyedOut(tagcase_) {
-                let (acc2, seen2, n2,) = KeyedOut::__KeyedOut(tagcase_);
-                (xs, seen, n, acc) = (cdr(xs), seen2, n2, if null_p(cdr(xs)) {
-                    acc2
-                } else {
-                    kayak_rt::heap_cons(str_lit!(" "), acc2)
-                });
-                continue;
-            } else { kayak_rt::data::no_variant() }
-        }
-    }
-}
-
-// A record of a shard (C417): `(LEN ...)`, `LEN` the length of what follows
-// it and its space, to the record's `)`, so that a reader may step over it
-// unread: `body` is that, its `)` included.
-#[inline]
-pub fn length_first(body: Str) -> Str {
-    string_append(str_lit!("\n ("), string_append(i64_to_string(string_length_i64(body)), string_append(str_lit!(" "), body)))
-}
-
-// What a node read, as its record writes it (kayak-db 5), onto `acc`, the
-// newest first: a key of its own shard `sh` by its place, `#L# FP`; another
-// group's by its label in the shard's `(reads`, `@J@ FP`, each such key
-// labelled where first met (`fkeys`, its text to its label; `frecs`, the
-// records, the newest first; `fn`, the next label). A read of no node known
-// is of `(%gone)`, which no node is: what read it runs again.
+// What a node read, as its record writes it (kayak-db 5, 9), onto `acc`,
+// the newest first: a key of its own shard `sh` by its place; another
+// group's `-1 - J`, `J` its label in the segment's reads table, each such
+// key labelled where first met (`fkeys`, its text to its label; `frecs`,
+// the texts, the newest first; `fn`, the next label); and the fingerprint
+// it had. A read of no node known is of `(%gone)`, which no node is: what
+// read it runs again.
 #[derive(Clone, Copy)]
-pub enum ReadsOut {
-    ReadsOut(List<Str>, kayak_rt::data::DataAt<'static, Kmap>, List<Str>, i64),
+pub enum DepsOut {
+    DepsOut(List<Product_11_12<i64, i64>>, kayak_rt::data::DataAt<'static, Kmap>, List<Str>, i64),
 }
 
-impl kayak_rt::data::Variant<0> for ReadsOut {
-    type Fields = (List<Str>, kayak_rt::data::DataAt<'static, Kmap>, List<Str>, i64,);
+impl kayak_rt::data::Variant<0> for DepsOut {
+    type Fields = (List<Product_11_12<i64, i64>>, kayak_rt::data::DataAt<'static, Kmap>, List<Str>, i64,);
     #[inline(always)]
     fn tag() -> &'static kayak_rt::SymObj {
-        kayak_rt::tag_lit!("reads-out")
+        kayak_rt::tag_lit!("deps-out")
     }
 }
 
 #[allow(non_snake_case)]
-impl ReadsOut {
+impl DepsOut {
     #[inline(always)]
-    pub fn __is_ReadsOut(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+    pub fn __is_DepsOut(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
         w.is::<0>()
     }
     #[inline(always)]
-    pub fn __ReadsOut(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
+    pub fn __DepsOut(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
         w.fields::<0>()
     }
 }
 
-impl kayak_rt::data::Datatype for ReadsOut {
+impl kayak_rt::data::Datatype for DepsOut {
     #[inline]
     fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
         if w.is::<0>() {
             let (f0, f1, f2, f3,) = w.fields::<0>();
-            Self::ReadsOut(f0, f1, f2, f3)
+            Self::DepsOut(f0, f1, f2, f3)
         } else {
             kayak_rt::data::no_variant()
         }
@@ -5449,27 +5426,21 @@ impl kayak_rt::data::Datatype for ReadsOut {
     }
 }
 
-pub fn reads_out(f0: List<Str>, f1: kayak_rt::data::DataAt<'static, Kmap>, f2: List<Str>, f3: i64) -> kayak_rt::data::DataAt<'static, ReadsOut> {
-    kayak_rt::data::data_heap::<ReadsOut, 0>((f0, f1, f2, f3,))
+pub fn deps_out(f0: List<Product_11_12<i64, i64>>, f1: kayak_rt::data::DataAt<'static, Kmap>, f2: List<Str>, f3: i64) -> kayak_rt::data::DataAt<'static, DepsOut> {
+    kayak_rt::data::data_heap::<DepsOut, 0>((f0, f1, f2, f3,))
 }
 
-pub fn reads_text(mut d: Db, mut sh: i64, mut is: List<kayak_rt::data::DataAt<'static, DbDep>>, mut r: kayak_rt::data::DataAt<'static, ReadsOut>) -> kayak_rt::data::DataAt<'static, ReadsOut> {
+pub fn deps_made(mut d: Db, mut sh: i64, mut is: List<kayak_rt::data::DataAt<'static, DbDep>>, mut r: kayak_rt::data::DataAt<'static, DepsOut>) -> kayak_rt::data::DataAt<'static, DepsOut> {
     loop {
         if null_p(is) {
             return r;
         } else {
             let tagcase_ = r;
-            if ReadsOut::__is_ReadsOut(tagcase_) {
-                let (acc, fkeys, frecs, r#fn,) = ReadsOut::__ReadsOut(tagcase_);
+            if DepsOut::__is_DepsOut(tagcase_) {
+                let (acc, fkeys, frecs, r#fn,) = DepsOut::__DepsOut(tagcase_);
                 let x = car(is);
-                let fp = i64_to_string(dep_fp(x));
-                let sep = the::<List<Str>>(if null_p(acc) {
-                    nil::<Str>()
-                } else {
-                    kayak_rt::heap_cons(str_lit!(" "), acc)
-                });
                 if (i64_gt_eq(dep_id(x), 0i64) && i64_eq(shard_of_number(dep_id(x)), sh)) {
-                    (is, r) = (cdr(is), reads_out(kayak_rt::heap_cons(string_list_append(kayak_rt::heap_cons(str_lit!("#"), kayak_rt::heap_cons(i64_to_string(i64_minus(dep_id(x), i64_star(sh, shard_span()))), kayak_rt::heap_cons(str_lit!("# "), kayak_rt::heap_cons(fp, kayak_rt::nil()))))), sep), fkeys, frecs, r#fn));
+                    (is, r) = (cdr(is), deps_out(kayak_rt::heap_cons(Product_11_12(i64_minus(dep_id(x), i64_star(sh, shard_span())), dep_fp(x)), acc), fkeys, frecs, r#fn));
                     continue;
                 } else {
                     let k = if i64_gt_eq(dep_id(x), 0i64) {
@@ -5489,14 +5460,14 @@ pub fn reads_text(mut d: Db, mut sh: i64, mut is: List<kayak_rt::data::DataAt<'s
                     } else {
                         r#fn
                     };
-                    (is, r) = (cdr(is), reads_out(kayak_rt::heap_cons(string_list_append(kayak_rt::heap_cons(str_lit!("@"), kayak_rt::heap_cons(i64_to_string(label), kayak_rt::heap_cons(str_lit!("@ "), kayak_rt::heap_cons(fp, kayak_rt::nil()))))), sep), if i64_gt_eq(j, 0i64) {
+                    (is, r) = (cdr(is), deps_out(kayak_rt::heap_cons(Product_11_12(i64_minus(-1i64, label), dep_fp(x)), acc), if i64_gt_eq(j, 0i64) {
                         fkeys
                     } else {
                         km_put(fkeys, t, r#fn)
                     }, if i64_gt_eq(j, 0i64) {
                         frecs
                     } else {
-                        kayak_rt::heap_cons(length_first(string_list_append(kayak_rt::heap_cons(str_lit!("@"), kayak_rt::heap_cons(i64_to_string(r#fn), kayak_rt::heap_cons(str_lit!("="), kayak_rt::heap_cons(t, kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))))), frecs)
+                        kayak_rt::heap_cons(t, frecs)
                     }, if i64_gt_eq(j, 0i64) {
                         r#fn
                     } else {
@@ -5509,83 +5480,17 @@ pub fn reads_text(mut d: Db, mut sh: i64, mut is: List<kayak_rt::data::DataAt<'s
     }
 }
 
-// A shard's records made: its keys', its nodes', the values' files to
-// write; the texts seen in keys, and the next label.
-
-// The most characters a value kept in its shard's file has (C473): one
-// longer is a file of its own, as the expander's maker's code is; one so
-// short is not, since each file written is flushed to the disk (FX-26's
-// `write-file`), which a cold build of a program of a thousand procedures,
-// a file a value, paid five seconds for.
-#[inline]
-pub fn inline_most() -> i64 {
-    4096i64
-}
-
-// A shard's records made: its keys', its nodes', the values' own files to
-// write, and its values kept in it, the newest first; the texts seen in
-// keys, the next label, and the values' length so far.
-#[derive(Clone, Copy)]
-pub enum MadeFiles {
-    MadeFiles(List<Str>, List<Str>, List<kayak_rt::data::DataAt<'static, DbFile>>, List<Str>, kayak_rt::data::DataAt<'static, Kmap>, i64, i64, kayak_rt::data::DataAt<'static, Kmap>, List<Str>, i64),
-}
-
-impl kayak_rt::data::Variant<0> for MadeFiles {
-    type Fields = (List<Str>, List<Str>, List<kayak_rt::data::DataAt<'static, DbFile>>, List<Str>, kayak_rt::data::DataAt<'static, Kmap>, i64, i64, kayak_rt::data::DataAt<'static, Kmap>, List<Str>, i64,);
-    #[inline(always)]
-    fn tag() -> &'static kayak_rt::SymObj {
-        kayak_rt::tag_lit!("made-files")
-    }
-}
-
-#[allow(non_snake_case)]
-impl MadeFiles {
-    #[inline(always)]
-    pub fn __is_MadeFiles(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
-        w.is::<0>()
-    }
-    #[inline(always)]
-    pub fn __MadeFiles(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
-        w.fields::<0>()
-    }
-}
-
-impl kayak_rt::data::Datatype for MadeFiles {
-    #[inline]
-    fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
-        if w.is::<0>() {
-            let (f0, f1, f2, f3, f4, f5, f6, f7, f8, f9,) = w.fields::<0>();
-            Self::MadeFiles(f0, f1, f2, f3, f4, f5, f6, f7, f8, f9)
-        } else {
-            kayak_rt::data::no_variant()
-        }
-    }
-    fn reach<'a>(w: kayak_rt::data::DataAt<'a, Self>, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
-        if w.is::<0>() { return t.reach(w.obj::<0>()); }
-    }
-    fn has(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
-        if w.is::<0>() { return true; }
-        let _ = w;
-        false
-    }
-}
-
-pub fn made_files(f0: List<Str>, f1: List<Str>, f2: List<kayak_rt::data::DataAt<'static, DbFile>>, f3: List<Str>, f4: kayak_rt::data::DataAt<'static, Kmap>, f5: i64, f6: i64, f7: kayak_rt::data::DataAt<'static, Kmap>, f8: List<Str>, f9: i64) -> kayak_rt::data::DataAt<'static, MadeFiles> {
-    kayak_rt::data::data_heap::<MadeFiles, 0>((f0, f1, f2, f3, f4, f5, f6, f7, f8, f9,))
-}
-
-// Where a node's value goes: in the shard, its text as there and whether
-// escaped; in a file of its own, a new one's text to write, or none (it is
-// there); or nowhere.
+// Where a node's value goes: in the shard, its bytes; in a file of its own,
+// a new one's text to write, or none (it is there); or nowhere.
 #[derive(Clone, Copy)]
 pub enum Placed {
-    InShard(Str, bool),
+    InShard(Dbytes),
     InFile(List<Str>),
     Nowhere(),
 }
 
 impl kayak_rt::data::Variant<2> for Placed {
-    type Fields = (Str, bool,);
+    type Fields = (Dbytes,);
     #[inline(always)]
     fn tag() -> &'static kayak_rt::SymObj {
         kayak_rt::tag_lit!("in-shard")
@@ -5648,8 +5553,8 @@ impl kayak_rt::data::Datatype for Placed {
     #[inline]
     fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
         if w.is::<2>() {
-            let (f0, f1,) = w.fields::<2>();
-            Self::InShard(f0, f1)
+            let (f0,) = w.fields::<2>();
+            Self::InShard(f0)
         } else if w.is::<1>() {
             let (f0,) = w.fields::<1>();
             Self::InFile(f0)
@@ -5674,8 +5579,8 @@ impl kayak_rt::data::Datatype for Placed {
     }
 }
 
-pub fn in_shard(f0: Str, f1: bool) -> kayak_rt::data::DataAt<'static, Placed> {
-    kayak_rt::data::data_heap::<Placed, 2>((f0, f1,))
+pub fn in_shard(f0: Dbytes) -> kayak_rt::data::DataAt<'static, Placed> {
+    kayak_rt::data::data_heap::<Placed, 2>((f0,))
 }
 
 pub fn in_file(f0: List<Str>) -> kayak_rt::data::DataAt<'static, Placed> {
@@ -5701,15 +5606,14 @@ pub fn value_placed(d: Db, n: kayak_rt::data::DataAt<'static, Node>, kept: bool)
             in_file(nil::<Str>())
         } else if Value::__is_VAt(tagcase_) {
             let (sh, o, l, e,) = Value::__VAt(tagcase_);
-            let t = shard_text(db_shard(d, sh));
-            let b = i64_plus(shard_values_start(t), o);
-            in_shard(substring(t, i64_to_int(b), i64_to_int(i64_plus(b, l))), e)
+            let b = shard_text(db_shard(d, sh));
+            in_shard(b_slice(b, i64_plus(seg_at(b, seg_dir(b), 0i64), o), l))
         } else if Value::__is_VText(tagcase_) {
             let (t,) = Value::__VText(tagcase_);
             if i64_gt(string_length_i64(t), inline_most()) {
                 in_file(kayak_rt::heap_cons(t, kayak_rt::nil()))
             } else {
-                in_shard(payload_text(t), not(ascii_only_p(t)))
+                in_shard(db_text_bytes(t))
             }
         } else if Value::__is_VData(tagcase_) {
             let (e,) = Value::__VData(tagcase_);
@@ -5717,94 +5621,97 @@ pub fn value_placed(d: Db, n: kayak_rt::data::DataAt<'static, Node>, kept: bool)
             if i64_gt(string_length_i64(t), inline_most()) {
                 in_file(kayak_rt::heap_cons(t, kayak_rt::nil()))
             } else {
-                in_shard(payload_text(t), not(ascii_only_p(t)))
+                in_shard(db_text_bytes(t))
             }
         } else { kayak_rt::data::no_variant() }
     }
 }
 
-/// Each node of shard `sh` of `is`, its key into the keys, its record
-/// into the nodes, its value into the shard's values or a file of its
-/// own (C473), and, if `relocate` (a whole's, its file the shard's text
-/// after), as they have it after.
-pub fn nodes_files(mut d: Db, mut sh: i64, mut is: List<i64>, mut keep: kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Sexp>, bool>, mut relocate: bool, mut m: kayak_rt::data::DataAt<'static, MadeFiles>) -> kayak_rt::data::DataAt<'static, MadeFiles> {
+/// Each node of shard `sh` of `is`, its record, its value into the
+/// segment's values or a file of its own (C473), and, if `relocate` (a
+/// whole's, its bytes the shard's after), as they have it after.
+pub fn nodes_files(mut d: Db, mut sh: i64, mut is: List<i64>, mut keep: kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Sexp>, bool>, mut relocate: bool, mut m: kayak_rt::data::DataAt<'static, Made9>) -> kayak_rt::data::DataAt<'static, Made9> {
     loop {
         if null_p(is) {
             return m;
         } else {
             let tagcase_ = m;
-            if MadeFiles::__is_MadeFiles(tagcase_) {
-                let (keys, nodes, files, payload, seen, labels, at, fkeys, frecs, r#fn,) = MadeFiles::__MadeFiles(tagcase_);
+            if Made9::__is_Made9(tagcase_) {
+                let (recs, files, payload, at, fkeys, frecs, r#fn,) = Made9::__Made9(tagcase_);
                 if null_p(db_node_at(d, car(is))) {
                     is = cdr(is);
                     continue;
                 } else {
                     let n = car(db_node_at(d, car(is)));
-                    let place = i64_to_string(i64_minus(car(is), i64_star(sh, shard_span())));
-                    let rd = reads_text(d, sh, node_deps(n), reads_out(nil::<Str>(), fkeys, frecs, r#fn));
-                    let tagcase_ = key_written(node_key(n), seen, labels, kayak_rt::heap_cons(string_append(str_lit!("#"), string_append(place, str_lit!("="))), kayak_rt::nil()));
-                    if KeyedOut::__is_KeyedOut(tagcase_) {
-                        let (key_parts, seen2, labels2,) = KeyedOut::__KeyedOut(tagcase_);
-                        let p = value_placed(d, n, (node_input_p(n) || keep.call(node_key(n))));
-                        let after = {
-                            let tagcase_ = p;
-                            if Placed::__is_InShard(tagcase_) {
-                                let (raw, e,) = Placed::__InShard(tagcase_);
-                                kayak_rt::heap_cons(v_at(sh, at, string_length_i64(raw), e), kayak_rt::nil())
-                            } else if Placed::__is_InFile(tagcase_) {
-                                let (ts,) = Placed::__InFile(tagcase_);
-                                if null_p(ts) {
-                                    nil::<kayak_rt::data::DataAt<'static, Value>>()
-                                } else {
-                                    kayak_rt::heap_cons(v_read(car(ts)), kayak_rt::nil())
-                                }
-                            } else if Placed::__is_Nowhere(tagcase_) {
+                    let place = i64_minus(car(is), i64_star(sh, shard_span()));
+                    let rd = deps_made(d, sh, node_deps(n), deps_out(nil::<Product_11_12<i64, i64>>(), fkeys, frecs, r#fn));
+                    let p = value_placed(d, n, (node_input_p(n) || keep.call(node_key(n))));
+                    let vlen = {
+                        let tagcase_ = p;
+                        if Placed::__is_InShard(tagcase_) {
+                            let (raw,) = Placed::__InShard(tagcase_);
+                            bytes_count(raw)
+                        } else {
+                            let other = tagcase_;
+                            the::<i64>(0i64)
+                        }
+                    };
+                    let kind = {
+                        let tagcase_ = p;
+                        if Placed::__is_InShard(tagcase_) {
+                            let (raw,) = Placed::__InShard(tagcase_);
+                            the::<i64>(0i64)
+                        } else if Placed::__is_InFile(tagcase_) {
+                            let (ts,) = Placed::__InFile(tagcase_);
+                            the::<i64>(1i64)
+                        } else if Placed::__is_Nowhere(tagcase_) {
+                            the::<i64>(2i64)
+                        } else { kayak_rt::data::no_variant() }
+                    };
+                    let after = {
+                        let tagcase_ = p;
+                        if Placed::__is_InShard(tagcase_) {
+                            let (raw,) = Placed::__InShard(tagcase_);
+                            kayak_rt::heap_cons(v_at(sh, at, vlen, false), kayak_rt::nil())
+                        } else if Placed::__is_InFile(tagcase_) {
+                            let (ts,) = Placed::__InFile(tagcase_);
+                            if null_p(ts) {
                                 nil::<kayak_rt::data::DataAt<'static, Value>>()
-                            } else { kayak_rt::data::no_variant() }
-                        };
-                        let said = {
-                            let tagcase_ = p;
-                            if Placed::__is_InShard(tagcase_) {
-                                let (raw, e,) = Placed::__InShard(tagcase_);
-                                string_list_append(kayak_rt::heap_cons(if e {
-                                    str_lit!("(atx ")
-                                } else {
-                                    str_lit!("(at ")
-                                }, kayak_rt::heap_cons(i64_to_string(at), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(string_length_i64(raw)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))))
-                            } else if Placed::__is_InFile(tagcase_) {
-                                let (ts,) = Placed::__InFile(tagcase_);
-                                str_lit!("file")
-                            } else if Placed::__is_Nowhere(tagcase_) {
-                                str_lit!("none")
-                            } else { kayak_rt::data::no_variant() }
-                        };
-                        if (null_p(after) || not(relocate)) {
-                            ()
+                            } else {
+                                kayak_rt::heap_cons(v_read(car(ts)), kayak_rt::nil())
+                            }
+                        } else if Placed::__is_Nowhere(tagcase_) {
+                            nil::<kayak_rt::data::DataAt<'static, Value>>()
+                        } else { kayak_rt::data::no_variant() }
+                    };
+                    if (null_p(after) || not(relocate)) {
+                        ()
+                    } else {
+                        let tagcase_ = n;
+                        if Node::__is_Node(tagcase_) {
+                            let (k, inp, v, c, f, ds, du, val,) = Node::__Node(tagcase_);
+                            nodes_put_x(d, car(is), node(k, inp, v, c, f, ds, du, car(after)))
+                        } else { kayak_rt::data::no_variant() }
+                    };
+                    let tagcase_ = rd;
+                    if DepsOut::__is_DepsOut(tagcase_) {
+                        let (dacc, fk, fr, fnn,) = DepsOut::__DepsOut(tagcase_);
+                        (is, m) = (cdr(is), made9(kayak_rt::heap_cons(rec9(place, i64_or(i64_or(if node_input_p(n) {
+                            the::<i64>(1i64)
                         } else {
-                            let tagcase_ = n;
-                            if Node::__is_Node(tagcase_) {
-                                let (k, inp, v, c, f, ds, du, val,) = Node::__Node(tagcase_);
-                                nodes_put_x(d, car(is), node(k, inp, v, c, f, ds, du, car(after)))
-                            } else { kayak_rt::data::no_variant() }
-                        };
-                        (is, m) = (cdr(is), made_files(kayak_rt::heap_cons(length_first(string_append(string_list_append(reverse(key_parts)), str_lit!(")"))), keys), kayak_rt::heap_cons(length_first(string_list_append(kayak_rt::heap_cons(str_lit!("#"), kayak_rt::heap_cons(place, kayak_rt::heap_cons(str_lit!("# "), kayak_rt::heap_cons(if node_input_p(n) {
-                            str_lit!("1 ")
+                            the::<i64>(0i64)
+                        }, i64_shl(kind, int_lit(1))), i64_shl(node_durability(n), int_lit(4))), node_verified(n), node_changed(n), node_fp(n), if i64_eq(kind, 0i64) {
+                            at
                         } else {
-                            str_lit!("0 ")
-                        }, kayak_rt::heap_cons(i64_to_string(node_verified(n)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(node_changed(n)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(node_fp(n)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(node_durability(n)), kayak_rt::heap_cons(str_lit!(" ("), kayak_rt::heap_cons({
-                            let tagcase_ = rd;
-                            if ReadsOut::__is_ReadsOut(tagcase_) {
-                                let (acc, fk, fr, fnn,) = ReadsOut::__ReadsOut(tagcase_);
-                                string_list_append(reverse(acc))
-                            } else { kayak_rt::data::no_variant() }
-                        }, kayak_rt::heap_cons(str_lit!(") "), kayak_rt::heap_cons(said, kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))))))))))))))))), nodes), {
+                            the::<i64>(0i64)
+                        }, vlen, key_text(node_key(n)), reverse(dacc)), recs), {
                             let tagcase_ = p;
                             if Placed::__is_InFile(tagcase_) {
                                 let (ts,) = Placed::__InFile(tagcase_);
                                 if null_p(ts) {
                                     files
                                 } else {
-                                    kayak_rt::heap_cons(db_file(value_file_of(get(d.15), node_key(n), node_fp(n)), car(ts)), files)
+                                    kayak_rt::heap_cons(db_file(value_file_of(get(d.15), node_key(n), node_fp(n)), db_text_bytes(car(ts))), files)
                                 }
                             } else {
                                 let other = tagcase_;
@@ -5813,40 +5720,13 @@ pub fn nodes_files(mut d: Db, mut sh: i64, mut is: List<i64>, mut keep: kayak_rt
                         }, {
                             let tagcase_ = p;
                             if Placed::__is_InShard(tagcase_) {
-                                let (raw, e,) = Placed::__InShard(tagcase_);
+                                let (raw,) = Placed::__InShard(tagcase_);
                                 kayak_rt::heap_cons(raw, payload)
                             } else {
                                 let other = tagcase_;
                                 payload
                             }
-                        }, seen2, labels2, {
-                            let tagcase_ = p;
-                            if Placed::__is_InShard(tagcase_) {
-                                let (raw, e,) = Placed::__InShard(tagcase_);
-                                i64_plus(at, string_length_i64(raw))
-                            } else {
-                                let other = tagcase_;
-                                at
-                            }
-                        }, {
-                            let tagcase_ = rd;
-                            if ReadsOut::__is_ReadsOut(tagcase_) {
-                                let (acc, fk, fr, fnn,) = ReadsOut::__ReadsOut(tagcase_);
-                                fk
-                            } else { kayak_rt::data::no_variant() }
-                        }, {
-                            let tagcase_ = rd;
-                            if ReadsOut::__is_ReadsOut(tagcase_) {
-                                let (acc, fk, fr, fnn,) = ReadsOut::__ReadsOut(tagcase_);
-                                fr
-                            } else { kayak_rt::data::no_variant() }
-                        }, {
-                            let tagcase_ = rd;
-                            if ReadsOut::__is_ReadsOut(tagcase_) {
-                                let (acc, fk, fr, fnn,) = ReadsOut::__ReadsOut(tagcase_);
-                                fnn
-                            } else { kayak_rt::data::no_variant() }
-                        }));
+                        }, i64_plus(at, vlen), fk, fr, fnn));
                         continue;
                     } else { kayak_rt::data::no_variant() }
                 }
@@ -5965,52 +5845,6 @@ pub fn zip_pairs(mut a: List<i64>, mut b: List<i64>, mut acc: List<Product_11_12
     }
 }
 
-// `x`, at least 0, in `w` digits, zeros first (kayak-db 8's tables, of
-// fixed width, searched by halves).
-pub fn zeros_onto(mut t: Str, mut w: i64) -> Str {
-    loop {
-        if i64_gt_eq(string_length_i64(t), w) {
-            return t;
-        } else {
-            t = string_append(str_lit!("0"), t);
-            continue;
-        }
-    }
-}
-
-#[inline]
-pub fn fixed(x: i64, w: i64) -> Str {
-    zeros_onto(i64_to_string(x), w)
-}
-
-/// A segment's atoms, ` #N=TEXT`, of the texts its keys labelled.
-pub fn km_entries(mut m: kayak_rt::data::DataAt<'static, Kmap>, mut acc: List<Str>) -> List<Str> {
-    loop {
-        let tagcase_ = m;
-        if Kmap::__is_KmNone(tagcase_) {
-            return acc;
-        } else if Kmap::__is_KmNode(tagcase_) {
-            let (l, k, v, h, r,) = Kmap::__KmNode(tagcase_);
-            (m, acc) = (l, kayak_rt::heap_cons(string_append(str_lit!(" #"), string_append(i64_to_string(v), string_append(str_lit!("="), str_text(k)))), km_entries(r, acc)));
-            continue;
-        } else { kayak_rt::data::no_variant() }
-    }
-}
-
-/// Each record of `rs` (`length-first`'s, `
-/// (`), where its `(` is from
-/// `at`; and where they end.
-pub fn offsets_from(mut at: i64, mut rs: List<Str>, mut acc: List<i64>) -> Product_11_12<List<i64>, i64> {
-    loop {
-        if null_p(rs) {
-            return Product_11_12(reverse(acc), at);
-        } else {
-            (at, rs, acc) = (i64_plus(at, string_length_i64(car(rs))), cdr(rs), kayak_rt::heap_cons(i64_plus(at, 2i64), acc));
-            continue;
-        }
-    }
-}
-
 pub fn pairs_split(mut xs: List<Product_11_12<i64, i64>>, mut a: List<Product_11_12<i64, i64>>, mut b: List<Product_11_12<i64, i64>>) -> Product_11_12<List<Product_11_12<i64, i64>>, List<Product_11_12<i64, i64>>> {
     loop {
         if null_p(xs) {
@@ -6048,17 +5882,6 @@ pub fn pairs_sorted(xs: List<Product_11_12<i64, i64>>) -> List<Product_11_12<i64
     }
 }
 
-pub fn places_entries(mut ps: List<i64>, mut ks: List<i64>, mut rs: List<i64>, mut acc: List<Str>) -> List<Str> {
-    loop {
-        if (null_p(ps) || null_p(ks) || null_p(rs)) {
-            return reverse(acc);
-        } else {
-            (ps, ks, rs, acc) = (cdr(ps), cdr(ks), cdr(rs), kayak_rt::heap_cons(string_list_append(kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(fixed(car(ps), 8i64), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(fixed(car(ks), 10i64), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(fixed(car(rs), 10i64), kayak_rt::nil()))))))), acc));
-            continue;
-        }
-    }
-}
-
 /// The hashes of the keys of `is`'s nodes (`key-hash`), in order.
 pub fn ids_hashes(mut d: Db, mut is: List<i64>, mut acc: List<i64>) -> List<i64> {
     loop {
@@ -6071,24 +5894,63 @@ pub fn ids_hashes(mut d: Db, mut is: List<i64>, mut acc: List<i64>) -> List<i64>
     }
 }
 
-// A segment's text (kayak-db 8): its first line `head`, its values, its
-// atoms, keys, reads and nodes; then its index, its keys' hashes and
-// places by hash, and its places, each its key's record's and its node's
-// by place; its last line where they are. `places` and `hashes` its nodes',
-// in the order of `keys` and `nodes`, the oldest first.
-pub fn segment_text(head: Str, payload: List<Str>, seen: kayak_rt::data::DataAt<'static, Kmap>, keys: List<Str>, frecs: List<Str>, nodes: List<Str>, places: List<i64>, hashes: List<i64>) -> Str {
-    let pre = string_list_append(kayak_rt::heap_cons(head, kayak_rt::heap_cons(string_list_append(payload), kayak_rt::heap_cons(str_lit!("\n(atoms"), kayak_rt::heap_cons(string_list_append(km_entries(seen, nil::<Str>())), kayak_rt::heap_cons(str_lit!(")\n(keys"), kayak_rt::nil()))))));
-    let ko = offsets_from(string_length_i64(pre), keys, nil::<i64>());
-    let reads_at = i64_plus(ko.1, 2i64);
-    let mid = string_list_append(kayak_rt::heap_cons(str_lit!(")\n(reads"), kayak_rt::heap_cons(string_list_append(frecs), kayak_rt::heap_cons(str_lit!(")\n(nodes"), kayak_rt::nil()))));
-    let no = offsets_from(i64_plus(ko.1, string_length_i64(mid)), nodes, nil::<i64>());
-    let index_at = i64_plus(no.1, string_length_i64(str_lit!(")\n(index")));
-    let ix = map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: Product_11_12<i64, i64>| {
-        string_list_append(kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(fixed(x.0, 19i64), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(fixed(x.1, 8i64), kayak_rt::nil())))))
-    })), pairs_sorted(zip_pairs(hashes, places, nil::<Product_11_12<i64, i64>>())));
-    let count = size(places);
-    let places_at = i64_plus(i64_plus(index_at, i64_star(count, index_width())), string_length_i64(str_lit!(")\n(places")));
-    string_list_append(kayak_rt::heap_cons(pre, kayak_rt::heap_cons(string_list_append(keys), kayak_rt::heap_cons(mid, kayak_rt::heap_cons(string_list_append(nodes), kayak_rt::heap_cons(str_lit!(")\n(index"), kayak_rt::heap_cons(string_list_append(ix), kayak_rt::heap_cons(str_lit!(")\n(places"), kayak_rt::heap_cons(string_list_append(places_entries(places, ko.0, no.0, nil::<Str>())), kayak_rt::heap_cons(str_lit!(")\n(at "), kayak_rt::heap_cons(fixed(reads_at, 10i64), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(fixed(index_at, 10i64), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(fixed(count, 8i64), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(fixed(places_at, 10i64), kayak_rt::heap_cons(str_lit!(")\n"), kayak_rt::nil()))))))))))))))))))
+#[inline]
+pub fn texts_bytes(ts: List<Str>) -> List<Dbytes> {
+    if null_p(ts) {
+        nil::<Bytes>()
+    } else {
+        kayak_rt::heap_cons(db_text_bytes(car(ts)), texts_bytes(cdr(ts)))
+    }
+}
+
+// A segment's bytes (kayak-db 9, `db-binary.md`): its first line `head`;
+// its directory; its values (`payload`, in order); its records' keys'
+// texts; the other groups' keys its records read (`frecs`, by label); its
+// records (`rs`, by place); their reads; its index, `hashes` the records'
+// keys', in their order.
+pub fn segment_bytes(head: Str, payload: List<Dbytes>, rs: List<kayak_rt::data::DataAt<'static, Rec9>>, frecs: List<Str>, hashes: List<i64>) -> Dbytes {
+    let hb = db_text_bytes(head);
+    let kbs = texts_bytes(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), r: kayak_rt::data::DataAt<'static, Rec9>| {
+        let tagcase_ = r;
+        if Rec9::__is_Rec9(tagcase_) {
+            let (p, fl, v, c, f, vo, vl, kt, ds,) = Rec9::__Rec9(tagcase_);
+            kt
+        } else { kayak_rt::data::no_variant() }
+    })), rs));
+    let fbs = texts_bytes(frecs);
+    let count = size(rs);
+    let dir = bytes_count(hb);
+    let values_at = i64_plus(dir, 64i64);
+    let keys_at = i64_plus(values_at, bytes_total(payload, 0i64));
+    let reads_at = i64_plus(keys_at, bytes_total(kbs, 0i64));
+    let records_at = i64_plus(i64_plus(i64_plus(reads_at, 4i64), i64_star(8i64, size(frecs))), bytes_total(fbs, 0i64));
+    let deps_at = i64_plus(records_at, i64_star(64i64, count));
+    let index_at = i64_plus(deps_at, i64_star(16i64, deps_count(rs, 0i64)));
+    let end = i64_plus(index_at, i64_star(16i64, count));
+    let b = the::<Dbytes>(make_bytevector(i64_to_int(end), int_to_u8(int_lit(0))));
+    bytes_copied_x(b, 0i64, kayak_rt::heap_cons(hb, kayak_rt::nil()));
+    b_s64_set_x(b, dir, values_at);
+    b_s64_set_x(b, i64_plus(dir, 8i64), keys_at);
+    b_s64_set_x(b, i64_plus(dir, 16i64), reads_at);
+    b_s64_set_x(b, i64_plus(dir, 24i64), records_at);
+    b_s64_set_x(b, i64_plus(dir, 32i64), deps_at);
+    b_s64_set_x(b, i64_plus(dir, 40i64), index_at);
+    b_s64_set_x(b, i64_plus(dir, 48i64), end);
+    b_s64_set_x(b, i64_plus(dir, 56i64), count);
+    bytes_copied_x(b, values_at, payload);
+    bytes_copied_x(b, keys_at, kbs);
+    b_u32_set_x(b, reads_at, size(frecs));
+    frecs_filled_x(b, i64_plus(reads_at, 4i64), 0i64, fbs);
+    bytes_copied_x(b, i64_plus(i64_plus(reads_at, 4i64), i64_star(8i64, size(frecs))), fbs);
+    recs_filled_x(b, records_at, deps_at, 0i64, rs, kbs, 0i64);
+    ix_filled_x(b, index_at, pairs_sorted(zip_pairs(hashes, map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), r: kayak_rt::data::DataAt<'static, Rec9>| {
+        let tagcase_ = r;
+        if Rec9::__is_Rec9(tagcase_) {
+            let (p, fl, v, c, f, vo, vl, kt, ds,) = Rec9::__Rec9(tagcase_);
+            p
+        } else { kayak_rt::data::no_variant() }
+    })), rs), nil::<Product_11_12<i64, i64>>())));
+    b
 }
 
 // How long a shard's chain grows, its whole and its deltas, before a save
@@ -6181,20 +6043,20 @@ pub fn shards_saved(mut d: Db, mut ns: List<i64>, mut keep: kayak_rt::Proc1s<'st
                     let old = where_files(r#where);
                     let put = touched_of(d, car(ns));
                     let ch = chain_at(d, car(ns));
-                    let delta = (not(null_p(ch)) && not(string_eq_p(text, str_lit!(""))) && not(null_p(put)) && not(i64_member_p(car(ns), get(d.23))) && i64_lt(size(ch), chain_most()));
+                    let delta = (not(null_p(ch)) && i64_gt(bytes_count(text), 0i64) && not(null_p(put)) && not(i64_member_p(car(ns), get(d.23))) && i64_lt(size(ch), chain_most()));
                     let base = chain_base(d, car(ns));
                     let is = if delta {
                         ids_merged(put, numbers_from(i64_star(car(ns), shard_span()), base, next, nil::<i64>()), nil::<i64>())
                     } else {
                         numbers_from(i64_star(car(ns), shard_span()), 0i64, next, nil::<i64>())
                     };
-                    let tagcase_ = nodes_files(d, car(ns), is, keep, not(delta), made_files(nil::<Str>(), nil::<Str>(), nil::<kayak_rt::data::DataAt<'static, DbFile>>(), nil::<Str>(), km_none(), 0i64, 0i64, km_none(), nil::<Str>(), 0i64));
-                    if MadeFiles::__is_MadeFiles(tagcase_) {
-                        let (keys, nodes, files, payload, seen, labels, at, fkeys, frecs, r#fn,) = MadeFiles::__MadeFiles(tagcase_);
+                    let tagcase_ = nodes_files(d, car(ns), is, keep, not(delta), made9(nil::<kayak_rt::data::DataAt<'static, Rec9>>(), nil::<kayak_rt::data::DataAt<'static, DbFile>>(), nil::<Bytes>(), 0i64, km_none(), nil::<Str>(), 0i64));
+                    if Made9::__is_Made9(tagcase_) {
+                        let (recs, files, payload, at, fkeys, frecs, r#fn,) = Made9::__Made9(tagcase_);
                         let file = string_append(str_lit!("g"), string_append(get(d.15), string_append(h, string_append(str_lit!("."), run))));
                         let vs = db_value_names(d, is, nil::<Str>());
                         let had = ids_had(d, is, nil::<i64>());
-                        let t = segment_text(string_list_append(kayak_rt::heap_cons(shard_head(), kayak_rt::heap_cons(i64_to_string(next), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(at), kayak_rt::heap_cons(if delta {
+                        let t = segment_bytes(string_list_append(kayak_rt::heap_cons(shard_head(), kayak_rt::heap_cons(i64_to_string(next), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(at), kayak_rt::heap_cons(if delta {
                             str_lit!(" delta")
                         } else {
                             str_lit!(" whole")
@@ -6204,9 +6066,7 @@ pub fn shards_saved(mut d: Db, mut ns: List<i64>, mut keep: kayak_rt::Proc1s<'st
                             ch
                         } else {
                             old
-                        }))), kayak_rt::heap_cons(str_lit!(")\n"), kayak_rt::nil())))))))), reverse(payload), seen, reverse(keys), reverse(frecs), reverse(nodes), map(kayak_rt::as_proc(kayak_rt::closure1s((ns,), |(ns,), i: i64| {
-                            i64_minus(i, i64_star(car(ns), shard_span()))
-                        })), had), ids_hashes(d, had, nil::<i64>()));
+                        }))), kayak_rt::heap_cons(str_lit!(")\n"), kayak_rt::nil())))))))), reverse(payload), reverse(recs), reverse(frecs), ids_hashes(d, had, nil::<i64>()));
                         let w = if delta {
                             where_of(kayak_rt::heap_cons(file, append(old, append(where_values(r#where), vs))))
                         } else {
@@ -6281,7 +6141,7 @@ pub fn db_saved(d: Db, whose: Str, keep: kayak_rt::Proc1s<'static, kayak_rt::dat
     set(d.11, g);
     set(d.13, get(d.12));
     set(d.12, kayak_rt::heap_cons(name, kayak_rt::nil()));
-    onto(r.0, onto(r.1, kayak_rt::heap_cons(db_file(name, text), kayak_rt::nil())))
+    onto(r.0, onto(r.1, kayak_rt::heap_cons(db_file(name, db_text_bytes(text)), kayak_rt::nil())))
 }
 
 // What lists the database's files (kayak-db 5): their names.
@@ -6492,7 +6352,7 @@ pub fn heads_scanned_x(mut d: Db, mut rd: Reader, mut names: List<Str>, mut whos
                 return set(d.16, bumped(zeros(durabilities()), i64_minus(durabilities(), 1i64), r, 0i64));
             }
         } else {
-            let tagcase_ = head_scanned_x(d, rd.call(car(names)), whose);
+            let tagcase_ = head_scanned_x(d, db_bytes_text(rd.call(car(names))), whose);
             if HeadRead::__is_HeadRead(tagcase_) {
                 let (r, l,) = HeadRead::__HeadRead(tagcase_);
                 (names, read, rev, last) = (cdr(names), kayak_rt::heap_cons(car(names), read), if i64_gt(r, rev) {
@@ -6573,7 +6433,7 @@ pub fn heads_read(mut rd: Reader, mut names: List<Str>, mut whose: Str, mut acc:
                 names = cdr(names);
                 continue;
             } else {
-                let t = rd.call(car(names));
+                let t = db_bytes_text(rd.call(car(names)));
                 let e = head_start(t, whose);
                 (names, acc) = (cdr(names), if string_eq_p(t, str_lit!("")) {
                     kayak_rt::heap_cons(head_text(car(names), str_lit!(""), -1i64), acc)
@@ -6673,13 +6533,13 @@ pub fn groups_listed_x(mut d: Db, mut ns: List<Str>, mut p: Str) -> () {
                     let tagcase_ = db_shard(d, k);
                     if Shard::__is_Shard(tagcase_) {
                         let (h0, w0, t0, next, loaded, dirty,) = Shard::__Shard(tagcase_);
-                        sm_set_x(d, k, shard(h0, where_of(newest_inserted(x, where_files(w0))), str_lit!(""), 0i64, false, false))
+                        sm_set_x(d, k, shard(h0, where_of(newest_inserted(x, where_files(w0))), bytes_none(), 0i64, false, false))
                     } else { kayak_rt::data::no_variant() }
                 } else {
                     let m = get(d.6);
                     set(d.6, i64_plus(m, 1i64));
                     set(d.5, km_put(get(d.5), h, m));
-                    sm_set_x(d, m, shard(h, x, str_lit!(""), 0i64, false, false))
+                    sm_set_x(d, m, shard(h, x, bytes_none(), 0i64, false, false))
                 }
             } else {
                 ()
@@ -6766,7 +6626,7 @@ pub fn db_foreign_heads(mut names: List<Str>, mut rd: Reader, mut whose: Str) ->
         if null_p(names) {
             return nil::<Str>();
         } else if (i64_gt_eq(head_gen(car(names)), 0i64) && {
-            let t = rd.call(car(names));
+            let t = db_bytes_text(rd.call(car(names)));
             (not(string_eq_p(t, str_lit!(""))) && not(string_eq_p(head_whose(t), whose)))
         }) {
             return kayak_rt::heap_cons(car(names), db_foreign_heads(cdr(names), rd, whose));
@@ -6787,7 +6647,7 @@ pub fn heads_ancestors(mut rd: Reader, mut todo: List<Str>, mut present: List<St
             todo = cdr(todo);
             continue;
         } else {
-            let t = rd.call(car(todo));
+            let t = db_bytes_text(rd.call(car(todo)));
             let e = if string_eq_p(t, str_lit!("")) {
                 the::<i64>(-1i64)
             } else {

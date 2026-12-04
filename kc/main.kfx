@@ -112,6 +112,26 @@
             (data b (tagcase (bytes->utf8 b) (text s-utf8 (utf8->string s-utf8)) (bad k "")))
             (failed e ""))))
 
+      "A database's file's bytes (kayak-db 9: a segment's are binary, a
+       head's and a value's text); none if it is not there."
+      (define read-bytes-or-none (subr qe (string) dbytes)
+        (lambda (path)
+          (tagcase (the (sumof (data dbytes) (failed io-error)) (read-file path))
+            (data b b)
+            (failed e (bytes-none)))))
+
+      (define write-bytes-unflushed (subr qe (string dbytes) unit)
+        (lambda (path b)
+          (tagcase (write-file-unflushed path b)
+            (done u #u)
+            (failed e (fail-with (string-append "cannot write " (string-append path (string-append ": " (extract e detail)))) 1)))))
+
+      (define write-bytes (subr qe (string dbytes) unit)
+        (lambda (path b)
+          (tagcase (write-file path b)
+            (done u #u)
+            (failed e (fail-with (string-append "cannot write " (string-append path (string-append ": " (extract e detail)))) 1)))))
+
       (define write-text-unflushed (subr qe (string string) unit)
         (lambda (path text)
           (tagcase (write-file-unflushed path (the (bytevectorof @io) (utf8->bytes (string->utf8 text))))
@@ -217,7 +237,7 @@
         (lambda (d dbp now)
           (let* ((dir (string-append dbp ".d"))
                  (names (listed dir))
-                 (rd (lambda ((name string)) (read-text-or-none (db-path dbp name))))
+                 (rd (lambda ((name string)) (read-bytes-or-none (db-path dbp name))))
                  ;; Another kc's heads and files, if not written lately
                  ;; (C563), at every eighth generation: when kc changes,
                  ;; every file there is the old kc's, each looked at; the
@@ -243,7 +263,7 @@
                 ;; written last, names what is believed, and a value is
                 ;; believed only if its fingerprint is the graph's, so one lost
                 ;; in a crash is made again.
-                (begin (tagcase (car fs) (db-file (name text) (if (db-prefix? name "h.") (write-text (db-path dbp name) text) (write-text-unflushed (db-path dbp name) text))))
+                (begin (tagcase (car fs) (db-file (name b) (if (db-prefix? name "h.") (write-bytes (db-path dbp name) b) (write-bytes-unflushed (db-path dbp name) b))))
                        (files-written dbp (cdr fs)))))))
 
       (define-rec
@@ -725,7 +745,7 @@
         (tagcase (opts-of (the (listof string acyclic) (args)) "" #f "" nil)
           (opts (dbp stats rt0 rest)
             (let* ((started (set phase-at (clock)))
-                   (d (if (string=? dbp "") (db-make) (db-opened (lambda ((name string)) (read-text-or-none (db-path dbp name)))
+                   (d (if (string=? dbp "") (db-make) (db-opened (lambda ((name string)) (read-bytes-or-none (db-path dbp name)))
                                                               (lambda () (listed (string-append dbp ".d")))
                                                               kc-whose)))
                    (opened (phase! "open"))

@@ -35,7 +35,7 @@
     (lambda (fs) (if (null? fs) nil (cons (tagcase (car fs) (db-file (n t) n)) (files-named (cdr fs)))))))
 
 (define-rec
-  (file-in (subr qe ((listof db-file acyclic) string reader) string)
+  (file-in (subr qe ((listof db-file acyclic) string reader) dbytes)
     (lambda (fs name before)
       (cond ((null? fs) (before name))
             ((tagcase (car fs) (db-file (n t) (string=? n name))) (tagcase (car fs) (db-file (n t) t)))

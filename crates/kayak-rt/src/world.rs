@@ -170,10 +170,15 @@ pub fn bytevector_u8_set_x(b: BytesAt<'_>, i: Int, v: u8) {
 
 /// Whether endianness `e` is big; `little` is not; anything else fails.
 fn big_endian(e: Symbol, what: &str) -> bool {
-    match &*e.name().text() {
-        "big" => true,
-        "little" => false,
-        _ => fail(&format!("{what}: an endianness is `little` or `big`")),
+    // Compared in place (`Str::is`): no text made at each read and write
+    // (C680: kayak-db 9 reads a record a dozen of them).
+    let n = e.name();
+    if n.is("little") {
+        false
+    } else if n.is("big") {
+        true
+    } else {
+        fail(&format!("{what}: an endianness is `little` or `big`"))
     }
 }
 

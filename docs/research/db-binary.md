@@ -107,3 +107,20 @@ A database of kayak-db 8 is not read: a head names its format
    census, perf of a one-body edit.
 3. Then, as the measures say: values in a file apart from records
    (§F), smaller shards (the user's (1a)), XXH3-64 (TODO §69).
+
+## What it came to (C680, kc-bench `plain` 1000, best of 3)
+
+| step | C679 | kayak-db 9 |
+|---|---|---|
+| cold | 808 ms | 675 |
+| same | 45.7 | 27.3 |
+| comment | 167.8 | 140.5 |
+| body | 342.3 | 313.7 (load 105 → 88, queries 189 → 155, save 38 → 62) |
+| undo | 276.2 | 256 |
+| fix-forward | 355.5 | 319.5 |
+
+A whole segment 3.66 MB (kayak-db 8's text 4.45 MB). A save's time
+grew: a collection now falls in it (`perf`: half its samples
+`collect_as`), the allocation moved from the reads before it; the edit's
+whole less. The endianness compared in place (`Str::is`, not a `String`
+each read and write): queries 165 → 155 ms.
