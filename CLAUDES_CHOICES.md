@@ -22286,3 +22286,36 @@ KFX had not: step 1 of `docs/research/data-bytes.md` (the plan, new).
   `bytes-as-utf8`, `strof`.
 - **Checked** (the sprint's gate): the pre-check, the corpus (111 agree
   with Fixpt).
+
+## C683. kayak-rt's data as bytes: Fixpt's format, written by the description, read by typed readers (2026-12-04)
+
+Step 2 of `docs/research/data-bytes.md`, its runtime half (the user's:
+"support everything Fixpt does for it"). `crates/kayak-rt/src/fxdata.rs`,
+ported from Fixpt's `fixpt-runtime/src/data.rs` (`fixpt-source` at the
+pin).
+- **Encoding**, as Fixpt's: the description compiled (`Plan`), its shape's
+  fingerprint, each part numbered by its structure (a part equal to an
+  earlier one written as a reference back), the value written with its
+  own stack; read from the value's words by the description alone
+  (kayak-rt's objects Fixpt's layout: `HeapWord::object_field`,
+  `object_field_count`, `is_char`, `is_f32`, new). A sum's arm found by
+  its tag's name (kayak's tags are one object a crate, not interned). A
+  bignum past `i128` written by its two's complement bits.
+- **Decoding, typed** (the design note's decision): kayak's sums keep their
+  payload's Rust type, which every read checks, so kfx is to write each
+  `T`'s decoder of this module's `Reader`: an integer of a kind in its
+  range, a float, a character, a boolean, unit, `nil`, a symbol, a
+  string, `utf8`, bytevector, a union of atoms, a compound opened and
+  closed (numbered as it begins, as Fixpt's), a sum's arm, a list in a
+  loop. `node` reads a reference by reading the part it refers to again,
+  at the type where it is read (`bad` at the reference if not of it).
+  `bytes_to_data` checks the header (`FXD`, the version, the shape's
+  fingerprint) and that nothing follows: `(data V)` or `(bad K)`, `K` the
+  offset Fixpt's gives.
+- **Tests**: Fixpt's example of `fx26.md` byte for byte, and read back; a
+  repeated string written once and referred to; a bignum past `i128`
+  round trip; 300 at `u8` `bad` at 12; a cut `bad` at its end; a wrong
+  magic `bad` at 0.
+- **Not yet** (step 2's other half): the forms in KFX's checker, the data
+  descriptions, the decoders kfx writes; the engine's and tier 1's.
+- **Checked** (the sprint's gate): the pre-check, clippy of kayak-rt.

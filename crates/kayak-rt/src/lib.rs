@@ -26,6 +26,8 @@ mod eqtable;
 mod escape;
 mod fixed;
 mod float;
+/// Data in a binary form (C683, Fixpt's `data->bytes`, `bytes->data`).
+pub mod fxdata;
 mod handle;
 mod heap;
 mod int;

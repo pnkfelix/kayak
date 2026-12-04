@@ -2334,6 +2334,38 @@ impl HeapWord {
         self.object_header().map(|h| ((h >> 3) & 0xff) as u8)
     }
 
+    /// Whether it is a character's immediate.
+    #[inline(always)]
+    pub(crate) fn is_char(self) -> bool {
+        self.immediate() == Some(IMM_CHAR)
+    }
+
+    /// Whether it is an `f32`'s immediate.
+    #[inline(always)]
+    pub(crate) fn is_f32(self) -> bool {
+        self.immediate() == Some(IMM_F32)
+    }
+
+    /// Its object's fields as Fixpt counts them, but the trailer (C683,
+    /// `data`): a product's, a sum's tag and payload (and kayak's payload's
+    /// type after them).
+    pub(crate) fn object_field_count(self) -> usize {
+        let h = self
+            .object_header()
+            .unwrap_or_else(|| crate::fail("a field of what is no object"));
+        (kayak_layout::H_FIELDS.get(h) as usize).saturating_sub(1)
+    }
+
+    /// Its object's field `i`, counted from its header (C683, `data`).
+    pub(crate) fn object_field(self, i: usize) -> HeapWord {
+        if i >= self.object_field_count() {
+            crate::fail("a field past an object's");
+        }
+        // SAFETY: an object's word, its fields after its header, `i` one of
+        // them (just checked).
+        unsafe { *self.header_ptr().add(1 + i).cast::<HeapWord>() }
+    }
+
     /// The address of the header of the object it is to: a census's key.
     #[inline(always)]
     pub(crate) fn header_addr(self) -> usize {

@@ -63,3 +63,28 @@ Fixpt's specification: `docs/fx26.md`, "Data as bytes" (b8a6074b,
    kc's datum type in segments and values' own files (kayak-db 10), read
    back by `bytes->data` with no text; `fsum`, the check's memo,
    `db-get-data`'s values first. Measured: the census, kc-bench.
+
+## Decisions in step 2 (2026-12-04)
+
+The user, correcting: "support everything Fixpt does for it" (all of
+`data->bytes`'s types), as read.
+
+- **Encoding is generic, decoding typed.** kayak-rt's objects are Fixpt's
+  layout but for one field: a sum keeps its payload's Rust type
+  (`SumDesc`), which every typed read checks (`sum_payload`), and all sums
+  are one Rust type, `Sum`. So `data->bytes` reads a value's words, as
+  Fixpt's `data.rs` reads its heap's, by the data description alone; but
+  `bytes->data` cannot make a sum or a datatype's value from the
+  description: kfx writes a decoder for `T` at each `(bytes->data T b)`,
+  of kayak-rt's readers (a tag, an integer in LEB128 within a width's
+  range, text, a reference), each sum's arm made at its payload's type
+  (`sum_of`), each datatype's value by its constructor. As the user
+  wants the Rust kfx writes to read as a transcription.
+- **References read again.** A reference to an earlier part is decoded
+  from that part's bytes again, at the type where the reference is read
+  (Fixpt checks a reference against that type; kayak's representations
+  differ by type where Fixpt's do not). KFX has no `eq?`, so no program
+  sees that the part is not one object.
+- **KFX's checker has no key description yet** (its `identity-of` takes
+  keys by identity alone, C634): the data description is written anew,
+  after Fixpt's `key_desc` and `desc_syn` (`keys.rs`).
