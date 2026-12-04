@@ -1472,7 +1472,7 @@
                  (not (char=? (car cs) #\#))
                  (not (string=? q "."))
                  (not (all? (lambda ((c char)) (or (char-numeric? c) (char=? c #\-))) cs))
-                 (not (any? (lambda ((c char)) (or (char-whitespace? c) (has-char-in? "()\"|\\;'" c))) cs))))))
+                 (not (any? (lambda ((c char)) (or (char-whitespace? c) (char-in? c "()\"|\\;'"))) cs))))))
       (define-rec
         (qs-text (subr kfx (sexp) string)
           (lambda (d)

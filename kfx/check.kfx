@@ -350,12 +350,10 @@
 (define after-dots (subr kfx (string) string)
   (lambda (x) "What follows the first `..` of `x`." (list->string (chars-after-dots (string-chars x)))))
 
-(define-rec
-  (char-from? (subr kfx (string char i64 i64) bool)
-    (lambda (s c i n) (and (i64< i n) (or (char=? (string-ref-i64 s i) c) (char-from? s c (i64+ i 1) n))))))
-
+"Whether `c` is one of `s`'s characters: FX-26's `char-in?` (C678), which
+ kayak-rt does on the string's code points where they are."
 (define has-char-in? (subr kfx (string char) bool)
-  (lambda (s c) (char-from? s c 0 (string-length-i64 s))))
+  (lambda (s c) (char-in? c s)))
 
 (define-rec
   (repeated? (subr kfx (strings) bool)

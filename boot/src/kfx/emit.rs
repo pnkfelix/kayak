@@ -2988,7 +2988,7 @@ pub mod emitter {
         (not(null_p(cs)) && not(char_eq_p(car(cs), '#')) && not(string_eq_p(q, str_lit!("."))) && not(all_p(kayak_rt::as_proc(kayak_rt::closure1s((), |(), c: char| {
             (char_numeric_p(c) || char_eq_p(c, '-'))
         })), cs)) && not(any_p(kayak_rt::as_proc(kayak_rt::closure1s((), |(), c: char| {
-            (char_whitespace_p(c) || has_char_in_p(str_lit!("()\"|\\;'"), c))
+            (char_whitespace_p(c) || char_in_p(c, str_lit!("()\"|\\;'")))
         })), cs)))
     }
 

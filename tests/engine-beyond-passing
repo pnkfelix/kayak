@@ -91,6 +91,8 @@ import-with-syntax/main-own.fx
 import-with-syntax/main-pairs.fx
 import-with-syntax/main-poly.fx
 import-with-syntax/main-procedural.fx
+import-with-syntax/main-stypes-only.fx
+import-with-syntax/main-stypes.fx
 import-with-syntax/main-types.fx
 import-with-syntax/main-via-er-module.fx
 import-with-syntax/main-via-er.fx
@@ -107,6 +109,7 @@ kayak/checker/module-place-effects.fx
 kayak/checker/plambda-synth.fx
 kayak/checker/union-car.fx
 kayak/conventions/both-ways.fx
+kayak/datum/byte-ints.fx
 kayak/datum/byte-strings.fx
 kayak/datum/interned-across-collections.fx
 kayak/datum/macro-literals.fx
@@ -131,6 +134,7 @@ kayak/made-code-x86_64/stubs-escapes.fx
 kayak/modules/included-order.fx
 kayak/modules/included-order/l.fx
 kayak/modules/values-in-order.fx
+kayak/toplevel/guard-fails-after-save.fx
 kayak/toplevel/shadowed.fx
 lemmas/cross.fx
 lemmas/nest.fx
@@ -213,6 +217,7 @@ macros/letrec-untyped.fx
 macros/many-chain.fx
 macros/many-copies.fx
 macros/my-or.fx
+macros/narrow-covered.fx
 macros/oneof-binding.fx
 macros/oneof-shapes-written.fx
 macros/oneof-under-mu.fx
@@ -255,6 +260,8 @@ module-files/answer.fx
 module-files/defines-twice.fx
 module-files/linked-user.fx
 module-files/maker.fx
+module-files/phase1-empty-macro.fx
+module-files/phase1-uses-empty.fx
 module-files/with-local-f.fx
 modules/closure-two-of-one-type.fx
 modules/colons-macro.fx
@@ -270,6 +277,7 @@ modules/functor-max.fx
 modules/include-abstract-made.fx
 modules/include-bound-once.fx
 modules/include-two-of-one-type.fx
+modules/inline-members.fx
 modules/linked.fx
 modules/load-input-argument.fx
 modules/load-input.fx
@@ -320,7 +328,6 @@ native/bloblet-tree.fx
 native/bytevector-sum.fx
 native/capture-across-collecting.fx
 native/captures.fx
-native/char-reads.fx
 native/eqtables.fx
 native/flat-ints.fx
 native/flat-sums-fail.fx
@@ -370,6 +377,7 @@ process/basic.fx
 processes/closures.fx
 processes/deadlock.fx
 processes/exchange.fx
+processes/flush.fx
 processes/own-place.fx
 processes/pselect-cell.fx
 processes/pselect-deadline.fx
@@ -379,9 +387,12 @@ processes/race-compute.fx
 processes/race-deadline.fx
 processes/race-stopped.fx
 processes/race.fx
+processes/reads-int-global.fx
 processes/reply.fx
 processes/self.fx
 processes/sendable.fx
+processes/worker-adopt-relay.fx
+processes/worker-adopt-turn.fx
 recursive/family-knot.fx
 recursive/frozenblob.fx
 recursive/mu-and-name.fx
@@ -411,7 +422,11 @@ run/letfreeze-into-place.fx
 run/letfreeze.fx
 run/list-regions.fx
 run/list.fx
+run/mapping-walk-changed.fx
+run/mapping-walk-nowhere.fx
 run/marks-of.fx
+run/members-reexported-chain.fx
+run/module-members-inlined.fx
 run/oneshot-once.fx
 run/oneshot-twice.fx
 run/quoted-parts.fx

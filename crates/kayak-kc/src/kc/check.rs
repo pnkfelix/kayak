@@ -1759,24 +1759,11 @@ pub fn after_dots(x: Str) -> Str {
     list_to_string(chars_after_dots(string_chars(x)))
 }
 
-pub fn char_from_p(mut s: Str, mut c: char, mut i: i64, mut n: i64) -> bool {
-    loop {
-        if i64_lt(i, n) {
-            if char_eq_p(string_ref_i64(s, i), c) {
-                return true;
-            } else {
-                i = i64_plus(i, 1i64);
-                continue;
-            }
-        } else {
-            return false;
-        }
-    }
-}
-
+// Whether `c` is one of `s`'s characters: FX-26's `char-in?` (C678), which
+// kayak-rt does on the string's code points where they are.
 #[inline]
 pub fn has_char_in_p(s: Str, c: char) -> bool {
-    char_from_p(s, c, 0i64, string_length_i64(s))
+    char_in_p(c, s)
 }
 
 pub fn repeated_p(mut xs: Strings) -> bool {

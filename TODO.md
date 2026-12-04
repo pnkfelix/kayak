@@ -3066,3 +3066,31 @@ old pin. C673's commit lost 5131 so; restored from C672 and stamped by a
   prune drop nothing a memo put back unless its key is at the pin; or
   bring the answers back from a check that fails after kayak-checks ran.
 - Meanwhile: after a pin move, check with `--all` before committing.
+
+## 69. XXH3-64 for hashing and fingerprinting (the user, 2026-12-04)
+
+The user: "File a Todo to look into XXH3-64 for hashing/fingerprinting".
+Today every hash and fingerprint is FNV-1a 64, a character at a time:
+lib/db.kfx's (`db-fnv-chars`, `db-fnv-text`, `fnv-string`: each value's
+fingerprint, each key's in the `ktab`, C670), kayak-heap's string and
+symbol hashes (`text.rs`, Fixpt's `symbol_hash_of`, which tables' bucket
+order follows), the shard format's. XXH3-64 reads 8 to 64 bytes a step
+(SIMD where there is any), so long text costs a fraction: the db's
+values are 2.48 MB of a plain-1000 shard. To look into:
+- **Measure first**: an edit's time in FNV (perf on plain 1000: the
+  values' fingerprints at save, the keys' at lookup); `fnv` against
+  XXH3-64 in kayak-rt on the same strings (short keys, long values).
+- **Where it may go**: the db's fingerprints (a format version: kayak-db
+  9 may carry it, its records binary); the `ktab`'s key hash (in memory
+  only, free to change); not the symbol and string hashes Fixpt's
+  tables share (`symbol-name-hash`, bucket order), unless Fixpt moves.
+- **Fixpt first**: a KFX primitive for it is Fixpt's to add first
+  (`docs/requests/fixpt-fast-data.md` item 3, `bytes-fingerprint`,
+  offered FNV-1a 64, XXH3-64 or SipHash-1-3: the algorithm Fixpt picks is
+  the one kc's files should use, so that a fingerprint means the same on
+  both sides). Until then kayak-rt may use it beneath an existing
+  operation only where nothing on disk or shared with Fixpt depends on
+  the numbers.
+- **The code**: the `xxhash-rust` crate (its `xxh3` feature, no
+  `unsafe` in kayak's own code) or a port of the reference; a
+  dependency to weigh against kayak's few.

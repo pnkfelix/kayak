@@ -950,7 +950,7 @@
 (runtime-fn "string<=?" kayak)
 (runtime-fn "string>?" kayak)
 (runtime-fn "string>=?" kayak)
-(emitted "char-in?" kayak)
+(runtime-fn "char-in?" kayak)
 (runtime-fn "make-mapping" kayak)
 (runtime-fn "mapping-ref" kayak)
 (runtime-fn "mapping-has?" kayak)

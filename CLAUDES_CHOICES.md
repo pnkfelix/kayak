@@ -22156,3 +22156,25 @@ escape sequences".
 - **Checked** (the sprint's gate): the pre-check (49 s), the corpus
   re-blessed and run, `io-programs.py` (11 agree) and
   `async-io-programs.py`, clippy of both crates.
+
+## C678. `char-in?` in KFX; XXH3-64 filed (2026-12-04)
+
+The user, of C677's `has-char-in?`: "Why not add `char-in?` to KFX instead
+of using what sounds like a slower path?", and "File a Todo to look into
+XXH3-64 for hashing/fingerprinting".
+- **`char-in?`** (FX-26's, its type in `check-defs.kfx` since long): off
+  `restrict.kfx`'s list of what KFX has not yet (C156); kayak-rt's
+  `char_in_p`, the string's code points looked at where they are
+  (`Str::points`), no list made. kfx's `has-char-in?` (28 callers in kfx
+  and kc) is it now, `char-from?` (a `string-ref-i64` a character) gone;
+  C677's `qs-plain?` calls it. Two generations: kfx taught it first, then
+  kfx's own sources given it (the boot kfx refused it, C156).
+- **Fixpt's `native/char-reads.fx`** (`char-in?` of an empty string and
+  of a long one) is KFX's now, beyond KFX no longer: its Rust and the
+  engine agree with Fixpt (239 of 239); the lists blessed
+  (`--bless-drop`, its move), with 19 that agreed and were not on them.
+- **TODO §69**: XXH3-64 for the db's fingerprints and the `ktab`'s key
+  hash, measured first; on disk only with Fixpt's choice of
+  `bytes-fingerprint` (our request's item 3).
+- **Checked** (the sprint's gate): the pre-check, the corpus re-blessed
+  and run, clippy of kayak-rt.

@@ -54,6 +54,8 @@ made-code-arm64/typed-calls.fx
 made-code-x86_64/typed-calls.fx
 module-files/answer-types.fx
 module-files/bump.fx
+module-files/effect-param-core.fx
+module-files/effect-param-holder.fx
 module-files/linked-dep.fx
 module-files/linked-sigs.fx
 module-files/mp-base.fx
@@ -89,6 +91,7 @@ modules/hide-include.fx
 modules/hide-type-not-value.fx
 modules/hide.fx
 modules/import-list-and-family.fx
+modules/import-members.fx
 modules/import.fx
 modules/include-abstract-alias.fx
 modules/include-abstract-hidden-ok.fx
@@ -133,6 +136,7 @@ modules/types-ahead.fx
 modules/width.fx
 modules/with-falls-back.fx
 native/blobrefs.fx
+native/char-reads.fx
 native/dead-slot.fx
 native/deep.fx
 native/fixed-width-ops.fx

@@ -646,6 +646,13 @@ pub fn flatarray_length_i64(a: FlatArray<i64>) -> i64 {
 
 // Characters.
 
+/// `(char-in? c s)` (FX-26's; C678): whether `c` is one of `s`'s
+/// characters, its code points looked at where they are.
+#[inline]
+pub fn char_in_p(c: char, s: Str) -> bool {
+    s.points().contains(&(c as u32))
+}
+
 #[inline]
 pub fn char_eq_p(a: char, b: char) -> bool {
     a == b
