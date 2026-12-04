@@ -21694,3 +21694,39 @@ the forms whose memo misses).
   own.
 - **The full check**: all passed, 4 min 52 s (pre-check 37 s); kc-bench's
   modules one-body edit 186.5 ms (-17% on the last five commits' median).
+
+## C663. A form's module facts by its files, as data: a fact changed costs each form little (2026-12-03)
+
+The user, offered per-form load or per-form facts next: "per-form facts
+sounds more important to me than per-form load. But also: why not
+both?" Both, facts first: their cost is a fan-out (every form's
+`mfacts` run again when any fact changes), load's linear.
+- **Measured first** (perf, variadic 300, a one-body edit, 216 ms):
+  `mfacts` ~15% of the samples, its 300 runs each reading its form's
+  located datum (`lform`), from the database's text in a run of `kc`,
+  to learn the files its nodes are of; `objects` ~13% (each form's
+  `asm-item` read: next).
+- **Not each form's facts its own query**: the check is one query, so a
+  form's facts are made from all of them, and a fact changed runs every
+  form's `mfacts`. Making that run cheap instead:
+  - **`ffiles PATH KEY`**: the files the form's nodes are of, data, made
+    when the form changes; `mfacts` reads it, not the form.
+  - **`mfacts-all` as data**, a list each file `(FILE FACT ...)`: in the
+    run that ran the check, as made, nothing read.
+  - **`mfacts` as data**, its form's files' facts.
+  - **`dbody`**: a query's body giving data (C661's `qr-data`), for kc's
+    dispatcher (`kc-run`).
+- **kc-bench's need**: `ffiles` the edited form's own query, with
+  `checked`, `interface` and the rest (scripts/kc-bench.py); `mfacts`
+  no longer runs for a body edit, its form's files as they were.
+- **kc-steps' expected runs** (scripts/kc-steps.py): an edit's form's
+  `ffiles` where its `mfacts` was; a new form, or a fact changed, both.
+- **Measured after**: variadic's one-body edit 216 to 184 ms (its
+  queries 136 to 107), modules' 180, macros' add 690; a cold build a
+  query more each form (plain 1000: 4019 to 5020 bodies).
+- **Next**: per-form load; `objects`' reads of every form's `asm-item`.
+- **The full check**: all passed, 4 min 20 s (pre-check 11 s; the first
+  failed at kc-steps' expected runs, above); kc-bench's variadic one-body
+  edit 190.7 ms (-17%), `asm-entry` alone beyond the need; plain 1000's
+  comment edit 227.8 ms (+16%; 196 in a run before it, to watch); cold
+  builds within 15%.

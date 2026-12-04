@@ -154,8 +154,9 @@ def session(n, kind="plain"):
                 ("fix-forward", fixed, None), ("add", added, None)]
     # The edited form's own queries, and the whole program's: no other
     # form's.
-    # (`objects`, C419: what a build is assembled of, by fingerprint.)
-    one = ["asm-item", "checked", "interface", "l0-item", "objects"]
+    # (`objects`, C419: what a build is assembled of, by fingerprint;
+    # `ffiles`, C663: the files the form's nodes are of, its facts' keys.)
+    one = ["asm-item", "checked", "ffiles", "interface", "l0-item", "objects"]
     return [
         ("cold", base, None),
         ("same", base, []),

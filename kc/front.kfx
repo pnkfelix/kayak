@@ -39,6 +39,9 @@
      query of one argument)."
     (define-type qbody (subr qe (db runner string string) string))
 
+    "A query's body that gives its value as data (C663, `qr-data`)."
+    (define-type dbody (subr qe (db runner string string) sexp))
+
     (hide
       (define kc-language (subr kfx (string) string)
         (lambda (path) (if (has-suffix? path ".kfx") "kfx" "fx26"))))
@@ -1917,26 +1920,30 @@
      `module-arg`, `module-had`, `module-made`) in the form `KEY`, each
      `(FILE POS WHAT)`, each file's the newest first, as `checked` has them:
      of the files its nodes are of (`%form:K`), not of where it is, so that
-     a form moved, or another changed, is as it was; `()` of most. Each
-     file's found in `mfacts-all`'s text by its line's start (C658), not
-     read whole: one form's facts changed, every form's `mfacts` runs, and
-     each is a search, not a parse of every fact."
-    (define q-mfacts qbody
+     a form moved, or another changed, is as it was; `()` of most. As data
+     (C663): one form's facts changed, every form's `mfacts` runs, each
+     reading only its form's files (`ffiles`) and `mfacts-all`, made as
+     data in the run that ran the check."
+    (define q-mfacts dbody
       (lambda (d run a-path a-key)
-        (let ((fs (files-onto (kc-lform d run a-path a-key) nil)))
+        (let ((fs (map (lambda ((x sexp)) (tagcase x (str (t f p) t) (else other "")))
+                       (items (db-get-data d run (key2 "ffiles" a-path a-key))))))
           (if (null? fs)
-              "()"
-              (let* ((text (db-get d run (key1 "mfacts-all" a-path)))
-                     (found (concat (map (lambda ((f string))
-                                           (let* ((k (string-append "\n" (string-append (kc-datum (str f "" 0)) "\t")))
-                                                  (i (string-search text k 0)))
-                                             (if (< i 0)
-                                                 nil
-                                                 (let* ((from (+ i (string-length k)))
-                                                        (to (string-search text "\n" from)))
-                                                   (list (substring text from (if (< to 0) (string-length text) to)))))))
-                                         fs))))
-                (string-append "(" (string-append (words-of found) ")")))))))
+              (lst nil "" 0 0)
+              (let ((groups (items (db-get-data d run (key1 "mfacts-all" a-path)))))
+                (lst (concat (map (lambda ((f string))
+                                    (let ((g (filter (lambda ((x sexp)) (tagcase (car (items x)) (str (t f2 p) (string=? t f)) (else other #f))) groups)))
+                                      (if (null? g) nil (cdr (items (car g))))))
+                                  fs))
+                     "" 0 0))))))
+
+    "`ffiles PATH KEY`: the files the form `KEY`'s nodes are of (C663), as
+     `mfacts` looks its facts up by: made when the form changes, so that
+     `mfacts`, run again whenever any form's facts change, reads these few
+     names, not the form."
+    (define q-ffiles dbody
+      (lambda (d run a-path a-key)
+        (lst (map (lambda ((f string)) (str f "" 0)) (files-onto (kc-lform d run a-path a-key) nil)) "" 0 0)))
 
     (hide
       (define-rec
@@ -1951,20 +1958,18 @@
     "`mfacts-all PATH`: every module fact `checked` holds (`mfacts`), the
      few a program has: made once a check, so that each form's `mfacts`
      reads them, not all `checked` holds, and is cut off when they are as
-     they were (a type of another form changed). A line each file
-     (C658), `\nFILE\tFACT ...`, its file written as a datum and its facts
-     the newest first, for `mfacts` to find by search."
-    (define q-mfacts-all qbody
+     they were (a type of another form changed). As data (C663), a list
+     each file, `(FILE FACT ...)`, its facts the newest first: in the run
+     that made it, read as made."
+    (define q-mfacts-all dbody
       (lambda (d run a-path a-key)
         (let* ((found (map (lambda ((x sexp)) (lst (cdr (items x)) "" 0 0))
                            (filter (lambda ((x sexp)) (sym-is? (car (items x)) "%mfact")) (kc-checked-types d run a-path))))
                (files (reverse (files-in-order found nil))))
-          (string-list-append
-           (map (lambda ((f string))
-                  (string-list-append
-                   (list "\n" (kc-datum (str f "" 0)) "\t"
-                         (words-of (map kc-datum (filter (lambda ((x sexp)) (tagcase (car (items x)) (str (t f2 p) (string=? t f)) (else other #f))) found))))))
-                files)))))
+          (lst (map (lambda ((f string))
+                      (lst (cons (str f "" 0) (filter (lambda ((x sexp)) (tagcase (car (items x)) (str (t f2 p) (string=? t f)) (else other #f))) found)) "" 0 0))
+                    files)
+               "" 0 0))))
 
     "A form's module facts, `mfacts PATH KEY`'s, read."
     (define kc-mfacts (subr qe (db runner string string) sexps)

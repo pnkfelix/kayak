@@ -44,6 +44,9 @@ pub mod kc_front {
     // query of one argument).
     pub type Qbody = kayak_rt::Proc4<'static, Db, Runner, Str, Str, Str>;
 
+    // A query's body that gives its value as data (C663, `qr-data`).
+    pub type Dbody = kayak_rt::Proc4<'static, Db, Runner, Str, Str, kayak_rt::data::DataAt<'static, Sexp>>;
+
     #[inline]
     pub fn kc_language(path: Str) -> Str {
         if has_suffix_p(path, str_lit!(".kfx")) {
@@ -4089,33 +4092,53 @@ pub mod kc_front {
     // `module-arg`, `module-had`, `module-made`) in the form `KEY`, each
     // `(FILE POS WHAT)`, each file's the newest first, as `checked` has them:
     // of the files its nodes are of (`%form:K`), not of where it is, so that
-    // a form moved, or another changed, is as it was; `()` of most. Each
-    // file's found in `mfacts-all`'s text by its line's start (C658), not
-    // read whole: one form's facts changed, every form's `mfacts` runs, and
-    // each is a search, not a parse of every fact.
-    pub fn q_mfacts(d: Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, run: kayak_rt::Proc2<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::data::DataAt<'static, Qresult>>, a_path: Str, a_key: Str) -> Str {
-        let fs = files_onto(kc_lform(d, run, a_path, a_key), nil::<Str>());
+    // a form moved, or another changed, is as it was; `()` of most. As data
+    // (C663): one form's facts changed, every form's `mfacts` runs, each
+    // reading only its form's files (`ffiles`) and `mfacts-all`, made as
+    // data in the run that ran the check.
+    pub fn q_mfacts(d: Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, run: kayak_rt::Proc2<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::data::DataAt<'static, Qresult>>, a_path: Str, a_key: Str) -> kayak_rt::data::DataAt<'static, Sexp> {
+        let fs = map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
+            let tagcase_ = x;
+            if Sexp::__is_Str(tagcase_) {
+                let (t, f, p,) = Sexp::__Str(tagcase_);
+                t
+            } else {
+                let other = tagcase_;
+                str_lit!("")
+            }
+        })), items(db_get_data(d, run, key2(str_lit!("ffiles"), a_path, a_key))));
         if null_p(fs) {
-            str_lit!("()")
+            lst(nil::<kayak_rt::data::DataAt<'static, Sexp>>(), str_lit!(""), 0i64, 0i64)
         } else {
-            let text = db_get(d, run, key1(str_lit!("mfacts-all"), a_path));
-            let found = concat(map(kayak_rt::as_proc(kayak_rt::closure1s((text,), |(text,), f: Str| {
-                let k = string_append(str_lit!("\n"), string_append(kc_datum(str(f, str_lit!(""), 0i64)), str_lit!("\t")));
-                let i = string_search(text, k, int_lit(0));
-                if _lt(i, int_lit(0)) {
-                    nil::<Str>()
-                } else {
-                    let from = _plus(i, string_length(k));
-                    let to = string_search(text, str_lit!("\n"), from);
-                    kayak_rt::heap_cons(substring(text, from, if _lt(to, int_lit(0)) {
-                        string_length(text)
+            let groups = items(db_get_data(d, run, key1(str_lit!("mfacts-all"), a_path)));
+            lst(concat(map(kayak_rt::as_proc(kayak_rt::closure1s((groups,), |(groups,), f: Str| {
+                let g = filter(kayak_rt::as_proc(kayak_rt::closure1s((f,), |(f,), x: kayak_rt::data::DataAt<'static, Sexp>| {
+                    let tagcase_ = car(items(x));
+                    if Sexp::__is_Str(tagcase_) {
+                        let (t, f2, p,) = Sexp::__Str(tagcase_);
+                        string_eq_p(t, f)
                     } else {
-                        to
-                    }), kayak_rt::nil())
+                        let other = tagcase_;
+                        false
+                    }
+                })), groups);
+                if null_p(g) {
+                    nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+                } else {
+                    cdr(items(car(g)))
                 }
-            })), fs));
-            string_append(str_lit!("("), string_append(words_of(found), str_lit!(")")))
+            })), fs)), str_lit!(""), 0i64, 0i64)
         }
+    }
+
+    // `ffiles PATH KEY`: the files the form `KEY`'s nodes are of (C663), as
+    // `mfacts` looks its facts up by: made when the form changes, so that
+    // `mfacts`, run again whenever any form's facts change, reads these few
+    // names, not the form.
+    pub fn q_ffiles(d: Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, run: kayak_rt::Proc2<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::data::DataAt<'static, Qresult>>, a_path: Str, a_key: Str) -> kayak_rt::data::DataAt<'static, Sexp> {
+        lst(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), f: Str| {
+            str(f, str_lit!(""), 0i64)
+        })), files_onto(kc_lform(d, run, a_path, a_key), nil::<Str>())), str_lit!(""), 0i64, 0i64)
     }
 
     /// Each fact's file, once, in the order first met, reversed.
@@ -4147,19 +4170,18 @@ pub mod kc_front {
     // `mfacts-all PATH`: every module fact `checked` holds (`mfacts`), the
     // few a program has: made once a check, so that each form's `mfacts`
     // reads them, not all `checked` holds, and is cut off when they are as
-    // they were (a type of another form changed). A line each file
-    // (C658), `
-    // FILE	FACT ...`, its file written as a datum and its facts
-    // the newest first, for `mfacts` to find by search.
-    pub fn q_mfacts_all(d: Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, run: kayak_rt::Proc2<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::data::DataAt<'static, Qresult>>, a_path: Str, a_key: Str) -> Str {
+    // they were (a type of another form changed). As data (C663), a list
+    // each file, `(FILE FACT ...)`, its facts the newest first: in the run
+    // that made it, read as made.
+    pub fn q_mfacts_all(d: Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, run: kayak_rt::Proc2<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::data::DataAt<'static, Qresult>>, a_path: Str, a_key: Str) -> kayak_rt::data::DataAt<'static, Sexp> {
         let found = map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
             lst(cdr(items(x)), str_lit!(""), 0i64, 0i64)
         })), filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
             sym_is_p(car(items(x)), str_lit!("%mfact"))
         })), kc_checked_types(d, run, a_path)));
         let files = reverse(files_in_order(found, nil::<Str>()));
-        string_list_append(map(kayak_rt::as_proc(kayak_rt::closure1s((found,), |(found,), f: Str| {
-            string_list_append(kayak_rt::heap_cons(str_lit!("\n"), kayak_rt::heap_cons(kc_datum(str(f, str_lit!(""), 0i64)), kayak_rt::heap_cons(str_lit!("\t"), kayak_rt::heap_cons(words_of(map(kayak_rt::as_proc(kc_datum), filter(kayak_rt::as_proc(kayak_rt::closure1s((f,), |(f,), x: kayak_rt::data::DataAt<'static, Sexp>| {
+        lst(map(kayak_rt::as_proc(kayak_rt::closure1s((found,), |(found,), f: Str| {
+            lst(kayak_rt::heap_cons(str(f, str_lit!(""), 0i64), filter(kayak_rt::as_proc(kayak_rt::closure1s((f,), |(f,), x: kayak_rt::data::DataAt<'static, Sexp>| {
                 let tagcase_ = car(items(x));
                 if Sexp::__is_Str(tagcase_) {
                     let (t, f2, p,) = Sexp::__Str(tagcase_);
@@ -4168,8 +4190,8 @@ pub mod kc_front {
                     let other = tagcase_;
                     false
                 }
-            })), found))), kayak_rt::nil())))))
-        })), files))
+            })), found)), str_lit!(""), 0i64, 0i64)
+        })), files), str_lit!(""), 0i64, 0i64)
     }
 
     // A form's module facts, `mfacts PATH KEY`'s, read.

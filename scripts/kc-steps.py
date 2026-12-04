@@ -121,7 +121,7 @@ def moves():
                                   (("\n\n", ""), [], "blank lines above every form"),
                                   (("\n\n", "\n  ; a comment\n"), [], "a comment after a form"),
                                   (("(define zz int 1)\n", "\n  ; a comment\n"),
-                                   ["asm", "asm-item", "checked", "l0-item", "mfacts", "seen", "seen", "seen"], "a form put first: it alone, and `seen`")]:
+                                   ["asm", "asm-item", "checked", "ffiles", "l0-item", "mfacts", "seen", "seen", "seen"], "a form put first: it alone, and `seen`")]:
         open(p, "w").write(MOVES % (pre, mid))
         r = run([KC, "--db", db, "--stats", "--asm", p, s])
         got = bodies_ran(r.stderr)
@@ -172,19 +172,19 @@ def cutoff():
     # A form's item asks its module facts (C614, `mfacts`), made again when
     # its located form is another; once a check, the program's
     # (`mfacts-all`), cut off when they are as they were.
-    for text, want in [("42\n", ["asm", "asm-item", "checked", "l0-item", "mfacts", "mfacts-all"]),
+    for text, want in [("42\n", ["asm", "asm-item", "checked", "ffiles", "l0-item", "mfacts", "mfacts-all"]),
                        # The same datum: the forms' inputs the same, all else
                        # spared; the check too, its forms' places their own
                        # (C609), a form laid out anew where it was.
                        ("  42   ; the same value, written otherwise\n", []),
                        ("42\n", []),
-                       ("43\n", ["asm", "asm-item", "checked", "l0-item", "mfacts"]),
+                       ("43\n", ["asm", "asm-item", "checked", "ffiles", "l0-item", "mfacts"]),
                        ("43\n", []),
                        # Two procedures and a call: one body edited, the other's
                        # form, item and code spared; the edited one's interface the
                        # same, so no other item again (C407, C414).
                        (TWO % "(+ n 1)", None),
-                       (TWO % "(+ n 2)", ["asm", "asm-item", "checked", "interface", "l0-item", "mfacts"])]:
+                       (TWO % "(+ n 2)", ["asm", "asm-item", "checked", "ffiles", "interface", "l0-item"])]:
         open(p, "w").write(text)
         r = run([KC, "--db", db, "--stats", "--asm", p, s])
         got = bodies_ran(r.stderr)
@@ -197,11 +197,11 @@ def cutoff():
         fresh(db)
         open(p, "w").write(text)
         got = bodies_ran(run([KC, "--db", db, "--stats", "--asm", p, s]).stderr)
-        if got != ["asm", "asm-item", "checked", "l0-item", "mfacts", "mfacts-all"]:
+        if got != ["asm", "asm-item", "checked", "ffiles", "l0-item", "mfacts", "mfacts-all"]:
             wrong.append("cutoff: %r, cold, ran %s, not as `42`" % (text, got))
     # The kinds of item since (C463), each: cold; the same; another
     # procedure's body edited, it alone; then the kind's own edit.
-    one = ["asm", "asm-item", "checked", "interface", "l0-item", "mfacts"]
+    one = ["asm", "asm-item", "checked", "ffiles", "interface", "l0-item"]
     for kind, tmpl, edit, want in GROWN:
         fresh(db)
         for args, w in [(("a", "(* n 2)"), None), (("a", "(* n 2)"), []), (("a", "(* 2 n)"), one), (("b", "(* 2 n)"), want)]:
@@ -262,35 +262,36 @@ LOADS = [
 # (unlike a keyword, a program may define one), whether one comes before
 # it a query of its own (`seen`, C609), only where the program defines the
 # name (C627): here none. A datatype's edit asks its type's form's and its
-# constructor's module facts again (C627: keyed as data, each located).
+# constructor's files again (`ffiles`, C663; C627: keyed as data, each
+# located), their module facts not (the files as they were).
 GROWN = [
     ("a datatype", """(define-datatype shape (circle int) (square %s))
 (define area (subr pure (shape) int) (lambda (s) (tagcase s (circle (r) (* 3 (* r r))) (else x 0))))
 (define dbl (subr pure (int) int) (lambda (n) %s))
 (+ (area (circle 2)) (dbl 3))
-""", {"a": "int", "b": "int int"}, ["asm", "asm-item", "checked", "interface", "l0-item", "l0-item", "mfacts", "mfacts"]),
+""", {"a": "int", "b": "int int"}, ["asm", "asm-item", "checked", "ffiles", "ffiles", "interface", "l0-item", "l0-item"]),
     ("a module's value", """(define m (module (define v int %s) (define get (subr pure () int) (lambda () (* v 2)))))
 (define dbl (subr pure (int) int) (lambda (n) %s))
 (+ (with m (get)) (dbl 3))
-""", {"a": "5", "b": "6"}, ["asm", "asm-item", "checked", "interface", "l0-item", "mfacts"]),
-    # A module made as a value (C614): its maker's item alone, its module
-    # facts asked again (its located form another), no other's.
+""", {"a": "5", "b": "6"}, ["asm", "asm-item", "checked", "ffiles", "interface", "l0-item"]),
+    # A module made as a value (C614): its maker's item alone, its files
+    # asked again (its located form another; `ffiles`, C663), no other's.
     ("a module made as a value", """(define-type box (moduleof (val get (subr pure () int))))
 (define mk (subr pure (int) box) (lambda (n) (module (define get (subr pure () int) (lambda () (+ n %s))))))
 (define dbl (subr pure (int) int) (lambda (n) %s))
 (+ (let ((m (mk 1))) (with m (get))) (dbl 3))
-""", {"a": "1", "b": "2"}, ["asm", "asm-item", "checked", "interface", "l0-item", "mfacts"]),
+""", {"a": "1", "b": "2"}, ["asm", "asm-item", "checked", "ffiles", "interface", "l0-item"]),
     ("a captured global", """(define k int %s)
 (define mk (subr (read (globals k)) () (subr pure (int) int)) (lambda () (let ((j k)) (lambda ((x int)) (* x j)))))
 (define dbl (subr pure (int) int) (lambda (n) %s))
 (+ ((mk) 2) (dbl 3))
-""", {"a": "5", "b": "6"}, ["asm", "asm-item", "checked", "interface", "l0-item", "mfacts"]),
+""", {"a": "5", "b": "6"}, ["asm", "asm-item", "checked", "ffiles", "interface", "l0-item"]),
     ("a prompt's body", """(define t (prompt-tag int int (maxeff spin (read (globals t))) @p) (make-continuation-prompt-tag))
 (define f (subr (maxeff spin (read (globals t))) (int) int) (lambda (n) (prompt t %s (lambda ((v int)) (+ v 1)))))
 (define dbl (subr pure (int) int) (lambda (n) %s))
 (+ (f 3) (dbl 3))
 """, {"a": "(+ n 1)", "b": "(abort-current-continuation t n)"},
-     ["asm", "asm-item", "checked", "form", "interface", "interface", "l0-item", "mfacts"]),
+     ["asm", "asm-item", "checked", "ffiles", "form", "interface", "interface", "l0-item"]),
 ]
 
 

@@ -44,7 +44,7 @@
 (define kc-driver
   (module
     (hide
-      (import kc-front kc-refusal kc-placed q-fplace q-checks q-seen q-form q-position q-lform q-interface q-checked q-type q-index q-mfacts q-mfacts-all q-kfx)
+      (import kc-front kc-refusal kc-placed q-fplace q-checks q-seen q-form q-position q-lform q-interface q-checked q-type q-index q-mfacts q-mfacts-all q-ffiles q-kfx)
       (import kc-l0 q-l0-item)
       (import kc-rust q-rust-item q-rust)
       (import kc-x64 q-asm-item q-asm q-asm-entry q-objects x64-object-text x64-run-support x64-services)
@@ -484,8 +484,9 @@
                     ((string=? q "lform") (qr-text (q-lform d kc-run a b)))
                     ((string=? q "type") (qr-text (q-type d kc-run a b)))
                     ((string=? q "index") (qr-text (q-index d kc-run a b)))
-                    ((string=? q "mfacts") (qr-text (q-mfacts d kc-run a b)))
-                    ((string=? q "mfacts-all") (qr-text (q-mfacts-all d kc-run a b)))
+                    ((string=? q "mfacts") (qr-data (q-mfacts d kc-run a b)))
+                    ((string=? q "mfacts-all") (qr-data (q-mfacts-all d kc-run a b)))
+                    ((string=? q "ffiles") (qr-data (q-ffiles d kc-run a b)))
                     ((string=? q "l0-item") (qr-text (q-l0-item d kc-run a b)))
                     ((string=? q "rust-item") (qr-text (q-rust-item d kc-run a b)))
                     ((string=? q "rust") (qr-text (q-rust d kc-run a b)))

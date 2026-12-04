@@ -4661,3 +4661,48 @@ e65ff122c	variadic-300	add	222.8	179.7	2.5	278.7	14	-
 871d1f641	variadic-300	error2	115.2	140.5	0.0	161.7	1	-
 871d1f641	variadic-300	fix-forward	195.0	129.3	2.1	282.3	9	-
 871d1f641	variadic-300	add	198.2	126.8	2.2	278.0	14	-
+f76ccfa02	100	cold	141.4	114.2	2.3	112.1	419	-
+f76ccfa02	100	same	9.7	1.4	1.9	112.5	0	none
+f76ccfa02	100	comment	27.9	13.5	2.2	113.4	0	none
+f76ccfa02	100	body	89.7	67.9	2.4	112.9	7	asm-entry mfacts
+f76ccfa02	100	error	44.9	25.2	0.0	75.6	1	none
+f76ccfa02	100	undo	49.4	26.5	1.8	112.7	1	none
+f76ccfa02	100	error2	45.3	24.4	0.0	75.9	1	none
+f76ccfa02	100	fix-forward	93.3	85.8	2.5	113.2	7	asm-entry mfacts
+f76ccfa02	100	add	94.2	84.1	2.2	112.6	14	-
+f76ccfa02	1000	cold	1029.4	834.8	3.3	866.3	4019	-
+f76ccfa02	1000	same	49.4	15.1	2.8	857.0	0	none
+f76ccfa02	1000	comment	192.9	100.2	2.9	856.1	0	none
+f76ccfa02	1000	body	416.9	232.0	2.3	859.9	7	asm-entry mfacts
+f76ccfa02	1000	error	270.8	164.3	0.0	432.2	1	none
+f76ccfa02	1000	undo	314.0	174.4	2.0	859.0	1	none
+f76ccfa02	1000	error2	272.0	157.2	0.0	434.4	1	none
+f76ccfa02	1000	fix-forward	420.7	414.1	2.2	854.6	7	asm-entry mfacts
+f76ccfa02	1000	add	447.2	222.8	2.2	861.5	14	-
+f76ccfa02	modules-300	cold	405.9	335.3	3.1	144.1	1576	-
+f76ccfa02	modules-300	same	20.9	4.4	2.5	144.5	0	-
+f76ccfa02	modules-300	comment	61.1	38.3	1.7	146.3	0	-
+f76ccfa02	modules-300	body	186.5	130.4	1.9	146.6	21	-
+f76ccfa02	modules-300	error	81.7	64.2	0.0	33.0	1	-
+f76ccfa02	modules-300	undo	117.9	71.4	2.2	147.1	1	-
+f76ccfa02	modules-300	error2	84.2	53.0	0.0	34.1	1	-
+f76ccfa02	modules-300	fix-forward	179.0	177.6	2.3	148.1	7	-
+f76ccfa02	modules-300	add	264.6	138.4	2.3	146.3	327	-
+f76ccfa02	macros-300	cold	4564.2	3756.4	4.9	298.3	12988	-
+f76ccfa02	macros-300	same	59.8	7.9	1.9	298.3	0	-
+f76ccfa02	macros-300	comment	218.8	111.7	2.3	300.4	0	-
+f76ccfa02	macros-300	body	501.1	666.0	2.0	296.7	162	-
+f76ccfa02	macros-300	error	387.8	194.8	0.0	178.3	9	-
+f76ccfa02	macros-300	undo	403.5	210.1	2.7	297.9	5	-
+f76ccfa02	macros-300	error2	405.2	202.7	0.0	178.8	5	-
+f76ccfa02	macros-300	fix-forward	484.6	274.5	1.9	298.4	11	-
+f76ccfa02	macros-300	add	783.8	580.9	3.3	296.7	346	-
+f76ccfa02	variadic-300	cold	399.3	324.0	2.6	275.9	1534	-
+f76ccfa02	variadic-300	same	22.7	4.1	2.7	278.4	0	-
+f76ccfa02	variadic-300	comment	73.3	46.0	2.0	279.4	0	-
+f76ccfa02	variadic-300	body	215.4	123.9	2.0	277.8	310	-
+f76ccfa02	variadic-300	error	93.4	56.8	0.0	158.9	1	-
+f76ccfa02	variadic-300	undo	117.2	62.1	2.2	277.9	1	-
+f76ccfa02	variadic-300	error2	98.2	57.8	0.0	160.7	1	-
+f76ccfa02	variadic-300	fix-forward	188.3	120.5	1.8	279.8	9	-
+f76ccfa02	variadic-300	add	184.0	178.6	2.4	281.9	14	-
