@@ -3725,9 +3725,7 @@ pub mod kc_front {
         let keys = map(kd, keyed);
         let keys_text = string_append(str_lit!("("), string_append(words_of(keys), str_lit!(")")));
         let old = db_node(d, key1(str_lit!("keys"), path));
-        let old_keys = if null_p(old) {
-            nil::<Str>()
-        } else {
+        let old_keys = kayak_rt::closure0((d, old,), |(d, old,)| {
             map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
                 let tagcase_ = x;
                 if Sexp::__is_Sym(tagcase_) {
@@ -3738,7 +3736,7 @@ pub mod kc_front {
                     str_lit!("")
                 }
             })), items(car(read_all(node_value(d, car(old)), str_lit!("keys"), 1i64))))
-        };
+        });
         db_set_x(d, key1(str_lit!("text"), path), text, 0i64);
         db_set_x(d, key1(str_lit!("expanded"), path), expanded, 0i64);
         if has_prefix_p(expanded, str_lit!("(refused ")) {
@@ -3764,7 +3762,7 @@ pub mod kc_front {
         if (not(null_p(old)) && not(string_eq_p(node_value(d, car(old)), keys_text))) {
             kc_unset_forms_x(d, path, filter(kayak_rt::as_proc(kayak_rt::closure1s((keys,), |(keys,), k: Str| {
                 not(string_member_p(k, keys))
-            })), old_keys))
+            })), old_keys.call()))
         } else {
             ()
         };

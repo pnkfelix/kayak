@@ -217,6 +217,20 @@ pub(crate) fn leak_shared<'a, T: obj::roots::Scanned + 'a>(v: T) -> &'a T {
 
 /// `parts`, one after another, as one string kept for the run.
 pub fn str_of_parts(parts: &[&str]) -> Str {
+    // All ASCII (a database's files, kc's text): each byte a code point,
+    // widened, not each character decoded.
+    if parts.iter().all(|p| p.is_ascii()) {
+        let n: usize = parts.iter().map(|p| p.len()).sum();
+        return str_made(n, |ps| {
+            let mut at = 0;
+            for p in parts {
+                for (slot, &b) in ps[at..at + p.len()].iter_mut().zip(p.as_bytes()) {
+                    *slot = u32::from(b);
+                }
+                at += p.len();
+            }
+        });
+    }
     let n: usize = parts.iter().map(|p| p.chars().count()).sum();
     str_made(n, |ps| {
         for (slot, c) in ps.iter_mut().zip(parts.iter().flat_map(|p| p.chars())) {

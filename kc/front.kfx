@@ -1708,9 +1708,10 @@
                (keys (map kd keyed))
                (keys-text (string-append "(" (string-append (words-of keys) ")")))
                (old (db-node d (key1 "keys" path)))
-               (old-keys (if (null? old) nil
-                             (map (lambda ((x sexp)) (tagcase x (sym (n f p) n) (else other "")))
-                                  (items (car (read-all (node-value d (car old)) "keys" 1)))))))
+               ;; The last load's keys, read only if they were not these.
+               (old-keys (lambda ()
+                           (map (lambda ((x sexp)) (tagcase x (sym (n f p) n) (else other "")))
+                                (items (car (read-all (node-value d (car old)) "keys" 1)))))))
           (begin
             (db-set! d (key1 "text" path) text 0)
             (db-set! d (key1 "expanded" path) expanded 0)
@@ -1725,7 +1726,7 @@
                    (all (if (null? es) nil (items (car es)))))
               (db-set-data! d (key1 "fsum" path) (lst (kc-set-forms! d path keyed 0 all all nil) "" 0 0) 0))
             (if (and (not (null? old)) (not (string=? (node-value d (car old)) keys-text)))
-                (kc-unset-forms! d path (filter (lambda ((k string)) (not (string-member? k keys))) old-keys))
+                (kc-unset-forms! d path (filter (lambda ((k string)) (not (string-member? k keys))) (old-keys)))
                 #u)
             (db-set! d (key1 "keys" path) keys-text 0)))))
 

@@ -21849,3 +21849,29 @@ it; `ran_names` (`--stats`' list of the bodies run) 8%; `asm-quotes`
   (the first failed at it, 7 min 16 s); kc-bench's verdicts: macros cold
   2067 ms against the last 5 commits' median 4759 (-57%), modules body
   -16%.
+
+## C668. ASCII text widened and narrowed by the byte; a load's old keys read only if changed (2026-12-04)
+
+The user: "Go ahead" (C667's next: a cold build's load, queries and
+save; an edit's load; the check's walk).
+- **Measured** (perf, plain 1000, a one-body edit, 6 runs): the load
+  ~24% of the samples; finding what is current outside any body ~14%
+  (`objects`' ~8% more of the same); `checked` ~13%; the save ~7%; the
+  link ~7%; outside kc's thread or past perf's stack depth ~25%. In the
+  load, the shard's file read (4.4 MB, one shard for the file's keys)
+  ~7%, most of it its bytes made a string (`utf8->string`, decoding each
+  character, though a shard is ASCII).
+- **kayak-rt**: `str_of_parts` of ASCII parts widens each byte (no
+  character decoded, no count of characters first); `Str::text` of ASCII
+  narrows each into one byte vector (no `char` pushed each).
+- **`kc-load-forms!`** reads the last load's keys only when they are not
+  these (a form added or gone), not each load.
+- **Measured** (A/B, the same session, 5 to 6 runs alternating): an edit
+  the same within noise (load ~125, queries ~200 ms); a cold save ~3%
+  less (~240 to ~233 ms). Small; kept as no worse.
+- **Seen, not changed**: one save in nine of a shard writes it whole
+  (`chain-most`, kayak-db 7's compaction): an edit then 180 to 200 ms
+  more (4.4 MB), which kc-bench's best of 5 hides.
+- **The full check**: all passed (9 min 41 s); kc-bench's verdicts:
+  plain 1000 comment 184 ms against the last 5 commits' median 220
+  (-16%), macros cold -57% (C667's).

@@ -112,7 +112,9 @@ impl Str {
     pub fn text(self) -> String {
         let ps = self.points();
         if ps.iter().all(|&c| c < 0x80) {
-            return ps.iter().map(|&c| c as u8 as char).collect();
+            // Each a byte, narrowed into one vector: no `char` pushed each.
+            let bytes: Vec<u8> = ps.iter().map(|&c| c as u8).collect();
+            return String::from_utf8(bytes).unwrap_or_default();
         }
         self.chars().collect()
     }
