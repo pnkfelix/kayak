@@ -21945,3 +21945,30 @@ The user: "Go ahead", the survey's step 2 (`docs/research/db-architecture.md`
   answers the same.
 - **Checked** (the sprint's gate): the pre-check (37 s, kc-steps --edits
   0 wrong) and the db corpus, re-blessed and run.
+
+## C671. An `import-with-syntax` in a `hide` given the files it reads (2026-12-04)
+
+The user: "Update Fixpt from GitHub" (4372677f to 405e0505, eleven
+commits). Fixpt's new `module-files/phase1-uses-empty.fx` ran in the
+engine and was refused by kc ("cannot read `phase1-empty-macro.fx`"): an
+old kc bug, fixed first in a commit of its own (the user's rule for a pin
+move), the pin move set aside as a patch meanwhile.
+- **The bug**: `q-expansion` gives the expander the files the program
+  loads (`files-given`) only if a form `any-import?` finds is an
+  `import-with-syntax`, and `loads-onto` notes an import's load by the
+  form's head alone. A module file's helper imports in a `hide`; the
+  expander, given no files, could not read the one the import named.
+- **The fix** (kc/expand.kfx): `with-syntax-forms`, the imports a form is
+  or holds in a `hide`, however deep (Fixpt's expander's `hide-form?`);
+  `any-import?` and `loads-onto` (by `with-syntax-roots-onto`) take each.
+- **Test**: `tests/kc/loads/import-hidden.fx` (10, as the engine and
+  Fixpt).
+- **Not this commit's, found with it**: the pin's
+  `procedural/for-syntax-load-macro.fx` is C525's phase-1 gap (a
+  `begin-for-syntax` load of `../…`, as `for-syntax-load.fx`; TODO §54),
+  kc's failure there a panic, not a refusal, as before;
+  `modules/effect-through-parameter.fx` and `modules/side-text-paths.fx`
+  (Heist's entries 50 and 43, fixed in Fixpt) are module parameters
+  (`load-moduleof`), where 16 of the 20 programs kayak has are refused by
+  both already.
+- **Checked** (the sprint's gate): the pre-check (58 s) and the db corpus.

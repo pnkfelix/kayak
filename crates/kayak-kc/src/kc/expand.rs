@@ -33858,24 +33858,45 @@ pub mod kc_expand {
         }
     }
 
-    // Of forms `ks`, each an `import-with-syntax`'s, the form that defines its
-    // root before it (`global-in`), its load, onto `needs`: what the
-    // import's expansion reads of the program (`note-load-def!`).
-    pub fn loads_onto(mut d: Db, mut run: Runner, mut path: Str, mut ks: Strings, mut needs: kayak_rt::data::DataAt<'static, KxNeeds>) -> kayak_rt::data::DataAt<'static, KxNeeds> {
+    // The `import-with-syntax` forms form `f` is or holds in a `hide`, however
+    // deep (Fixpt's expander, `hide-form?`): a module file's helper, as
+    // Fixpt's `module-files/phase1-uses-empty.fx`, imports in one.
+    pub fn with_syntax_forms(f: kayak_rt::data::DataAt<'static, Sexp>) -> Sexps {
+        if head_is_p(f, str_lit!("import-with-syntax")) {
+            kayak_rt::heap_cons(f, kayak_rt::nil())
+        } else if head_is_p(f, str_lit!("hide")) {
+            with_syntax_each(cdr(items(f)))
+        } else {
+            the::<Sexps>(nil::<kayak_rt::data::DataAt<'static, Sexp>>())
+        }
+    }
+
+    #[inline]
+    pub fn with_syntax_each(fs: Sexps) -> Sexps {
+        if null_p(fs) {
+            the::<Sexps>(nil::<kayak_rt::data::DataAt<'static, Sexp>>())
+        } else {
+            append(with_syntax_forms(car(fs)), with_syntax_each(cdr(fs)))
+        }
+    }
+
+    // Of the imports `fs` in form `key`, the form that defines each root
+    // before it (`global-in`), its load, onto `needs`.
+    pub fn with_syntax_roots_onto(mut d: Db, mut run: Runner, mut path: Str, mut key: Str, mut fs: Sexps, mut needs: kayak_rt::data::DataAt<'static, KxNeeds>) -> kayak_rt::data::DataAt<'static, KxNeeds> {
         loop {
-            if null_p(ks) {
+            if null_p(fs) {
                 return needs;
             } else {
-                let r = import_root(written_form(d, run, path, car(ks)));
+                let r = import_root(car(fs));
                 if string_eq_p(r, str_lit!("")) {
-                    ks = cdr(ks);
+                    fs = cdr(fs);
                     continue;
                 } else {
-                    let g = db_get(d, run, key3(str_lit!("global-in"), path, car(ks), r));
+                    let g = db_get(d, run, key3(str_lit!("global-in"), path, key, r));
                     let tagcase_ = needs;
                     if KxNeeds::__is_KxNeeds(tagcase_) {
                         let (defs, names,) = KxNeeds::__KxNeeds(tagcase_);
-                        (ks, needs) = (cdr(ks), kx_needs(if (string_eq_p(g, str_lit!("")) || string_member_p(g, defs)) {
+                        (fs, needs) = (cdr(fs), kx_needs(if (string_eq_p(g, str_lit!("")) || string_member_p(g, defs)) {
                             defs
                         } else {
                             kayak_rt::heap_cons(g, defs)
@@ -33891,12 +33912,26 @@ pub mod kc_expand {
         }
     }
 
-    // Whether any of forms `ks` is an `import-with-syntax`.
+    // Of forms `ks`, each an `import-with-syntax`'s or holding one, the form
+    // that defines its root before it, its load, onto `needs`: what the
+    // import's expansion reads of the program (`note-load-def!`).
+    pub fn loads_onto(mut d: Db, mut run: Runner, mut path: Str, mut ks: Strings, mut needs: kayak_rt::data::DataAt<'static, KxNeeds>) -> kayak_rt::data::DataAt<'static, KxNeeds> {
+        loop {
+            if null_p(ks) {
+                return needs;
+            } else {
+                (ks, needs) = (cdr(ks), with_syntax_roots_onto(d, run, path, car(ks), with_syntax_forms(written_form(d, run, path, car(ks))), needs));
+                continue;
+            }
+        }
+    }
+
+    // Whether any of forms `ks` is an `import-with-syntax` or holds one.
     pub fn any_import_p(mut d: Db, mut run: Runner, mut path: Str, mut ks: Strings) -> bool {
         loop {
             if null_p(ks) {
                 return false;
-            } else if head_is_p(written_form(d, run, path, car(ks)), str_lit!("import-with-syntax")) {
+            } else if pair_p(with_syntax_forms(written_form(d, run, path, car(ks)))) {
                 return true;
             } else {
                 ks = cdr(ks);

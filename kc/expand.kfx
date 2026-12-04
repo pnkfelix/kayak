@@ -539,30 +539,51 @@
           (if (and (head-is? f "import-with-syntax") (i64>= (size (items f)) 2))
               (tagcase (second (items f)) (sym (n f2 p2) (car (path-steps (string-chars n) nil))) (else other ""))
               "")))
-      "Of forms `ks`, each an `import-with-syntax`'s, the form that defines its
-       root before it (`global-in`), its load, onto `needs`: what the
+      "The `import-with-syntax` forms form `f` is or holds in a `hide`, however
+       deep (Fixpt's expander, `hide-form?`): a module file's helper, as
+       Fixpt's `module-files/phase1-uses-empty.fx`, imports in one."
+      (define-rec
+        (with-syntax-forms (subr kfx (sexp) sexps)
+          (lambda (f)
+            (cond ((head-is? f "import-with-syntax") (list f))
+                  ((head-is? f "hide") (with-syntax-each (cdr (items f))))
+                  (else (the sexps nil)))))
+        (with-syntax-each (subr kfx (sexps) sexps)
+          (lambda (fs)
+            (if (null? fs) (the sexps nil) (append (with-syntax-forms (car fs)) (with-syntax-each (cdr fs)))))))
+      "Of the imports `fs` in form `key`, the form that defines each root
+       before it (`global-in`), its load, onto `needs`."
+      (define-rec
+        (with-syntax-roots-onto (subr qe (db runner string string sexps kx-needs) kx-needs)
+          (lambda (d run path key fs needs)
+            (if (null? fs)
+                needs
+                (let ((r (import-root (car fs))))
+                  (if (string=? r "")
+                      (with-syntax-roots-onto d run path key (cdr fs) needs)
+                      (let ((g (db-get d run (key3 "global-in" path key r))))
+                        (tagcase needs
+                          (kx-needs (defs names)
+                            (with-syntax-roots-onto d run path key (cdr fs)
+                                        (kx-needs (if (or (string=? g "") (string-member? g defs)) defs (cons g defs))
+                                                  (if (string-member? r names) names (cons r names)))))))))))))
+      "Of forms `ks`, each an `import-with-syntax`'s or holding one, the form
+       that defines its root before it, its load, onto `needs`: what the
        import's expansion reads of the program (`note-load-def!`)."
       (define-rec
         (loads-onto (subr qe (db runner string strings kx-needs) kx-needs)
           (lambda (d run path ks needs)
             (if (null? ks)
                 needs
-                (let ((r (import-root (written-form d run path (car ks)))))
-                  (if (string=? r "")
-                      (loads-onto d run path (cdr ks) needs)
-                      (let ((g (db-get d run (key3 "global-in" path (car ks) r))))
-                        (tagcase needs
-                          (kx-needs (defs names)
-                            (loads-onto d run path (cdr ks)
-                                        (kx-needs (if (or (string=? g "") (string-member? g defs)) defs (cons g defs))
-                                                  (if (string-member? r names) names (cons r names))))))))))))))
-      "Whether any of forms `ks` is an `import-with-syntax`."
+                (loads-onto d run path (cdr ks)
+                            (with-syntax-roots-onto d run path (car ks) (with-syntax-forms (written-form d run path (car ks))) needs))))))
+      "Whether any of forms `ks` is an `import-with-syntax` or holds one."
       (define-rec
         (any-import? (subr qe (db runner string strings) bool)
           (lambda (d run path ks)
             (cond ((null? ks) #f)
-                  ((head-is? (written-form d run path (car ks)) "import-with-syntax") #t)
-                  (else (any-import? d run path (cdr ks)))))))
+                  ((pair? (with-syntax-forms (written-form d run path (car ks)))) #t)
+                  (else (any-import? d run path (cdr ks))))))))
       "The files the program `path` loads (`lpaths`), each `(PATH KEY FORMS)`,
        its path and key as its load writes it, its forms its `file-macros`
        (fx26/main.kfx's `loads-given`, of what an import reads)."
