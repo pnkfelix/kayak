@@ -70,10 +70,12 @@
  when it is saved (`db-datum-text`); its text, as its file has it (read, or written); in its
  file, not read yet (the node's number, which names the file); in its
  shard's file, a small one (C473): the shard's number, its offset in the
- shard's values and length, and whether it is escaped there (past ASCII),
- cut out when it is read; or none, a value the database was not asked to
+ shard's values and length, and whether it is a datum's bytes there
+ (`data->bytes`, kayak-db 10, C685) or text, cut out when it is read; a
+ datum's bytes cut out of a segment merged (`node-value-own`), read back
+ when asked for, written as they are; or none, a value the database was not asked to
  keep, made again when it is read."
-(define-datatype value (v-text string) (v-read string) (v-file i64) (v-at i64 i64 i64 bool) (v-none) (v-data sexp))
+(define-datatype value (v-text string) (v-read string) (v-file i64 bool) (v-at i64 i64 i64 bool) (v-none) (v-data sexp) (v-bin dbytes))
 
 "What a node read (kayak-db 4): its number, and the fingerprint its value
  had when read, by which the node is verified (`db-reads-durability`). Of
@@ -194,7 +196,11 @@
              ;; (kayak-db 8); one read whole, none.
              (segs (ref (listof shard-segs acyclic) @q))
              ;; Text values read as data (C659, `db-get-data`).
-             (parsed (ref pmap @q))))
+             (parsed (ref pmap @q))
+             ;; Data the caller made this run of inputs it knows are as they
+             ;; were, by their keys' hashes and fingerprints (C686,
+             ;; `db-data-as-was!`, `db-data-known`): no node looked at.
+             (fresh (ref pmap @q))))
 
 "What runs a query: given the database and a key, its value."
 "What a query's body gives (C661): its value as text, or as a datum.
@@ -1006,14 +1012,16 @@
                             acc)))))))
 
 "Record `r`'s node, of key `key`, of shard `sh`: its value `(v-at SH O L
- #f)` in the segment's values, its own file's, or none."
+ BINARY)` in the segment's values, `(v-file PLACE BINARY)` its own file's
+ (BINARY its flags' bit 3: a datum's bytes), or none."
 (define rec-node (subr qe (dbytes i64 i64 sexp i64 imap) node)
   (lambda (b dir r key sh foreign)
     (let* ((at (rec-at b dir r))
            (flags (b-u32 b (i64+ at 4)))
            (kind (i64-and (i64-shr flags 1) 3))
-           (val (cond ((i64= kind 0) (v-at sh (b-u32 b (i64+ at 32)) (b-u32 b (i64+ at 36)) #f))
-                      ((i64= kind 1) (v-file (b-u32 b at)))
+           ;; Bit 3 (kayak-db 10, C685): the value a datum's bytes (`data->bytes`).
+           (val (cond ((i64= kind 0) (v-at sh (b-u32 b (i64+ at 32)) (b-u32 b (i64+ at 36)) (i64= (i64-and (i64-shr flags 3) 1) 1)))
+                      ((i64= kind 1) (v-file (b-u32 b at) (i64= (i64-and (i64-shr flags 3) 1) 1)))
                       (else (v-none)))))
       (node key (i64= (i64-and flags 1) 1) (b-s64 b (i64+ at 8)) (b-s64 b (i64+ at 16)) (b-s64 b (i64+ at 24))
             (rec-deps b (seg-at b dir 4) (b-u32 b (i64+ at 48)) (b-u32 b (i64+ at 52)) sh foreign nil)
@@ -1023,15 +1031,29 @@
 "A value in a segment's values: its text."
 (define seg-value-text (subr qe (dbytes i64 i64) string)
   (lambda (b o len) (b-slice-text b (i64+ (seg-at b (seg-dir b) 0) o) len)))
+"A datum's bytes (kayak-db 10, C685: `data->bytes` of a `sexp`) read
+ back, no text made; an empty list if they are not one, which its
+ fingerprint would not have been."
+(define bin-data (subr qe (dbytes) sexp)
+  (lambda (b) (tagcase (bytes->data sexp b) (data e e) (bad k (lst nil "" 0 0)))))
+"A datum value in a segment's values (`bin-data`)."
+(define seg-value-data (subr qe (dbytes i64 i64) sexp)
+  (lambda (b o len)
+    (let ((at (i64+ (seg-at b (seg-dir b) 0) o)))
+      (tagcase (bytes->data sexp (bytes-slice b (i64->int at) (i64->int (i64+ at len))))
+        (data e e)
+        (bad k (lst nil "" 0 0))))))
 "A node read from a segment not the shard's whole: its value, if in that
- segment, its text (`v-text`), made here."
+ segment, its text (`v-text`) or a datum's bytes (`v-bin`, not decoded:
+ written again as they are), cut out here."
 (define node-value-own (subr qe (dbytes node) node)
   (lambda (b x)
     (tagcase x
       (node (key inp v c f ds du val)
         (node key inp v c f ds du
               (tagcase val
-                (v-at (sh o len esc) (v-text (seg-value-text b o len)))
+                (v-at (sh o len esc)
+                  (if esc (v-bin (b-slice b (i64+ (seg-at b (seg-dir b) 0) o) len)) (v-text (seg-value-text b o len))))
                 (else other val)))))))
 
 "A key of another file of a group's (C559's union): its label there, the
@@ -1143,7 +1165,7 @@
 "A shard's file's first line's start (kayak-db 7, `docs/research/db-segments.md`):
  `(kayak-shard 7 NEXT VLEN KIND NAME ...)`, `KIND` `whole` (every node of
  the shard) or `delta` (those changed since the segments it names)."
-(define shard-head string "(kayak-shard 9 ")
+(define shard-head string "(kayak-shard 10 ")
 
 "Whether bytes `b` are a shard's segment (kayak-db 9)."
 (define seg-ok? (subr qe (dbytes) bool)
@@ -1693,13 +1715,25 @@
       (if (null? n)
           #u
           (tagcase (node-kept (car n))
-            (v-file (j)
-              (let ((x (value-checked (db-bytes-text ((get (extract d reads)) (value-file-of (get (extract d mark)) (node-key (car n)) (node-fp (car n))))) (node-fp (car n)))))
+            (v-file (j bin)
+              (let ((raw ((get (extract d reads)) (value-file-of (get (extract d mark)) (node-key (car n)) (node-fp (car n))))))
                 (tagcase (car n)
                   (node (k inp v c f ds du val)
-                    (begin
-                      (if (null? x) (db-said-why! d k (string-append "its value's file gone: " (value-file-of (get (extract d mark)) k f))) #u)
-                      (nodes-put! d i (node k inp v c f ds du (if (null? x) (v-none) (v-read (car x))))))))))
+                    (if bin
+                        ;; A datum's bytes (kayak-db 10, C685): read back, as its
+                        ;; fingerprint says, and kept so (`parsed`), its bytes the value.
+                        (let ((e (bin-data raw)))
+                          (if (i64= (db-datum-fingerprint e) f)
+                              (begin
+                                (set (extract d parsed) (pm-put (get (extract d parsed)) i f e))
+                                (nodes-put! d i (node k inp v c f ds du (v-bin raw))))
+                              (begin
+                                (db-said-why! d k (string-append "its value's file gone: " (value-file-of (get (extract d mark)) k f)))
+                                (nodes-put! d i (node k inp v c f ds du (v-none))))))
+                        (let ((x (value-checked (db-bytes-text raw) f)))
+                          (begin
+                            (if (null? x) (db-said-why! d k (string-append "its value's file gone: " (value-file-of (get (extract d mark)) k f))) #u)
+                            (nodes-put! d i (node k inp v c f ds du (if (null? x) (v-none) (v-read (car x))))))))))))
             (else other #u))))))
 
 ;;; ------------------------------------------------------------ the database
@@ -1733,7 +1767,8 @@
              (wholes (the (ref (listof i64 acyclic) @q) (new nil)))
              (chains (the (ref (listof shard-chain acyclic) @q) (new nil)))
              (segs (the (ref (listof shard-segs acyclic) @q) (new nil)))
-             (parsed (the (ref pmap @q) (new (pm-none)))))))
+             (parsed (the (ref pmap @q) (new (pm-none))))
+             (fresh (the (ref pmap @q) (new (pm-none)))))))
 
 (define db-revision (subr qe (db) i64) (lambda (d) (get (extract d rev))))
 
@@ -1839,15 +1874,56 @@
     (tagcase (node-kept n)
       (v-text (s) s)
       (v-read (s) s)
-      (v-file (i)
-        (let ((x (value-checked (db-bytes-text ((get (extract d reads)) (value-file-of (get (extract d mark)) (node-key n) (node-fp n)))) (node-fp n))))
-          (if (null? x) "" (car x))))
-      (v-at (sh o len esc) (seg-value-text (shard-text (db-shard d sh)) o len))
+      (v-file (i bin)
+        (let ((raw ((get (extract d reads)) (value-file-of (get (extract d mark)) (node-key n) (node-fp n)))))
+          (if bin
+              (let ((e (bin-data raw))) (if (i64= (db-datum-fingerprint e) (node-fp n)) (db-datum-text e) ""))
+              (let ((x (value-checked (db-bytes-text raw) (node-fp n)))) (if (null? x) "" (car x))))))
+      (v-at (sh o len esc)
+        (if esc
+            (db-datum-text (seg-value-data (shard-text (db-shard d sh)) o len))
+            (seg-value-text (shard-text (db-shard d sh)) o len)))
       (v-none () "")
-      (v-data (e) (db-datum-text e)))))
+      (v-data (e) (db-datum-text e))
+      (v-bin (b) (db-datum-text (bin-data b))))))
 
 (define node-value (subr qe (db node) string)
   (lambda (d n) (node-value-in d n)))
+
+"A node's value as data, as `node-value` gives its text (no read noted):
+ a datum as it was made, or its bytes read back (kayak-db 10, C685), with
+ no text made; a text value read, its first datum; an empty list if none."
+(define db-node-data (subr qe (db node) sexp)
+  (lambda (d n)
+    (let ((none (lst nil "" 0 0)))
+      (tagcase (node-kept n)
+        (v-data (e) e)
+        (v-bin (b) (bin-data b))
+        (v-at (sh o len esc)
+          (if esc
+              (seg-value-data (shard-text (db-shard d sh)) o len)
+              (let ((es (read-all (seg-value-text (shard-text (db-shard d sh)) o len) (key-query (node-key n)) 1))) (if (null? es) none (car es)))))
+        (v-file (i bin)
+          (let ((raw ((get (extract d reads)) (value-file-of (get (extract d mark)) (node-key n) (node-fp n)))))
+            (if bin
+                (let ((e (bin-data raw))) (if (i64= (db-datum-fingerprint e) (node-fp n)) e none))
+                (let ((x (value-checked (db-bytes-text raw) (node-fp n))))
+                  (if (null? x) none (let ((es (read-all (car x) (key-query (node-key n)) 1))) (if (null? es) none (car es))))))))
+        (else other
+          (let ((es (read-all (node-value-in d n) (key-query (node-key n)) 1))) (if (null? es) none (car es))))))))
+
+"Input `k`'s value as data, which the caller knows to be of fingerprint
+ `fp` (C686: kc's forms, whose fingerprints `checks` lists, so that the
+ query reading `checks` reads each by it, no read noted, as it is when
+ `checks` is): as made this run (`fresh`), else read (`db-node-data`);
+ an empty list if there is none."
+(define db-data-known (subr qe (db sexp i64) sexp)
+  (lambda (d k fp)
+    (let ((had (pm-get (get (extract d fresh)) (key-hash (key-text k)) fp)))
+      (if (not (null? had))
+          (car had)
+          (let ((n (db-node d k)))
+            (if (null? n) (lst nil "" 0 0) (db-node-data d (car n))))))))
 
 "A side store (C415): text kept with the database under a name, no
  query's input and no query's value: no revision for it, nothing depends
@@ -1900,10 +1976,30 @@
     (db-set-value! d k ((with queries fnv-string) text (with queries fnv-offset)) (v-text text) du)))
 
 "Input `k` set to datum `e` (C659), as `db-set!` sets one to its text:
- the same value, and fingerprint, as `(db-datum-text e)`, kept as data."
+ the same value, and fingerprint, as `(db-datum-text e)`, kept as data.
+ One as it was (its fingerprint) left as it was, but `e` kept as what it
+ reads as (`parsed`, C686), so that its bytes are not read back. Its
+ fingerprint `fp`, `db-datum-fingerprint`'s, given (`db-set-data!` finds it)."
+(define db-set-data-fp! (subr qe (db sexp sexp i64 i64) unit)
+  (lambda (d k e fp du)
+    (let* ((i (db-id d k))
+           (old (db-node-at d i)))
+      (begin
+        (if (and (not (null? old)) (node-input? (car old)) (i64= (node-fp (car old)) fp))
+            (set (extract d parsed) (pm-put (get (extract d parsed)) i fp e))
+            #u)
+        (db-set-value! d k fp (v-data e) du)))))
+
 (define db-set-data! (subr qe (db sexp sexp i64) unit)
-  (lambda (d k e du)
-    (db-set-value! d k (db-datum-fingerprint e) (v-data e) du)))
+  (lambda (d k e du) (db-set-data-fp! d k e (db-datum-fingerprint e) du)))
+
+"Input `k`, its value of fingerprint `fp` as the caller knows it was set
+ (C686: kc's forms, their fingerprints kept with their count), `e` made
+ this run: kept (`fresh`) for `db-data-known`, its node not looked at, nor
+ set."
+(define db-data-as-was! (subr qe (db sexp sexp i64) unit)
+  (lambda (d k e fp)
+    (set (extract d fresh) (pm-put (get (extract d fresh)) (key-hash (key-text k)) fp e))))
 
 "Whether input `k` is `text`, by its fingerprint, as `db-set!` finds it
  so: its value not read."
@@ -2086,6 +2182,21 @@
       (sym (n f p) f) (str (s f p) f) (num (v f p) f) (big (v f p) f)
       (chr (c f p) f) (lst (xs f l p) f) (real (v f p) f))))
 
+"A text value as data (C659): its first datum (an empty list of none), kept
+ by its node's number and fingerprint (`parsed`), read again as of another
+ file than it was."
+(define db-data-of-text (subr qe (db i64 node string string) sexp)
+  (lambda (d i n text file)
+    (let ((had (pm-get (get (extract d parsed)) i (node-fp n))))
+      (if (and (not (null? had)) (string=? (db-datum-file (car had)) file))
+          (car had)
+          (let* ((t (if (string=? text "") (node-value-in d n) text))
+                 (es (read-all t file 1))
+                 (e (if (null? es) (lst nil "" 0 0) (car es))))
+            (begin
+              (set (extract d parsed) (pm-put (get (extract d parsed)) i (node-fp n) e))
+              e))))))
+
 "`k`'s value as data (C659), current, and that the query being run read
  it, as `db-get`: a datum value as it was made; a text value read, its
  first datum (an empty list of none), and kept so, by its node's number
@@ -2111,16 +2222,23 @@
                 (note-read! d i (node-durability n) (node-fp n))
                 (tagcase (node-kept n)
                   (v-data (e) e)
-                  (else other
+                  ;; A datum's bytes (kayak-db 10, C685): read back as it was made,
+                  ;; once, kept as a text value read is.
+                  (v-at (sh o len esc)
+                    (if (not esc)
+                        (db-data-of-text d i n text file)
+                        (let ((had (pm-get (get (extract d parsed)) i (node-fp n))))
+                          (if (not (null? had))
+                              (car had)
+                              (let ((e (seg-value-data (shard-text (db-shard d sh)) o len)))
+                                (begin (set (extract d parsed) (pm-put (get (extract d parsed)) i (node-fp n) e)) e))))))
+                  (v-bin (b)
                     (let ((had (pm-get (get (extract d parsed)) i (node-fp n))))
-                      (if (and (not (null? had)) (string=? (db-datum-file (car had)) file))
+                      (if (not (null? had))
                           (car had)
-                          (let* ((t (if (string=? text "") (node-value-in d n) text))
-                                 (es (read-all t file 1))
-                                 (e (if (null? es) (lst nil "" 0 0) (car es))))
-                            (begin
-                              (set (extract d parsed) (pm-put (get (extract d parsed)) i (node-fp n) e))
-                              e)))))))))))))
+                          (let ((e (bin-data b)))
+                            (begin (set (extract d parsed) (pm-put (get (extract d parsed)) i (node-fp n) e)) e)))))
+                  (else other (db-data-of-text d i n text file))))))))))
 
 "`k`'s value as data, as of its query's name as its file."
 (define db-get-data (subr qe (db runner sexp) sexp)
@@ -2206,7 +2324,7 @@
  fingerprint and reads are kept, so that it is verified as any is, and
  made again only when its value is read. Old files are removed by whoever
  saves (`db-collectable`), those not written lately."
-(define db-format string "kayak-db 9")
+(define db-format string "kayak-db 10")
 
 "A file to write: its name, and its text."
 (define-datatype db-file (db-file string dbytes))
@@ -2256,9 +2374,15 @@
                                            (if (i64>= j 0) frecs (cons t frecs))
                                            (if (i64>= j 0) fn (i64+ fn 1)))))))))))))
 
-"Where a node's value goes: in the shard, its bytes; in a file of its own,
- a new one's text to write, or none (it is there); or nowhere."
-(define-datatype placed (in-shard dbytes) (in-file (listof string acyclic)) (nowhere))
+"Where a node's value goes: in the shard, its bytes, and whether they are a
+ datum's (kayak-db 10, C685: `data->bytes`); in a file of its own, a new
+ one's bytes to write and the value the node then has, or none (it is
+ there), and whether they are a datum's; or nowhere."
+(define-datatype placed (in-shard dbytes bool) (in-file (listof dbytes acyclic) (listof value acyclic) bool) (nowhere))
+
+"A datum's text, in a file of its own."
+(define db-text-placed (subr qe (string) placed)
+  (lambda (t) (in-file (list (db-text-bytes t)) (list (v-read t)) #f)))
 
 (define value-placed (subr qe (db node bool) placed)
   (lambda (d n kept)
@@ -2266,20 +2390,27 @@
         (nowhere)
         (tagcase (node-kept n)
           (v-none () (nowhere))
-          (v-file (i) (in-file nil))
-          (v-read (t) (in-file nil))
+          (v-file (i bin) (in-file nil nil bin))
+          (v-read (t) (in-file nil nil #f))
           (v-at (sh o l e)
-            (let ((b (shard-text (db-shard d sh)))) (in-shard (b-slice b (i64+ (seg-at b (seg-dir b) 0) o) l))))
+            (let ((b (shard-text (db-shard d sh)))) (in-shard (b-slice b (i64+ (seg-at b (seg-dir b) 0) o) l) e)))
           (v-text (t)
             (if (i64> (string-length-i64 t) inline-most)
-                (in-file (list t))
-                (in-shard (db-text-bytes t))))
-          ;; A datum (C659), written as its text.
+                (in-file (list (db-text-bytes t)) (list (v-read t)) #f)
+                (in-shard (db-text-bytes t) #f)))
+          ;; A datum's bytes, as they were: of the shard's values if they fit
+          ;; (from a segment merged), else of a file of their own, there.
+          (v-bin (b) (if (i64> (bytes-count b) inline-most) (in-file nil nil #t) (in-shard b #t)))
+          ;; A datum (C659), its bytes (kayak-db 10, C685: `data->bytes` of a
+          ;; `sexp`, read back with no text), longer than `inline-most` in a
+          ;; file of their own; one with no bytes (a cycle, a gensym) its text.
           (v-data (e)
-            (let ((t (db-datum-text e)))
-              (if (i64> (string-length-i64 t) inline-most)
-                  (in-file (list t))
-                  (in-shard (db-text-bytes t)))))))))
+            (tagcase (data->bytes sexp e)
+              (data b
+                (let ((bv (the dbytes (bytes->bytevector b))))
+                  (if (i64> (bytes-count bv) inline-most) (in-file (list bv) (list (v-bin bv)) #t) (in-shard bv #t))))
+              (cyclic u (db-text-placed (db-datum-text e)))
+              (gensym u (db-text-placed (db-datum-text e)))))))))
 
 (define-rec
   (nodes-files (subr qe (db i64 (listof i64 acyclic) (subr kfx (sexp) bool) bool made9) made9)
@@ -2297,11 +2428,12 @@
                          (place (i64- (car is) (i64* sh shard-span)))
                          (rd (deps-made d sh (node-deps n) (deps-out nil fkeys frecs fn)))
                          (p (value-placed d n (or (node-input? n) (keep (node-key n)))))
-                         (vlen (tagcase p (in-shard (raw) (bytes-count raw)) (else other (the i64 0))))
-                         (kind (tagcase p (in-shard (raw) (the i64 0)) (in-file (ts) (the i64 1)) (nowhere () (the i64 2))))
+                         (vlen (tagcase p (in-shard (raw bin) (bytes-count raw)) (else other (the i64 0))))
+                         (kind (tagcase p (in-shard (raw bin) (the i64 0)) (in-file (bs vs bin) (the i64 1)) (nowhere () (the i64 2))))
+                         (binary (tagcase p (in-shard (raw bin) bin) (in-file (bs vs bin) bin) (nowhere () #f)))
                          (after (tagcase p
-                                  (in-shard (raw) (list (v-at sh at vlen #f)))
-                                  (in-file (ts) (if (null? ts) nil (list (v-read (car ts)))))
+                                  (in-shard (raw bin) (list (v-at sh at vlen bin)))
+                                  (in-file (bs vs bin) vs)
                                   (nowhere () nil))))
                     (begin
                       (if (or (null? after) (not relocate))
@@ -2313,16 +2445,17 @@
                         (deps-out (dacc fk fr fnn)
                           (nodes-files d sh (cdr is) keep relocate
                             (made9 (cons (rec9 place
-                                               (i64-or (i64-or (if (node-input? n) (the i64 1) (the i64 0)) (i64-shl kind 1))
+                                               (i64-or (i64-or (i64-or (if (node-input? n) (the i64 1) (the i64 0)) (i64-shl kind 1))
+                                                               (if binary (the i64 8) (the i64 0)))
                                                        (i64-shl (node-durability n) 4))
                                                (node-verified n) (node-changed n) (node-fp n)
                                                (if (i64= kind 0) at (the i64 0)) vlen
                                                (key-text (node-key n)) (reverse dacc))
                                          recs)
                                    (tagcase p
-                                     (in-file (ts) (if (null? ts) files (cons (db-file (value-file-of (get (extract d mark)) (node-key n) (node-fp n)) (db-text-bytes (car ts))) files)))
+                                     (in-file (bs vs bin) (if (null? bs) files (cons (db-file (value-file-of (get (extract d mark)) (node-key n) (node-fp n)) (car bs)) files)))
                                      (else other files))
-                                   (tagcase p (in-shard (raw) (cons raw payload)) (else other payload))
+                                   (tagcase p (in-shard (raw bin) (cons raw payload)) (else other payload))
                                    (i64+ at vlen) fk fr fnn)))))))))))))
 
 (define-rec
@@ -2358,7 +2491,7 @@
                          (if (null? n)
                              acc
                              (tagcase (node-kept (car n))
-                               (v-file (j) (cons (value-file-of (get (extract d mark)) (node-key (car n)) (node-fp (car n))) acc))
+                               (v-file (j bin) (cons (value-file-of (get (extract d mark)) (node-key (car n)) (node-fp (car n))) acc))
                                (v-read (t) (cons (value-file-of (get (extract d mark)) (node-key (car n)) (node-fp (car n))) acc))
                                (else other acc)))))))))
 

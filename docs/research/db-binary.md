@@ -48,7 +48,7 @@ A **record** (64 bytes):
 | bytes | field |
 |---|---|
 | 0-3 | place (u32) |
-| 4-7 | flags (u32): bit 0 an input; bits 1-2 the value's kind (0 in the segment's values, 1 its own file, 2 none); bits 4-7 its durability |
+| 4-7 | flags (u32): bit 0 an input; bits 1-2 the value's kind (0 in the segment's values, 1 its own file, 2 none); bit 3 (kayak-db 10) the value a datum's bytes, `data->bytes` of a `sexp`, not text; bits 4-7 its durability |
 | 8-15 | verified (s64) |
 | 16-23 | changed (s64) |
 | 24-31 | fingerprint (s64) |
@@ -124,3 +124,30 @@ grew: a collection now falls in it (`perf`: half its samples
 `collect_as`), the allocation moved from the reads before it; the edit's
 whole less. The endianness compared in place (`Str::is`, not a `String`
 each read and write): queries 165 → 155 ms.
+
+## kayak-db 10 (C686): datum values as bytes
+
+A value kc made as data (`v-data`, C659) is written as `data->bytes` of a
+`sexp` (`docs/research/data-bytes.md` step 3), in the segment's values if
+it fits (`inline-most`), else as its own file; its record's flags' bit 3
+says so. Read back by `bytes->data`, no text made; one cut out of a segment
+merged kept as its bytes (`v-bin`), written again as they are.
+
+Measured first with kc's forms one value (`checks`, 773 KB, 289,054
+parts): no faster, each save encoding it (~75 ms, Fixpt's numbering of
+parts by structure). So each form is an input of its own (`cform PATH I`),
+`checks` their count and fingerprints, which the check reads, each form
+by its fingerprint with no read noted (`db-data-known`), the ones
+unchanged as the load made them (`db-data-as-was!`). Against kayak-db 9,
+the same sequence (plain 1000, mean of 3, ms):
+
+| step | kayak-db 9 | kayak-db 10 |
+|---|---|---|
+| comment | 133 | 145 |
+| body | 321 | 259 |
+| error | 170 | 160 |
+| undo | 223 | 214 |
+| fix-forward | 310 | 271 |
+
+A save of an edit 8-15 ms (kayak-db 9: 32-79); a load ~10 ms more (TODO
+§72).

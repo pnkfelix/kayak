@@ -22378,3 +22378,35 @@ Found while putting kc's database values in bytes (step 3 of
   103 → 55 ms, its encoding 77 ms in all.
 - **Checked**: kayak-rt's tests, clippy; the corpus (`data-bytes`'s bytes
   Fixpt's still).
+
+## C686. kayak-db 10: datum values as bytes; kc's forms each an input (2026-12-04)
+
+The user: "Let's do one value per form to see if it turns db 10 into a
+win" (after C685's measure: kayak-db 10 alone no faster, its save
+encoding one 773 KB value).
+- **kayak-db 10** (`lib/db.kfx`): a `v-data` written as `data->bytes` of a
+  `sexp`, in the segment (flags' bit 3) or its own file; read back with
+  `bytes->data`, kept (`parsed`); `v-bin`, a datum's bytes cut out of a
+  segment merged, written again as they are; `v-file` says whether its
+  file is bytes. `db-node-data`, a node's value as data, no read noted.
+- **The value that was large was `checks`, not `fsum`** (C685's
+  entry and my message said `fsum`: it is 54 KB, three numbers a form).
+- **Each form an input** (`kc/front.kfx`): `cform PATH I`, its located
+  datum; `checks PATH` the forms' count and fingerprints. A load sets only
+  the forms whose fingerprints changed (`db-set-data-fp!`), the others
+  kept as made (`db-data-as-was!`, the db's `fresh`, by key hash and
+  fingerprint, no node looked at). The check reads `checks` (a read
+  noted), then each form by its fingerprint, no read noted
+  (`db-data-known`): `checks` changes when any form does, so the check
+  depends on all of them through it, and verifying it visits one node,
+  not 1000. `db-set-data!` of a value as it was keeps the datum made as
+  what it reads as.
+- **Tried, dropped**: `db-id` leaving a node unread (load no faster;
+  fix-forward slower); reading each form with a read noted (verifying the
+  check loaded 1000 nodes, each key parsed).
+- **Measured** (plain 1000, C684's kc built apart, the same sequence, mean
+  of 3, ms): comment 133 → 145, body 321 → 259, error 170 → 160, undo 223
+  → 214, fix-forward 310 → 271. kc-bench's verdicts as it prints them.
+  What is left: TODO §72.
+- **Checked** (the sprint's gate): the pre-check, the corpus (blessed:
+  `db`, `db-verify`), all answers as Fixpt's in kc-bench.

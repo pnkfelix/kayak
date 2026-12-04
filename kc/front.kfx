@@ -428,6 +428,9 @@
     "`checks PATH` of a file loaded none of: ``."
     (define q-checks qbody (lambda (d run a-path a-key) ""))
 
+    "`cform PATH I` of a form `kc-load-forms!` set none of (C686): ``."
+    (define q-cform qbody (lambda (d run a-path a-key) ""))
+
     (hide
       ;;; ------------------------------------------------------------ the forms
       "Each of `ks` asked of the database as `(QUERY PATH KEY)`, in order: their
@@ -1697,6 +1700,27 @@
      datum are of `forms` relocated (C609, `kc-forms-relocated!`): each node
      where it is in its form, so that a form moved is a form unchanged; of
      the files `loaded` too, whose nodes a program's forms have."
+    (define-rec
+      (kc-set-cforms! (subr qe (db string sexps i64 sexps sexps) sexps)
+        (lambda (d path forms i old acc)
+          "Form `i` and those after it, each its located datum (C662), as
+           `cform PATH I` (C686), `old` the last load's fingerprints from `i`
+           on: one of the fingerprint it had not set, nor its node looked
+           at, only read as made (`db-data-as-was!`). Their fingerprints
+           given back."
+          (if (null? forms)
+              (reverse acc)
+              (let* ((e (kc-located-short-datum (car forms)))
+                     (fp (db-datum-fingerprint e))
+                     (k (key2 "cform" path (i64->string i)))
+                     (was (if (null? old) (the i64 -1) (tagcase (car old) (num (n f p) n) (else other (the i64 -1))))))
+                (begin
+                  (if (and (not (null? old)) (i64= was fp))
+                      (db-data-as-was! d k e fp)
+                      (db-set-data-fp! d k e fp 0))
+                  (kc-set-cforms! d path (cdr forms) (i64+ i 1) (if (null? old) nil (cdr old))
+                                  (cons (num fp "" 0) acc))))))))
+
     (define kc-load-forms! (subr qe (db string string sexps string fileds) unit)
       (lambda (d path text forms0 expanded loaded)
         (let* ((forms (kc-forms-relocated! d path text forms0 loaded))
@@ -1715,15 +1739,22 @@
           (begin
             (db-set! d (key1 "text" path) text 0)
             (db-set! d (key1 "expanded" path) expanded 0)
-            ;; As data (C662): the check, in this run, reads it as made.
+            ;; As data (C662): the check, in this run, reads it as made. Each
+            ;; form's an input of its own (C686: `cform PATH I`), `checks` their
+            ;; count, so that an edit makes one value new, not all the forms'.
             (if (has-prefix? expanded "(refused ")
                 (db-set! d (key1 "checks" path) expanded 0)
-                (db-set-data! d (key1 "checks" path) (lst (map kc-located-short-datum forms) "" 0 0) 0))
+                ;; `checks PATH`: the forms' count, then their fingerprints, the
+                ;; last load's read to set only what is new.
+                (let* ((n (db-node d (key1 "checks" path)))
+                       (was (if (null? n) nil (items (db-node-data d (car n)))))
+                       (old (if (and (not (null? was)) (tagcase (car was) (num (v f p) #t) (else other #f))) (cdr was) nil))
+                       (fps (kc-set-cforms! d path forms 0 old nil)))
+                  (db-set-data! d (key1 "checks" path) (lst (cons (num (size forms) "" 0) fps) "" 0 0) 0)))
             ;; Each form's inputs, where its summary changed (C665).
+            ;; The last summaries as data (C685: as their bytes, read back).
             (let* ((n (db-node d (key1 "fsum" path)))
-                   (t (if (null? n) "" (node-value d (car n))))
-                   (es (read-all t "fsum" 1))
-                   (all (if (null? es) nil (items (car es)))))
+                   (all (if (null? n) nil (items (db-node-data d (car n))))))
               (db-set-data! d (key1 "fsum" path) (lst (kc-set-forms! d path keyed 0 all all nil) "" 0 0) 0))
             (if (and (not (null? old)) (not (string=? (node-value d (car old)) keys-text)))
                 (kc-unset-forms! d path (filter (lambda ((k string)) (not (string-member? k keys))) (old-keys)))
@@ -1744,11 +1775,26 @@
       "A file's forms, as read; of a file that defines a macro, as kc
        expanded them (C445): `checks PATH`, the forms' located data, their
        places relative (C609), or `(refused MESSAGE)`."
+      (define-rec
+        (kc-cforms (subr qe (db string i64 sexps sexps) sexps)
+          (lambda (d path i fps acc)
+            "Form `i` and those after it (`cform PATH I`, C686), unlocated,
+             onto `acc` reversed, `fps` their fingerprints as `checks` has
+             them: each read by it, no read noted (`checks` was)."
+            (if (null? fps)
+                (reverse acc)
+                (kc-cforms d path (i64+ i 1) (cdr fps)
+                           (cons (kc-unlocated (db-data-known d (key2 "cform" path (i64->string i))
+                                                              (tagcase (car fps) (num (v f p) v) (else other (the i64 -1)))))
+                                 acc))))))
       (define kc-program-forms (subr qe (db runner string) sexps)
         (lambda (d run path)
           (let ((x (items (db-get-data d run (key1 "checks" path)))))
-            ;; Refused (`kc-expansion-refusal`): no forms.
-            (if (and (not (null? x)) (sym-is? (car x) "refused")) nil (map kc-unlocated x))))))
+            ;; Refused (`kc-expansion-refusal`): no forms; else their count
+            ;; and fingerprints, each form an input of its own (C686).
+            (cond ((null? x) nil)
+                  ((sym-is? (car x) "refused") nil)
+                  (else (kc-cforms d path 0 (cdr x) nil)))))))
 
     "The refusal an expansion came to (C445), or ``."
     (define kc-expansion-refusal (subr qe (db runner string) string)

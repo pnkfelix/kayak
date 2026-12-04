@@ -70,20 +70,23 @@ use super::*;
 // when it is saved (`db-datum-text`); its text, as its file has it (read, or written); in its
 // file, not read yet (the node's number, which names the file); in its
 // shard's file, a small one (C473): the shard's number, its offset in the
-// shard's values and length, and whether it is escaped there (past ASCII),
-// cut out when it is read; or none, a value the database was not asked to
+// shard's values and length, and whether it is a datum's bytes there
+// (`data->bytes`, kayak-db 10, C685) or text, cut out when it is read; a
+// datum's bytes cut out of a segment merged (`node-value-own`), read back
+// when asked for, written as they are; or none, a value the database was not asked to
 // keep, made again when it is read.
 #[derive(Clone, Copy)]
 pub enum Value {
     VText(Str),
     VRead(Str),
-    VFile(i64),
+    VFile(i64, bool),
     VAt(i64, i64, i64, bool),
     VNone(),
     VData(kayak_rt::data::DataAt<'static, Sexp>),
+    VBin(Dbytes),
 }
 
-impl kayak_rt::data::Variant<5> for Value {
+impl kayak_rt::data::Variant<6> for Value {
     type Fields = (Str,);
     #[inline(always)]
     fn tag() -> &'static kayak_rt::SymObj {
@@ -95,15 +98,15 @@ impl kayak_rt::data::Variant<5> for Value {
 impl Value {
     #[inline(always)]
     pub fn __is_VText(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
-        w.is::<5>()
+        w.is::<6>()
     }
     #[inline(always)]
-    pub fn __VText(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<5>>::Fields {
-        w.fields::<5>()
+    pub fn __VText(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<6>>::Fields {
+        w.fields::<6>()
     }
 }
 
-impl kayak_rt::data::Variant<4> for Value {
+impl kayak_rt::data::Variant<5> for Value {
     type Fields = (Str,);
     #[inline(always)]
     fn tag() -> &'static kayak_rt::SymObj {
@@ -115,16 +118,16 @@ impl kayak_rt::data::Variant<4> for Value {
 impl Value {
     #[inline(always)]
     pub fn __is_VRead(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
-        w.is::<4>()
+        w.is::<5>()
     }
     #[inline(always)]
-    pub fn __VRead(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<4>>::Fields {
-        w.fields::<4>()
+    pub fn __VRead(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<5>>::Fields {
+        w.fields::<5>()
     }
 }
 
-impl kayak_rt::data::Variant<3> for Value {
-    type Fields = (i64,);
+impl kayak_rt::data::Variant<4> for Value {
+    type Fields = (i64, bool,);
     #[inline(always)]
     fn tag() -> &'static kayak_rt::SymObj {
         kayak_rt::tag_lit!("v-file")
@@ -135,15 +138,15 @@ impl kayak_rt::data::Variant<3> for Value {
 impl Value {
     #[inline(always)]
     pub fn __is_VFile(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
-        w.is::<3>()
+        w.is::<4>()
     }
     #[inline(always)]
-    pub fn __VFile(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<3>>::Fields {
-        w.fields::<3>()
+    pub fn __VFile(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<4>>::Fields {
+        w.fields::<4>()
     }
 }
 
-impl kayak_rt::data::Variant<2> for Value {
+impl kayak_rt::data::Variant<3> for Value {
     type Fields = (i64, i64, i64, bool,);
     #[inline(always)]
     fn tag() -> &'static kayak_rt::SymObj {
@@ -155,15 +158,15 @@ impl kayak_rt::data::Variant<2> for Value {
 impl Value {
     #[inline(always)]
     pub fn __is_VAt(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
-        w.is::<2>()
+        w.is::<3>()
     }
     #[inline(always)]
-    pub fn __VAt(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<2>>::Fields {
-        w.fields::<2>()
+    pub fn __VAt(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<3>>::Fields {
+        w.fields::<3>()
     }
 }
 
-impl kayak_rt::data::Variant<1> for Value {
+impl kayak_rt::data::Variant<2> for Value {
     type Fields = ();
     #[inline(always)]
     fn tag() -> &'static kayak_rt::SymObj {
@@ -175,15 +178,15 @@ impl kayak_rt::data::Variant<1> for Value {
 impl Value {
     #[inline(always)]
     pub fn __is_VNone(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
-        w.is::<1>()
+        w.is::<2>()
     }
     #[inline(always)]
-    pub fn __VNone(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<1>>::Fields {
-        w.fields::<1>()
+    pub fn __VNone(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<2>>::Fields {
+        w.fields::<2>()
     }
 }
 
-impl kayak_rt::data::Variant<0> for Value {
+impl kayak_rt::data::Variant<1> for Value {
     type Fields = (kayak_rt::data::DataAt<'static, Sexp>,);
     #[inline(always)]
     fn tag() -> &'static kayak_rt::SymObj {
@@ -195,10 +198,30 @@ impl kayak_rt::data::Variant<0> for Value {
 impl Value {
     #[inline(always)]
     pub fn __is_VData(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+        w.is::<1>()
+    }
+    #[inline(always)]
+    pub fn __VData(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<1>>::Fields {
+        w.fields::<1>()
+    }
+}
+
+impl kayak_rt::data::Variant<0> for Value {
+    type Fields = (Dbytes,);
+    #[inline(always)]
+    fn tag() -> &'static kayak_rt::SymObj {
+        kayak_rt::tag_lit!("v-bin")
+    }
+}
+
+#[allow(non_snake_case)]
+impl Value {
+    #[inline(always)]
+    pub fn __is_VBin(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
         w.is::<0>()
     }
     #[inline(always)]
-    pub fn __VData(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
+    pub fn __VBin(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
         w.fields::<0>()
     }
 }
@@ -206,29 +229,33 @@ impl Value {
 impl kayak_rt::data::Datatype for Value {
     #[inline]
     fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
-        if w.is::<5>() {
-            let (f0,) = w.fields::<5>();
+        if w.is::<6>() {
+            let (f0,) = w.fields::<6>();
             Self::VText(f0)
-        } else if w.is::<4>() {
-            let (f0,) = w.fields::<4>();
+        } else if w.is::<5>() {
+            let (f0,) = w.fields::<5>();
             Self::VRead(f0)
+        } else if w.is::<4>() {
+            let (f0, f1,) = w.fields::<4>();
+            Self::VFile(f0, f1)
         } else if w.is::<3>() {
-            let (f0,) = w.fields::<3>();
-            Self::VFile(f0)
-        } else if w.is::<2>() {
-            let (f0, f1, f2, f3,) = w.fields::<2>();
+            let (f0, f1, f2, f3,) = w.fields::<3>();
             Self::VAt(f0, f1, f2, f3)
-        } else if w.is::<1>() {
-            let () = w.fields::<1>();
+        } else if w.is::<2>() {
+            let () = w.fields::<2>();
             Self::VNone()
+        } else if w.is::<1>() {
+            let (f0,) = w.fields::<1>();
+            Self::VData(f0)
         } else if w.is::<0>() {
             let (f0,) = w.fields::<0>();
-            Self::VData(f0)
+            Self::VBin(f0)
         } else {
             kayak_rt::data::no_variant()
         }
     }
     fn reach<'a>(w: kayak_rt::data::DataAt<'a, Self>, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
+        if w.is::<6>() { return t.reach(w.obj::<6>()); }
         if w.is::<5>() { return t.reach(w.obj::<5>()); }
         if w.is::<4>() { return t.reach(w.obj::<4>()); }
         if w.is::<3>() { return t.reach(w.obj::<3>()); }
@@ -237,6 +264,7 @@ impl kayak_rt::data::Datatype for Value {
         if w.is::<0>() { return t.reach(w.obj::<0>()); }
     }
     fn has(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+        if w.is::<6>() { return true; }
         if w.is::<5>() { return true; }
         if w.is::<4>() { return true; }
         if w.is::<3>() { return true; }
@@ -249,26 +277,30 @@ impl kayak_rt::data::Datatype for Value {
 }
 
 pub fn v_text(f0: Str) -> kayak_rt::data::DataAt<'static, Value> {
-    kayak_rt::data::data_heap::<Value, 5>((f0,))
+    kayak_rt::data::data_heap::<Value, 6>((f0,))
 }
 
 pub fn v_read(f0: Str) -> kayak_rt::data::DataAt<'static, Value> {
-    kayak_rt::data::data_heap::<Value, 4>((f0,))
+    kayak_rt::data::data_heap::<Value, 5>((f0,))
 }
 
-pub fn v_file(f0: i64) -> kayak_rt::data::DataAt<'static, Value> {
-    kayak_rt::data::data_heap::<Value, 3>((f0,))
+pub fn v_file(f0: i64, f1: bool) -> kayak_rt::data::DataAt<'static, Value> {
+    kayak_rt::data::data_heap::<Value, 4>((f0, f1,))
 }
 
 pub fn v_at(f0: i64, f1: i64, f2: i64, f3: bool) -> kayak_rt::data::DataAt<'static, Value> {
-    kayak_rt::data::data_heap::<Value, 2>((f0, f1, f2, f3,))
+    kayak_rt::data::data_heap::<Value, 3>((f0, f1, f2, f3,))
 }
 
 pub fn v_none() -> kayak_rt::data::DataAt<'static, Value> {
-    kayak_rt::data::data_heap::<Value, 1>(())
+    kayak_rt::data::data_heap::<Value, 2>(())
 }
 
 pub fn v_data(f0: kayak_rt::data::DataAt<'static, Sexp>) -> kayak_rt::data::DataAt<'static, Value> {
+    kayak_rt::data::data_heap::<Value, 1>((f0,))
+}
+
+pub fn v_bin(f0: Dbytes) -> kayak_rt::data::DataAt<'static, Value> {
     kayak_rt::data::data_heap::<Value, 0>((f0,))
 }
 
@@ -1111,7 +1143,7 @@ pub type Reader = kayak_rt::Proc1<'static, Str, Dbytes>;
 // queries being run, the innermost first; for each durability, 0 to 3, the
 // revision an input of it or more last changed in; how many times a body
 // has run, and whose (for tests and measures).
-pub type Db = Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<Reader>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<Sexps>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>;
+pub type Db = Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<Reader>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<Sexps>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>;
 
 // What runs a query: given the database and a key, its value.
 
@@ -3149,15 +3181,16 @@ pub fn rec_deps(mut b: Dbytes, mut at: i64, mut j: i64, mut n: i64, mut sh: i64,
 }
 
 // Record `r`'s node, of key `key`, of shard `sh`: its value `(v-at SH O L
-// #f)` in the segment's values, its own file's, or none.
+// BINARY)` in the segment's values, `(v-file PLACE BINARY)` its own file's
+// (BINARY its flags' bit 3: a datum's bytes), or none.
 pub fn rec_node(b: Dbytes, dir: i64, r: i64, key: kayak_rt::data::DataAt<'static, Sexp>, sh: i64, foreign: kayak_rt::data::DataAt<'static, Imap>) -> kayak_rt::data::DataAt<'static, Node> {
     let at = rec_at(b, dir, r);
     let flags = b_u32(b, i64_plus(at, 4i64));
     let kind = i64_and(i64_shr(flags, int_lit(1)), 3i64);
     let val = if i64_eq(kind, 0i64) {
-        v_at(sh, b_u32(b, i64_plus(at, 32i64)), b_u32(b, i64_plus(at, 36i64)), false)
+        v_at(sh, b_u32(b, i64_plus(at, 32i64)), b_u32(b, i64_plus(at, 36i64)), i64_eq(i64_and(i64_shr(flags, int_lit(3)), 1i64), 1i64))
     } else if i64_eq(kind, 1i64) {
-        v_file(b_u32(b, at))
+        v_file(b_u32(b, at), i64_eq(i64_and(i64_shr(flags, int_lit(3)), 1i64), 1i64))
     } else {
         v_none()
     };
@@ -3170,8 +3203,39 @@ pub fn seg_value_text(b: Dbytes, o: i64, len: i64) -> Str {
     b_slice_text(b, i64_plus(seg_at(b, seg_dir(b), 0i64), o), len)
 }
 
+// A datum's bytes (kayak-db 10, C685: `data->bytes` of a `sexp`) read
+// back, no text made; an empty list if they are not one, which its
+// fingerprint would not have been.
+#[inline]
+pub fn bin_data(b: Dbytes) -> kayak_rt::data::DataAt<'static, Sexp> {
+    let tagcase_ = kayak_rt::fxdata::bytes_to_data(kayak_rt::quoted!(r##"(9 0 (6 (|big| (5 (|1| 2) (|2| 2) (|3| 16))) (|chr| (5 (|1| 21) (|2| 2) (|3| 16))) (|lst| (5 (|1| (9 2 (7 (10 0) (10 2)))) (|2| 2) (|3| 16) (|4| 16))) (|num| (5 (|1| 16) (|2| 2) (|3| 16))) (|real| (5 (|1| 2) (|2| 2) (|3| 16))) (|str| (5 (|1| 2) (|2| 2) (|3| 16))) (|sym| (5 (|1| 2) (|2| 2) (|3| 16)))))"##), b, |r: &mut kayak_rt::fxdata::Reader| -> Result<kayak_rt::data::DataAt<'static, Sexp>, usize> { fn fxd_2(r: &mut kayak_rt::fxdata::Reader) -> Result<List<kayak_rt::data::DataAt<'static, Sexp>>, usize> { Ok(r.list(&|r: &mut kayak_rt::fxdata::Reader| Ok(fxd_0(r)?))?) } fn fxd_0(r: &mut kayak_rt::fxdata::Reader) -> Result<kayak_rt::data::DataAt<'static, Sexp>, usize> { Ok(r.node(|r: &mut kayak_rt::fxdata::Reader| { let (k, a) = r.open_sum(7)?; let v = match a { 0 => r.node(|r: &mut kayak_rt::fxdata::Reader| { let k = r.open(kayak_rt::fxdata::T_PRODUCT)?; let v = big(r.string()?, r.string()?, kayak_rt::int_to_i64(r.int(kayak_rt::fxdata::Kind::I64)?)); r.close(k); Ok(v) })?, 1 => r.node(|r: &mut kayak_rt::fxdata::Reader| { let k = r.open(kayak_rt::fxdata::T_PRODUCT)?; let v = chr(r.char()?, r.string()?, kayak_rt::int_to_i64(r.int(kayak_rt::fxdata::Kind::I64)?)); r.close(k); Ok(v) })?, 2 => r.node(|r: &mut kayak_rt::fxdata::Reader| { let k = r.open(kayak_rt::fxdata::T_PRODUCT)?; let v = lst(fxd_2(r)?, r.string()?, kayak_rt::int_to_i64(r.int(kayak_rt::fxdata::Kind::I64)?), kayak_rt::int_to_i64(r.int(kayak_rt::fxdata::Kind::I64)?)); r.close(k); Ok(v) })?, 3 => r.node(|r: &mut kayak_rt::fxdata::Reader| { let k = r.open(kayak_rt::fxdata::T_PRODUCT)?; let v = num(kayak_rt::int_to_i64(r.int(kayak_rt::fxdata::Kind::I64)?), r.string()?, kayak_rt::int_to_i64(r.int(kayak_rt::fxdata::Kind::I64)?)); r.close(k); Ok(v) })?, 4 => r.node(|r: &mut kayak_rt::fxdata::Reader| { let k = r.open(kayak_rt::fxdata::T_PRODUCT)?; let v = real(r.string()?, r.string()?, kayak_rt::int_to_i64(r.int(kayak_rt::fxdata::Kind::I64)?)); r.close(k); Ok(v) })?, 5 => r.node(|r: &mut kayak_rt::fxdata::Reader| { let k = r.open(kayak_rt::fxdata::T_PRODUCT)?; let v = str(r.string()?, r.string()?, kayak_rt::int_to_i64(r.int(kayak_rt::fxdata::Kind::I64)?)); r.close(k); Ok(v) })?, 6 => r.node(|r: &mut kayak_rt::fxdata::Reader| { let k = r.open(kayak_rt::fxdata::T_PRODUCT)?; let v = sym(r.string()?, r.string()?, kayak_rt::int_to_i64(r.int(kayak_rt::fxdata::Kind::I64)?)); r.close(k); Ok(v) })?, _ => unreachable!() }; r.close(k); Ok(v) })?) } Ok(fxd_0(r)?) });
+    let tag_ = kayak_rt::sum_tag(tagcase_);
+    if tag_ == const { kayak_rt::tag_hash("data") } {
+        let e: kayak_rt::data::DataAt<'static, Sexp> = kayak_rt::sum_payload::<kayak_rt::data::DataAt<'static, Sexp>>(tagcase_);
+        e
+    } else if tag_ == const { kayak_rt::tag_hash("bad") } {
+        let k: Int = kayak_rt::sum_payload::<Int>(tagcase_);
+        lst(nil::<kayak_rt::data::DataAt<'static, Sexp>>(), str_lit!(""), 0i64, 0i64)
+    } else { unreachable!() }
+}
+
+// A datum value in a segment's values (`bin-data`).
+pub fn seg_value_data(b: Dbytes, o: i64, len: i64) -> kayak_rt::data::DataAt<'static, Sexp> {
+    let at = i64_plus(seg_at(b, seg_dir(b), 0i64), o);
+    let tagcase_ = kayak_rt::fxdata::bytes_to_data(kayak_rt::quoted!(r##"(9 0 (6 (|big| (5 (|1| 2) (|2| 2) (|3| 16))) (|chr| (5 (|1| 21) (|2| 2) (|3| 16))) (|lst| (5 (|1| (9 2 (7 (10 0) (10 2)))) (|2| 2) (|3| 16) (|4| 16))) (|num| (5 (|1| 16) (|2| 2) (|3| 16))) (|real| (5 (|1| 2) (|2| 2) (|3| 16))) (|str| (5 (|1| 2) (|2| 2) (|3| 16))) (|sym| (5 (|1| 2) (|2| 2) (|3| 16)))))"##), bytes_slice(b, i64_to_int(at), i64_to_int(i64_plus(at, len))), |r: &mut kayak_rt::fxdata::Reader| -> Result<kayak_rt::data::DataAt<'static, Sexp>, usize> { fn fxd_2(r: &mut kayak_rt::fxdata::Reader) -> Result<List<kayak_rt::data::DataAt<'static, Sexp>>, usize> { Ok(r.list(&|r: &mut kayak_rt::fxdata::Reader| Ok(fxd_0(r)?))?) } fn fxd_0(r: &mut kayak_rt::fxdata::Reader) -> Result<kayak_rt::data::DataAt<'static, Sexp>, usize> { Ok(r.node(|r: &mut kayak_rt::fxdata::Reader| { let (k, a) = r.open_sum(7)?; let v = match a { 0 => r.node(|r: &mut kayak_rt::fxdata::Reader| { let k = r.open(kayak_rt::fxdata::T_PRODUCT)?; let v = big(r.string()?, r.string()?, kayak_rt::int_to_i64(r.int(kayak_rt::fxdata::Kind::I64)?)); r.close(k); Ok(v) })?, 1 => r.node(|r: &mut kayak_rt::fxdata::Reader| { let k = r.open(kayak_rt::fxdata::T_PRODUCT)?; let v = chr(r.char()?, r.string()?, kayak_rt::int_to_i64(r.int(kayak_rt::fxdata::Kind::I64)?)); r.close(k); Ok(v) })?, 2 => r.node(|r: &mut kayak_rt::fxdata::Reader| { let k = r.open(kayak_rt::fxdata::T_PRODUCT)?; let v = lst(fxd_2(r)?, r.string()?, kayak_rt::int_to_i64(r.int(kayak_rt::fxdata::Kind::I64)?), kayak_rt::int_to_i64(r.int(kayak_rt::fxdata::Kind::I64)?)); r.close(k); Ok(v) })?, 3 => r.node(|r: &mut kayak_rt::fxdata::Reader| { let k = r.open(kayak_rt::fxdata::T_PRODUCT)?; let v = num(kayak_rt::int_to_i64(r.int(kayak_rt::fxdata::Kind::I64)?), r.string()?, kayak_rt::int_to_i64(r.int(kayak_rt::fxdata::Kind::I64)?)); r.close(k); Ok(v) })?, 4 => r.node(|r: &mut kayak_rt::fxdata::Reader| { let k = r.open(kayak_rt::fxdata::T_PRODUCT)?; let v = real(r.string()?, r.string()?, kayak_rt::int_to_i64(r.int(kayak_rt::fxdata::Kind::I64)?)); r.close(k); Ok(v) })?, 5 => r.node(|r: &mut kayak_rt::fxdata::Reader| { let k = r.open(kayak_rt::fxdata::T_PRODUCT)?; let v = str(r.string()?, r.string()?, kayak_rt::int_to_i64(r.int(kayak_rt::fxdata::Kind::I64)?)); r.close(k); Ok(v) })?, 6 => r.node(|r: &mut kayak_rt::fxdata::Reader| { let k = r.open(kayak_rt::fxdata::T_PRODUCT)?; let v = sym(r.string()?, r.string()?, kayak_rt::int_to_i64(r.int(kayak_rt::fxdata::Kind::I64)?)); r.close(k); Ok(v) })?, _ => unreachable!() }; r.close(k); Ok(v) })?) } Ok(fxd_0(r)?) });
+    let tag_ = kayak_rt::sum_tag(tagcase_);
+    if tag_ == const { kayak_rt::tag_hash("data") } {
+        let e: kayak_rt::data::DataAt<'static, Sexp> = kayak_rt::sum_payload::<kayak_rt::data::DataAt<'static, Sexp>>(tagcase_);
+        e
+    } else if tag_ == const { kayak_rt::tag_hash("bad") } {
+        let k: Int = kayak_rt::sum_payload::<Int>(tagcase_);
+        lst(nil::<kayak_rt::data::DataAt<'static, Sexp>>(), str_lit!(""), 0i64, 0i64)
+    } else { unreachable!() }
+}
+
 // A node read from a segment not the shard's whole: its value, if in that
-// segment, its text (`v-text`), made here.
+// segment, its text (`v-text`) or a datum's bytes (`v-bin`, not decoded:
+// written again as they are), cut out here.
 pub fn node_value_own(b: Dbytes, x: kayak_rt::data::DataAt<'static, Node>) -> kayak_rt::data::DataAt<'static, Node> {
     let tagcase_ = x;
     if Node::__is_Node(tagcase_) {
@@ -3180,7 +3244,11 @@ pub fn node_value_own(b: Dbytes, x: kayak_rt::data::DataAt<'static, Node>) -> ka
             let tagcase_ = val;
             if Value::__is_VAt(tagcase_) {
                 let (sh, o, len, esc,) = Value::__VAt(tagcase_);
-                v_text(seg_value_text(b, o, len))
+                if esc {
+                    v_bin(b_slice(b, i64_plus(seg_at(b, seg_dir(b), 0i64), o), len))
+                } else {
+                    v_text(seg_value_text(b, o, len))
+                }
             } else {
                 let other = tagcase_;
                 val
@@ -3463,7 +3531,7 @@ pub fn shard_text(x: kayak_rt::data::DataAt<'static, Shard>) -> Dbytes {
 // the shard) or `delta` (those changed since the segments it names).
 #[inline]
 pub fn shard_head() -> Str {
-    str_lit!("(kayak-shard 9 ")
+    str_lit!("(kayak-shard 10 ")
 }
 
 // Whether bytes `b` are a shard's segment (kayak-db 9).
@@ -4533,21 +4601,33 @@ pub fn db_node_read_x(d: Db, i: i64) -> () {
     } else {
         let tagcase_ = node_kept(car(n));
         if Value::__is_VFile(tagcase_) {
-            let (j,) = Value::__VFile(tagcase_);
-            let x = value_checked(db_bytes_text((get(d.7)).call(value_file_of(get(d.15), node_key(car(n)), node_fp(car(n))))), node_fp(car(n)));
+            let (j, bin,) = Value::__VFile(tagcase_);
+            let raw = (get(d.7)).call(value_file_of(get(d.15), node_key(car(n)), node_fp(car(n))));
             let tagcase_ = car(n);
             if Node::__is_Node(tagcase_) {
                 let (k, inp, v, c, f, ds, du, val,) = Node::__Node(tagcase_);
-                if null_p(x) {
-                    db_said_why_x(d, k, string_append(str_lit!("its value's file gone: "), value_file_of(get(d.15), k, f)))
+                if bin {
+                    let e = bin_data(raw);
+                    if i64_eq(db_datum_fingerprint(e), f) {
+                        set(d.26, pm_put(get(d.26), i, f, e));
+                        nodes_put_x(d, i, node(k, inp, v, c, f, ds, du, v_bin(raw)))
+                    } else {
+                        db_said_why_x(d, k, string_append(str_lit!("its value's file gone: "), value_file_of(get(d.15), k, f)));
+                        nodes_put_x(d, i, node(k, inp, v, c, f, ds, du, v_none()))
+                    }
                 } else {
-                    ()
-                };
-                nodes_put_x(d, i, node(k, inp, v, c, f, ds, du, if null_p(x) {
-                    v_none()
-                } else {
-                    v_read(car(x))
-                }))
+                    let x = value_checked(db_bytes_text(raw), f);
+                    if null_p(x) {
+                        db_said_why_x(d, k, string_append(str_lit!("its value's file gone: "), value_file_of(get(d.15), k, f)))
+                    } else {
+                        ()
+                    };
+                    nodes_put_x(d, i, node(k, inp, v, c, f, ds, du, if null_p(x) {
+                        v_none()
+                    } else {
+                        v_read(car(x))
+                    }))
+                }
             } else { kayak_rt::data::no_variant() }
         } else {
             let other = tagcase_;
@@ -4557,9 +4637,9 @@ pub fn db_node_read_x(d: Db, i: i64) -> () {
 }
 
 pub fn db_make() -> Db {
-    Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed(the::<Ref<i64>>(kayak_rt::heap_new(1i64)), the::<Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>>(kayak_rt::heap_new(the::<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>(make_array(int_lit(0), the::<Array<List<kayak_rt::data::DataAt<'static, Node>>>>(make_array(int_lit(0), nil::<kayak_rt::data::DataAt<'static, Node>>())))))), the::<Ref<kayak_rt::data::DataAt<'static, Imap>>>(kayak_rt::heap_new(im_none())), the::<Ref<kayak_rt::data::DataAt<'static, Ktab>>>(kayak_rt::heap_new(ktab_made(64i64))), the::<Ref<kayak_rt::data::DataAt<'static, Smap>>>(kayak_rt::heap_new(sm_none())), the::<Ref<kayak_rt::data::DataAt<'static, Kmap>>>(kayak_rt::heap_new(km_none())), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<Reader>>(kayak_rt::heap_new(kayak_rt::closure1((), |(), name: Str| {
+    Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh(the::<Ref<i64>>(kayak_rt::heap_new(1i64)), the::<Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>>(kayak_rt::heap_new(the::<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>(make_array(int_lit(0), the::<Array<List<kayak_rt::data::DataAt<'static, Node>>>>(make_array(int_lit(0), nil::<kayak_rt::data::DataAt<'static, Node>>())))))), the::<Ref<kayak_rt::data::DataAt<'static, Imap>>>(kayak_rt::heap_new(im_none())), the::<Ref<kayak_rt::data::DataAt<'static, Ktab>>>(kayak_rt::heap_new(ktab_made(64i64))), the::<Ref<kayak_rt::data::DataAt<'static, Smap>>>(kayak_rt::heap_new(sm_none())), the::<Ref<kayak_rt::data::DataAt<'static, Kmap>>>(kayak_rt::heap_new(km_none())), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<Reader>>(kayak_rt::heap_new(kayak_rt::closure1((), |(), name: Str| {
         bytes_none()
-    }))), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<List<kayak_rt::data::DataAt<'static, Frame>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, Frame>>())), the::<Ref<kayak_rt::data::DataAt<'static, Imap>>>(kayak_rt::heap_new(im_none())), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<Str>>(kayak_rt::heap_new(str_lit!(""))), the::<Ref<List<i64>>>(kayak_rt::heap_new(zeros(durabilities()))), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<Sexps>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, Sexp>>())), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, DbGuard>>())), the::<Ref<List<i64>>>(kayak_rt::heap_new(nil::<i64>())), the::<Ref<List<i64>>>(kayak_rt::heap_new(nil::<i64>())), the::<Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, ShardChain>>())), the::<Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, ShardSegs>>())), the::<Ref<kayak_rt::data::DataAt<'static, Pmap>>>(kayak_rt::heap_new(pm_none())))
+    }))), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<List<kayak_rt::data::DataAt<'static, Frame>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, Frame>>())), the::<Ref<kayak_rt::data::DataAt<'static, Imap>>>(kayak_rt::heap_new(im_none())), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<Str>>(kayak_rt::heap_new(str_lit!(""))), the::<Ref<List<i64>>>(kayak_rt::heap_new(zeros(durabilities()))), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<Sexps>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, Sexp>>())), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, DbGuard>>())), the::<Ref<List<i64>>>(kayak_rt::heap_new(nil::<i64>())), the::<Ref<List<i64>>>(kayak_rt::heap_new(nil::<i64>())), the::<Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, ShardChain>>())), the::<Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, ShardSegs>>())), the::<Ref<kayak_rt::data::DataAt<'static, Pmap>>>(kayak_rt::heap_new(pm_none())), the::<Ref<kayak_rt::data::DataAt<'static, Pmap>>>(kayak_rt::heap_new(pm_none())))
 }
 
 #[inline]
@@ -4727,27 +4807,121 @@ pub fn node_value_in(d: Db, n: kayak_rt::data::DataAt<'static, Node>) -> Str {
         let (s,) = Value::__VRead(tagcase_);
         s
     } else if Value::__is_VFile(tagcase_) {
-        let (i,) = Value::__VFile(tagcase_);
-        let x = value_checked(db_bytes_text((get(d.7)).call(value_file_of(get(d.15), node_key(n), node_fp(n)))), node_fp(n));
-        if null_p(x) {
-            str_lit!("")
+        let (i, bin,) = Value::__VFile(tagcase_);
+        let raw = (get(d.7)).call(value_file_of(get(d.15), node_key(n), node_fp(n)));
+        if bin {
+            let e = bin_data(raw);
+            if i64_eq(db_datum_fingerprint(e), node_fp(n)) {
+                db_datum_text(e)
+            } else {
+                str_lit!("")
+            }
         } else {
-            car(x)
+            let x = value_checked(db_bytes_text(raw), node_fp(n));
+            if null_p(x) {
+                str_lit!("")
+            } else {
+                car(x)
+            }
         }
     } else if Value::__is_VAt(tagcase_) {
         let (sh, o, len, esc,) = Value::__VAt(tagcase_);
-        seg_value_text(shard_text(db_shard(d, sh)), o, len)
+        if esc {
+            db_datum_text(seg_value_data(shard_text(db_shard(d, sh)), o, len))
+        } else {
+            seg_value_text(shard_text(db_shard(d, sh)), o, len)
+        }
     } else if Value::__is_VNone(tagcase_) {
         str_lit!("")
     } else if Value::__is_VData(tagcase_) {
         let (e,) = Value::__VData(tagcase_);
         db_datum_text(e)
+    } else if Value::__is_VBin(tagcase_) {
+        let (b,) = Value::__VBin(tagcase_);
+        db_datum_text(bin_data(b))
     } else { kayak_rt::data::no_variant() }
 }
 
 #[inline]
 pub fn node_value(d: Db, n: kayak_rt::data::DataAt<'static, Node>) -> Str {
     node_value_in(d, n)
+}
+
+// A node's value as data, as `node-value` gives its text (no read noted):
+// a datum as it was made, or its bytes read back (kayak-db 10, C685), with
+// no text made; a text value read, its first datum; an empty list if none.
+pub fn db_node_data(d: Db, n: kayak_rt::data::DataAt<'static, Node>) -> kayak_rt::data::DataAt<'static, Sexp> {
+    let none = lst(nil::<kayak_rt::data::DataAt<'static, Sexp>>(), str_lit!(""), 0i64, 0i64);
+    let tagcase_ = node_kept(n);
+    if Value::__is_VData(tagcase_) {
+        let (e,) = Value::__VData(tagcase_);
+        e
+    } else if Value::__is_VBin(tagcase_) {
+        let (b,) = Value::__VBin(tagcase_);
+        bin_data(b)
+    } else if Value::__is_VAt(tagcase_) {
+        let (sh, o, len, esc,) = Value::__VAt(tagcase_);
+        if esc {
+            seg_value_data(shard_text(db_shard(d, sh)), o, len)
+        } else {
+            let es = read_all(seg_value_text(shard_text(db_shard(d, sh)), o, len), key_query(node_key(n)), 1i64);
+            if null_p(es) {
+                none
+            } else {
+                car(es)
+            }
+        }
+    } else if Value::__is_VFile(tagcase_) {
+        let (i, bin,) = Value::__VFile(tagcase_);
+        let raw = (get(d.7)).call(value_file_of(get(d.15), node_key(n), node_fp(n)));
+        if bin {
+            let e = bin_data(raw);
+            if i64_eq(db_datum_fingerprint(e), node_fp(n)) {
+                e
+            } else {
+                none
+            }
+        } else {
+            let x = value_checked(db_bytes_text(raw), node_fp(n));
+            if null_p(x) {
+                none
+            } else {
+                let es = read_all(car(x), key_query(node_key(n)), 1i64);
+                if null_p(es) {
+                    none
+                } else {
+                    car(es)
+                }
+            }
+        }
+    } else {
+        let other = tagcase_;
+        let es = read_all(node_value_in(d, n), key_query(node_key(n)), 1i64);
+        if null_p(es) {
+            none
+        } else {
+            car(es)
+        }
+    }
+}
+
+// Input `k`'s value as data, which the caller knows to be of fingerprint
+// `fp` (C686: kc's forms, whose fingerprints `checks` lists, so that the
+// query reading `checks` reads each by it, no read noted, as it is when
+// `checks` is): as made this run (`fresh`), else read (`db-node-data`);
+// an empty list if there is none.
+pub fn db_data_known(d: Db, k: kayak_rt::data::DataAt<'static, Sexp>, fp: i64) -> kayak_rt::data::DataAt<'static, Sexp> {
+    let had = pm_get(get(d.27), key_hash(key_text(k)), fp);
+    if not(null_p(had)) {
+        car(had)
+    } else {
+        let n = db_node(d, k);
+        if null_p(n) {
+            lst(nil::<kayak_rt::data::DataAt<'static, Sexp>>(), str_lit!(""), 0i64, 0i64)
+        } else {
+            db_node_data(d, car(n))
+        }
+    }
 }
 
 // A side store (C415): text kept with the database under a name, no
@@ -4804,9 +4978,32 @@ pub fn db_set_x(d: Db, k: kayak_rt::data::DataAt<'static, Sexp>, text: Str, du: 
 
 // Input `k` set to datum `e` (C659), as `db-set!` sets one to its text:
 // the same value, and fingerprint, as `(db-datum-text e)`, kept as data.
+// One as it was (its fingerprint) left as it was, but `e` kept as what it
+// reads as (`parsed`, C686), so that its bytes are not read back. Its
+// fingerprint `fp`, `db-datum-fingerprint`'s, given (`db-set-data!` finds it).
+pub fn db_set_data_fp_x(d: Db, k: kayak_rt::data::DataAt<'static, Sexp>, e: kayak_rt::data::DataAt<'static, Sexp>, fp: i64, du: i64) -> () {
+    let i = db_id(d, k);
+    let old = db_node_at(d, i);
+    if (not(null_p(old)) && node_input_p(car(old)) && i64_eq(node_fp(car(old)), fp)) {
+        set(d.26, pm_put(get(d.26), i, fp, e))
+    } else {
+        ()
+    };
+    db_set_value_x(d, k, fp, v_data(e), du)
+}
+
 #[inline]
 pub fn db_set_data_x(d: Db, k: kayak_rt::data::DataAt<'static, Sexp>, e: kayak_rt::data::DataAt<'static, Sexp>, du: i64) -> () {
-    db_set_value_x(d, k, db_datum_fingerprint(e), v_data(e), du)
+    db_set_data_fp_x(d, k, e, db_datum_fingerprint(e), du)
+}
+
+// Input `k`, its value of fingerprint `fp` as the caller knows it was set
+// (C686: kc's forms, their fingerprints kept with their count), `e` made
+// this run: kept (`fresh`) for `db-data-known`, its node not looked at, nor
+// set.
+#[inline]
+pub fn db_data_as_was_x(d: Db, k: kayak_rt::data::DataAt<'static, Sexp>, e: kayak_rt::data::DataAt<'static, Sexp>, fp: i64) -> () {
+    set(d.27, pm_put(get(d.27), key_hash(key_text(k)), fp, e))
 }
 
 // Whether input `k` is `text`, by its fingerprint, as `db-set!` finds it
@@ -5112,6 +5309,30 @@ pub fn db_datum_file(e: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
     } else { kayak_rt::data::no_variant() }
 }
 
+// A text value as data (C659): its first datum (an empty list of none), kept
+// by its node's number and fingerprint (`parsed`), read again as of another
+// file than it was.
+pub fn db_data_of_text(d: Db, i: i64, n: kayak_rt::data::DataAt<'static, Node>, text: Str, file: Str) -> kayak_rt::data::DataAt<'static, Sexp> {
+    let had = pm_get(get(d.26), i, node_fp(n));
+    if (not(null_p(had)) && string_eq_p(db_datum_file(car(had)), file)) {
+        car(had)
+    } else {
+        let t = if string_eq_p(text, str_lit!("")) {
+            node_value_in(d, n)
+        } else {
+            text
+        };
+        let es = read_all(t, file, 1i64);
+        let e = if null_p(es) {
+            lst(nil::<kayak_rt::data::DataAt<'static, Sexp>>(), str_lit!(""), 0i64, 0i64)
+        } else {
+            car(es)
+        };
+        set(d.26, pm_put(get(d.26), i, node_fp(n), e));
+        e
+    }
+}
+
 // `k`'s value as data (C659), current, and that the query being run read
 // it, as `db-get`: a datum value as it was made; a text value read, its
 // first datum (an empty list of none), and kept so, by its node's number
@@ -5141,26 +5362,33 @@ pub fn db_get_data_in(d: Db, run: Runner, k: kayak_rt::data::DataAt<'static, Sex
         if Value::__is_VData(tagcase_) {
             let (e,) = Value::__VData(tagcase_);
             e
-        } else {
-            let other = tagcase_;
+        } else if Value::__is_VAt(tagcase_) {
+            let (sh, o, len, esc,) = Value::__VAt(tagcase_);
+            if not(esc) {
+                db_data_of_text(d, i, n, text, file)
+            } else {
+                let had = pm_get(get(d.26), i, node_fp(n));
+                if not(null_p(had)) {
+                    car(had)
+                } else {
+                    let e = seg_value_data(shard_text(db_shard(d, sh)), o, len);
+                    set(d.26, pm_put(get(d.26), i, node_fp(n), e));
+                    e
+                }
+            }
+        } else if Value::__is_VBin(tagcase_) {
+            let (b,) = Value::__VBin(tagcase_);
             let had = pm_get(get(d.26), i, node_fp(n));
-            if (not(null_p(had)) && string_eq_p(db_datum_file(car(had)), file)) {
+            if not(null_p(had)) {
                 car(had)
             } else {
-                let t = if string_eq_p(text, str_lit!("")) {
-                    node_value_in(d, n)
-                } else {
-                    text
-                };
-                let es = read_all(t, file, 1i64);
-                let e = if null_p(es) {
-                    lst(nil::<kayak_rt::data::DataAt<'static, Sexp>>(), str_lit!(""), 0i64, 0i64)
-                } else {
-                    car(es)
-                };
+                let e = bin_data(b);
                 set(d.26, pm_put(get(d.26), i, node_fp(n), e));
                 e
             }
+        } else {
+            let other = tagcase_;
+            db_data_of_text(d, i, n, text, file)
         }
     }
 }
@@ -5255,7 +5483,7 @@ pub fn db_fingerprint(d: Db, run: Runner, k: kayak_rt::data::DataAt<'static, Sex
 // saves (`db-collectable`), those not written lately.
 #[inline]
 pub fn db_format() -> Str {
-    str_lit!("kayak-db 9")
+    str_lit!("kayak-db 10")
 }
 
 // A file to write: its name, and its text.
@@ -5480,17 +5708,19 @@ pub fn deps_made(mut d: Db, mut sh: i64, mut is: List<kayak_rt::data::DataAt<'st
     }
 }
 
-// Where a node's value goes: in the shard, its bytes; in a file of its own,
-// a new one's text to write, or none (it is there); or nowhere.
+// Where a node's value goes: in the shard, its bytes, and whether they are a
+// datum's (kayak-db 10, C685: `data->bytes`); in a file of its own, a new
+// one's bytes to write and the value the node then has, or none (it is
+// there), and whether they are a datum's; or nowhere.
 #[derive(Clone, Copy)]
 pub enum Placed {
-    InShard(Dbytes),
-    InFile(List<Str>),
+    InShard(Dbytes, bool),
+    InFile(List<Dbytes>, List<kayak_rt::data::DataAt<'static, Value>>, bool),
     Nowhere(),
 }
 
 impl kayak_rt::data::Variant<2> for Placed {
-    type Fields = (Dbytes,);
+    type Fields = (Dbytes, bool,);
     #[inline(always)]
     fn tag() -> &'static kayak_rt::SymObj {
         kayak_rt::tag_lit!("in-shard")
@@ -5510,7 +5740,7 @@ impl Placed {
 }
 
 impl kayak_rt::data::Variant<1> for Placed {
-    type Fields = (List<Str>,);
+    type Fields = (List<Dbytes>, List<kayak_rt::data::DataAt<'static, Value>>, bool,);
     #[inline(always)]
     fn tag() -> &'static kayak_rt::SymObj {
         kayak_rt::tag_lit!("in-file")
@@ -5553,11 +5783,11 @@ impl kayak_rt::data::Datatype for Placed {
     #[inline]
     fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
         if w.is::<2>() {
-            let (f0,) = w.fields::<2>();
-            Self::InShard(f0)
+            let (f0, f1,) = w.fields::<2>();
+            Self::InShard(f0, f1)
         } else if w.is::<1>() {
-            let (f0,) = w.fields::<1>();
-            Self::InFile(f0)
+            let (f0, f1, f2,) = w.fields::<1>();
+            Self::InFile(f0, f1, f2)
         } else if w.is::<0>() {
             let () = w.fields::<0>();
             Self::Nowhere()
@@ -5579,16 +5809,22 @@ impl kayak_rt::data::Datatype for Placed {
     }
 }
 
-pub fn in_shard(f0: Dbytes) -> kayak_rt::data::DataAt<'static, Placed> {
-    kayak_rt::data::data_heap::<Placed, 2>((f0,))
+pub fn in_shard(f0: Dbytes, f1: bool) -> kayak_rt::data::DataAt<'static, Placed> {
+    kayak_rt::data::data_heap::<Placed, 2>((f0, f1,))
 }
 
-pub fn in_file(f0: List<Str>) -> kayak_rt::data::DataAt<'static, Placed> {
-    kayak_rt::data::data_heap::<Placed, 1>((f0,))
+pub fn in_file(f0: List<Dbytes>, f1: List<kayak_rt::data::DataAt<'static, Value>>, f2: bool) -> kayak_rt::data::DataAt<'static, Placed> {
+    kayak_rt::data::data_heap::<Placed, 1>((f0, f1, f2,))
 }
 
 pub fn nowhere() -> kayak_rt::data::DataAt<'static, Placed> {
     kayak_rt::data::data_heap::<Placed, 0>(())
+}
+
+// A datum's text, in a file of its own.
+#[inline]
+pub fn db_text_placed(t: Str) -> kayak_rt::data::DataAt<'static, Placed> {
+    in_file(kayak_rt::heap_cons(db_text_bytes(t), kayak_rt::nil()), kayak_rt::heap_cons(v_read(t), kayak_rt::nil()), false)
 }
 
 pub fn value_placed(d: Db, n: kayak_rt::data::DataAt<'static, Node>, kept: bool) -> kayak_rt::data::DataAt<'static, Placed> {
@@ -5599,30 +5835,48 @@ pub fn value_placed(d: Db, n: kayak_rt::data::DataAt<'static, Node>, kept: bool)
         if Value::__is_VNone(tagcase_) {
             nowhere()
         } else if Value::__is_VFile(tagcase_) {
-            let (i,) = Value::__VFile(tagcase_);
-            in_file(nil::<Str>())
+            let (i, bin,) = Value::__VFile(tagcase_);
+            in_file(nil::<Bytes>(), nil::<kayak_rt::data::DataAt<'static, Value>>(), bin)
         } else if Value::__is_VRead(tagcase_) {
             let (t,) = Value::__VRead(tagcase_);
-            in_file(nil::<Str>())
+            in_file(nil::<Bytes>(), nil::<kayak_rt::data::DataAt<'static, Value>>(), false)
         } else if Value::__is_VAt(tagcase_) {
             let (sh, o, l, e,) = Value::__VAt(tagcase_);
             let b = shard_text(db_shard(d, sh));
-            in_shard(b_slice(b, i64_plus(seg_at(b, seg_dir(b), 0i64), o), l))
+            in_shard(b_slice(b, i64_plus(seg_at(b, seg_dir(b), 0i64), o), l), e)
         } else if Value::__is_VText(tagcase_) {
             let (t,) = Value::__VText(tagcase_);
             if i64_gt(string_length_i64(t), inline_most()) {
-                in_file(kayak_rt::heap_cons(t, kayak_rt::nil()))
+                in_file(kayak_rt::heap_cons(db_text_bytes(t), kayak_rt::nil()), kayak_rt::heap_cons(v_read(t), kayak_rt::nil()), false)
             } else {
-                in_shard(db_text_bytes(t))
+                in_shard(db_text_bytes(t), false)
+            }
+        } else if Value::__is_VBin(tagcase_) {
+            let (b,) = Value::__VBin(tagcase_);
+            if i64_gt(bytes_count(b), inline_most()) {
+                in_file(nil::<Bytes>(), nil::<kayak_rt::data::DataAt<'static, Value>>(), true)
+            } else {
+                in_shard(b, true)
             }
         } else if Value::__is_VData(tagcase_) {
             let (e,) = Value::__VData(tagcase_);
-            let t = db_datum_text(e);
-            if i64_gt(string_length_i64(t), inline_most()) {
-                in_file(kayak_rt::heap_cons(t, kayak_rt::nil()))
-            } else {
-                in_shard(db_text_bytes(t))
-            }
+            let tagcase_ = kayak_rt::fxdata::data_to_bytes(kayak_rt::quoted!(r##"(9 0 (6 (|big| (5 (|1| 2) (|2| 2) (|3| 16))) (|chr| (5 (|1| 21) (|2| 2) (|3| 16))) (|lst| (5 (|1| (9 2 (7 (10 0) (10 2)))) (|2| 2) (|3| 16) (|4| 16))) (|num| (5 (|1| 16) (|2| 2) (|3| 16))) (|real| (5 (|1| 2) (|2| 2) (|3| 16))) (|str| (5 (|1| 2) (|2| 2) (|3| 16))) (|sym| (5 (|1| 2) (|2| 2) (|3| 16)))))"##), e);
+            let tag_ = kayak_rt::sum_tag(tagcase_);
+            if tag_ == const { kayak_rt::tag_hash("data") } {
+                let b: Bytes = kayak_rt::sum_payload::<Bytes>(tagcase_);
+                let bv = the::<Dbytes>(bytes_to_bytevector(b));
+                if i64_gt(bytes_count(bv), inline_most()) {
+                    in_file(kayak_rt::heap_cons(bv, kayak_rt::nil()), kayak_rt::heap_cons(v_bin(bv), kayak_rt::nil()), true)
+                } else {
+                    in_shard(bv, true)
+                }
+            } else if tag_ == const { kayak_rt::tag_hash("cyclic") } {
+                let u: () = kayak_rt::sum_payload::<()>(tagcase_);
+                db_text_placed(db_datum_text(e))
+            } else if tag_ == const { kayak_rt::tag_hash("gensym") } {
+                let u: () = kayak_rt::sum_payload::<()>(tagcase_);
+                db_text_placed(db_datum_text(e))
+            } else { unreachable!() }
         } else { kayak_rt::data::no_variant() }
     }
 }
@@ -5649,7 +5903,7 @@ pub fn nodes_files(mut d: Db, mut sh: i64, mut is: List<i64>, mut keep: kayak_rt
                     let vlen = {
                         let tagcase_ = p;
                         if Placed::__is_InShard(tagcase_) {
-                            let (raw,) = Placed::__InShard(tagcase_);
+                            let (raw, bin,) = Placed::__InShard(tagcase_);
                             bytes_count(raw)
                         } else {
                             let other = tagcase_;
@@ -5659,27 +5913,35 @@ pub fn nodes_files(mut d: Db, mut sh: i64, mut is: List<i64>, mut keep: kayak_rt
                     let kind = {
                         let tagcase_ = p;
                         if Placed::__is_InShard(tagcase_) {
-                            let (raw,) = Placed::__InShard(tagcase_);
+                            let (raw, bin,) = Placed::__InShard(tagcase_);
                             the::<i64>(0i64)
                         } else if Placed::__is_InFile(tagcase_) {
-                            let (ts,) = Placed::__InFile(tagcase_);
+                            let (bs, vs, bin,) = Placed::__InFile(tagcase_);
                             the::<i64>(1i64)
                         } else if Placed::__is_Nowhere(tagcase_) {
                             the::<i64>(2i64)
                         } else { kayak_rt::data::no_variant() }
                     };
+                    let binary = {
+                        let tagcase_ = p;
+                        if Placed::__is_InShard(tagcase_) {
+                            let (raw, bin,) = Placed::__InShard(tagcase_);
+                            bin
+                        } else if Placed::__is_InFile(tagcase_) {
+                            let (bs, vs, bin,) = Placed::__InFile(tagcase_);
+                            bin
+                        } else if Placed::__is_Nowhere(tagcase_) {
+                            false
+                        } else { kayak_rt::data::no_variant() }
+                    };
                     let after = {
                         let tagcase_ = p;
                         if Placed::__is_InShard(tagcase_) {
-                            let (raw,) = Placed::__InShard(tagcase_);
-                            kayak_rt::heap_cons(v_at(sh, at, vlen, false), kayak_rt::nil())
+                            let (raw, bin,) = Placed::__InShard(tagcase_);
+                            kayak_rt::heap_cons(v_at(sh, at, vlen, bin), kayak_rt::nil())
                         } else if Placed::__is_InFile(tagcase_) {
-                            let (ts,) = Placed::__InFile(tagcase_);
-                            if null_p(ts) {
-                                nil::<kayak_rt::data::DataAt<'static, Value>>()
-                            } else {
-                                kayak_rt::heap_cons(v_read(car(ts)), kayak_rt::nil())
-                            }
+                            let (bs, vs, bin,) = Placed::__InFile(tagcase_);
+                            vs
                         } else if Placed::__is_Nowhere(tagcase_) {
                             nil::<kayak_rt::data::DataAt<'static, Value>>()
                         } else { kayak_rt::data::no_variant() }
@@ -5696,22 +5958,26 @@ pub fn nodes_files(mut d: Db, mut sh: i64, mut is: List<i64>, mut keep: kayak_rt
                     let tagcase_ = rd;
                     if DepsOut::__is_DepsOut(tagcase_) {
                         let (dacc, fk, fr, fnn,) = DepsOut::__DepsOut(tagcase_);
-                        (is, m) = (cdr(is), made9(kayak_rt::heap_cons(rec9(place, i64_or(i64_or(if node_input_p(n) {
+                        (is, m) = (cdr(is), made9(kayak_rt::heap_cons(rec9(place, i64_or(i64_or(i64_or(if node_input_p(n) {
                             the::<i64>(1i64)
                         } else {
                             the::<i64>(0i64)
-                        }, i64_shl(kind, int_lit(1))), i64_shl(node_durability(n), int_lit(4))), node_verified(n), node_changed(n), node_fp(n), if i64_eq(kind, 0i64) {
+                        }, i64_shl(kind, int_lit(1))), if binary {
+                            the::<i64>(8i64)
+                        } else {
+                            the::<i64>(0i64)
+                        }), i64_shl(node_durability(n), int_lit(4))), node_verified(n), node_changed(n), node_fp(n), if i64_eq(kind, 0i64) {
                             at
                         } else {
                             the::<i64>(0i64)
                         }, vlen, key_text(node_key(n)), reverse(dacc)), recs), {
                             let tagcase_ = p;
                             if Placed::__is_InFile(tagcase_) {
-                                let (ts,) = Placed::__InFile(tagcase_);
-                                if null_p(ts) {
+                                let (bs, vs, bin,) = Placed::__InFile(tagcase_);
+                                if null_p(bs) {
                                     files
                                 } else {
-                                    kayak_rt::heap_cons(db_file(value_file_of(get(d.15), node_key(n), node_fp(n)), db_text_bytes(car(ts))), files)
+                                    kayak_rt::heap_cons(db_file(value_file_of(get(d.15), node_key(n), node_fp(n)), car(bs)), files)
                                 }
                             } else {
                                 let other = tagcase_;
@@ -5720,7 +5986,7 @@ pub fn nodes_files(mut d: Db, mut sh: i64, mut is: List<i64>, mut keep: kayak_rt
                         }, {
                             let tagcase_ = p;
                             if Placed::__is_InShard(tagcase_) {
-                                let (raw,) = Placed::__InShard(tagcase_);
+                                let (raw, bin,) = Placed::__InShard(tagcase_);
                                 kayak_rt::heap_cons(raw, payload)
                             } else {
                                 let other = tagcase_;
@@ -5803,7 +6069,7 @@ pub fn db_value_names(mut d: Db, mut is: List<i64>, mut acc: List<Str>) -> List<
             } else {
                 let tagcase_ = node_kept(car(n));
                 if Value::__is_VFile(tagcase_) {
-                    let (j,) = Value::__VFile(tagcase_);
+                    let (j, bin,) = Value::__VFile(tagcase_);
                     kayak_rt::heap_cons(value_file_of(get(d.15), node_key(car(n)), node_fp(car(n))), acc)
                 } else if Value::__is_VRead(tagcase_) {
                     let (t,) = Value::__VRead(tagcase_);

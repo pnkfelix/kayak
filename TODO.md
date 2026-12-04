@@ -3177,3 +3177,20 @@ findings to check each before acting:
   spaces.
 - `kfx/base.kfx`'s comment that indexing a string counts from its start
   is stale since C533 (strings are UTF-32).
+
+## 72. kayak-db 10's costs left: a node's key parsed, the comment step's load (C686)
+
+kayak-db 10 (C686) made kc's edits faster (plain 1000: body 321 → 259 ms,
+fix-forward 310 → 271, against C684's kayak-db 9, the same sequence), but
+the comment step's load is ~10 ms slower (133 → 145 ms), and these stay:
+- **A node's key parsed from text.** `lazy-node!` reads a record's key as
+  text and parses it (`rec-key`, `key-of-text`, the scanner `sc-parts`):
+  10% of a comment step. Keys as data bytes (`data->bytes` of the key's
+  `sexp`), or compared as text and parsed only when needed.
+- **The comment step's load**: 1000 forms' fingerprints one by one, the
+  last fingerprints read (`checks`), `fresh` 1000 entries, and more
+  collected (~40% of either step is the collector).
+- **Fixpt's numbering of parts by structure** costs ~200 ns a part
+  (`fxdata::number`: a 289,054-part value 55 ms): kc writes none so large
+  since C686, but a value of many parts pays it; a cheaper numbering
+  giving the same bytes (Fixpt's `data.rs` hashes too) is open.

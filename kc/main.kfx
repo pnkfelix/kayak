@@ -44,7 +44,7 @@
 (define kc-driver
   (module
     (hide
-      (import kc-front kc-refusal kc-placed q-fplace q-checks q-seen q-form q-position q-lform q-interface q-checked q-type q-index q-mfacts q-mfacts-all q-ffiles q-kfx)
+      (import kc-front kc-refusal kc-placed q-fplace q-checks q-cform q-seen q-form q-position q-lform q-interface q-checked q-type q-index q-mfacts q-mfacts-all q-ffiles q-kfx)
       (import kc-l0 q-l0-item)
       (import kc-rust q-rust-item q-rust)
       (import kc-x64 q-asm-item q-asm-quotes q-asm q-asm-entry q-objects x64-object-text x64-run-support x64-services)
@@ -538,6 +538,7 @@
             (let ((q (key-query k)) (a (key-arg k 0)) (b (key-arg k 1)))
               (cond ((string=? q "checked") (qr-text (q-checked d kc-run a b)))
                     ((string=? q "checks") (qr-text (q-checks d kc-run a b)))
+                    ((string=? q "cform") (qr-text (q-cform d kc-run a b)))
                     ((string=? q "fplace") (qr-text (q-fplace d kc-run a b)))
                     ((string=? q "seen") (qr-text (q-seen d kc-run a b (key-arg k 2))))
                     ((string=? q "kfx") (qr-text (q-kfx d kc-run a b)))

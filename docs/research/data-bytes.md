@@ -88,3 +88,9 @@ The user, correcting: "support everything Fixpt does for it" (all of
 - **KFX's checker has no key description yet** (its `identity-of` takes
   keys by identity alone, C634): the data description is written anew,
   after Fixpt's `key_desc` and `desc_syn` (`keys.rs`).
+
+## Step 3 (C686)
+
+kc's datum values as bytes: kayak-db 10 (`docs/research/db-binary.md`,
+its section of that name). Queries no faster by reading bytes for text;
+the gain is the save's, once kc's forms are each a value of its own.
