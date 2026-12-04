@@ -155,8 +155,9 @@ def session(n, kind="plain"):
     # The edited form's own queries, and the whole program's: no other
     # form's.
     # (`objects`, C419: what a build is assembled of, by fingerprint;
-    # `ffiles`, C663: the files the form's nodes are of, its facts' keys.)
-    one = ["asm-item", "checked", "ffiles", "interface", "l0-item", "objects"]
+    # `ffiles`, C663: the files the form's nodes are of, its facts' keys;
+    # `asm-quotes`, C666: its quotes, what `asm-entry` reads of a procedure.)
+    one = ["asm-item", "asm-quotes", "checked", "ffiles", "interface", "l0-item", "objects"]
     return [
         ("cold", base, None),
         ("same", base, []),

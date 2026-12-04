@@ -21788,3 +21788,31 @@ The user: "Go for it", per-form load.
 - **The full check**: all passed, 5 min 08 s (pre-check 2 min 19 s);
   kc-bench within 15% of the last five commits' median but modules' add,
   215.2 ms (-19%); no step slower beyond it.
+
+## C666. A procedure's code changed, `asm-entry` as it was: each form's quotes a query (2026-12-03)
+
+The user: "Keep going", after C665 (next named: `objects`' reads of each
+form's `asm-item`).
+- **Measured first** (perf, variadic 300, a one-body edit): `objects`
+  ~10% of the samples, nearly all of it the reads of each procedure's
+  `asm-item` fingerprint finding what is current, and in that, mostly
+  `asm-entry` run again (reached from `objects`, which reads its
+  fingerprint): it read every form's whole `asm-item`, the procedures'
+  too, for their quotes (C611), so that any procedure's code changed made
+  it again, each item's text read (the "beyond the need: asm-entry" of
+  kc-bench's verdicts since). Each form's `mfacts` run again there (a
+  `vcall` fact gone, `mfacts-all` changed) ~2%: left.
+- **`asm-quotes PATH KEY`**, data: its `asm-item`'s quotes (the last
+  part), cut off when they are as they were; `asm-entry` reads these of
+  every form and the `asm-item` only of what is no procedure's. A
+  procedure's quotes changed runs `asm-entry` again (tried: `'(neg a)` to
+  `'(neg c)`, then a body without quotes changed: it alone without).
+- **Measured** (kc-bench, best of 5): plain 1000 a one-body edit 401 to
+  362 ms, fix-forward 436 (the median) to 360; variadic body ~184 to 167;
+  modules body 187 to 152. "Beyond the need": none, every family. A cold
+  build runs one more query each form (plain 1000: 6021 bodies, 1119 ms
+  against ~1080).
+- **The full check**: all passed (4 min 48 s); kc-bench's verdicts: plain
+  1000 fix-forward 364 ms against the last 5 commits' median 435 (-16%),
+  modules body -17%, error and error2 -16% and -15%; no "beyond the need";
+  bodies more in cold builds (one `asm-quotes` each form) and in `add`.

@@ -75,6 +75,8 @@ pub mod kc_x64 {
 
     pub type Qbody = kc_front::Qbody;
 
+    pub type Dbody = kc_front::Dbody;
+
     #[inline]
     pub fn not_yet() -> kayak_rt::Proc2s<'static, Str, Str, Str> {
         kayak_rt::as_proc(kc_l0::not_yet)
@@ -2289,6 +2291,19 @@ pub mod kc_x64 {
         }
     }
 
+    // `asm-quotes PATH KEY`: a form's quotes' data (C611), its `asm-item`'s
+    // last part, as data: what `asm-entry` reads of a procedure, so that a
+    // procedure's code changed, its quotes as they were, leaves `asm-entry`
+    // as it was.
+    pub fn q_asm_quotes(d: Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, run: kayak_rt::Proc2<'static, Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Str>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::data::DataAt<'static, Qresult>>, a_path: Str, a_key: Str) -> kayak_rt::data::DataAt<'static, Sexp> {
+        let x = db_get_data(d, run, key2(str_lit!("asm-item"), a_path, a_key));
+        if i64_gt(size(items(x)), 4i64) {
+            sexp_at().call(items(x), 4i64)
+        } else {
+            lst(nil::<kayak_rt::data::DataAt<'static, Sexp>>(), str_lit!(""), 0i64, 0i64)
+        }
+    }
+
     #[inline]
     pub fn x64_asm_of(d: Db, run: Runner, path: Str, key: Str) -> kayak_rt::data::DataAt<'static, Sexp> {
         db_get_data(d, run, key2(str_lit!("asm-item"), path, key))
@@ -2349,6 +2364,29 @@ pub mod kc_x64 {
     #[inline]
     pub fn x64_quotes_text(its: List<kayak_rt::data::DataAt<'static, Sexp>>) -> Str {
         string_list_append(x64_unique(concat(map(kayak_rt::as_proc(x64_quotes_of), its)), fm_none(), nil::<Str>()))
+    }
+
+    /// Every quote's data of the lists `qs`, `asm-quotes`', each once.
+    pub fn x64_quotes_list_text(qs: List<kayak_rt::data::DataAt<'static, Sexp>>) -> Str {
+        string_list_append(x64_unique(concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), q: kayak_rt::data::DataAt<'static, Sexp>| {
+            let tagcase_ = q;
+            if Sexp::__is_Lst(tagcase_) {
+                let (ys, f, l, p,) = Sexp::__Lst(tagcase_);
+                map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), y: kayak_rt::data::DataAt<'static, Sexp>| {
+                    let tagcase_ = y;
+                    if Sexp::__is_Str(tagcase_) {
+                        let (s, f2, p2,) = Sexp::__Str(tagcase_);
+                        s
+                    } else {
+                        let other = tagcase_;
+                        str_lit!("")
+                    }
+                })), ys)
+            } else {
+                let other = tagcase_;
+                nil::<Str>()
+            }
+        })), qs)), fm_none(), nil::<Str>()))
     }
 
     #[inline]
@@ -2682,7 +2720,7 @@ pub mod kc_x64 {
         let names = map(item_name(), ifs);
         let rest = x64_not_procs(keys, kinds, nil::<Str>());
         let its = kc_items_of().call(d, run, str_lit!("asm-item"), path, rest);
-        let quotes = x64_quotes_text(kc_items_of().call(d, run, str_lit!("asm-item"), path, keys));
+        let quotes = x64_quotes_list_text(kc_items_of().call(d, run, str_lit!("asm-quotes"), path, keys));
         let frame = x64_frame(x64_max_slots(filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
             i64_gt(x64_slots_of(x), -1i64)
         })), its), 0i64));

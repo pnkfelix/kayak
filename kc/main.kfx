@@ -47,7 +47,7 @@
       (import kc-front kc-refusal kc-placed q-fplace q-checks q-seen q-form q-position q-lform q-interface q-checked q-type q-index q-mfacts q-mfacts-all q-ffiles q-kfx)
       (import kc-l0 q-l0-item)
       (import kc-rust q-rust-item q-rust)
-      (import kc-x64 q-asm-item q-asm q-asm-entry q-objects x64-object-text x64-run-support x64-services)
+      (import kc-x64 q-asm-item q-asm-quotes q-asm q-asm-entry q-objects x64-object-text x64-run-support x64-services)
       (import kc-asm asm-object asm-image)
       (import kc-native native-run native-routines native-sealed native-call native-output native-freed (type run-image))
       (import kc-expand kc-load-file! kc-expanded-lines q-expansion q-macros-for q-macro-in q-made q-global-in q-entry
@@ -491,6 +491,7 @@
                     ((string=? q "rust-item") (qr-text (q-rust-item d kc-run a b)))
                     ((string=? q "rust") (qr-text (q-rust d kc-run a b)))
                     ((string=? q "asm-item") (qr-text (q-asm-item d kc-run a b)))
+                    ((string=? q "asm-quotes") (qr-data (q-asm-quotes d kc-run a b)))
                     ((string=? q "asm") (qr-text (q-asm d kc-run a b)))
                     ((string=? q "asm-entry") (qr-text (q-asm-entry d kc-run a b)))
                     ((string=? q "objects") (qr-text (q-objects d kc-run a b)))

@@ -49,7 +49,7 @@
 (define kc-x64
   (module
     (hide
-      (import kc-front kc-hex kc-datum kc-items-of kc-keys (type qbody))
+      (import kc-front kc-hex kc-datum kc-items-of kc-keys (type qbody) (type dbody))
       (import kc-l0 not-yet l0-item term-head item-kind item-name item-params item-body call-name call-args var-number let-bindings let-body if-parts seq-terms prim-name prim-args term-number term-text lambda-params lambda-free app-fn app-args gproc-arity tagcase-arms letrec-binders letrec-values)
       (import kc-rust sexp-at))
 
@@ -1506,6 +1506,15 @@
                    (x64-code (ls m slots fails px2)
                      (x64-asm-item-text slots (cons "    movq %rax, %rdi\n    call kc_show\n" ls) fails))))))))
 
+    "`asm-quotes PATH KEY`: a form's quotes' data (C611), its `asm-item`'s
+     last part, as data: what `asm-entry` reads of a procedure, so that a
+     procedure's code changed, its quotes as they were, leaves `asm-entry`
+     as it was."
+    (define q-asm-quotes dbody
+      (lambda (d run a-path a-key)
+        (let ((x (db-get-data d run (key2 "asm-item" a-path a-key))))
+          (if (i64> (size (items x)) 4) (sexp-at (items x) 4) (lst nil "" 0 0)))))
+
     (hide
       (define x64-asm-of (subr qe (db runner string string) sexp)
         (lambda (d run path key) (db-get-data d run (key2 "asm-item" path key))))
@@ -1533,6 +1542,17 @@
         (lambda (its)
           "Every quote's data of the items `its`, each once (C611)."
           (string-list-append (x64-unique (concat (map x64-quotes-of its)) (fm-none) nil))))
+
+      (define x64-quotes-list-text (subr kfx ((listof sexp acyclic)) string)
+        (lambda (qs)
+          "Every quote's data of the lists `qs`, `asm-quotes`', each once."
+          (string-list-append
+            (x64-unique (concat (map (lambda ((q sexp))
+                                       (tagcase q
+                                         (lst (ys f l p) (map (lambda ((y sexp)) (tagcase y (str (s f2 p2) s) (else other ""))) ys))
+                                         (else other nil)))
+                                     qs))
+                        (fm-none) nil))))
 
       (define x64-slots-of (subr kfx (sexp) i64)
         (lambda (x) (tagcase (second (items x)) (num (k f p) k) (else other 0))))
@@ -1897,8 +1917,8 @@
                (rest (x64-not-procs keys kinds nil))
                (its (kc-items-of d run "asm-item" path rest))
                ;; Every item's quotes, the procedures' too, which their objects
-               ;; name (C611).
-               (quotes (x64-quotes-text (kc-items-of d run "asm-item" path keys)))
+               ;; name (C611): each its `asm-quotes`, not its code.
+               (quotes (x64-quotes-list-text (kc-items-of d run "asm-quotes" path keys)))
                (frame (x64-frame (x64-max-slots (filter (lambda ((x sexp)) (i64> (x64-slots-of x) -1)) its) 0))))
           (string-list-append
             (append (list "# Made by kc (docs/research/kc.md) from " path ".\n    .bss\n    .p2align 3\nkc_cells_lo:\n")
