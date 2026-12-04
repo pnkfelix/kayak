@@ -1,0 +1,53 @@
+"Data as bytes (Fixpt's `data->bytes`, `bytes->data`; C684): values of a
+ datatype, a recursive one, a sum, a product, a union of atoms, a list of
+ strings (one repeated: written once, referred to), fixed-width integers
+ and a bignum, as bytes (Fixpt's, the same on every machine) and read
+ back; bytes cut, of another type, and a value out of a width's range
+ refused at the first byte found wrong."
+
+(define-effect kfx (maxeff (read @globals) spin))
+
+(define-datatype shape (circle int) (rect int string) (dot))
+(define-datatype tree (leaf int) (node tree tree))
+(define-type rec (productof (x int) (y char)))
+(define-type choice (sumof (a int) (b symbol)))
+
+(define joined (subr kfx ((listof string acyclic)) string)
+  (lambda (ss) (if (null? ss) "" (string-append (car ss) (if (null? (cdr ss)) "" " ") (joined (cdr ss))))))
+
+(define hex (subr kfx (bytes int) (listof string acyclic))
+  (lambda (b i)
+    (if (>= i (bytes-length b)) nil (cons (int->string (u8->int (bytes-u8-ref b i))) (hex b (+ i 1))))))
+
+(define enc (subr kfx ((sumof (data bytes) (cyclic unit) (gensym unit))) bytes)
+  (lambda (r) (tagcase r (data b b) (cyclic u (the bytes #u8())) (gensym u (the bytes #u8())))))
+
+(define sum-tree (subr kfx (tree) int)
+  (lambda (t) (tagcase t (leaf (n) n) (node (l r) (+ (sum-tree l) (sum-tree r))))))
+
+(define shape-text (subr kfx (shape) string)
+  (lambda (s) (tagcase s (circle (n) (string-append "circle " (int->string n))) (rect (n t) (string-append "rect " (string-append (int->string n) (string-append " " t)))) (dot () "dot"))))
+
+(define main (subr kfx () string)
+  (lambda ()
+    (let* ((b1 (enc (data->bytes shape (rect 3 "ab"))))
+           (b2 (enc (data->bytes tree (node (leaf 1) (node (leaf 2) (leaf 3))))))
+           (b3 (enc (data->bytes choice (sum b 'x))))
+           (b4 (enc (data->bytes rec (product (#:x -5) (#:y #\c)))))
+           (b5 (enc (data->bytes (oneof int symbol) 'q)))
+           (b6 (enc (data->bytes (listof string acyclic) (list "ab" "cd" "ab"))))
+           (b7 (enc (data->bytes (listof u8 acyclic) (list (int->u8 7) (int->u8 255)))))
+           (b8 (enc (data->bytes int (* 9223372036854775807 (* 9223372036854775807 -3))))))
+      (joined
+        (list (joined (hex b1 0)) "|" (joined (hex b2 0)) "|" (joined (hex b3 0)) "|" (joined (hex b4 0)) "|"
+              (joined (hex b5 0)) "|" (joined (hex b6 0)) "|" (joined (hex b7 0)) "|" (joined (hex b8 0)) "|"
+              (tagcase (bytes->data shape b1) (data s (shape-text s)) (bad k (string-append "bad " (int->string k))))
+              (tagcase (bytes->data tree b2) (data t (int->string (sum-tree t))) (bad k (string-append "bad " (int->string k))))
+              (tagcase (bytes->data choice b3) (data c (tagcase c (a n "a") (b s (symbol->string s)))) (bad k (string-append "bad " (int->string k))))
+              (tagcase (bytes->data rec b4) (data p (string-append (int->string (extract p x)) (list->string (list (extract p y))))) (bad k (string-append "bad " (int->string k))))
+              (tagcase (bytes->data (listof string acyclic) b6) (data xs (joined xs)) (bad k (string-append "bad " (int->string k))))
+              (tagcase (bytes->data (listof int acyclic) b7) (data xs (int->string (+ (car xs) (car (cdr xs))))) (bad k (string-append "bad " (int->string k))))
+              (tagcase (bytes->data int b8) (data n (int->string n)) (bad k (string-append "bad " (int->string k))))
+              (tagcase (bytes->data shape (bytes-slice b1 0 15)) (data s "whole?") (bad k (string-append "bad " (int->string k))))
+              (tagcase (bytes->data tree b1) (data t "tree?") (bad k (string-append "bad " (int->string k))))
+              (tagcase (bytes->data (listof u8 acyclic) (enc (data->bytes (listof int acyclic) (list 300)))) (data xs "u8?") (bad k (string-append "bad " (int->string k)))))))))

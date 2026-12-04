@@ -3,6 +3,87 @@
 
 "Names `expressions` tests against, made once (C264): a list written in place is
  made at each call."
+"A type's data description (C684; Fixpt's `keys.rs`, `key_desc` with
+ `data`): its description as the runtime reads it, the decoder's plan kfx
+ writes Rust of, and the depths of the types within it a part referred to
+ (a recursion's); or why no bytes hold data of the type."
+(define-datatype dwalk (dw-ok string string (listof i64 acyclic)) (dw-no string))
+(define-datatype dwalks (dws-ok strings strings (listof i64 acyclic)) (dws-no string))
+
+(define-rec
+  (data-labeled (subr kfx (strings strings string) string)
+    (lambda (ls ds acc)
+      "Each label (or tag) with its part, ` (|L| D)`, its name between bars so
+       that `quoted!` reads it a symbol however it is spelled (`1`)."
+      (if (or (null? ls) (null? ds))
+          acc
+          (data-labeled (cdr ls) (cdr ds)
+                        (string-append acc (string-append " (|" (string-append (car ls) (string-append "| " (string-append (car ds) ")"))))))))))
+(define-rec
+  (data-but-last (subr kfx (strings) strings)
+    (lambda (xs) (if (or (null? xs) (null? (cdr xs))) nil (cons (car xs) (data-but-last (cdr xs)))))))
+(define-datatype darm (darm string string string))
+(define-rec
+  (data-arm-list (subr kfx (strings strings strings (listof darm acyclic)) (listof darm acyclic))
+    (lambda (ls ts ps acc)
+      (if (or (null? ls) (null? ts) (null? ps))
+          (reverse acc)
+          (data-arm-list (cdr ls) (cdr ts) (cdr ps) (cons (darm (car ls) (car ts) (car ps)) acc))))))
+(define-rec
+  (data-arm-into (subr kfx (darm (listof darm acyclic)) (listof darm acyclic))
+    (lambda (a xs)
+      (cond ((null? xs) (list a))
+            ((tagcase a (darm (l1 t1 p1) (tagcase (car xs) (darm (l2 t2 p2) (< (string-compare l1 l2) 0)))))
+             (cons a xs))
+            (else (cons (car xs) (data-arm-into a (cdr xs))))))))
+(define-rec
+  (data-sorted-arms (subr kfx ((listof darm acyclic) (listof darm acyclic)) (listof darm acyclic))
+    (lambda (xs acc)
+      "A sum's arms by their tags' names, as Fixpt numbers them."
+      (if (null? xs) acc (data-sorted-arms (cdr xs) (data-arm-into (car xs) acc))))))
+(define-rec
+  (data-arms (subr kfx ((listof darm acyclic) string) string)
+    (lambda (xs acc)
+      "A sum's plan's arms: ` (|TAG| PAYLOAD-TYPE PLAN)`."
+      (if (null? xs)
+          acc
+          (tagcase (car xs)
+            (darm (l ty p) (data-arms (cdr xs) (string-append acc (string-append " (|" (string-append l (string-append "| " (string-append ty (string-append " " (string-append p ")"))))))))))))))
+(define-rec
+  (data-variant-into (subr kfx (variant variants) variants)
+    (lambda (a xs)
+      (cond ((null? xs) (list a))
+            ((tagcase a (variant (c1 f1) (tagcase (car xs) (variant (c2 f2) (< (string-compare c1 c2) 0)))))
+             (cons a xs))
+            (else (cons (car xs) (data-variant-into a (cdr xs))))))))
+(define-rec
+  (data-sorted-variants (subr kfx (variants variants) variants)
+    (lambda (xs acc)
+      "A datatype's variants by their names, as Fixpt numbers its sum's arms."
+      (if (null? xs) acc (data-sorted-variants (cdr xs) (data-variant-into (car xs) acc))))))
+(define data-variants (subr kfx (variants strings tys) variants)
+  (lambda (vs ps args)
+    "A datatype's variants, its parameters `ps` instantiated as `args`."
+    (map (lambda ((x variant)) (tagcase x (variant (c fs) (variant c (map (lambda ((f ty)) (substitute ps args f)) fs))))) vs)))
+(define-rec
+  (data-numbers (subr kfx (i64 i64 strings) strings)
+    (lambda (k n acc)
+      "`1` to `n`, a datatype's fields' labels, as Fixpt's (`define-datatype`'s
+       product)."
+      (if (i64> k n) (reverse acc) (data-numbers (i64+ k 1) n (cons (i64->string k) acc))))))
+(define-rec
+  (data-key-at (subr kfx (strings string i64 i64) i64)
+    (lambda (xs key i found)
+      "The depth of the innermost of `xs` that is `key` (its first word) or has
+       it (a recursive type's ` mu:X`); -1 if none."
+      (if (null? xs)
+          found
+          (data-key-at (cdr xs) key (i64+ i 1)
+                       (if (or (string=? (car xs) key) (has-prefix? (car xs) (string-append key " "))
+                               (has-suffix? (car xs) (string-append " " key)))
+                           i
+                           found))))))
+
 (define expressions-names strings (list "make-bloblet" "rmake-bloblet" "bloblet-ref" "bloblet-set!" "bloblet-byte" "bloblet-set-byte!" "bloblet-bytes" "blobref-at" "blobref+" "blobref-owner" "blobref-offset" "blobref-get" "blobref-set!" "blobref-index" "blobref-variant!" "blobref-length"))
 
 "Names `expressions` tests against, made once (C264): a list written in place is
@@ -2991,6 +3072,175 @@
               (string-append "`, a variable: give it its evidence, a `(" (string-append kind (string-append "rep " (string-append w
                 (string-append ")` (`reify-" (string-append kind "`), in `(given …)`")))))))))))))
 
+      (data-walk (subr kfx (cv st ty strings) dwalk)
+        (lambda (v s t0 inside)
+          "Type `t0`'s data description, `inside` the types it is within,
+           outermost first (each its key, `dt:` and a datatype's type or `#`,
+           and ` mu:X` if it is recursive type `X`'s body; `?mu:X` a body's place
+           not taken yet), so that a part of a type it is within is named by
+           its depth there, as Fixpt's checkers name it; atoms by kind (11
+           `int` … 27 `nil`), 2 a string, 3 a `utf8`, 4 a bytevector; a mutable
+           or abstract part refused, as Fixpt's."
+          (let* ((t (walk s t0))
+                 (atom (lambda ((k i64) (plan string)) (dw-ok (i64->string k) plan nil)))
+                 (no (lambda ((why string)) (dw-no why))))
+            (tagcase t
+              (ty-int () (atom 11 "(int 11)"))
+              (ty-i64 () (atom 16 "(int 16)"))
+              (ty-nat () (atom 18 "(int 18)"))
+              (ty-f64 () (atom 19 "(f64)"))
+              (ty-char () (atom 21 "(char)"))
+              (ty-bool () (atom 22 "(bool)"))
+              (ty-unit () (atom 24 "(unit)"))
+              (ty-string () (atom 2 "(string)"))
+              (ty-list (e r)
+                (if (frozen-region? s r)
+                    (data-within v s inside "#" t #t (lambda ((ins strings)) (data-walk-each v s (list e) ins))
+                                 (lambda ((n i64) (ds strings) (ps strings))
+                                   (tuple (string-append "(7 " (string-append (car ds) (string-append " (10 " (string-append (i64->string n) "))"))))
+                                          (string-append "(list " (string-append (car ps) ")")))))
+                    (no "mutable")))
+              (ty-shape (product ls ts)
+                (data-within v s inside "#" t #f (lambda ((ins strings)) (data-walk-each v s ts ins))
+                             (lambda ((n i64) (ds strings) (ps strings))
+                               (if product
+                                   (tuple (string-append "(5" (string-append (data-labeled ls ds "") ")"))
+                                          (string-append "(product " (string-append (show-sexp (ty-sexp v s t)) (string-append " (" (string-append (words-of ps) "))")))))
+                                   (tuple (string-append "(6" (string-append (data-labeled ls ds "") ")"))
+                                          (string-append "(sum" (string-append (data-arms (data-sorted-arms (data-arm-list ls (map (lambda ((x ty)) (show-sexp (ty-sexp v s x))) ts) ps nil) nil) "") ")")))))))
+              (ty-data (d args)
+                (cond ((string=? d "i8") (atom 12 "(int 12)"))
+                      ((string=? d "u8") (atom 13 "(int 13)"))
+                      ((string=? d "i32") (atom 14 "(int 14)"))
+                      ((string=? d "u32") (atom 15 "(int 15)"))
+                      ((string=? d "u64") (atom 17 "(int 17)"))
+                      ((string=? d "f32") (atom 20 "(f32)"))
+                      ((string=? d "false") (atom 23 "(false)"))
+                      ((string=? d "symbol") (atom 25 "(symbol)"))
+                      ((string=? d "keyword") (atom 26 "(keyword)"))
+                      ((string=? d "nil") (atom 27 "(nil)"))
+                      ((string=? d "utf8") (atom 3 "(utf8)"))
+                      ((and (or (string=? d "%bytes") (string=? d "%stringof")) (i64= (size args) 1))
+                       (if (frozen-region? s (car args))
+                           (if (string=? d "%bytes") (atom 4 "(bytevector)") (atom 2 "(string)"))
+                           (no "mutable")))
+                      ((string=? d "%union")
+                       (tagcase (data-walk-each v s args inside)
+                         (dws-no (why) (no why))
+                         (dws-ok (ds ps rs)
+                           (if (any? (lambda ((k string)) (i64< (string->i64 k) 11)) ds)
+                               (no "a union of more than atoms")
+                               (dw-ok (string-append "(8 " (string-append (words-of ds) ")"))
+                                      (string-append "(kinds " (string-append (words-of ds) ")"))
+                                      nil)))))
+                      ((and (string=? d "%mu") (i64= (size args) 2))
+                       "A recursive type: its body, which takes its place among the types
+                        it is within, named by its variable there."
+                       (tagcase (car args)
+                         (ty-var (x) (data-walk v s (car (cdr args)) (append inside (list (string-append "?mu:" x)))))
+                         (else other (no "of no data yet"))))
+                      ((and (string=? d "%pairof") (i64= (size args) 3))
+                       (if (frozen-region? s (car (cdr (cdr args))))
+                           (data-within v s inside "#" t #f (lambda ((ins strings)) (data-walk-each v s (list (car args) (car (cdr args))) ins))
+                                        (lambda ((n i64) (ds strings) (ps strings))
+                                          (tuple (string-append "(7 " (string-append (words-of ds) ")"))
+                                                 (string-append "(pair " (string-append (show-sexp (ty-sexp v s t)) (string-append " " (string-append (words-of ps) ")")))))))
+                           (no "mutable")))
+                      ((not (null? (find-family d (cv-dts v))))
+                       (let* ((key (string-append "dt:" (show-ty s t)))
+                              (at (data-key-at inside key 0 -1)))
+                         (if (i64>= at 0)
+                             (dw-ok (string-append "(10 " (string-append (i64->string at) ")"))
+                                    (string-append "(name " (string-append (i64->string at) ")"))
+                                    (list at))
+                             (let ((found (find-family d (cv-dts v))))
+                              (if (null? found)
+                               (no "of no data yet")
+                              (tagcase found
+                               (dt (n ps vs)
+                                 (let ((vs2 (data-variants (data-sorted-variants vs nil) ps args)))
+                                   (data-within v s inside key t #f
+                                                (lambda ((ins strings))
+                                                  (data-walk-each v s (map (lambda ((x variant)) (tagcase x (variant (c fs) (ty-shape #t (data-numbers 1 (size fs) nil) fs)))) vs2) ins))
+                                                (lambda ((nn i64) (ds strings) (ps2 strings))
+                                                  (let ((cs (map (lambda ((x variant)) (tagcase x (variant (c fs) c))) vs2)))
+                                                    (tuple (string-append "(6" (string-append (data-labeled cs ds "") ")"))
+                                                           (string-append "(dt " (string-append d (string-append (data-labeled cs ps2 "") ")")))))))))))))))
+                      ((string=? d "datum") (no "a union of more than atoms"))
+                      (else (no "abstract, which bytes may not make"))))
+              (ty-ref (e r) (no "mutable"))
+              (ty-flat (e r) (no "mutable"))
+              (ty-proc (es ps r) (no "a procedure"))
+              (ty-var (x)
+                (let ((at (data-key-at inside (string-append "mu:" x) 0 -1)))
+                  (if (i64>= at 0)
+                      (dw-ok (string-append "(10 " (string-append (i64->string at) ")")) (string-append "(name " (string-append (i64->string at) ")")) (list at))
+                      (no "abstract, which bytes may not make"))))
+              (else other (no "of no data yet"))))))
+
+      (data-walk-each (subr kfx (cv st tys strings) dwalks)
+        (lambda (v s ts inside)
+          "Each of `ts`'s descriptions and plans, in order, their references
+           joined; or the first refusal."
+          (if (null? ts)
+              (dws-ok nil nil nil)
+              (tagcase (data-walk v s (car ts) inside)
+                (dw-no (why) (dws-no why))
+                (dw-ok (d p r)
+                  (tagcase (data-walk-each v s (cdr ts) inside)
+                    (dws-no (why) (dws-no why))
+                    (dws-ok (ds ps rs) (dws-ok (cons d ds) (cons p ps) (append r rs)))))))))
+
+      (data-within (subr kfx (cv st strings string ty bool (subr kfx (strings) dwalks) (subr kfx (i64 strings strings) (tupleof string string))) dwalk)
+        (lambda (v s inside key whole always parts made)
+          "A compound within `inside`: pushed there, at its depth `n` (a
+           recursive type's body at its type's place), its parts described and
+           it made of them; wrapped `(9 n …)` if a part referred to it, or
+           always (a list's, as Fixpt's), its references to it dropped."
+          (let* ((pending (and (not (null? inside)) (has-prefix? (last inside) "?mu:")))
+                 (n (if pending (i64- (size inside) 1) (size inside)))
+                 (entry (if pending (string-append key (string-append " " (after-prefix (last inside) "?"))) key))
+                 (ins (append (if pending (data-but-last inside) inside) (list entry))))
+            (tagcase (parts ins)
+              (dws-no (why) (dw-no why))
+              (dws-ok (ds ps refs)
+                (let* ((m (made n ds ps))
+                       (referred (or always (any? (lambda ((k i64)) (i64= k n)) refs)))
+                       (rest (filter (lambda ((k i64)) (i64< k n)) refs)))
+                  (if referred
+                      (dw-ok (string-append "(9 " (string-append (i64->string n) (string-append " " (string-append (extract m 1) ")"))))
+                             (string-append "(named " (string-append (i64->string n) (string-append " " (string-append (show-sexp (ty-sexp v s whole)) (string-append " " (string-append (extract m 2) ")"))))))
+                             rest)
+                      (dw-ok (extract m 1) (extract m 2) rest))))))))
+
+      (data-form (subr kfx (cv st string sexps) res)
+        (lambda (v s head xs)
+          "`(data->bytes T x)` and `(bytes->data T b)` (Fixpt's b8a6074b; C684):
+           `x`, a `T`, as bytes, `(sumof (data bytes) (cyclic unit) (gensym
+           unit))`, pure; bytes `b`, a `(bytesof R)`, as a `T`, `(sumof (data T)
+           (bad int))`, reading `R`. `T` named in both, never inferred (Fixpt's
+           rule); one with a mutable or abstract part refused. `T`'s data
+           description and the decoder's plan noted at the form, for the
+           emitter (`kayak_rt::fxdata`)."
+          (let ((t (parse-type v (cv-tvars v) (car xs))))
+            (tagcase (data-walk v s t nil)
+              (dw-no (why) (refuse v (string-append "`" (string-append head (string-append "`: no bytes hold data of type `" (string-append (show-ty s t) (string-append "`, " why)))))))
+              (dw-ok (d p r)
+                (let ((s2 (note-fact (note-fact s (cv-file v) (cv-pos v) (string-append "data-desc " d)) (cv-file v) (cv-pos v) (string-append "data-plan " p)))
+                      (typed (lambda ((text string)) (parse-type v (cv-tvars v) (car (read-all text head 1))))))
+                  (if (string=? head "data->bytes")
+                      (tagcase (check v s2 (second xs) t)
+                        (res (tx es s3) (res (typed "(sumof (data bytes) (cyclic unit) (gensym unit))") es s3)))
+                      (tagcase (synth v s2 (second xs))
+                        (res (tb es s3)
+                          (tagcase (walk s3 tb)
+                            (ty-data (dd args)
+                              (if (and (or (string=? dd "%bytes") (string=? dd "%bytesof")) (i64= (size args) 1))
+                                  (res (typed (string-append "(sumof (data " (string-append (show-sexp (ty-sexp v s3 t)) ") (bad int))")))
+                                       (cons (string-append "read:" (region-string s3 (car args))) es) s3)
+                                  (refuse v (string-append "`bytes->data` reads bytes, `(bytesof R)`; this is a " (show-ty s3 tb)))))
+                            (else other (refuse v (string-append "`bytes->data` reads bytes, `(bytesof R)`; this is a " (show-ty s3 tb))))))))))))))
+
       (identity-of-form (subr kfx (cv st sexps) res)
         (lambda (v s xs)
           "`(identity-of T)` (Fixpt's 9a5d6a07, 4b4da4fc; C634): how a mapping
@@ -3239,6 +3489,7 @@
                       (or (i64= (size xs) 1) (i64= (size xs) 2)))
                  (reify-form v s (after-prefix h "reify-") xs))
                 ((and (string=? h "identity-of") (i64= (size xs) 1)) (identity-of-form v s xs))
+                ((and (or (string=? h "data->bytes") (string=? h "bytes->data")) (i64= (size xs) 2)) (data-form v s h xs))
                 ((string=? h "attempt-within") (attempt-within-form v s xs))
                 ((string=? h "attempt")
                  "FX-26's `attempt` (Fixpt b41a7fb), a form wherever it heads a list,
@@ -3413,7 +3664,7 @@
           (cond ((keyword-name? h) (check v s (keyword-constructed e) expected))
                 ((string=? h "spawn") (spawn-form v s xs (list expected)))
                 ((string=? h "spawn-monitored") (spawn-monitored-form v s xs (list expected)))
-                ((or (string=? h "self") (string=? h "race") (string=? h "attempt") (string=? h "attempt-within") (string=? h "%stage") (string=? h "%session-check") (string=? h "reify-effect") (string=? h "reify-type") (string=? h "reify-region") (string=? h "identity-of") (and (string=? h "convention") (null? (scope-bind h v)))) (check-by-synth v s e expected))
+                ((or (string=? h "self") (string=? h "race") (string=? h "attempt") (string=? h "attempt-within") (string=? h "%stage") (string=? h "%session-check") (string=? h "reify-effect") (string=? h "reify-type") (string=? h "reify-region") (string=? h "identity-of") (string=? h "data->bytes") (string=? h "bytes->data") (and (string=? h "convention") (null? (scope-bind h v)))) (check-by-synth v s e expected))
                 ((and (string=? h "proj") (null? (scope-bind h v))) (check-by-synth v s e expected))
                 ((and (string=? h "the") (i64= (size xs) 2) (sized? (walk s expected) "%narray")
                       (tagcase (parse-type v (cv-tvars v) (car xs)) (ty-data (d args) (string=? d "%array")) (else other #f)))

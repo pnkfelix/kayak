@@ -22319,3 +22319,41 @@ pin).
 - **Not yet** (step 2's other half): the forms in KFX's checker, the data
   descriptions, the decoders kfx writes; the engine's and tier 1's.
 - **Checked** (the sprint's gate): the pre-check, clippy of kayak-rt.
+
+## C684. `data->bytes` and `bytes->data` in KFX: data descriptions, decoders kfx writes (2026-12-04)
+
+The user: "Go ahead" (step 2 of `docs/research/data-bytes.md`, its KFX
+half, after C683's runtime).
+- **Fixpt's descriptions first, measured**: Fixpt encoded a datatype, a
+  recursive one, a sum, a product, a union and a list; each shape's
+  fingerprint found again from a description written out (Python): a
+  datatype a sum (its arms by name) of products whose fields are labeled
+  `1`, `2` …; a type wrapped `(9 n …)` only where a part refers to it, `n`
+  its depth among the types it is within (a list always).
+- **The checker** (`check-exprs.kfx`): `(data->bytes T x)`, `(bytes->data T
+  b)`, `T` named, of Fixpt's types (`(sumof (data bytes) (cyclic unit)
+  (gensym unit))`, pure; `(sumof (data T) (bad int))`, reading the bytes'
+  region). `data-walk` after Fixpt's `key_desc`: atoms by kind, strings,
+  `utf8`, bytevectors at a frozen region, frozen lists and pairs, products,
+  sums, unions of atoms, datatypes (parameters instantiated), recursive
+  types (`%mu` and datatypes, each pushed where Fixpt's walk pushes it, a
+  `%mu`'s body at its place); a mutable, abstract or procedure part refused
+  ("`data->bytes`: no bytes hold data of type …, mutable"). Its
+  description and the decoder's plan noted at the form.
+- **The emitter** (`emit.kfx`): `data->bytes` a call of
+  `kayak_rt::fxdata::data_to_bytes`, the description `quoted!`; `bytes->data`
+  a call of `bytes_to_data` with the decoder of `T` written of the plan:
+  `Reader`'s readers, a fixed width converted (`int_to_u8` …), a product its
+  struct, a sum's arm `sum_tagged::<P>`, a datatype's variant its
+  constructor, each in `r.node` (a reference read again); each recursive
+  part a function, `fxd_N`, hoisted into the closure.
+- **Test**: `tests/kfx/data-bytes.kfx` (a datatype, a recursive tree, a sum,
+  a product, a union, a list of strings with one repeated, `u8`s read back
+  at `int`, a bignum; a cut, another type, 300 at `u8` refused at 15, 4,
+  13): kfx's Rust gives Fixpt's answer (`every_program_gives_fixpts_answer`),
+  its bytes Fixpt's. (`corpus.py` alone compares Fixpt with the blessed
+  answer; the Rust's is the corpus crate's test, which caught two bugs of
+  the emitter's first try.)
+- **Not yet**: the engine's and tier 1's forms; kc's database (step 3).
+- **Checked** (the sprint's gate): the pre-check, the corpus (112 agree,
+  its Rust as Fixpt's), clippy.

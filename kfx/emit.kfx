@@ -1496,6 +1496,12 @@
             (cond ((null? xs) acc)
                   ((string=? acc "") (qs-items-text (cdr xs) (qs-text (car xs))))
                   (else (qs-items-text (cdr xs) (string-append acc (string-append " " (qs-text (car xs))))))))))
+      (define put-quoted-text (subr kfx (string chars) chars)
+        (lambda (text acc)
+          "`kayak_rt::quoted!(r##\"TEXT\"##)` of a datum's text (C684: a data
+           description)."
+          (let ((hs (if (< (string-search text "\"##" 0) 0) "##" "###")))
+            (put ")" (put hs (put "\"" (put text (put "\"" (put hs (put "kayak_rt::quoted!(r" acc))))))))))
       (define put-quoted-static (subr kfx (sexp chars) chars)
         (lambda (d acc)
           "`kayak_rt::quoted!(r##\"TEXT\"##)`: the datum's text as written, no
@@ -1631,6 +1637,17 @@
                     ((sym-is? (car xs) "maxeff") (any? (lambda ((x sexp)) (comefrom-effect? c x)) (cdr xs)))
                     (else #f)))
             (else other #f)))))
+
+    (define fact-after (subr kfx (ctx sexp string) string)
+      (lambda (c e prefix)
+        "What the checker noted about the datum `e` after `prefix`, its first
+         such fact (C684: a `data->bytes`'s description and plan); `` if none."
+        (tagcase c
+          (ctx (ds ts ks ls xs fs fx ms es mods)
+            (let ((hits (filter (lambda ((f fact))
+                                  (tagcase f (fact (ff fp fw) (and (i64= fp (datum-pos e)) (string=? ff (datum-file e)) (has-prefix? fw prefix)))))
+                                (fidx-at fx (datum-pos e)))))
+              (if (null? hits) "" (tagcase (car hits) (fact (ff fp fw) (after-prefix fw prefix)))))))))
 
     (define fact-at? (subr kfx (ctx sexp string) bool)
       (lambda (c e what)
@@ -2545,6 +2562,140 @@
                           (lst (list (sym "if" f p) (car xs) rest (sym "#f" f p)) f l p)
                           (lst (list (sym "if" f p) (car xs) (sym "#t" f p) rest) f l p))))))
             (else other e)))))
+
+    "The decoder kfx writes of a `bytes->data`'s type (C684), of the plan the
+     checker noted (`data-plan`): each part by `kayak_rt::fxdata::Reader`'s
+     readers, each value made as kfx's Rust makes one (a datatype's by its
+     constructor, a sum at its payload's type, a product its struct); a
+     recursive part a function of its own (`fxd_N`, hoisted: `put-dec-fns`)."
+    (define dec-int-of (subr kfx (sexp) i64)
+      (lambda (x) (tagcase x (num (k f p) k) (sym (n f p) (string->i64 n)) (else other -1))))
+    (define dec-kind-name (subr kfx (i64) string)
+      (lambda (k)
+        (cond ((i64= k 11) "Int") ((i64= k 12) "I8") ((i64= k 13) "U8") ((i64= k 14) "I32") ((i64= k 15) "U32")
+              ((i64= k 16) "I64") ((i64= k 17) "U64") ((i64= k 18) "Nat") ((i64= k 19) "F64") ((i64= k 20) "F32")
+              ((i64= k 21) "Char") ((i64= k 22) "Bool") ((i64= k 23) "False") ((i64= k 24) "Unit")
+              ((i64= k 25) "Symbol") ((i64= k 26) "Keyword") (else "Nil"))))
+    (define dec-reader string "|r: &mut kayak_rt::fxdata::Reader|")
+    (define dec-bare (subr kfx (string) string)
+      (lambda (n)
+        "A plan's tag or constructor, its bars dropped (the reader keeps a
+         symbol written `|a|` so)."
+        (let ((k (string-length-i64 n)))
+          (if (and (i64>= k 2) (has-prefix? n "|") (has-suffix? n "|")) (substring n 1 (i64->int (i64- k 1))) n))))
+    (define-rec
+      (put-dec (subr kfx (ctx sexp chars) chars)
+        (lambda (c p acc)
+          (let* ((xs (items p)) (h (sym-name (car xs))))
+            (cond
+              ((string=? h "int")
+               (let* ((k (dec-int-of (second xs)))
+                      (read (string-append "r.int(kayak_rt::fxdata::Kind::" (string-append (dec-kind-name k) ")?")))
+                      (conv (cond ((i64= k 12) "int_to_i8") ((i64= k 13) "int_to_u8") ((i64= k 14) "int_to_i32")
+                                  ((i64= k 15) "int_to_u32") ((i64= k 16) "int_to_i64") ((i64= k 17) "int_to_u64") (else ""))))
+                 (if (string=? conv "") (put read acc) (put ")" (put read (put "(" (put conv (put "kayak_rt::" acc))))))))
+              ((string=? h "f64") (put "r.f64()?" acc))
+              ((string=? h "f32") (put "r.f32()?" acc))
+              ((string=? h "char") (put "r.char()?" acc))
+              ((string=? h "bool") (put "r.bool()?" acc))
+              ((string=? h "false") (put "r.false_()?" acc))
+              ((string=? h "unit") (put "r.unit()?" acc))
+              ((string=? h "symbol") (put "r.symbol()?" acc))
+              ((string=? h "string") (put "r.string()?" acc))
+              ((string=? h "utf8") (put "r.utf8()?" acc))
+              ((string=? h "bytevector") (put "r.bytevector()?" acc))
+              ((string=? h "nil") (put "{ r.nil()?; kayak_rt::value::Value::Nil }" acc))
+              ((string=? h "kinds")
+               (put "])?" (put-dec-kinds (cdr xs) (put "r.atoms(&[" acc))))
+              ((string=? h "list")
+               (put "))?" (put-dec c (second xs) (put (string-append "r.list(&" (string-append dec-reader " Ok(")) acc))))
+              ((string=? h "product")
+               (let* ((ty (rev->string (put-type c (second xs) nil)))
+                      (name (if (< (string-search ty "<" 0) 0) ty (substring ty 0 (string-search ty "<" 0))))
+                      (fs (items (third xs)))
+                      (acc (put (string-append "r.node(" (string-append dec-reader " { let k = r.open(kayak_rt::fxdata::T_PRODUCT)?; let v = ")) acc))
+                      (acc (put name acc))
+                      (acc (if (null? fs) acc (put ")" (put-dec-seq c fs (put "(" acc))))))
+                 (put "; r.close(k); Ok(v) })?" acc)))
+              ((string=? h "pair")
+               (let* ((acc (put (string-append "r.node(" (string-append dec-reader " { let k = r.open(kayak_rt::fxdata::T_PAIR)?; let a = ")) acc))
+                      (acc (put-dec c (third xs) acc))
+                      (acc (put "; let d = " acc))
+                      (acc (put-dec c (fourth xs) acc)))
+                 (put "; r.close(k); Ok(kayak_rt::value::cons(a, d)) })?" acc)))
+              ((string=? h "sum")
+               (let* ((acc (put (string-append "r.node(" (string-append dec-reader " { let (k, a) = r.open_sum(")) acc))
+                      (acc (put (i64->string (size (cdr xs))) acc))
+                      (acc (put ")?; let v = match a { " acc))
+                      (acc (put-dec-arms c (cdr xs) 0 acc)))
+                 (put "_ => unreachable!() }; r.close(k); Ok(v) })?" acc)))
+              ((string=? h "dt")
+               (let* ((acc (put (string-append "r.node(" (string-append dec-reader " { let (k, a) = r.open_sum(")) acc))
+                      (acc (put (i64->string (size (cdr (cdr xs)))) acc))
+                      (acc (put ")?; let v = match a { " acc))
+                      (acc (put-dec-ctors c (cdr (cdr xs)) 0 acc)))
+                 (put "_ => unreachable!() }; r.close(k); Ok(v) })?" acc)))
+              ((or (string=? h "named") (string=? h "name"))
+               (put "(r)?" (put (i64->string (dec-int-of (second xs))) (put "fxd_" acc))))
+              (else (begin (error (string-append "kfx: a data plan of no part: " h)) acc))))))
+      (put-dec-seq (subr kfx (ctx sexps chars) chars)
+        (lambda (c ps acc)
+          (cond ((null? ps) acc)
+                ((null? (cdr ps)) (put-dec c (car ps) acc))
+                (else (put-dec-seq c (cdr ps) (put ", " (put-dec c (car ps) acc)))))))
+      (put-dec-kinds (subr kfx (sexps chars) chars)
+        (lambda (ks acc)
+          (if (null? ks)
+              acc
+              (put-dec-kinds (cdr ks) (put ", " (put (dec-kind-name (dec-int-of (car ks))) (put "kayak_rt::fxdata::Kind::" acc)))))))
+      (put-dec-arms (subr kfx (ctx sexps i64 chars) chars)
+        (lambda (c arms k acc)
+          "A sum's arms, in the order of their tags (the plan's): arm `k` made at
+           its payload's type, `sum_tagged`."
+          (if (null? arms)
+              acc
+              (let* ((xs (items (car arms)))
+                     (acc (put (string-append (i64->string k) " => kayak_rt::sum_tagged::<") acc))
+                     (acc (put-type c (second xs) acc))
+                     (acc (put ">(kayak_rt::tag_lit!(\"" acc))
+                     (acc (put-escaped (string-chars (dec-bare (sym-name (car xs)))) #\" acc))
+                     (acc (put "\"), " acc))
+                     (acc (put-dec c (third xs) acc)))
+                (put-dec-arms c (cdr arms) (i64+ k 1) (put "), " acc))))))
+      (put-dec-ctors (subr kfx (ctx sexps i64 chars) chars)
+        (lambda (c ctors k acc)
+          "A datatype's variants, in the order of their names: variant `k`'s
+           product read, and made by its constructor."
+          (if (null? ctors)
+              acc
+              (let* ((xs (items (car ctors)))
+                     (fs (items (third (items (second xs)))))
+                     (acc (put (string-append (i64->string k) (string-append " => r.node(" (string-append dec-reader " { let k = r.open(kayak_rt::fxdata::T_PRODUCT)?; let v = "))) acc))
+                     (acc (put (mangle (dec-bare (sym-name (car xs)))) acc))
+                     (acc (put "(" acc))
+                     (acc (put-dec-seq c fs acc)))
+                (put-dec-ctors c (cdr ctors) (i64+ k 1) (put "); r.close(k); Ok(v) })?, " acc)))))))
+    (define-rec
+      (put-dec-fns (subr kfx (ctx sexp chars) chars)
+        (lambda (c p acc)
+          "Each recursive part of plan `p` (`(named N TYPE P)`) a function of
+           its own, `fxd_N`, before the decoder: each reads its part as `P`."
+          (tagcase p
+            (lst (xs f l pp)
+              (cond ((null? xs) acc)
+                    ((sym-is? (car xs) "named")
+                     (let* ((acc (put-dec-fns c (fourth xs) acc))
+                            (acc (put "fn fxd_" acc))
+                            (acc (put (i64->string (dec-int-of (second xs))) acc))
+                            (acc (put "(r: &mut kayak_rt::fxdata::Reader) -> Result<" acc))
+                            (acc (put-type c (third xs) acc))
+                            (acc (put ", usize> { Ok(" acc))
+                            (acc (put-dec c (fourth xs) acc)))
+                       (put ") } " acc)))
+                    (else (put-dec-fns-each c xs acc))))
+            (else other acc))))
+      (put-dec-fns-each (subr kfx (ctx sexps chars) chars)
+        (lambda (c xs acc) (if (null? xs) acc (put-dec-fns-each c (cdr xs) (put-dec-fns c (car xs) acc))))))
 
     (define-rec
       (put-exp (subr kfx (ctx sexp i64 tail chars) chars)
@@ -3529,6 +3680,29 @@
                 ((and (string=? h "identity-of") (i64= (size xs) 1))
                  "`(identity-of T)` (C634): kayak-rt's `IdentityOf<K>`, `K` rustc's."
                  (put "kayak_rt::identity_of()" acc))
+                ((and (string=? h "data->bytes") (i64= (size xs) 2) (not (string=? (fact-after c e "data-desc ") "")))
+                 "`(data->bytes T x)` (C684): `kayak_rt::fxdata`'s, `T`'s description
+                  the checker's, a static (`quoted!`)."
+                 (let* ((acc (put "kayak_rt::fxdata::data_to_bytes(" acc))
+                        (acc (put-quoted-text (fact-after c e "data-desc ") acc))
+                        (acc (put ", " acc))
+                        (acc (put-exp c (second xs) n (value) acc)))
+                   (put ")" acc)))
+                ((and (string=? h "bytes->data") (i64= (size xs) 2) (not (string=? (fact-after c e "data-desc ") "")))
+                 "`(bytes->data T b)` (C684): `kayak_rt::fxdata`'s, its decoder of `T`
+                  written of the checker's plan, each recursive part a function."
+                 (let* ((plan (car (read-all (fact-after c e "data-plan ") "data-plan" 1)))
+                        (acc (put "kayak_rt::fxdata::bytes_to_data(" acc))
+                        (acc (put-quoted-text (fact-after c e "data-desc ") acc))
+                        (acc (put ", " acc))
+                        (acc (put-exp c (second xs) n (value) acc))
+                        (acc (put ", |r: &mut kayak_rt::fxdata::Reader| -> Result<" acc))
+                        (acc (put-type c (car xs) acc))
+                        (acc (put ", usize> { " acc))
+                        (acc (put-dec-fns c plan acc))
+                        (acc (put "Ok(" acc))
+                        (acc (put-dec c plan acc)))
+                   (put ") })" acc)))
                 ((string=? h "the")
                  "`the::<T>(e)`: the type said to rustc too, which may need it where
                   FX-26's checker did (a tag's payload, a list nothing else types)."

@@ -8,6 +8,374 @@ use super::*;
 
 // Names `expressions` tests against, made once (C264): a list written in place is
 // made at each call.
+
+// A type's data description (C684; Fixpt's `keys.rs`, `key_desc` with
+// `data`): its description as the runtime reads it, the decoder's plan kfx
+// writes Rust of, and the depths of the types within it a part referred to
+// (a recursion's); or why no bytes hold data of the type.
+#[derive(Clone, Copy)]
+pub enum Dwalk {
+    DwOk(Str, Str, List<i64>),
+    DwNo(Str),
+}
+
+impl kayak_rt::data::Variant<1> for Dwalk {
+    type Fields = (Str, Str, List<i64>,);
+    #[inline(always)]
+    fn tag() -> &'static kayak_rt::SymObj {
+        kayak_rt::tag_lit!("dw-ok")
+    }
+}
+
+#[allow(non_snake_case)]
+impl Dwalk {
+    #[inline(always)]
+    pub fn __is_DwOk(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+        w.is::<1>()
+    }
+    #[inline(always)]
+    pub fn __DwOk(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<1>>::Fields {
+        w.fields::<1>()
+    }
+}
+
+impl kayak_rt::data::Variant<0> for Dwalk {
+    type Fields = (Str,);
+    #[inline(always)]
+    fn tag() -> &'static kayak_rt::SymObj {
+        kayak_rt::tag_lit!("dw-no")
+    }
+}
+
+#[allow(non_snake_case)]
+impl Dwalk {
+    #[inline(always)]
+    pub fn __is_DwNo(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+        w.is::<0>()
+    }
+    #[inline(always)]
+    pub fn __DwNo(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
+        w.fields::<0>()
+    }
+}
+
+impl kayak_rt::data::Datatype for Dwalk {
+    #[inline]
+    fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
+        if w.is::<1>() {
+            let (f0, f1, f2,) = w.fields::<1>();
+            Self::DwOk(f0, f1, f2)
+        } else if w.is::<0>() {
+            let (f0,) = w.fields::<0>();
+            Self::DwNo(f0)
+        } else {
+            kayak_rt::data::no_variant()
+        }
+    }
+    fn reach<'a>(w: kayak_rt::data::DataAt<'a, Self>, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
+        if w.is::<1>() { return t.reach(w.obj::<1>()); }
+        if w.is::<0>() { return t.reach(w.obj::<0>()); }
+    }
+    fn has(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+        if w.is::<1>() { return true; }
+        if w.is::<0>() { return true; }
+        let _ = w;
+        false
+    }
+}
+
+pub fn dw_ok(f0: Str, f1: Str, f2: List<i64>) -> kayak_rt::data::DataAt<'static, Dwalk> {
+    kayak_rt::data::data_heap::<Dwalk, 1>((f0, f1, f2,))
+}
+
+pub fn dw_no(f0: Str) -> kayak_rt::data::DataAt<'static, Dwalk> {
+    kayak_rt::data::data_heap::<Dwalk, 0>((f0,))
+}
+
+#[derive(Clone, Copy)]
+pub enum Dwalks {
+    DwsOk(Strings, Strings, List<i64>),
+    DwsNo(Str),
+}
+
+impl kayak_rt::data::Variant<1> for Dwalks {
+    type Fields = (Strings, Strings, List<i64>,);
+    #[inline(always)]
+    fn tag() -> &'static kayak_rt::SymObj {
+        kayak_rt::tag_lit!("dws-ok")
+    }
+}
+
+#[allow(non_snake_case)]
+impl Dwalks {
+    #[inline(always)]
+    pub fn __is_DwsOk(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+        w.is::<1>()
+    }
+    #[inline(always)]
+    pub fn __DwsOk(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<1>>::Fields {
+        w.fields::<1>()
+    }
+}
+
+impl kayak_rt::data::Variant<0> for Dwalks {
+    type Fields = (Str,);
+    #[inline(always)]
+    fn tag() -> &'static kayak_rt::SymObj {
+        kayak_rt::tag_lit!("dws-no")
+    }
+}
+
+#[allow(non_snake_case)]
+impl Dwalks {
+    #[inline(always)]
+    pub fn __is_DwsNo(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+        w.is::<0>()
+    }
+    #[inline(always)]
+    pub fn __DwsNo(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
+        w.fields::<0>()
+    }
+}
+
+impl kayak_rt::data::Datatype for Dwalks {
+    #[inline]
+    fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
+        if w.is::<1>() {
+            let (f0, f1, f2,) = w.fields::<1>();
+            Self::DwsOk(f0, f1, f2)
+        } else if w.is::<0>() {
+            let (f0,) = w.fields::<0>();
+            Self::DwsNo(f0)
+        } else {
+            kayak_rt::data::no_variant()
+        }
+    }
+    fn reach<'a>(w: kayak_rt::data::DataAt<'a, Self>, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
+        if w.is::<1>() { return t.reach(w.obj::<1>()); }
+        if w.is::<0>() { return t.reach(w.obj::<0>()); }
+    }
+    fn has(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+        if w.is::<1>() { return true; }
+        if w.is::<0>() { return true; }
+        let _ = w;
+        false
+    }
+}
+
+pub fn dws_ok(f0: Strings, f1: Strings, f2: List<i64>) -> kayak_rt::data::DataAt<'static, Dwalks> {
+    kayak_rt::data::data_heap::<Dwalks, 1>((f0, f1, f2,))
+}
+
+pub fn dws_no(f0: Str) -> kayak_rt::data::DataAt<'static, Dwalks> {
+    kayak_rt::data::data_heap::<Dwalks, 0>((f0,))
+}
+
+/// Each label (or tag) with its part, ` (|L| D)`, its name between bars so
+/// that `quoted!` reads it a symbol however it is spelled (`1`).
+pub fn data_labeled(mut ls: Strings, mut ds: Strings, mut acc: Str) -> Str {
+    loop {
+        if (null_p(ls) || null_p(ds)) {
+            return acc;
+        } else {
+            (ls, ds, acc) = (cdr(ls), cdr(ds), string_append(acc, string_append(str_lit!(" (|"), string_append(car(ls), string_append(str_lit!("| "), string_append(car(ds), str_lit!(")")))))));
+            continue;
+        }
+    }
+}
+
+#[inline]
+pub fn data_but_last(xs: Strings) -> Strings {
+    if (null_p(xs) || null_p(cdr(xs))) {
+        nil::<Str>()
+    } else {
+        kayak_rt::heap_cons(car(xs), data_but_last(cdr(xs)))
+    }
+}
+
+#[derive(Clone, Copy)]
+pub enum Darm {
+    Darm(Str, Str, Str),
+}
+
+impl kayak_rt::data::Variant<0> for Darm {
+    type Fields = (Str, Str, Str,);
+    #[inline(always)]
+    fn tag() -> &'static kayak_rt::SymObj {
+        kayak_rt::tag_lit!("darm")
+    }
+}
+
+#[allow(non_snake_case)]
+impl Darm {
+    #[inline(always)]
+    pub fn __is_Darm(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+        w.is::<0>()
+    }
+    #[inline(always)]
+    pub fn __Darm(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
+        w.fields::<0>()
+    }
+}
+
+impl kayak_rt::data::Datatype for Darm {
+    #[inline]
+    fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
+        if w.is::<0>() {
+            let (f0, f1, f2,) = w.fields::<0>();
+            Self::Darm(f0, f1, f2)
+        } else {
+            kayak_rt::data::no_variant()
+        }
+    }
+    fn reach<'a>(w: kayak_rt::data::DataAt<'a, Self>, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
+        if w.is::<0>() { return t.reach(w.obj::<0>()); }
+    }
+    fn has(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+        if w.is::<0>() { return true; }
+        let _ = w;
+        false
+    }
+}
+
+pub fn darm(f0: Str, f1: Str, f2: Str) -> kayak_rt::data::DataAt<'static, Darm> {
+    kayak_rt::data::data_heap::<Darm, 0>((f0, f1, f2,))
+}
+
+pub fn data_arm_list(mut ls: Strings, mut ts: Strings, mut ps: Strings, mut acc: List<kayak_rt::data::DataAt<'static, Darm>>) -> List<kayak_rt::data::DataAt<'static, Darm>> {
+    loop {
+        if (null_p(ls) || null_p(ts) || null_p(ps)) {
+            return reverse(acc);
+        } else {
+            (ls, ts, ps, acc) = (cdr(ls), cdr(ts), cdr(ps), kayak_rt::heap_cons(darm(car(ls), car(ts), car(ps)), acc));
+            continue;
+        }
+    }
+}
+
+pub fn data_arm_into(a: kayak_rt::data::DataAt<'static, Darm>, xs: List<kayak_rt::data::DataAt<'static, Darm>>) -> List<kayak_rt::data::DataAt<'static, Darm>> {
+    if null_p(xs) {
+        kayak_rt::heap_cons(a, kayak_rt::nil())
+    } else if {
+        let tagcase_ = a;
+        if Darm::__is_Darm(tagcase_) {
+            let (l1, t1, p1,) = Darm::__Darm(tagcase_);
+            let tagcase_ = car(xs);
+            if Darm::__is_Darm(tagcase_) {
+                let (l2, t2, p2,) = Darm::__Darm(tagcase_);
+                _lt(string_compare(l1, l2), int_lit(0))
+            } else { kayak_rt::data::no_variant() }
+        } else { kayak_rt::data::no_variant() }
+    } {
+        kayak_rt::heap_cons(a, xs)
+    } else {
+        kayak_rt::heap_cons(car(xs), data_arm_into(a, cdr(xs)))
+    }
+}
+
+/// A sum's arms by their tags' names, as Fixpt numbers them.
+pub fn data_sorted_arms(mut xs: List<kayak_rt::data::DataAt<'static, Darm>>, mut acc: List<kayak_rt::data::DataAt<'static, Darm>>) -> List<kayak_rt::data::DataAt<'static, Darm>> {
+    loop {
+        if null_p(xs) {
+            return acc;
+        } else {
+            (xs, acc) = (cdr(xs), data_arm_into(car(xs), acc));
+            continue;
+        }
+    }
+}
+
+/// A sum's plan's arms: ` (|TAG| PAYLOAD-TYPE PLAN)`.
+pub fn data_arms(mut xs: List<kayak_rt::data::DataAt<'static, Darm>>, mut acc: Str) -> Str {
+    loop {
+        if null_p(xs) {
+            return acc;
+        } else {
+            let tagcase_ = car(xs);
+            if Darm::__is_Darm(tagcase_) {
+                let (l, ty, p,) = Darm::__Darm(tagcase_);
+                (xs, acc) = (cdr(xs), string_append(acc, string_append(str_lit!(" (|"), string_append(l, string_append(str_lit!("| "), string_append(ty, string_append(str_lit!(" "), string_append(p, str_lit!(")")))))))));
+                continue;
+            } else { kayak_rt::data::no_variant() }
+        }
+    }
+}
+
+pub fn data_variant_into(a: kayak_rt::data::DataAt<'static, Variant>, xs: Variants) -> Variants {
+    if null_p(xs) {
+        kayak_rt::heap_cons(a, kayak_rt::nil())
+    } else if {
+        let tagcase_ = a;
+        if Variant::__is_Variant(tagcase_) {
+            let (c1, f1,) = Variant::__Variant(tagcase_);
+            let tagcase_ = car(xs);
+            if Variant::__is_Variant(tagcase_) {
+                let (c2, f2,) = Variant::__Variant(tagcase_);
+                _lt(string_compare(c1, c2), int_lit(0))
+            } else { kayak_rt::data::no_variant() }
+        } else { kayak_rt::data::no_variant() }
+    } {
+        kayak_rt::heap_cons(a, xs)
+    } else {
+        kayak_rt::heap_cons(car(xs), data_variant_into(a, cdr(xs)))
+    }
+}
+
+/// A datatype's variants by their names, as Fixpt numbers its sum's arms.
+pub fn data_sorted_variants(mut xs: Variants, mut acc: Variants) -> Variants {
+    loop {
+        if null_p(xs) {
+            return acc;
+        } else {
+            (xs, acc) = (cdr(xs), data_variant_into(car(xs), acc));
+            continue;
+        }
+    }
+}
+
+/// A datatype's variants, its parameters `ps` instantiated as `args`.
+pub fn data_variants(vs: Variants, ps: Strings, args: Tys) -> Variants {
+    map(kayak_rt::as_proc(kayak_rt::closure1s((ps, args,), |(ps, args,), x: kayak_rt::data::DataAt<'static, Variant>| {
+        let tagcase_ = x;
+        if Variant::__is_Variant(tagcase_) {
+            let (c, fs,) = Variant::__Variant(tagcase_);
+            variant(c, map(kayak_rt::as_proc(kayak_rt::closure1s((ps, args,), |(ps, args,), f: kayak_rt::data::DataAt<'static, Ty>| {
+                substitute(ps, args, f)
+            })), fs))
+        } else { kayak_rt::data::no_variant() }
+    })), vs)
+}
+
+/// `1` to `n`, a datatype's fields' labels, as Fixpt's (`define-datatype`'s
+/// product).
+pub fn data_numbers(mut k: i64, mut n: i64, mut acc: Strings) -> Strings {
+    loop {
+        if i64_gt(k, n) {
+            return reverse(acc);
+        } else {
+            (k, acc) = (i64_plus(k, 1i64), kayak_rt::heap_cons(i64_to_string(k), acc));
+            continue;
+        }
+    }
+}
+
+/// The depth of the innermost of `xs` that is `key` (its first word) or has
+/// it (a recursive type's ` mu:X`); -1 if none.
+pub fn data_key_at(mut xs: Strings, mut key: Str, mut i: i64, mut found: i64) -> i64 {
+    loop {
+        if null_p(xs) {
+            return found;
+        } else {
+            (xs, i, found) = (cdr(xs), i64_plus(i, 1i64), if (string_eq_p(car(xs), key) || has_prefix_p(car(xs), string_append(key, str_lit!(" "))) || has_suffix_p(car(xs), string_append(str_lit!(" "), key))) {
+                i
+            } else {
+                found
+            });
+            continue;
+        }
+    }
+}
+
 #[inline]
 pub fn expressions_names() -> Strings {
     static ONCE: std::sync::OnceLock<Strings> = std::sync::OnceLock::new();
@@ -6247,6 +6615,309 @@ pub mod expressions {
         string_append(str_lit!("`"), string_append(form, string_append(str_lit!("`'s code is checked, as the program runs, against `"), string_append(w, string_append(str_lit!("`, a variable: give it its evidence, a `("), string_append(kind, string_append(str_lit!("rep "), string_append(w, string_append(str_lit!(")` (`reify-"), string_append(kind, str_lit!("`), in `(given …)`")))))))))))
     }
 
+    /// Type `t0`'s data description, `inside` the types it is within,
+    /// outermost first (each its key, `dt:` and a datatype's type or `#`,
+    /// and ` mu:X` if it is recursive type `X`'s body; `?mu:X` a body's place
+    /// not taken yet), so that a part of a type it is within is named by
+    /// its depth there, as Fixpt's checkers name it; atoms by kind (11
+    /// `int` … 27 `nil`), 2 a string, 3 a `utf8`, 4 a bytevector; a mutable
+    /// or abstract part refused, as Fixpt's.
+    pub fn data_walk(mut v: kayak_rt::data::DataAt<'static, Cv>, mut s: kayak_rt::data::DataAt<'static, St>, mut t0: kayak_rt::data::DataAt<'static, Ty>, mut inside: Strings) -> kayak_rt::data::DataAt<'static, Dwalk> {
+        loop {
+            let t = walk(s, t0);
+            let atom = kayak_rt::closure2s((), |(), k: i64, plan: Str| {
+                dw_ok(i64_to_string(k), plan, nil::<i64>())
+            });
+            let no = kayak_rt::closure1s((), |(), why: Str| {
+                dw_no(why)
+            });
+            let tagcase_ = t;
+            if Ty::__is_TyInt(tagcase_) {
+                return atom.call(11i64, str_lit!("(int 11)"));
+            } else if Ty::__is_TyI64(tagcase_) {
+                return atom.call(16i64, str_lit!("(int 16)"));
+            } else if Ty::__is_TyNat(tagcase_) {
+                return atom.call(18i64, str_lit!("(int 18)"));
+            } else if Ty::__is_TyF64(tagcase_) {
+                return atom.call(19i64, str_lit!("(f64)"));
+            } else if Ty::__is_TyChar(tagcase_) {
+                return atom.call(21i64, str_lit!("(char)"));
+            } else if Ty::__is_TyBool(tagcase_) {
+                return atom.call(22i64, str_lit!("(bool)"));
+            } else if Ty::__is_TyUnit(tagcase_) {
+                return atom.call(24i64, str_lit!("(unit)"));
+            } else if Ty::__is_TyString(tagcase_) {
+                return atom.call(2i64, str_lit!("(string)"));
+            } else if Ty::__is_TyList(tagcase_) {
+                let (e, r,) = Ty::__TyList(tagcase_);
+                if frozen_region_p(s, r) {
+                    return data_within(v, s, inside, str_lit!("#"), t, true, kayak_rt::as_proc(kayak_rt::closure1s((v, s, e,), |(v, s, e,), ins: Strings| {
+                        data_walk_each(v, s, kayak_rt::heap_cons(e, kayak_rt::nil()), ins)
+                    })), kayak_rt::as_proc(kayak_rt::closure3s((), |(), n: i64, ds: Strings, ps: Strings| {
+                        Product_11_12(string_append(str_lit!("(7 "), string_append(car(ds), string_append(str_lit!(" (10 "), string_append(i64_to_string(n), str_lit!("))"))))), string_append(str_lit!("(list "), string_append(car(ps), str_lit!(")"))))
+                    })));
+                } else {
+                    return no.call(str_lit!("mutable"));
+                }
+            } else if Ty::__is_TyShape(tagcase_) {
+                let (product, ls, ts,) = Ty::__TyShape(tagcase_);
+                return data_within(v, s, inside, str_lit!("#"), t, false, kayak_rt::as_proc(kayak_rt::closure1s((v, s, ts,), |(v, s, ts,), ins: Strings| {
+                    data_walk_each(v, s, ts, ins)
+                })), kayak_rt::as_proc(kayak_rt::closure3s((v, s, t, product, ls, ts,), |(v, s, t, product, ls, ts,), n: i64, ds: Strings, ps: Strings| {
+                    if product {
+                        Product_11_12(string_append(str_lit!("(5"), string_append(data_labeled(ls, ds, str_lit!("")), str_lit!(")"))), string_append(str_lit!("(product "), string_append(show_sexp(ty_sexp(v, s, t)), string_append(str_lit!(" ("), string_append(words_of(ps), str_lit!("))"))))))
+                    } else {
+                        Product_11_12(string_append(str_lit!("(6"), string_append(data_labeled(ls, ds, str_lit!("")), str_lit!(")"))), string_append(str_lit!("(sum"), string_append(data_arms(data_sorted_arms(data_arm_list(ls, map(kayak_rt::as_proc(kayak_rt::closure1s((v, s,), |(v, s,), x: kayak_rt::data::DataAt<'static, Ty>| {
+                            show_sexp(ty_sexp(v, s, x))
+                        })), ts), ps, nil::<kayak_rt::data::DataAt<'static, Darm>>()), nil::<kayak_rt::data::DataAt<'static, Darm>>()), str_lit!("")), str_lit!(")"))))
+                    }
+                })));
+            } else if Ty::__is_TyData(tagcase_) {
+                let (d, args,) = Ty::__TyData(tagcase_);
+                if string_eq_p(d, str_lit!("i8")) {
+                    return atom.call(12i64, str_lit!("(int 12)"));
+                } else if string_eq_p(d, str_lit!("u8")) {
+                    return atom.call(13i64, str_lit!("(int 13)"));
+                } else if string_eq_p(d, str_lit!("i32")) {
+                    return atom.call(14i64, str_lit!("(int 14)"));
+                } else if string_eq_p(d, str_lit!("u32")) {
+                    return atom.call(15i64, str_lit!("(int 15)"));
+                } else if string_eq_p(d, str_lit!("u64")) {
+                    return atom.call(17i64, str_lit!("(int 17)"));
+                } else if string_eq_p(d, str_lit!("f32")) {
+                    return atom.call(20i64, str_lit!("(f32)"));
+                } else if string_eq_p(d, str_lit!("false")) {
+                    return atom.call(23i64, str_lit!("(false)"));
+                } else if string_eq_p(d, str_lit!("symbol")) {
+                    return atom.call(25i64, str_lit!("(symbol)"));
+                } else if string_eq_p(d, str_lit!("keyword")) {
+                    return atom.call(26i64, str_lit!("(keyword)"));
+                } else if string_eq_p(d, str_lit!("nil")) {
+                    return atom.call(27i64, str_lit!("(nil)"));
+                } else if string_eq_p(d, str_lit!("utf8")) {
+                    return atom.call(3i64, str_lit!("(utf8)"));
+                } else if ((string_eq_p(d, str_lit!("%bytes")) || string_eq_p(d, str_lit!("%stringof"))) && i64_eq(size(args), 1i64)) {
+                    if frozen_region_p(s, car(args)) {
+                        if string_eq_p(d, str_lit!("%bytes")) {
+                            return atom.call(4i64, str_lit!("(bytevector)"));
+                        } else {
+                            return atom.call(2i64, str_lit!("(string)"));
+                        }
+                    } else {
+                        return no.call(str_lit!("mutable"));
+                    }
+                } else if string_eq_p(d, str_lit!("%union")) {
+                    let tagcase_ = data_walk_each(v, s, args, inside);
+                    if Dwalks::__is_DwsNo(tagcase_) {
+                        let (why,) = Dwalks::__DwsNo(tagcase_);
+                        return no.call(why);
+                    } else if Dwalks::__is_DwsOk(tagcase_) {
+                        let (ds, ps, rs,) = Dwalks::__DwsOk(tagcase_);
+                        if any_p(kayak_rt::as_proc(kayak_rt::closure1s((), |(), k: Str| {
+                            i64_lt(string_to_i64(k), 11i64)
+                        })), ds) {
+                            return no.call(str_lit!("a union of more than atoms"));
+                        } else {
+                            return dw_ok(string_append(str_lit!("(8 "), string_append(words_of(ds), str_lit!(")"))), string_append(str_lit!("(kinds "), string_append(words_of(ds), str_lit!(")"))), nil::<i64>());
+                        }
+                    } else { kayak_rt::data::no_variant() }
+                } else if (string_eq_p(d, str_lit!("%mu")) && i64_eq(size(args), 2i64)) {
+                    // A recursive type: its body, which takes its place among the types
+                    // it is within, named by its variable there.
+                    let tagcase_ = car(args);
+                    if Ty::__is_TyVar(tagcase_) {
+                        let (x,) = Ty::__TyVar(tagcase_);
+                        (t0, inside) = (car(cdr(args)), append(inside, kayak_rt::heap_cons(string_append(str_lit!("?mu:"), x), kayak_rt::nil())));
+                        continue;
+                    } else {
+                        let other = tagcase_;
+                        return no.call(str_lit!("of no data yet"));
+                    }
+                } else if (string_eq_p(d, str_lit!("%pairof")) && i64_eq(size(args), 3i64)) {
+                    if frozen_region_p(s, car(cdr(cdr(args)))) {
+                        return data_within(v, s, inside, str_lit!("#"), t, false, kayak_rt::as_proc(kayak_rt::closure1s((v, s, args,), |(v, s, args,), ins: Strings| {
+                            data_walk_each(v, s, kayak_rt::heap_cons(car(args), kayak_rt::heap_cons(car(cdr(args)), kayak_rt::nil())), ins)
+                        })), kayak_rt::as_proc(kayak_rt::closure3s((v, s, t,), |(v, s, t,), n: i64, ds: Strings, ps: Strings| {
+                            Product_11_12(string_append(str_lit!("(7 "), string_append(words_of(ds), str_lit!(")"))), string_append(str_lit!("(pair "), string_append(show_sexp(ty_sexp(v, s, t)), string_append(str_lit!(" "), string_append(words_of(ps), str_lit!(")"))))))
+                        })));
+                    } else {
+                        return no.call(str_lit!("mutable"));
+                    }
+                } else if not(kayak_rt::value::null_p(find_family(d, cv_dts(v)))) {
+                    let key = string_append(str_lit!("dt:"), show_ty(s, t));
+                    let at = data_key_at(inside, key, 0i64, -1i64);
+                    if i64_gt_eq(at, 0i64) {
+                        return dw_ok(string_append(str_lit!("(10 "), string_append(i64_to_string(at), str_lit!(")"))), string_append(str_lit!("(name "), string_append(i64_to_string(at), str_lit!(")"))), kayak_rt::heap_cons(at, kayak_rt::nil()));
+                    } else {
+                        let found = find_family(d, cv_dts(v));
+                        if kayak_rt::value::null_p(found) {
+                            return no.call(str_lit!("of no data yet"));
+                        } else {
+                            let tagcase_ = kayak_rt::value::unbox_other::<kayak_rt::data::DataAt<'static, Dt>>(found);
+                            if Dt::__is_Dt(tagcase_) {
+                                let (n, ps, vs,) = Dt::__Dt(tagcase_);
+                                let vs2 = data_variants(data_sorted_variants(vs, nil::<kayak_rt::data::DataAt<'static, Variant>>()), ps, args);
+                                return data_within(v, s, inside, key, t, false, kayak_rt::as_proc(kayak_rt::closure1s((v, s, vs2,), |(v, s, vs2,), ins: Strings| {
+                                    data_walk_each(v, s, map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Variant>| {
+                                        let tagcase_ = x;
+                                        if Variant::__is_Variant(tagcase_) {
+                                            let (c, fs,) = Variant::__Variant(tagcase_);
+                                            ty_shape(true, data_numbers(1i64, size(fs), nil::<Str>()), fs)
+                                        } else { kayak_rt::data::no_variant() }
+                                    })), vs2), ins)
+                                })), kayak_rt::as_proc(kayak_rt::closure3s((d, vs2,), |(d, vs2,), nn: i64, ds: Strings, ps2: Strings| {
+                                    let cs = map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Variant>| {
+                                        let tagcase_ = x;
+                                        if Variant::__is_Variant(tagcase_) {
+                                            let (c, fs,) = Variant::__Variant(tagcase_);
+                                            c
+                                        } else { kayak_rt::data::no_variant() }
+                                    })), vs2);
+                                    Product_11_12(string_append(str_lit!("(6"), string_append(data_labeled(cs, ds, str_lit!("")), str_lit!(")"))), string_append(str_lit!("(dt "), string_append(d, string_append(data_labeled(cs, ps2, str_lit!("")), str_lit!(")")))))
+                                })));
+                            } else { kayak_rt::data::no_variant() }
+                        }
+                    }
+                } else if string_eq_p(d, str_lit!("datum")) {
+                    return no.call(str_lit!("a union of more than atoms"));
+                } else {
+                    return no.call(str_lit!("abstract, which bytes may not make"));
+                }
+            } else if Ty::__is_TyRef(tagcase_) {
+                let (e, r,) = Ty::__TyRef(tagcase_);
+                return no.call(str_lit!("mutable"));
+            } else if Ty::__is_TyFlat(tagcase_) {
+                let (e, r,) = Ty::__TyFlat(tagcase_);
+                return no.call(str_lit!("mutable"));
+            } else if Ty::__is_TyProc(tagcase_) {
+                let (es, ps, r,) = Ty::__TyProc(tagcase_);
+                return no.call(str_lit!("a procedure"));
+            } else if Ty::__is_TyVar(tagcase_) {
+                let (x,) = Ty::__TyVar(tagcase_);
+                let at = data_key_at(inside, string_append(str_lit!("mu:"), x), 0i64, -1i64);
+                if i64_gt_eq(at, 0i64) {
+                    return dw_ok(string_append(str_lit!("(10 "), string_append(i64_to_string(at), str_lit!(")"))), string_append(str_lit!("(name "), string_append(i64_to_string(at), str_lit!(")"))), kayak_rt::heap_cons(at, kayak_rt::nil()));
+                } else {
+                    return no.call(str_lit!("abstract, which bytes may not make"));
+                }
+            } else {
+                let other = tagcase_;
+                return no.call(str_lit!("of no data yet"));
+            }
+        }
+    }
+
+    /// Each of `ts`'s descriptions and plans, in order, their references
+    /// joined; or the first refusal.
+    pub fn data_walk_each(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data::DataAt<'static, St>, ts: Tys, inside: Strings) -> kayak_rt::data::DataAt<'static, Dwalks> {
+        if null_p(ts) {
+            dws_ok(nil::<Str>(), nil::<Str>(), nil::<i64>())
+        } else {
+            let tagcase_ = data_walk(v, s, car(ts), inside);
+            if Dwalk::__is_DwNo(tagcase_) {
+                let (why,) = Dwalk::__DwNo(tagcase_);
+                dws_no(why)
+            } else if Dwalk::__is_DwOk(tagcase_) {
+                let (d, p, r,) = Dwalk::__DwOk(tagcase_);
+                let tagcase_ = data_walk_each(v, s, cdr(ts), inside);
+                if Dwalks::__is_DwsNo(tagcase_) {
+                    let (why,) = Dwalks::__DwsNo(tagcase_);
+                    dws_no(why)
+                } else if Dwalks::__is_DwsOk(tagcase_) {
+                    let (ds, ps, rs,) = Dwalks::__DwsOk(tagcase_);
+                    dws_ok(kayak_rt::heap_cons(d, ds), kayak_rt::heap_cons(p, ps), append(r, rs))
+                } else { kayak_rt::data::no_variant() }
+            } else { kayak_rt::data::no_variant() }
+        }
+    }
+
+    /// A compound within `inside`: pushed there, at its depth `n` (a
+    /// recursive type's body at its type's place), its parts described and
+    /// it made of them; wrapped `(9 n …)` if a part referred to it, or
+    /// always (a list's, as Fixpt's), its references to it dropped.
+    pub fn data_within(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data::DataAt<'static, St>, inside: Strings, key: Str, whole: kayak_rt::data::DataAt<'static, Ty>, always: bool, parts: kayak_rt::Proc1s<'static, Strings, kayak_rt::data::DataAt<'static, Dwalks>>, made: kayak_rt::Proc3s<'static, i64, Strings, Strings, Product_11_12<Str, Str>>) -> kayak_rt::data::DataAt<'static, Dwalk> {
+        let pending = (not(null_p(inside)) && has_prefix_p(last(inside), str_lit!("?mu:")));
+        let n = if pending {
+            i64_minus(size(inside), 1i64)
+        } else {
+            size(inside)
+        };
+        let entry = if pending {
+            string_append(key, string_append(str_lit!(" "), after_prefix(last(inside), str_lit!("?"))))
+        } else {
+            key
+        };
+        let ins = append(if pending {
+            data_but_last(inside)
+        } else {
+            inside
+        }, kayak_rt::heap_cons(entry, kayak_rt::nil()));
+        let tagcase_ = parts.call(ins);
+        if Dwalks::__is_DwsNo(tagcase_) {
+            let (why,) = Dwalks::__DwsNo(tagcase_);
+            dw_no(why)
+        } else if Dwalks::__is_DwsOk(tagcase_) {
+            let (ds, ps, refs,) = Dwalks::__DwsOk(tagcase_);
+            let m = made.call(n, ds, ps);
+            let referred = (always || any_p(kayak_rt::as_proc(kayak_rt::closure1s((n,), |(n,), k: i64| {
+                i64_eq(k, n)
+            })), refs));
+            let rest = filter(kayak_rt::as_proc(kayak_rt::closure1s((n,), |(n,), k: i64| {
+                i64_lt(k, n)
+            })), refs);
+            if referred {
+                dw_ok(string_append(str_lit!("(9 "), string_append(i64_to_string(n), string_append(str_lit!(" "), string_append(m.0, str_lit!(")"))))), string_append(str_lit!("(named "), string_append(i64_to_string(n), string_append(str_lit!(" "), string_append(show_sexp(ty_sexp(v, s, whole)), string_append(str_lit!(" "), string_append(m.1, str_lit!(")"))))))), rest)
+            } else {
+                dw_ok(m.0, m.1, rest)
+            }
+        } else { kayak_rt::data::no_variant() }
+    }
+
+    /// `(data->bytes T x)` and `(bytes->data T b)` (Fixpt's b8a6074b; C684):
+    /// `x`, a `T`, as bytes, `(sumof (data bytes) (cyclic unit) (gensym
+    /// unit))`, pure; bytes `b`, a `(bytesof R)`, as a `T`, `(sumof (data T)
+    /// (bad int))`, reading `R`. `T` named in both, never inferred (Fixpt's
+    /// rule); one with a mutable or abstract part refused. `T`'s data
+    /// description and the decoder's plan noted at the form, for the
+    /// emitter (`kayak_rt::fxdata`).
+    pub fn data_form(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data::DataAt<'static, St>, head: Str, xs: Sexps) -> kayak_rt::data::DataAt<'static, Res> {
+        let t = parse_type(v, cv_tvars(v), car(xs));
+        let tagcase_ = data_walk(v, s, t, nil::<Str>());
+        if Dwalk::__is_DwNo(tagcase_) {
+            let (why,) = Dwalk::__DwNo(tagcase_);
+            match refuse(v, string_append(str_lit!("`"), string_append(head, string_append(str_lit!("`: no bytes hold data of type `"), string_append(show_ty(s, t), string_append(str_lit!("`, "), why)))))) {}
+        } else if Dwalk::__is_DwOk(tagcase_) {
+            let (d, p, r,) = Dwalk::__DwOk(tagcase_);
+            let (s2, typed) = (note_fact(note_fact(s, cv_file(v), cv_pos(v), string_append(str_lit!("data-desc "), d)), cv_file(v), cv_pos(v), string_append(str_lit!("data-plan "), p)), kayak_rt::closure1s((v, head,), |(v, head,), text: Str| {
+                parse_type(v, cv_tvars(v), car(read_all(text, head, 1i64)))
+            }));
+            if string_eq_p(head, str_lit!("data->bytes")) {
+                let tagcase_ = check(v, s2, second(xs), t);
+                if Res::__is_Res(tagcase_) {
+                    let (tx, es, s3,) = Res::__Res(tagcase_);
+                    res(typed.call(str_lit!("(sumof (data bytes) (cyclic unit) (gensym unit))")), es, s3)
+                } else { kayak_rt::data::no_variant() }
+            } else {
+                let tagcase_ = synth(v, s2, second(xs));
+                if Res::__is_Res(tagcase_) {
+                    let (tb, es, s3,) = Res::__Res(tagcase_);
+                    let tagcase_ = walk(s3, tb);
+                    if Ty::__is_TyData(tagcase_) {
+                        let (dd, args,) = Ty::__TyData(tagcase_);
+                        if ((string_eq_p(dd, str_lit!("%bytes")) || string_eq_p(dd, str_lit!("%bytesof"))) && i64_eq(size(args), 1i64)) {
+                            res(typed.call(string_append(str_lit!("(sumof (data "), string_append(show_sexp(ty_sexp(v, s3, t)), str_lit!(") (bad int))")))), kayak_rt::heap_cons(string_append(str_lit!("read:"), region_string(s3, car(args))), es), s3)
+                        } else {
+                            match refuse(v, string_append(str_lit!("`bytes->data` reads bytes, `(bytesof R)`; this is a "), show_ty(s3, tb))) {}
+                        }
+                    } else {
+                        let other = tagcase_;
+                        match refuse(v, string_append(str_lit!("`bytes->data` reads bytes, `(bytesof R)`; this is a "), show_ty(s3, tb))) {}
+                    }
+                } else { kayak_rt::data::no_variant() }
+            }
+        } else { kayak_rt::data::no_variant() }
+    }
+
     /// `(identity-of T)` (Fixpt's 9a5d6a07, 4b4da4fc; C634): how a mapping
     /// compares keys of type `T`, an `(identity T)`. Here only keys compared
     /// whole by identity, a mutable object (a ref, array, i-cell or pair at
@@ -6758,6 +7429,8 @@ pub mod expressions {
                 return reify_form(v, s, after_prefix(h, str_lit!("reify-")), xs);
             } else if (string_eq_p(h, str_lit!("identity-of")) && i64_eq(size(xs), 1i64)) {
                 return identity_of_form(v, s, xs);
+            } else if ((string_eq_p(h, str_lit!("data->bytes")) || string_eq_p(h, str_lit!("bytes->data"))) && i64_eq(size(xs), 2i64)) {
+                return data_form(v, s, h, xs);
             } else if string_eq_p(h, str_lit!("attempt-within")) {
                 return attempt_within_form(v, s, xs);
             } else if string_eq_p(h, str_lit!("attempt")) {
@@ -7088,7 +7761,7 @@ pub mod expressions {
             spawn_form(v, s, xs, kayak_rt::heap_cons(expected, kayak_rt::nil()))
         } else if string_eq_p(h, str_lit!("spawn-monitored")) {
             spawn_monitored_form(v, s, xs, kayak_rt::heap_cons(expected, kayak_rt::nil()))
-        } else if (string_eq_p(h, str_lit!("self")) || string_eq_p(h, str_lit!("race")) || string_eq_p(h, str_lit!("attempt")) || string_eq_p(h, str_lit!("attempt-within")) || string_eq_p(h, str_lit!("%stage")) || string_eq_p(h, str_lit!("%session-check")) || string_eq_p(h, str_lit!("reify-effect")) || string_eq_p(h, str_lit!("reify-type")) || string_eq_p(h, str_lit!("reify-region")) || string_eq_p(h, str_lit!("identity-of")) || (string_eq_p(h, str_lit!("convention")) && null_p(scope_bind(h, v)))) {
+        } else if (string_eq_p(h, str_lit!("self")) || string_eq_p(h, str_lit!("race")) || string_eq_p(h, str_lit!("attempt")) || string_eq_p(h, str_lit!("attempt-within")) || string_eq_p(h, str_lit!("%stage")) || string_eq_p(h, str_lit!("%session-check")) || string_eq_p(h, str_lit!("reify-effect")) || string_eq_p(h, str_lit!("reify-type")) || string_eq_p(h, str_lit!("reify-region")) || string_eq_p(h, str_lit!("identity-of")) || string_eq_p(h, str_lit!("data->bytes")) || string_eq_p(h, str_lit!("bytes->data")) || (string_eq_p(h, str_lit!("convention")) && null_p(scope_bind(h, v)))) {
             check_by_synth(v, s, e, expected)
         } else if (string_eq_p(h, str_lit!("proj")) && null_p(scope_bind(h, v))) {
             check_by_synth(v, s, e, expected)

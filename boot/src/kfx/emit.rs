@@ -3044,6 +3044,17 @@ pub mod emitter {
         }
     }
 
+    /// `kayak_rt::quoted!(r##"TEXT"##)` of a datum's text (C684: a data
+    /// description).
+    pub fn put_quoted_text(text: Str, acc: Chars) -> Chars {
+        let hs = if _lt(string_search(text, str_lit!("\"##"), int_lit(0)), int_lit(0)) {
+            str_lit!("##")
+        } else {
+            str_lit!("###")
+        };
+        put(str_lit!(")"), put(hs, put(str_lit!("\""), put(text, put(str_lit!("\""), put(hs, put(str_lit!("kayak_rt::quoted!(r"), acc)))))))
+    }
+
     /// `kayak_rt::quoted!(r##"TEXT"##)`: the datum's text as written, no
     /// escape of Rust's in it.
     pub fn put_quoted_static(d: kayak_rt::data::DataAt<'static, Sexp>, acc: Chars) -> Chars {
@@ -3289,6 +3300,31 @@ pub mod emitter {
             let other = tagcase_;
             false
         }
+    }
+
+    /// What the checker noted about the datum `e` after `prefix`, its first
+    /// such fact (C684: a `data->bytes`'s description and plan); `` if none.
+    pub fn fact_after(c: kayak_rt::data::DataAt<'static, Ctx>, e: kayak_rt::data::DataAt<'static, Sexp>, prefix: Str) -> Str {
+        let tagcase_ = c;
+        if Ctx::__is_Ctx(tagcase_) {
+            let (ds, ts, ks, ls, xs, fs, fx, ms, es, mods,) = Ctx::__Ctx(tagcase_);
+            let hits = filter(kayak_rt::as_proc(kayak_rt::closure1s((e, prefix,), |(e, prefix,), f: kayak_rt::data::DataAt<'static, Fact>| {
+                let tagcase_ = f;
+                if Fact::__is_Fact(tagcase_) {
+                    let (ff, fp, fw,) = Fact::__Fact(tagcase_);
+                    (i64_eq(fp, datum_pos(e)) && string_eq_p(ff, datum_file(e)) && has_prefix_p(fw, prefix))
+                } else { kayak_rt::data::no_variant() }
+            })), fidx_at(fx, datum_pos(e)));
+            if null_p(hits) {
+                str_lit!("")
+            } else {
+                let tagcase_ = car(hits);
+                if Fact::__is_Fact(tagcase_) {
+                    let (ff, fp, fw,) = Fact::__Fact(tagcase_);
+                    after_prefix(fw, prefix)
+                } else { kayak_rt::data::no_variant() }
+            }
+        } else { kayak_rt::data::no_variant() }
     }
 
     /// Whether the checker found `what` about the datum `e`.
@@ -4917,6 +4953,268 @@ pub mod emitter {
         }
     }
 
+    // The decoder kfx writes of a `bytes->data`'s type (C684), of the plan the
+    // checker noted (`data-plan`): each part by `kayak_rt::fxdata::Reader`'s
+    // readers, each value made as kfx's Rust makes one (a datatype's by its
+    // constructor, a sum at its payload's type, a product its struct); a
+    // recursive part a function of its own (`fxd_N`, hoisted: `put-dec-fns`).
+    #[inline]
+    pub fn dec_int_of(x: kayak_rt::data::DataAt<'static, Sexp>) -> i64 {
+        let tagcase_ = x;
+        if Sexp::__is_Num(tagcase_) {
+            let (k, f, p,) = Sexp::__Num(tagcase_);
+            k
+        } else if Sexp::__is_Sym(tagcase_) {
+            let (n, f, p,) = Sexp::__Sym(tagcase_);
+            string_to_i64(n)
+        } else {
+            let other = tagcase_;
+            -1i64
+        }
+    }
+
+    pub fn dec_kind_name(k: i64) -> Str {
+        if i64_eq(k, 11i64) {
+            str_lit!("Int")
+        } else if i64_eq(k, 12i64) {
+            str_lit!("I8")
+        } else if i64_eq(k, 13i64) {
+            str_lit!("U8")
+        } else if i64_eq(k, 14i64) {
+            str_lit!("I32")
+        } else if i64_eq(k, 15i64) {
+            str_lit!("U32")
+        } else if i64_eq(k, 16i64) {
+            str_lit!("I64")
+        } else if i64_eq(k, 17i64) {
+            str_lit!("U64")
+        } else if i64_eq(k, 18i64) {
+            str_lit!("Nat")
+        } else if i64_eq(k, 19i64) {
+            str_lit!("F64")
+        } else if i64_eq(k, 20i64) {
+            str_lit!("F32")
+        } else if i64_eq(k, 21i64) {
+            str_lit!("Char")
+        } else if i64_eq(k, 22i64) {
+            str_lit!("Bool")
+        } else if i64_eq(k, 23i64) {
+            str_lit!("False")
+        } else if i64_eq(k, 24i64) {
+            str_lit!("Unit")
+        } else if i64_eq(k, 25i64) {
+            str_lit!("Symbol")
+        } else if i64_eq(k, 26i64) {
+            str_lit!("Keyword")
+        } else {
+            str_lit!("Nil")
+        }
+    }
+
+    #[inline]
+    pub fn dec_reader() -> Str {
+        str_lit!("|r: &mut kayak_rt::fxdata::Reader|")
+    }
+
+    /// A plan's tag or constructor, its bars dropped (the reader keeps a
+    /// symbol written `|a|` so).
+    pub fn dec_bare(n: Str) -> Str {
+        let k = string_length_i64(n);
+        if (i64_gt_eq(k, 2i64) && has_prefix_p(n, str_lit!("|")) && has_suffix_p(n, str_lit!("|"))) {
+            substring(n, int_lit(1), i64_to_int(i64_minus(k, 1i64)))
+        } else {
+            n
+        }
+    }
+
+    pub fn put_dec(c: kayak_rt::data::DataAt<'static, Ctx>, p: kayak_rt::data::DataAt<'static, Sexp>, acc: Chars) -> Chars {
+        let xs = items(p);
+        let h = sym_name(car(xs));
+        if string_eq_p(h, str_lit!("int")) {
+            let k = dec_int_of(second(xs));
+            let read = string_append(str_lit!("r.int(kayak_rt::fxdata::Kind::"), string_append(dec_kind_name(k), str_lit!(")?")));
+            let conv = if i64_eq(k, 12i64) {
+                str_lit!("int_to_i8")
+            } else if i64_eq(k, 13i64) {
+                str_lit!("int_to_u8")
+            } else if i64_eq(k, 14i64) {
+                str_lit!("int_to_i32")
+            } else if i64_eq(k, 15i64) {
+                str_lit!("int_to_u32")
+            } else if i64_eq(k, 16i64) {
+                str_lit!("int_to_i64")
+            } else if i64_eq(k, 17i64) {
+                str_lit!("int_to_u64")
+            } else {
+                str_lit!("")
+            };
+            if string_eq_p(conv, str_lit!("")) {
+                put(read, acc)
+            } else {
+                put(str_lit!(")"), put(read, put(str_lit!("("), put(conv, put(str_lit!("kayak_rt::"), acc)))))
+            }
+        } else if string_eq_p(h, str_lit!("f64")) {
+            put(str_lit!("r.f64()?"), acc)
+        } else if string_eq_p(h, str_lit!("f32")) {
+            put(str_lit!("r.f32()?"), acc)
+        } else if string_eq_p(h, str_lit!("char")) {
+            put(str_lit!("r.char()?"), acc)
+        } else if string_eq_p(h, str_lit!("bool")) {
+            put(str_lit!("r.bool()?"), acc)
+        } else if string_eq_p(h, str_lit!("false")) {
+            put(str_lit!("r.false_()?"), acc)
+        } else if string_eq_p(h, str_lit!("unit")) {
+            put(str_lit!("r.unit()?"), acc)
+        } else if string_eq_p(h, str_lit!("symbol")) {
+            put(str_lit!("r.symbol()?"), acc)
+        } else if string_eq_p(h, str_lit!("string")) {
+            put(str_lit!("r.string()?"), acc)
+        } else if string_eq_p(h, str_lit!("utf8")) {
+            put(str_lit!("r.utf8()?"), acc)
+        } else if string_eq_p(h, str_lit!("bytevector")) {
+            put(str_lit!("r.bytevector()?"), acc)
+        } else if string_eq_p(h, str_lit!("nil")) {
+            put(str_lit!("{ r.nil()?; kayak_rt::value::Value::Nil }"), acc)
+        } else if string_eq_p(h, str_lit!("kinds")) {
+            put(str_lit!("])?"), put_dec_kinds(cdr(xs), put(str_lit!("r.atoms(&["), acc)))
+        } else if string_eq_p(h, str_lit!("list")) {
+            put(str_lit!("))?"), put_dec(c, second(xs), put(string_append(str_lit!("r.list(&"), string_append(dec_reader(), str_lit!(" Ok("))), acc)))
+        } else if string_eq_p(h, str_lit!("product")) {
+            let ty = rev_to_string(put_type(c, second(xs), nil::<char>()));
+            let name = if _lt(string_search(ty, str_lit!("<"), int_lit(0)), int_lit(0)) {
+                ty
+            } else {
+                substring(ty, int_lit(0), string_search(ty, str_lit!("<"), int_lit(0)))
+            };
+            let fs = items(third(xs));
+            let acc = put(string_append(str_lit!("r.node("), string_append(dec_reader(), str_lit!(" { let k = r.open(kayak_rt::fxdata::T_PRODUCT)?; let v = "))), acc);
+            let acc = put(name, acc);
+            let acc = if null_p(fs) {
+                acc
+            } else {
+                put(str_lit!(")"), put_dec_seq(c, fs, put(str_lit!("("), acc)))
+            };
+            put(str_lit!("; r.close(k); Ok(v) })?"), acc)
+        } else if string_eq_p(h, str_lit!("pair")) {
+            let acc = put(string_append(str_lit!("r.node("), string_append(dec_reader(), str_lit!(" { let k = r.open(kayak_rt::fxdata::T_PAIR)?; let a = "))), acc);
+            let acc = put_dec(c, third(xs), acc);
+            let acc = put(str_lit!("; let d = "), acc);
+            let acc = put_dec(c, fourth(xs), acc);
+            put(str_lit!("; r.close(k); Ok(kayak_rt::value::cons(a, d)) })?"), acc)
+        } else if string_eq_p(h, str_lit!("sum")) {
+            let acc = put(string_append(str_lit!("r.node("), string_append(dec_reader(), str_lit!(" { let (k, a) = r.open_sum("))), acc);
+            let acc = put(i64_to_string(size(cdr(xs))), acc);
+            let acc = put(str_lit!(")?; let v = match a { "), acc);
+            let acc = put_dec_arms(c, cdr(xs), 0i64, acc);
+            put(str_lit!("_ => unreachable!() }; r.close(k); Ok(v) })?"), acc)
+        } else if string_eq_p(h, str_lit!("dt")) {
+            let acc = put(string_append(str_lit!("r.node("), string_append(dec_reader(), str_lit!(" { let (k, a) = r.open_sum("))), acc);
+            let acc = put(i64_to_string(size(cdr(cdr(xs)))), acc);
+            let acc = put(str_lit!(")?; let v = match a { "), acc);
+            let acc = put_dec_ctors(c, cdr(cdr(xs)), 0i64, acc);
+            put(str_lit!("_ => unreachable!() }; r.close(k); Ok(v) })?"), acc)
+        } else if (string_eq_p(h, str_lit!("named")) || string_eq_p(h, str_lit!("name"))) {
+            put(str_lit!("(r)?"), put(i64_to_string(dec_int_of(second(xs))), put(str_lit!("fxd_"), acc)))
+        } else {
+            error(string_append(str_lit!("kfx: a data plan of no part: "), h));
+            acc
+        }
+    }
+
+    pub fn put_dec_seq(mut c: kayak_rt::data::DataAt<'static, Ctx>, mut ps: Sexps, mut acc: Chars) -> Chars {
+        loop {
+            if null_p(ps) {
+                return acc;
+            } else if null_p(cdr(ps)) {
+                return put_dec(c, car(ps), acc);
+            } else {
+                (ps, acc) = (cdr(ps), put(str_lit!(", "), put_dec(c, car(ps), acc)));
+                continue;
+            }
+        }
+    }
+
+    pub fn put_dec_kinds(mut ks: Sexps, mut acc: Chars) -> Chars {
+        loop {
+            if null_p(ks) {
+                return acc;
+            } else {
+                (ks, acc) = (cdr(ks), put(str_lit!(", "), put(dec_kind_name(dec_int_of(car(ks))), put(str_lit!("kayak_rt::fxdata::Kind::"), acc))));
+                continue;
+            }
+        }
+    }
+
+    /// A sum's arms, in the order of their tags (the plan's): arm `k` made at
+    /// its payload's type, `sum_tagged`.
+    pub fn put_dec_arms(c: kayak_rt::data::DataAt<'static, Ctx>, arms: Sexps, k: i64, acc: Chars) -> Chars {
+        if null_p(arms) {
+            acc
+        } else {
+            let xs = items(car(arms));
+            let acc = put(string_append(i64_to_string(k), str_lit!(" => kayak_rt::sum_tagged::<")), acc);
+            let acc = put_type(c, second(xs), acc);
+            let acc = put(str_lit!(">(kayak_rt::tag_lit!(\""), acc);
+            let acc = put_escaped(string_chars(dec_bare(sym_name(car(xs)))), '"', acc);
+            let acc = put(str_lit!("\"), "), acc);
+            let acc = put_dec(c, third(xs), acc);
+            put_dec_arms(c, cdr(arms), i64_plus(k, 1i64), put(str_lit!("), "), acc))
+        }
+    }
+
+    /// A datatype's variants, in the order of their names: variant `k`'s
+    /// product read, and made by its constructor.
+    pub fn put_dec_ctors(c: kayak_rt::data::DataAt<'static, Ctx>, ctors: Sexps, k: i64, acc: Chars) -> Chars {
+        if null_p(ctors) {
+            acc
+        } else {
+            let xs = items(car(ctors));
+            let fs = items(third(items(second(xs))));
+            let acc = put(string_append(i64_to_string(k), string_append(str_lit!(" => r.node("), string_append(dec_reader(), str_lit!(" { let k = r.open(kayak_rt::fxdata::T_PRODUCT)?; let v = ")))), acc);
+            let acc = put(mangle(dec_bare(sym_name(car(xs)))), acc);
+            let acc = put(str_lit!("("), acc);
+            let acc = put_dec_seq(c, fs, acc);
+            put_dec_ctors(c, cdr(ctors), i64_plus(k, 1i64), put(str_lit!("); r.close(k); Ok(v) })?, "), acc))
+        }
+    }
+
+    /// Each recursive part of plan `p` (`(named N TYPE P)`) a function of
+    /// its own, `fxd_N`, before the decoder: each reads its part as `P`.
+    pub fn put_dec_fns(c: kayak_rt::data::DataAt<'static, Ctx>, p: kayak_rt::data::DataAt<'static, Sexp>, acc: Chars) -> Chars {
+        let tagcase_ = p;
+        if Sexp::__is_Lst(tagcase_) {
+            let (xs, f, l, pp,) = Sexp::__Lst(tagcase_);
+            if null_p(xs) {
+                acc
+            } else if sym_is_p(car(xs), str_lit!("named")) {
+                let acc = put_dec_fns(c, fourth(xs), acc);
+                let acc = put(str_lit!("fn fxd_"), acc);
+                let acc = put(i64_to_string(dec_int_of(second(xs))), acc);
+                let acc = put(str_lit!("(r: &mut kayak_rt::fxdata::Reader) -> Result<"), acc);
+                let acc = put_type(c, third(xs), acc);
+                let acc = put(str_lit!(", usize> { Ok("), acc);
+                let acc = put_dec(c, fourth(xs), acc);
+                put(str_lit!(") } "), acc)
+            } else {
+                put_dec_fns_each(c, xs, acc)
+            }
+        } else {
+            let other = tagcase_;
+            acc
+        }
+    }
+
+    pub fn put_dec_fns_each(mut c: kayak_rt::data::DataAt<'static, Ctx>, mut xs: Sexps, mut acc: Chars) -> Chars {
+        loop {
+            if null_p(xs) {
+                return acc;
+            } else {
+                (xs, acc) = (cdr(xs), put_dec_fns(c, car(xs), acc));
+                continue;
+            }
+        }
+    }
+
     /// The facts at `e` found once, here: the clauses below ask of them
     /// alone, not of all the program's (C84: seven searches of every fact
     /// for each expression had made kfx three times slower).
@@ -6453,6 +6751,29 @@ pub mod emitter {
             } else if (string_eq_p(h, str_lit!("identity-of")) && i64_eq(size(xs), 1i64)) {
                 // `(identity-of T)` (C634): kayak-rt's `IdentityOf<K>`, `K` rustc's.
                 return put(str_lit!("kayak_rt::identity_of()"), acc);
+            } else if (string_eq_p(h, str_lit!("data->bytes")) && i64_eq(size(xs), 2i64) && not(string_eq_p(fact_after(c, e, str_lit!("data-desc ")), str_lit!("")))) {
+                // `(data->bytes T x)` (C684): `kayak_rt::fxdata`'s, `T`'s description
+                // the checker's, a static (`quoted!`).
+                let acc = put(str_lit!("kayak_rt::fxdata::data_to_bytes("), acc);
+                let acc = put_quoted_text(fact_after(c, e, str_lit!("data-desc ")), acc);
+                let acc = put(str_lit!(", "), acc);
+                let acc = put_exp(c, second(xs), n, value(), acc);
+                return put(str_lit!(")"), acc);
+            } else if (string_eq_p(h, str_lit!("bytes->data")) && i64_eq(size(xs), 2i64) && not(string_eq_p(fact_after(c, e, str_lit!("data-desc ")), str_lit!("")))) {
+                // `(bytes->data T b)` (C684): `kayak_rt::fxdata`'s, its decoder of `T`
+                // written of the checker's plan, each recursive part a function.
+                let plan = car(read_all(fact_after(c, e, str_lit!("data-plan ")), str_lit!("data-plan"), 1i64));
+                let acc = put(str_lit!("kayak_rt::fxdata::bytes_to_data("), acc);
+                let acc = put_quoted_text(fact_after(c, e, str_lit!("data-desc ")), acc);
+                let acc = put(str_lit!(", "), acc);
+                let acc = put_exp(c, second(xs), n, value(), acc);
+                let acc = put(str_lit!(", |r: &mut kayak_rt::fxdata::Reader| -> Result<"), acc);
+                let acc = put_type(c, car(xs), acc);
+                let acc = put(str_lit!(", usize> { "), acc);
+                let acc = put_dec_fns(c, plan, acc);
+                let acc = put(str_lit!("Ok("), acc);
+                let acc = put_dec(c, plan, acc);
+                return put(str_lit!(") })"), acc);
             } else if string_eq_p(h, str_lit!("the")) {
                 // `the::<T>(e)`: the type said to rustc too, which may need it where
                 // FX-26's checker did (a tag's payload, a list nothing else types).

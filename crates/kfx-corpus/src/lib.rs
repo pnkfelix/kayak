@@ -93,6 +93,11 @@ pub mod data;
 
 #[allow(warnings, clippy::all)]
 #[rustfmt::skip]
+#[path = "../../../tests/kfx/data-bytes.rs"]
+pub mod data_bytes;
+
+#[allow(warnings, clippy::all)]
+#[rustfmt::skip]
 #[path = "../../../tests/kfx/data-region.rs"]
 pub mod data_region;
 
@@ -634,6 +639,7 @@ pub const PROGRAMS: &[(&str, Main)] = &[
     ("constants", constants::main),
     ("control", control::main),
     ("data", data::main),
+    ("data-bytes", data_bytes::main),
     ("data-region", data_region::main),
     ("datum", datum::main),
     ("db", db::main),
