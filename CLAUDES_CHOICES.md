@@ -21972,3 +21972,22 @@ move), the pin move set aside as a patch meanwhile.
   (`load-moduleof`), where 16 of the 20 programs kayak has are refused by
   both already.
 - **Checked** (the sprint's gate): the pre-check (58 s) and the db corpus.
+
+## C672. A file of macros alone expanded to nothing, not to its text (2026-12-04)
+
+Found by the full check of the pin move to Fixpt 405e0505 (C673): its
+`module-files/phase1-empty-macro.fx`, a `define-syntax` alone, which kc's
+`--expanded-located` wrote as read and the engine as nothing
+(`kc-expanded.py`). An old kc bug, fixed first in a commit of its own
+(the user's rule), the pin move set aside again.
+- **The bug**: the `expanded PATH` input is `` of a file kc expanded none
+  of (`kc-load!`), and a file whose expansion is no forms was set its
+  forms' words, `` too; `kc-expanded-lines` then read the text again.
+- **The fix** (kc/expand.kfx): an expansion of no forms is `%none`, which
+  `kc-expanded-lines` writes as nothing; `kc-load-forms!` and
+  `kc-set-spliced!` read it as any expansion (a file of none loads none).
+- **Tested** by hand here (a file of one `define-syntax`, of two, of one
+  and a definition: kc as the engine); by `kc-expanded.py` on the pin's
+  program with C673.
+- **Checked** (the sprint's gate): the pre-check (98 s, the machine
+  loaded), the db corpus; `kc-expanded.py` 306 agree, 0 differ.

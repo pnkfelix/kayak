@@ -35466,7 +35466,11 @@ pub mod kc_expand {
             if KxExpanded::__is_ExpandedForms(tagcase_) {
                 let (xs0,) = KxExpanded::__ExpandedForms(tagcase_);
                 let xs = expansions_renumbered(xs0, 0i64);
-                kc_set_spliced_x(d, run, path, text, xs, loaded, words_of(map(kc_located(), xs)));
+                kc_set_spliced_x(d, run, path, text, xs, loaded, if null_p(xs) {
+                    str_lit!("%none")
+                } else {
+                    words_of(map(kc_located(), xs))
+                });
                 ()
             } else if KxExpanded::__is_ExpandedRefused(tagcase_) {
                 let (m,) = KxExpanded::__ExpandedRefused(tagcase_);
@@ -35494,6 +35498,8 @@ pub mod kc_expand {
         };
         if string_eq_p(x, str_lit!("")) {
             located_lines(sexps_located(read_all(db_get(d, run, key1(str_lit!("text"), path)), path, 1i64)))
+        } else if string_eq_p(x, str_lit!("%none")) {
+            nil::<Str>()
         } else if has_prefix_p(x, str_lit!("(refused ")) {
             kayak_rt::heap_cons(string_append({
                 let tagcase_ = second(items(car(read_all(x, str_lit!("expanded"), 1i64))));

@@ -1115,7 +1115,11 @@
                                                         (map2 (lambda ((k string) (f sexp)) (tuple k f)) ks forms))))
                                0)
                       (tagcase (expand-each d run path ks fs forms ps (kx-lplaces d run (keys-in d run (key1 "lpaths" path))) 0 nil nil)
-                        (expanded-forms (xs0) (let ((xs (expansions-renumbered xs0 0))) (begin (kc-set-spliced! d run path text xs loaded (words-of (map kc-located xs))) #u)))
+                        (expanded-forms (xs0)
+                          (let ((xs (expansions-renumbered xs0 0)))
+                            ;; None (a file of macros alone): `%none`, not ``, a
+                            ;; file kc expanded none of (`kc-expanded-lines`).
+                            (begin (kc-set-spliced! d run path text xs loaded (if (null? xs) "%none" (words-of (map kc-located xs)))) #u)))
                         (expanded-refused (m) (begin (kc-load-forms! d path text nil (string-append "(refused " (string-append (kc-datum (str m "" 0)) ")")) nil) #u))))))))
 
     "The program as expanded, located, each node a line, as the engine's
@@ -1130,6 +1134,8 @@
                         ((string=? unspliced "%read") "")
                         (else unspliced))))
           (cond ((string=? x "") (located-lines (sexps-located (read-all (db-get d run (key1 "text" path)) path 1))))
+                ;; Expanded to nothing: a file of macros alone, as the engine's.
+                ((string=? x "%none") nil)
                 ((has-prefix? x "(refused ")
                  (list (string-append (tagcase (second (items (car (read-all x "expanded" 1)))) (str (m f p) m) (else other "?")) "\n")))
                 (else (located-lines (sexps-located (map kc-unlocated (read-all x "expanded" 1)))))))))))
