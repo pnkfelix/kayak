@@ -1436,6 +1436,77 @@
            static made once (`utf8_lit!`)."
           (put "\")" (put-escaped (string-chars (utf8-literal-text e)) #\" (put "kayak_rt::utf8_lit!(\"" acc)))))
 
+      "A quoted datum laid out in the binary's static memory (C677; the
+       user's: \"express it as a procedural macro so that the code generation
+       for KFX is more like a transpiler\"): `kayak_rt::quoted!`, given the
+       datum's text, makes its pairs statics. Of what a static can be: a
+       list of such, a symbol (`#t`, `#f`, no other `#`), an integer of a
+       fixnum's range, a string, a character."
+      (define-rec
+        (qs-static? (subr kfx (sexp) bool)
+          (lambda (d)
+            (tagcase d
+              (lst (xs f l p) (and (not (head-is? d "#vector")) (not (bytes-literal? d)) (not (utf8-literal? d)) (qs-items? xs)))
+              (sym (q f p) (or (string=? q "#t") (string=? q "#f") (not (has-prefix? q "#"))))
+              (num (k f p) (and (i64>= k -1152921504606846976) (i64<= k 1152921504606846975)))
+              (str (x f p) #t)
+              (chr (ch f p) #t)
+              (else other #f))))
+        (qs-items? (subr kfx (sexps) bool)
+          (lambda (xs) (or (null? xs) (and (qs-static? (car xs)) (qs-items? (cdr xs)))))))
+      (define-rec
+        (qs-escaped (subr kfx ((listof char acyclic) char string) string)
+          (lambda (cs q acc)
+            "Characters `cs` after `acc`, `\\` and `q` escaped with a `\\`."
+            (cond ((null? cs) acc)
+                  ((or (char=? (car cs) #\\) (char=? (car cs) q))
+                   (qs-escaped (cdr cs) q (string-append acc (string-append "\\" (char->string (car cs))))))
+                  (else (qs-escaped (cdr cs) q (string-append acc (char->string (car cs)))))))))
+      (define qs-plain? (subr kfx (string) bool)
+        (lambda (q)
+          "Whether symbol `q` is written bare: not empty, no character that
+           ends a symbol or is a bar's or an escape's, no `#` first, not a
+           number nor a dot."
+          (let ((cs (string-chars q)))
+            (and (not (null? cs))
+                 (not (char=? (car cs) #\#))
+                 (not (string=? q "."))
+                 (not (all? (lambda ((c char)) (or (char-numeric? c) (char=? c #\-))) cs))
+                 (not (any? (lambda ((c char)) (or (char-whitespace? c) (has-char-in? "()\"|\\;'" c))) cs))))))
+      (define-rec
+        (qs-text (subr kfx (sexp) string)
+          (lambda (d)
+            "A static datum's text, as `quoted!` reads it."
+            (tagcase d
+              (lst (xs f l p) (string-append "(" (string-append (qs-items-text xs "") ")")))
+              (sym (q f p) (if (or (string=? q "#t") (string=? q "#f") (string=? q ".") (qs-plain? q)) q (string-append (qs-escaped (string-chars q) #\| "|") "|")))
+              (num (k f p) (i64->string k))
+              (str (x f p) (string-append (qs-escaped (string-chars x) #\" "\"") "\""))
+              (chr (ch f p)
+                ;; As FX-26 writes it: `#\\c`, `#\\space`, `#\\newline`,
+                ;; `#\\tab`; another that is no printable ASCII, `#\\xHEX`.
+                (cond ((char=? ch #\space) "#\\space")
+                      ((char=? ch #\newline) "#\\newline")
+                      ((char=? ch #\tab) "#\\tab")
+                      ((and (i64> (char->i64 ch) 32) (i64< (char->i64 ch) 127)) (string-append "#\\" (char->string ch)))
+                      (else (string-append "#\\x" (hex-digits (char->i64 ch) "")))))
+              (else other ""))))
+        (qs-items-text (subr kfx (sexps string) string)
+          (lambda (xs acc)
+            (cond ((null? xs) acc)
+                  ((string=? acc "") (qs-items-text (cdr xs) (qs-text (car xs))))
+                  (else (qs-items-text (cdr xs) (string-append acc (string-append " " (qs-text (car xs))))))))))
+      (define put-quoted-static (subr kfx (sexp chars) chars)
+        (lambda (d acc)
+          "`kayak_rt::quoted!(r##\"TEXT\"##)`: the datum's text as written, no
+           escape of Rust's in it."
+          (let* ((text (qs-text d))
+                 ;; `r##"…"##` (the user's: "so that the reviewer doesn't have
+                 ;; to make sense of escape sequences"); `###` if the text has
+                 ;; `"##` in it.
+                 (hs (if (< (string-search text "\"##" 0) 0) "##" "###")))
+            (put ")" (put hs (put "\"" (put text (put "\"" (put hs (put "kayak_rt::quoted!(r" acc))))))))))
+
       (define-rec
         (put-quoted (subr kfx (ctx sexp chars) chars)
           (lambda (c d acc)
@@ -1450,6 +1521,8 @@
                       ;; A `utf8`, a datum's (C531): its word.
                       ((utf8-literal? d)
                        (put ", kayak_rt::value::Shape::Utf8)" (put-utf8-literal d (put "kayak_rt::value::other(" acc))))
+                      ;; A list a static can be (C677): laid out as rustc builds.
+                      ((and (not (null? xs)) (qs-static? d)) (put-quoted-static d acc))
                       (else (put-quoted-items c xs acc))))
               (sym (q f p)
                 (if (or (string=? q "#t") (string=? q "#f"))

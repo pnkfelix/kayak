@@ -90,12 +90,17 @@ dependencies = [
  "kayak-kcrt-core",
  "kayak-layout",
  "kayak-reps",
+ "kayak-rt-macros",
  "kayak-runner",
  "kayak-sched",
  "kayak-sync",
  "kayak-trace",
  "libc",
 ]
+
+[[package]]
+name = "kayak-rt-macros"
+version = "0.1.0"
 
 [[package]]
 name = "kayak-runner"

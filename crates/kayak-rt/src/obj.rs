@@ -204,6 +204,33 @@ impl<const W: usize> StrLit<W> {
     }
 }
 
+/// A pair of a quoted datum, made at compile time (C677; `quoted!`, the
+/// user's: "putting quoted lists into the binary's static memory"):
+/// Fixpt's headerless two-word cell, its car's word and its cdr's, in
+/// that order, as `Cons`. A `static` of no page of the heap's, so the
+/// collector neither moves it nor follows it (`collect`'s `visit`: an
+/// address in no page and no large object), and publication leaves it as
+/// it is: its words are immediates and other statics' (symbols', strings',
+/// pairs'), never the heap's. Read only: the pointers in it place it where
+/// the loader writes only once, and a quoted datum is at region `const`,
+/// which no KFX program writes.
+#[repr(C, align(8))]
+pub struct PairLit {
+    car: HeapWord,
+    cdr: HeapWord,
+}
+
+impl PairLit {
+    pub const fn new(car: HeapWord, cdr: HeapWord) -> PairLit {
+        PairLit { car, cdr }
+    }
+
+    /// Its word, tagged a pair.
+    pub const fn word(&'static self) -> HeapWord {
+        HeapWord::of_pair_lit(self)
+    }
+}
+
 /// A string literal: its object made at compile time, a `static`.
 #[macro_export]
 macro_rules! str_lit {
@@ -2079,6 +2106,24 @@ impl HeapWord {
     /// its suffix's address, a word past its start, tagged.
     pub const fn of_str_lit<const W: usize>(s: &'static StrLit<W>) -> HeapWord {
         HeapWord::object_at(std::ptr::from_ref(s).cast::<u64>().wrapping_add(1))
+    }
+
+    /// The character `c`'s word, at compile time (C677, `quoted!`).
+    #[inline(always)]
+    pub const fn of_char_lit(c: char) -> HeapWord {
+        HeapWord::imm(IMM_CHAR, c as usize)
+    }
+
+    /// The word of a pair laid out as rustc builds (C677, `PairLit`): its
+    /// address, tagged a pair.
+    #[inline(always)]
+    pub const fn of_pair_lit(p: &'static PairLit) -> HeapWord {
+        // Word-aligned, so the tag's bits are clear: adding sets them.
+        HeapWord(
+            std::ptr::from_ref(p)
+                .cast::<u64>()
+                .wrapping_byte_add(TAG_PAIR),
+        )
     }
 
     /// The word of a reference to what is kayak-rt's own, outside the

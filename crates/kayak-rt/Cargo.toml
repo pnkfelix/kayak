@@ -7,6 +7,8 @@ license.workspace = true
 [dependencies]
 # Fixpt's layout, the one table of tags and kinds (TODO §56, step 1).
 kayak-layout = { path = "../kayak-layout" }
+# `quoted!` (C677): a quoted datum laid out as a static.
+kayak-rt-macros = { path = "../kayak-rt-macros" }
 kayak-heap = { path = "../kayak-heap" }
 kayak-jit = { path = "../kayak-jit" }
 kayak-kcrt-core = { path = "../kayak-kcrt-core" }

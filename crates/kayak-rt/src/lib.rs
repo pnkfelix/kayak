@@ -43,6 +43,13 @@ mod syscall;
 mod text;
 mod trace;
 pub mod value;
+
+/// A quoted datum laid out in the binary's static memory (C677).
+pub use kayak_rt_macros::quoted;
+
+// `quoted!`'s Rust names this crate `::kayak_rt`, as a program's does: so
+// that it does here, in its tests.
+extern crate self as kayak_rt;
 mod world;
 
 pub use arena::*;
@@ -95,7 +102,7 @@ pub use value::{
 pub use world::*;
 
 pub use obj::{
-    Str, StrLit, Utf8, Utf8Lit, bytes_lit_made, str_lit_words, string_words, text_points,
+    PairLit, Str, StrLit, Utf8, Utf8Lit, bytes_lit_made, str_lit_words, string_words, text_points,
     utf8_words,
 };
 

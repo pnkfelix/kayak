@@ -73,6 +73,39 @@ mod tests {
         std::hint::black_box(&words);
     }
 
+    /// A quoted datum laid out as rustc builds (C677, `quoted!`): its pairs
+    /// statics, held by a young list's car and by the stack across a minor
+    /// and a major collection, neither moved nor followed, read whole.
+    #[test]
+    fn a_static_quoted_list_held_across_collections() {
+        let shown = |v: crate::value::Value| {
+            let mut out = String::new();
+            crate::Show::show(&v, &mut out);
+            out
+        };
+        let q = crate::quoted!(
+            r##"(asm-item (x 1 -7) #\x41 #\c #\( #\space #t #f "s \"q\"" |a b| . tail)"##
+        );
+        let want = shown(q);
+        assert_eq!(
+            want,
+            r##"(asm-item (x 1 -7) #\A #\c #\( #\space #t #f "s \"q\"" |a b| . tail)"##
+        );
+        let held = crate::heap_cons(q, nil());
+        let held = std::hint::black_box(held);
+        // Garbage enough that a minor collection runs, then one.
+        let _ = std::hint::black_box(list(5_000));
+        super::collect_minor();
+        kayak_heap::collect::collect();
+        let back = std::hint::black_box(held).pair().expect("a pair").car();
+        assert_eq!(shown(back), want);
+        assert_eq!(shown(q), want);
+        // One object for the quote: the same word each time it is made.
+        let again = || crate::quoted!("(1 2)");
+        assert!(again().word() == again().word());
+        assert_eq!(shown(again()), "(1 2)");
+    }
+
     #[test]
     fn sparse_pages_evacuated_by_incremental_majors() {
         // The pages the list kept is on a tenth live: a cycle finds them

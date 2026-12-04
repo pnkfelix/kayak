@@ -1,0 +1,13 @@
+[package]
+name = "kayak-rt-macros"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+# `quoted!` (C677): a quoted datum laid out in the binary's static memory,
+# as rustc builds, so that the Rust kfx makes of a quote reads as the quote.
+[lib]
+proc-macro = true
+
+[lints]
+workspace = true

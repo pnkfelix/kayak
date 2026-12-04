@@ -2921,6 +2921,141 @@ pub mod emitter {
         put(str_lit!("\")"), put_escaped(string_chars(utf8_literal_text(e)), '"', put(str_lit!("kayak_rt::utf8_lit!(\""), acc)))
     }
 
+    // A quoted datum laid out in the binary's static memory (C677; the
+    // user's: "express it as a procedural macro so that the code generation
+    // for KFX is more like a transpiler"): `kayak_rt::quoted!`, given the
+    // datum's text, makes its pairs statics. Of what a static can be: a
+    // list of such, a symbol (`#t`, `#f`, no other `#`), an integer of a
+    // fixnum's range, a string, a character.
+    pub fn qs_static_p(d: kayak_rt::data::DataAt<'static, Sexp>) -> bool {
+        let tagcase_ = d;
+        if Sexp::__is_Lst(tagcase_) {
+            let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
+            (not(head_is_p(d, str_lit!("#vector"))) && not(bytes_literal_p(d)) && not(utf8_literal_p(d)) && qs_items_p(xs))
+        } else if Sexp::__is_Sym(tagcase_) {
+            let (q, f, p,) = Sexp::__Sym(tagcase_);
+            (string_eq_p(q, str_lit!("#t")) || string_eq_p(q, str_lit!("#f")) || not(has_prefix_p(q, str_lit!("#"))))
+        } else if Sexp::__is_Num(tagcase_) {
+            let (k, f, p,) = Sexp::__Num(tagcase_);
+            (i64_gt_eq(k, -1152921504606846976i64) && i64_lt_eq(k, 1152921504606846975i64))
+        } else if Sexp::__is_Str(tagcase_) {
+            let (x, f, p,) = Sexp::__Str(tagcase_);
+            true
+        } else if Sexp::__is_Chr(tagcase_) {
+            let (ch, f, p,) = Sexp::__Chr(tagcase_);
+            true
+        } else {
+            let other = tagcase_;
+            false
+        }
+    }
+
+    pub fn qs_items_p(mut xs: Sexps) -> bool {
+        loop {
+            if null_p(xs) {
+                return true;
+            } else {
+                if qs_static_p(car(xs)) {
+                    xs = cdr(xs);
+                    continue;
+                } else {
+                    return false;
+                }
+            }
+        }
+    }
+
+    /// Characters `cs` after `acc`, `\` and `q` escaped with a `\`.
+    pub fn qs_escaped(mut cs: List<char>, mut q: char, mut acc: Str) -> Str {
+        loop {
+            if null_p(cs) {
+                return acc;
+            } else if (char_eq_p(car(cs), '\\') || char_eq_p(car(cs), q)) {
+                (cs, acc) = (cdr(cs), string_append(acc, string_append(str_lit!("\\"), char_to_string(car(cs)))));
+                continue;
+            } else {
+                (cs, acc) = (cdr(cs), string_append(acc, char_to_string(car(cs))));
+                continue;
+            }
+        }
+    }
+
+    /// Whether symbol `q` is written bare: not empty, no character that
+    /// ends a symbol or is a bar's or an escape's, no `#` first, not a
+    /// number nor a dot.
+    pub fn qs_plain_p(q: Str) -> bool {
+        let cs = string_chars(q);
+        (not(null_p(cs)) && not(char_eq_p(car(cs), '#')) && not(string_eq_p(q, str_lit!("."))) && not(all_p(kayak_rt::as_proc(kayak_rt::closure1s((), |(), c: char| {
+            (char_numeric_p(c) || char_eq_p(c, '-'))
+        })), cs)) && not(any_p(kayak_rt::as_proc(kayak_rt::closure1s((), |(), c: char| {
+            (char_whitespace_p(c) || has_char_in_p(str_lit!("()\"|\\;'"), c))
+        })), cs)))
+    }
+
+    /// A static datum's text, as `quoted!` reads it.
+    pub fn qs_text(d: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
+        let tagcase_ = d;
+        if Sexp::__is_Lst(tagcase_) {
+            let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
+            string_append(str_lit!("("), string_append(qs_items_text(xs, str_lit!("")), str_lit!(")")))
+        } else if Sexp::__is_Sym(tagcase_) {
+            let (q, f, p,) = Sexp::__Sym(tagcase_);
+            if (string_eq_p(q, str_lit!("#t")) || string_eq_p(q, str_lit!("#f")) || string_eq_p(q, str_lit!(".")) || qs_plain_p(q)) {
+                q
+            } else {
+                string_append(qs_escaped(string_chars(q), '|', str_lit!("|")), str_lit!("|"))
+            }
+        } else if Sexp::__is_Num(tagcase_) {
+            let (k, f, p,) = Sexp::__Num(tagcase_);
+            i64_to_string(k)
+        } else if Sexp::__is_Str(tagcase_) {
+            let (x, f, p,) = Sexp::__Str(tagcase_);
+            string_append(qs_escaped(string_chars(x), '"', str_lit!("\"")), str_lit!("\""))
+        } else if Sexp::__is_Chr(tagcase_) {
+            let (ch, f, p,) = Sexp::__Chr(tagcase_);
+            if char_eq_p(ch, ' ') {
+                str_lit!("#\\space")
+            } else if char_eq_p(ch, '\n') {
+                str_lit!("#\\newline")
+            } else if char_eq_p(ch, '\t') {
+                str_lit!("#\\tab")
+            } else if (i64_gt(char_to_i64(ch), 32i64) && i64_lt(char_to_i64(ch), 127i64)) {
+                string_append(str_lit!("#\\"), char_to_string(ch))
+            } else {
+                string_append(str_lit!("#\\x"), hex_digits(char_to_i64(ch), str_lit!("")))
+            }
+        } else {
+            let other = tagcase_;
+            str_lit!("")
+        }
+    }
+
+    pub fn qs_items_text(mut xs: Sexps, mut acc: Str) -> Str {
+        loop {
+            if null_p(xs) {
+                return acc;
+            } else if string_eq_p(acc, str_lit!("")) {
+                (xs, acc) = (cdr(xs), qs_text(car(xs)));
+                continue;
+            } else {
+                (xs, acc) = (cdr(xs), string_append(acc, string_append(str_lit!(" "), qs_text(car(xs)))));
+                continue;
+            }
+        }
+    }
+
+    /// `kayak_rt::quoted!(r##"TEXT"##)`: the datum's text as written, no
+    /// escape of Rust's in it.
+    pub fn put_quoted_static(d: kayak_rt::data::DataAt<'static, Sexp>, acc: Chars) -> Chars {
+        let text = qs_text(d);
+        let hs = if _lt(string_search(text, str_lit!("\"##"), int_lit(0)), int_lit(0)) {
+            str_lit!("##")
+        } else {
+            str_lit!("###")
+        };
+        put(str_lit!(")"), put(hs, put(str_lit!("\""), put(text, put(str_lit!("\""), put(hs, put(str_lit!("kayak_rt::quoted!(r"), acc)))))))
+    }
+
     /// A quoted datum, built (C77): a list's pairs `cons`ed, each atom boxed.
     pub fn put_quoted(c: kayak_rt::data::DataAt<'static, Ctx>, d: kayak_rt::data::DataAt<'static, Sexp>, acc: Chars) -> Chars {
         let tagcase_ = d;
@@ -2932,6 +3067,8 @@ pub mod emitter {
                 put(str_lit!(", kayak_rt::value::Shape::Bytevector)"), put_bytes_literal(d, put(str_lit!("kayak_rt::value::other("), acc)))
             } else if utf8_literal_p(d) {
                 put(str_lit!(", kayak_rt::value::Shape::Utf8)"), put_utf8_literal(d, put(str_lit!("kayak_rt::value::other("), acc)))
+            } else if (not(null_p(xs)) && qs_static_p(d)) {
+                put_quoted_static(d, acc)
             } else {
                 put_quoted_items(c, xs, acc)
             }

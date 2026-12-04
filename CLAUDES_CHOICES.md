@@ -22115,3 +22115,44 @@ programs, every procedure async, as the synchronous build.
   asked: KFX quotes symbols and lists).
 - **Checked**: the full check, `check: all passed`, 7 min 27 s, C674 and
   C675 with it; kc-bench's verdicts all faster (against b9322cf86).
+
+## C677. A quoted list laid out in the binary's static memory, by a procedural macro (2026-12-04)
+
+The user: "look into whether you can make a (procedural?) macro for quoted
+lists", "with the goal of turning the quoted forms into things that are
+directly embedded into the static segment of the compiled binary"; then
+"it might be cleaner to express it as a procedural macro so that the
+code generation for KFX is more like a transpiler", and "Please emit a
+raw-string r##"..."## so that the reviewer doesn't have to make sense of
+escape sequences".
+- **Before**: a quote's list `cons`ed each time it is reached
+  (`value::cons`, each atom `ToValue`d): a quote in a procedure allocated
+  at each call. `cons` cannot be a `const fn` (it allocates).
+- **`kayak-rt-macros`** (new, no dependencies): `quoted!`, given the
+  datum's text as FX-26 writes it, reads it as rustc builds and lays it
+  out: a `static` `PairLit` (Fixpt's two-word cell) a pair, a symbol and
+  a string the statics `tag_lit!` and `str_lit!` make, a fixnum, a
+  character and a boolean immediate words; its value
+  `Value::of_static` of the first pair's word. One object a quote, as
+  Fixpt's constant; nothing allocated. A datum it cannot make so is
+  refused as rustc builds (`compile_error!`).
+- **kayak-rt**: `PairLit` (`const fn new`, `word`), `HeapWord::of_char_lit`,
+  `of_pair_lit`, `Value::of_static`; `pub use kayak_rt_macros::quoted`.
+  Safe with the collector as it is: a pair of no page nor large object
+  is neither moved nor followed (`collect`'s `visit`), the verifier and
+  publication leave a static as it is; its words only statics' and
+  immediates. Test `a_static_quoted_list_held_across_collections`: held
+  by a young pair and the stack across a minor and a full collection,
+  read back whole (`(asm-item (x 1 -7) #\A #\c #\( #\space #t #f "s
+  \"q\"" |a b| . tail)`), one word a quote site.
+- **kfx** (`emit.kfx`, `put-quoted-static`): a quoted list whose atoms a
+  static can be (symbols but `#…` other than `#t`/`#f`, fixnums,
+  strings, characters) written `kayak_rt::quoted!(r##"…"##)`, its text
+  as written (`qs-text`: a character `#\c`, `#\space`, `#\newline`,
+  `#\tab`, else `#\xHEX`; a symbol bare, or between bars if it must be);
+  any other (a bignum, a float, a vector, bytes, `#u` in it) `cons`ed as
+  before. kfx's own Rust and kc's: 9 quotes so (the checker's grammars,
+  the special forms' names); the corpus's 3 programs with quotes.
+- **Checked** (the sprint's gate): the pre-check (49 s), the corpus
+  re-blessed and run, `io-programs.py` (11 agree) and
+  `async-io-programs.py`, clippy of both crates.

@@ -80,6 +80,13 @@ impl Value {
         Value(w, std::marker::PhantomData)
     }
 
+    /// The value a static's word is (C677: a quoted datum laid out as rustc
+    /// builds, `quoted!`): as `of_word`, at compile time.
+    #[inline(always)]
+    pub const fn of_static(w: HeapWord) -> Value {
+        Value(w, std::marker::PhantomData)
+    }
+
     /// Its word.
     #[inline(always)]
     pub fn word(self) -> HeapWord {
