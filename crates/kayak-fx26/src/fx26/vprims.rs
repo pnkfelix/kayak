@@ -1355,6 +1355,38 @@ pub fn apply_op(op: i64, args: i64) -> i64 {
         w_unit()
     } else if i64_eq(op, 282i64) {
         string_word_x(written(a))
+    } else if i64_eq(op, 283i64) {
+        byte_int_ref_w_x(a, fixnum_value(b), 2i64, false, c)
+    } else if i64_eq(op, 284i64) {
+        byte_int_ref_w_x(a, fixnum_value(b), 2i64, true, c)
+    } else if i64_eq(op, 285i64) {
+        byte_int_ref_w_x(a, fixnum_value(b), 4i64, false, c)
+    } else if i64_eq(op, 286i64) {
+        byte_int_ref_w_x(a, fixnum_value(b), 4i64, true, c)
+    } else if i64_eq(op, 287i64) {
+        byte_int_ref_w_x(a, fixnum_value(b), 8i64, false, c)
+    } else if i64_eq(op, 288i64) {
+        byte_int_ref_w_x(a, fixnum_value(b), 8i64, true, c)
+    } else if i64_eq(op, 289i64) {
+        byte_int_set_w_x(a, fixnum_value(b), c, 2i64, false, pair_car(pair_cdr(r2)))
+    } else if i64_eq(op, 290i64) {
+        byte_int_set_w_x(a, fixnum_value(b), c, 2i64, true, pair_car(pair_cdr(r2)))
+    } else if i64_eq(op, 291i64) {
+        byte_int_set_w_x(a, fixnum_value(b), c, 4i64, false, pair_car(pair_cdr(r2)))
+    } else if i64_eq(op, 292i64) {
+        byte_int_set_w_x(a, fixnum_value(b), c, 4i64, true, pair_car(pair_cdr(r2)))
+    } else if i64_eq(op, 293i64) {
+        byte_int_set_w_x(a, fixnum_value(b), c, 8i64, false, pair_car(pair_cdr(r2)))
+    } else if i64_eq(op, 294i64) {
+        byte_int_set_w_x(a, fixnum_value(b), c, 8i64, true, pair_car(pair_cdr(r2)))
+    } else if i64_eq(op, 295i64) {
+        written_word_x(append_file(word_string(a), word_kfx_bytes(b)))
+    } else if i64_eq(op, 296i64) {
+        written_word_x(rename_file(word_string(a), word_string(b)))
+    } else if i64_eq(op, 297i64) {
+        deleted_word_x(delete_file(word_string(a)))
+    } else if i64_eq(op, 298i64) {
+        made_dir_word_x(make_directory(word_string(a)))
     } else if i64_eq(op, 250i64) {
         string_made_x(fixnum_value(a), b)
     } else if i64_eq(op, 255i64) {

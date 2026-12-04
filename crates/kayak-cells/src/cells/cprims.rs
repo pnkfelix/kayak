@@ -1265,6 +1265,54 @@ pub fn o_flatarray_set_at() -> i64 {
     240i64
 }
 
+// Multi-byte integers in bytes (Fixpt's f16bc984, kayak's request; C674): by
+// name, 241 to 246 the reads (u16, s16, u32, s32, u64, s64), 247 to 252
+// the writes; where the endianness is a constant, Fixpt's compiler's forms,
+// the width, sign and endianness one code (`byte_int`: 1, 2, 3 the width
+// 16, 32, 64; 4 signed; 8 big), the array, the code, the index (and the
+// value).
+#[inline]
+pub fn o_byte_int_ref() -> i64 {
+    241i64
+}
+
+#[inline]
+pub fn o_byte_int_set() -> i64 {
+    247i64
+}
+
+#[inline]
+pub fn o_byte_int_ref_at() -> i64 {
+    253i64
+}
+
+#[inline]
+pub fn o_byte_int_set_at() -> i64 {
+    254i64
+}
+
+// Files appended to, renamed, deleted; a directory made (Fixpt's 405e0505;
+// C674).
+#[inline]
+pub fn o_append_file() -> i64 {
+    255i64
+}
+
+#[inline]
+pub fn o_rename_file() -> i64 {
+    256i64
+}
+
+#[inline]
+pub fn o_delete_file() -> i64 {
+    257i64
+}
+
+#[inline]
+pub fn o_make_directory() -> i64 {
+    258i64
+}
+
 #[inline]
 pub fn o_fixed() -> i64 {
     1000i64
@@ -1349,7 +1397,7 @@ pub fn fixed_families(ws: List<Str>, w: i64) -> List<kayak_rt::data::DataAt<'sta
 pub fn prims() -> List<kayak_rt::data::DataAt<'static, Pdef>> {
     static ONCE: std::sync::OnceLock<List<kayak_rt::data::DataAt<'static, Pdef>>> = std::sync::OnceLock::new();
     once(&ONCE, || {
-        onto(kayak_rt::heap_cons(pdef(str_lit!("list"), 0i64, -1i64, o_list()), kayak_rt::heap_cons(pdef(str_lit!("%make-box"), 1i64, 1i64, o_make_box()), kayak_rt::heap_cons(pdef(str_lit!("%region-enter"), 0i64, 0i64, o_region_enter()), kayak_rt::heap_cons(pdef(str_lit!("%region-exit"), 2i64, 2i64, o_region_exit()), kayak_rt::heap_cons(pdef(str_lit!("%region-cons"), 3i64, 3i64, o_region_cons()), kayak_rt::heap_cons(pdef(str_lit!("%make-frozen"), 1i64, -1i64, o_make_frozen()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-mul"), 2i64, 2i64, o_mul()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-quotient"), 2i64, 2i64, o_quotient()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-remainder"), 2i64, 2i64, o_remainder()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-zero?"), 1i64, 1i64, o_zero()), kayak_rt::heap_cons(pdef(str_lit!("set-car!"), 2i64, 2i64, o_set_car()), kayak_rt::heap_cons(pdef(str_lit!("set-cdr!"), 2i64, 2i64, o_set_cdr()), kayak_rt::heap_cons(pdef(str_lit!("length"), 1i64, 1i64, o_length()), kayak_rt::heap_cons(pdef(str_lit!("pair?"), 1i64, 1i64, o_pair()), kayak_rt::heap_cons(pdef(str_lit!("exact-integer?"), 1i64, 1i64, o_exact_integer()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-nat?"), 1i64, 1i64, o_nat()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-list-copy"), 1i64, 1i64, o_list_copy()), kayak_rt::heap_cons(pdef(str_lit!("boolean?"), 1i64, 1i64, o_boolean()), kayak_rt::heap_cons(pdef(str_lit!("null?"), 1i64, 1i64, o_null()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-int-less"), 2i64, 2i64, o_int_less()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-int-eq"), 2i64, 2i64, o_int_eq()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-add"), 2i64, 2i64, o_add()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-sub"), 2i64, 2i64, o_sub()), kayak_rt::heap_cons(pdef(str_lit!("modulo"), 2i64, 2i64, o_modulo()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-max"), 2i64, 2i64, o_max()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-min"), 2i64, 2i64, o_min()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-arithmetic-shift"), 2i64, 2i64, o_shift()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-bitwise-and"), 2i64, 2i64, o_bit_and()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-bitwise-ior"), 2i64, 2i64, o_bit_ior()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-bitwise-xor"), 2i64, 2i64, o_bit_xor()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-bitwise-not"), 1i64, 1i64, o_bit_not()), kayak_rt::heap_cons(pdef(str_lit!("number->string"), 1i64, 2i64, o_number_string()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-fixnum?"), 1i64, 1i64, o_fixnum()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-int->f64"), 1i64, 1i64, o_int_f64()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-int->f32"), 1i64, 1i64, o_int_f32()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-f64->f32"), 1i64, 1i64, o_f64_f32()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-f64->bits"), 1i64, 1i64, o_f64_bits()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-bits->f64"), 1i64, 1i64, o_bits_f64()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-f32->bits"), 1i64, 1i64, o_f32_bits()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-bits->f32"), 1i64, 1i64, o_bits_f32()), kayak_rt::heap_cons(pdef(str_lit!("append"), 0i64, -1i64, o_append()), kayak_rt::heap_cons(pdef(str_lit!("reverse"), 1i64, 1i64, o_reverse()), kayak_rt::heap_cons(pdef(str_lit!("list->vector"), 1i64, 1i64, o_list_vector()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-append-list"), 1i64, 1i64, o_append_list()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-length-is?"), 2i64, 2i64, o_length_is()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-first"), 2i64, 2i64, o_first()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-acyclic?"), 1i64, 1i64, o_acyclic()), kayak_rt::heap_cons(pdef(str_lit!("eq?"), 2i64, 2i64, o_eq()), kayak_rt::heap_cons(pdef(str_lit!("not"), 1i64, 1i64, o_not()), kayak_rt::heap_cons(pdef(str_lit!("symbol?"), 1i64, 1i64, o_symbol()), kayak_rt::heap_cons(pdef(str_lit!("string?"), 1i64, 1i64, o_string()), kayak_rt::heap_cons(pdef(str_lit!("char?"), 1i64, 1i64, o_char()), kayak_rt::heap_cons(pdef(str_lit!("vector?"), 1i64, 1i64, o_vector()), kayak_rt::heap_cons(pdef(str_lit!("bytevector?"), 1i64, 1i64, o_bytevector()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-procedure?"), 1i64, 1i64, o_procedure()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-array?"), 1i64, 1i64, o_array()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-f32?"), 1i64, 1i64, o_f32()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-box?"), 1i64, 1i64, o_box()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-sum?"), 1i64, 1i64, o_sum()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-product?"), 1i64, 1i64, o_product()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-datum-f64?"), 1i64, 1i64, o_datum_f64()), kayak_rt::heap_cons(pdef(str_lit!("string-length"), 1i64, 1i64, o_string_length()), kayak_rt::heap_cons(pdef(str_lit!("string-ref"), 2i64, 2i64, o_string_ref()), kayak_rt::heap_cons(pdef(str_lit!("string-append"), 0i64, -1i64, o_string_append()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-string-append-list"), 1i64, 1i64, o_string_append_list()), kayak_rt::heap_cons(pdef(str_lit!("substring"), 3i64, 3i64, o_substring()), kayak_rt::heap_cons(pdef(str_lit!("string"), 0i64, -1i64, o_make_string_of()), kayak_rt::heap_cons(pdef(str_lit!("string=?"), 1i64, -1i64, o_string_eq()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-string<?"), 2i64, 2i64, o_string_lt()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-string<=?"), 2i64, 2i64, o_string_le()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-string>?"), 2i64, 2i64, o_string_gt()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-string>=?"), 2i64, 2i64, o_string_ge()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-string-compare"), 2i64, 2i64, o_string_compare()), kayak_rt::heap_cons(pdef(str_lit!("%string-hash"), 1i64, 1i64, o_string_hash()), kayak_rt::heap_cons(pdef(str_lit!("%symbol-hash"), 1i64, 1i64, o_symbol_hash()), kayak_rt::heap_cons(pdef(str_lit!("char->integer"), 1i64, 1i64, o_char_integer()), kayak_rt::heap_cons(pdef(str_lit!("integer->char"), 1i64, 1i64, o_integer_char()), kayak_rt::heap_cons(pdef(str_lit!("char-upcase"), 1i64, 1i64, o_char_upcase()), kayak_rt::heap_cons(pdef(str_lit!("char-downcase"), 1i64, 1i64, o_char_downcase()), kayak_rt::heap_cons(pdef(str_lit!("char-numeric?"), 1i64, 1i64, o_char_numeric()), kayak_rt::heap_cons(pdef(str_lit!("char-alphabetic?"), 1i64, 1i64, o_char_alphabetic()), kayak_rt::heap_cons(pdef(str_lit!("char-whitespace?"), 1i64, 1i64, o_char_whitespace()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-char<?"), 2i64, 2i64, o_char_lt()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-char<=?"), 2i64, 2i64, o_char_le()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-char>?"), 2i64, 2i64, o_char_gt()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-char>=?"), 2i64, 2i64, o_char_ge()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-error"), 1i64, 1i64, o_error()), kayak_rt::heap_cons(pdef(str_lit!("%make-bloblet"), 1i64, -1i64, o_make_bloblet()), kayak_rt::heap_cons(pdef(str_lit!("%make-bloblet-filled"), 3i64, 3i64, o_make_bloblet_filled()), kayak_rt::heap_cons(pdef(str_lit!("%bloblet?"), 1i64, 1i64, o_bloblet()), kayak_rt::heap_cons(pdef(str_lit!("%bloblet-kind"), 1i64, 1i64, o_bloblet_kind()), kayak_rt::heap_cons(pdef(str_lit!("%bloblet-fields"), 1i64, 1i64, o_bloblet_fields()), kayak_rt::heap_cons(pdef(str_lit!("%bloblet-bytes"), 1i64, 1i64, o_bloblet_bytes()), kayak_rt::heap_cons(pdef(str_lit!("%bloblet-ref"), 2i64, 2i64, o_bloblet_ref()), kayak_rt::heap_cons(pdef(str_lit!("%bloblet-set!"), 3i64, 3i64, o_bloblet_set()), kayak_rt::heap_cons(pdef(str_lit!("%bloblet-byte"), 2i64, 2i64, o_bloblet_byte()), kayak_rt::heap_cons(pdef(str_lit!("%bloblet-set-byte!"), 3i64, 3i64, o_bloblet_set_byte()), kayak_rt::heap_cons(pdef(str_lit!("%bloblet-freeze!"), 3i64, 3i64, o_bloblet_freeze()), kayak_rt::heap_cons(pdef(str_lit!("%bloblet-frozen?"), 1i64, 1i64, o_bloblet_frozen()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-array->list"), 1i64, 1i64, o_array_list()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-list->array"), 1i64, 1i64, o_list_array()), kayak_rt::heap_cons(pdef(str_lit!("%stay-cellular"), 1i64, 1i64, o_stay_cellular()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-native-code?"), 0i64, 0i64, o_native_code()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-native-convention"), 0i64, 0i64, o_native_convention()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-make-eqtable"), 1i64, 1i64, o_make_eqtable()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-eqtable-ref"), 3i64, 3i64, o_eqtable_ref()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-eqtable-has?"), 2i64, 2i64, o_eqtable_has()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-eqtable-count"), 1i64, 1i64, o_eqtable_count()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-eqtable-set!"), 3i64, 3i64, o_eqtable_set()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-eqtable-delete!"), 2i64, 2i64, o_eqtable_delete()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-assume"), 1i64, 1i64, o_assume()), kayak_rt::heap_cons(pdef(str_lit!("list->string"), 1i64, 1i64, o_list_string()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-rep-of-nodes"), 3i64, 3i64, o_rep_of_nodes()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-rep-nodes"), 2i64, 2i64, o_rep_nodes()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-assert"), 1i64, 1i64, o_assert()), kayak_rt::heap_cons(pdef(str_lit!("string->symbol"), 1i64, 1i64, o_string_symbol()), kayak_rt::heap_cons(pdef(str_lit!("string->list"), 1i64, 1i64, o_string_list()), kayak_rt::heap_cons(pdef(str_lit!("symbol->string"), 1i64, 1i64, o_symbol_string()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-syscall-require"), 3i64, 3i64, o_syscall_require()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-syscall-available?"), 2i64, 2i64, o_syscall_available()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-syscall"), 3i64, 9i64, o_syscall()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-seal-code"), 1i64, 1i64, o_seal_code()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-native-procedure"), 1i64, 1i64, o_native_procedure()), kayak_rt::heap_cons(pdef(str_lit!("%reap-enter"), 0i64, 0i64, o_reap_enter()), kayak_rt::heap_cons(pdef(str_lit!("%region-new"), 2i64, 2i64, o_region_new()), kayak_rt::heap_cons(pdef(str_lit!("%region-make-array"), 3i64, 3i64, o_region_make_array()), kayak_rt::heap_cons(pdef(str_lit!("%region-make-bloblet"), 2i64, -1i64, o_region_make_bloblet()), kayak_rt::heap_cons(pdef(str_lit!("%region-closure"), 2i64, -1i64, o_region_closure()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-vlambda"), 1i64, 1i64, o_vlambda()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-make-icell"), 0i64, 0i64, o_make_icell()), kayak_rt::heap_cons(pdef(str_lit!("%region-make-icell"), 1i64, 1i64, o_region_make_icell()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-icell-get"), 1i64, 1i64, o_icell_get()), kayak_rt::heap_cons(pdef(str_lit!("%suffix-ref"), 2i64, 2i64, o_suffix_ref()), kayak_rt::heap_cons(pdef(str_lit!("%suffix-ref?"), 1i64, 1i64, o_suffix_ref_p()), kayak_rt::heap_cons(pdef(str_lit!("%suffix-ref+"), 2i64, 2i64, o_suffix_ref_add()), kayak_rt::heap_cons(pdef(str_lit!("%suffix-ref-owner"), 1i64, 1i64, o_suffix_ref_owner()), kayak_rt::heap_cons(pdef(str_lit!("%suffix-ref-offset"), 1i64, 1i64, o_suffix_ref_offset()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-suffix-fits"), 2i64, 2i64, o_suffix_fits()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-suffix-ref-length"), 2i64, 2i64, o_suffix_ref_length()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-suffix-ref-get"), 2i64, 2i64, o_suffix_ref_get()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-suffix-ref-index"), 3i64, 3i64, o_suffix_ref_index()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-blobref-index"), 3i64, 3i64, o_blobref_index()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-suffix-ref-set!"), 3i64, 3i64, o_suffix_ref_set()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-flat-tag"), 2i64, 2i64, o_flat_tag()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-flat-variant!"), 3i64, 3i64, o_flat_variant()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-flat-no-arm"), 1i64, 1i64, o_flat_no_arm()), kayak_rt::heap_cons(pdef(str_lit!("%suffix-ref-u8"), 1i64, 1i64, o_suffix_u8()), kayak_rt::heap_cons(pdef(str_lit!("%suffix-ref-u32"), 1i64, 1i64, o_suffix_u32()), kayak_rt::heap_cons(pdef(str_lit!("%suffix-ref-u64"), 1i64, 1i64, o_suffix_u64()), kayak_rt::heap_cons(pdef(str_lit!("%suffix-ref-f64"), 1i64, 1i64, o_suffix_f64()), kayak_rt::heap_cons(pdef(str_lit!("%suffix-ref-u8-set!"), 2i64, 2i64, o_suffix_u8_set()), kayak_rt::heap_cons(pdef(str_lit!("%suffix-ref-u32-set!"), 2i64, 2i64, o_suffix_u32_set()), kayak_rt::heap_cons(pdef(str_lit!("%suffix-ref-u64-set!"), 2i64, 2i64, o_suffix_u64_set()), kayak_rt::heap_cons(pdef(str_lit!("%suffix-ref-f64-set!"), 2i64, 2i64, o_suffix_f64_set()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-flat-i32"), 0i64, 0i64, o_flat_code()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-flat-u32"), 0i64, 0i64, i64_plus(o_flat_code(), 1i64)), kayak_rt::heap_cons(pdef(str_lit!("%fx26-flat-i64"), 0i64, 0i64, i64_plus(o_flat_code(), 2i64)), kayak_rt::heap_cons(pdef(str_lit!("%fx26-flat-u64"), 0i64, 0i64, i64_plus(o_flat_code(), 3i64)), kayak_rt::heap_cons(pdef(str_lit!("%fx26-flat-f32"), 0i64, 0i64, i64_plus(o_flat_code(), 4i64)), kayak_rt::heap_cons(pdef(str_lit!("%fx26-flat-f64"), 0i64, 0i64, i64_plus(o_flat_code(), 5i64)), kayak_rt::heap_cons(pdef(str_lit!("%fx26-make-flatarray"), 3i64, 3i64, o_make_flatarray()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-flatarray-ref"), 2i64, 2i64, o_flatarray_ref()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-flatarray-set!"), 3i64, 3i64, o_flatarray_set()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-flatarray-length"), 1i64, 1i64, o_flatarray_length()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-flatarray-ref-at"), 3i64, 3i64, o_flatarray_ref_at()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-flatarray-set-at!"), 4i64, 4i64, o_flatarray_set_at()), kayak_rt::heap_cons(pdef(str_lit!("make-bytevector"), 1i64, 2i64, o_make_bytevector()), kayak_rt::heap_cons(pdef(str_lit!("bytevector-length"), 1i64, 1i64, o_bytevector_length()), kayak_rt::heap_cons(pdef(str_lit!("bytevector-u8-ref"), 2i64, 2i64, o_bytevector_ref()), kayak_rt::heap_cons(pdef(str_lit!("bytevector-u8-set!"), 3i64, 3i64, o_bytevector_set()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-bytevector-u8-set!"), 3i64, 3i64, o_fx26_bytevector_set()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-bytevector-copy"), 3i64, 3i64, o_bytevector_copy()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-bytevector-copy!"), 5i64, 5i64, o_bytevector_copy_into()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-bytevector=?"), 2i64, 2i64, o_bytevector_equal()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-make-string"), 2i64, 2i64, o_make_string()), kayak_rt::heap_cons(pdef(str_lit!("%region-make-string"), 3i64, 3i64, o_region_make_string()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-string-set!"), 3i64, 3i64, o_string_set()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-string-fill!"), 2i64, 2i64, o_string_fill()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-string-copy"), 3i64, 3i64, o_string_copy()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-string-copy!"), 5i64, 5i64, o_string_copy_into()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-string->utf8"), 1i64, 1i64, o_string_utf8()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-utf8->string"), 1i64, 1i64, o_utf8_string()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-bytes->utf8"), 1i64, 1i64, o_bytes_utf8()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-utf8->bytes"), 1i64, 1i64, o_utf8_bytes()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-utf8?"), 1i64, 1i64, o_utf8_p()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-bytevector"), 1i64, 1i64, o_bytevector_of()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-byte?"), 1i64, 1i64, o_byte()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-unit-cell"), 0i64, 0i64, o_unit_cell()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-nil-cell"), 0i64, 0i64, o_nil_cell()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-sum-cell"), 2i64, 2i64, o_sum_cell()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-pair-cell"), 2i64, 2i64, o_pair_cell()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-product-cell"), 1i64, 1i64, o_product_cell()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-list?"), 1i64, 1i64, o_list_p()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-convert"), 2i64, 2i64, o_convert()), kayak_rt::heap_cons(pdef(str_lit!("%kayak-stage-run"), 5i64, 5i64, o_kayak_stage()), kayak_rt::heap_cons(pdef(str_lit!("%kayak-reify"), 3i64, 3i64, o_kayak_reify()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-evidence-bound"), 1i64, 1i64, o_evidence_bound()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-make-session"), 1i64, 1i64, o_make_session()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-session-redefines"), 2i64, 2i64, o_session_redefines()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-session-committed!"), 2i64, 2i64, o_session_committed()), kayak_rt::heap_cons(pdef(str_lit!("%kayak-session-run"), 5i64, 5i64, o_kayak_session()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-session-ready"), 3i64, 3i64, o_session_ready()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-intern-datum"), 1i64, 1i64, o_intern_datum()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-keyword?"), 1i64, 1i64, o_keyword_p()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-symbol->keyword"), 1i64, 1i64, o_symbol_keyword()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-keyword->symbol"), 1i64, 1i64, o_keyword_symbol()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-file-info"), 1i64, 1i64, o_file_info()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-read-symlink"), 1i64, 1i64, o_read_symlink()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-process-start"), 2i64, 2i64, o_process_start()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-process-output"), 1i64, 1i64, o_process_output()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-process-status"), 1i64, 1i64, o_process_status()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-process-write"), 2i64, 2i64, o_process_write()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-process-close-input"), 1i64, 1i64, o_process_close_input()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-process-signal"), 2i64, 2i64, o_process_signal()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-process-exit"), 1i64, 1i64, o_process_exit()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-process-news"), 0i64, 0i64, o_process_news()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-write-out"), 1i64, 1i64, o_write_out()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-write-err"), 1i64, 1i64, o_write_err()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-exit"), 1i64, 1i64, o_exit()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-read-line"), 0i64, 0i64, o_read_line()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-read-byte"), 0i64, 0i64, o_read_byte()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-read-bytes"), 3i64, 3i64, o_read_bytes()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-stdin-ready?"), 0i64, 0i64, o_stdin_ready()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-terminal-raw"), 0i64, 0i64, o_terminal_raw()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-terminal-restore"), 0i64, 0i64, o_terminal_restore()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-terminal-size"), 0i64, 0i64, o_terminal_size()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-args"), 0i64, 0i64, o_args()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-read-file"), 1i64, 1i64, o_read_file()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-list-dir"), 1i64, 1i64, o_list_dir()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-write-file"), 2i64, 2i64, o_write_file()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-sched"), 3i64, 3i64, o_sched()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-icell-put!"), 2i64, 2i64, o_icell_put()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-preempt-done"), 0i64, 0i64, o_preempt_done()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-clock"), 0i64, 0i64, o_clock()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-sleep-until"), 1i64, 1i64, o_sleep_until()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-address-identity"), 0i64, 0i64, o_address_identity()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-flush"), 0i64, 0i64, o_flush()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-identity-of"), 1i64, 1i64, o_identity_of()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-written"), 1i64, 1i64, o_written()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-char-in?"), 2i64, 2i64, o_char_in()), kayak_rt::nil())))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))), onto(fixed_families(fixed_widths(), 0i64), onto(family(str_lit!("%fx26-f64"), f64_suffixes(), o_f64(), 0i64, 13i64), family(str_lit!("%fx26-f32"), f32_suffixes(), o_f32_ops(), 0i64, 13i64))))
+        onto(kayak_rt::heap_cons(pdef(str_lit!("list"), 0i64, -1i64, o_list()), kayak_rt::heap_cons(pdef(str_lit!("%make-box"), 1i64, 1i64, o_make_box()), kayak_rt::heap_cons(pdef(str_lit!("%region-enter"), 0i64, 0i64, o_region_enter()), kayak_rt::heap_cons(pdef(str_lit!("%region-exit"), 2i64, 2i64, o_region_exit()), kayak_rt::heap_cons(pdef(str_lit!("%region-cons"), 3i64, 3i64, o_region_cons()), kayak_rt::heap_cons(pdef(str_lit!("%make-frozen"), 1i64, -1i64, o_make_frozen()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-mul"), 2i64, 2i64, o_mul()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-quotient"), 2i64, 2i64, o_quotient()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-remainder"), 2i64, 2i64, o_remainder()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-zero?"), 1i64, 1i64, o_zero()), kayak_rt::heap_cons(pdef(str_lit!("set-car!"), 2i64, 2i64, o_set_car()), kayak_rt::heap_cons(pdef(str_lit!("set-cdr!"), 2i64, 2i64, o_set_cdr()), kayak_rt::heap_cons(pdef(str_lit!("length"), 1i64, 1i64, o_length()), kayak_rt::heap_cons(pdef(str_lit!("pair?"), 1i64, 1i64, o_pair()), kayak_rt::heap_cons(pdef(str_lit!("exact-integer?"), 1i64, 1i64, o_exact_integer()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-nat?"), 1i64, 1i64, o_nat()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-list-copy"), 1i64, 1i64, o_list_copy()), kayak_rt::heap_cons(pdef(str_lit!("boolean?"), 1i64, 1i64, o_boolean()), kayak_rt::heap_cons(pdef(str_lit!("null?"), 1i64, 1i64, o_null()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-int-less"), 2i64, 2i64, o_int_less()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-int-eq"), 2i64, 2i64, o_int_eq()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-add"), 2i64, 2i64, o_add()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-sub"), 2i64, 2i64, o_sub()), kayak_rt::heap_cons(pdef(str_lit!("modulo"), 2i64, 2i64, o_modulo()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-max"), 2i64, 2i64, o_max()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-min"), 2i64, 2i64, o_min()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-arithmetic-shift"), 2i64, 2i64, o_shift()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-bitwise-and"), 2i64, 2i64, o_bit_and()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-bitwise-ior"), 2i64, 2i64, o_bit_ior()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-bitwise-xor"), 2i64, 2i64, o_bit_xor()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-bitwise-not"), 1i64, 1i64, o_bit_not()), kayak_rt::heap_cons(pdef(str_lit!("number->string"), 1i64, 2i64, o_number_string()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-fixnum?"), 1i64, 1i64, o_fixnum()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-int->f64"), 1i64, 1i64, o_int_f64()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-int->f32"), 1i64, 1i64, o_int_f32()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-f64->f32"), 1i64, 1i64, o_f64_f32()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-f64->bits"), 1i64, 1i64, o_f64_bits()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-bits->f64"), 1i64, 1i64, o_bits_f64()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-f32->bits"), 1i64, 1i64, o_f32_bits()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-bits->f32"), 1i64, 1i64, o_bits_f32()), kayak_rt::heap_cons(pdef(str_lit!("append"), 0i64, -1i64, o_append()), kayak_rt::heap_cons(pdef(str_lit!("reverse"), 1i64, 1i64, o_reverse()), kayak_rt::heap_cons(pdef(str_lit!("list->vector"), 1i64, 1i64, o_list_vector()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-append-list"), 1i64, 1i64, o_append_list()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-length-is?"), 2i64, 2i64, o_length_is()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-first"), 2i64, 2i64, o_first()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-acyclic?"), 1i64, 1i64, o_acyclic()), kayak_rt::heap_cons(pdef(str_lit!("eq?"), 2i64, 2i64, o_eq()), kayak_rt::heap_cons(pdef(str_lit!("not"), 1i64, 1i64, o_not()), kayak_rt::heap_cons(pdef(str_lit!("symbol?"), 1i64, 1i64, o_symbol()), kayak_rt::heap_cons(pdef(str_lit!("string?"), 1i64, 1i64, o_string()), kayak_rt::heap_cons(pdef(str_lit!("char?"), 1i64, 1i64, o_char()), kayak_rt::heap_cons(pdef(str_lit!("vector?"), 1i64, 1i64, o_vector()), kayak_rt::heap_cons(pdef(str_lit!("bytevector?"), 1i64, 1i64, o_bytevector()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-procedure?"), 1i64, 1i64, o_procedure()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-array?"), 1i64, 1i64, o_array()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-f32?"), 1i64, 1i64, o_f32()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-box?"), 1i64, 1i64, o_box()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-sum?"), 1i64, 1i64, o_sum()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-product?"), 1i64, 1i64, o_product()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-datum-f64?"), 1i64, 1i64, o_datum_f64()), kayak_rt::heap_cons(pdef(str_lit!("string-length"), 1i64, 1i64, o_string_length()), kayak_rt::heap_cons(pdef(str_lit!("string-ref"), 2i64, 2i64, o_string_ref()), kayak_rt::heap_cons(pdef(str_lit!("string-append"), 0i64, -1i64, o_string_append()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-string-append-list"), 1i64, 1i64, o_string_append_list()), kayak_rt::heap_cons(pdef(str_lit!("substring"), 3i64, 3i64, o_substring()), kayak_rt::heap_cons(pdef(str_lit!("string"), 0i64, -1i64, o_make_string_of()), kayak_rt::heap_cons(pdef(str_lit!("string=?"), 1i64, -1i64, o_string_eq()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-string<?"), 2i64, 2i64, o_string_lt()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-string<=?"), 2i64, 2i64, o_string_le()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-string>?"), 2i64, 2i64, o_string_gt()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-string>=?"), 2i64, 2i64, o_string_ge()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-string-compare"), 2i64, 2i64, o_string_compare()), kayak_rt::heap_cons(pdef(str_lit!("%string-hash"), 1i64, 1i64, o_string_hash()), kayak_rt::heap_cons(pdef(str_lit!("%symbol-hash"), 1i64, 1i64, o_symbol_hash()), kayak_rt::heap_cons(pdef(str_lit!("char->integer"), 1i64, 1i64, o_char_integer()), kayak_rt::heap_cons(pdef(str_lit!("integer->char"), 1i64, 1i64, o_integer_char()), kayak_rt::heap_cons(pdef(str_lit!("char-upcase"), 1i64, 1i64, o_char_upcase()), kayak_rt::heap_cons(pdef(str_lit!("char-downcase"), 1i64, 1i64, o_char_downcase()), kayak_rt::heap_cons(pdef(str_lit!("char-numeric?"), 1i64, 1i64, o_char_numeric()), kayak_rt::heap_cons(pdef(str_lit!("char-alphabetic?"), 1i64, 1i64, o_char_alphabetic()), kayak_rt::heap_cons(pdef(str_lit!("char-whitespace?"), 1i64, 1i64, o_char_whitespace()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-char<?"), 2i64, 2i64, o_char_lt()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-char<=?"), 2i64, 2i64, o_char_le()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-char>?"), 2i64, 2i64, o_char_gt()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-char>=?"), 2i64, 2i64, o_char_ge()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-error"), 1i64, 1i64, o_error()), kayak_rt::heap_cons(pdef(str_lit!("%make-bloblet"), 1i64, -1i64, o_make_bloblet()), kayak_rt::heap_cons(pdef(str_lit!("%make-bloblet-filled"), 3i64, 3i64, o_make_bloblet_filled()), kayak_rt::heap_cons(pdef(str_lit!("%bloblet?"), 1i64, 1i64, o_bloblet()), kayak_rt::heap_cons(pdef(str_lit!("%bloblet-kind"), 1i64, 1i64, o_bloblet_kind()), kayak_rt::heap_cons(pdef(str_lit!("%bloblet-fields"), 1i64, 1i64, o_bloblet_fields()), kayak_rt::heap_cons(pdef(str_lit!("%bloblet-bytes"), 1i64, 1i64, o_bloblet_bytes()), kayak_rt::heap_cons(pdef(str_lit!("%bloblet-ref"), 2i64, 2i64, o_bloblet_ref()), kayak_rt::heap_cons(pdef(str_lit!("%bloblet-set!"), 3i64, 3i64, o_bloblet_set()), kayak_rt::heap_cons(pdef(str_lit!("%bloblet-byte"), 2i64, 2i64, o_bloblet_byte()), kayak_rt::heap_cons(pdef(str_lit!("%bloblet-set-byte!"), 3i64, 3i64, o_bloblet_set_byte()), kayak_rt::heap_cons(pdef(str_lit!("%bloblet-freeze!"), 3i64, 3i64, o_bloblet_freeze()), kayak_rt::heap_cons(pdef(str_lit!("%bloblet-frozen?"), 1i64, 1i64, o_bloblet_frozen()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-array->list"), 1i64, 1i64, o_array_list()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-list->array"), 1i64, 1i64, o_list_array()), kayak_rt::heap_cons(pdef(str_lit!("%stay-cellular"), 1i64, 1i64, o_stay_cellular()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-native-code?"), 0i64, 0i64, o_native_code()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-native-convention"), 0i64, 0i64, o_native_convention()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-make-eqtable"), 1i64, 1i64, o_make_eqtable()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-eqtable-ref"), 3i64, 3i64, o_eqtable_ref()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-eqtable-has?"), 2i64, 2i64, o_eqtable_has()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-eqtable-count"), 1i64, 1i64, o_eqtable_count()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-eqtable-set!"), 3i64, 3i64, o_eqtable_set()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-eqtable-delete!"), 2i64, 2i64, o_eqtable_delete()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-assume"), 1i64, 1i64, o_assume()), kayak_rt::heap_cons(pdef(str_lit!("list->string"), 1i64, 1i64, o_list_string()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-rep-of-nodes"), 3i64, 3i64, o_rep_of_nodes()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-rep-nodes"), 2i64, 2i64, o_rep_nodes()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-assert"), 1i64, 1i64, o_assert()), kayak_rt::heap_cons(pdef(str_lit!("string->symbol"), 1i64, 1i64, o_string_symbol()), kayak_rt::heap_cons(pdef(str_lit!("string->list"), 1i64, 1i64, o_string_list()), kayak_rt::heap_cons(pdef(str_lit!("symbol->string"), 1i64, 1i64, o_symbol_string()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-syscall-require"), 3i64, 3i64, o_syscall_require()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-syscall-available?"), 2i64, 2i64, o_syscall_available()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-syscall"), 3i64, 9i64, o_syscall()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-seal-code"), 1i64, 1i64, o_seal_code()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-native-procedure"), 1i64, 1i64, o_native_procedure()), kayak_rt::heap_cons(pdef(str_lit!("%reap-enter"), 0i64, 0i64, o_reap_enter()), kayak_rt::heap_cons(pdef(str_lit!("%region-new"), 2i64, 2i64, o_region_new()), kayak_rt::heap_cons(pdef(str_lit!("%region-make-array"), 3i64, 3i64, o_region_make_array()), kayak_rt::heap_cons(pdef(str_lit!("%region-make-bloblet"), 2i64, -1i64, o_region_make_bloblet()), kayak_rt::heap_cons(pdef(str_lit!("%region-closure"), 2i64, -1i64, o_region_closure()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-vlambda"), 1i64, 1i64, o_vlambda()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-make-icell"), 0i64, 0i64, o_make_icell()), kayak_rt::heap_cons(pdef(str_lit!("%region-make-icell"), 1i64, 1i64, o_region_make_icell()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-icell-get"), 1i64, 1i64, o_icell_get()), kayak_rt::heap_cons(pdef(str_lit!("%suffix-ref"), 2i64, 2i64, o_suffix_ref()), kayak_rt::heap_cons(pdef(str_lit!("%suffix-ref?"), 1i64, 1i64, o_suffix_ref_p()), kayak_rt::heap_cons(pdef(str_lit!("%suffix-ref+"), 2i64, 2i64, o_suffix_ref_add()), kayak_rt::heap_cons(pdef(str_lit!("%suffix-ref-owner"), 1i64, 1i64, o_suffix_ref_owner()), kayak_rt::heap_cons(pdef(str_lit!("%suffix-ref-offset"), 1i64, 1i64, o_suffix_ref_offset()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-suffix-fits"), 2i64, 2i64, o_suffix_fits()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-suffix-ref-length"), 2i64, 2i64, o_suffix_ref_length()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-suffix-ref-get"), 2i64, 2i64, o_suffix_ref_get()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-suffix-ref-index"), 3i64, 3i64, o_suffix_ref_index()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-blobref-index"), 3i64, 3i64, o_blobref_index()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-suffix-ref-set!"), 3i64, 3i64, o_suffix_ref_set()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-flat-tag"), 2i64, 2i64, o_flat_tag()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-flat-variant!"), 3i64, 3i64, o_flat_variant()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-flat-no-arm"), 1i64, 1i64, o_flat_no_arm()), kayak_rt::heap_cons(pdef(str_lit!("%suffix-ref-u8"), 1i64, 1i64, o_suffix_u8()), kayak_rt::heap_cons(pdef(str_lit!("%suffix-ref-u32"), 1i64, 1i64, o_suffix_u32()), kayak_rt::heap_cons(pdef(str_lit!("%suffix-ref-u64"), 1i64, 1i64, o_suffix_u64()), kayak_rt::heap_cons(pdef(str_lit!("%suffix-ref-f64"), 1i64, 1i64, o_suffix_f64()), kayak_rt::heap_cons(pdef(str_lit!("%suffix-ref-u8-set!"), 2i64, 2i64, o_suffix_u8_set()), kayak_rt::heap_cons(pdef(str_lit!("%suffix-ref-u32-set!"), 2i64, 2i64, o_suffix_u32_set()), kayak_rt::heap_cons(pdef(str_lit!("%suffix-ref-u64-set!"), 2i64, 2i64, o_suffix_u64_set()), kayak_rt::heap_cons(pdef(str_lit!("%suffix-ref-f64-set!"), 2i64, 2i64, o_suffix_f64_set()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-flat-i32"), 0i64, 0i64, o_flat_code()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-flat-u32"), 0i64, 0i64, i64_plus(o_flat_code(), 1i64)), kayak_rt::heap_cons(pdef(str_lit!("%fx26-flat-i64"), 0i64, 0i64, i64_plus(o_flat_code(), 2i64)), kayak_rt::heap_cons(pdef(str_lit!("%fx26-flat-u64"), 0i64, 0i64, i64_plus(o_flat_code(), 3i64)), kayak_rt::heap_cons(pdef(str_lit!("%fx26-flat-f32"), 0i64, 0i64, i64_plus(o_flat_code(), 4i64)), kayak_rt::heap_cons(pdef(str_lit!("%fx26-flat-f64"), 0i64, 0i64, i64_plus(o_flat_code(), 5i64)), kayak_rt::heap_cons(pdef(str_lit!("%fx26-make-flatarray"), 3i64, 3i64, o_make_flatarray()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-flatarray-ref"), 2i64, 2i64, o_flatarray_ref()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-flatarray-set!"), 3i64, 3i64, o_flatarray_set()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-flatarray-length"), 1i64, 1i64, o_flatarray_length()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-flatarray-ref-at"), 3i64, 3i64, o_flatarray_ref_at()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-flatarray-set-at!"), 4i64, 4i64, o_flatarray_set_at()), kayak_rt::heap_cons(pdef(str_lit!("bytevector-u16-ref"), 3i64, 3i64, o_byte_int_ref()), kayak_rt::heap_cons(pdef(str_lit!("bytevector-s16-ref"), 3i64, 3i64, i64_plus(o_byte_int_ref(), 1i64)), kayak_rt::heap_cons(pdef(str_lit!("bytevector-u32-ref"), 3i64, 3i64, i64_plus(o_byte_int_ref(), 2i64)), kayak_rt::heap_cons(pdef(str_lit!("bytevector-s32-ref"), 3i64, 3i64, i64_plus(o_byte_int_ref(), 3i64)), kayak_rt::heap_cons(pdef(str_lit!("bytevector-u64-ref"), 3i64, 3i64, i64_plus(o_byte_int_ref(), 4i64)), kayak_rt::heap_cons(pdef(str_lit!("bytevector-s64-ref"), 3i64, 3i64, i64_plus(o_byte_int_ref(), 5i64)), kayak_rt::heap_cons(pdef(str_lit!("bytevector-u16-set!"), 4i64, 4i64, o_byte_int_set()), kayak_rt::heap_cons(pdef(str_lit!("bytevector-s16-set!"), 4i64, 4i64, i64_plus(o_byte_int_set(), 1i64)), kayak_rt::heap_cons(pdef(str_lit!("bytevector-u32-set!"), 4i64, 4i64, i64_plus(o_byte_int_set(), 2i64)), kayak_rt::heap_cons(pdef(str_lit!("bytevector-s32-set!"), 4i64, 4i64, i64_plus(o_byte_int_set(), 3i64)), kayak_rt::heap_cons(pdef(str_lit!("bytevector-u64-set!"), 4i64, 4i64, i64_plus(o_byte_int_set(), 4i64)), kayak_rt::heap_cons(pdef(str_lit!("bytevector-s64-set!"), 4i64, 4i64, i64_plus(o_byte_int_set(), 5i64)), kayak_rt::heap_cons(pdef(str_lit!("%fx26-bytevector-int-ref-at"), 3i64, 3i64, o_byte_int_ref_at()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-bytevector-int-set-at!"), 4i64, 4i64, o_byte_int_set_at()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-append-file"), 2i64, 2i64, o_append_file()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-rename-file"), 2i64, 2i64, o_rename_file()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-delete-file"), 1i64, 1i64, o_delete_file()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-make-directory"), 1i64, 1i64, o_make_directory()), kayak_rt::heap_cons(pdef(str_lit!("make-bytevector"), 1i64, 2i64, o_make_bytevector()), kayak_rt::heap_cons(pdef(str_lit!("bytevector-length"), 1i64, 1i64, o_bytevector_length()), kayak_rt::heap_cons(pdef(str_lit!("bytevector-u8-ref"), 2i64, 2i64, o_bytevector_ref()), kayak_rt::heap_cons(pdef(str_lit!("bytevector-u8-set!"), 3i64, 3i64, o_bytevector_set()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-bytevector-u8-set!"), 3i64, 3i64, o_fx26_bytevector_set()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-bytevector-copy"), 3i64, 3i64, o_bytevector_copy()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-bytevector-copy!"), 5i64, 5i64, o_bytevector_copy_into()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-bytevector=?"), 2i64, 2i64, o_bytevector_equal()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-make-string"), 2i64, 2i64, o_make_string()), kayak_rt::heap_cons(pdef(str_lit!("%region-make-string"), 3i64, 3i64, o_region_make_string()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-string-set!"), 3i64, 3i64, o_string_set()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-string-fill!"), 2i64, 2i64, o_string_fill()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-string-copy"), 3i64, 3i64, o_string_copy()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-string-copy!"), 5i64, 5i64, o_string_copy_into()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-string->utf8"), 1i64, 1i64, o_string_utf8()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-utf8->string"), 1i64, 1i64, o_utf8_string()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-bytes->utf8"), 1i64, 1i64, o_bytes_utf8()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-utf8->bytes"), 1i64, 1i64, o_utf8_bytes()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-utf8?"), 1i64, 1i64, o_utf8_p()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-bytevector"), 1i64, 1i64, o_bytevector_of()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-byte?"), 1i64, 1i64, o_byte()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-unit-cell"), 0i64, 0i64, o_unit_cell()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-nil-cell"), 0i64, 0i64, o_nil_cell()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-sum-cell"), 2i64, 2i64, o_sum_cell()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-pair-cell"), 2i64, 2i64, o_pair_cell()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-product-cell"), 1i64, 1i64, o_product_cell()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-list?"), 1i64, 1i64, o_list_p()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-convert"), 2i64, 2i64, o_convert()), kayak_rt::heap_cons(pdef(str_lit!("%kayak-stage-run"), 5i64, 5i64, o_kayak_stage()), kayak_rt::heap_cons(pdef(str_lit!("%kayak-reify"), 3i64, 3i64, o_kayak_reify()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-evidence-bound"), 1i64, 1i64, o_evidence_bound()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-make-session"), 1i64, 1i64, o_make_session()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-session-redefines"), 2i64, 2i64, o_session_redefines()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-session-committed!"), 2i64, 2i64, o_session_committed()), kayak_rt::heap_cons(pdef(str_lit!("%kayak-session-run"), 5i64, 5i64, o_kayak_session()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-session-ready"), 3i64, 3i64, o_session_ready()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-intern-datum"), 1i64, 1i64, o_intern_datum()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-keyword?"), 1i64, 1i64, o_keyword_p()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-symbol->keyword"), 1i64, 1i64, o_symbol_keyword()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-keyword->symbol"), 1i64, 1i64, o_keyword_symbol()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-file-info"), 1i64, 1i64, o_file_info()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-read-symlink"), 1i64, 1i64, o_read_symlink()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-process-start"), 2i64, 2i64, o_process_start()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-process-output"), 1i64, 1i64, o_process_output()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-process-status"), 1i64, 1i64, o_process_status()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-process-write"), 2i64, 2i64, o_process_write()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-process-close-input"), 1i64, 1i64, o_process_close_input()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-process-signal"), 2i64, 2i64, o_process_signal()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-process-exit"), 1i64, 1i64, o_process_exit()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-process-news"), 0i64, 0i64, o_process_news()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-write-out"), 1i64, 1i64, o_write_out()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-write-err"), 1i64, 1i64, o_write_err()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-exit"), 1i64, 1i64, o_exit()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-read-line"), 0i64, 0i64, o_read_line()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-read-byte"), 0i64, 0i64, o_read_byte()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-read-bytes"), 3i64, 3i64, o_read_bytes()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-stdin-ready?"), 0i64, 0i64, o_stdin_ready()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-terminal-raw"), 0i64, 0i64, o_terminal_raw()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-terminal-restore"), 0i64, 0i64, o_terminal_restore()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-terminal-size"), 0i64, 0i64, o_terminal_size()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-args"), 0i64, 0i64, o_args()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-read-file"), 1i64, 1i64, o_read_file()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-list-dir"), 1i64, 1i64, o_list_dir()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-write-file"), 2i64, 2i64, o_write_file()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-sched"), 3i64, 3i64, o_sched()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-icell-put!"), 2i64, 2i64, o_icell_put()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-preempt-done"), 0i64, 0i64, o_preempt_done()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-clock"), 0i64, 0i64, o_clock()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-sleep-until"), 1i64, 1i64, o_sleep_until()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-address-identity"), 0i64, 0i64, o_address_identity()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-flush"), 0i64, 0i64, o_flush()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-identity-of"), 1i64, 1i64, o_identity_of()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-written"), 1i64, 1i64, o_written()), kayak_rt::heap_cons(pdef(str_lit!("%fx26-char-in?"), 2i64, 2i64, o_char_in()), kayak_rt::nil())))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))), onto(fixed_families(fixed_widths(), 0i64), onto(family(str_lit!("%fx26-f64"), f64_suffixes(), o_f64(), 0i64, 13i64), family(str_lit!("%fx26-f32"), f32_suffixes(), o_f32_ops(), 0i64, 13i64))))
     })
 }
 
@@ -4437,6 +4485,56 @@ pub fn io_op_x(op: i64, a: i64, b: i64, c: i64) -> i64 {
         process_how_x(process_exit(i64_to_int(fix_val(a))))
     } else if i64_eq(op, o_process_news()) {
         fix(int_to_i64(process_news()))
+    } else if i64_eq(op, o_append_file()) {
+        if not(str_p(a)) {
+            expected_x(str_lit!("a string"))
+        } else if not(is_kind_p(b, k_bytevector())) {
+            expected_x(str_lit!("a bytevector"))
+        } else {
+            let kb = the::<Bytes>(make_bytevector(i64_to_int(bv_length(b)), int_to_u8(int_lit(0))));
+            kfx_bytes_of_x(kb, b, 0i64, bv_length(b));
+            io_done_x(append_file(string_text(a), kb))
+        }
+    } else if i64_eq(op, o_rename_file()) {
+        if (str_p(a) && str_p(b)) {
+            io_done_x(rename_file(string_text(a), string_text(b)))
+        } else {
+            expected_x(str_lit!("a string"))
+        }
+    } else if i64_eq(op, o_delete_file()) {
+        if str_p(a) {
+            let tagcase_ = delete_file(string_text(a));
+            let tag_ = kayak_rt::sum_tag(tagcase_);
+            if tag_ == const { kayak_rt::tag_hash("done") } {
+                let u: () = kayak_rt::sum_payload::<()>(tagcase_);
+                io_sum_x(str_lit!("done"), v_unit_word())
+            } else if tag_ == const { kayak_rt::tag_hash("gone") } {
+                let u: () = kayak_rt::sum_payload::<()>(tagcase_);
+                io_sum_x(str_lit!("gone"), v_unit_word())
+            } else if tag_ == const { kayak_rt::tag_hash("failed") } {
+                let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
+                io_failed_x(e)
+            } else { unreachable!() }
+        } else {
+            expected_x(str_lit!("a string"))
+        }
+    } else if i64_eq(op, o_make_directory()) {
+        if str_p(a) {
+            let tagcase_ = make_directory(string_text(a));
+            let tag_ = kayak_rt::sum_tag(tagcase_);
+            if tag_ == const { kayak_rt::tag_hash("done") } {
+                let u: () = kayak_rt::sum_payload::<()>(tagcase_);
+                io_sum_x(str_lit!("done"), v_unit_word())
+            } else if tag_ == const { kayak_rt::tag_hash("exists") } {
+                let u: () = kayak_rt::sum_payload::<()>(tagcase_);
+                io_sum_x(str_lit!("exists"), v_unit_word())
+            } else if tag_ == const { kayak_rt::tag_hash("failed") } {
+                let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
+                io_failed_x(e)
+            } else { unreachable!() }
+        } else {
+            expected_x(str_lit!("a string"))
+        }
     } else if i64_eq(op, o_write_file()) {
         if not(str_p(a)) {
             expected_x(str_lit!("a string"))
@@ -4679,6 +4777,135 @@ pub fn rep_nodes_x(b: i64, names: i64) -> i64 {
         kfx_bytes_of_x(kb, b, 0i64, bv_length(b));
         let got = rep_nodes(kb, rp_strings_of(names));
         frozen2_x(k_product(), rp_nodes_word_x(got.0), rp_symbols_word_x(got.1))
+    }
+}
+
+// A multi-byte integer's code by its name's place (u16, s16, u32, s32,
+// u64, s64), little-endian; endianness `e`'s bit (8 big, 0 little), or -1.
+pub fn byte_int_code(k: i64) -> i64 {
+    if i64_eq(k, 0i64) {
+        1i64
+    } else if i64_eq(k, 1i64) {
+        5i64
+    } else if i64_eq(k, 2i64) {
+        2i64
+    } else if i64_eq(k, 3i64) {
+        6i64
+    } else if i64_eq(k, 4i64) {
+        3i64
+    } else {
+        7i64
+    }
+}
+
+pub fn byte_int_endian(e: i64) -> i64 {
+    if is_kind_p(e, k_symbol()) {
+        let s = symbol_text(e);
+        if string_eq_p(s, str_lit!("big")) {
+            8i64
+        } else if string_eq_p(s, str_lit!("little")) {
+            0i64
+        } else {
+            -1i64
+        }
+    } else {
+        -1i64
+    }
+}
+
+pub fn byte_int_width(code: i64) -> i64 {
+    let w = i64_and(code, 3i64);
+    if i64_eq(w, 1i64) {
+        2i64
+    } else if i64_eq(w, 2i64) {
+        4i64
+    } else {
+        8i64
+    }
+}
+
+#[inline]
+pub fn byte_int_fits_p(v: i64, i: i64, n: i64) -> bool {
+    (is_fixnum_p(i) && i64_gt_eq(fix_val(i), 0i64) && i64_lt_eq(i64_plus(fix_val(i), n), bv_length(v)))
+}
+
+pub fn byte_int_got(mut v: i64, mut at: i64, mut n: i64, mut big: bool, mut k: i64, mut acc: Int) -> Int {
+    loop {
+        if i64_gt_eq(k, n) {
+            return acc;
+        } else {
+            (k, acc) = (i64_plus(k, 1i64), _plus(_star(acc, int_lit(256)), i64_to_int(bv_ref(v, i64_plus(at, if big {
+                k
+            } else {
+                i64_minus(i64_minus(n, 1i64), k)
+            })))));
+            continue;
+        }
+    }
+}
+
+pub fn byte_int_put_x(mut v: i64, mut at: i64, mut n: i64, mut big: bool, mut k: i64, mut x: Int) -> () {
+    loop {
+        if i64_gt_eq(k, n) {
+            return ();
+        } else {
+            bv_set_x(v, i64_plus(at, if big {
+                i64_minus(i64_minus(n, 1i64), k)
+            } else {
+                k
+            }), int_to_i64(modulo(x, int_lit(256))));
+            (k, x) = (i64_plus(k, 1i64), arithmetic_shift(x, int_lit(-8)));
+            continue;
+        }
+    }
+}
+
+// Code `code`'s read at `i` of bytevector `v`: an exact integer, a bignum
+// past a fixnum.
+pub fn byte_int_ref_x(v: i64, code: i64, i: i64) -> i64 {
+    let n = byte_int_width(code);
+    if not(bv_p(v)) {
+        expected_x(str_lit!("a bytevector"))
+    } else if not(byte_int_fits_p(v, i, n)) {
+        fail_x(str_lit!("an index out of range"))
+    } else {
+        let u = byte_int_got(v, fix_val(i), n, i64_gt(i64_and(code, 8i64), 0i64), 0i64, int_lit(0));
+        let half = arithmetic_shift(int_lit(1), i64_to_int(i64_minus(i64_star(8i64, n), 1i64)));
+        int_value_x(if (i64_gt(i64_and(code, 4i64), 0i64) && _gt_eq(u, half)) {
+            _minus(u, _star(int_lit(2), half))
+        } else {
+            u
+        })
+    }
+}
+
+// Its write of `x`, one of the width's range, else a failure.
+pub fn byte_int_set_x(v: i64, code: i64, i: i64, x: i64) -> i64 {
+    let n = byte_int_width(code);
+    let signed = i64_gt(i64_and(code, 4i64), 0i64);
+    let bits = i64_to_int(i64_star(8i64, n));
+    if not(bv_p(v)) {
+        expected_x(str_lit!("a bytevector"))
+    } else if not(is_integer_p(x)) {
+        expected_x(str_lit!("an exact integer"))
+    } else if not(byte_int_fits_p(v, i, n)) {
+        fail_x(str_lit!("an index out of range"))
+    } else {
+        let y = int_of(x);
+        if (_lt(y, if signed {
+            _minus(int_lit(0), arithmetic_shift(int_lit(1), _minus(bits, int_lit(1))))
+        } else {
+            int_lit(0)
+        }) || _gt(y, _minus(arithmetic_shift(int_lit(1), if signed {
+            _minus(bits, int_lit(1))
+        } else {
+            bits
+        }), int_lit(1)))) {
+            fail_x(str_lit!("a value past the width's range"))
+        } else {
+            byte_int_put_x(v, fix_val(i), n, i64_gt(i64_and(code, 8i64), 0i64), 0i64, y);
+            v_unit_word()
+        }
     }
 }
 
@@ -5647,6 +5874,26 @@ pub fn prim_apply_x(p: i64) -> i64 {
             bytes_put_x(address(a), i64_star(i, size), size, flat_bits(code, x), 0i64);
             v_unit_word()
         }
+    } else if (i64_gt_eq(op, o_byte_int_ref()) && i64_lt(op, o_byte_int_set())) {
+        let e = byte_int_endian(c);
+        if i64_lt(e, 0i64) {
+            fail_x(str_lit!("an endianness is `little` or `big`"))
+        } else {
+            byte_int_ref_x(a, i64_plus(byte_int_code(i64_minus(op, o_byte_int_ref())), e), b)
+        }
+    } else if (i64_gt_eq(op, o_byte_int_set()) && i64_lt(op, o_byte_int_ref_at())) {
+        let e = byte_int_endian(parg(3i64));
+        if i64_lt(e, 0i64) {
+            fail_x(str_lit!("an endianness is `little` or `big`"))
+        } else {
+            byte_int_set_x(a, i64_plus(byte_int_code(i64_minus(op, o_byte_int_set())), e), b, c)
+        }
+    } else if i64_eq(op, o_byte_int_ref_at()) {
+        byte_int_ref_x(a, fix_val(b), c)
+    } else if i64_eq(op, o_byte_int_set_at()) {
+        byte_int_set_x(a, fix_val(b), c, parg(3i64))
+    } else if (i64_gt_eq(op, o_append_file()) && i64_lt_eq(op, o_make_directory())) {
+        io_op_x(op, a, b, c)
     } else if i64_eq(op, o_flatarray_length()) {
         fix(i64_quotient(suffix_bytes(a), flat_size(fix_val(slot_of(a, 2i64)))))
     } else if i64_eq(op, o_make_bytevector()) {

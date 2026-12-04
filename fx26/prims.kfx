@@ -125,6 +125,14 @@
           ((string-member? n (list "mapping-has?" "mapping-delete!")) 2)
           ((string-member? n (list "mapping-ref" "mapping-set!")) 3)
           ((string=? n "flush") 0)
+          ;; Multi-byte integers; files appended to, renamed, deleted, a directory made (C674).
+          ((string-member? n (list "bytevector-u16-ref" "bytevector-s16-ref" "bytevector-u32-ref" "bytevector-s32-ref"
+                                   "bytevector-u64-ref" "bytevector-s64-ref" "append-file" "rename-file"))
+           (if (has-prefix? n "bytevector") 3 2))
+          ((string-member? n (list "bytevector-u16-set!" "bytevector-s16-set!" "bytevector-u32-set!" "bytevector-s32-set!"
+                                   "bytevector-u64-set!" "bytevector-s64-set!"))
+           4)
+          ((string-member? n (list "delete-file" "make-directory")) 1)
           ((string-member? n (list "pair-identity" "ref-identity" "array-identity" "icell-identity")) 0)
           ((string-member? n (list "make-flatarray" "flatarray-set!")) 3)
           ((string=? n "flatarray-ref") 2)

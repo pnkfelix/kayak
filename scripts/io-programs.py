@@ -81,7 +81,16 @@ def manifest(path):
 
 
 def files_in(d):
-    return sorted((n, read(os.path.join(d, n))) for n in os.listdir(d))
+    """What a run left in `d`: each file by its path under `d` and its bytes,
+    a directory as its path and a slash (C674's `make-directory`)."""
+    out = []
+    for top, dirs, files in os.walk(d):
+        rel = os.path.relpath(top, d)
+        for n in dirs:
+            out.append((os.path.normpath(os.path.join(rel, n)) + "/", b""))
+        for n in files:
+            out.append((os.path.normpath(os.path.join(rel, n)), read(os.path.join(top, n))))
+    return sorted(out)
 
 
 def outcome(args, stdin):

@@ -210,6 +210,16 @@ pub fn prim_arity(n: Str) -> i64 {
         3i64
     } else if string_eq_p(n, str_lit!("flush")) {
         0i64
+    } else if string_member_p(n, kayak_rt::heap_cons(str_lit!("bytevector-u16-ref"), kayak_rt::heap_cons(str_lit!("bytevector-s16-ref"), kayak_rt::heap_cons(str_lit!("bytevector-u32-ref"), kayak_rt::heap_cons(str_lit!("bytevector-s32-ref"), kayak_rt::heap_cons(str_lit!("bytevector-u64-ref"), kayak_rt::heap_cons(str_lit!("bytevector-s64-ref"), kayak_rt::heap_cons(str_lit!("append-file"), kayak_rt::heap_cons(str_lit!("rename-file"), kayak_rt::nil()))))))))) {
+        if has_prefix_p(n, str_lit!("bytevector")) {
+            3i64
+        } else {
+            2i64
+        }
+    } else if string_member_p(n, kayak_rt::heap_cons(str_lit!("bytevector-u16-set!"), kayak_rt::heap_cons(str_lit!("bytevector-s16-set!"), kayak_rt::heap_cons(str_lit!("bytevector-u32-set!"), kayak_rt::heap_cons(str_lit!("bytevector-s32-set!"), kayak_rt::heap_cons(str_lit!("bytevector-u64-set!"), kayak_rt::heap_cons(str_lit!("bytevector-s64-set!"), kayak_rt::nil()))))))) {
+        4i64
+    } else if string_member_p(n, kayak_rt::heap_cons(str_lit!("delete-file"), kayak_rt::heap_cons(str_lit!("make-directory"), kayak_rt::nil()))) {
+        1i64
     } else if string_member_p(n, kayak_rt::heap_cons(str_lit!("pair-identity"), kayak_rt::heap_cons(str_lit!("ref-identity"), kayak_rt::heap_cons(str_lit!("array-identity"), kayak_rt::heap_cons(str_lit!("icell-identity"), kayak_rt::nil()))))) {
         0i64
     } else if string_member_p(n, kayak_rt::heap_cons(str_lit!("make-flatarray"), kayak_rt::heap_cons(str_lit!("flatarray-set!"), kayak_rt::nil()))) {

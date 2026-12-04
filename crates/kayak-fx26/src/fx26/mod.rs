@@ -138,5 +138,5 @@ pub struct Product_4note_10note_error_10speculated_9spec_kept_9spec_open_13spec_
 
 kayak_rt::trace_product!(Product_4note_10note_error_10speculated_9spec_kept_9spec_open_13spec_finished_9spec_type_10spec_state_8spec_key_10spec_waits_11spec_serial_9spec_text_10spec_phase_10hole_texts_12trying_holes_7hole_at_7hole_op_10hole_place_6around_9around_at_10under_from_8under_to_4live_11screen_rows_11screen_cols_7entries_5draft_4rows_10draft_rows_11draft_dirty_7leaving_6escape_7written_6cursor_10cursor_row_12escape_param_7history_10history_at_5stash_12history_path_10step_limit_8commands_8quitting_8requests_2cv_7globals_5count_11input_ended_8mx_state_8mx_entry_8mx_draft_11mx_macros_p, A0 0, A1 1, A2 2, A3 3, A4 4, A5 5, A6 6, A7 7, A8 8, A9 9, A10 10, A11 11, A12 12, A13 13, A14 14, A15 15, A16 16, A17 17, A18 18, A19 19, A20 20, A21 21, A22 22, A23 23, A24 24, A25 25, A26 26, A27 27, A28 28, A29 29, A30 30, A31 31, A32 32, A33 33, A34 34, A35 35, A36 36, A37 37, A38 38, A39 39, A40 40, A41 41, A42 42, A43 43, A44 44, A45 45, A46 46, A47 47, A48 48, A49 49, A50 50, A51 51);
 
-const _: () = kayak_rt::tags_apart_from_runtime(&["apart", "failed", "ok", "refused", "unread", "read", "text"]);
+const _: () = kayak_rt::tags_apart_from_runtime(&["failed", "gone", "done", "exists", "apart", "ok", "refused", "unread", "read", "text"]);
 

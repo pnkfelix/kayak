@@ -363,6 +363,40 @@ pub async fn write_file_unflushed(path: Str, data: BytesAt<'_>) -> Sum {
     )
 }
 
+/// `(append-file path data)` (C674): the bytes taken now, appended by a
+/// worker.
+pub async fn append_file(path: Str, data: BytesAt<'_>) -> Sum {
+    let (path, bytes) = (path.text().to_string(), crate::world::to_vec(data));
+    crate::world::written(
+        on_worker("append-file", move || {
+            crate::world::append_file_bytes(&path, &bytes)
+        })
+        .await,
+    )
+}
+
+/// `(rename-file from to)` (C674).
+pub async fn rename_file(from: Str, to: Str) -> Sum {
+    let (from, to) = (from.text().to_string(), to.text().to_string());
+    crate::world::written(on_worker("rename-file", move || std::fs::rename(&from, &to)).await)
+}
+
+/// `(delete-file path)` (C674).
+pub async fn delete_file(path: Str) -> Sum {
+    let path = path.text().to_string();
+    crate::world::deleted(on_worker("delete-file", move || std::fs::remove_file(&path)).await)
+}
+
+/// `(make-directory path)` (C674).
+pub async fn make_directory(path: Str) -> Sum {
+    let path = path.text().to_string();
+    let p = path.clone();
+    crate::world::directory_made(
+        &p,
+        on_worker("make-directory", move || std::fs::create_dir(&path)).await,
+    )
+}
+
 /// `(list-dir path)`.
 pub async fn list_dir(path: Str) -> crate::Sum {
     let path = path.text().to_string();

@@ -1,0 +1,37 @@
+"Files appended to, renamed, deleted; a directory made (Fixpt's 405e0505,
+ kayak's request; C674), relative to the working directory: a log made by
+ two appends, renamed, read back; a file deleted twice (`done`, then
+ `gone`); a directory made twice (`done`, then `exists`), then a file
+ under it; a rename from what is not there (`failed`, not-found):
+ status 3. What is left: `log2.txt`, `sub/x.txt`."
+
+(define bytes-of (subr (alloc @b) (string) (bytevectorof @b))
+  (lambda (s) (utf8->bytes (string->utf8 s))))
+
+(define said (subr (maxeff (io stdout) (read @globals) spin) (string) unit)
+  (lambda (s) (begin (write-out (string-append s "\n")) #u)))
+
+(define done? (subr pure ((sumof (done unit) (failed io-error))) string)
+  (lambda (r) (tagcase r (done u "done") (failed e (string-append "failed " (extract e detail))))))
+
+(define main (subr (maxeff (io fs-read) (io fs-write) (io stdout) (alloc @b) (read @b) spin (read @globals))
+                   () int)
+  (lambda ()
+    (begin
+      (said (done? (append-file "log.txt" (bytes-of "one\n"))))
+      (said (done? (append-file "log.txt" (bytes-of "two\n"))))
+      (said (done? (rename-file "log.txt" "log2.txt")))
+      (tagcase (the (sumof (data (bytevectorof @b)) (failed io-error)) (read-file "log2.txt"))
+        (data b (tagcase (bytes->utf8 b) (text u (said (utf8->string u))) (bad k (said "not UTF-8"))))
+        (failed e (said "unread")))
+      (tagcase (write-file "gone.txt" (bytes-of "x"))
+        (done u #u)
+        (failed e (said "unwritten")))
+      (said (tagcase (delete-file "gone.txt") (done u "done") (gone u "gone") (failed e "failed")))
+      (said (tagcase (delete-file "gone.txt") (done u "done") (gone u "gone") (failed e "failed")))
+      (said (tagcase (make-directory "sub") (done u "done") (exists u "exists") (failed e "failed")))
+      (said (tagcase (make-directory "sub") (done u "done") (exists u "exists") (failed e "failed")))
+      (said (done? (append-file "sub/x.txt" (bytes-of "x"))))
+      (tagcase (rename-file "none.txt" "other.txt")
+        (done u 0)
+        (failed e (tagcase (extract e kind) (not-found u 3) (else k 4)))))))

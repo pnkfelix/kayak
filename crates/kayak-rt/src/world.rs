@@ -9,7 +9,7 @@
 //! (`standard-shape?`), so a program and kayak-rt name one type.
 
 use crate::{
-    Holds, Int, List, Show, Str, Sum, SumOf, Void, fail, heap_cons, i64_to_int, int_to_i64,
+    Holds, Int, List, Show, Str, Sum, SumOf, Symbol, Void, fail, heap_cons, i64_to_int, int_to_i64,
     leak_string, nil, sum_of,
 };
 use std::cell::Cell;
@@ -160,6 +160,96 @@ pub fn bytevector_u8_set_x(b: BytesAt<'_>, i: Int, v: u8) {
         Some(c) => c.set(v),
         None => fail("bytevector-u8-set!: index out of range"),
     }
+}
+
+// Multi-byte integers in bytes (Fixpt's f16bc984, kayak's request; C674):
+// R6RS's `bytevector-{u,s}{16,32,64}-ref` and `-set!`, at any byte offset,
+// the endianness the symbol `little` or `big`, anything else failing; a
+// read an `int` (a `u64` past a fixnum a bignum), a write one of the
+// width's range or a failure.
+
+/// Whether endianness `e` is big; `little` is not; anything else fails.
+fn big_endian(e: Symbol, what: &str) -> bool {
+    match &*e.name().text() {
+        "big" => true,
+        "little" => false,
+        _ => fail(&format!("{what}: an endianness is `little` or `big`")),
+    }
+}
+
+/// The `n` bytes at `i` of `b`, as a `u64`, of endianness `e`.
+fn int_bytes_read(b: BytesAt<'_>, i: Int, n: usize, e: Symbol, what: &str) -> u64 {
+    let big = big_endian(e, what);
+    let cs = b.cells();
+    let at = index(i, what);
+    if at.checked_add(n).is_none_or(|end| end > cs.len()) {
+        fail(&format!("{what}: index out of range"))
+    }
+    let mut v = 0u64;
+    for k in 0..n {
+        let byte = cs[at + if big { k } else { n - 1 - k }].get();
+        v = v << 8 | u64::from(byte);
+    }
+    v
+}
+
+/// `v`'s low `n` bytes written at `i` of `b`, of endianness `e`.
+fn int_bytes_write(b: BytesAt<'_>, i: Int, n: usize, v: u64, e: Symbol, what: &str) {
+    let big = big_endian(e, what);
+    let cs = b.cells();
+    let at = index(i, what);
+    if at.checked_add(n).is_none_or(|end| end > cs.len()) {
+        fail(&format!("{what}: index out of range"))
+    }
+    for k in 0..n {
+        let shift = 8 * if big { n - 1 - k } else { k };
+        cs[at + k].set((v >> shift) as u8);
+    }
+}
+
+/// A read of `n` bytes, signed or not, as an `int`.
+fn int_ref(b: BytesAt<'_>, i: Int, n: usize, signed: bool, e: Symbol, what: &str) -> Int {
+    let v = int_bytes_read(b, i, n, e, what);
+    if signed {
+        let shift = 64 - 8 * n as u32;
+        i64_to_int(((v << shift) as i64) >> shift)
+    } else {
+        crate::fixed::u64_to_int(v)
+    }
+}
+
+/// A write of `x`, of the width's range, signed or not.
+fn int_set(b: BytesAt<'_>, i: Int, x: Int, n: usize, signed: bool, e: Symbol, what: &str) {
+    let bits = 8 * n as u32;
+    let (lo, hi): (i128, i128) = if signed {
+        (-(1i128 << (bits - 1)), (1i128 << (bits - 1)) - 1)
+    } else {
+        (0, (1i128 << bits) - 1)
+    };
+    match crate::int::int_to_i128(x) {
+        Some(v) if lo <= v && v <= hi => int_bytes_write(b, i, n, v as u64, e, what),
+        _ => fail(&format!("{what}: a value past the width's range")),
+    }
+}
+
+macro_rules! byte_ints {
+    ($($r:ident $s:ident $n:literal $signed:literal $rn:literal $sn:literal;)*) => {$(
+        pub fn $r(b: BytesAt<'_>, i: Int, e: Symbol) -> Int {
+            int_ref(b, i, $n, $signed, e, $rn)
+        }
+        pub fn $s(b: BytesAt<'_>, i: Int, x: Int, e: Symbol) {
+            int_set(b, i, x, $n, $signed, e, $sn)
+        }
+    )*};
+}
+
+byte_ints! {
+    bytevector_u16_ref bytevector_u16_set_x 2 false "bytevector-u16-ref" "bytevector-u16-set!";
+    bytevector_s16_ref bytevector_s16_set_x 2 true "bytevector-s16-ref" "bytevector-s16-set!";
+    bytevector_u32_ref bytevector_u32_set_x 4 false "bytevector-u32-ref" "bytevector-u32-set!";
+    bytevector_s32_ref bytevector_s32_set_x 4 true "bytevector-s32-ref" "bytevector-s32-set!";
+    bytevector_u64_ref bytevector_u64_set_x 8 false "bytevector-u64-ref" "bytevector-u64-set!";
+    bytevector_s64_ref bytevector_s64_set_x 8 true "bytevector-s64-ref" "bytevector-s64-set!";
 }
 
 pub fn bytevector_copy(b: BytesAt<'_>, start: Int, end: Int) -> Bytes {
@@ -1102,6 +1192,69 @@ pub fn write_file(path: Str, data: BytesAt<'_>) -> Sum {
 /// may hold its old contents, its new, nothing, or be missing.
 pub fn write_file_unflushed(path: Str, data: BytesAt<'_>) -> Sum {
     written(replace_file_bytes(&path.text(), &to_vec(data), false))
+}
+
+// Files appended to, renamed, deleted; directories made (Fixpt's
+// 405e0505, kayak's request; C674): so that a program keeps a log and
+// tidies up without starting `rm` or `mkdir`.
+
+/// The bytes at the file's end in one write (`O_APPEND`), the file made if
+/// there is none, nothing flushed to the disk.
+pub(crate) fn append_file_bytes(path: &str, bytes: &[u8]) -> std::io::Result<()> {
+    let mut f = std::fs::OpenOptions::new()
+        .append(true)
+        .create(true)
+        .open(path)?;
+    f.write_all(bytes)
+}
+
+/// `(append-file path data)`.
+pub fn append_file(path: Str, data: BytesAt<'_>) -> Sum {
+    written(append_file_bytes(&path.text(), &to_vec(data)))
+}
+
+/// `(rename-file from to)`: POSIX's `rename`, atomic, replacing what is
+/// there.
+pub fn rename_file(from: Str, to: Str) -> Sum {
+    written(std::fs::rename(&*from.text(), &*to.text()))
+}
+
+/// What `delete-file` of `path` did: `gone` if there was none; a
+/// directory's, a failure.
+pub(crate) fn deleted(r: std::io::Result<()>) -> Sum {
+    match r {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            static C: SumOf<()> = SumOf::new(crate::tag_lit!("gone"), crate::Held::UNIT);
+            C.sum()
+        }
+        r => written(r),
+    }
+}
+
+/// `(delete-file path)`.
+pub fn delete_file(path: Str) -> Sum {
+    deleted(std::fs::remove_file(&*path.text()))
+}
+
+/// What `make-directory` of `path` did: `exists` if a directory is there;
+/// anything else there, a failure.
+pub(crate) fn directory_made(path: &str, r: std::io::Result<()>) -> Sum {
+    match r {
+        Err(e)
+            if e.kind() == std::io::ErrorKind::AlreadyExists
+                && std::path::Path::new(path).is_dir() =>
+        {
+            static C: SumOf<()> = SumOf::new(crate::tag_lit!("exists"), crate::Held::UNIT);
+            C.sum()
+        }
+        r => written(r),
+    }
+}
+
+/// `(make-directory path)`: one directory, not its parents.
+pub fn make_directory(path: Str) -> Sum {
+    let p = path.text();
+    directory_made(&p, std::fs::create_dir(&*p))
 }
 
 pub(crate) fn write_file_bytes(path: &str, bytes: &[u8]) -> std::io::Result<()> {

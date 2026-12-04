@@ -243,6 +243,101 @@ pub fn bytes_set_w_x(b: i64, i: i64, x: i64) -> () {
     }
 }
 
+// Multi-byte integers in bytes (Fixpt's f16bc984, kayak's request; C674):
+// `n` bytes at `i` of bytevector `b`, signed or not, of endianness `e` (the
+// symbol `little` or `big`, anything else failing the run), read as an
+// `int`'s word (a `u64` past a fixnum a bignum), or written from one of the
+// width's range (else a failure).
+pub fn byte_int_big_p(e: i64) -> bool {
+    let s = symbol_text(e);
+    if string_eq_p(s, str_lit!("big")) {
+        true
+    } else if string_eq_p(s, str_lit!("little")) {
+        false
+    } else {
+        failed_with_x(str_lit!("an endianness is `little` or `big`"));
+        false
+    }
+}
+
+#[inline]
+pub fn byte_int_in_p(b: i64, i: i64, n: i64) -> bool {
+    (in_range_p(b, i) && in_range_p(b, i64_plus(i, i64_minus(n, 1i64))))
+}
+
+/// The bytes from the most significant, `k` of `n` taken.
+pub fn word_int_got(mut b: i64, mut i: i64, mut n: i64, mut big: bool, mut k: i64, mut acc: Int) -> Int {
+    loop {
+        if i64_gt_eq(k, n) {
+            return acc;
+        } else {
+            (k, acc) = (i64_plus(k, 1i64), _plus(_star(acc, int_lit(256)), i64_to_int(byte_at(b, i64_plus(i, if big {
+                k
+            } else {
+                i64_minus(i64_minus(n, 1i64), k)
+            })))));
+            continue;
+        }
+    }
+}
+
+pub fn byte_int_ref_w_x(b: i64, i: i64, n: i64, signed: bool, e: i64) -> i64 {
+    let big = byte_int_big_p(e);
+    if byte_int_in_p(b, i, n) {
+        let u = word_int_got(b, i, n, big, 0i64, int_lit(0));
+        let half = arithmetic_shift(int_lit(1), i64_to_int(i64_minus(i64_star(8i64, n), 1i64)));
+        int_value_x(if (signed && _gt_eq(u, half)) {
+            _minus(u, _star(int_lit(2), half))
+        } else {
+            u
+        })
+    } else {
+        0i64
+    }
+}
+
+/// Byte `k`, from the least significant, of `v` (two's complement).
+pub fn word_int_put_x(mut b: i64, mut i: i64, mut n: i64, mut big: bool, mut k: i64, mut v: Int) -> () {
+    loop {
+        if i64_gt_eq(k, n) {
+            return ();
+        } else {
+            byte_set_x(b, i64_plus(i, if big {
+                i64_minus(i64_minus(n, 1i64), k)
+            } else {
+                k
+            }), int_to_i64(modulo(v, int_lit(256))));
+            (k, v) = (i64_plus(k, 1i64), arithmetic_shift(v, int_lit(-8)));
+            continue;
+        }
+    }
+}
+
+pub fn byte_int_set_w_x(b: i64, i: i64, x: i64, n: i64, signed: bool, e: i64) -> i64 {
+    let big = byte_int_big_p(e);
+    let v = int_of(x);
+    let bits = i64_to_int(i64_star(8i64, n));
+    let lo = if signed {
+        _minus(int_lit(0), arithmetic_shift(int_lit(1), _minus(bits, int_lit(1))))
+    } else {
+        int_lit(0)
+    };
+    let hi = _minus(arithmetic_shift(int_lit(1), if signed {
+        _minus(bits, int_lit(1))
+    } else {
+        bits
+    }), int_lit(1));
+    if (_lt(v, lo) || _gt(v, hi)) {
+        failed_with_x(str_lit!("a value past the width's range"));
+        w_unit()
+    } else if byte_int_in_p(b, i, n) {
+        word_int_put_x(b, i, n, big, 0i64, v);
+        w_unit()
+    } else {
+        w_unit()
+    }
+}
+
 pub fn raw_copied_into_x(mut to: i64, mut at: i64, mut from: i64, mut i: i64, mut n: i64) -> () {
     loop {
         if i64_gt_eq(i, n) {
@@ -782,6 +877,37 @@ pub fn written_word_x(r: kayak_rt::Sum) -> i64 {
     if tag_ == const { kayak_rt::tag_hash("done") } {
         let u: () = kayak_rt::sum_payload::<()>(tagcase_);
         sum_word_x(str_lit!("done"), w_unit())
+    } else if tag_ == const { kayak_rt::tag_hash("failed") } {
+        let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
+        sum_word_x(str_lit!("failed"), io_error_word_x(e))
+    } else { unreachable!() }
+}
+
+// `delete-file`'s and `make-directory`'s outcomes as words (C674).
+pub fn deleted_word_x(r: kayak_rt::Sum) -> i64 {
+    let tagcase_ = r;
+    let tag_ = kayak_rt::sum_tag(tagcase_);
+    if tag_ == const { kayak_rt::tag_hash("done") } {
+        let u: () = kayak_rt::sum_payload::<()>(tagcase_);
+        sum_word_x(str_lit!("done"), w_unit())
+    } else if tag_ == const { kayak_rt::tag_hash("gone") } {
+        let u: () = kayak_rt::sum_payload::<()>(tagcase_);
+        sum_word_x(str_lit!("gone"), w_unit())
+    } else if tag_ == const { kayak_rt::tag_hash("failed") } {
+        let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
+        sum_word_x(str_lit!("failed"), io_error_word_x(e))
+    } else { unreachable!() }
+}
+
+pub fn made_dir_word_x(r: kayak_rt::Sum) -> i64 {
+    let tagcase_ = r;
+    let tag_ = kayak_rt::sum_tag(tagcase_);
+    if tag_ == const { kayak_rt::tag_hash("done") } {
+        let u: () = kayak_rt::sum_payload::<()>(tagcase_);
+        sum_word_x(str_lit!("done"), w_unit())
+    } else if tag_ == const { kayak_rt::tag_hash("exists") } {
+        let u: () = kayak_rt::sum_payload::<()>(tagcase_);
+        sum_word_x(str_lit!("exists"), w_unit())
     } else if tag_ == const { kayak_rt::tag_hash("failed") } {
         let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
         sum_word_x(str_lit!("failed"), io_error_word_x(e))

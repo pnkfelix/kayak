@@ -210,6 +210,19 @@ pub fn i64_to_int(n: i64) -> Int {
     Int::of_i64(n)
 }
 
+/// An `int` as an `i128`, if it is one of `i64`'s range or `u64`'s
+/// (all the multi-byte writes take, C674); else none.
+pub fn int_to_i128(n: Int) -> Option<i128> {
+    match n.view() {
+        IntView::Small(v) => Some(v as i128),
+        IntView::Big(b) => match (b.negative(), b.limbs()) {
+            (false, [m]) => Some(*m as i128),
+            (true, [m]) if *m <= 1 << 63 => Some(-(*m as i128)),
+            _ => None,
+        },
+    }
+}
+
 #[inline]
 pub fn zero_p(n: Int) -> bool {
     n.small() == Some(0)

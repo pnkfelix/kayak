@@ -2972,9 +2972,18 @@ rest, counted so (`run-fixpt-programs`, 102), and kc has none of it:
     `bytevector-{u,s}{16,32,64}-ref` and `-set!` and `bytes-…-ref`, the
     endianness a symbol (f16bc984); `map-file` (41d5672e); `append-file`,
     `rename-file`, `delete-file`, `make-directory` (405e0505). Names
-    given by `built-in.py`; kc, the engine and KFX have none yet
-    (`run/byte-ints.fx`, `native/byte-int-edges.fx`): the db sprint's
-    next steps (`docs/research/db-architecture.md` §1, §F).
+    given by `built-in.py`. Carried (C674), but for `map-file` (to be
+    renamed `mmap-file` in Fixpt's next release, the user's, 2026-12-04:
+    not yet): KFX (kayak-rt), the engine (the word machine) and tier 1
+    (by name, and Fixpt's `%fx26-bytevector-int-ref-at` and `-set-at!`).
+    Not yet:
+    - `bytes-…-ref` and `append-file` of a view: KFX has no `bytesof`
+      (nor `bytes-slice`, `bytevector <: bytes`), so KFX's `append-file`
+      takes a whole bytevector (a subset of Fixpt's), and Fixpt's
+      `run/byte-ints.fx` and `native/byte-int-edges.fx` stay refused.
+    - kc's native back end: no file I/O for a program (`read-file`,
+      `write-file`, these four), and of bytevectors only
+      `bytevector-u8-ref` (C529): the multi-byte ones with the rest.
   - **`make-pinned-bytevector`** (74ab64ff): a bytevector that never
     moves, its run of chunks marked in place (`run/pinned-bytevector.fx`);
     `map-file`'s bytes are such a run.

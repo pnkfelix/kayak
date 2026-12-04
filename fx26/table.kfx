@@ -214,7 +214,16 @@
         ;; `flush` (Fixpt's 3d3fb596; C634): 281.
         "flush"
         ;; A datum as the machines write it (Fixpt's 33b3eb34): 282.
-        "%written"))
+        "%written"
+        ;; Multi-byte integers (Fixpt's f16bc984, kayak's request; C674): 283 to
+        ;; 288 the reads, 289 to 294 the writes.
+        "bytevector-u16-ref" "bytevector-s16-ref" "bytevector-u32-ref" "bytevector-s32-ref"
+        "bytevector-u64-ref" "bytevector-s64-ref"
+        "bytevector-u16-set!" "bytevector-s16-set!" "bytevector-u32-set!" "bytevector-s32-set!"
+        "bytevector-u64-set!" "bytevector-s64-set!"
+        ;; Files appended to, renamed, deleted; a directory made (Fixpt's
+        ;; 405e0505; C674): 295 to 298.
+        "append-file" "rename-file" "delete-file" "make-directory"))
 
 (define-rec
   (list-position (subr kfx (string strings i64) i64)

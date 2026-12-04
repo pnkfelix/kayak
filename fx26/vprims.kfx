@@ -705,6 +705,24 @@
         ;; `%written` (Fixpt's 33b3eb34): a datum as the machines write it,
         ;; tier 1's writer, a string.
         ((i64= op 282) (string-word! (written a)))
+        ;; Multi-byte integers (C674): the width 2, 4, 8, signed or not.
+        ((i64= op 283) (byte-int-ref-w! a (fixnum-value b) 2 #f c))
+        ((i64= op 284) (byte-int-ref-w! a (fixnum-value b) 2 #t c))
+        ((i64= op 285) (byte-int-ref-w! a (fixnum-value b) 4 #f c))
+        ((i64= op 286) (byte-int-ref-w! a (fixnum-value b) 4 #t c))
+        ((i64= op 287) (byte-int-ref-w! a (fixnum-value b) 8 #f c))
+        ((i64= op 288) (byte-int-ref-w! a (fixnum-value b) 8 #t c))
+        ((i64= op 289) (byte-int-set-w! a (fixnum-value b) c 2 #f (pair-car (pair-cdr r2))))
+        ((i64= op 290) (byte-int-set-w! a (fixnum-value b) c 2 #t (pair-car (pair-cdr r2))))
+        ((i64= op 291) (byte-int-set-w! a (fixnum-value b) c 4 #f (pair-car (pair-cdr r2))))
+        ((i64= op 292) (byte-int-set-w! a (fixnum-value b) c 4 #t (pair-car (pair-cdr r2))))
+        ((i64= op 293) (byte-int-set-w! a (fixnum-value b) c 8 #f (pair-car (pair-cdr r2))))
+        ((i64= op 294) (byte-int-set-w! a (fixnum-value b) c 8 #t (pair-car (pair-cdr r2))))
+        ;; Files appended to, renamed, deleted; a directory made (C674).
+        ((i64= op 295) (written-word! (append-file (word-string a) (word-kfx-bytes b))))
+        ((i64= op 296) (written-word! (rename-file (word-string a) (word-string b))))
+        ((i64= op 297) (deleted-word! (delete-file (word-string a))))
+        ((i64= op 298) (made-dir-word! (make-directory (word-string a))))
         ;; Strings at a region (C285), hand-written (gen-vprims.py has them not).
         ((i64= op 250) (string-made! (fixnum-value a) b))
         ((i64= op 255) (string-made! (fixnum-value b) c))

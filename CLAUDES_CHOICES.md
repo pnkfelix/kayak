@@ -22043,3 +22043,42 @@ and C672 (old kc bugs its new programs found), then applied again.
   (TODO §68). Restored from C672 and checked with `--all`: every job
   passed (8 min 02 s), every answer kept this machine's at 405e0505, none
   dropped, 65 new; kc-bench all faster (-16% to -21%).
+
+## C674. Multi-byte integers in bytes, and files appended to, renamed, deleted, a directory made (2026-12-04)
+
+The user: "Do the file operations and multi-byte operations first. Don't
+do `map-file` yet; Fixpt team wants to rename it to `mmap-file` in their
+next release". Fixpt's f16bc984 and 405e0505 (pinned since C673), our
+`docs/requests/fixpt-fast-data.md` items 1 and 4.
+- **KFX** (kc and the db are KFX): the types in `kfx/check-defs.kfx`,
+  Fixpt's (`standard.rs`), but `append-file` of a whole bytevector, not
+  `(bytesof r)`: KFX has no views yet, so a subset; the file operations
+  on `emit.kfx`'s list of what a task's runner does (`async_io.rs`).
+  kayak-rt (`world.rs`): `bytevector-{u,s}{16,32,64}-ref` and `-set!`,
+  any offset, the endianness the symbol `little` or `big` (else a
+  failure), a read an `int` (a `u64` past a fixnum a bignum,
+  `fixed::u64_to_int`), a write of the width's range (`int_to_i128`,
+  new) or a failure; `append-file` (`O_APPEND`, made if none, not
+  flushed), `rename-file`, `delete-file` (`gone` if none), `make-directory`
+  (`exists` if a directory is there).
+- **The engine** (its word machine, `fx26/vprims.kfx` by hand as `flush`
+  was): numbers 283 to 298 in `fx26/table.kfx`, arities in `prims.kfx`,
+  helpers in `vwords.kfx` (`byte-int-ref-w!`, `byte-int-set-w!`,
+  `deleted-word!`, `made-dir-word!`).
+- **Tier 1** (`cells/cprims.kfx`, 241 to 258): by name, and Fixpt's
+  compiler's forms where the endianness is quoted,
+  `%fx26-bytevector-int-ref-at` and `-set-at!` (its `byte_int` code:
+  the width 1 to 3, 4 signed, 8 big); the four file operations.
+- **Not yet** (TODO §65): `bytes-…-ref` and `append-file` of a view (KFX's
+  `bytesof`), so Fixpt's `run/byte-ints.fx` and `byte-int-edges.fx` stay
+  refused; kc's native back end, which has no file I/O for a program and
+  of bytevectors only `bytevector-u8-ref`; `map-file`.
+- **Tests**: `tests/kfx-io/file-ops.kfx` and `byte-ints.kfx`, Fixpt's
+  and kfx's Rust alike (output, status 3 and 0, the files left);
+  `io-programs.py` now compares a directory left too (`files_in` walks).
+  `tests/fx26-kayak/datum/byte-ints.fx`: the engine, and tier 1 on
+  Fixpt's words and on kayak's, agree with Fixpt (a quoted endianness
+  and a variable's; a `u64` past a fixnum each way). By hand, the
+  engine's file operations (`done done done done gone`).
+- **Checked** (the sprint's gate): the pre-check (49 s), the corpus
+  re-blessed and run.

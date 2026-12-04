@@ -273,6 +273,22 @@
  index, the value): the layout only a hint, the array's own read."
 (define o-flatarray-ref-at i64 239)
 (define o-flatarray-set-at i64 240)
+"Multi-byte integers in bytes (Fixpt's f16bc984, kayak's request; C674): by
+ name, 241 to 246 the reads (u16, s16, u32, s32, u64, s64), 247 to 252
+ the writes; where the endianness is a constant, Fixpt's compiler's forms,
+ the width, sign and endianness one code (`byte_int`: 1, 2, 3 the width
+ 16, 32, 64; 4 signed; 8 big), the array, the code, the index (and the
+ value)."
+(define o-byte-int-ref i64 241)
+(define o-byte-int-set i64 247)
+(define o-byte-int-ref-at i64 253)
+(define o-byte-int-set-at i64 254)
+"Files appended to, renamed, deleted; a directory made (Fixpt's 405e0505;
+ C674)."
+(define o-append-file i64 255)
+(define o-rename-file i64 256)
+(define o-delete-file i64 257)
+(define o-make-directory i64 258)
 (define o-fixed i64 1000)
 (define o-f64 i64 1200)
 (define o-f32-ops i64 1300)
@@ -379,6 +395,15 @@
          (pdef "%fx26-make-flatarray" 3 3 o-make-flatarray) (pdef "%fx26-flatarray-ref" 2 2 o-flatarray-ref)
          (pdef "%fx26-flatarray-set!" 3 3 o-flatarray-set) (pdef "%fx26-flatarray-length" 1 1 o-flatarray-length)
          (pdef "%fx26-flatarray-ref-at" 3 3 o-flatarray-ref-at) (pdef "%fx26-flatarray-set-at!" 4 4 o-flatarray-set-at)
+         (pdef "bytevector-u16-ref" 3 3 o-byte-int-ref) (pdef "bytevector-s16-ref" 3 3 (i64+ o-byte-int-ref 1))
+         (pdef "bytevector-u32-ref" 3 3 (i64+ o-byte-int-ref 2)) (pdef "bytevector-s32-ref" 3 3 (i64+ o-byte-int-ref 3))
+         (pdef "bytevector-u64-ref" 3 3 (i64+ o-byte-int-ref 4)) (pdef "bytevector-s64-ref" 3 3 (i64+ o-byte-int-ref 5))
+         (pdef "bytevector-u16-set!" 4 4 o-byte-int-set) (pdef "bytevector-s16-set!" 4 4 (i64+ o-byte-int-set 1))
+         (pdef "bytevector-u32-set!" 4 4 (i64+ o-byte-int-set 2)) (pdef "bytevector-s32-set!" 4 4 (i64+ o-byte-int-set 3))
+         (pdef "bytevector-u64-set!" 4 4 (i64+ o-byte-int-set 4)) (pdef "bytevector-s64-set!" 4 4 (i64+ o-byte-int-set 5))
+         (pdef "%fx26-bytevector-int-ref-at" 3 3 o-byte-int-ref-at) (pdef "%fx26-bytevector-int-set-at!" 4 4 o-byte-int-set-at)
+         (pdef "%fx26-append-file" 2 2 o-append-file) (pdef "%fx26-rename-file" 2 2 o-rename-file)
+         (pdef "%fx26-delete-file" 1 1 o-delete-file) (pdef "%fx26-make-directory" 1 1 o-make-directory)
          (pdef "make-bytevector" 1 2 o-make-bytevector) (pdef "bytevector-length" 1 1 o-bytevector-length)
          (pdef "bytevector-u8-ref" 2 2 o-bytevector-ref) (pdef "bytevector-u8-set!" 3 3 o-bytevector-set)
          (pdef "%fx26-bytevector-u8-set!" 3 3 o-fx26-bytevector-set) (pdef "%fx26-bytevector-copy" 3 3 o-bytevector-copy)
@@ -1812,6 +1837,22 @@
       ((i64= op o-process-signal) (begin (process-signal (i64->int (fix-val a)) (i64->int (fix-val b))) v-unit-word))
       ((i64= op o-process-exit) (process-how! (process-exit (i64->int (fix-val a)))))
       ((i64= op o-process-news) (fix (int->i64 (process-news))))
+      ((i64= op o-append-file)
+       (cond ((not (str? a)) (expected! "a string"))
+             ((not (is-kind? b k-bytevector)) (expected! "a bytevector"))
+             (else
+              (let ((kb (the (bytevectorof @c) (make-bytevector (i64->int (bv-length b)) (int->u8 0)))))
+                (begin (kfx-bytes-of! kb b 0 (bv-length b)) (io-done! (append-file (string-text a) kb)))))))
+      ((i64= op o-rename-file)
+       (if (and (str? a) (str? b)) (io-done! (rename-file (string-text a) (string-text b))) (expected! "a string")))
+      ((i64= op o-delete-file)
+       (if (str? a)
+           (tagcase (delete-file (string-text a)) (done u (io-sum! "done" v-unit-word)) (gone u (io-sum! "gone" v-unit-word)) (failed e (io-failed! e)))
+           (expected! "a string")))
+      ((i64= op o-make-directory)
+       (if (str? a)
+           (tagcase (make-directory (string-text a)) (done u (io-sum! "done" v-unit-word)) (exists u (io-sum! "exists" v-unit-word)) (failed e (io-failed! e)))
+           (expected! "a string")))
       ((i64= op o-write-file)
        (cond ((not (str? a)) (expected! "a string"))
              ((not (is-kind? b k-bytevector)) (expected! "a bytevector"))
@@ -1928,6 +1969,61 @@
             (kfx-bytes-of! kb b 0 (bv-length b))
             (let ((got ((proj rep-nodes @c) kb (rp-strings-of names))))
               (frozen2! k-product (rp-nodes-word! (extract got 1)) (rp-symbols-word! (extract got 2)))))))))
+
+"A multi-byte integer's code by its name's place (u16, s16, u32, s32,
+ u64, s64), little-endian; endianness `e`'s bit (8 big, 0 little), or -1."
+(define byte-int-code (subr kfx (i64) i64)
+  (lambda (k) (cond ((i64= k 0) 1) ((i64= k 1) 5) ((i64= k 2) 2) ((i64= k 3) 6) ((i64= k 4) 3) (else 7))))
+(define byte-int-endian (subr cread (i64) i64)
+  (lambda (e)
+    (if (is-kind? e k-symbol)
+        (let ((s (symbol-text e))) (cond ((string=? s "big") 8) ((string=? s "little") 0) (else -1)))
+        -1)))
+(define byte-int-width (subr kfx (i64) i64)
+  (lambda (code) (let ((w (i64-and code 3))) (cond ((i64= w 1) 2) ((i64= w 2) 4) (else 8)))))
+(define byte-int-fits? (subr cm (i64 i64 i64) bool)
+  (lambda (v i n)
+    (and (is-fixnum? i) (i64>= (fix-val i) 0) (i64<= (i64+ (fix-val i) n) (bv-length v)))))
+(define-rec
+  (byte-int-got (subr cm (i64 i64 i64 bool i64 int) int)
+    (lambda (v at n big k acc)
+      (if (i64>= k n)
+          acc
+          (byte-int-got v at n big (i64+ k 1)
+                        (+ (* acc 256) (i64->int (bv-ref v (i64+ at (if big k (i64- (i64- n 1) k)))))))))))
+(define-rec
+  (byte-int-put! (subr cm (i64 i64 i64 bool i64 int) unit)
+    (lambda (v at n big k x)
+      (if (i64>= k n)
+          #u
+          (begin (bv-set! v (i64+ at (if big (i64- (i64- n 1) k) k)) (int->i64 (modulo x 256)))
+                 (byte-int-put! v at n big (i64+ k 1) (arithmetic-shift x -8)))))))
+"Code `code`'s read at `i` of bytevector `v`: an exact integer, a bignum
+ past a fixnum."
+(define byte-int-ref! (subr cm (i64 i64 i64) i64)
+  (lambda (v code i)
+    (let ((n (byte-int-width code)))
+      (cond ((not (bv? v)) (expected! "a bytevector"))
+            ((not (byte-int-fits? v i n)) (fail! "an index out of range"))
+            (else
+             (let* ((u (byte-int-got v (fix-val i) n (i64> (i64-and code 8) 0) 0 0))
+                    (half (arithmetic-shift 1 (i64->int (i64- (i64* 8 n) 1)))))
+               (int-value! (if (and (i64> (i64-and code 4) 0) (>= u half)) (- u (* 2 half)) u))))))))
+"Its write of `x`, one of the width's range, else a failure."
+(define byte-int-set! (subr cm (i64 i64 i64 i64) i64)
+  (lambda (v code i x)
+    (let* ((n (byte-int-width code))
+           (signed (i64> (i64-and code 4) 0))
+           (bits (i64->int (i64* 8 n))))
+      (cond ((not (bv? v)) (expected! "a bytevector"))
+            ((not (is-integer? x)) (expected! "an exact integer"))
+            ((not (byte-int-fits? v i n)) (fail! "an index out of range"))
+            (else
+             (let ((y (int-of x)))
+               (if (or (< y (if signed (- 0 (arithmetic-shift 1 (- bits 1))) 0))
+                       (> y (- (arithmetic-shift 1 (if signed (- bits 1) bits)) 1)))
+                   (fail! "a value past the width's range")
+                   (begin (byte-int-put! v (fix-val i) n (i64> (i64-and code 8) 0) 0 y) v-unit-word))))))))
 
 (define prim-apply! (subr cm (i64) i64)
   (lambda (p)
@@ -2360,6 +2456,15 @@
                  ((not (flat-bits-ok? (fix-val (slot-of a 2)) x)) (expected! (flat-bits-expected (fix-val (slot-of a 2)))))
                  (else (let* ((code (fix-val (slot-of a 2))) (size (flat-size code)))
                          (begin (bytes-put! (address a) (i64* i size) size (flat-bits code x) 0) v-unit-word))))))
+        ((and (i64>= op o-byte-int-ref) (i64< op o-byte-int-set))
+         (let ((e (byte-int-endian c)))
+           (if (i64< e 0) (fail! "an endianness is `little` or `big`") (byte-int-ref! a (i64+ (byte-int-code (i64- op o-byte-int-ref)) e) b))))
+        ((and (i64>= op o-byte-int-set) (i64< op o-byte-int-ref-at))
+         (let ((e (byte-int-endian (parg 3))))
+           (if (i64< e 0) (fail! "an endianness is `little` or `big`") (byte-int-set! a (i64+ (byte-int-code (i64- op o-byte-int-set)) e) b c))))
+        ((i64= op o-byte-int-ref-at) (byte-int-ref! a (fix-val b) c))
+        ((i64= op o-byte-int-set-at) (byte-int-set! a (fix-val b) c (parg 3)))
+        ((and (i64>= op o-append-file) (i64<= op o-make-directory)) (io-op! op a b c))
         ((i64= op o-flatarray-length) (fix (i64-quotient (suffix-bytes a) (flat-size (fix-val (slot-of a 2))))))
         ((i64= op o-make-bytevector)
          (cond ((not (is-fixnum? a)) (expected! machine-word))

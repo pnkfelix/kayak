@@ -89,6 +89,55 @@
 (define bytes-set-w! (subr hp (i64 i64 i64) unit)
   (lambda (b i x) (if (in-range? b i) (byte-set! b i x) #u)))
 
+"Multi-byte integers in bytes (Fixpt's f16bc984, kayak's request; C674):
+ `n` bytes at `i` of bytevector `b`, signed or not, of endianness `e` (the
+ symbol `little` or `big`, anything else failing the run), read as an
+ `int`'s word (a `u64` past a fixnum a bignum), or written from one of the
+ width's range (else a failure)."
+(define byte-int-big? (subr hp (i64) bool)
+  (lambda (e)
+    (let ((s (symbol-text e)))
+      (cond ((string=? s "big") #t)
+            ((string=? s "little") #f)
+            (else (begin (failed-with! "an endianness is `little` or `big`") #f))))))
+(define byte-int-in? (subr hp (i64 i64 i64) bool)
+  (lambda (b i n) (and (in-range? b i) (in-range? b (i64+ i (i64- n 1))))))
+(define-rec
+  (word-int-got (subr hp (i64 i64 i64 bool i64 int) int)
+    (lambda (b i n big k acc)
+      "The bytes from the most significant, `k` of `n` taken."
+      (if (i64>= k n)
+          acc
+          (word-int-got b i n big (i64+ k 1)
+                        (+ (* acc 256) (i64->int (byte-at b (i64+ i (if big k (i64- (i64- n 1) k)))))))))))
+(define byte-int-ref-w! (subr hp (i64 i64 i64 bool i64) i64)
+  (lambda (b i n signed e)
+    (let ((big (byte-int-big? e)))
+      (if (byte-int-in? b i n)
+          (let* ((u (word-int-got b i n big 0 0))
+                 (half (arithmetic-shift 1 (i64->int (i64- (i64* 8 n) 1)))))
+            (int-value! (if (and signed (>= u half)) (- u (* 2 half)) u)))
+          0))))
+(define-rec
+  (word-int-put! (subr hp (i64 i64 i64 bool i64 int) unit)
+    (lambda (b i n big k v)
+      "Byte `k`, from the least significant, of `v` (two's complement)."
+      (if (i64>= k n)
+          #u
+          (begin (byte-set! b (i64+ i (if big (i64- (i64- n 1) k) k)) (int->i64 (modulo v 256)))
+                 (word-int-put! b i n big (i64+ k 1) (arithmetic-shift v -8)))))))
+(define byte-int-set-w! (subr hp (i64 i64 i64 i64 bool i64) i64)
+  (lambda (b i x n signed e)
+    (let* ((big (byte-int-big? e))
+           (v (int-of x))
+           (bits (i64->int (i64* 8 n)))
+           (lo (if signed (- 0 (arithmetic-shift 1 (- bits 1))) 0))
+           (hi (- (arithmetic-shift 1 (if signed (- bits 1) bits)) 1)))
+      (cond ((or (< v lo) (> v hi)) (begin (failed-with! "a value past the width's range") w-unit))
+            ((byte-int-in? b i n) (begin (word-int-put! b i n big 0 v) w-unit))
+            (else w-unit)))))
+
+
 (define-rec
   (raw-copied-into! (subr hp (i64 i64 i64 i64 i64) unit)
     (lambda (to at from i n) (if (i64>= i n) #u (begin (raw-set! to (i64+ at i) (raw-ref from i)) (raw-copied-into! to at from (i64+ i 1) n))))))
@@ -332,6 +381,12 @@
 
 (define written-word! (subr (maxeff hp (alloc @c)) ((sumof (done unit) (failed io-error))) i64)
   (lambda (r) (tagcase r (done u (sum-word! "done" w-unit)) (failed e (sum-word! "failed" (io-error-word! e))))))
+
+"`delete-file`'s and `make-directory`'s outcomes as words (C674)."
+(define deleted-word! (subr (maxeff hp (alloc @c)) ((sumof (done unit) (gone unit) (failed io-error))) i64)
+  (lambda (r) (tagcase r (done u (sum-word! "done" w-unit)) (gone u (sum-word! "gone" w-unit)) (failed e (sum-word! "failed" (io-error-word! e))))))
+(define made-dir-word! (subr (maxeff hp (alloc @c)) ((sumof (done unit) (exists unit) (failed io-error))) i64)
+  (lambda (r) (tagcase r (done u (sum-word! "done" w-unit)) (exists u (sum-word! "exists" w-unit)) (failed e (sum-word! "failed" (io-error-word! e))))))
 
 (define-rec
   (strings-word! (subr (maxeff hp (alloc @c)) (strings) i64)
