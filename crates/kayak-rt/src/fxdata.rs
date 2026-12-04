@@ -25,6 +25,39 @@
 use crate::value::Value;
 use crate::{HeapWord, Int, Sum, Symbol};
 use std::collections::HashMap;
+use std::hash::{BuildHasherDefault, Hasher};
+use std::rc::Rc;
+
+/// The encoder's tables' hash (C685: SipHash was a fifth of a save): an
+/// address's or a number's, multiplied; a key's bytes, FNV-1a's.
+#[derive(Default)]
+struct Mix(u64);
+
+impl Hasher for Mix {
+    fn finish(&self) -> u64 {
+        self.0
+    }
+    fn write(&mut self, bytes: &[u8]) {
+        let mut h = self.0 ^ 0xcbf2_9ce4_8422_2325;
+        for b in bytes {
+            h = (h ^ u64::from(*b)).wrapping_mul(0x0100_0000_01b3);
+        }
+        self.0 = h;
+    }
+    fn write_u32(&mut self, n: u32) {
+        self.write_u64(u64::from(n));
+    }
+    fn write_u64(&mut self, n: u64) {
+        self.0 = (self.0 ^ n)
+            .wrapping_mul(0x9e37_79b9_7f4a_7c15)
+            .rotate_left(29);
+    }
+    fn write_usize(&mut self, n: usize) {
+        self.write_u64(n as u64);
+    }
+}
+
+type Fast = BuildHasherDefault<Mix>;
 
 /// The format's first bytes and version.
 const MAGIC: &[u8; 3] = b"FXD";
@@ -219,7 +252,24 @@ fn symbol_name(w: HeapWord) -> Option<String> {
     (w.kind() == Some(SYMBOL_KIND)).then(|| Symbol::of_word(w).name().text())
 }
 
+thread_local! {
+    /// Each description compiled once (C685): kfx's are static quotes
+    /// (`quoted!`), so a description's word names it for the run.
+    static PLANS: std::cell::RefCell<HashMap<usize, Rc<Plan>, Fast>> = Default::default();
+}
+
 impl Plan {
+    /// Description `d` compiled, once a thread (`PLANS`).
+    pub fn cached(d: Value) -> Rc<Plan> {
+        let key = d.word().raw();
+        if let Some(p) = PLANS.with(|m| m.borrow().get(&key).cloned()) {
+            return p;
+        }
+        let p = Rc::new(Plan::of(d));
+        PLANS.with(|m| m.borrow_mut().insert(key, p.clone()));
+        p
+    }
+
     /// Description `d` compiled.
     pub fn of(d: Value) -> Plan {
         let mut c = Compiler {
@@ -565,8 +615,8 @@ fn leaf_bytes(w: HeapWord, out: &mut Vec<u8>) {
         out.extend_from_slice(bytes);
     };
     match kind_of(w) {
-        Some(SYMBOL_KIND) => text(out, T_SYMBOL, Symbol::of_word(w).name().text().as_bytes()),
-        Some(STRING_KIND) => text(out, T_STRING, w.to_str().text().as_bytes()),
+        Some(SYMBOL_KIND) => points_utf8(Symbol::of_word(w).name().points(), T_SYMBOL, out),
+        Some(STRING_KIND) => points_utf8(w.to_str().points(), T_STRING, out),
         Some(UTF8_KIND | UTF8_ASCII_KIND) => {
             text(out, T_UTF8, crate::Utf8::of_word(w).as_str().as_bytes())
         }
@@ -579,83 +629,178 @@ fn leaf_bytes(w: HeapWord, out: &mut Vec<u8>) {
     }
 }
 
-/// The parts of node `w` that are parts of the value: a pair's two, a
-/// product's fields, a sum's value.
-fn parts(w: HeapWord) -> Vec<HeapWord> {
+/// The parts of node `w` that are parts of the value, into `out` (cleared
+/// first): a pair's two, a product's fields, a sum's value.
+fn parts(w: HeapWord, out: &mut Vec<HeapWord>) {
+    out.clear();
     if w.is_pair() {
         let (a, d) = w.pair_words();
-        return vec![a, d];
+        out.extend([a, d]);
+        return;
     }
     match kind_of(w) {
-        Some(PRODUCT_KIND) => (0..field_count(w)).map(|i| field(w, i)).collect(),
-        Some(SUM_KIND) => vec![field(w, 1)],
-        _ => Vec::new(),
+        Some(PRODUCT_KIND) => out.extend((0..field_count(w)).map(|i| field(w, i))),
+        Some(SUM_KIND) => out.push(field(w, 1)),
+        _ => {}
     }
 }
 
-/// A sum's tag's name: how the encoder matches it to an arm (kayak's tags
-/// are one object a crate, not interned, C504).
-fn sum_tag(w: HeapWord) -> String {
-    symbol_name(field(w, 0)).unwrap_or_default()
+/// A text's code points as the format writes a text: `tag`, its UTF-8's
+/// length, its UTF-8 (C685: from the string where it is, no `String` made).
+fn points_utf8(ps: &[u32], tag: u8, out: &mut Vec<u8>) {
+    let ch = |c: u32| char::from_u32(c).unwrap_or(char::REPLACEMENT_CHARACTER);
+    out.push(tag);
+    if ps.iter().all(|&c| c < 0x80) {
+        uleb(out, ps.len() as u64);
+        out.extend(ps.iter().map(|&c| c as u8));
+    } else {
+        uleb(out, ps.iter().map(|&c| ch(c).len_utf8() as u64).sum());
+        let mut buf = [0u8; 4];
+        for &c in ps {
+            out.extend_from_slice(ch(c).encode_utf8(&mut buf).as_bytes());
+        }
+    }
 }
+
+/// A sum's tag's name, its code points: how the encoder matches it to an
+/// arm (kayak's tags are one object a crate, not interned, C504).
+fn sum_tag(w: HeapWord) -> &'static [u32] {
+    let t = field(w, 0);
+    if t.kind() == Some(SYMBOL_KIND) {
+        Symbol::of_word(t).name().points()
+    } else {
+        &[]
+    }
+}
+
+/// The structures seen, each numbered (`number`): a structure's key's
+/// bytes in one arena, found by their hash, so a node costs no allocation
+/// of its own (C685: a `Vec` a key was a third of a large value's encoding).
+struct Keys {
+    arena: Vec<u8>,
+    spans: Vec<(u32, u32)>,
+    /// A hash's first structure, and each structure's next of the same hash.
+    first: HashMap<u64, u32, Fast>,
+    next: Vec<u32>,
+}
+
+impl Keys {
+    /// Key `k`'s number: an earlier structure's, or the next.
+    fn intern(&mut self, k: &[u8]) -> u32 {
+        let mut h = Mix::default();
+        h.write(k);
+        let h = h.finish();
+        let mut at = self.first.get(&h).copied().unwrap_or(u32::MAX);
+        while at != u32::MAX {
+            let (s, l) = self.spans[at as usize];
+            if &self.arena[s as usize..(s + l) as usize] == k {
+                return at;
+            }
+            at = self.next[at as usize];
+        }
+        let id = self.spans.len() as u32;
+        self.spans.push((self.arena.len() as u32, k.len() as u32));
+        self.arena.extend_from_slice(k);
+        self.next.push(self.first.insert(h, id).unwrap_or(u32::MAX));
+        id
+    }
+}
+
+/// An object entered and not yet numbered (`number`): met again before it
+/// is, it is its own part, a cycle.
+const PENDING: u32 = u32::MAX;
 
 /// Each node of `x` numbered by its structure (Fixpt's first pass): two
 /// nodes equal in structure, one number. Keyed by object, so a shared
-/// object is walked once.
-fn number(x: HeapWord) -> Result<HashMap<usize, u32>, Unwritable> {
-    let mut ids: HashMap<usize, u32> = HashMap::new();
-    let mut by_key: HashMap<Vec<u8>, u32> = HashMap::new();
-    let mut on_path: std::collections::HashSet<usize> = Default::default();
-    let mut stack = vec![(x, false)];
-    while let Some((v, expanded)) = stack.pop() {
-        if !is_node(v) || (!expanded && ids.contains_key(&v.raw())) {
-            continue;
-        }
-        if !expanded {
-            if !on_path.insert(v.raw()) {
-                return Err(Unwritable::Cyclic);
-            }
-            stack.push((v, true));
-            for p in parts(v).into_iter().rev() {
-                if is_node(p) && !ids.contains_key(&p.raw()) {
-                    if on_path.contains(&p.raw()) {
-                        return Err(Unwritable::Cyclic);
+/// object is walked once. With the count of distinct structures.
+fn number(x: HeapWord) -> Result<(HashMap<usize, u32, Fast>, usize), Unwritable> {
+    let mut ids: HashMap<usize, u32, Fast> = HashMap::default();
+    let mut keys = Keys {
+        arena: Vec::new(),
+        spans: Vec::new(),
+        first: HashMap::default(),
+        next: Vec::new(),
+    };
+    let mut ps: Vec<HeapWord> = Vec::new();
+    let mut key: Vec<u8> = Vec::with_capacity(64);
+    // Post-order: each node's number pushed on `got` as it is found, so a
+    // node expanded finds its parts' numbers there, last first, with no
+    // lookup (C685: two hash operations a node, not one more a part).
+    let mut got: Vec<u32> = Vec::new();
+    enum Step {
+        Visit(HeapWord),
+        Expand(HeapWord, usize),
+    }
+    let mut stack = vec![Step::Visit(x)];
+    while let Some(step) = stack.pop() {
+        match step {
+            Step::Visit(v) => {
+                // The value itself an atom: nothing numbered (its parts are
+                // pushed only if nodes).
+                if !is_node(v) {
+                    continue;
+                }
+                match ids.entry(v.raw()) {
+                    std::collections::hash_map::Entry::Occupied(o) => {
+                        if *o.get() == PENDING {
+                            return Err(Unwritable::Cyclic);
+                        }
+                        got.push(*o.get());
+                        continue;
                     }
-                    stack.push((p, false));
+                    std::collections::hash_map::Entry::Vacant(e) => {
+                        e.insert(PENDING);
+                    }
+                }
+                parts(v, &mut ps);
+                let nodes = ps.iter().filter(|p| is_node(**p)).count();
+                stack.push(Step::Expand(v, nodes));
+                for &p in ps.iter().rev() {
+                    if is_node(p) {
+                        stack.push(Step::Visit(p));
+                    }
                 }
             }
-            continue;
-        }
-        let mut key = Vec::new();
-        let ps = parts(v);
-        if v.is_pair() {
-            key.push(T_PAIR);
-        } else if kind_of(v) == Some(PRODUCT_KIND) {
-            key.push(T_PRODUCT);
-            uleb(&mut key, ps.len() as u64);
-        } else if kind_of(v) == Some(SUM_KIND) {
-            key.push(T_SUM);
-            let t = sum_tag(v);
-            uleb(&mut key, t.len() as u64);
-            key.extend_from_slice(t.as_bytes());
-        } else {
-            leaf_bytes(v, &mut key);
-        }
-        for p in ps {
-            if is_node(p) {
-                key.push(0xff);
-                key.extend_from_slice(&ids[&p.raw()].to_le_bytes());
-            } else if write_atom(p, &mut key).is_none() {
-                key.push(0xfe);
-                key.extend_from_slice(&p.raw().to_le_bytes());
+            Step::Expand(v, nodes) => {
+                key.clear();
+                parts(v, &mut ps);
+                if v.is_pair() {
+                    key.push(T_PAIR);
+                } else if kind_of(v) == Some(PRODUCT_KIND) {
+                    key.push(T_PRODUCT);
+                    uleb(&mut key, ps.len() as u64);
+                } else if kind_of(v) == Some(SUM_KIND) {
+                    key.push(T_SUM);
+                    let t = sum_tag(v);
+                    uleb(&mut key, t.len() as u64);
+                    for &c in t {
+                        uleb(&mut key, u64::from(c));
+                    }
+                } else {
+                    leaf_bytes(v, &mut key);
+                }
+                let first = got.len() - nodes;
+                let mut k = first;
+                for &p in &ps {
+                    if is_node(p) {
+                        key.push(0xff);
+                        key.extend_from_slice(&got[k].to_le_bytes());
+                        k += 1;
+                    } else if write_atom(p, &mut key).is_none() {
+                        key.push(0xfe);
+                        key.extend_from_slice(&p.raw().to_le_bytes());
+                    }
+                }
+                got.truncate(first);
+                let id = keys.intern(&key);
+                got.push(id);
+                if let Some(slot) = ids.get_mut(&v.raw()) {
+                    *slot = id;
+                }
             }
         }
-        let next = by_key.len() as u32;
-        let id = *by_key.entry(key).or_insert(next);
-        ids.insert(v.raw(), id);
-        on_path.remove(&v.raw());
     }
-    Ok(ids)
+    Ok((ids, keys.spans.len()))
 }
 
 /// Whether atom `w` is of kind `k`: an integer in its range too.
@@ -689,19 +834,21 @@ fn admits(k: Kind, w: HeapWord) -> bool {
 
 /// `x`, of the type `plan` describes, as bytes; or why it has none.
 pub fn encode(plan: &Plan, x: HeapWord) -> Result<Vec<u8>, Unwritable> {
-    let ids = number(x)?;
+    let (ids, distinct) = number(x)?;
     let mut out = Vec::with_capacity(64);
     out.extend_from_slice(MAGIC);
     out.push(VERSION);
     out.extend_from_slice(&plan.fingerprint.to_le_bytes());
-    let mut written: HashMap<u32, u64> = HashMap::new();
+    // Each distinct part's number in the bytes, once written (`u64::MAX` not).
+    let mut written: Vec<u64> = vec![u64::MAX; distinct];
     let mut count = 0u64;
     let ill = |_: HeapWord| -> ! { crate::fail("data->bytes: a value not of the type described") };
     let mut stack = vec![(x, plan.start)];
     while let Some((v, n)) = stack.pop() {
         if is_node(v) {
             let id = ids[&v.raw()];
-            if let Some(&k) = written.get(&id) {
+            let k = written[id as usize];
+            if k != u64::MAX {
                 out.push(T_REF);
                 uleb(&mut out, k);
                 continue;
@@ -715,7 +862,7 @@ pub fn encode(plan: &Plan, x: HeapWord) -> Result<Vec<u8>, Unwritable> {
                 let as_unit = ks.contains(&Kind::Unit) && is_unit(v);
                 if !as_unit && kind_of(v) == Some(SYMBOL_KIND) {
                     if is_node(v) {
-                        written.insert(ids[&v.raw()], count);
+                        written[ids[&v.raw()] as usize] = count;
                     }
                     count += 1;
                     leaf_bytes(v, &mut out);
@@ -732,7 +879,7 @@ pub fn encode(plan: &Plan, x: HeapWord) -> Result<Vec<u8>, Unwritable> {
                 if !ok {
                     ill(v);
                 }
-                written.insert(ids[&v.raw()], count);
+                written[ids[&v.raw()] as usize] = count;
                 count += 1;
                 leaf_bytes(v, &mut out);
             }
@@ -741,7 +888,7 @@ pub fn encode(plan: &Plan, x: HeapWord) -> Result<Vec<u8>, Unwritable> {
                 if !v.is_pair() {
                     ill(v);
                 }
-                written.insert(ids[&v.raw()], count);
+                written[ids[&v.raw()] as usize] = count;
                 count += 1;
                 out.push(T_PAIR);
                 let (car, cdr) = v.pair_words();
@@ -752,7 +899,7 @@ pub fn encode(plan: &Plan, x: HeapWord) -> Result<Vec<u8>, Unwritable> {
                 if !(kind_of(v) == Some(PRODUCT_KIND) && field_count(v) == fs.len()) {
                     ill(v);
                 }
-                written.insert(ids[&v.raw()], count);
+                written[ids[&v.raw()] as usize] = count;
                 count += 1;
                 out.push(T_PRODUCT);
                 for (i, f) in fs.iter().enumerate().rev() {
@@ -766,9 +913,9 @@ pub fn encode(plan: &Plan, x: HeapWord) -> Result<Vec<u8>, Unwritable> {
                 let tag = sum_tag(v);
                 let k = arms
                     .iter()
-                    .position(|a| a.name == tag)
+                    .position(|a| a.name.chars().map(u32::from).eq(tag.iter().copied()))
                     .unwrap_or_else(|| ill(v));
-                written.insert(ids[&v.raw()], count);
+                written[ids[&v.raw()] as usize] = count;
                 count += 1;
                 out.push(T_SUM);
                 uleb(&mut out, k as u64);
@@ -782,7 +929,7 @@ pub fn encode(plan: &Plan, x: HeapWord) -> Result<Vec<u8>, Unwritable> {
 /// `(data->bytes T x)` (kfx's call, the description its quote): `(data
 /// BYTES)`, `(cyclic #u)` or `(gensym #u)`.
 pub fn data_to_bytes<T: crate::Trace<Stored = HeapWord>>(desc: Value, x: T) -> Sum {
-    let plan = Plan::of(desc);
+    let plan = Plan::cached(desc);
     match encode(&plan, crate::Trace::store(x)) {
         Ok(bytes) => crate::sum_of(crate::tag_lit!("data"), crate::world::bytes_of(bytes)),
         Err(Unwritable::Cyclic) => crate::sum_of(crate::tag_lit!("cyclic"), ()),
@@ -1158,12 +1305,15 @@ impl<'b> Reader<'b> {
     }
 
     /// A list (`(7 a (10 n))` under its name): its items, each by `item`, in
-    /// a loop, not a recursion; a pair or its tail a reference too.
+    /// a loop, not a recursion; a pair or its tail a reference too. The
+    /// items read so far a list in the heap, reversed (C685: the stack's
+    /// words are the roots, conservative, so a `Vec` of them would not be,
+    /// and a collection while a long list is read moved them).
     pub fn list<T: crate::Trace + 'static>(
         &mut self,
         item: &dyn Fn(&mut Self) -> Result<T, usize>,
     ) -> Result<crate::List<T>, usize> {
-        let mut items = Vec::new();
+        let mut items: crate::List<T> = crate::nil();
         let mut opened = Vec::new();
         let mut back: Vec<usize> = Vec::new();
         loop {
@@ -1176,7 +1326,8 @@ impl<'b> Reader<'b> {
                 T_PAIR => {
                     let k = self.open(T_PAIR)?;
                     opened.push(k);
-                    items.push(item(self)?);
+                    let x = item(self)?;
+                    items = crate::heap_cons(x, items);
                 }
                 T_REF => {
                     // A tail read again where it was written first.
@@ -1202,10 +1353,7 @@ impl<'b> Reader<'b> {
         for k in opened.into_iter().rev() {
             self.end(k);
         }
-        Ok(items
-            .into_iter()
-            .rev()
-            .fold(crate::nil(), |acc, x| crate::heap_cons(x, acc)))
+        Ok(crate::reverse(items))
     }
 
     /// The value read, if nothing follows it.
@@ -1241,7 +1389,7 @@ pub fn bytes_to_data<T: crate::Trace + 'static>(
     decode: impl Fn(&mut Reader) -> Result<T, usize>,
 ) -> Sum {
     let bytes = crate::world::to_vec(b);
-    let plan = Plan::of(desc);
+    let plan = Plan::cached(desc);
     let bad = |k: usize| crate::sum_of(crate::tag_lit!("bad"), crate::i64_to_int(k as i64));
     if bytes.len() < HEADER || &bytes[..3] != MAGIC || bytes[3] != VERSION {
         return bad(0);
@@ -1279,6 +1427,35 @@ mod tests {
                 b'F', b'X', b'D', 0x01, 0x2f, 0xfb, 0x6a, 0x4c, 0xaf, 0x84, 0xc6, 0x50, 0x0f, 0x01,
                 0x01, 0x0f, 0x01, 0x7e, 0x09
             ]
+        );
+    }
+
+    /// A long list of strings read back with collections, minor and full,
+    /// while it is read (C685: its items were a `Vec`, which no root sees,
+    /// and a collection moved them; kc's 773 KB `checks` read so failed).
+    #[test]
+    fn a_list_read_across_collections() {
+        use super::Reader;
+        let strs = crate::quoted!(r##"(9 0 (7 2 (10 0)))"##);
+        let xs = (0..400).rev().fold(nil(), |acc, i| {
+            heap_cons(crate::leak_string(format!("s{i}")), acc)
+        });
+        let enc = super::encode(&super::Plan::of(strs), crate::Trace::store(xs)).expect("bytes");
+        let n = std::cell::Cell::new(0);
+        let got = super::bytes_to_data(strs, bytes_of(&enc), |r: &mut Reader| {
+            r.list(&|r: &mut Reader| {
+                n.set(n.get() + 1);
+                if n.get() % 50 == 0 {
+                    crate::obj::collect::collect_minor();
+                    kayak_heap::collect::collect();
+                }
+                r.string()
+            })
+        });
+        let want: Vec<String> = (0..400).map(|i| format!("\"s{i}\"")).collect();
+        assert_eq!(
+            shown_as::<crate::List<crate::Str>>(got),
+            format!("(data ({}))", want.join(" "))
         );
     }
 

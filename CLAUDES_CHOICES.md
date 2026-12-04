@@ -22357,3 +22357,24 @@ half, after C683's runtime).
 - **Not yet**: the engine's and tier 1's forms; kc's database (step 3).
 - **Checked** (the sprint's gate): the pre-check, the corpus (112 agree,
   its Rust as Fixpt's), clippy.
+
+## C685. fxdata: a list read across a collection; the encoder's tables (2026-12-04)
+
+Found while putting kc's database values in bytes (step 3 of
+`docs/research/data-bytes.md`, not committed: see below).
+- **The bug** (C683's): `Reader::list` kept the items read in a Rust
+  `Vec`, which no root sees (kayak-rt's roots are the stacks, scanned
+  conservatively), so a collection while a long list was read moved them:
+  kc's `fsum` (773 KB, 289,054 parts) read back as a `sexp` whose tags
+  were not `sexp`'s. Now the items are a list in the heap, reversed as
+  read, then reversed. Test `a_list_read_across_collections` (collections,
+  minor and full, every 50 items); with the `Vec` it aborts.
+- **The encoder**: each description compiled once a thread (`Plan::cached`,
+  kfx's descriptions being static quotes); its tables hashed by `Mix` (a
+  multiply), not SipHash; the structures' keys in one arena (`Keys`), no
+  `Vec` a node; numbering post-order, each part's number on a stack, no
+  lookup a part; texts written from their code points where they are,
+  no `String` made; `written` a vector by number. `fsum`'s numbering
+  103 → 55 ms, its encoding 77 ms in all.
+- **Checked**: kayak-rt's tests, clippy; the corpus (`data-bytes`'s bytes
+  Fixpt's still).
