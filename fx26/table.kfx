@@ -243,7 +243,9 @@
 
 (define prim-number (subr loading (string) i64)
   (lambda (n)
-    (let ((i (list-position n prim-list 0)))
+    ;; `mmap-file` read whole, as Fixpt's evaluator written in FX-26 reads
+    ;; it (C689): `read-file`'s, its bytes the engine's.
+    (let ((i (list-position (if (string=? n "mmap-file") "read-file" n) prim-list 0)))
       (cond ((i64>= i 0) i)
             ((string-member? n f32-names) (i64+ f32-base (list-position n f32-names 0)))
             ((not (string=? (fixed-type n) "")) (i64+ fixed-base (intern! n)))

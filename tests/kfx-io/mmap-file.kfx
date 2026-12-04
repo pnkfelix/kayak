@@ -1,0 +1,60 @@
+"`mmap-file` (Fixpt's 91d966cc, its TODO §337, 2; C689), as Fixpt's
+ `fixpt-cli/tests/programs/mmap-file.fx`: a file as frozen bytes, mapped
+ where it is large enough (byte `i` is `7i mod 251`, 200,003 of them),
+ read where not (\"héllo\"); a directory and a missing file, failures.
+ Each file written here first. Status 0 if all is as said, else which
+ check failed, a bit each; a slice of the large one read twice, after
+ its whole was dropped and a collection may have run."
+
+(define-rec
+  (filled! (subr (maxeff (write @b) (read @globals) spin) ((bytevectorof @b) int int) unit)
+    (lambda (b i n)
+      (if (= i n) #u (begin (bytevector-u8-set! b i (int->u8 (modulo (* 7 i) 251))) (filled! b (+ i 1) n))))))
+
+(define large (subr (io fs-read) (string) int)
+  (lambda (p)
+    (tagcase (mmap-file p)
+      (data b (if (and (= (bytes-length b) 200003) (= (u8->int (bytes-u8-ref b 0)) 0)
+                       (= (u8->int (bytes-u8-ref b 200002)) 187)
+                       (= (bytes-u32-ref b 100000 'little) 3923958740)
+                       (= (bytes-u64-ref (bytes-slice b 150001 150020) 0 'big) 5355158598683817083))
+                  0
+                  1))
+      (failed e 1))))
+
+(define small (subr (io fs-read) (string) int)
+  (lambda (p)
+    (tagcase (mmap-file p)
+      (data b (tagcase (bytes->utf8 b) (text u (if (= (bytes-length b) 6) 0 2)) (bad k 2)))
+      (failed e 2))))
+
+(define fails (subr (io fs-read) (string int) int)
+  (lambda (p bit) (tagcase (mmap-file p) (data b bit) (failed e 0))))
+
+"A slice of the large file, its whole no longer held: kept by the slice."
+(define kept (subr (io fs-read) (string) (sumof (some bytes) (none unit)))
+  (lambda (p) (tagcase (mmap-file p) (data b (sum some (bytes-slice b 199990 200003))) (failed e (sum none #u)))))
+
+(define-rec
+  (churn (subr (maxeff (alloc @b) (read @b) (read @globals) spin) (int (listof int @b)) int)
+    (lambda (n acc) (if (= n 0) (if (null? acc) 0 (car acc)) (churn (- n 1) (cons n acc))))))
+
+(define main (subr (maxeff (io fs-read) (io fs-write) (io stdout) (alloc @b) (read @b) (write @b) spin (read @globals))
+                   () int)
+  (lambda ()
+    (let ((big (the (bytevectorof @b) (make-bytevector 200003 (int->u8 0)))))
+      (begin
+        (filled! big 0 200003)
+        (tagcase (write-file "large" big) (done u #u) (failed e (begin (write-out "unwritten\n") #u)))
+        (tagcase (write-file "small" (utf8->bytes (string->utf8 "héllo"))) (done u #u) (failed e (begin (write-out "unwritten\n") #u)))
+        (tagcase (make-directory "dir") (done u #u) (exists u #u) (failed e (begin (write-out "no directory\n") #u)))
+        (let ((s (kept "large")))
+          (begin
+            (churn 300000 nil)
+            (+ (large "large")
+               (+ (small "small")
+                  (+ (fails "dir" 4)
+                     (+ (fails "missing" 8)
+                        (tagcase s
+                          (some v (if (= (u8->int (bytes-u8-ref v 12)) (modulo (* 7 200002) 251)) 0 16))
+                          (none u 16))))))))))))

@@ -19,6 +19,8 @@
 use kayak_layout as layout;
 
 #[allow(unsafe_code)]
+pub mod bus;
+#[allow(unsafe_code)]
 pub mod collect;
 #[allow(unsafe_code)]
 pub mod frames;

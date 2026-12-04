@@ -701,7 +701,7 @@ pub const fn bytes_words(n: usize) -> usize {
 
 /// A bytevector's header, of `n` bytes: its suffix's bytes, the length's
 /// word and the bytes' words, as Fixpt's `alloc` counts them.
-const fn bytes_head(n: usize) -> u64 {
+pub(crate) const fn bytes_head(n: usize) -> u64 {
     layout::header(
         kayak_layout::kind("bytevector"),
         0,
@@ -795,6 +795,18 @@ pub(crate) fn bytes_kept(bytes: &[u8]) -> &'static [Cell<u64>] {
     #[cfg(feature = "heap-stats")]
     crate::census::object(ws.as_ptr() as usize, 8 * ws.len(), trace_nothing);
     ws
+}
+
+/// A bytevector of the `n` bytes of open file `fd`, mapped, not read
+/// (`mmap-file`, C689: `kayak_heap::space::mapped_words`); none where it
+/// cannot be mapped.
+pub(crate) fn bytes_mapped(fd: i32, n: usize) -> Option<Bytes> {
+    let p = space::mapped_words(fd, n, [bytes_head(n), n as u64])?;
+    // SAFETY: a bytevector's words, `mapped_words`'s: its header, its
+    // length and its bytes, kept while a word reaches them (a large object
+    // of the heap); frozen, never written.
+    let ws = unsafe { std::slice::from_raw_parts(p.cast::<Cell<u64>>(), bytes_words(n)) };
+    Some(bytes_at(ws))
 }
 
 /// A bytevector literal's object (`#u8(…)`, `#u8"…"`, C527): `bytes`,

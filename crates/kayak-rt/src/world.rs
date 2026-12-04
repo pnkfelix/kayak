@@ -1136,6 +1136,59 @@ pub(crate) fn read_regular_file(path: &str) -> std::io::Result<Vec<u8>> {
     std::fs::read(path)
 }
 
+/// The least a file `mmap-file` maps, in bytes (Fixpt's `MAP_FILE_LEAST`):
+/// a smaller one is read.
+const MAP_FILE_LEAST: usize = 1 << 16;
+
+/// `(mmap-file path)` (Fixpt's 91d966cc, its `TODO.md` §337, 2; C689): a
+/// regular file's bytes, frozen, as `read-file` gives them, but mapped
+/// privately and read-only into a large object of the heap
+/// (`kayak_heap::space::mapped_words`), so that only the pages touched are
+/// read; given back when no collection reaches it. One smaller than
+/// `MAP_FILE_LEAST`, or one that cannot be mapped, read whole. Refused as
+/// `read-file` refuses (a directory, a FIFO). Its contents are the file's
+/// while no one writes it in place (kayak-db's files are replaced by a
+/// rename); cut short meanwhile, a read past its new end ends the run,
+/// said, with 70 (`kayak_heap::bus`).
+pub fn mmap_file(path: Str) -> Sum {
+    read_file_answer_bytes(mapped_regular_file(&path.text()))
+}
+
+fn mapped_regular_file(path: &str) -> std::io::Result<Bytes> {
+    use std::io::Read as _;
+    use std::os::fd::AsRawFd as _;
+    let meta = std::fs::metadata(path)?;
+    if meta.is_dir() {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::IsADirectory,
+            "is a directory",
+        ));
+    }
+    if !meta.is_file() {
+        return Err(std::io::Error::other(
+            "not a regular file, which could wait on another program",
+        ));
+    }
+    let mut f = std::fs::File::open(path)?;
+    let n = usize::try_from(f.metadata()?.len()).map_err(std::io::Error::other)?;
+    if n >= MAP_FILE_LEAST
+        && let Some(b) = crate::obj::bytes_mapped(f.as_raw_fd(), n)
+    {
+        crate::stats::note::<Bytes>(n);
+        return Ok(b);
+    }
+    let mut v = Vec::with_capacity(n);
+    f.read_to_end(&mut v)?;
+    Ok(bytes_of(v))
+}
+
+fn read_file_answer_bytes(r: std::io::Result<Bytes>) -> Sum {
+    match r {
+        Ok(b) => sum_of(crate::tag_lit!("data"), b),
+        Err(e) => sum_of(crate::tag_lit!("failed"), io_error(&e)),
+    }
+}
+
 /// `read-file`'s answer, of what the system gave (C381: in the async mode,
 /// a worker of the runner's reads it; the answer is made here, in the
 /// program's heap).

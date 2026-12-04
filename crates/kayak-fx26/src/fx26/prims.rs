@@ -238,7 +238,7 @@ pub fn prim_arity(n: Str) -> i64 {
         3i64
     } else if string_member_p(n, kayak_rt::heap_cons(str_lit!("i64-shl"), kayak_rt::heap_cons(str_lit!("i64-shr"), kayak_rt::heap_cons(str_lit!("write-file"), kayak_rt::nil())))) {
         2i64
-    } else if string_member_p(n, kayak_rt::heap_cons(str_lit!("write-out"), kayak_rt::heap_cons(str_lit!("write-err"), kayak_rt::heap_cons(str_lit!("exit"), kayak_rt::heap_cons(str_lit!("read-file"), kayak_rt::heap_cons(str_lit!("list-dir"), kayak_rt::heap_cons(str_lit!("sleep-until"), kayak_rt::nil()))))))) {
+    } else if string_member_p(n, kayak_rt::heap_cons(str_lit!("write-out"), kayak_rt::heap_cons(str_lit!("write-err"), kayak_rt::heap_cons(str_lit!("exit"), kayak_rt::heap_cons(str_lit!("read-file"), kayak_rt::heap_cons(str_lit!("mmap-file"), kayak_rt::heap_cons(str_lit!("list-dir"), kayak_rt::heap_cons(str_lit!("sleep-until"), kayak_rt::nil())))))))) {
         1i64
     } else if string_member_p(n, kayak_rt::heap_cons(str_lit!("read-line"), kayak_rt::heap_cons(str_lit!("clock"), kayak_rt::heap_cons(str_lit!("args"), kayak_rt::nil())))) {
         0i64
@@ -1209,7 +1209,7 @@ pub fn apply_prim(n: Str, xs: Vals) -> kayak_rt::data::DataAt<'static, Val> {
             let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
             v_sum(str_lit!("failed"), io_error_val(e))
         } else { unreachable!() }
-    } else if string_eq_p(n, str_lit!("read-file")) {
+    } else if (string_eq_p(n, str_lit!("read-file")) || string_eq_p(n, str_lit!("mmap-file"))) {
         let tagcase_ = the::<kayak_rt::Sum>(read_file(string_of(a)));
         let tag_ = kayak_rt::sum_tag(tagcase_);
         if tag_ == const { kayak_rt::tag_hash("data") } {

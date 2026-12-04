@@ -142,7 +142,7 @@
           ((string-member? n (list "bloblet-ref" "bloblet-byte")) 2)
           ((string-member? n (list "bloblet-set!" "bloblet-set-byte!")) 3)
           ((string-member? n (list "i64-shl" "i64-shr" "write-file")) 2)
-          ((string-member? n (list "write-out" "write-err" "exit" "read-file" "list-dir" "sleep-until")) 1)
+          ((string-member? n (list "write-out" "write-err" "exit" "read-file" "mmap-file" "list-dir" "sleep-until")) 1)
           ((string-member? n (list "read-line" "clock" "args")) 0)
           ;; The rest of FX-26's I/O (C232).
           ((string-member? n (list "read-byte" "stdin-ready?" "terminal-raw" "terminal-restore" "terminal-size")) 0)
@@ -449,7 +449,8 @@
                (size p (v-sum "size" (v-product (list "rows" "columns") (vals-array (list (v-int (extract p rows)) (v-int (extract p columns)))))))
                (not-a-terminal u (v-sum "not-a-terminal" (v-unit)))
                (failed e (v-sum "failed" (io-error-val e)))))
-            ((string=? n "read-file")
+            ;; `mmap-file` read whole, as Fixpt's evaluator reads it (C689).
+            ((or (string=? n "read-file") (string=? n "mmap-file"))
              (tagcase (the (sumof (data (bytevectorof @c)) (failed io-error)) (read-file (string-of a)))
                (data d (v-sum "data" (v-bytes d))) (failed e (v-sum "failed" (io-error-val e)))))
             ((string=? n "write-file") (write-outcome (write-file (string-of a) (bytes-of b))))

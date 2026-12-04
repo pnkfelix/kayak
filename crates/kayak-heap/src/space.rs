@@ -1826,6 +1826,20 @@ fn free_retired() {
     };
     let poison = stress() > 0 || poison();
     for (p, w, _) in ready {
+        if let Some((base, len)) = mapped_taken(p) {
+            // A file mapped (`mapped_words`): unmapped, no longer watched.
+            crate::bus::unwatch(base + os_page());
+            // SAFETY: the mapping `mapped_words` made, which no thread
+            // reaches and no collection's view has; unmapped once, as it
+            // left `MAPPED` once.
+            unsafe {
+                libc::munmap(
+                    std::ptr::with_exposed_provenance_mut::<libc::c_void>(base),
+                    len,
+                )
+            };
+            continue;
+        }
         let at = std::ptr::with_exposed_provenance_mut::<u64>(p);
         // SAFETY: a large object `large` made, of `w` words, which no
         // thread reaches (no collection did) and no collection's view
@@ -2006,6 +2020,107 @@ pub fn my_page_words() -> Vec<usize> {
 #[inline]
 pub fn my_number() -> u64 {
     BUMP.with(|b| b.me.get())
+}
+
+/// Large objects that are files mapped (`mmap-file`, Fixpt's `TODO.md`
+/// §337, 2): each one's first word, and its mapping's start and bytes,
+/// unmapped where another large object is freed (`free_retired`).
+static MAPPED: Mutex<Vec<(usize, usize, usize)>> = Mutex::new(Vec::new());
+
+/// The system's page, in bytes.
+fn os_page() -> usize {
+    static PAGE: AtomicUsize = AtomicUsize::new(0);
+    match PAGE.load(Ordering::Relaxed) {
+        0 => {
+            // SAFETY: asking the system its page size.
+            let p = usize::try_from(unsafe { libc::sysconf(libc::_SC_PAGESIZE) }).unwrap_or(4096);
+            PAGE.store(p, Ordering::Relaxed);
+            p
+        }
+        p => p,
+    }
+}
+
+/// A large object of the `n` bytes of open file `fd` (`n` past 0), not
+/// read (`mmap-file`, Fixpt's `Heap::map_bytes`): a page of its own, its
+/// last two words `head` (a bytevector's header and length), then the
+/// file mapped privately and read-only from the next page, so that only
+/// the pages touched are read. A read past the file's end, it cut short by
+/// another program meanwhile, ends the run, said (`bus`). Counted toward
+/// the next collection as one page; one that no collection reaches is
+/// unmapped. None where it cannot be mapped (the caller reads the file).
+pub fn mapped_words(fd: i32, n: usize, head: [u64; 2]) -> Option<*mut u64> {
+    let page = os_page();
+    let len = page + n.div_ceil(page) * page;
+    // SAFETY: an anonymous private mapping, of no memory of ours; then the
+    // file over all of it but its first page, which that mapping holds.
+    let base = unsafe {
+        let m = libc::mmap(
+            std::ptr::null_mut(),
+            len,
+            libc::PROT_READ | libc::PROT_WRITE,
+            libc::MAP_PRIVATE | libc::MAP_ANONYMOUS,
+            -1,
+            0,
+        );
+        if m == libc::MAP_FAILED {
+            return None;
+        }
+        let f = libc::mmap(
+            m.cast::<u8>().add(page).cast(),
+            len - page,
+            libc::PROT_READ,
+            libc::MAP_PRIVATE | libc::MAP_FIXED,
+            fd,
+            0,
+        );
+        if f == libc::MAP_FAILED {
+            libc::munmap(m, len);
+            return None;
+        }
+        m.cast::<u8>()
+    };
+    if !crate::bus::watch(base.addr() + page, base.addr() + len) {
+        // SAFETY: the mapping just made, which nothing has seen.
+        unsafe { libc::munmap(base.cast(), len) };
+        return None;
+    }
+    // Unmapped by its address (`free_retired`).
+    let _ = base.expose_provenance();
+    // SAFETY: the first page's last two words, of the mapping just made.
+    let p = unsafe { base.add(page - 16) }.cast::<u64>();
+    // SAFETY: as above: ours, writable, aligned.
+    unsafe {
+        p.write(head[0]);
+        p.add(1).write(head[1]);
+    }
+    // Found again by its address, as any large object (`word_mut`).
+    let _ = p.expose_provenance();
+    let w = 2 + n.div_ceil(8);
+    BUMP.with(|b| {
+        note_me(b);
+        b.since.set(b.since.get() + 1);
+        b.large_pages.set(b.large_pages.get() + 1);
+        b.taken.set(b.taken.get() + 1);
+        let mut large = LARGE.lock().unwrap_or_else(|e| e.into_inner());
+        let i = large.partition_point(|&(q, _, _)| q < p.addr());
+        large.insert(i, (p.addr(), w, b.me.get()));
+        b.young_large.borrow_mut().push(p.addr());
+    });
+    MAPPED
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .push((p.addr(), base.addr(), len));
+    Some(p)
+}
+
+/// The mapping of large object `p`, if it is a file mapped, taken out of
+/// `MAPPED`: its start and bytes.
+fn mapped_taken(p: usize) -> Option<(usize, usize)> {
+    let mut m = MAPPED.lock().unwrap_or_else(|e| e.into_inner());
+    let i = m.iter().position(|&(q, _, _)| q == p)?;
+    let (_, base, len) = m.swap_remove(i);
+    Some((base, len))
 }
 
 #[cfg(test)]

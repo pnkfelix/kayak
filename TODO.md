@@ -2986,7 +2986,12 @@ rest, counted so (`run-fixpt-programs`, 102), and kc has none of it:
     `(bytes->data T b)`, `gensym?`: Fixpt's `run/data-bytes.fx` refused by
     both. The binary form for the db's values (`db-binary.md`, §E).
   - **`map-file` is `mmap-file`** (5f014d1a), the user's awaited rename:
-    still not carried (C674's "not yet"), now under its name.
+    carried (C689): KFX maps it into a large object of kayak-rt's heap
+    (`kayak_heap::space::mapped_words`, unmapped once unreached; a read
+    cut short ends the run with 70, `kayak_heap::bus`); the engine and
+    tier 1 read it whole, as Fixpt's evaluator written in FX-26 does.
+    `tests/kfx-io/mmap-file.kfx` agrees with Fixpt. Not yet: kc's back
+    end (no file I/O for a program, as below); `bytes-as-utf8`.
 - **Since the pin moved to Fixpt 405e0505 (C673)**, not carried:
   - **kayak's fast-data request, answered** (`docs/requests/fixpt-fast-data.md`
     items 1, 2 and 4; Fixpt's TODO §337): multi-byte integers in bytes,

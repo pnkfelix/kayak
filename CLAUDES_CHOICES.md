@@ -22464,3 +22464,37 @@ was still 16.6 ms of load, two thirds of it not the program's read.
   comment 137 → 120, error 149 → 132, undo 203 → 183, fix-forward 280 →
   238 ms.
 - **Checked**: the pre-check, the corpus, clippy.
+
+## C689. `mmap-file` carried: a file mapped into kayak-rt's heap (2026-12-04)
+
+Found measuring the database's part of kc's load (perf, `plain` 1000
+body, 20 ms of 68): 8.3 ms of it is the first key's shard read, which
+reads the program's 4.8 MB segment whole (`read-file`: the `read`, a
+zeroed large object, the bytes copied in), where kayak-db 8's lazy reading
+touches its tables and a few records. The user had asked to carry Fixpt's
+`mmap-file` once renamed (it is, at the pin since C681), and for mapped
+slices of large input; and: "if you find yourself needing something that
+KFX lacks ... just fix it".
+- **KFX**: `(mmap-file path)`, Fixpt's type, `(subr (io fs-read) (string)
+  (sumof (data bytes) (failed io-error)))`. kayak-rt's `mmap_file` maps a
+  regular file of 64 KiB or more (Fixpt's `MAP_FILE_LEAST`) into a large
+  object of the heap: an anonymous page whose last two words are the
+  bytevector's header and length, then the file mapped privately and
+  read-only over the pages after (`kayak_heap::space::mapped_words`, as
+  Fixpt's `Heap::map_bytes` lays it: a chunk's last two words, the file
+  from the next). Counted toward the next collection as one page; a
+  collection that no longer reaches it unmaps it where it frees a large
+  object (`free_retired`, never poisoned). A smaller file, or one that
+  cannot be mapped, is read. A read past the end of a file cut short
+  meanwhile ends the run with 70, said (`kayak_heap::bus`, Fixpt's
+  `fixpt-memmgmt/src/bus.rs` ported). Not one of the runner's I/O in the
+  async mode: mapping does not wait.
+- **The engine and tier 1**: read whole, as Fixpt's evaluator written in
+  FX-26 reads it: `read-file`'s number (the engine) and operation (tier
+  1).
+- **Test**: `tests/kfx-io/mmap-file.kfx`, Fixpt's `mmap-file.fx` made a
+  KFX program that writes its files first, and a slice kept past its
+  whole and a collection; agrees with Fixpt. Seen under `strace`: the
+  file mapped (`MAP_FIXED`, read-only), and under `KAYAK_GC_STRESS` a
+  mapping unmapped.
+- **Next**: kayak-db's segments read by `mmap-file` (C690).

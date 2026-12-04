@@ -434,7 +434,9 @@
          (pdef "%fx26-read-line" 0 0 o-read-line) (pdef "%fx26-read-byte" 0 0 o-read-byte) (pdef "%fx26-read-bytes" 3 3 o-read-bytes)
          (pdef "%fx26-stdin-ready?" 0 0 o-stdin-ready) (pdef "%fx26-terminal-raw" 0 0 o-terminal-raw)
          (pdef "%fx26-terminal-restore" 0 0 o-terminal-restore) (pdef "%fx26-terminal-size" 0 0 o-terminal-size)
-         (pdef "%fx26-args" 0 0 o-args) (pdef "%fx26-read-file" 1 1 o-read-file) (pdef "%fx26-list-dir" 1 1 o-list-dir)
+         (pdef "%fx26-args" 0 0 o-args) (pdef "%fx26-read-file" 1 1 o-read-file)
+         ;; Read whole, as Fixpt's evaluator reads it (C689).
+         (pdef "%fx26-mmap-file" 1 1 o-read-file) (pdef "%fx26-list-dir" 1 1 o-list-dir)
          (pdef "%fx26-write-file" 2 2 o-write-file)
          (pdef "%fx26-sched" 3 3 o-sched) (pdef "%fx26-icell-put!" 2 2 o-icell-put) (pdef "%fx26-preempt-done" 0 0 o-preempt-done)
          (pdef "%fx26-clock" 0 0 o-clock) (pdef "%fx26-sleep-until" 1 1 o-sleep-until) (pdef "%fx26-address-identity" 0 0 o-address-identity)

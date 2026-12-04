@@ -828,7 +828,11 @@ pub fn f32_names() -> Strings {
 }
 
 pub fn prim_number(n: Str) -> i64 {
-    let i = list_position(n, prim_list(), 0i64);
+    let i = list_position(if string_eq_p(n, str_lit!("mmap-file")) {
+        str_lit!("read-file")
+    } else {
+        n
+    }, prim_list(), 0i64);
     if i64_gt_eq(i, 0i64) {
         i
     } else if string_member_p(n, f32_names()) {

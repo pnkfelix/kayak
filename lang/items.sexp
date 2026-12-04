@@ -1046,6 +1046,7 @@
 (runtime-fn "sleep-until" kayak)
 (runtime-fn "args" kayak)
 (runtime-fn "read-file" kayak)
+(runtime-fn "mmap-file" kayak)
 (runtime-fn "list-dir" kayak)
 (runtime-fn "file-info" kayak)
 (runtime-fn "read-symlink" kayak)
