@@ -21660,3 +21660,37 @@ every value was text), so the side channel went, before its check ended.
   plan).
 - **The full check**: all passed, 9 min 21 s (pre-check 36 s); kc-bench
   as at C660 (no query of kc gives data yet).
+
+## C662. The checker's forms given as data: what the load read, not written and read again (2026-12-03)
+
+The user: "Go ahead", step 2 of the per-form plan (the check reads only
+the forms whose memo misses).
+- **What a memo hit needs**: a form's memo key is its text's fingerprint
+  and the bindings of the names it reads (`reads-key`, by a walk of the
+  form, `names-walk`), so the check needs each form's datum, a hit or
+  not; and a run of `kc` begins with no datum read, so a form's datum
+  kept by the database between runs is its text, read again. Not the
+  check reading fewer forms, then, but not reading them at all: `checks
+  PATH` was the forms' located text (`kc-located-short`, C609), written
+  as the file was loaded and read whole by the check, ~22% of a one-body
+  edit's samples.
+- **`checks PATH` as data** (`db-set-data!`, C659): a list of the forms
+  located, made as data (`kc-located-short-datum`, `located-datum`), the
+  same text written (`db-datum-text`), so as data or text the same
+  value. The check, in the run that loaded the file, has it as made
+  (`db-get-data`); a refusal stays text, one datum, seen by its head.
+  The value is now one list, not several data: its fingerprint changes
+  once.
+- **Made cheaply**: the located data first cost twice the text's making
+  (9% of a comment edit's samples, its nodes each several objects for
+  the collector); the tags' numbers shared and the nodes made by `map`,
+  as the text's.
+- **Measured** (kc-bench, plain 1000, against C661's rows): a one-body
+  edit 452 to 409 ms (its queries 279 to 218), `kc serve`'s 394 to 228;
+  modules 225 to 181, variadic 253 to 216; a comment edit as before (196
+  to 191).
+- **Next**: the passes before the check given only the type forms, and
+  each form's check its own query (`checked PATH KEY`), its facts its
+  own.
+- **The full check**: all passed, 4 min 52 s (pre-check 37 s); kc-bench's
+  modules one-body edit 186.5 ms (-17% on the last five commits' median).

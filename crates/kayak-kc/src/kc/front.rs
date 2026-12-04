@@ -265,6 +265,50 @@ pub mod kc_front {
         located_in(e, str_lit!(""), str_lit!("\"\""), true)
     }
 
+    // `kc-located-short`'s as a datum (C662), made, not written and read: its
+    // text that one's (`db-datum-text`), so a value given so is the same
+    // value.
+    #[inline]
+    pub fn located_tags() -> List<kayak_rt::data::DataAt<'static, Sexp>> {
+        static ONCE: std::sync::OnceLock<List<kayak_rt::data::DataAt<'static, Sexp>>> = std::sync::OnceLock::new();
+        once(&ONCE, || {
+            kayak_rt::heap_cons(num(0i64, str_lit!(""), 0i64), kayak_rt::heap_cons(num(1i64, str_lit!(""), 0i64), kayak_rt::heap_cons(num(2i64, str_lit!(""), 0i64), kayak_rt::heap_cons(num(3i64, str_lit!(""), 0i64), kayak_rt::nil()))))
+        })
+    }
+
+    pub fn located_datum(e: kayak_rt::data::DataAt<'static, Sexp>, pf: Str) -> kayak_rt::data::DataAt<'static, Sexp> {
+        let f = kc_atom_file(e);
+        let same = string_eq_p(f, pf);
+        let tagcase_ = e;
+        if Sexp::__is_Lst(tagcase_) {
+            let (xs, f2, l, p,) = Sexp::__Lst(tagcase_);
+            lst(if same {
+                kayak_rt::heap_cons(third(located_tags()), kayak_rt::heap_cons(num(l, str_lit!(""), 0i64), kayak_rt::heap_cons(num(p, str_lit!(""), 0i64), located_data(xs, f))))
+            } else {
+                kayak_rt::heap_cons(second(located_tags()), kayak_rt::heap_cons(str(f, str_lit!(""), 0i64), kayak_rt::heap_cons(num(l, str_lit!(""), 0i64), kayak_rt::heap_cons(num(p, str_lit!(""), 0i64), located_data(xs, f)))))
+            }, str_lit!(""), 0i64, 0i64)
+        } else {
+            let other = tagcase_;
+            lst(if same {
+                kayak_rt::heap_cons(fourth(located_tags()), kayak_rt::heap_cons(num(datum_pos(e), str_lit!(""), 0i64), kayak_rt::heap_cons(e, kayak_rt::nil())))
+            } else {
+                kayak_rt::heap_cons(car(located_tags()), kayak_rt::heap_cons(str(f, str_lit!(""), 0i64), kayak_rt::heap_cons(car(located_tags()), kayak_rt::heap_cons(num(datum_pos(e), str_lit!(""), 0i64), kayak_rt::heap_cons(e, kayak_rt::nil())))))
+            }, str_lit!(""), 0i64, 0i64)
+        }
+    }
+
+    #[inline]
+    pub fn located_data(xs: Sexps, pf: Str) -> Sexps {
+        map(kayak_rt::as_proc(kayak_rt::closure1s((pf,), |(pf,), x: kayak_rt::data::DataAt<'static, Sexp>| {
+            located_datum(x, pf)
+        })), xs)
+    }
+
+    #[inline]
+    pub fn kc_located_short_datum(e: kayak_rt::data::DataAt<'static, Sexp>) -> kayak_rt::data::DataAt<'static, Sexp> {
+        located_datum(e, str_lit!(""))
+    }
+
     // A located datum's text (C445), as kc's `expanded PATH` and `expansion
     // PATH KEY` keep a form's: `(1 file line pos node ...)`, a list,
     // `(0 file line pos atom)`, an atom, each where it is; read as the
@@ -3595,11 +3639,11 @@ pub mod kc_front {
         };
         db_set_x(d, key1(str_lit!("text"), path), text, 0i64);
         db_set_x(d, key1(str_lit!("expanded"), path), expanded, 0i64);
-        db_set_x(d, key1(str_lit!("checks"), path), if has_prefix_p(expanded, str_lit!("(refused ")) {
-            expanded
+        if has_prefix_p(expanded, str_lit!("(refused ")) {
+            db_set_x(d, key1(str_lit!("checks"), path), expanded, 0i64)
         } else {
-            words_of(map(kayak_rt::as_proc(kc_located_short), forms))
-        }, 0i64);
+            db_set_data_x(d, key1(str_lit!("checks"), path), lst(map(kayak_rt::as_proc(kc_located_short_datum), forms), str_lit!(""), 0i64, 0i64), 0i64)
+        };
         kc_set_forms_x(d, path, keyed, 0i64);
         if (not(null_p(old)) && not(string_eq_p(node_value(d, car(old)), keys_text))) {
             kc_unset_forms_x(d, path, filter(kayak_rt::as_proc(kayak_rt::closure1s((keys,), |(keys,), k: Str| {
@@ -3632,19 +3676,19 @@ pub mod kc_front {
     // expanded them (C445): `checks PATH`, the forms' located data, their
     // places relative (C609), or `(refused MESSAGE)`.
     pub fn kc_program_forms(d: Db, run: Runner, path: Str) -> Sexps {
-        let x = db_get(d, run, key1(str_lit!("checks"), path));
-        if has_prefix_p(x, str_lit!("(refused ")) {
+        let x = items(db_get_data(d, run, key1(str_lit!("checks"), path)));
+        if (not(null_p(x)) && sym_is_p(car(x), str_lit!("refused"))) {
             nil::<kayak_rt::data::DataAt<'static, Sexp>>()
         } else {
-            map(kayak_rt::as_proc(kc_unlocated), read_all(x, str_lit!("checks"), 1i64))
+            map(kayak_rt::as_proc(kc_unlocated), x)
         }
     }
 
     // The refusal an expansion came to (C445), or ``.
     pub fn kc_expansion_refusal(d: Db, run: Runner, path: Str) -> Str {
-        let x = db_get(d, run, key1(str_lit!("checks"), path));
-        if has_prefix_p(x, str_lit!("(refused ")) {
-            let tagcase_ = second(items(car(read_all(x, str_lit!("checks"), 1i64))));
+        let x = items(db_get_data(d, run, key1(str_lit!("checks"), path)));
+        if (not(null_p(x)) && sym_is_p(car(x), str_lit!("refused"))) {
+            let tagcase_ = second(x);
             if Sexp::__is_Str(tagcase_) {
                 let (m, f, p,) = Sexp::__Str(tagcase_);
                 m

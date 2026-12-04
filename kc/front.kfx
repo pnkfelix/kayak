@@ -140,6 +140,30 @@
     (define kc-located (subr kfx (sexp) string) (lambda (e) (located-in e "" "\"\"" #f)))
     (define kc-located-short (subr kfx (sexp) string) (lambda (e) (located-in e "" "\"\"" #t)))
 
+    "`kc-located-short`'s as a datum (C662), made, not written and read: its
+     text that one's (`db-datum-text`), so a value given so is the same
+     value."
+    (define located-tags (listof sexp acyclic) (list (num 0 "" 0) (num 1 "" 0) (num 2 "" 0) (num 3 "" 0)))
+    (define-rec
+      (located-datum (subr kfx (sexp string) sexp)
+        (lambda (e pf)
+          (let* ((f (kc-atom-file e))
+                 (same (string=? f pf)))
+            (tagcase e
+              (lst (xs f2 l p)
+                (lst (if same
+                         (cons (third located-tags) (cons (num l "" 0) (cons (num p "" 0) (located-data xs f))))
+                         (cons (second located-tags) (cons (str f "" 0) (cons (num l "" 0) (cons (num p "" 0) (located-data xs f))))))
+                     "" 0 0))
+              (else other
+                (lst (if same
+                         (list (fourth located-tags) (num (datum-pos e) "" 0) e)
+                         (list (car located-tags) (str f "" 0) (car located-tags) (num (datum-pos e) "" 0) e))
+                     "" 0 0))))))
+      (located-data (subr kfx (sexps string) sexps)
+        (lambda (xs pf) (map (lambda ((x sexp)) (located-datum x pf)) xs))))
+    (define kc-located-short-datum (subr kfx (sexp) sexp) (lambda (e) (located-datum e "")))
+
     "A located datum's text (C445), as kc's `expanded PATH` and `expansion
      PATH KEY` keep a form's: `(1 file line pos node ...)`, a list,
      `(0 file line pos atom)`, an atom, each where it is; read as the
@@ -1636,7 +1660,10 @@
           (begin
             (db-set! d (key1 "text" path) text 0)
             (db-set! d (key1 "expanded" path) expanded 0)
-            (db-set! d (key1 "checks" path) (if (has-prefix? expanded "(refused ") expanded (words-of (map kc-located-short forms))) 0)
+            ;; As data (C662): the check, in this run, reads it as made.
+            (if (has-prefix? expanded "(refused ")
+                (db-set! d (key1 "checks" path) expanded 0)
+                (db-set-data! d (key1 "checks" path) (lst (map kc-located-short-datum forms) "" 0 0) 0))
             (kc-set-forms! d path keyed 0)
             (if (and (not (null? old)) (not (string=? (node-value d (car old)) keys-text)))
                 (kc-unset-forms! d path (filter (lambda ((k string)) (not (string-member? k keys))) old-keys))
@@ -1659,16 +1686,16 @@
        places relative (C609), or `(refused MESSAGE)`."
       (define kc-program-forms (subr qe (db runner string) sexps)
         (lambda (d run path)
-          (let ((x (db-get d run (key1 "checks" path))))
+          (let ((x (items (db-get-data d run (key1 "checks" path)))))
             ;; Refused (`kc-expansion-refusal`): no forms.
-            (if (has-prefix? x "(refused ") nil (map kc-unlocated (read-all x "checks" 1)))))))
+            (if (and (not (null? x)) (sym-is? (car x) "refused")) nil (map kc-unlocated x))))))
 
     "The refusal an expansion came to (C445), or ``."
     (define kc-expansion-refusal (subr qe (db runner string) string)
       (lambda (d run path)
-        (let ((x (db-get d run (key1 "checks" path))))
-          (if (has-prefix? x "(refused ")
-              (tagcase (second (items (car (read-all x "checks" 1)))) (str (m f p) m) (else other "?"))
+        (let ((x (items (db-get-data d run (key1 "checks" path)))))
+          (if (and (not (null? x)) (sym-is? (car x) "refused"))
+              (tagcase (second x) (str (m f p) m) (else other "?"))
               ""))))
 
     (define kc-keys (subr qe (db runner string) (listof string acyclic))
