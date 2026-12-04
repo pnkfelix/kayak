@@ -490,7 +490,7 @@
                     ((string=? q "l0-item") (qr-text (q-l0-item d kc-run a b)))
                     ((string=? q "rust-item") (qr-text (q-rust-item d kc-run a b)))
                     ((string=? q "rust") (qr-text (q-rust d kc-run a b)))
-                    ((string=? q "asm-item") (qr-text (q-asm-item d kc-run a b)))
+                    ((string=? q "asm-item") (qr-data (q-asm-item d kc-run a b)))
                     ((string=? q "asm-quotes") (qr-data (q-asm-quotes d kc-run a b)))
                     ((string=? q "asm") (qr-text (q-asm d kc-run a b)))
                     ((string=? q "asm-entry") (qr-text (q-asm-entry d kc-run a b)))
@@ -524,10 +524,16 @@
                     (else (begin (error (string-append "kc: no query " (key-text k))) (qr-text ""))))))))
 
       (define-rec
-        (ran-names (subr kfx (sexps i64) string)
-          (lambda (ks n)
-            "The first `n` of `ks`, oldest first, each after a space."
-            (if (or (null? ks) (i64<= n 0)) "" (string-append (ran-names (cdr ks) (i64- n 1)) (string-append " " (key-query (car ks))))))))
+        (ran-names-onto (subr kfx (sexps i64 (listof string acyclic)) (listof string acyclic))
+          (lambda (ks n acc)
+            "The first `n` of `ks` (newest first), each after a space, onto
+             `acc`: oldest first."
+            (if (or (null? ks) (i64<= n 0)) acc (ran-names-onto (cdr ks) (i64- n 1) (cons " " (cons (key-query (car ks)) acc)))))))
+
+      "The first `n` of `ks`, oldest first, each after a space: joined once,
+       not appended each to all before it (6000 in a cold build)."
+      (define ran-names (subr kfx (sexps i64) string)
+        (lambda (ks n) (string-list-append (ran-names-onto ks n nil))))
 
       (define-datatype opts (opts string bool string (listof string acyclic)))
 

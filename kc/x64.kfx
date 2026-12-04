@@ -1464,26 +1464,27 @@
        expression's code for `kc_entry`, as many slots as it uses, and what it
        ends with (a definition's value stored in its cell; an expression's value
        given to the runtime's `kc_show`, which writes it); its failures' calls."
-      (define x64-asm-item-text (subr kfx (i64 (listof string acyclic) (listof string acyclic)) string)
+      (define x64-asm-item-data (subr kfx (i64 (listof string acyclic) (listof string acyclic)) sexp)
         (lambda (slots ls fails)
           "`(asm SLOTS CODE FAILS (QUOTE ...))`: its quotes' data apart (C611),
-           for `asm` to write each once."
+           for `asm` to write each once. As data (C667): read in the run that
+           made it as made, by `asm-quotes` and the build's objects."
           (let ((quote? (lambda ((x string)) (has-prefix? x x64-quote-marker))))
-            (string-list-append
-              (list "(asm " (i64->string slots) " "
-                    (kc-datum (str (string-list-append (reverse ls)) "" 0)) " "
-                    (kc-datum (str (string-list-append (reverse (filter (lambda ((x string)) (not (quote? x))) fails))) "" 0)) " ("
-                    (words-of (map (lambda ((x string)) (kc-datum (str (after-prefix x x64-quote-marker) "" 0))) (reverse (filter quote? fails)))) "))"))))))
+            (lst (list (sym "asm" "" 0) (num slots "" 0)
+                       (str (string-list-append (reverse ls)) "" 0)
+                       (str (string-list-append (reverse (filter (lambda ((x string)) (not (quote? x))) fails))) "" 0)
+                       (lst (map (lambda ((x string)) (str (after-prefix x x64-quote-marker) "" 0)) (reverse (filter quote? fails))) "" 0 0))
+                 "" 0 0)))))
 
-    (define q-asm-item qbody
+    (define q-asm-item dbody
       (lambda (d run a-path a-key)
         (let* ((path a-path) (key a-key) (i (l0-item d run path key)) (k (item-kind i))
                (px (x64-name key)))
-          (cond ((string=? k "none") "(asm 0 \"\" \"\")")
+          (cond ((string=? k "none") (lst (list (sym "asm" "" 0) (num 0 "" 0) (str "" "" 0) (str "" "" 0)) "" 0 0))
                 ((string=? k "proc")
                  (let* ((ps (item-params i)) (n (size ps)))
                    (if (i64> n x64-most-args)
-                       (not-yet path "a procedure of more than 64 parameters")
+                       (begin (not-yet path "a procedure of more than 64 parameters") (lst nil "" 0 0))
                        ;; Its body in tail position, its frame `fr`, a symbol set to
                        ;; its size once its code is made (C413).
                        (let ((fr (string-append ".L" (string-append px "_frame"))))
@@ -1491,7 +1492,7 @@
                                                                  (x64-entry-fuel (x64-proc-symbol (item-name i))))
                                                  (item-body i) n (x64-params-at ps 0 nil) fr)
                            (x64-code (ls m slots fails px2)
-                             (x64-asm-item-text 0
+                             (x64-asm-item-data 0
                                (append ls (list (string-list-append (list "    .globl " (x64-proc-symbol (item-name i)) "\n" (x64-proc-symbol (item-name i)) ":\n    subq $" fr ", %rsp\n"
                                                                           (x64-entry-checks (x64-proc-symbol (item-name i)))
                                                                           (x64-frame-zeroed (x64-frame-of-call slots) 0 nil)))))
@@ -1500,11 +1501,11 @@
                 ((string=? k "global")
                  (tagcase (x64-emit-expr (x64-code nil 0 0 nil px) (item-body i) 0 nil)
                    (x64-code (ls m slots fails px2)
-                     (x64-asm-item-text slots (cons (x64-cell-stored "%rax" (x64-global-symbol (item-name i))) ls) fails))))
+                     (x64-asm-item-data slots (cons (x64-cell-stored "%rax" (x64-global-symbol (item-name i))) ls) fails))))
                 (else
                  (tagcase (x64-emit-expr (x64-code nil 0 0 nil px) (item-body i) 0 nil)
                    (x64-code (ls m slots fails px2)
-                     (x64-asm-item-text slots (cons "    movq %rax, %rdi\n    call kc_show\n" ls) fails))))))))
+                     (x64-asm-item-data slots (cons "    movq %rax, %rdi\n    call kc_show\n" ls) fails))))))))
 
     "`asm-quotes PATH KEY`: a form's quotes' data (C611), its `asm-item`'s
      last part, as data: what `asm-entry` reads of a procedure, so that a

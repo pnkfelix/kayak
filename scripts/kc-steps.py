@@ -423,6 +423,14 @@ PROCEDURAL = """(define-syntax twice
 """
 
 
+# What a task program may also write at more than one worker: each an
+# order its tasks may run in (FX-26 admits it), not the one a worker runs
+# them in. `icell-claim` (C657): its two waiters on two workers send to the
+# counter in either order, 10 times the first's then the second's.
+ADMITTED_AT_MANY = {
+    os.path.join("tasks", "icell-claim.fx"): ["#u\n#u\n#u\n#u\n#u\n1042\n"],
+}
+
 # The heap `kc run --heap` is given (C453): its words.
 TINY_HEAP = 64
 
@@ -587,11 +595,13 @@ def swept(p, db):
     # `KAYAK_PLACE=spread`; what it says of how many, aside: a program that
     # fails says none).
     if name.split(os.sep)[0] == "tasks":
+        also = ADMITTED_AT_MANY.get(name, [])
         for where, two in (("", dict(os.environ, KAYAK_WORKERS="2")),
                            ("placed ", dict(os.environ, KAYAK_WORKERS="2", KAYAK_PLACE="spread"))):
             for how, q in (("built", run([exe], env=two)), ("kc run", run([KC, "--db", db, "run", p], env=two))):
                 rest = "".join(l + "\n" for l in q.stderr.splitlines() if not l.startswith("kayak: placed "))
-                if (q.stdout, rest, q.returncode) != (r.stdout, r.stderr, r.returncode):
+                if (q.stdout, rest, q.returncode) != (r.stdout, r.stderr, r.returncode) and \
+                        (q.stdout not in also or (rest, q.returncode) != (r.stderr, r.returncode)):
                     wrong.append("%s: %sat 2 workers, %s gives %s %s %d, the executable at 1 %s %s %d"
                                  % (name, where, how, said(q.stdout), said(q.stderr), q.returncode, said(r.stdout), said(r.stderr), r.returncode))
     # Placed (K8 step 3): a workers' program at two workers, each process

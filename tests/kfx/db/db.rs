@@ -1395,49 +1395,57 @@ pub fn db_datum_plain_p(mut s: Str, mut i: i64, mut n: i64) -> bool {
     }
 }
 
-/// Datum `e` as text.
-pub fn db_datum_text(e: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
+/// Datum `e`'s text's parts onto `acc`, newest first: a list's
+/// elements' within it, the whole joined once (`db-datum-text`), not
+/// each list's at each depth.
+pub fn db_datum_onto(e: kayak_rt::data::DataAt<'static, Sexp>, acc: List<Str>) -> List<Str> {
     let tagcase_ = e;
     if Sexp::__is_Sym(tagcase_) {
         let (s, f, p,) = Sexp::__Sym(tagcase_);
-        s
+        kayak_rt::heap_cons(s, acc)
     } else if Sexp::__is_Num(tagcase_) {
         let (k, f, p,) = Sexp::__Num(tagcase_);
-        i64_to_string(k)
+        kayak_rt::heap_cons(i64_to_string(k), acc)
     } else if Sexp::__is_Big(tagcase_) {
         let (t, f, p,) = Sexp::__Big(tagcase_);
-        t
+        kayak_rt::heap_cons(t, acc)
     } else if Sexp::__is_Real(tagcase_) {
         let (t, f, p,) = Sexp::__Real(tagcase_);
-        t
+        kayak_rt::heap_cons(t, acc)
     } else if Sexp::__is_Chr(tagcase_) {
         let (c, f, p,) = Sexp::__Chr(tagcase_);
-        string_append(str_lit!("#\\x"), hex_of(char_to_i64(c), str_lit!("")))
+        kayak_rt::heap_cons(string_append(str_lit!("#\\x"), hex_of(char_to_i64(c), str_lit!(""))), acc)
     } else if Sexp::__is_Str(tagcase_) {
         let (s, f, p,) = Sexp::__Str(tagcase_);
-        string_append(str_lit!("\""), string_append(if db_datum_plain_p(s, 0i64, string_length_i64(s)) {
+        kayak_rt::heap_cons(str_lit!("\""), kayak_rt::heap_cons(if db_datum_plain_p(s, 0i64, string_length_i64(s)) {
             s
         } else {
             string_list_append(map(kayak_rt::as_proc(db_datum_escape), string_chars(s)))
-        }, str_lit!("\"")))
+        }, kayak_rt::heap_cons(str_lit!("\""), acc)))
     } else if Sexp::__is_Lst(tagcase_) {
         let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
-        string_append(str_lit!("("), string_append(string_list_append(db_data_text_onto(xs, nil::<Str>())), str_lit!(")")))
+        kayak_rt::heap_cons(str_lit!(")"), db_data_onto(xs, kayak_rt::heap_cons(str_lit!("("), acc)))
     } else { kayak_rt::data::no_variant() }
 }
 
-/// Each of `xs` as text, spaced, in order: joined once, by the caller.
-pub fn db_data_text_onto(mut xs: Sexps, mut acc: List<Str>) -> List<Str> {
+/// Each of `xs`'s text's parts onto `acc`, spaced.
+pub fn db_data_onto(mut xs: Sexps, mut acc: List<Str>) -> List<Str> {
     loop {
         if null_p(xs) {
-            return reverse(acc);
+            return acc;
         } else if null_p(cdr(xs)) {
-            return reverse(kayak_rt::heap_cons(db_datum_text(car(xs)), acc));
+            return db_datum_onto(car(xs), acc);
         } else {
-            (xs, acc) = (cdr(xs), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(db_datum_text(car(xs)), acc)));
+            (xs, acc) = (cdr(xs), kayak_rt::heap_cons(str_lit!(" "), db_datum_onto(car(xs), acc)));
             continue;
         }
     }
+}
+
+// Datum `e` as text.
+#[inline]
+pub fn db_datum_text(e: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
+    string_list_append(reverse(db_datum_onto(e, nil::<Str>())))
 }
 
 /// `s`'s characters from `i`, of `n`, onto `h`, as `fnv-string` takes them.
@@ -4372,22 +4380,29 @@ pub fn ascii_escaped(mut cs: List<char>, mut acc: List<Str>) -> List<Str> {
     }
 }
 
-pub fn ascii_only_p(mut cs: List<char>) -> bool {
+/// Whether `s` from `i` (of `n`) is ASCII: by index, no list of its
+/// characters made (a save asks it of each value).
+pub fn ascii_from_p(mut s: Str, mut i: i64, mut n: i64) -> bool {
     loop {
-        if null_p(cs) {
+        if i64_gt_eq(i, n) {
             return true;
-        } else if i64_gt(char_to_i64(car(cs)), 127i64) {
+        } else if i64_gt(char_to_i64(string_ref_i64(s, i)), 127i64) {
             return false;
         } else {
-            cs = cdr(cs);
+            i = i64_plus(i, 1i64);
             continue;
         }
     }
 }
 
 #[inline]
+pub fn ascii_only_p(s: Str) -> bool {
+    ascii_from_p(s, 0i64, string_length_i64(s))
+}
+
+#[inline]
 pub fn payload_text(x: Str) -> Str {
-    if ascii_only_p(string_chars(x)) {
+    if ascii_only_p(x) {
         x
     } else {
         string_list_append(reverse(ascii_escaped(string_chars(x), nil::<Str>())))
@@ -5407,7 +5422,7 @@ pub fn value_placed(d: Db, n: kayak_rt::data::DataAt<'static, Node>, kept: bool)
             if i64_gt(string_length_i64(t), inline_most()) {
                 in_file(kayak_rt::heap_cons(t, kayak_rt::nil()))
             } else {
-                in_shard(payload_text(t), not(ascii_only_p(string_chars(t))))
+                in_shard(payload_text(t), not(ascii_only_p(t)))
             }
         } else if Value::__is_VData(tagcase_) {
             let (e,) = Value::__VData(tagcase_);
@@ -5415,7 +5430,7 @@ pub fn value_placed(d: Db, n: kayak_rt::data::DataAt<'static, Node>, kept: bool)
             if i64_gt(string_length_i64(t), inline_most()) {
                 in_file(kayak_rt::heap_cons(t, kayak_rt::nil()))
             } else {
-                in_shard(payload_text(t), not(ascii_only_p(string_chars(t))))
+                in_shard(payload_text(t), not(ascii_only_p(t)))
             }
         } else { kayak_rt::data::no_variant() }
     }

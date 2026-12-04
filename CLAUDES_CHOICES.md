@@ -21816,3 +21816,36 @@ form's `asm-item`).
   1000 fix-forward 364 ms against the last 5 commits' median 435 (-16%),
   modules body -17%, error and error2 -16% and -15%; no "beyond the need";
   bodies more in cold builds (one `asm-quotes` each form) and in `add`.
+
+## C667. A cold build's text made once: `asm-item` as data, a datum written in one join (2026-12-04)
+
+After C666 (the next named: the cold save). Measured (perf, plain 1000,
+a cold build): the save ~14% of the samples, `nodes_files` the most of
+it; `ran_names` (`--stats`' list of the bodies run) 8%; `asm-quotes`
+(C666) 7%, each `asm-item` read from its text in the run that made it.
+- **`asm-item` as data** (`x64-asm-item-data`, C661's `qr-data`): read as
+  made by `asm-quotes` and by the build's objects (`members-text`), not
+  written as text and read again. Its value the same datum.
+- **`ran-names`** each name onto a list, joined once, not appended to all
+  before it (quadratic: 6000 names a cold plain-1000 build).
+- **lib/db.kfx**: `db-datum-text` by `db-datum-onto`, the parts of the
+  whole onto one list, joined once, not each list's text joined at each
+  depth (a located form's or an expansion's nested many deep);
+  `ascii-only?` of a string by index, not of a list of its characters
+  made (a save asks it of each value twice). The text written the same
+  (a cold plain-1000 database's files the same sizes, byte for byte, its
+  identity aside); the corpus re-blessed.
+- **Measured** (kc-bench, best of 5, the machine quiet; a first run, the
+  load 400 of another's work, had edits 25% slower, not again): cold,
+  macros 4785 to 2025 ms (its save 3169 to 505), plain 1000 1119 to 950
+  (save 440 to 368), modules 421 to 384, variadic 408 to 359; each
+  edit's as C666's.
+- **kc-steps, `ADMITTED_AT_MANY`**: the first full check failed at
+  `tasks/icell-claim.fx`, placed at 2 workers, 1042 where one worker
+  writes 1033: its two waiters' sends in the other order, admissible
+  (C657 saw it at 4). What a task program may also write at more than one
+  worker, said by program; that one's 1042.
+- **The full check**: all passed (3 min 46 s) after the kc-steps entry
+  (the first failed at it, 7 min 16 s); kc-bench's verdicts: macros cold
+  2067 ms against the last 5 commits' median 4759 (-57%), modules body
+  -16%.

@@ -314,27 +314,33 @@
             (and (i64>= k 32) (not (i64= k 34)) (not (i64= k 92)) (db-datum-plain? s (i64+ i 1) n)))))))
 
 (define-rec
-  (db-datum-text (subr kfx (sexp) string)
-    (lambda (e)
-      "Datum `e` as text."
+  (db-datum-onto (subr kfx (sexp (listof string acyclic)) (listof string acyclic))
+    (lambda (e acc)
+      "Datum `e`'s text's parts onto `acc`, newest first: a list's
+       elements' within it, the whole joined once (`db-datum-text`), not
+       each list's at each depth."
       (tagcase e
-        (sym (s f p) s)
-        (num (k f p) (i64->string k))
-        (big (t f p) t)
-        (real (t f p) t)
-        (chr (c f p) (string-append "#\\x" (hex-of (char->i64 c) "")))
+        (sym (s f p) (cons s acc))
+        (num (k f p) (cons (i64->string k) acc))
+        (big (t f p) (cons t acc))
+        (real (t f p) (cons t acc))
+        (chr (c f p) (cons (string-append "#\\x" (hex-of (char->i64 c) "")) acc))
         (str (s f p)
-          (string-append "\"" (string-append (if (db-datum-plain? s 0 (string-length-i64 s))
-                                                 s
-                                                 (string-list-append (map db-datum-escape (string-chars s))))
-                                             "\"")))
-        (lst (xs f l p) (string-append "(" (string-append (string-list-append (db-data-text-onto xs nil)) ")"))))))
-  (db-data-text-onto (subr kfx (sexps (listof string acyclic)) (listof string acyclic))
+          (cons "\"" (cons (if (db-datum-plain? s 0 (string-length-i64 s))
+                               s
+                               (string-list-append (map db-datum-escape (string-chars s))))
+                           (cons "\"" acc))))
+        (lst (xs f l p) (cons ")" (db-data-onto xs (cons "(" acc)))))))
+  (db-data-onto (subr kfx (sexps (listof string acyclic)) (listof string acyclic))
     (lambda (xs acc)
-      "Each of `xs` as text, spaced, in order: joined once, by the caller."
-      (cond ((null? xs) (reverse acc))
-            ((null? (cdr xs)) (reverse (cons (db-datum-text (car xs)) acc)))
-            (else (db-data-text-onto (cdr xs) (cons " " (cons (db-datum-text (car xs)) acc))))))))
+      "Each of `xs`'s text's parts onto `acc`, spaced."
+      (cond ((null? xs) acc)
+            ((null? (cdr xs)) (db-datum-onto (car xs) acc))
+            (else (db-data-onto (cdr xs) (cons " " (db-datum-onto (car xs) acc))))))))
+
+"Datum `e` as text."
+(define db-datum-text (subr kfx (sexp) string)
+  (lambda (e) (string-list-append (reverse (db-datum-onto e nil)))))
 
 (define-rec
   (db-fnv-chars (subr kfx (string i64 i64 i64) i64)
@@ -1701,11 +1707,17 @@
                                  acc)))))))
 
 (define-rec
-  (ascii-only? (subr kfx ((listof char acyclic)) bool)
-    (lambda (cs) (cond ((null? cs) #t) ((i64> (char->i64 (car cs)) 127) #f) (else (ascii-only? (cdr cs)))))))
+  (ascii-from? (subr kfx (string i64 i64) bool)
+    (lambda (s i n)
+      "Whether `s` from `i` (of `n`) is ASCII: by index, no list of its
+       characters made (a save asks it of each value)."
+      (cond ((i64>= i n) #t) ((i64> (char->i64 (string-ref-i64 s i)) 127) #f) (else (ascii-from? s (i64+ i 1) n))))))
+
+(define ascii-only? (subr kfx (string) bool)
+  (lambda (s) (ascii-from? s 0 (string-length-i64 s))))
 
 (define payload-text (subr kfx (string) string)
-  (lambda (x) (if (ascii-only? (string-chars x)) x (string-list-append (reverse (ascii-escaped (string-chars x) nil))))))
+  (lambda (x) (if (ascii-only? x) x (string-list-append (reverse (ascii-escaped (string-chars x) nil))))))
 
 "A node's value as text: kept, read from its file or its shard's, or `` if
  none is kept (a reader makes it again first, `db-node-read!`)."
@@ -2189,13 +2201,13 @@
           (v-text (t)
             (if (i64> (string-length-i64 t) inline-most)
                 (in-file (list t))
-                (in-shard (payload-text t) (not (ascii-only? (string-chars t))))))
+                (in-shard (payload-text t) (not (ascii-only? t)))))
           ;; A datum (C659), written as its text.
           (v-data (e)
             (let ((t (db-datum-text e)))
               (if (i64> (string-length-i64 t) inline-most)
                   (in-file (list t))
-                  (in-shard (payload-text t) (not (ascii-only? (string-chars t)))))))))))
+                  (in-shard (payload-text t) (not (ascii-only? t))))))))))
 
 (define-rec
   (nodes-files (subr qe (db i64 (listof i64 acyclic) (subr kfx (sexp) bool) bool made-files) made-files)
