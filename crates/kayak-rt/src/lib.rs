@@ -786,7 +786,13 @@ pub fn str_lit(text: &str) -> Str {
 
 #[inline]
 pub fn string_to_list(s: Str) -> List<char> {
-    s.text().chars().rev().fold(nil(), |rest, c| cons(c, rest))
+    // Its code points where they are (C687: not first copied as UTF-8).
+    s.points().iter().rev().fold(nil(), |rest, &c| {
+        cons(
+            char::from_u32(c).unwrap_or(char::REPLACEMENT_CHARACTER),
+            rest,
+        )
+    })
 }
 
 #[inline]

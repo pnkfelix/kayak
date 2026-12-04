@@ -70,5 +70,11 @@ pub mod machine;
 pub use machine::*;
 pub mod main;
 pub use main::*;
+#[allow(non_camel_case_types)]
+#[derive(Clone, Copy)]
+pub struct Product_4line_3pos<A0, A1>(pub A0, pub A1);
+
+kayak_rt::trace_product!(Product_4line_3pos, A0 0, A1 1);
+
 const _: () = kayak_rt::tags_apart_from_runtime(&["failed", "made", "no-address", "made-address"]);
 

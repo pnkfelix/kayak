@@ -22410,3 +22410,32 @@ encoding one 773 KB value).
   What is left: TODO §72.
 - **Checked** (the sprint's gate): the pre-check, the corpus (blessed:
   `db`, `db-verify`), all answers as Fixpt's in kc-bench.
+
+## C687. The reader, step 1: no boxed places, no token objects, names and short integers read in place (2026-12-04)
+
+The user: "it also should be SUPER FAST to read in the first place", then
+"consider a broad refactor of the reader code", "Let's do reader first".
+Measured first (perf, kc's load of `plain` 1000, 82 KB): the parse 25 ms
+of load's 93, half of it collecting; the reader alone 5.7 ms (14 MB/s),
+45% collecting, the rest character lists, substrings and boxed places.
+- **`here` a product of two `i64`s** (`at-here`): in line, no object;
+  `got` and `gots` hold the line and offset, no `here`.
+- **No `tok` a token**: `read-token-end` gives where a token ends; its text
+  cut out (`text-from-to`) only where a datum keeps it.
+- **A name by its first character** (`token-atom`): no digit, `-`, `.` or
+  `#` first, a `sym`, as the rules below it find one, no character list;
+  **a decimal of 1 to 18 digits** (`short-decimal?`, `decimal-value`) its
+  value made in place. The rest as before.
+- **kayak-rt's `string_to_list`** from the string's code points, not a
+  UTF-8 copy first (every KFX `string-chars`).
+- **Checked identical**: the old reader, its names renamed, against the
+  new on every `.kfx` and `.fx` of kayak and the pinned Fixpt (4,693 files:
+  each datum, its file, line and offset, or the error's message): all the
+  same (4 refused by both, alike). A regen changed no generated code but
+  the reader's (all of kfx, kc, cells and fx26 read alike).
+- **Measured**: the reader alone 5.7 → 1.4 ms; kc's load 93-104 → 85 ms;
+  an edit's whole (plain 1000, mean of 3) body 259 → 243, comment 145 →
+  137, error 160 → 149, undo 214 → 203 ms.
+- **Next** (the user's plan): the reader on bytes, views of the file's
+  bytes, text made once for what a datum keeps; then `mmap-file` and
+  `bytes-as-utf8` carried.

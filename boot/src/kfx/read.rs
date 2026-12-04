@@ -245,65 +245,25 @@ pub type Sexps = List<kayak_rt::data::DataAt<'static, Sexp>>;
 
 // Where reading is: its line, and its offset in the text, from 0 (C669:
 // the text indexed where it is, `string-ref`, not first made a list of its
-// characters, a pair each).
-#[derive(Clone, Copy)]
-pub enum Here {
-    Here(i64, i64),
+// characters, a pair each). A product of numbers alone, held in line, never
+// an object of its own (C687).
+pub type Here = Product_4line_3pos<i64, i64>;
+
+#[inline]
+pub fn at_here(l: i64, p: i64) -> Here {
+    Product_4line_3pos(l, p)
 }
 
-impl kayak_rt::data::Variant<0> for Here {
-    type Fields = (i64, i64,);
-    #[inline(always)]
-    fn tag() -> &'static kayak_rt::SymObj {
-        kayak_rt::tag_lit!("here")
-    }
-}
-
-#[allow(non_snake_case)]
-impl Here {
-    #[inline(always)]
-    pub fn __is_Here(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
-        w.is::<0>()
-    }
-    #[inline(always)]
-    pub fn __Here(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
-        w.fields::<0>()
-    }
-}
-
-impl kayak_rt::data::Datatype for Here {
-    #[inline]
-    fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
-        if w.is::<0>() {
-            let (f0, f1,) = w.fields::<0>();
-            Self::Here(f0, f1)
-        } else {
-            kayak_rt::data::no_variant()
-        }
-    }
-    fn reach<'a>(w: kayak_rt::data::DataAt<'a, Self>, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
-        if w.is::<0>() { return t.reach(w.obj::<0>()); }
-    }
-    fn has(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
-        if w.is::<0>() { return true; }
-        let _ = w;
-        false
-    }
-}
-
-pub fn here(f0: i64, f1: i64) -> kayak_rt::data::DataAt<'static, Here> {
-    kayak_rt::data::data_heap::<Here, 0>((f0, f1,))
-}
-
-// A datum, and where reading is after it; the same for the items of a
-// list; a token, the offset after it, and its length.
+// A datum, and where reading is after it, its line and offset; the same for
+// the items of a list (C687: the place its fields, no `here` held); a hex
+// escape's character, the offset after it, and its length.
 #[derive(Clone, Copy)]
 pub enum Got {
-    Got(kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::data::DataAt<'static, Here>),
+    Got(kayak_rt::data::DataAt<'static, Sexp>, i64, i64),
 }
 
 impl kayak_rt::data::Variant<0> for Got {
-    type Fields = (kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::data::DataAt<'static, Here>,);
+    type Fields = (kayak_rt::data::DataAt<'static, Sexp>, i64, i64,);
     #[inline(always)]
     fn tag() -> &'static kayak_rt::SymObj {
         kayak_rt::tag_lit!("got")
@@ -326,8 +286,8 @@ impl kayak_rt::data::Datatype for Got {
     #[inline]
     fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
         if w.is::<0>() {
-            let (f0, f1,) = w.fields::<0>();
-            Self::Got(f0, f1)
+            let (f0, f1, f2,) = w.fields::<0>();
+            Self::Got(f0, f1, f2)
         } else {
             kayak_rt::data::no_variant()
         }
@@ -342,17 +302,17 @@ impl kayak_rt::data::Datatype for Got {
     }
 }
 
-pub fn got(f0: kayak_rt::data::DataAt<'static, Sexp>, f1: kayak_rt::data::DataAt<'static, Here>) -> kayak_rt::data::DataAt<'static, Got> {
-    kayak_rt::data::data_heap::<Got, 0>((f0, f1,))
+pub fn got(f0: kayak_rt::data::DataAt<'static, Sexp>, f1: i64, f2: i64) -> kayak_rt::data::DataAt<'static, Got> {
+    kayak_rt::data::data_heap::<Got, 0>((f0, f1, f2,))
 }
 
 #[derive(Clone, Copy)]
 pub enum Gots {
-    Gots(Sexps, kayak_rt::data::DataAt<'static, Here>),
+    Gots(Sexps, i64, i64),
 }
 
 impl kayak_rt::data::Variant<0> for Gots {
-    type Fields = (Sexps, kayak_rt::data::DataAt<'static, Here>,);
+    type Fields = (Sexps, i64, i64,);
     #[inline(always)]
     fn tag() -> &'static kayak_rt::SymObj {
         kayak_rt::tag_lit!("gots")
@@ -375,8 +335,8 @@ impl kayak_rt::data::Datatype for Gots {
     #[inline]
     fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
         if w.is::<0>() {
-            let (f0, f1,) = w.fields::<0>();
-            Self::Gots(f0, f1)
+            let (f0, f1, f2,) = w.fields::<0>();
+            Self::Gots(f0, f1, f2)
         } else {
             kayak_rt::data::no_variant()
         }
@@ -391,8 +351,8 @@ impl kayak_rt::data::Datatype for Gots {
     }
 }
 
-pub fn gots(f0: Sexps, f1: kayak_rt::data::DataAt<'static, Here>) -> kayak_rt::data::DataAt<'static, Gots> {
-    kayak_rt::data::data_heap::<Gots, 0>((f0, f1,))
+pub fn gots(f0: Sexps, f1: i64, f2: i64) -> kayak_rt::data::DataAt<'static, Gots> {
+    kayak_rt::data::data_heap::<Gots, 0>((f0, f1, f2,))
 }
 
 #[derive(Clone, Copy)]
@@ -497,12 +457,11 @@ pub fn skip_line(mut t: Str, mut pos: i64) -> i64 {
     }
 }
 
-/// Skips whitespace and comments, counting lines; a `here` made only
-/// where they end (C363).
-pub fn skip_at(mut t: Str, mut line: i64, mut pos: i64) -> kayak_rt::data::DataAt<'static, Here> {
+/// Skips whitespace and comments, counting lines; where they end.
+pub fn skip_at(mut t: Str, mut line: i64, mut pos: i64) -> Here {
     loop {
         if text_end_p(t, pos) {
-            return here(line, pos);
+            return at_here(line, pos);
         } else if char_eq_p(read_char_at(t, pos), '\n') {
             (line, pos) = (i64_plus(line, 1i64), i64_plus(pos, 1i64));
             continue;
@@ -513,18 +472,14 @@ pub fn skip_at(mut t: Str, mut line: i64, mut pos: i64) -> kayak_rt::data::DataA
             pos = skip_line(t, i64_plus(pos, 1i64));
             continue;
         } else {
-            return here(line, pos);
+            return at_here(line, pos);
         }
     }
 }
 
 #[inline]
-pub fn skip(t: Str, h: kayak_rt::data::DataAt<'static, Here>) -> kayak_rt::data::DataAt<'static, Here> {
-    let tagcase_ = h;
-    if Here::__is_Here(tagcase_) {
-        let (line, pos,) = Here::__Here(tagcase_);
-        skip_at(t, line, pos)
-    } else { kayak_rt::data::no_variant() }
+pub fn skip(t: Str, h: Here) -> Here {
+    skip_at(t, h.0, h.1)
 }
 
 #[inline]
@@ -532,19 +487,28 @@ pub fn delimiter_p(c: char) -> bool {
     (char_whitespace_p(c) || char_eq_p(c, '(') || char_eq_p(c, ')') || char_eq_p(c, '"') || char_eq_p(c, ';'))
 }
 
-/// A token of `text` from offset `from`, `n` characters of it already
-/// read: its text, a `substring` of `text` (C363), the offset after it,
-/// and how many characters it has.
-pub fn token_at(mut text: Str, mut from: i64, mut n: i64) -> kayak_rt::data::DataAt<'static, Tok> {
+pub fn read_token_end_from(mut text: Str, mut i: i64) -> i64 {
     loop {
-        let i = i64_plus(from, n);
         if (text_end_p(text, i) || delimiter_p(read_char_at(text, i))) {
-            return tok(substring(text, i64_to_int(from), i64_to_int(i)), i, n);
+            return i;
         } else {
-            n = i64_plus(n, 1i64);
+            i = i64_plus(i, 1i64);
             continue;
         }
     }
+}
+
+/// Where a token of `text` from offset `from` ends, `n` characters of it
+/// already read: its text not cut out here (C687: no `tok` a token; the
+/// caller makes the `substring` it keeps, C363).
+#[inline]
+pub fn read_token_end(text: Str, from: i64, n: i64) -> i64 {
+    read_token_end_from(text, i64_plus(from, n))
+}
+
+#[inline]
+pub fn text_from_to(text: Str, from: i64, to: i64) -> Str {
+    substring(text, i64_to_int(from), i64_to_int(to))
 }
 
 #[inline]
@@ -598,7 +562,7 @@ pub fn string_body(mut text: Str, mut runs: Strings, mut from: i64, mut file: St
         if text_end_p(text, pos) {
             return match read_error(file, start, str_lit!("a string is not closed")) {};
         } else if char_eq_p(read_char_at(text, pos), '"') {
-            return got(str(string_list_append(reverse(kayak_rt::heap_cons(substring(text, i64_to_int(from), i64_to_int(pos)), runs))), file, at), here(line, i64_plus(pos, 1i64)));
+            return got(str(string_list_append(reverse(kayak_rt::heap_cons(substring(text, i64_to_int(from), i64_to_int(pos)), runs))), file, at), line, i64_plus(pos, 1i64));
         } else if (char_eq_p(read_char_at(text, pos), '\\') && not(text_end_p(text, i64_plus(pos, 1i64))) && i64_eq(char_to_i64(read_char_at(text, i64_plus(pos, 1i64))), 120i64)) {
             let tagcase_ = hex_escape(text, i64_plus(pos, 2i64), 0i64, 0i64);
             if Tok::__is_Tok(tagcase_) {
@@ -856,71 +820,120 @@ pub fn hex_value(mut cs: Chars, mut n: i64, mut file: Str, mut line: i64) -> i64
     }
 }
 
-pub fn token_atom(s: Str, file: Str, line: i64, pos: i64) -> kayak_rt::data::DataAt<'static, Sexp> {
-    let cs = string_chars(s);
-    if (char_eq_p(car(cs), '#') && not(null_p(cdr(cs))) && (char_eq_p(car(cdr(cs)), 'x') || char_eq_p(car(cdr(cs)), 'X')) && not(null_p(cdr(cdr(cs))))) {
-        // A hex literal, `#x1f`, `#x-1f`, R7RS's, as FX-26 reads it.
-        let ds = cdr(cdr(cs));
-        let negative = char_eq_p(car(ds), '-');
-        let ds = if (negative || char_eq_p(car(ds), '+')) {
-            cdr(ds)
+pub fn all_digits_from_p(mut s: Str, mut i: i64) -> bool {
+    loop {
+        if i64_gt_eq(i, string_length_i64(s)) {
+            return true;
         } else {
-            ds
-        };
-        if (null_p(ds) || not(only_of_p(ds, str_lit!("0123456789abcdefABCDEF")))) {
-            match read_error(file, line, string_append(str_lit!("no number KFX reads: "), s)) {}
-        } else {
-            let n = hex_value(ds, 0i64, file, line);
-            if negative {
-                num(n, file, pos)
+            if char_numeric_p(string_ref_i64(s, i)) {
+                i = i64_plus(i, 1i64);
+                continue;
             } else {
-                if i64_eq(n, -9223372036854775808i64) {
-                    match read_error(file, line, str_lit!("a hex literal past an i64, which KFX reads not yet")) {}
-                } else {
-                    num(i64_minus(0i64, n), file, pos)
-                }
+                return false;
             }
         }
-    } else if point_first_real_p(cs) {
-        real(s, file, pos)
-    } else if not(numeric_p(cs)) {
-        sym(s, file, pos)
-    } else if not(only_of_p(if char_eq_p(car(cs), '-') {
-        cdr(cs)
-    } else {
-        cs
-    }, str_lit!("0123456789.eE+-"))) {
-        // Not a number, though a digit begins it (`1x`, `0x10`): a name, as
-        // FX-26 reads it.
-        sym(s, file, pos)
-    } else if (has_char_p(cs, 'e') || has_char_p(cs, 'E')) {
-        if exponent_real_p(cs) {
-            real(s, file, pos)
+    }
+}
+
+pub fn decimal_value(mut s: Str, mut i: i64, mut n: i64) -> i64 {
+    loop {
+        if i64_gt_eq(i, string_length_i64(s)) {
+            return n;
         } else {
-            match read_error(file, line, string_append(str_lit!("no number KFX reads: "), s)) {}
+            (i, n) = (i64_plus(i, 1i64), i64_plus(i64_star(n, 10i64), i64_minus(char_to_i64(string_ref_i64(s, i)), 48i64)));
+            continue;
         }
-    } else if has_char_p(cs, '.') {
-        if (real_token_p(cs) && only_of_p(if char_eq_p(car(cs), '-') {
+    }
+}
+
+/// Whether `s` is `-`, if any, then 1 to 18 digits (C687).
+pub fn short_decimal_p(s: Str) -> bool {
+    let k = string_length_i64(s);
+    let from = if char_eq_p(string_ref_i64(s, 0i64), '-') {
+        the::<i64>(1i64)
+    } else {
+        the::<i64>(0i64)
+    };
+    let ds = i64_minus(k, from);
+    (i64_gt_eq(ds, 1i64) && i64_lt_eq(ds, 18i64) && all_digits_from_p(s, from))
+}
+
+pub fn token_atom(s: Str, file: Str, line: i64, pos: i64) -> kayak_rt::data::DataAt<'static, Sexp> {
+    let c0 = string_ref_i64(s, 0i64);
+    if not((char_numeric_p(c0) || char_eq_p(c0, '-') || char_eq_p(c0, '.') || char_eq_p(c0, '#'))) {
+        sym(s, file, pos)
+    } else if short_decimal_p(s) {
+        if char_eq_p(c0, '-') {
+            num(i64_minus(0i64, decimal_value(s, 1i64, 0i64)), file, pos)
+        } else {
+            num(decimal_value(s, 0i64, 0i64), file, pos)
+        }
+    } else {
+        let cs = string_chars(s);
+        if (char_eq_p(car(cs), '#') && not(null_p(cdr(cs))) && (char_eq_p(car(cdr(cs)), 'x') || char_eq_p(car(cdr(cs)), 'X')) && not(null_p(cdr(cdr(cs))))) {
+            // A hex literal, `#x1f`, `#x-1f`, R7RS's, as FX-26 reads it.
+            let ds = cdr(cdr(cs));
+            let negative = char_eq_p(car(ds), '-');
+            let ds = if (negative || char_eq_p(car(ds), '+')) {
+                cdr(ds)
+            } else {
+                ds
+            };
+            if (null_p(ds) || not(only_of_p(ds, str_lit!("0123456789abcdefABCDEF")))) {
+                match read_error(file, line, string_append(str_lit!("no number KFX reads: "), s)) {}
+            } else {
+                let n = hex_value(ds, 0i64, file, line);
+                if negative {
+                    num(n, file, pos)
+                } else {
+                    if i64_eq(n, -9223372036854775808i64) {
+                        match read_error(file, line, str_lit!("a hex literal past an i64, which KFX reads not yet")) {}
+                    } else {
+                        num(i64_minus(0i64, n), file, pos)
+                    }
+                }
+            }
+        } else if point_first_real_p(cs) {
+            real(s, file, pos)
+        } else if not(numeric_p(cs)) {
+            sym(s, file, pos)
+        } else if not(only_of_p(if char_eq_p(car(cs), '-') {
             cdr(cs)
         } else {
             cs
-        }, str_lit!("0123456789."))) {
-            real(s, file, pos)
+        }, str_lit!("0123456789.eE+-"))) {
+            // Not a number, though a digit begins it (`1x`, `0x10`): a name, as
+            // FX-26 reads it.
+            sym(s, file, pos)
+        } else if (has_char_p(cs, 'e') || has_char_p(cs, 'E')) {
+            if exponent_real_p(cs) {
+                real(s, file, pos)
+            } else {
+                match read_error(file, line, string_append(str_lit!("no number KFX reads: "), s)) {}
+            }
+        } else if has_char_p(cs, '.') {
+            if (real_token_p(cs) && only_of_p(if char_eq_p(car(cs), '-') {
+                cdr(cs)
+            } else {
+                cs
+            }, str_lit!("0123456789."))) {
+                real(s, file, pos)
+            } else {
+                match read_error(file, line, string_append(str_lit!("no number KFX reads: "), s)) {}
+            }
+        } else if not(only_of_p(if char_eq_p(car(cs), '-') {
+            cdr(cs)
         } else {
+            cs
+        }, str_lit!("0123456789"))) {
             match read_error(file, line, string_append(str_lit!("no number KFX reads: "), s)) {}
+        } else if not(fits_i64_p(cs)) {
+            big(s, file, pos)
+        } else if char_eq_p(car(cs), '-') {
+            num(digits_value(cdr(cs), 0i64, file, line), file, pos)
+        } else {
+            num(i64_minus(0i64, digits_value(cs, 0i64, file, line)), file, pos)
         }
-    } else if not(only_of_p(if char_eq_p(car(cs), '-') {
-        cdr(cs)
-    } else {
-        cs
-    }, str_lit!("0123456789"))) {
-        match read_error(file, line, string_append(str_lit!("no number KFX reads: "), s)) {}
-    } else if not(fits_i64_p(cs)) {
-        big(s, file, pos)
-    } else if char_eq_p(car(cs), '-') {
-        num(digits_value(cdr(cs), 0i64, file, line), file, pos)
-    } else {
-        num(i64_minus(0i64, digits_value(cs, 0i64, file, line)), file, pos)
     }
 }
 
@@ -1089,187 +1102,172 @@ pub fn tag_chars_p(mut cs: Chars) -> bool {
 }
 
 /// A datum at `h` in `text`, which `file` holds.
-pub fn read_datum(h: kayak_rt::data::DataAt<'static, Here>, text: Str, file: Str) -> kayak_rt::data::DataAt<'static, Got> {
-    let tagcase_ = h;
-    if Here::__is_Here(tagcase_) {
-        let (line, pos,) = Here::__Here(tagcase_);
-        let (c, more) = (read_char_at(text, pos), not(text_end_p(text, i64_plus(pos, 1i64))));
-        if char_eq_p(c, '(') {
-            let tagcase_ = read_items(here(line, i64_plus(pos, 1i64)), text, file);
-            if Gots::__is_Gots(tagcase_) {
-                let (xs, after,) = Gots::__Gots(tagcase_);
-                got(lst(xs, file, line, pos), after)
-            } else { kayak_rt::data::no_variant() }
-        } else if char_eq_p(c, ')') {
-            match read_error(file, line, str_lit!("a ) with no (")) {}
-        } else if (i64_eq(char_to_i64(c), 39i64) && more && not(string_eq_p(file, str_lit!("")))) {
-            // `'d`, FX-26's `(quote d)` (C56), in a program's text; in the
-            // checker's own (a file named ``), `'r` is a region binder's name.
-            let tagcase_ = read_datum(skip_at(text, line, i64_plus(pos, 1i64)), text, file);
-            if Got::__is_Got(tagcase_) {
-                let (x, after,) = Got::__Got(tagcase_);
-                got(lst(kayak_rt::heap_cons(sym(str_lit!("quote"), file, pos), kayak_rt::heap_cons(x, kayak_rt::nil())), file, line, pos), after)
-            } else { kayak_rt::data::no_variant() }
-        } else if ((i64_eq(char_to_i64(c), 96i64) || i64_eq(char_to_i64(c), 44i64)) && more && not(string_eq_p(file, str_lit!("")))) {
-            // `` `d ``, `,d` and `,@d`: FX-26's `quasiquote`, `unquote` and
-            // `unquote-splicing` (C79), in a program's text.
-            let splice = (i64_eq(char_to_i64(c), 44i64) && char_eq_p(read_char_at(text, i64_plus(pos, 1i64)), '@'));
-            let head = if i64_eq(char_to_i64(c), 96i64) {
-                str_lit!("quasiquote")
-            } else if splice {
-                str_lit!("unquote-splicing")
-            } else {
-                str_lit!("unquote")
-            };
-            let tagcase_ = read_datum(skip_at(text, line, i64_plus(pos, if splice {
-                2i64
-            } else {
-                1i64
-            })), text, file);
-            if Got::__is_Got(tagcase_) {
-                let (x, after,) = Got::__Got(tagcase_);
-                got(lst(kayak_rt::heap_cons(sym(head, file, pos), kayak_rt::heap_cons(x, kayak_rt::nil())), file, line, pos), after)
-            } else { kayak_rt::data::no_variant() }
-        } else if (char_eq_p(c, '#') && more && char_eq_p(read_char_at(text, i64_plus(pos, 1i64)), '(') && not(string_eq_p(file, str_lit!("")))) {
-            // `#(d ...)`, a vector (C80): `(#vector d ...)`, a head no KFX name
-            // is, which only a quote takes.
-            let tagcase_ = read_items(here(line, i64_plus(pos, 2i64)), text, file);
-            if Gots::__is_Gots(tagcase_) {
-                let (xs, after,) = Gots::__Gots(tagcase_);
-                got(lst(kayak_rt::heap_cons(sym(str_lit!("#vector"), file, pos), xs), file, line, pos), after)
-            } else { kayak_rt::data::no_variant() }
-        } else if (char_eq_p(c, '#') && more && (char_eq_p(read_char_at(text, i64_plus(pos, 1i64)), 'L') || char_eq_p(read_char_at(text, i64_plus(pos, 1i64)), 'l')) && not(string_eq_p(file, str_lit!("")))) {
-            // `#Ltag"text"` (`tag-chars?`): its nodes at five offsets, the
-            // `#`, the `L`, the tag's first, the `"` (the text's) and the
-            // one after it (`#utf8`'s).
-            let tagcase_ = token_at(text, i64_plus(pos, 2i64), 0i64);
-            if Tok::__is_Tok(tagcase_) {
-                let (tag, after, n,) = Tok::__Tok(tagcase_);
-                let (word, q) = (substring(text, i64_to_int(pos), i64_to_int(i64_plus(pos, i64_plus(n, 2i64)))), i64_plus(pos, i64_plus(n, 2i64)));
-                if (i64_eq(n, 0i64) || not(tag_chars_p(string_chars(tag)))) {
-                    match read_error(file, line, string_append(str_lit!("a tagged literal's tag is letters, digits and `-`, at least one: `"), string_append(word, str_lit!("`")))) {}
-                } else if (text_end_p(text, after) || not(char_eq_p(read_char_at(text, after), '"'))) {
-                    match read_error(file, line, string_append(str_lit!("expected `\"` after `"), string_append(word, str_lit!("`")))) {}
-                } else {
-                    let tagcase_ = string_body(text, nil::<Str>(), i64_plus(q, 1i64), file, line, q, line, i64_plus(q, 1i64));
-                    if Got::__is_Got(tagcase_) {
-                        let (x, rest,) = Got::__Got(tagcase_);
-                        got(lst(kayak_rt::heap_cons(sym(string_append(str_lit!("literal:"), tag), file, i64_plus(pos, 1i64)), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("#utf8"), file, i64_plus(q, 1i64)), kayak_rt::heap_cons(x, kayak_rt::nil())), file, line, i64_plus(pos, 2i64)), kayak_rt::nil())), file, line, pos), rest)
-                    } else { kayak_rt::data::no_variant() }
-                }
-            } else { kayak_rt::data::no_variant() }
-        } else if (utf8_opening_p(text, pos) && not(string_eq_p(file, str_lit!("")))) {
-            // `#utf8"…"`, UTF-8 text (Fixpt 06a3666): `(#utf8 "…")`, a
-            // head no KFX name is, as `#(…)`'s; a string's escapes. Its
-            // three nodes at three offsets, the `#`, the `u`, the `"`.
-            let tagcase_ = string_body(text, nil::<Str>(), i64_plus(pos, 6i64), file, line, i64_plus(pos, 5i64), line, i64_plus(pos, 6i64));
-            if Got::__is_Got(tagcase_) {
-                let (x, after,) = Got::__Got(tagcase_);
-                got(lst(kayak_rt::heap_cons(sym(str_lit!("#utf8"), file, i64_plus(pos, 1i64)), kayak_rt::heap_cons(x, kayak_rt::nil())), file, line, pos), after)
-            } else { kayak_rt::data::no_variant() }
-        } else if (text_begins_p(text, pos, str_lit!("#u8(")) && not(string_eq_p(file, str_lit!("")))) {
-            let tagcase_ = read_items(here(line, i64_plus(pos, 4i64)), text, file);
-            if Gots::__is_Gots(tagcase_) {
-                let (xs, after,) = Gots::__Gots(tagcase_);
-                got(lst(kayak_rt::heap_cons(sym(str_lit!("#u8"), file, i64_plus(pos, 1i64)), bytes_checked(xs, file, line)), file, line, pos), after)
-            } else { kayak_rt::data::no_variant() }
-        } else if (text_begins_p(text, pos, str_lit!("#u8\"")) && not(string_eq_p(file, str_lit!("")))) {
-            if not(byte_text_ascii_p(text, i64_plus(pos, 4i64))) {
-                match read_error(file, line, str_lit!("a byte string's characters are ASCII: `\\xHH;` for another byte")) {}
-            } else {
-                let tagcase_ = string_body(text, nil::<Str>(), i64_plus(pos, 4i64), file, line, i64_plus(pos, 3i64), line, i64_plus(pos, 4i64));
-                if Got::__is_Got(tagcase_) {
-                    let (x, after,) = Got::__Got(tagcase_);
-                    got(lst(kayak_rt::heap_cons(sym(str_lit!("#u8"), file, i64_plus(pos, 1i64)), text_bytes(string_chars({
-                        let tagcase_ = x;
-                        if Sexp::__is_Str(tagcase_) {
-                            let (t, f, p,) = Sexp::__Str(tagcase_);
-                            t
-                        } else {
-                            let other = tagcase_;
-                            str_lit!("")
-                        }
-                    }), file, line, i64_plus(pos, 4i64), 0i64)), file, line, pos), after)
-                } else { kayak_rt::data::no_variant() }
-            }
-        } else if char_eq_p(c, '"') {
-            string_body(text, nil::<Str>(), i64_plus(pos, 1i64), file, line, pos, line, i64_plus(pos, 1i64))
-        } else if (char_eq_p(c, '#') && more && char_eq_p(read_char_at(text, i64_plus(pos, 1i64)), '\\')) {
-            let tagcase_ = token_at(text, i64_plus(pos, 2i64), 1i64);
-            if Tok::__is_Tok(tagcase_) {
-                let (s, after, n,) = Tok::__Tok(tagcase_);
-                got(chr(char_named(s, file, line), file, pos), here(line, after))
-            } else { kayak_rt::data::no_variant() }
+pub fn read_datum(h: Here, text: Str, file: Str) -> kayak_rt::data::DataAt<'static, Got> {
+    let (line, pos) = (h.0, h.1);
+    let (c, more) = (read_char_at(text, pos), not(text_end_p(text, i64_plus(pos, 1i64))));
+    if char_eq_p(c, '(') {
+        let tagcase_ = read_items(at_here(line, i64_plus(pos, 1i64)), text, file);
+        if Gots::__is_Gots(tagcase_) {
+            let (xs, al, ap,) = Gots::__Gots(tagcase_);
+            got(lst(xs, file, line, pos), al, ap)
+        } else { kayak_rt::data::no_variant() }
+    } else if char_eq_p(c, ')') {
+        match read_error(file, line, str_lit!("a ) with no (")) {}
+    } else if (i64_eq(char_to_i64(c), 39i64) && more && not(string_eq_p(file, str_lit!("")))) {
+        // `'d`, FX-26's `(quote d)` (C56), in a program's text; in the
+        // checker's own (a file named ``), `'r` is a region binder's name.
+        let tagcase_ = read_datum(skip_at(text, line, i64_plus(pos, 1i64)), text, file);
+        if Got::__is_Got(tagcase_) {
+            let (x, al, ap,) = Got::__Got(tagcase_);
+            got(lst(kayak_rt::heap_cons(sym(str_lit!("quote"), file, pos), kayak_rt::heap_cons(x, kayak_rt::nil())), file, line, pos), al, ap)
+        } else { kayak_rt::data::no_variant() }
+    } else if ((i64_eq(char_to_i64(c), 96i64) || i64_eq(char_to_i64(c), 44i64)) && more && not(string_eq_p(file, str_lit!("")))) {
+        // `` `d ``, `,d` and `,@d`: FX-26's `quasiquote`, `unquote` and
+        // `unquote-splicing` (C79), in a program's text.
+        let splice = (i64_eq(char_to_i64(c), 44i64) && char_eq_p(read_char_at(text, i64_plus(pos, 1i64)), '@'));
+        let head = if i64_eq(char_to_i64(c), 96i64) {
+            str_lit!("quasiquote")
+        } else if splice {
+            str_lit!("unquote-splicing")
         } else {
-            let tagcase_ = token_at(text, pos, 0i64);
-            if Tok::__is_Tok(tagcase_) {
-                let (s, after, n,) = Tok::__Tok(tagcase_);
-                got(token_atom(s, file, line, pos), here(line, after))
+            str_lit!("unquote")
+        };
+        let tagcase_ = read_datum(skip_at(text, line, i64_plus(pos, if splice {
+            2i64
+        } else {
+            1i64
+        })), text, file);
+        if Got::__is_Got(tagcase_) {
+            let (x, al, ap,) = Got::__Got(tagcase_);
+            got(lst(kayak_rt::heap_cons(sym(head, file, pos), kayak_rt::heap_cons(x, kayak_rt::nil())), file, line, pos), al, ap)
+        } else { kayak_rt::data::no_variant() }
+    } else if (char_eq_p(c, '#') && more && char_eq_p(read_char_at(text, i64_plus(pos, 1i64)), '(') && not(string_eq_p(file, str_lit!("")))) {
+        // `#(d ...)`, a vector (C80): `(#vector d ...)`, a head no KFX name
+        // is, which only a quote takes.
+        let tagcase_ = read_items(at_here(line, i64_plus(pos, 2i64)), text, file);
+        if Gots::__is_Gots(tagcase_) {
+            let (xs, al, ap,) = Gots::__Gots(tagcase_);
+            got(lst(kayak_rt::heap_cons(sym(str_lit!("#vector"), file, pos), xs), file, line, pos), al, ap)
+        } else { kayak_rt::data::no_variant() }
+    } else if (char_eq_p(c, '#') && more && (char_eq_p(read_char_at(text, i64_plus(pos, 1i64)), 'L') || char_eq_p(read_char_at(text, i64_plus(pos, 1i64)), 'l')) && not(string_eq_p(file, str_lit!("")))) {
+        // `#Ltag"text"` (`tag-chars?`): its nodes at five offsets, the
+        // `#`, the `L`, the tag's first, the `"` (the text's) and the
+        // one after it (`#utf8`'s).
+        let after = read_token_end(text, i64_plus(pos, 2i64), 0i64);
+        let n = i64_minus(after, i64_plus(pos, 2i64));
+        let tag = text_from_to(text, i64_plus(pos, 2i64), after);
+        let (word, q) = (substring(text, i64_to_int(pos), i64_to_int(i64_plus(pos, i64_plus(n, 2i64)))), i64_plus(pos, i64_plus(n, 2i64)));
+        if (i64_eq(n, 0i64) || not(tag_chars_p(string_chars(tag)))) {
+            match read_error(file, line, string_append(str_lit!("a tagged literal's tag is letters, digits and `-`, at least one: `"), string_append(word, str_lit!("`")))) {}
+        } else if (text_end_p(text, after) || not(char_eq_p(read_char_at(text, after), '"'))) {
+            match read_error(file, line, string_append(str_lit!("expected `\"` after `"), string_append(word, str_lit!("`")))) {}
+        } else {
+            let tagcase_ = string_body(text, nil::<Str>(), i64_plus(q, 1i64), file, line, q, line, i64_plus(q, 1i64));
+            if Got::__is_Got(tagcase_) {
+                let (x, rl, rp,) = Got::__Got(tagcase_);
+                got(lst(kayak_rt::heap_cons(sym(string_append(str_lit!("literal:"), tag), file, i64_plus(pos, 1i64)), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("#utf8"), file, i64_plus(q, 1i64)), kayak_rt::heap_cons(x, kayak_rt::nil())), file, line, i64_plus(pos, 2i64)), kayak_rt::nil())), file, line, pos), rl, rp)
             } else { kayak_rt::data::no_variant() }
         }
-    } else { kayak_rt::data::no_variant() }
+    } else if (utf8_opening_p(text, pos) && not(string_eq_p(file, str_lit!("")))) {
+        // `#utf8"…"`, UTF-8 text (Fixpt 06a3666): `(#utf8 "…")`, a
+        // head no KFX name is, as `#(…)`'s; a string's escapes. Its
+        // three nodes at three offsets, the `#`, the `u`, the `"`.
+        let tagcase_ = string_body(text, nil::<Str>(), i64_plus(pos, 6i64), file, line, i64_plus(pos, 5i64), line, i64_plus(pos, 6i64));
+        if Got::__is_Got(tagcase_) {
+            let (x, al, ap,) = Got::__Got(tagcase_);
+            got(lst(kayak_rt::heap_cons(sym(str_lit!("#utf8"), file, i64_plus(pos, 1i64)), kayak_rt::heap_cons(x, kayak_rt::nil())), file, line, pos), al, ap)
+        } else { kayak_rt::data::no_variant() }
+    } else if (text_begins_p(text, pos, str_lit!("#u8(")) && not(string_eq_p(file, str_lit!("")))) {
+        let tagcase_ = read_items(at_here(line, i64_plus(pos, 4i64)), text, file);
+        if Gots::__is_Gots(tagcase_) {
+            let (xs, al, ap,) = Gots::__Gots(tagcase_);
+            got(lst(kayak_rt::heap_cons(sym(str_lit!("#u8"), file, i64_plus(pos, 1i64)), bytes_checked(xs, file, line)), file, line, pos), al, ap)
+        } else { kayak_rt::data::no_variant() }
+    } else if (text_begins_p(text, pos, str_lit!("#u8\"")) && not(string_eq_p(file, str_lit!("")))) {
+        if not(byte_text_ascii_p(text, i64_plus(pos, 4i64))) {
+            match read_error(file, line, str_lit!("a byte string's characters are ASCII: `\\xHH;` for another byte")) {}
+        } else {
+            let tagcase_ = string_body(text, nil::<Str>(), i64_plus(pos, 4i64), file, line, i64_plus(pos, 3i64), line, i64_plus(pos, 4i64));
+            if Got::__is_Got(tagcase_) {
+                let (x, al, ap,) = Got::__Got(tagcase_);
+                got(lst(kayak_rt::heap_cons(sym(str_lit!("#u8"), file, i64_plus(pos, 1i64)), text_bytes(string_chars({
+                    let tagcase_ = x;
+                    if Sexp::__is_Str(tagcase_) {
+                        let (t, f, p,) = Sexp::__Str(tagcase_);
+                        t
+                    } else {
+                        let other = tagcase_;
+                        str_lit!("")
+                    }
+                }), file, line, i64_plus(pos, 4i64), 0i64)), file, line, pos), al, ap)
+            } else { kayak_rt::data::no_variant() }
+        }
+    } else if char_eq_p(c, '"') {
+        string_body(text, nil::<Str>(), i64_plus(pos, 1i64), file, line, pos, line, i64_plus(pos, 1i64))
+    } else if (char_eq_p(c, '#') && more && char_eq_p(read_char_at(text, i64_plus(pos, 1i64)), '\\')) {
+        let after = read_token_end(text, i64_plus(pos, 2i64), 1i64);
+        got(chr(char_named(text_from_to(text, i64_plus(pos, 2i64), after), file, line), file, pos), line, after)
+    } else {
+        let after = read_token_end(text, pos, 0i64);
+        got(token_atom(text_from_to(text, pos, after), file, line, pos), line, after)
+    }
 }
 
 #[inline]
-pub fn read_items(h: kayak_rt::data::DataAt<'static, Here>, text: Str, file: Str) -> kayak_rt::data::DataAt<'static, Gots> {
+pub fn read_items(h: Here, text: Str, file: Str) -> kayak_rt::data::DataAt<'static, Gots> {
     read_items_onto(h, text, file, nil::<kayak_rt::data::DataAt<'static, Sexp>>())
 }
 
 /// A list's items, onto `acc` reversed, to its `)`: a loop (C524), not a
 /// frame for each, each holding what it read (pinning a page as a
 /// collection runs). `at`, not `h`, which a binding of it would hide.
-pub fn read_items_onto(mut h: kayak_rt::data::DataAt<'static, Here>, mut text: Str, mut file: Str, mut acc: Sexps) -> kayak_rt::data::DataAt<'static, Gots> {
+pub fn read_items_onto(mut h: Here, mut text: Str, mut file: Str, mut acc: Sexps) -> kayak_rt::data::DataAt<'static, Gots> {
     loop {
         let at = skip(text, h);
-        let tagcase_ = at;
-        if Here::__is_Here(tagcase_) {
-            let (line, pos,) = Here::__Here(tagcase_);
-            if text_end_p(text, pos) {
-                return match read_error(file, line, str_lit!("a ( with no )")) {};
-            } else if char_eq_p(read_char_at(text, pos), ')') {
-                return gots(reverse(acc), here(line, i64_plus(pos, 1i64)));
-            } else {
-                let tagcase_ = read_datum(at, text, file);
-                if Got::__is_Got(tagcase_) {
-                    let (x, after,) = Got::__Got(tagcase_);
-                    (h, acc) = (after, kayak_rt::heap_cons(x, acc));
-                    continue;
-                } else { kayak_rt::data::no_variant() }
-            }
-        } else { kayak_rt::data::no_variant() }
+        let line = at.0;
+        let pos = at.1;
+        if text_end_p(text, pos) {
+            return match read_error(file, line, str_lit!("a ( with no )")) {};
+        } else if char_eq_p(read_char_at(text, pos), ')') {
+            return gots(reverse(acc), line, i64_plus(pos, 1i64));
+        } else {
+            let tagcase_ = read_datum(at, text, file);
+            if Got::__is_Got(tagcase_) {
+                let (x, al, ap,) = Got::__Got(tagcase_);
+                (h, acc) = (at_here(al, ap), kayak_rt::heap_cons(x, acc));
+                continue;
+            } else { kayak_rt::data::no_variant() }
+        }
     }
 }
 
 // Each datum from `h`, onto `acc` reversed, then in order: a loop (C524).
-pub fn read_onto(mut h: kayak_rt::data::DataAt<'static, Here>, mut text: Str, mut file: Str, mut acc: Sexps) -> Sexps {
+pub fn read_onto(mut h: Here, mut text: Str, mut file: Str, mut acc: Sexps) -> Sexps {
     loop {
         let at = skip(text, h);
-        let tagcase_ = at;
-        if Here::__is_Here(tagcase_) {
-            let (line, pos,) = Here::__Here(tagcase_);
-            if text_end_p(text, pos) {
-                return reverse(acc);
-            } else {
-                let tagcase_ = read_datum(at, text, file);
-                if Got::__is_Got(tagcase_) {
-                    let (x, after,) = Got::__Got(tagcase_);
-                    (h, acc) = (after, kayak_rt::heap_cons(x, acc));
-                    continue;
-                } else { kayak_rt::data::no_variant() }
-            }
-        } else { kayak_rt::data::no_variant() }
+        let pos = at.1;
+        if text_end_p(text, pos) {
+            return reverse(acc);
+        } else {
+            let tagcase_ = read_datum(at, text, file);
+            if Got::__is_Got(tagcase_) {
+                let (x, al, ap,) = Got::__Got(tagcase_);
+                (h, acc) = (at_here(al, ap), kayak_rt::heap_cons(x, acc));
+                continue;
+            } else { kayak_rt::data::no_variant() }
+        }
     }
 }
 
 #[inline]
-pub fn read_from(h: kayak_rt::data::DataAt<'static, Here>, text: Str, file: Str) -> Sexps {
+pub fn read_from(h: Here, text: Str, file: Str) -> Sexps {
     read_onto(h, text, file, nil::<kayak_rt::data::DataAt<'static, Sexp>>())
 }
 
 /// Every datum in `text`, of `file` from `line`.
 #[inline]
 pub fn read_all(text: Str, file: Str, line: i64) -> Sexps {
-    read_from(here(line, 0i64), text, file)
+    read_from(at_here(line, 0i64), text, file)
 }
 
 // Datum labels (C417), as Fixpt's reader has them for data

@@ -42,6 +42,12 @@ pub mod main;
 pub use main::*;
 #[allow(non_camel_case_types)]
 #[derive(Clone, Copy)]
+pub struct Product_4line_3pos<A0, A1>(pub A0, pub A1);
+
+kayak_rt::trace_product!(Product_4line_3pos, A0 0, A1 1);
+
+#[allow(non_camel_case_types)]
+#[derive(Clone, Copy)]
 pub struct Product_3put<A0>(pub A0);
 
 kayak_rt::trace_product!(Product_3put, A0 0);
