@@ -3094,3 +3094,65 @@ values are 2.48 MB of a plain-1000 shard. To look into:
 - **The code**: the `xxhash-rust` crate (its `xxh3` feature, no
   `unsafe` in kayak's own code) or a port of the reference; a
   dependency to weigh against kayak's few.
+
+## 70. Where KFX's Rust should use `kayak_rt::quoted!` (the user, 2026-12-04)
+
+The user: "file a Todo to survey KFX for places where we should leverage
+the new `kayak_rt::quoted!` form". C677 lays a quoted list out as
+statics where kfx writes a quote whose atoms a static can be. To survey:
+- **Quotes it does not take yet**: a list with a bignum, a float, `#u`,
+  a vector, bytes or `utf8` in it (`qs-static?` refuses the whole list):
+  `quoted!` could take each (a static bignum's and flonum's object, as
+  `str_lit!`'s; Fixpt's vectors' and bytevectors' layouts).
+- **Quasiquote**: `put-quasi` `cons`es every pair, the constant parts
+  too; a template's constant tail and its constant sublists could be
+  `quoted!` statics, the unquoted parts consed onto them.
+- **Data built at run time that is constant**: KFX code that builds a
+  constant list with `list`/`cons` of literals (tables of names: kfx's
+  `not-yet-names`, the checker's standard names, kc's query names,
+  `macro-heads`), each built at a global's initialization or, in a
+  procedure, at each call; as quotes, statics. Typed lists
+  (`(listof string acyclic)`) as well as `datum`: what a static typed
+  list needs (its elements' words as `Trace` stores them).
+- **kc's own data**: keys made as `sexp`s of literals (`key3`'s
+  `(sym "global-in" "" 0)`), the asm templates; whether a constant
+  `sexp` could be one too.
+- **Measure**: allocation per edit (C671's census: 7.2 M), what of it is
+  such constants.
+
+## 71. KFX code that hand-writes what a primitive would do (the user's question, 2026-12-04)
+
+The user, after C678's `char-in?`: "Are there other cases like `char-in?`
+where we added extra work into the KFX code path rather than extend KFX
+itself?" A survey (read-only, by grep and reading; not measured), its
+findings to check each before acting:
+- **KFX has the primitive; the code does not use it** (edits alone):
+  `kc/front.kfx` `kc-search` (a `substring` at each position: use
+  `string-search`); the `char-from` copies (`lib/query.kfx`,
+  `kfx/incr-check.kfx`, `kc/asm.kfx`) and `colons-at` (`kfx/check.kfx`);
+  `kfx/read.kfx`'s `has-char?`/`only-of?` (a list of the allowed
+  characters: `char-in?`) and `token-atom` (each atom made a list);
+  `has-suffix?` (both strings reversed through lists) and
+  `written-binder` (`kfx/check.kfx`); `concat-strings` (`emit.kfx`) and
+  `db-words-joined` (`lib/db.kfx`), right-nested `string-append`s
+  (`string-list-append`).
+  kfx runs on tier 1 (the self-hosting check): its own sources may use
+  only what tier 1 has. Tier 1 has `string-search` since C679 (C677's
+  emitter used it and the check's self-hosting failed); `colons-at`'s
+  comment that it has not is stale.
+- **No FX-26 procedure; kayak-rt could** (a KFX extension, a type line,
+  a runtime fn, a tier-1 entry): a string's prefix (`has-prefix?`, ~475
+  uses, every fact the checker searches; `db-prefix?`); FNV onto a
+  running hash (`fnv-string`, `db-fnv-chars`: the numbers kept on disk,
+  so the same numbers; TODO §69); a decimal's digits at an index and
+  where they end (`sc-digits`, `number-from`, `digits-at`; kayak-db 9
+  drops the db's).
+- **FX-26 has it, KFX does not declare it**: `parse-nat` (the
+  whole-string digit parsers: `digits-value`, `digits-number`,
+  `digits-of`, `digits`, `digits-int`).
+- **Small**: hex writers (four copies), splits through character lists
+  (`before-last`/`after-last`, `before-dots`, `split-at-char`,
+  `words-split`), `split-words-check` running the reader to split at
+  spaces.
+- `kfx/base.kfx`'s comment that indexing a string counts from its start
+  is stale since C533 (strings are UTF-32).

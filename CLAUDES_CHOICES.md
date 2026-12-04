@@ -22178,3 +22178,23 @@ XXH3-64 for hashing/fingerprinting".
   `bytes-fingerprint` (our request's item 3).
 - **Checked** (the sprint's gate): the pre-check, the corpus re-blessed
   and run, clippy of kayak-rt.
+
+## C679. `string-search` on tier 1; kayak-db 9's design; the surveys filed (2026-12-04)
+
+The full check of C677 and C678 failed in its self-hosting step: kfx on
+tier 1 met `%fx26-string-search`, which C677's emitter calls
+(`put-quoted-static`) and tier 1 had not. Fixed by extending tier 1, not
+kfx's code (the user's point at C678).
+- **Tier 1** (`cells/cprims.kfx`, 259): `%fx26-string-search`, where a
+  string is first in another from an index, in place, point by point
+  (`str-found-at`, Fixpt's `Heap::string_search`); -1 if not.
+  `selfhost-cells.sh`: kfx on tier 1 makes `boot/src/kfx/` again (309 s).
+- **The user's survey of KFX's workarounds** ("Can you have an agent do a
+  survey of that Q?"): an agent read the KFX sources; its findings in
+  TODO §71 (primitives KFX has and code does not use; prefix, FNV and
+  digits for kayak-rt; FX-26's `parse-nat`), its one error (tier 1 has
+  `char-in?`) corrected there.
+- **TODO §70**: where `quoted!` should be used next (the user's).
+- **kayak-db 9's design**: `docs/research/db-binary.md`.
+- **Checked**: the pre-check, the corpus, the self-hosting check; the full
+  check after.

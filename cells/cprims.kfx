@@ -289,6 +289,9 @@
 (define o-rename-file i64 256)
 (define o-delete-file i64 257)
 (define o-make-directory i64 258)
+"`string-search` (Fixpt's `%fx26-string-search`; C679): where a string is
+ first in another from an index, -1 if it is not."
+(define o-string-search i64 259)
 (define o-fixed i64 1000)
 (define o-f64 i64 1200)
 (define o-f32-ops i64 1300)
@@ -404,6 +407,7 @@
          (pdef "%fx26-bytevector-int-ref-at" 3 3 o-byte-int-ref-at) (pdef "%fx26-bytevector-int-set-at!" 4 4 o-byte-int-set-at)
          (pdef "%fx26-append-file" 2 2 o-append-file) (pdef "%fx26-rename-file" 2 2 o-rename-file)
          (pdef "%fx26-delete-file" 1 1 o-delete-file) (pdef "%fx26-make-directory" 1 1 o-make-directory)
+         (pdef "%fx26-string-search" 3 3 o-string-search)
          (pdef "make-bytevector" 1 2 o-make-bytevector) (pdef "bytevector-length" 1 1 o-bytevector-length)
          (pdef "bytevector-u8-ref" 2 2 o-bytevector-ref) (pdef "bytevector-u8-set!" 3 3 o-bytevector-set)
          (pdef "%fx26-bytevector-u8-set!" 3 3 o-fx26-bytevector-set) (pdef "%fx26-bytevector-copy" 3 3 o-bytevector-copy)
@@ -604,6 +608,21 @@
     (lambda (c v i n)
       "Whether code point `c` is among string `v`'s, from the `i`th of its `n`."
       (cond ((i64>= i n) #f) ((i64= (str-ref v i) c) #t) (else (char-found? c v (i64+ i 1) n))))))
+
+(define-rec
+  (str-matches-at? (subr cm (i64 i64 i64 i64 i64) bool)
+    (lambda (s sub i k m)
+      "Whether `sub`'s points from its `k`th of `m` are `s`'s from its `i`th."
+      (cond ((i64>= k m) #t)
+            ((i64= (str-ref s (i64+ i k)) (str-ref sub k)) (str-matches-at? s sub i (i64+ k 1) m))
+            (else #f))))
+  (str-found-at (subr cm (i64 i64 i64 i64 i64) i64)
+    (lambda (s sub i n m)
+      "Where `sub` (`m` points) is first in `s` (`n`) from its `i`th, in place
+       (Fixpt's `Heap::string_search`); -1 if it is not."
+      (cond ((i64> (i64+ i m) n) -1)
+            ((str-matches-at? s sub i 0 m) i)
+            (else (str-found-at s sub (i64+ i 1) n m))))))
 
 (define string-made! (subr cm (i64) i64)
   (lambda (n)
@@ -2151,6 +2170,11 @@
          (cond ((not (is-char? a)) (expected! "a character"))
                ((not (str? b)) (expected! "a string"))
                (else (boolean (char-found? (char-code a) b 0 (str-length b))))))
+        ((i64= op o-string-search)
+         (cond ((not (str? a)) (expected! "a string"))
+               ((not (str? b)) (expected! "a string"))
+               ((not (is-fixnum? c)) (expected! "an integer"))
+               (else (fix (str-found-at a b (if (i64< (fix-val c) 0) 0 (fix-val c)) (str-length a) (str-length b))))))
         ((or (i64= op o-make-string) (i64= op o-region-make-string))
          (let ((n (if (i64= op o-make-string) a b)) (c (if (i64= op o-make-string) b c)))
            (cond ((not (is-fixnum? n)) (expected! "an integer"))
