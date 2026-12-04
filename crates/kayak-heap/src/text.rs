@@ -10,7 +10,7 @@ use kayak_layout as layout;
 
 // Ported from Fixpt (C121; scripts/fixpt-drift.py): its string and symbol
 // hashes, `string_search`.
-// fixpt-source: crates/fixpt-heap/src/heap.rs@405e050
+// fixpt-source: crates/fixpt-heap/src/heap.rs@91d966c
 
 const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
 const FNV_PRIME: u64 = 0x0000_0100_0000_01b3;

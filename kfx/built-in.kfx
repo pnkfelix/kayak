@@ -1,6 +1,6 @@
 "built-in.kfx: the modules Fixpt builds in that KFX has (C107), each
  loaded by its name, `(load-module \"fx26:NAME\")`, its text Fixpt's at
- 405e050. Written by scripts/built-in.py: edit that, not this."
+ 91d966c. Written by scripts/built-in.py: edit that, not this."
 
 (define built-in-0 string
   ";; Conditions, design B (`docs/research/conditions.md`, `TODO.md` §89): a
@@ -2404,6 +2404,7 @@
          ((\"reverse\") \"reverse\")
          ((\"char<=?\") \"%fx26-char<=?\")
          ((\"char>=?\") \"%fx26-char>=?\")
+         ((\"gensym?\") \"%fx26-gensym?\")
          ((\"eqv-by?\") \"%fx26-eqv-by?\")
          (else \"\")))
       ((8)
@@ -2433,7 +2434,6 @@
          ((\"u64-flat\") \"%fx26-flat-u64\")
          ((\"f32-flat\") \"%fx26-flat-f32\")
          ((\"f64-flat\") \"%fx26-flat-f64\")
-         ((\"map-file\") \"%fx26-map-file\")
          ((\"list-dir\") \"%fx26-list-dir\")
          ((\"utf8-ref\") \"%fx26-utf8-ref\")
          ((\"int->i32\") \"%fx26-int->i32\")
@@ -2470,6 +2470,7 @@
          ((\"read-byte\") \"%fx26-read-byte\")
          ((\"seal-code\") \"%fx26-seal-code\")
          ((\"read-file\") \"%fx26-read-file\")
+         ((\"mmap-file\") \"%fx26-mmap-file\")
          ((\"file-info\") \"%fx26-file-info\")
          ((\"utf8-next\") \"%fx26-utf8-next\")
          ((\"str-slice\") \"%fx26-str-slice\")
@@ -2599,6 +2600,8 @@
          ((\"parse-number\") \"%fx26-parse-number\")
          ((\"datum-dotted\") \"append\")
          ((\"%identity-of\") \"%fx26-identity-of\")
+         ((\"%data->bytes\") \"%fx26-data->bytes\")
+         ((\"%bytes->data\") \"%fx26-bytes->data\")
          ((\"make-mapping\") \"%fx26-make-eqtable\")
          ((\"mapping-has?\") \"%fx26-eqtable-has?\")
          ((\"mapping-set!\") \"%fx26-eqtable-set!\")
@@ -2687,6 +2690,7 @@
          ((\"flatarray-length\") \"%fx26-flatarray-length\")
          ((\"terminal-restore\") \"%fx26-terminal-restore\")
          ((\"native-procedure\") \"%fx26-native-procedure\")
+         ((\"utf8-fingerprint\") \"%fx26-utf8-fingerprint\")
          ((\"stage-directory!\") \"%fx26-stage-directory!\")
          ((\"bytevector-copy!\") \"%fx26-bytevector-copy!\")
          ((\"utf8-byte-length\") \"%fx26-utf8-byte-length\")
@@ -2699,6 +2703,7 @@
       ((17)
        (case n
          ((\"native-convention\") \"%fx26-native-convention\")
+         ((\"bytes-fingerprint\") \"%fx26-bytes-fingerprint\")
          ((\"session-redefines\") \"%fx26-session-redefines\")
          ((\"bytevector-length\") \"bytevector-length\")
          ((\"bytevector-u8-ref\") \"bytevector-u8-ref\")
@@ -2709,6 +2714,7 @@
          (else \"\")))
       ((18)
        (case n
+         ((\"string-fingerprint\") \"%fx26-string-fingerprint\")
          ((\"%session-eval-make\") \"%fx26-make-session\")
          ((\"session-directory!\") \"%fx26-session-directory!\")
          ((\"bytevector-u16-ref\") \"bytevector-u16-ref\")

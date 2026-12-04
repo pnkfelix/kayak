@@ -347,7 +347,7 @@
  type; a program's from its checker's own: its parameters, its marks
  (`%variance NAME`) and the representation its `#:seal` takes (`%up NAME`, C428)."
 (define-datatype gdecl (gdecl strings strings strings ty))
-"fixpt-source: crates/fixpt-fx26/src/check.rs@405e050"
+"fixpt-source: crates/fixpt-fx26/src/check.rs@91d966c"
 (define rp-generative-decls strings
   (list "(vsubr (e effect +) (t type -) (r type +)) (subr e ((listof t acyclic)) r)"
         "(flatlayout (t type)) int"

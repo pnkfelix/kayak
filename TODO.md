@@ -847,7 +847,10 @@ accepts: 22 the same, 52 alike, 110 different, 173 refused by kayak.
    Flaky: `processes/pselect-deadline.fx` under `cells-programs.py`'s
    `--slice 2` reported a deadlock Fixpt's run has not, twice in the full
    check (C184, C187); never in 300 runs alone, idle or with every core
-   busy. Next among them: redefinition at another
+   busy. Again in C680's full check (kayak-checks' cells, `--slice 4
+   --slice-jitter 1`: "an i-cell read before it was written, and no task
+   is left to write it: a deadlock", 8 s under the check's load); six runs
+   alone after, each passed (0.27 s). Next among them: redefinition at another
    type, re-run and broken (2; C180); `conv` binders (C181). Of flats left: the kind `flat`
    (`flat-kind.fx`), `narrayof` (`narrayof-lengths.fx`). Of modules left: `load-layers.fx` (an effect
    read from an item made before it, in a loaded file); printing, where
@@ -2966,6 +2969,17 @@ rest, counted so (`run-fixpt-programs`, 102), and kc has none of it:
     a word at a time (`eqtable.rs`): the runtime of keys by value above.
   - A placed monitored process's failure relayed (4372677f): carried by
     K8 step 3.6 (C657), a relay something to wait for.
+- **Since the pin moved to Fixpt 91d966cc (C681)**, not carried:
+  - **Fingerprints** (81f77cc4; our request's item 3): `bytes-fingerprint`,
+    `utf8-fingerprint`, `string-fingerprint`, FNV-1a 64 as kc's files
+    have it; the table hash of a key specified (unchanged). With TODO
+    §69: kc's `fnv-string` and `db-fnv-chars` could be these, the same
+    numbers; XXH3-64 only if Fixpt moves.
+  - **Data as bytes** (b8a6074b, 91d966cc; item 5): `(data->bytes T x)`,
+    `(bytes->data T b)`, `gensym?`: Fixpt's `run/data-bytes.fx` refused by
+    both. The binary form for the db's values (`db-binary.md`, §E).
+  - **`map-file` is `mmap-file`** (5f014d1a), the user's awaited rename:
+    still not carried (C674's "not yet"), now under its name.
 - **Since the pin moved to Fixpt 405e0505 (C673)**, not carried:
   - **kayak's fast-data request, answered** (`docs/requests/fixpt-fast-data.md`
     items 1, 2 and 4; Fixpt's TODO §337): multi-byte integers in bytes,

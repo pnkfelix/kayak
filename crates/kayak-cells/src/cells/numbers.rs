@@ -11,7 +11,7 @@ use super::*;
 // a flonum, a raw object of the double's bits; an `f32`, an immediate of
 // subtag 9, its bits in the word's high half. Computed through KFX's `int`,
 // `f64` and `f32`, which are FX-26's.
-// fixpt-source: crates/fixpt-runtime/src/num.rs@1925bca
+// fixpt-source: crates/fixpt-runtime/src/num.rs@91d966c
 #[inline]
 pub fn two_64() -> Int {
     arithmetic_shift(int_lit(1), int_lit(64))

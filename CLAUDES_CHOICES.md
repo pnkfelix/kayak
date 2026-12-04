@@ -22233,3 +22233,26 @@ integers" (C674). Design: `docs/research/db-binary.md`.
 - **Checked** (the sprint's gate): the pre-check, the corpus (the db
   tests' answers unchanged: chains, compaction, the union, collection),
   kc-steps --edits 0 wrong; the full check after.
+
+## C681. The pin moved to Fixpt 91d966c: fingerprints, data as bytes, `mmap-file` (2026-12-04)
+
+The user: "After the check finishes, pull latest Fixpt from github".
+405e0505 to 91d966cc, five commits, from the clone's GitHub `origin`.
+- **Not carried** (TODO §65): the fingerprints (81f77cc4: `bytes-`,
+  `utf8-`, `string-fingerprint`, FNV-1a 64, kc's numbers; with TODO §69),
+  data as bytes (b8a6074b, 91d966cc: `data->bytes`, `bytes->data`,
+  `gensym?`), and `map-file` renamed `mmap-file` (5f014d1a).
+- **Ports**: `check.rs`, `prim.rs`, `heap.rs`, `num.rs`, `parser-exps.fx`
+  stamped at the pin: their changes the new features (and `num.rs`'s new
+  helpers), the string, symbol and table hashes unchanged (the table
+  hash specified now, `eqtable.rs` a comment); `macros-kernel.fx` through
+  `macros-port.py`. Every ported source at the pin.
+- **Tests**: Fixpt's `run/data-bytes.fx` (refused by both); kc-parity
+  blessed (1491, 538 alike, the one moved); the corpus re-blessed.
+  Fixpt's answers: 6 dropped, `run/gensym.fx`'s, whose text Fixpt changed
+  (a new hash, 6 new answers): no loss as C673's (TODO §68).
+- **C680's full check** before: failed once on a known flake
+  (`processes/pselect-deadline.fx` on tier 1 under slicing with jitter,
+  TODO's note at C184; six runs alone passed), noted there.
+- **The check**: `check-snapshot.sh --all`, every job passed (10 min
+  48 s), C680 with it; kc-bench's verdicts all faster.

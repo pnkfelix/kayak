@@ -1,0 +1,41 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"data-bytes.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define at : (subr pure (string int) place) ! pure",
+"define atom : (subr pure (symbol place) item) ! pure",
+"define num : (subr pure (i64 place) item) ! pure",
+"define text : (subr pure (utf8 place) item) ! pure",
+"define blob : (subr pure (bytevector place) item) ! pure",
+"define key : (subr pure (keyword place) item) ! pure",
+"define pt : (subr pure ((productof (#:x f64) (#:y f32) (#:c char) (#:ok bool) (#:u unit) (#:n u8)) place) item) ! pure",
+"define group : (subr pure (items place) item) ! pure",
+"define here : place ! (read (globals at))",
+"define one : item ! (read (globals at atom blob group here key num pt text))",
+"define xs : items ! (read (globals atom here num one))",
+"define b : bytes ! (read (globals xs))",
+"define reads : (subr (maxeff (read @globals) (read @t) spin) ((bytesof @t)) int) ! pure",
+"define copy : (subr (maxeff (alloc @t) (read @globals) spin) (int) (bytevectorof @t)) ! pure",
+"define cuts : (subr (maxeff (alloc @t) (read @globals) (read @t) spin) (int) (listof int acyclic)) ! pure",
+"define changed : (subr (maxeff (alloc @t) (read @globals) (read @t) (write @t) spin) (int int) int) ! pure",
+"define changes : (subr (maxeff (alloc @t) (read @globals) (read @t) (write @t) spin) (int) (listof int acyclic)) ! pure",
+"(listof (listof int acyclic) acyclic) ! (maxeff (alloc @t) (read @globals) (read @t) (write @t) spin)",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@91d966ccc4627f4ab384ac8bd9d4fe06be3582b7"
+]
+}
+]
+}

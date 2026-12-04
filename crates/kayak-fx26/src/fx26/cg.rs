@@ -27,7 +27,7 @@ use super::*;
 // fixpt-source: crates/fixpt-fx26/src/compile-state.fx@4372677
 // fixpt-source: crates/fixpt-fx26/src/compile-lift.fx@3d3fb59
 // fixpt-source: crates/fixpt-fx26/src/compile-programs.fx@b7396c3
-// fixpt-source: crates/fixpt-fx26/src/parser-exps.fx@3d3fb59
+// fixpt-source: crates/fixpt-fx26/src/parser-exps.fx@91d966c
 // fixpt-source: crates/fixpt-fx26/src/parser.fx@3569ce5
 
 // The generator's data lives at `@g`.
@@ -623,6 +623,9 @@ pub mod made__load__1__cg {
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("char>=?")) => {
                         str_lit!("%fx26-char>=?")
                     }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("gensym?")) => {
+                        str_lit!("%fx26-gensym?")
+                    }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("eqv-by?")) => {
                         str_lit!("%fx26-eqv-by?")
                     }
@@ -707,9 +710,6 @@ pub mod made__load__1__cg {
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("f64-flat")) => {
                         str_lit!("%fx26-flat-f64")
-                    }
-                    case_ if kayak_rt::string_eq_p(case_, str_lit!("map-file")) => {
-                        str_lit!("%fx26-map-file")
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("list-dir")) => {
                         str_lit!("%fx26-list-dir")
@@ -816,6 +816,9 @@ pub mod made__load__1__cg {
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("read-file")) => {
                         str_lit!("%fx26-read-file")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("mmap-file")) => {
+                        str_lit!("%fx26-mmap-file")
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("file-info")) => {
                         str_lit!("%fx26-file-info")
@@ -1198,6 +1201,12 @@ pub mod made__load__1__cg {
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("%identity-of")) => {
                         str_lit!("%fx26-identity-of")
                     }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("%data->bytes")) => {
+                        str_lit!("%fx26-data->bytes")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("%bytes->data")) => {
+                        str_lit!("%fx26-bytes->data")
+                    }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("make-mapping")) => {
                         str_lit!("%fx26-make-eqtable")
                     }
@@ -1454,6 +1463,9 @@ pub mod made__load__1__cg {
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("native-procedure")) => {
                         str_lit!("%fx26-native-procedure")
                     }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("utf8-fingerprint")) => {
+                        str_lit!("%fx26-utf8-fingerprint")
+                    }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("stage-directory!")) => {
                         str_lit!("%fx26-stage-directory!")
                     }
@@ -1488,6 +1500,9 @@ pub mod made__load__1__cg {
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("native-convention")) => {
                         str_lit!("%fx26-native-convention")
                     }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("bytes-fingerprint")) => {
+                        str_lit!("%fx26-bytes-fingerprint")
+                    }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("session-redefines")) => {
                         str_lit!("%fx26-session-redefines")
                     }
@@ -1516,6 +1531,9 @@ pub mod made__load__1__cg {
             }
             case_ if kayak_rt::_eq(case_, int_lit(18)) => {
                 match n {
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("string-fingerprint")) => {
+                        str_lit!("%fx26-string-fingerprint")
+                    }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("%session-eval-make")) => {
                         str_lit!("%fx26-make-session")
                     }
