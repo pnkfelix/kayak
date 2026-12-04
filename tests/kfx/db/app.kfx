@@ -63,19 +63,27 @@
 (define string->i64-of (subr kfx (string) i64) (lambda (s) (digits (string-chars s) 0)))
 
 (define-rec
-  (run (subr qe (db sexp) string)
+  (run (subr qe (db sexp) qresult)
     (lambda (d key)
      (let ((k (k-text key)))
       (let ((q (car (words-from (string-chars k) nil nil))))
-        (cond ((string=? q "len") (i64->string (string-length-i64 (db-get d run (k-of (string-append "file " (after-space k)))))))
+        (cond ((string=? q "len") (qr-text (i64->string (string-length-i64 (db-get d run (k-of (string-append "file " (after-space k))))))))
               ;; Why a read of a file's text, as `len` reads it, would fail,
               ;; by a query a guard keeps from it (`guarded`).
-              ((string=? q "peek") (db-guard-refusal d (k-of (string-append "file " (after-space k)))))
+              ((string=? q "peek") (qr-text (db-guard-refusal d (k-of (string-append "file " (after-space k))))))
               ;; How many items a `form`'s datum has (C659), read as data.
               ((string=? q "items")
-               (i64->string (tagcase (db-get-data d run (k-of (string-append "form " (after-space k)))) (lst (xs f l p) (size xs)) (else other -1))))
-              ((string=? q "total") (i64->string (sum-lens d (words-from (string-chars (db-get d run (k-of "files"))) nil nil) 0)))
-              (else (begin (error (string-append "no query " k)) "")))))))
+               (qr-text (i64->string (tagcase (db-get-data d run (k-of (string-append "form " (after-space k)))) (lst (xs f l p) (size xs)) (else other -1)))))
+              ;; A `form`'s datum but its first item, given as data (C661).
+              ((string=? q "rest")
+               (tagcase (db-get-data d run (k-of (string-append "form " (after-space k))))
+                 (lst (xs f l p) (qr-data (lst (if (null? xs) nil (cdr xs)) "" 0 0)))
+                 (else other (qr-text ""))))
+              ;; How many items `rest` gives, read as data.
+              ((string=? q "rest-len")
+               (qr-text (i64->string (tagcase (db-get-data d run (k-of (string-append "rest " (after-space k)))) (lst (xs f l p) (size xs)) (else other -1)))))
+              ((string=? q "total") (qr-text (i64->string (sum-lens d (words-from (string-chars (db-get d run (k-of "files"))) nil nil) 0))))
+              (else (begin (error (string-append "no query " k)) (qr-text ""))))))))
   (sum-lens (subr qe (db (listof string acyclic) i64) i64)
     (lambda (d ns acc)
       (if (null? ns) acc (sum-lens d (cdr ns) (i64+ acc (string->i64-of (db-get d run (k-of (string-append "len " (car ns)))))))))))
@@ -240,6 +248,25 @@
         (list "data=" fp "," (if (string=? text back) "as-text" "not-as-text") "," text "," again ","
               n1 "/" n2 ":" (i64->string ran2) "," n3 "," saved)))))
 
+"A query's value given as data (C661): read as text, its text; its
+ fingerprint that text's; a change that leaves it as it was runs nothing
+ that read it (early cutoff); saved, written as its text and read back."
+(define data-returned (subr qe () string)
+  (lambda ()
+    (let* ((d (db-make))
+           (set1 (db-set-data! d (k-of "form y") (car (read-all "(a b \"c\")" "test" 1)) 0))
+           (text (db-get d run (k-of "rest y")))
+           (back (db-datum-text (db-get-data d run (k-of "rest y"))))
+           (fp (if (i64= (db-get-fingerprint d run (k-of "rest y")) ((with queries fnv-string) text (with queries fnv-offset))) "same" "differs"))
+           (n1 (db-get d run (k-of "rest-len y")))
+           (runs (db-runs d))
+           (n2 (begin (db-set-data! d (k-of "form y") (car (read-all "(z b \"c\")" "test" 1)) 0) (db-get d run (k-of "rest-len y"))))
+           (ran (i64- (db-runs d) runs))
+           (d2 (extract (reread d "test") 1))
+           (saved (db-get d2 run (k-of "rest y"))))
+      (string-list-append
+        (list "returned=" text "," back "," fp "," n1 "/" n2 ":" (i64->string ran) "," saved)))))
+
 (define main (subr qe () string)
   (lambda ()
     (let ((d (db-make)))
@@ -265,4 +292,4 @@
                (collected (collect d2 (extract r2 2)))
                (chained (chained-saves d2 (extract r2 2)))
                (clash (at-once-clash d2 (extract r2 2))))
-          (string-list-append (list first " " again " " same " " longer " " side " " read-back " " edited " " other " " merged " " collected " " chained " " clash " " (guarded) " " (data-values))))))))
+          (string-list-append (list first " " again " " same " " longer " " side " " read-back " " edited " " other " " merged " " collected " " chained " " clash " " (guarded) " " (data-values) " " (data-returned))))))))

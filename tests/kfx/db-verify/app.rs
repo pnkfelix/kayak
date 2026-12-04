@@ -139,10 +139,10 @@ pub fn key_after(mut cs: List<char>) -> Str {
     }
 }
 
-pub fn run(d: Db, key: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
+pub fn run(d: Db, key: kayak_rt::data::DataAt<'static, Sexp>) -> kayak_rt::data::DataAt<'static, Qresult> {
     let k = k_text(key);
     let h = string_ref_i64(k, 0i64);
-    if char_eq_p(h, 'm') {
+    qr_text(if char_eq_p(h, 'm') {
         i64_to_string(i64_remainder(num_of(db_get(d, kayak_rt::as_proc(run), k_of(string_append(str_lit!("x "), key_after(string_chars(k)))))), 3i64))
     } else if char_eq_p(h, 's') {
         if string_eq_p(db_get(d, kayak_rt::as_proc(run), k_of(str_lit!("m 0"))), str_lit!("0")) {
@@ -161,7 +161,7 @@ pub fn run(d: Db, key: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
     } else {
         error(string_append(str_lit!("no query "), k));
         str_lit!("")
-    }
+    })
 }
 
 // A linear congruential generator's next state, and a number below `n` of it.

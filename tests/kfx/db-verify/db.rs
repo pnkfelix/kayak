@@ -1057,7 +1057,93 @@ pub type Reader = kayak_rt::Proc1<'static, Str, Str>;
 pub type Db = Product_3rev_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed<Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<Reader>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<Sexps>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>;
 
 // What runs a query: given the database and a key, its value.
-pub type Runner = kayak_rt::Proc2<'static, Db, kayak_rt::data::DataAt<'static, Sexp>, Str>;
+
+// What a query's body gives (C661): its value as text, or as a datum.
+// A datum is kept as made, its fingerprint its text's
+// (`db-datum-fingerprint`), so a query that comes to give as data what it
+// gave as text changes nothing that read it; its text is written only when
+// saved or asked for as text. Text stays for what is not one datum (several
+// data, lines, code made).
+#[derive(Clone, Copy)]
+pub enum Qresult {
+    QrText(Str),
+    QrData(kayak_rt::data::DataAt<'static, Sexp>),
+}
+
+impl kayak_rt::data::Variant<1> for Qresult {
+    type Fields = (Str,);
+    #[inline(always)]
+    fn tag() -> &'static kayak_rt::SymObj {
+        kayak_rt::tag_lit!("qr-text")
+    }
+}
+
+#[allow(non_snake_case)]
+impl Qresult {
+    #[inline(always)]
+    pub fn __is_QrText(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+        w.is::<1>()
+    }
+    #[inline(always)]
+    pub fn __QrText(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<1>>::Fields {
+        w.fields::<1>()
+    }
+}
+
+impl kayak_rt::data::Variant<0> for Qresult {
+    type Fields = (kayak_rt::data::DataAt<'static, Sexp>,);
+    #[inline(always)]
+    fn tag() -> &'static kayak_rt::SymObj {
+        kayak_rt::tag_lit!("qr-data")
+    }
+}
+
+#[allow(non_snake_case)]
+impl Qresult {
+    #[inline(always)]
+    pub fn __is_QrData(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+        w.is::<0>()
+    }
+    #[inline(always)]
+    pub fn __QrData(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
+        w.fields::<0>()
+    }
+}
+
+impl kayak_rt::data::Datatype for Qresult {
+    #[inline]
+    fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
+        if w.is::<1>() {
+            let (f0,) = w.fields::<1>();
+            Self::QrText(f0)
+        } else if w.is::<0>() {
+            let (f0,) = w.fields::<0>();
+            Self::QrData(f0)
+        } else {
+            kayak_rt::data::no_variant()
+        }
+    }
+    fn reach<'a>(w: kayak_rt::data::DataAt<'a, Self>, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
+        if w.is::<1>() { return t.reach(w.obj::<1>()); }
+        if w.is::<0>() { return t.reach(w.obj::<0>()); }
+    }
+    fn has(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+        if w.is::<1>() { return true; }
+        if w.is::<0>() { return true; }
+        let _ = w;
+        false
+    }
+}
+
+pub fn qr_text(f0: Str) -> kayak_rt::data::DataAt<'static, Qresult> {
+    kayak_rt::data::data_heap::<Qresult, 1>((f0,))
+}
+
+pub fn qr_data(f0: kayak_rt::data::DataAt<'static, Sexp>) -> kayak_rt::data::DataAt<'static, Qresult> {
+    kayak_rt::data::data_heap::<Qresult, 0>((f0,))
+}
+
+pub type Runner = kayak_rt::Proc2<'static, Db, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::data::DataAt<'static, Qresult>>;
 
 #[inline]
 pub fn durabilities() -> i64 {
@@ -4530,7 +4616,12 @@ pub fn db_current(d: Db, run: Runner, i: i64, k: kayak_rt::data::DataAt<'static,
         node_value_in(d, car(n))
     } else {
         db_said_why_x(d, k, str_lit!("its value not kept, or its file gone"));
-        db_execute(d, run, i, k, n)
+        let x = db_execute(d, run, i, k, n);
+        if string_eq_p(x, str_lit!("")) {
+            node_value_in(d, car(db_node_at(d, i)))
+        } else {
+            x
+        }
     }
 }
 
@@ -4624,10 +4715,39 @@ pub fn db_changed_read(mut d: Db, mut is: List<kayak_rt::data::DataAt<'static, D
 /// same as `old`'s, its revision of change kept (early cutoff).
 pub fn db_execute(d: Db, run: Runner, i: i64, k: kayak_rt::data::DataAt<'static, Sexp>, old: List<kayak_rt::data::DataAt<'static, Node>>) -> Str {
     set(d.8, kayak_rt::heap_cons(frame(i, nil::<kayak_rt::data::DataAt<'static, DbDep>>(), i64_minus(durabilities(), 1i64), key_query(k)), get(d.8)));
-    let x = run.call(d, k);
+    let given = run.call(d, k);
     let fr = car(get(d.8));
     let r = get(d.0);
-    let fp = queries::fnv_string(x, queries::fnv_offset());
+    let x = {
+        let tagcase_ = given;
+        if Qresult::__is_QrText(tagcase_) {
+            let (t,) = Qresult::__QrText(tagcase_);
+            t
+        } else if Qresult::__is_QrData(tagcase_) {
+            let (e,) = Qresult::__QrData(tagcase_);
+            str_lit!("")
+        } else { kayak_rt::data::no_variant() }
+    };
+    let v = {
+        let tagcase_ = given;
+        if Qresult::__is_QrText(tagcase_) {
+            let (t,) = Qresult::__QrText(tagcase_);
+            v_text(t)
+        } else if Qresult::__is_QrData(tagcase_) {
+            let (e,) = Qresult::__QrData(tagcase_);
+            v_data(e)
+        } else { kayak_rt::data::no_variant() }
+    };
+    let fp = {
+        let tagcase_ = given;
+        if Qresult::__is_QrText(tagcase_) {
+            let (t,) = Qresult::__QrText(tagcase_);
+            queries::fnv_string(t, queries::fnv_offset())
+        } else if Qresult::__is_QrData(tagcase_) {
+            let (e,) = Qresult::__QrData(tagcase_);
+            db_datum_fingerprint(e)
+        } else { kayak_rt::data::no_variant() }
+    };
     set(d.8, cdr(get(d.8)));
     set(d.16, i64_plus(get(d.16), 1i64));
     set(d.17, kayak_rt::heap_cons(k, get(d.17)));
@@ -4639,7 +4759,7 @@ pub fn db_execute(d: Db, run: Runner, i: i64, k: kayak_rt::data::DataAt<'static,
                 node_changed(car(old))
             } else {
                 r
-            }, fp, reverse(ds), du, v_text(x));
+            }, fp, reverse(ds), du, v);
             if (not(null_p(old)) && not(node_input_p(car(old))) && i64_eq(node_fp(car(old)), fp) && i64_eq(node_durability(car(old)), du) && deps_same_p(node_deps(car(old)), reverse(ds))) {
                 db_put_quiet_x(d, i, n)
             } else {

@@ -151,15 +151,15 @@ pub fn string_to_i64_of(s: Str) -> i64 {
     digits(string_chars(s), 0i64)
 }
 
-pub fn run(d: Db, key: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
+pub fn run(d: Db, key: kayak_rt::data::DataAt<'static, Sexp>) -> kayak_rt::data::DataAt<'static, Qresult> {
     let k = k_text(key);
     let q = car(words_from(string_chars(k), nil::<char>(), nil::<Str>()));
     if string_eq_p(q, str_lit!("len")) {
-        i64_to_string(string_length_i64(db_get(d, kayak_rt::as_proc(run), k_of(string_append(str_lit!("file "), after_space(k))))))
+        qr_text(i64_to_string(string_length_i64(db_get(d, kayak_rt::as_proc(run), k_of(string_append(str_lit!("file "), after_space(k)))))))
     } else if string_eq_p(q, str_lit!("peek")) {
-        db_guard_refusal(d, k_of(string_append(str_lit!("file "), after_space(k))))
+        qr_text(db_guard_refusal(d, k_of(string_append(str_lit!("file "), after_space(k)))))
     } else if string_eq_p(q, str_lit!("items")) {
-        i64_to_string({
+        qr_text(i64_to_string({
             let tagcase_ = db_get_data(d, kayak_rt::as_proc(run), k_of(string_append(str_lit!("form "), after_space(k))));
             if Sexp::__is_Lst(tagcase_) {
                 let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
@@ -168,12 +168,36 @@ pub fn run(d: Db, key: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
                 let other = tagcase_;
                 -1i64
             }
-        })
+        }))
+    } else if string_eq_p(q, str_lit!("rest")) {
+        let tagcase_ = db_get_data(d, kayak_rt::as_proc(run), k_of(string_append(str_lit!("form "), after_space(k))));
+        if Sexp::__is_Lst(tagcase_) {
+            let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
+            qr_data(lst(if null_p(xs) {
+                nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+            } else {
+                cdr(xs)
+            }, str_lit!(""), 0i64, 0i64))
+        } else {
+            let other = tagcase_;
+            qr_text(str_lit!(""))
+        }
+    } else if string_eq_p(q, str_lit!("rest-len")) {
+        qr_text(i64_to_string({
+            let tagcase_ = db_get_data(d, kayak_rt::as_proc(run), k_of(string_append(str_lit!("rest "), after_space(k))));
+            if Sexp::__is_Lst(tagcase_) {
+                let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
+                size(xs)
+            } else {
+                let other = tagcase_;
+                -1i64
+            }
+        }))
     } else if string_eq_p(q, str_lit!("total")) {
-        i64_to_string(sum_lens(d, words_from(string_chars(db_get(d, kayak_rt::as_proc(run), k_of(str_lit!("files")))), nil::<char>(), nil::<Str>()), 0i64))
+        qr_text(i64_to_string(sum_lens(d, words_from(string_chars(db_get(d, kayak_rt::as_proc(run), k_of(str_lit!("files")))), nil::<char>(), nil::<Str>()), 0i64)))
     } else {
         error(string_append(str_lit!("no query "), k));
-        str_lit!("")
+        qr_text(str_lit!(""))
     }
 }
 
@@ -440,6 +464,31 @@ pub fn data_values() -> Str {
     }, kayak_rt::heap_cons(str_lit!(","), kayak_rt::heap_cons(text, kayak_rt::heap_cons(str_lit!(","), kayak_rt::heap_cons(again, kayak_rt::heap_cons(str_lit!(","), kayak_rt::heap_cons(n1, kayak_rt::heap_cons(str_lit!("/"), kayak_rt::heap_cons(n2, kayak_rt::heap_cons(str_lit!(":"), kayak_rt::heap_cons(i64_to_string(ran2), kayak_rt::heap_cons(str_lit!(","), kayak_rt::heap_cons(n3, kayak_rt::heap_cons(str_lit!(","), kayak_rt::heap_cons(saved, kayak_rt::nil())))))))))))))))))))
 }
 
+// A query's value given as data (C661): read as text, its text; its
+// fingerprint that text's; a change that leaves it as it was runs nothing
+// that read it (early cutoff); saved, written as its text and read back.
+pub fn data_returned() -> Str {
+    let d = db_make();
+    let set1 = db_set_data_x(d, k_of(str_lit!("form y")), car(read_all(str_lit!("(a b \"c\")"), str_lit!("test"), 1i64)), 0i64);
+    let text = db_get(d, kayak_rt::as_proc(run), k_of(str_lit!("rest y")));
+    let back = db_datum_text(db_get_data(d, kayak_rt::as_proc(run), k_of(str_lit!("rest y"))));
+    let fp = if i64_eq(db_get_fingerprint(d, kayak_rt::as_proc(run), k_of(str_lit!("rest y"))), queries::fnv_string(text, queries::fnv_offset())) {
+        str_lit!("same")
+    } else {
+        str_lit!("differs")
+    };
+    let n1 = db_get(d, kayak_rt::as_proc(run), k_of(str_lit!("rest-len y")));
+    let runs = db_runs(d);
+    let n2 = {
+        db_set_data_x(d, k_of(str_lit!("form y")), car(read_all(str_lit!("(z b \"c\")"), str_lit!("test"), 1i64)), 0i64);
+        db_get(d, kayak_rt::as_proc(run), k_of(str_lit!("rest-len y")))
+    };
+    let ran = i64_minus(db_runs(d), runs);
+    let d2 = reread(d, str_lit!("test")).0;
+    let saved = db_get(d2, kayak_rt::as_proc(run), k_of(str_lit!("rest y")));
+    string_list_append(kayak_rt::heap_cons(str_lit!("returned="), kayak_rt::heap_cons(text, kayak_rt::heap_cons(str_lit!(","), kayak_rt::heap_cons(back, kayak_rt::heap_cons(str_lit!(","), kayak_rt::heap_cons(fp, kayak_rt::heap_cons(str_lit!(","), kayak_rt::heap_cons(n1, kayak_rt::heap_cons(str_lit!("/"), kayak_rt::heap_cons(n2, kayak_rt::heap_cons(str_lit!(":"), kayak_rt::heap_cons(i64_to_string(ran), kayak_rt::heap_cons(str_lit!(","), kayak_rt::heap_cons(saved, kayak_rt::nil())))))))))))))))
+}
+
 pub fn main() -> Str {
     let d = db_make();
     db_set_x(d, k_of(str_lit!("files")), str_lit!("a b"), 2i64);
@@ -473,6 +522,6 @@ pub fn main() -> Str {
     let collected = collect(d2, r2.1);
     let chained = chained_saves(d2, r2.1);
     let clash = at_once_clash(d2, r2.1);
-    string_list_append(kayak_rt::heap_cons(first, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(again, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(same, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(longer, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(side, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(read_back, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(edited, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(other, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(merged, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(collected, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(chained, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(clash, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(guarded(), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(data_values(), kayak_rt::nil()))))))))))))))))))))))))))))
+    string_list_append(kayak_rt::heap_cons(first, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(again, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(same, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(longer, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(side, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(read_back, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(edited, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(other, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(merged, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(collected, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(chained, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(clash, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(guarded(), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(data_values(), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(data_returned(), kayak_rt::nil()))))))))))))))))))))))))))))))
 }
 

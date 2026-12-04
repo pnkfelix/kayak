@@ -60,10 +60,11 @@
     (lambda (cs) (cond ((null? cs) "") ((char=? (car cs) #\space) (list->string (cdr cs))) (else (key-after (cdr cs)))))))
 
 (define-rec
-  (run (subr qe (db sexp) string)
+  (run (subr qe (db sexp) qresult)
     (lambda (d key)
      (let ((k (k-text key)))
       (let ((h (string-ref-i64 k 0)))
+       (qr-text
         (cond ((char=? h #\m) (i64->string (i64-remainder (num-of (db-get d run (k-of (string-append "x " (key-after (string-chars k)))))) 3)))
               ((char=? h #\s)
                (if (string=? (db-get d run (k-of "m 0")) "0")
@@ -71,7 +72,7 @@
                    (db-get d run (k-of "m 3"))))
               ((char=? h #\t) (i64->string (i64+ (num-of (db-get d run (k-of "s"))) (num-of (db-get d run (k-of "m 4"))))))
               ((char=? h #\u) (if (i64> (num-of (db-get d run (k-of "t"))) 3) (string-append "big:" (db-get d run (k-of "x 0"))) "small"))
-              (else (begin (error (string-append "no query " k)) ""))))))))
+              (else (begin (error (string-append "no query " k)) "")))))))))
 
 "A linear congruential generator's next state, and a number below `n` of it."
 (define next-seed (subr kfx (i64) i64) (lambda (s) (i64+ (i64* s 6364136223846793005) 1442695040888963407)))

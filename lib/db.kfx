@@ -185,7 +185,15 @@
              (parsed (ref pmap @q))))
 
 "What runs a query: given the database and a key, its value."
-(define-type runner (subr qe (db sexp) string))
+"What a query's body gives (C661): its value as text, or as a datum.
+ A datum is kept as made, its fingerprint its text's
+ (`db-datum-fingerprint`), so a query that comes to give as data what it
+ gave as text changes nothing that read it; its text is written only when
+ saved or asked for as text. Text stays for what is not one datum (several
+ data, lines, code made)."
+(define-datatype qresult (qr-text string) (qr-data sexp))
+
+(define-type runner (subr qe (db sexp) qresult))
 
 (define durabilities i64 4)
 
@@ -1795,6 +1803,7 @@
             (frame (fk ds fdu fq)
               (set (extract d frames) (cons (frame fk (cons (db-dep i fp no-key) ds) (if (i64< du fdu) du fdu) fq) (cdr fs)))))))))
 
+
 "That only the queries `readers` may read keys of query `name`, as a query
  being run (C612, TODO.md §62): a read by any other is an error, naming
  both, where it is made. A client's guard of what its queries' values must
@@ -1853,7 +1862,11 @@
         (let ((n (db-node-at d i)))
           (if (node-has-value? (car n))
               (node-value-in d (car n))
-              (begin (db-said-why! d k "its value not kept, or its file gone") (db-execute d run i k n)))))))
+              (begin
+                (db-said-why! d k "its value not kept, or its file gone")
+                (let ((x (db-execute d run i k n)))
+                  ;; A value given as data: its text.
+                  (if (string=? x "") (node-value-in d (car (db-node-at d i))) x))))))))
 
   (db-made-current (subr qe (db runner i64 sexp) unit)
     (lambda (d run i k)
@@ -1919,10 +1932,16 @@
        same as `old`'s, its revision of change kept (early cutoff)."
       (begin
         (set (extract d frames) (cons (frame i nil (i64- durabilities 1) (key-query k)) (get (extract d frames))))
-        (let* ((x (run d k))
+        (let* ((given (run d k))
                (fr (car (get (extract d frames))))
                (r (get (extract d rev)))
-               (fp ((with queries fnv-string) x (with queries fnv-offset))))
+               ;; Its value as text, or as data (C661), its fingerprint its
+               ;; text's either way.
+               (x (tagcase given (qr-text (t) t) (qr-data (e) "")))
+               (v (tagcase given (qr-text (t) (v-text t)) (qr-data (e) (v-data e))))
+               (fp (tagcase given
+                     (qr-text (t) ((with queries fnv-string) t (with queries fnv-offset)))
+                     (qr-data (e) (db-datum-fingerprint e)))))
           (begin
             (set (extract d frames) (cdr (get (extract d frames))))
             (set (extract d runs) (i64+ (get (extract d runs)) 1))
@@ -1930,12 +1949,13 @@
             (tagcase fr
               (frame (fk ds du fq)
                 (let ((n (node k #f r (if (and (not (null? old)) (i64= (node-fp (car old)) fp)) (node-changed (car old)) r)
-                               fp (reverse ds) du (v-text x))))
+                               fp (reverse ds) du v)))
                   ;; Made again as it was: the files hold it already (C566).
                   (if (and (not (null? old)) (not (node-input? (car old))) (i64= (node-fp (car old)) fp)
                            (i64= (node-durability (car old)) du) (deps-same? (node-deps (car old)) (reverse ds)))
                       (db-put-quiet! d i n)
                       (db-put! d i n)))))
+            ;; Data: `` (`db-current` writes its text if asked for).
             x))))))
 
 "The file a datum's reading gave it."

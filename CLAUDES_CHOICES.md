@@ -21626,3 +21626,37 @@ run in `kc serve`, is read once until it changes.
   macros 707 to 674 ms.
 - **The full check**: all passed, 9 min 58 s (pre-check 36 s); kc-bench's
   variadic one-body edit 228.7 ms (-39% on the last five commits' median).
+
+## C661. A query gives its value as text or as data (2026-12-03)
+
+The user, asked whether the per-form check should come before the rest
+of (c): "Should we do the per-form check first ?", then "Go ahead" to
+its first step, that a query may give its value as data. I first gave a
+query's body a side channel (`db-return-data!`, the datum kept in its
+frame, the body still returning text); the user: "are queries only
+allowed to return strings ?!? Why not allow them to return sexps?" Only
+by history (a runner's type, `(subr qe (db sexp) string)`, from when
+every value was text), so the side channel went, before its check ended.
+- **`qresult`**: what a query's body gives, `(qr-text string)` or
+  `(qr-data sexp)`; `runner` gives it. Text stays for what is not one
+  datum: several data (`checks PATH`), lines (`mfacts-all`), code made
+  (asm, Rust).
+- **`db-execute`**: a datum kept as made (`v-data`), its fingerprint its
+  text's (`db-datum-fingerprint`, C659), so a query that comes to give as
+  data what it gave as text changes nothing that read it, and early
+  cutoff is as for text; its text written only when saved, or asked for
+  as text (`db-current`).
+- **kc**: `kc-run` gives `qresult`, each query's text wrapped
+  (`qr-text`), its 40 bodies as they were (`qbody`, text); the per-form
+  queries to come give data.
+- **Tests**: the db corpus program's runner gives `qresult`, and a query
+  `rest` gives data (a form's datum but its first item): read as text,
+  its text; as data, the same; its fingerprint that text's; its form
+  changed in its first item, `rest` runs again and `rest-len`, which
+  reads it as data, does not (early cutoff); saved and read back as its
+  text. db-verify's runner gives text as before.
+- **Next**: the check reads only the forms whose memo misses, the
+  passes before it given only the type forms (step 2 of the per-form
+  plan).
+- **The full check**: all passed, 9 min 21 s (pre-check 36 s); kc-bench
+  as at C660 (no query of kc gives data yet).
