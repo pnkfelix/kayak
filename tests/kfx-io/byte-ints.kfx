@@ -1,7 +1,8 @@
 "Multi-byte integers in bytes (Fixpt's f16bc984, kayak's request; C674):
  R6RS's reads and writes of 16, 32 and 64 bits, signed and not, little-
  and big-endian, at any offset, as Fixpt's `run/byte-ints.fx` but on a
- whole bytevector (KFX has no views yet): each value written out."
+ whole bytevector (KFX has no views yet): each value written out; the
+ endianness quoted (`sym_lit!`), and in places a variable's."
 
 (define fill! (subr (maxeff (write @b) spin (read @globals)) ((bytevectorof @b) int) unit)
   (lambda (bv i)
@@ -21,28 +22,27 @@
   (lambda ()
     (let ((bv (the (bytevectorof @b) (make-bytevector 24 (int->u8 0))))
           (w (the (bytevectorof @b) (make-bytevector 32 (int->u8 0))))
-          (lit (string->symbol "little"))
           (big (string->symbol "big")))
       (begin
         (fill! bv 0)
         (show (the (listof int @l)
-                (list (bytevector-u16-ref bv 1 lit) (bytevector-s16-ref bv 1 lit)
-                      (bytevector-u16-ref bv 1 big) (bytevector-s16-ref bv 0 big)
-                      (bytevector-u32-ref bv 3 lit) (bytevector-s32-ref bv 3 lit)
-                      (bytevector-u32-ref bv 5 big) (bytevector-s32-ref bv 5 big)
-                      (bytevector-u64-ref bv 1 lit) (bytevector-s64-ref bv 1 lit)
-                      (bytevector-u64-ref bv 7 big) (bytevector-s64-ref bv 7 big))))
-        (bytevector-s16-set! w 1 -2 big)
-        (bytevector-u32-set! w 3 4000000000 lit)
-        (bytevector-s64-set! w 8 (- (- 0 9223372036854775807) 1) lit)
+                (list (bytevector-u16-ref bv 1 'little) (bytevector-s16-ref bv 1 'little)
+                      (bytevector-u16-ref bv 1 'big) (bytevector-s16-ref bv 0 big)
+                      (bytevector-u32-ref bv 3 'little) (bytevector-s32-ref bv 3 'little)
+                      (bytevector-u32-ref bv 5 'big) (bytevector-s32-ref bv 5 big)
+                      (bytevector-u64-ref bv 1 'little) (bytevector-s64-ref bv 1 'little)
+                      (bytevector-u64-ref bv 7 'big) (bytevector-s64-ref bv 7 big))))
+        (bytevector-s16-set! w 1 -2 'big)
+        (bytevector-u32-set! w 3 4000000000 'little)
+        (bytevector-s64-set! w 8 (- (- 0 9223372036854775807) 1) 'little)
         (bytevector-u64-set! w 16 (+ (* 2 9223372036854775807) 1) big)
         (bytevector-u16-set! w 24 4660 big)
         (bytevector-s32-set! w 26 -123456789 big)
         (show (the (listof int @l)
-                (list (bytevector-s16-ref w 1 big) (bytevector-u16-ref w 1 lit)
-                      (bytevector-u32-ref w 3 lit) (bytevector-u32-ref w 3 big)
-                      (bytevector-s64-ref w 8 lit) (bytevector-u64-ref w 8 lit)
-                      (bytevector-u64-ref w 16 lit) (bytevector-s64-ref w 16 big)
+                (list (bytevector-s16-ref w 1 big) (bytevector-u16-ref w 1 'little)
+                      (bytevector-u32-ref w 3 'little) (bytevector-u32-ref w 3 big)
+                      (bytevector-s64-ref w 8 'little) (bytevector-u64-ref w 8 'little)
+                      (bytevector-u64-ref w 16 'little) (bytevector-s64-ref w 16 big)
                       (u8->int (bytevector-u8-ref w 24)) (u8->int (bytevector-u8-ref w 25))
-                      (bytevector-s32-ref w 26 big))))
+                      (bytevector-s32-ref w 26 'big))))
         0))))

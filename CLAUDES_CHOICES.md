@@ -22101,3 +22101,17 @@ The user's "Do the file operations and multi-byte operations first"
   169; the other steps within their noise.
 - **Checked** (the sprint's gate): the pre-check (37 s), the corpus
   re-blessed and run.
+
+## C676. The async build's comparison of what a program leaves walks directories too; the byte-ints test's endianness quoted (2026-12-04)
+
+The full check of C674 and C675 failed: `scripts/async-io-programs.py`
+keeps its own `files_in`, which C674's `file-ops.kfx` (a directory left,
+`sub/`) broke as it had `io-programs.py`'s. Fixed as that one (a
+directory its path and a slash, its files by their paths); the 11
+programs, every procedure async, as the synchronous build.
+- `tests/kfx-io/byte-ints.kfx`: the endianness quoted (`'little`, `'big`,
+  KFX's `sym_lit!`), and in nine places a variable's, as Fixpt's test
+  has them; my `string->symbol`s were for a lack KFX has not (the user
+  asked: KFX quotes symbols and lists).
+- **Checked**: the full check, `check: all passed`, 7 min 27 s, C674 and
+  C675 with it; kc-bench's verdicts all faster (against b9322cf86).

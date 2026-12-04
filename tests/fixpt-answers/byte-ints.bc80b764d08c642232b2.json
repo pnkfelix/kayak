@@ -1,0 +1,26 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"byte-ints.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define big-end : symbol ! pure",
+"define go : (subr (maxeff (alloc @b) (read (globals big-end)) (read @b) (write @b)) () (listof int acyclic)) ! pure",
+"(listof int acyclic) ! (maxeff (alloc @b) (read (globals big-end go)) (read @b) (write @b))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@405e0505ba1ef575ac4f0a10d78c8cc7cff4cace"
+]
+}
+]
+}
