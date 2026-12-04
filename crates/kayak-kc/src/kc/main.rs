@@ -485,9 +485,105 @@ pub mod kc_driver {
     // This save's name (kayak-db 5): the clock's seconds, twelve digits, so
     // that a later save's names sort after, and the process's number, so
     // that two at once are two; `` if the shell will not say.
-    #[inline]
     pub fn run_name() -> Str {
-        command_output(kayak_rt::heap_cons(str_lit!("sh"), kayak_rt::heap_cons(str_lit!("-c"), kayak_rt::heap_cons(str_lit!("printf '%012d-%s' \"$(date +%s)\" \"$$\""), kayak_rt::nil()))), str_lit!(""))
+        let by_sh = kayak_rt::closure0((), |()| {
+            command_output(kayak_rt::heap_cons(str_lit!("sh"), kayak_rt::heap_cons(str_lit!("-c"), kayak_rt::heap_cons(str_lit!("printf '%012d-%s' \"$(date +%s)\" \"$$\""), kayak_rt::nil()))), str_lit!(""))
+        });
+        let tagcase_ = read_symlink(str_lit!("/proc/self"));
+        let tag_ = kayak_rt::sum_tag(tagcase_);
+        if tag_ == const { kayak_rt::tag_hash("target") } {
+            let pid: Str = kayak_rt::sum_payload::<Str>(tagcase_);
+            let tagcase_ = file_info(string_append(str_lit!("/proc/"), pid));
+            let tag_ = kayak_rt::sum_tag(tagcase_);
+            if tag_ == const { kayak_rt::tag_hash("info") } {
+                let x: Product_4kind_4size_8modified_4mode<kayak_rt::Sum, Int, Int, Int> = kayak_rt::sum_payload::<Product_4kind_4size_8modified_4mode<kayak_rt::Sum, Int, Int, Int>>(tagcase_);
+                let s = int_to_string(_plus(x.2, quotient(i64_to_int(clock()), int_lit(1000000000))));
+                if _gt(string_length(s), int_lit(12)) {
+                    by_sh.call()
+                } else {
+                    string_append(string_append(substring(str_lit!("000000000000"), int_lit(0), _minus(int_lit(12), string_length(s))), s), string_append(str_lit!("-"), pid))
+                }
+            } else if tag_ == const { kayak_rt::tag_hash("failed") } {
+                let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
+                by_sh.call()
+            } else { unreachable!() }
+        } else if tag_ == const { kayak_rt::tag_hash("failed") } {
+            let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
+            by_sh.call()
+        } else { unreachable!() }
+    }
+
+    // Directory `dir` made, and those it is in that are not there yet, as
+    // `mkdir -p` makes them (C675: no process; Fixpt's `make-directory`,
+    // kayak's request): `` if it is there now, else why not.
+    pub fn directories_made_x(dir: Str) -> Str {
+        if string_eq_p(dir, str_lit!("")) {
+            str_lit!("")
+        } else {
+            let tagcase_ = make_directory(dir);
+            let tag_ = kayak_rt::sum_tag(tagcase_);
+            if tag_ == const { kayak_rt::tag_hash("done") } {
+                let u: () = kayak_rt::sum_payload::<()>(tagcase_);
+                str_lit!("")
+            } else if tag_ == const { kayak_rt::tag_hash("exists") } {
+                let u: () = kayak_rt::sum_payload::<()>(tagcase_);
+                str_lit!("")
+            } else if tag_ == const { kayak_rt::tag_hash("failed") } {
+                let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
+                let tagcase_ = e.0;
+                let tag_ = kayak_rt::sum_tag(tagcase_);
+                if tag_ == const { kayak_rt::tag_hash("not-found") } {
+                    let u: () = kayak_rt::sum_payload::<()>(tagcase_);
+                    let up = directories_made_x(directory_of(dir));
+                    if string_eq_p(up, str_lit!("")) {
+                        let tagcase_ = make_directory(dir);
+                        let tag_ = kayak_rt::sum_tag(tagcase_);
+                        if tag_ == const { kayak_rt::tag_hash("done") } {
+                            let u2: () = kayak_rt::sum_payload::<()>(tagcase_);
+                            str_lit!("")
+                        } else if tag_ == const { kayak_rt::tag_hash("exists") } {
+                            let u2: () = kayak_rt::sum_payload::<()>(tagcase_);
+                            str_lit!("")
+                        } else if tag_ == const { kayak_rt::tag_hash("failed") } {
+                            let e2: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
+                            e2.1
+                        } else { unreachable!() }
+                    } else {
+                        up
+                    }
+                } else {
+                    let k = tagcase_;
+                    e.1
+                }
+            } else { unreachable!() }
+        }
+    }
+
+    // Files `paths` deleted, as `rm -f` deletes them (C675: no process;
+    // Fixpt's `delete-file`): one not there is no failure.
+    pub fn files_deleted_x(mut paths: List<Str>) -> () {
+        loop {
+            if null_p(paths) {
+                return ();
+            } else {
+                {
+                    let tagcase_ = delete_file(car(paths));
+                    let tag_ = kayak_rt::sum_tag(tagcase_);
+                    if tag_ == const { kayak_rt::tag_hash("done") } {
+                        let u: () = kayak_rt::sum_payload::<()>(tagcase_);
+                        ()
+                    } else if tag_ == const { kayak_rt::tag_hash("gone") } {
+                        let u: () = kayak_rt::sum_payload::<()>(tagcase_);
+                        ()
+                    } else if tag_ == const { kayak_rt::tag_hash("failed") } {
+                        let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
+                        ()
+                    } else { unreachable!() }
+                };
+                paths = cdr(paths);
+                continue;
+            }
+        }
     }
 
     pub fn save_db(d: Db, dbp: Str) -> () {
@@ -503,7 +599,7 @@ pub mod kc_driver {
                     ()
                 } else if tag_ == const { kayak_rt::tag_hash("failed") } {
                     let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
-                    run_command(kayak_rt::heap_cons(str_lit!("mkdir"), kayak_rt::heap_cons(str_lit!("-p"), kayak_rt::heap_cons(dir, kayak_rt::nil()))), str_lit!(""));
+                    directories_made_x(dir);
                     ()
                 } else { unreachable!() }
             };
@@ -552,8 +648,7 @@ pub mod kc_driver {
     }
 
     // After a save, what of the database's files it may remove
-    // (`db-collectable`) removed, by one `rm` (FX-26 has no `delete-file`;
-    // kc runs commands already): the heads its own was made of at once;
+    // (`db-collectable`) removed (`files-deleted!`, C675): the heads its own was made of at once;
     // a group's files its own replace, and another kc's, if not written in
     // the last minute (a run at once with this one may be reading them).
     pub fn collected(d: Db, dbp: Str, now: i64) -> () {
@@ -573,10 +668,9 @@ pub mod kc_driver {
         if null_p(old) {
             ()
         } else {
-            run_command(kayak_rt::heap_cons(str_lit!("rm"), kayak_rt::heap_cons(str_lit!("-f"), map(kayak_rt::as_proc(kayak_rt::closure1s((dir,), |(dir,), n: Str| {
+            files_deleted_x(map(kayak_rt::as_proc(kayak_rt::closure1s((dir,), |(dir,), n: Str| {
                 string_append(dir, string_append(str_lit!("/"), n))
-            })), old))), str_lit!(""));
-            ()
+            })), old))
         }
     }
 
@@ -808,12 +902,9 @@ pub mod kc_driver {
     // One taken away is made again if a later edit lists it again.
     pub fn stale_removed_x(dir: Str, names: List<Str>) -> () {
         let stale = stale_of(listed(dir), names, nil::<Str>());
-        if null_p(stale) {
-            ()
-        } else {
-            run_command(kayak_rt::heap_cons(str_lit!("rm"), kayak_rt::heap_cons(str_lit!("-f"), stale)), dir);
-            ()
-        }
+        files_deleted_x(map(kayak_rt::as_proc(kayak_rt::closure1s((dir,), |(dir,), n: Str| {
+            string_append(dir, string_append(str_lit!("/"), n))
+        })), stale))
     }
 
     /// The program of `file` built to `exe`, on the runtime `rt`: `` if
@@ -828,7 +919,7 @@ pub mod kc_driver {
         } else {
             let os = items(car(read_all(objs_text, str_lit!("objects"), 1i64)));
             let names = object_names(os, nil::<Str>());
-            let made = run_command(kayak_rt::heap_cons(str_lit!("mkdir"), kayak_rt::heap_cons(str_lit!("-p"), kayak_rt::heap_cons(dir, kayak_rt::nil()))), str_lit!(""));
+            let made = directories_made_x(dir);
             let new = objects_written(d, run, file, dir, os, names, listed(dir), nil::<Str>());
             let linked = run_command(append(kayak_rt::heap_cons(str_lit!("cc"), kayak_rt::heap_cons(str_lit!("-o"), kayak_rt::heap_cons(exe, kayak_rt::nil()))), append(map(kayak_rt::as_proc(kayak_rt::closure1s((dir,), |(dir,), n: Str| {
                 string_append(dir, string_append(str_lit!("/"), string_append(n, str_lit!(".o"))))

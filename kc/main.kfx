@@ -135,8 +135,52 @@
       "This save's name (kayak-db 5): the clock's seconds, twelve digits, so
        that a later save's names sort after, and the process's number, so
        that two at once are two; `` if the shell will not say."
-      (define run-name (subr qe () string)
-        (lambda () (command-output (list "sh" "-c" "printf '%012d-%s' \"$(date +%s)\" \"$$\"") "")))
+      (define run-name (subr driving () string)
+        (lambda ()
+          ;; With no process (C675), where Linux's `/proc` says them: the
+          ;; process's number (`/proc/self`), the second it started (its
+          ;; directory's time), and the seconds since (`clock`); else `sh`.
+          (let ((by-sh (lambda () (command-output (list "sh" "-c" "printf '%012d-%s' \"$(date +%s)\" \"$$\"") ""))))
+            (tagcase (read-symlink "/proc/self")
+              (target pid
+                (tagcase (file-info (string-append "/proc/" pid))
+                  (info x
+                    (let ((s (int->string (+ (extract x modified) (quotient (i64->int (clock)) 1000000000)))))
+                      (if (> (string-length s) 12)
+                          (by-sh)
+                          (string-append (string-append (substring "000000000000" 0 (- 12 (string-length s))) s) (string-append "-" pid)))))
+                  (failed e (by-sh))))
+              (failed e (by-sh))))))
+
+      "Directory `dir` made, and those it is in that are not there yet, as
+       `mkdir -p` makes them (C675: no process; Fixpt's `make-directory`,
+       kayak's request): `` if it is there now, else why not."
+      (define-rec
+        (directories-made! (subr qe (string) string)
+          (lambda (dir)
+            (if (string=? dir "")
+                ""
+                (tagcase (make-directory dir)
+                  (done u "")
+                  (exists u "")
+                  (failed e
+                    (tagcase (extract e kind)
+                      (not-found u
+                        (let ((up (directories-made! (directory-of dir))))
+                          (if (string=? up "")
+                              (tagcase (make-directory dir) (done u2 "") (exists u2 "") (failed e2 (extract e2 detail)))
+                              up)))
+                      (else k (extract e detail)))))))))
+
+      "Files `paths` deleted, as `rm -f` deletes them (C675: no process;
+       Fixpt's `delete-file`): one not there is no failure."
+      (define-rec
+        (files-deleted! (subr qe ((listof string acyclic)) unit)
+          (lambda (paths)
+            (if (null? paths)
+                #u
+                (begin (tagcase (delete-file (car paths)) (done u #u) (gone u #u) (failed e #u))
+                       (files-deleted! (cdr paths)))))))
 
       (define save-db (subr driving (db string) unit)
         (lambda (d dbp)
@@ -146,7 +190,7 @@
                 (begin
                   (tagcase (file-info dir)
                     (info x #u)
-                    (failed e (begin (run-command (list "mkdir" "-p" dir) "") #u)))
+                    (failed e (begin (directories-made! dir) #u)))
                   (files-written dbp (db-saved d kc-whose (lambda ((k sexp)) (not (or (string=? (key-query k) "asm") (string=? (key-query k) "rust")))) run))
                   (collected d dbp (digits-of (string-chars (substring run 0 12)) 0)))))))
 
@@ -166,8 +210,7 @@
                                   (failed e acc)))))))
 
       "After a save, what of the database's files it may remove
-       (`db-collectable`) removed, by one `rm` (FX-26 has no `delete-file`;
-       kc runs commands already): the heads its own was made of at once;
+       (`db-collectable`) removed (`files-deleted!`, C675): the heads its own was made of at once;
        a group's files its own replace, and another kc's, if not written in
        the last minute (a run at once with this one may be reading them)."
       (define collected (subr driving (db string i64) unit)
@@ -188,7 +231,7 @@
                  (old (onto (extract ns 1) (written-before dir (extract ns 2) (i64- now 60) nil))))
             (if (null? old)
                 #u
-                (begin (run-command (cons "rm" (cons "-f" (map (lambda ((n string)) (string-append dir (string-append "/" n))) old))) "") #u)))))
+                (files-deleted! (map (lambda ((n string)) (string-append dir (string-append "/" n))) old))))))
 
       (define-rec
         (files-written (subr qe (string (listof db-file acyclic)) unit)
@@ -301,7 +344,7 @@
       (define stale-removed! (subr qe (string (listof string acyclic)) unit)
         (lambda (dir names)
           (let ((stale (stale-of (listed dir) names nil)))
-            (if (null? stale) #u (begin (run-command (cons "rm" (cons "-f" stale)) dir) #u)))))
+            (files-deleted! (map (lambda ((n string)) (string-append dir (string-append "/" n))) stale)))))
 
       (define build (subr qe (db runner string string string) string)
         (lambda (d run file exe rt)
@@ -315,7 +358,7 @@
                 ""
                 (let* ((os (items (car (read-all objs-text "objects" 1))))
                        (names (object-names os nil))
-                       (made (run-command (list "mkdir" "-p" dir) ""))
+                       (made (directories-made! dir))
                        ;; Each new object assembled by kc (C450): no `cc -c`.
                        (new (objects-written d run file dir os names (listed dir) nil)))
                   (begin

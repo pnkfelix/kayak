@@ -22082,3 +22082,22 @@ next release". Fixpt's f16bc984 and 405e0505 (pinned since C673), our
   engine's file operations (`done done done done gone`).
 - **Checked** (the sprint's gate): the pre-check (49 s), the corpus
   re-blessed and run.
+
+## C675. kc's database tidied and made with no `rm`, `mkdir` nor `sh` (2026-12-04)
+
+The user's "Do the file operations and multi-byte operations first"
+(C674); the file operations used where kc started a program for them.
+- **`files-deleted!`** (`delete-file`, `gone` no failure, as `rm -f`): a
+  save's collection of the files it may remove (`collected`), and a
+  build's stale objects (`stale-removed!`).
+- **`directories-made!`** (`make-directory`, and those it is in where one
+  is not found, as `mkdir -p`): a save's directory, a build's objects'.
+- **A save's name** (`run-name`, kayak-db 5's twelve digits of seconds and
+  the process's number): from Linux's `/proc` (`read-symlink
+  "/proc/self"`, its directory's time the second the process started)
+  and `clock`'s seconds since; `sh` where `/proc` does not say.
+- **Measured**: an edit of plain 1000 starts no process now but `kc`
+  (`strace -e execve`: one); kc-bench 1000 comment 160 ms against C673's
+  169; the other steps within their noise.
+- **Checked** (the sprint's gate): the pre-check (37 s), the corpus
+  re-blessed and run.
