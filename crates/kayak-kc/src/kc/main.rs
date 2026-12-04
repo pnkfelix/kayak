@@ -458,7 +458,7 @@ pub mod kc_driver {
     // head's and a value's text); none if it is not there.
     #[inline]
     pub fn read_bytes_or_none(path: Str) -> Dbytes {
-        let tagcase_ = the::<kayak_rt::Sum>(read_file(path));
+        let tagcase_ = mmap_file(path);
         let tag_ = kayak_rt::sum_tag(tagcase_);
         if tag_ == const { kayak_rt::tag_hash("data") } {
             let b: Bytes = kayak_rt::sum_payload::<Bytes>(tagcase_);

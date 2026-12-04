@@ -22498,3 +22498,31 @@ KFX lacks ... just fix it".
   file mapped (`MAP_FIXED`, read-only), and under `KAYAK_GC_STRESS` a
   mapping unmapped.
 - **Next**: kayak-db's segments read by `mmap-file` (C690).
+
+## C690. kayak-db's segments mapped: `dbytes` a view (2026-12-04)
+
+The user: "Yes database calls next" (load's 20 ms of database calls,
+C689's finding: 8.3 ms reading the program's 4.8 MB shard whole).
+- **Mapped**: kc's `read-bytes-or-none` reads a database file by
+  `mmap-file`; a lazy shard's segment touches its tables and the records
+  asked for.
+- **`dbytes` is `bytes`** (`(bytesof const)`): `b-u32`, `b-s64`, `seg-nl`
+  read by `bytes-…-ref`; `b-slice` and `b-slice-text` are `bytes-slice`,
+  views, not copies; a datum's value keeps `data->bytes`'s bytes (no
+  `bytes->bytevector`); `bytes-none` is `#u8()`.
+- **Built frozen**: `segment-bytes` builds at a `letfreeze`'s region, the
+  writers (`b-u32-set!`, `b-s64-set!`, `bytes-copied!`, `deps-filled!`,
+  `recs-filled!`, `ix-filled!`, `frecs-filled!`) polymorphic in it, of an
+  effect of their own (`bw`); `db-text-bytes` frozen too.
+- **KFX fixed** (the user's rule): a bytevector a `letfreeze` froze
+  unwritten is `(bytevectorof acyclic)`, which the subtyping into a view
+  refused where `(bytesof const)` was wanted (C682's rule took the region
+  invariant both ways). Frozen regions now fit by covariance
+  (`frozen-fits?`, `acyclic` below `const`), as Fixpt's fx26.md has a
+  bytevector frozen by `letfreeze` a `bytevector`; mutable ones stay
+  invariant.
+- **Measured** (kc-bench, 1000, against C688's full check): same 24.9 →
+  15.5, comment 128 → 117, body 236 → 225, error 136 → 123, undo 192 →
+  177, fix-forward 251 → 235 ms; macros-300 same 21 → 9, comment 123 →
+  106 ms.
+- **Checked**: the pre-check, the corpus (re-blessed: db, db-verify).

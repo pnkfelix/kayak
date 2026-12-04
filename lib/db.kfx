@@ -117,8 +117,11 @@
 "A file of the database as read and written (kayak-db 9,
  `docs/research/db-binary.md`): its bytes. A head's and a value's own file
  are text, decoded where read; a segment's are read where they are, a
- record a few loads (C674's multi-byte integers), nothing widened."
-(define-type dbytes (bytevectorof @q))
+ record a few loads (C674's multi-byte integers), nothing widened. Frozen
+ bytes, a view (C690): a file mapped (`mmap-file`), only the pages read
+ that are touched; a segment built frozen (`letfreeze`); a datum's bytes
+ as `data->bytes` gives them; a slice of any, not copied."
+(define-type dbytes bytes)
 
 "A shard of the graph (C472): the keys of one group, a key's first
  argument (a file's path, most) or its query's name, and their nodes. Its
@@ -887,28 +890,34 @@
 ;;; ------------------------------------------------------------ kayak-db 9: a segment as bytes
 
 
-(define bytes-none (subr qe () dbytes) (lambda () (the dbytes (make-bytevector 0 (int->u8 0)))))
-(define bytes-count (subr qe (dbytes) i64) (lambda (b) (int->i64 (bytevector-length b))))
+(define bytes-none (subr qe () dbytes) (lambda () #u8()))
+(define bytes-count (subr kfx (dbytes) i64) (lambda (b) (int->i64 (bytes-length b))))
 "Bytes as text (UTF-8); `` if they are none."
 (define db-bytes-text (subr qe (dbytes) string)
   (lambda (b) (tagcase (bytes->utf8 b) (text u (utf8->string u)) (bad k ""))))
-(define db-text-bytes (subr qe (string) dbytes) (lambda (t) (utf8->bytes (string->utf8 t))))
-(define b-u32 (subr qe (dbytes i64) i64) (lambda (b at) (int->i64 (bytevector-u32-ref b (i64->int at) 'little))))
-(define b-s64 (subr qe (dbytes i64) i64) (lambda (b at) (int->i64 (bytevector-s64-ref b (i64->int at) 'little))))
-(define b-u32-set! (subr qe (dbytes i64 i64) unit) (lambda (b at x) (bytevector-u32-set! b (i64->int at) (i64->int x) 'little)))
-(define b-s64-set! (subr qe (dbytes i64 i64) unit) (lambda (b at x) (bytevector-s64-set! b (i64->int at) (i64->int x) 'little)))
+(define db-text-bytes (subr qe (string) dbytes) (lambda (t) (the dbytes (letfreeze r (the (bytevectorof r) (utf8->bytes (string->utf8 t)))))))
+(define b-u32 (subr qe (dbytes i64) i64) (lambda (b at) (int->i64 (bytes-u32-ref b (i64->int at) 'little))))
+(define b-s64 (subr qe (dbytes i64) i64) (lambda (b at) (int->i64 (bytes-s64-ref b (i64->int at) 'little))))
+"A segment's bytes as it is built (C690): at the region of a `letfreeze`,
+ frozen when it is whole."
+(define-effect bw (maxeff (read @globals) spin))
+(define b-u32-set! (poly ((w region)) (subr (maxeff bw (write w)) ((bytevectorof w) i64 i64) unit))
+  (lambda (b at x) (bytevector-u32-set! b (i64->int at) (i64->int x) 'little)))
+(define b-s64-set! (poly ((w region)) (subr (maxeff bw (write w)) ((bytevectorof w) i64 i64) unit))
+  (lambda (b at x) (bytevector-s64-set! b (i64->int at) (i64->int x) 'little)))
 "The text of `len` bytes at `at`."
 (define b-slice-text (subr qe (dbytes i64 i64) string)
-  (lambda (b at len) (db-bytes-text (bytevector-copy b (i64->int at) (i64->int (i64+ at len))))))
+  (lambda (b at len) (db-bytes-text (bytes-slice b (i64->int at) (i64->int (i64+ at len))))))
+"`len` bytes at `at`, a view (C690: not copied)."
 (define b-slice (subr qe (dbytes i64 i64) dbytes)
-  (lambda (b at len) (bytevector-copy b (i64->int at) (i64->int (i64+ at len)))))
+  (lambda (b at len) (bytes-slice b (i64->int at) (i64->int (i64+ at len)))))
 
 (define-rec
   (seg-nl (subr qe (dbytes i64 i64) i64)
     (lambda (b i n)
       "Where the first `\\n` from `i` is; -1 if none."
       (cond ((i64>= i n) -1)
-            ((i64= (int->i64 (u8->int (bytevector-u8-ref b (i64->int i)))) 10) i)
+            ((i64= (int->i64 (u8->int (bytes-u8-ref b (i64->int i)))) 10) i)
             (else (seg-nl b (i64+ i 1) n))))))
 
 "A segment's first line, as kayak-db 8's: `(kayak-shard 9 NEXT VLEN KIND
@@ -1086,19 +1095,19 @@
   (bytes-total (subr qe ((listof dbytes acyclic) i64) i64)
     (lambda (bs n) (if (null? bs) n (bytes-total (cdr bs) (i64+ n (bytes-count (car bs))))))))
 (define-rec
-  (bytes-copied! (subr qe (dbytes i64 (listof dbytes acyclic)) i64)
+  (bytes-copied! (poly ((w region)) (subr (maxeff bw (write w)) ((bytevectorof w) i64 (listof dbytes acyclic)) i64))
     (lambda (to at bs)
       "Each of `bs` copied into `to` from `at`, one after another; where
        they end."
       (if (null? bs)
           at
-          (begin (bytevector-copy! to (i64->int at) (car bs) 0 (bytevector-length (car bs)))
+          (begin (bytevector-copy! to (i64->int at) (car bs) 0 (bytes-length (car bs)))
                  (bytes-copied! to (i64+ at (bytes-count (car bs))) (cdr bs)))))))
 (define-rec
   (deps-count (subr kfx ((listof rec9 acyclic) i64) i64)
     (lambda (rs n) (if (null? rs) n (deps-count (cdr rs) (tagcase (car rs) (rec9 (p fl v c f vo vl kt ds) (i64+ n (size ds)))))))))
 (define-rec
-  (deps-filled! (subr qe (dbytes i64 (listof (tupleof i64 i64) acyclic)) i64)
+  (deps-filled! (poly ((w region)) (subr (maxeff bw (write w)) ((bytevectorof w) i64 (listof (tupleof i64 i64) acyclic)) i64))
     (lambda (b at ds)
       (if (null? ds)
           at
@@ -1106,7 +1115,7 @@
                  (b-s64-set! b (i64+ at 8) (extract (car ds) 2))
                  (deps-filled! b (i64+ at 16) (cdr ds)))))))
 (define-rec
-  (recs-filled! (subr qe (dbytes i64 i64 i64 (listof rec9 acyclic) (listof dbytes acyclic) i64) unit)
+  (recs-filled! (poly ((w region)) (subr (maxeff bw (write w)) ((bytevectorof w) i64 i64 i64 (listof rec9 acyclic) (listof dbytes acyclic) i64) unit))
     (lambda (b at deps-at j rs kbs ko)
       "Each record at `at`, its reads from the `j`th at `deps-at`, its key
        at `ko` in the keys (`kbs`, the keys' bytes, in order)."
@@ -1129,7 +1138,7 @@
                 (deps-filled! b (i64+ deps-at (i64* 16 j)) ds)
                 (recs-filled! b (i64+ at 64) deps-at (i64+ j (size ds)) (cdr rs) (cdr kbs) (i64+ ko (bytes-count (car kbs)))))))))))
 (define-rec
-  (ix-filled! (subr qe (dbytes i64 (listof (tupleof i64 i64) acyclic)) unit)
+  (ix-filled! (poly ((w region)) (subr (maxeff bw (write w)) ((bytevectorof w) i64 (listof (tupleof i64 i64) acyclic)) unit))
     (lambda (b at es)
       (if (null? es)
           #u
@@ -1137,7 +1146,7 @@
                  (b-u32-set! b (i64+ at 8) (extract (car es) 2))
                  (ix-filled! b (i64+ at 16) (cdr es)))))))
 (define-rec
-  (frecs-filled! (subr qe (dbytes i64 i64 (listof dbytes acyclic)) unit)
+  (frecs-filled! (poly ((w region)) (subr (maxeff bw (write w)) ((bytevectorof w) i64 i64 (listof dbytes acyclic)) unit))
     (lambda (b at off fs)
       "The other groups' keys' table entries from `at`, their texts' offsets
        from `off`."
@@ -2407,7 +2416,7 @@
           (v-data (e)
             (tagcase (data->bytes sexp e)
               (data b
-                (let ((bv (the dbytes (bytes->bytevector b))))
+                (let ((bv (the dbytes b)))
                   (if (i64> (bytes-count bv) inline-most) (in-file (list bv) (list (v-bin bv)) #t) (in-shard bv #t))))
               (cyclic u (db-text-placed (db-datum-text e)))
               (gensym u (db-text-placed (db-datum-text e)))))))))
@@ -2551,9 +2560,10 @@
            (records-at (i64+ (i64+ (i64+ reads-at 4) (i64* 8 (size frecs))) (bytes-total fbs 0)))
            (deps-at (i64+ records-at (i64* 64 count)))
            (index-at (i64+ deps-at (i64* 16 (deps-count rs 0))))
-           (end (i64+ index-at (i64* 16 count)))
-           (b (the dbytes (make-bytevector (i64->int end) (int->u8 0)))))
-      (begin
+           (end (i64+ index-at (i64* 16 count))))
+      ;; Built at a region of its own, frozen whole (C690): bytes, as a
+      ;; segment read is, and kept as the shard's after a whole is written.
+      (the dbytes (letfreeze sg (let ((b (the (bytevectorof sg) (make-bytevector (i64->int end) (int->u8 0))))) (begin
         (bytes-copied! b 0 (list hb))
         (b-s64-set! b dir values-at)
         (b-s64-set! b (i64+ dir 8) keys-at)
@@ -2571,7 +2581,7 @@
         (recs-filled! b records-at deps-at 0 rs kbs 0)
         (ix-filled! b index-at
                     (pairs-sorted (zip-pairs hashes (map (lambda ((r rec9)) (tagcase r (rec9 (p fl v c f vo vl kt ds) p))) rs) nil)))
-        b))))
+        b)))))))
 
 "How long a shard's chain grows, its whole and its deltas, before a save
  writes it whole again (kayak-db 7, a compaction)."

@@ -118,7 +118,9 @@
        head's and a value's text); none if it is not there."
       (define read-bytes-or-none (subr qe (string) dbytes)
         (lambda (path)
-          (tagcase (the (sumof (data dbytes) (failed io-error)) (read-file path))
+          ;; Mapped (C690: `mmap-file`), only the pages touched read: a
+          ;; segment's tables and the records asked for.
+          (tagcase (mmap-file path)
             (data b b)
             (failed e (bytes-none)))))
 

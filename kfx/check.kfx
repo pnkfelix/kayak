@@ -5792,8 +5792,13 @@
                     ((and (string=? x "%bytes") (string=? y "%bytesof"))
                      "A whole buffer is a view (Fixpt's subtyping, fx26.md; C682):
                       `(bytevectorof r) <: (bytesof r)`, the region the same (invariant,
-                      as a buffer's is); in Rust both `BytesAt`."
-                     (fits v (fits v s (car xs) (car ys)) (car ys) (car xs)))
+                      as a buffer's is); in Rust both `BytesAt`. Frozen, by
+                      covariance (`frozen-fits?`, C690): a bytevector a `letfreeze`
+                      froze unwritten, `acyclic`, is `bytes`, `const` (Fixpt's
+                      fx26.md: one frozen by `letfreeze` is a `bytevector`)."
+                     (if (frozen-fits? v s (car xs) (car ys))
+                         s
+                         (fits v (fits v s (car xs) (car ys)) (car ys) (car xs))))
                     ((and (string=? x "%dlambda") (string=? y "%dlambda") (i64= (size xs) (size ys)))
                      "Two functions (C173): the same, their binders named alike."
                      (let ((b (substitute (poly-binders-of ys) (map (lambda ((n string)) (ty-var n)) (poly-binders-of xs)) (poly-body ys))))

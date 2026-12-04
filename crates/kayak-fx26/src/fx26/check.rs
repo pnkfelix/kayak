@@ -14512,8 +14512,15 @@ pub fn fits_shapes_of(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data:
             } else if (string_eq_p(x, str_lit!("%bytes")) && string_eq_p(y, str_lit!("%bytesof"))) {
                 // A whole buffer is a view (Fixpt's subtyping, fx26.md; C682):
                 // `(bytevectorof r) <: (bytesof r)`, the region the same (invariant,
-                // as a buffer's is); in Rust both `BytesAt`.
-                fits(v, fits(v, s, car(xs), car(ys)), car(ys), car(xs))
+                // as a buffer's is); in Rust both `BytesAt`. Frozen, by
+                // covariance (`frozen-fits?`, C690): a bytevector a `letfreeze`
+                // froze unwritten, `acyclic`, is `bytes`, `const` (Fixpt's
+                // fx26.md: one frozen by `letfreeze` is a `bytevector`).
+                if frozen_fits_p(v, s, car(xs), car(ys)) {
+                    s
+                } else {
+                    fits(v, fits(v, s, car(xs), car(ys)), car(ys), car(xs))
+                }
             } else if (string_eq_p(x, str_lit!("%dlambda")) && string_eq_p(y, str_lit!("%dlambda")) && i64_eq(size(xs), size(ys))) {
                 // Two functions (C173): the same, their binders named alike.
                 let b = substitute(poly_binders_of(ys), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), n: Str| {

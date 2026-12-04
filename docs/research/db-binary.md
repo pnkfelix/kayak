@@ -151,3 +151,16 @@ the same sequence (plain 1000, mean of 3, ms):
 
 A save of an edit 8-15 ms (kayak-db 9: 32-79); a load ~10 ms more (TODO
 §72).
+
+## Segments mapped (C690)
+
+A segment is read by `mmap-file` (C689): mapped into kayak-rt's heap, so
+a lazy shard (kayak-db 8) reads only the pages its tables and the records
+asked for are on, where `read-file` read and copied a whole file (the
+program's 4.8 MB shard of `plain` 1000: 8.3 ms of a body edit's load).
+`dbytes` is `bytes`, a view: the reads are `bytes-…-ref`, a slice
+(`b-slice`, a value cut out for a merge) is `bytes-slice`, not a copy; a
+datum's bytes are `data->bytes`'s own. A segment is built at a
+`letfreeze`'s region and frozen whole, so the one a save writes is the
+shard's bytes after, not copied. A file a save replaces is renamed over,
+never written in place, so a mapping of it keeps the old one.
