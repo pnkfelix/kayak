@@ -726,6 +726,12 @@ pub mod kc_front {
         kc_tops(file, kc_tops_of(prefix, text, read_all(text, file, 1i64), fm_none(), nil::<kayak_rt::data::DataAt<'static, kc_front::KcTop>>()))
     }
 
+    // `kc-file-tops` of the file's datums as read already (C688).
+    #[inline]
+    pub fn kc_file_tops_read(file: Str, prefix: Str, text: Str, as_read: Sexps) -> kayak_rt::data::DataAt<'static, KcTops> {
+        kc_tops(file, kc_tops_of(prefix, text, as_read, fm_none(), nil::<kayak_rt::data::DataAt<'static, kc_front::KcTop>>()))
+    }
+
     pub fn kc_tops_for(mut f: Str, mut ts: List<kayak_rt::data::DataAt<'static, KcTops>>) -> List<kayak_rt::data::DataAt<'static, KcTop>> {
         loop {
             if null_p(ts) {
@@ -934,8 +940,8 @@ pub mod kc_front {
 
     // `forms`, of the file `path` and the files it loads (`loaded`), each node
     // relative to its form (C609); each form's place set as `fplace PATH K`.
-    pub fn kc_forms_relocated_x(d: Db, path: Str, text: Str, forms: Sexps, loaded: Fileds) -> Sexps {
-        let ts = kayak_rt::heap_cons(kc_file_tops(path, str_lit!(""), text), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Filed>| {
+    pub fn kc_forms_relocated_x(d: Db, path: Str, text: Str, as_read: Sexps, forms: Sexps, loaded: Fileds) -> Sexps {
+        let ts = kayak_rt::heap_cons(kc_file_tops_read(path, str_lit!(""), text, as_read), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Filed>| {
             let tagcase_ = x;
             if Filed::__is_Filed(tagcase_) {
                 let (n, t,) = Filed::__Filed(tagcase_);
@@ -3740,8 +3746,8 @@ pub mod kc_front {
         }
     }
 
-    pub fn kc_load_forms_x(d: Db, path: Str, text: Str, forms0: Sexps, expanded: Str, loaded: Fileds) -> () {
-        let forms = kc_forms_relocated_x(d, path, text, forms0, loaded);
+    pub fn kc_load_forms_x(d: Db, path: Str, text: Str, as_read: Sexps, forms0: Sexps, expanded: Str, loaded: Fileds) -> () {
+        let forms = kc_forms_relocated_x(d, path, text, as_read, forms0, loaded);
         let kd = kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
             let tagcase_ = car(items(x));
             if Sexp::__is_Sym(tagcase_) {
@@ -3832,12 +3838,12 @@ pub mod kc_front {
 
     // `kc-load! PATH TEXT`: the file `PATH`'s text, read once, and its forms'
     // inputs, as read (`kc-load-forms!`).
-    #[inline]
     pub fn kc_load_x(d: Db, run: Runner, path: Str, text: Str) -> () {
         if kc_text_as_was_p(d, path, text) {
             ()
         } else {
-            kc_load_forms_x(d, path, text, read_all(text, path, 1i64), str_lit!(""), nil::<kayak_rt::data::DataAt<'static, Filed>>())
+            let as_read = read_all(text, path, 1i64);
+            kc_load_forms_x(d, path, text, as_read, as_read, str_lit!(""), nil::<kayak_rt::data::DataAt<'static, Filed>>())
         }
     }
 

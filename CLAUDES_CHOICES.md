@@ -22439,3 +22439,28 @@ of load's 93, half of it collecting; the reader alone 5.7 ms (14 MB/s),
 - **Next** (the user's plan): the reader on bytes, views of the file's
   bytes, text made once for what a datum keeps; then `mmap-file` and
   `bytes-as-utf8` carried.
+
+## C688. kc reads a file once; procedures of seven and eight as values (2026-12-04)
+
+Found measuring kc's load after C687 (perf, `plain` 1000 body): the parse
+was still 16.6 ms of load, two thirds of it not the program's read.
+- **Read once**: `kc-read-file!` read the file to find its loads,
+  `kc-load-file!` read it again for its forms, and `kc-forms-relocated!`
+  (`kc-file-tops`) a third time for its forms' starts and names. Now its
+  datums as read (`as-read`) go down from the first read, through
+  `kc-load-file!`, `kc-forms-spliced!`, `kc-set-spliced!` (`file-read`) and
+  `kc-load-forms!` to `kc-file-tops-read`. (A loaded file is still read
+  twice, for its loads and its places: fewer, smaller.)
+- **No file a character list**: the macro path's `kc-forms-spliced!`
+  bound `(string-chars text)`, the whole file a pair a character, for
+  `lines-to`, which counts lines to an atom's offset; it indexes the text
+  now.
+- **kayak-rt's `Proc7` and `Proc8`**: `kc-load-forms!`, seven parameters
+  now, is a procedure value (`run6` and kin, kc's profile's), and kayak-rt
+  had arities to six; seven and eight added to both tables (the user:
+  "if you find yourself needing something that KFX lacks ... just fix
+  it").
+- **Measured** (plain 1000, mean of 3): load 85 → 65 ms; body 243 → 227,
+  comment 137 → 120, error 149 → 132, undo 203 → 183, fix-forward 280 →
+  238 ms.
+- **Checked**: the pre-check, the corpus, clippy.

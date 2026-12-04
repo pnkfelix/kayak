@@ -70,6 +70,10 @@ as_procs! {
     Proc4 Proc4s closure4 closure4s (A B C D);
     Proc5 Proc5s closure5 closure5s (A B C D F);
     Proc6 Proc6s closure6 closure6s (A B C D F G);
+    // Seven and eight (C688: kc's `kc-load-forms!` took seven, a procedure
+    // value, and none was).
+    Proc7 Proc7s closure7 closure7s (A B C D F G H);
+    Proc8 Proc8s closure8 closure8s (A B C D F G H I);
 }
 
 #[cfg(test)]

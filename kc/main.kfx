@@ -103,8 +103,10 @@
       "`file` read, and what it loads, and its inputs set (`kc-load-file!`)."
       (define kc-read-file! (subr qe (db runner string) unit)
         (lambda (d run file)
-          (let ((text (read-text file)))
-            (kc-load-file! d run file text (loads-read (load-paths-all (read-all text file 1) (directory-of file)) nil)))))
+          ;; Read once (C688): its datums what `kc-load-file!` takes, not read
+          ;; again there, nor for its forms' places.
+          (let* ((text (read-text file)) (as-read (read-all text file 1)))
+            (kc-load-file! d run file text as-read (loads-read (load-paths-all as-read (directory-of file)) nil)))))
 
       (define read-text-or-none (subr qe (string) string)
         (lambda (path)
@@ -453,7 +455,7 @@
             (begin
               ;; Its inputs made inside this query (C449): fresh keys, which
               ;; no one has read, set at no new revision (`db-set!`).
-              (kc-load-file! d run path program nil)
+              (kc-load-file! d run path program (read-all program path 1) nil)
               (let ((refused (kc-placed d run path (kc-refusal (db-get d run (key1 "checked" path))))))
                 (if (not (string=? refused ""))
                     (p1 nil (string-append "!" (phase1-unplaced refused)))

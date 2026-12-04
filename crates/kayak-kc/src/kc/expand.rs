@@ -32829,7 +32829,7 @@ pub mod kc_expand {
     }
 
     #[inline]
-    pub fn kc_load_forms_x() -> kayak_rt::Proc6<'static, Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, Str, Str, List<kayak_rt::data::DataAt<'static, Sexp>>, Str, List<kayak_rt::data::DataAt<'static, Filed>>, ()> {
+    pub fn kc_load_forms_x() -> kayak_rt::Proc7<'static, Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, Str, Str, List<kayak_rt::data::DataAt<'static, Sexp>>, List<kayak_rt::data::DataAt<'static, Sexp>>, Str, List<kayak_rt::data::DataAt<'static, Filed>>, ()> {
         kayak_rt::as_proc(kc_front::kc_load_forms_x)
     }
 
@@ -34477,12 +34477,14 @@ pub mod kc_expand {
         }
     }
 
-    pub fn lines_to(mut cs: List<char>, mut i: i64, mut at: i64, mut n: i64) -> i64 {
+    /// The line at offset `at` of `t`, counted from `i` on line `n`: the
+    /// text indexed (C688), not made a list of its characters.
+    pub fn lines_to(mut t: Str, mut i: i64, mut at: i64, mut n: i64) -> i64 {
         loop {
-            if (null_p(cs) || i64_gt_eq(i, at)) {
+            if (i64_gt_eq(i, string_length_i64(t)) || i64_gt_eq(i, at)) {
                 return n;
             } else {
-                (cs, i, n) = (cdr(cs), i64_plus(i, 1i64), if char_eq_p(car(cs), '\n') {
+                (i, n) = (i64_plus(i, 1i64), if char_eq_p(string_ref_i64(t, i), '\n') {
                     i64_plus(n, 1i64)
                 } else {
                     n
@@ -35181,11 +35183,11 @@ pub mod kc_expand {
     // before its first load, a file of a place a maker), after its
     // expansion, and its forms as spliced kept as an expansion's are
     // (`expanded PATH`), each form an input of its own still.
-    pub fn kc_load_file_x(d: Db, run: Runner, path: Str, text: Str, loaded: Fileds) -> () {
+    pub fn kc_load_file_x(d: Db, run: Runner, path: Str, text: Str, as_read: Sexps, loaded: Fileds) -> () {
         if (kc_text_as_was_p().call(d, path, text) && kc_loads_as_was_p(d, path, loaded)) {
             ()
         } else {
-            let forms = read_all(text, path, 1i64);
+            let forms = as_read;
             db_set_x(d, key1(str_lit!("loads"), path), kc_loads_text(loaded), 0i64);
             ltexts_set_x(d, loaded);
             db_set_x(d, key1(str_lit!("lpaths"), path), named_text(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Filed>| {
@@ -35243,7 +35245,7 @@ pub mod kc_expand {
 
     // Forms `xs`, the program's as read or expanded, set as its forms: if
     // it loads a file, with its loads spliced in (C471).
-    pub fn kc_set_spliced_x(d: Db, run: Runner, path: Str, text: Str, as_read: Sexps, loaded: Fileds, expanded: Str) -> () {
+    pub fn kc_set_spliced_x(d: Db, run: Runner, path: Str, text: Str, file_read: Sexps, as_read: Sexps, loaded: Fileds, expanded: Str) -> () {
         let xs = if mentions_p(as_read, process_heads()) {
             onto(read_all(str_lit!("(define %processes (load-module \"fx26:processes.fx\"))"), str_lit!("<scheduler>"), 1i64), as_read)
         } else {
@@ -35259,14 +35261,14 @@ pub mod kc_expand {
             str_lit!("")
         }, 0i64);
         if not(any_p(kayak_rt::as_proc(loads_p), xs)) {
-            kc_load_forms_x().call(d, path, text, with_loads(xs, path, nil::<kayak_rt::data::DataAt<'static, Filed>>()), expanded, loaded)
+            kc_load_forms_x().call(d, path, text, file_read, with_loads(xs, path, nil::<kayak_rt::data::DataAt<'static, Filed>>()), expanded, loaded)
         } else {
             let ls = loads_own_expanded(d, run, loaded);
             if string_eq_p(loads_refusal(ls), str_lit!("")) {
                 let ys = with_loads(includes_imported(xs, directory_of(path), ls, nil::<Product_11_12<Str, Str>>()), path, ls);
-                kc_load_forms_x().call(d, path, text, ys, words_of(map(kc_located(), ys)), loaded)
+                kc_load_forms_x().call(d, path, text, file_read, ys, words_of(map(kc_located(), ys)), loaded)
             } else {
-                kc_load_forms_x().call(d, path, text, nil::<kayak_rt::data::DataAt<'static, Sexp>>(), string_append(str_lit!("(refused "), string_append(kc_datum().call(str(loads_refusal(ls), str_lit!(""), 0i64)), str_lit!(")"))), nil::<kayak_rt::data::DataAt<'static, Filed>>())
+                kc_load_forms_x().call(d, path, text, file_read, nil::<kayak_rt::data::DataAt<'static, Sexp>>(), string_append(str_lit!("(refused "), string_append(kc_datum().call(str(loads_refusal(ls), str_lit!(""), 0i64)), str_lit!(")"))), nil::<kayak_rt::data::DataAt<'static, Filed>>())
             }
         }
     }
@@ -35411,13 +35413,12 @@ pub mod kc_expand {
 
     pub fn kc_forms_spliced_x(d: Db, run: Runner, path: Str, text: Str, forms: Sexps, loaded: Fileds) -> () {
         if not((mentions_p(forms, program_heads()) || forms_pathed_p(forms))) {
-            kc_set_spliced_x(d, run, path, text, forms, loaded, str_lit!(""))
+            kc_set_spliced_x(d, run, path, text, forms, forms, loaded, str_lit!(""))
         } else {
             let fs = facts_of(forms);
             let ks = keys_of(fs, 0i64, nil::<Str>());
             let texts = incremental_check::form_texts(text, string_length_i64(text), map(kayak_rt::as_proc(datum_pos), forms));
-            let chars = string_chars(text);
-            let ps = map2(kayak_rt::as_proc(kayak_rt::closure2s((chars,), |(chars,), k: Str, f: kayak_rt::data::DataAt<'static, Sexp>| {
+            let ps = map2(kayak_rt::as_proc(kayak_rt::closure2s((text,), |(text,), k: Str, f: kayak_rt::data::DataAt<'static, Sexp>| {
                 kx_place(k, {
                     let tagcase_ = f;
                     if Sexp::__is_Lst(tagcase_) {
@@ -35425,7 +35426,7 @@ pub mod kc_expand {
                         l
                     } else {
                         let other = tagcase_;
-                        lines_to(chars, the::<i64>(0i64), datum_pos(f), the::<i64>(1i64))
+                        lines_to(text, the::<i64>(0i64), datum_pos(f), the::<i64>(1i64))
                     }
                 }, datum_pos(f))
             })), ks, forms);
@@ -35466,7 +35467,7 @@ pub mod kc_expand {
             if KxExpanded::__is_ExpandedForms(tagcase_) {
                 let (xs0,) = KxExpanded::__ExpandedForms(tagcase_);
                 let xs = expansions_renumbered(xs0, 0i64);
-                kc_set_spliced_x(d, run, path, text, xs, loaded, if null_p(xs) {
+                kc_set_spliced_x(d, run, path, text, forms, xs, loaded, if null_p(xs) {
                     str_lit!("%none")
                 } else {
                     words_of(map(kc_located(), xs))
@@ -35474,7 +35475,7 @@ pub mod kc_expand {
                 ()
             } else if KxExpanded::__is_ExpandedRefused(tagcase_) {
                 let (m,) = KxExpanded::__ExpandedRefused(tagcase_);
-                kc_load_forms_x().call(d, path, text, nil::<kayak_rt::data::DataAt<'static, Sexp>>(), string_append(str_lit!("(refused "), string_append(kc_datum().call(str(m, str_lit!(""), 0i64)), str_lit!(")"))), nil::<kayak_rt::data::DataAt<'static, Filed>>());
+                kc_load_forms_x().call(d, path, text, forms, nil::<kayak_rt::data::DataAt<'static, Sexp>>(), string_append(str_lit!("(refused "), string_append(kc_datum().call(str(m, str_lit!(""), 0i64)), str_lit!(")"))), nil::<kayak_rt::data::DataAt<'static, Filed>>());
                 ()
             } else { kayak_rt::data::no_variant() }
         }

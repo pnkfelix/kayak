@@ -290,6 +290,10 @@
       (define kc-file-tops (subr kfx (string string string) kc-tops)
         (lambda (file prefix text)
           (kc-tops file (kc-tops-of prefix text (read-all text file 1) (fm-none) nil))))
+      "`kc-file-tops` of the file's datums as read already (C688)."
+      (define kc-file-tops-read (subr kfx (string string string sexps) kc-tops)
+        (lambda (file prefix text as-read)
+          (kc-tops file (kc-tops-of prefix text as-read (fm-none) nil))))
 
       (define-rec
         (kc-tops-for (subr kfx (string (listof kc-tops acyclic)) (listof kc-top acyclic))
@@ -378,9 +382,9 @@
 
     "`forms`, of the file `path` and the files it loads (`loaded`), each node
      relative to its form (C609); each form's place set as `fplace PATH K`."
-    (define kc-forms-relocated! (subr qe (db string string sexps fileds) sexps)
-      (lambda (d path text forms loaded)
-        (let ((ts (cons (kc-file-tops path "" text)
+    (define kc-forms-relocated! (subr qe (db string string sexps sexps fileds) sexps)
+      (lambda (d path text as-read forms loaded)
+        (let ((ts (cons (kc-file-tops-read path "" text as-read)
                         (map (lambda ((x filed)) (tagcase x (filed (n t) (kc-file-tops n (string-append (kc-name-part n) "#") t)))) loaded))))
           (begin
             (kc-fplaces-set! d path ts)
@@ -1721,9 +1725,9 @@
                   (kc-set-cforms! d path (cdr forms) (i64+ i 1) (if (null? old) nil (cdr old))
                                   (cons (num fp "" 0) acc))))))))
 
-    (define kc-load-forms! (subr qe (db string string sexps string fileds) unit)
-      (lambda (d path text forms0 expanded loaded)
-        (let* ((forms (kc-forms-relocated! d path text forms0 loaded))
+    (define kc-load-forms! (subr qe (db string string sexps sexps string fileds) unit)
+      (lambda (d path text as-read forms0 expanded loaded)
+        (let* ((forms (kc-forms-relocated! d path text as-read forms0 loaded))
                (kd (lambda ((x sexp)) (tagcase (car (items x)) (sym (n f p) n) (else other ""))))
                (keyed (reverse (forms-keyed (map extracts-placed (modules-expanded (if (any? (lambda ((f sexp)) (and (head-is? f "define") (tagcase f (lst (ys f2 l2 p2) (and (not (null? (cdr ys))) (sym-is? (second ys) "%processes"))) (else other #f)))) forms)
                                                                                   (map io-parked forms)
@@ -1765,7 +1769,7 @@
      inputs, as read (`kc-load-forms!`)."
     (define kc-load! (subr qe (db runner string string) unit)
       (lambda (d run path text)
-        (if (kc-text-as-was? d path text) #u (kc-load-forms! d path text (read-all text path 1) "" nil))))
+        (if (kc-text-as-was? d path text) #u (let ((as-read (read-all text path 1))) (kc-load-forms! d path text as-read as-read "" nil)))))
 
     "`expanded PATH` of a file `kc-load-forms!` set none of: ``."
     (define q-expanded qbody (lambda (d run a-path a-key) ""))

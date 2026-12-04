@@ -3086,6 +3086,8 @@ pub mod procs {
         Proc4 Proc4s closure4 closure4s Coded4 run4 (A B C D);
         Proc5 Proc5s closure5 closure5s Coded5 run5 (A B C D F);
         Proc6 Proc6s closure6 closure6s Coded6 run6 (A B C D F G);
+        Proc7 Proc7s closure7 closure7s Coded7 run7 (A B C D F G H);
+        Proc8 Proc8s closure8 closure8s Coded8 run8 (A B C D F G H I);
     }
 }
 

@@ -756,8 +756,11 @@
         (place-of (subr kfx (string (listof kx-place acyclic)) (listof kx-place acyclic))
           (lambda (k ps) (cond ((null? ps) nil) ((tagcase (car ps) (kx-place (x l o) (string=? x k))) (list (car ps))) (else (place-of k (cdr ps)))))))
       (define-rec
-        (lines-to (subr kfx ((listof char acyclic) i64 i64 i64) i64)
-          (lambda (cs i at n) (if (or (null? cs) (i64>= i at)) n (lines-to (cdr cs) (i64+ i 1) at (if (char=? (car cs) #\newline) (i64+ n 1) n))))))
+        (lines-to (subr kfx (string i64 i64 i64) i64)
+          (lambda (t i at n)
+            "The line at offset `at` of `t`, counted from `i` on line `n`: the
+             text indexed (C688), not made a list of its characters."
+            (if (or (i64>= i (string-length-i64 t)) (i64>= i at)) n (lines-to t (i64+ i 1) at (if (char=? (string-ref-i64 t i) #\newline) (i64+ n 1) n))))))
       "A node an expansion made, where it is in the file: of a form read
        alone (`%form:KEY`), its line and offset moved by its form's."
       (define-rec
@@ -944,11 +947,11 @@
      before its first load, a file of a place a maker), after its
      expansion, and its forms as spliced kept as an expansion's are
      (`expanded PATH`), each form an input of its own still."
-    (define kc-load-file! (subr qe (db runner string string fileds) unit)
-      (lambda (d run path text loaded)
+    (define kc-load-file! (subr qe (db runner string string sexps fileds) unit)
+      (lambda (d run path text as-read loaded)
         (if (and (kc-text-as-was? d path text) (kc-loads-as-was? d path loaded))
             #u
-            (let ((forms (read-all text path 1)))
+            (let ((forms as-read))
               (begin
                 (db-set! d (key1 "loads" path) (kc-loads-text loaded) 0)
                 ;; Each loaded file's text an input of its own, and which
@@ -978,8 +981,8 @@
 
       "Forms `xs`, the program's as read or expanded, set as its forms: if
        it loads a file, with its loads spliced in (C471)."
-      (define kc-set-spliced! (subr qe (db runner string string sexps fileds string) unit)
-        (lambda (d run path text as-read loaded expanded)
+      (define kc-set-spliced! (subr qe (db runner string string sexps sexps fileds string) unit)
+        (lambda (d run path text file-read as-read loaded expanded)
           ;; A program of processes (C544), `%processes` defined first, the
           ;; scheduler's module file built in, as the engine's
           ;; `with-processes` makes one: what its forms are made calls of.
@@ -995,7 +998,7 @@
               ;; engine's is made: a module KFX's cannot be a module value
               ;; (`as-module-value`, C171), what modules make in place defined
               ;; before them (`hoisted`, C90), ...
-              ((not (any? loads? xs)) (kc-load-forms! d path text (with-loads xs path nil) expanded loaded))
+              ((not (any? loads? xs)) (kc-load-forms! d path text file-read (with-loads xs path nil) expanded loaded))
               (else
                ;; A loaded file's own macros (C595; refused since C569):
                ;; each such file expanded as Fixpt's parser expands one
@@ -1004,8 +1007,8 @@
                (let ((ls (loads-own-expanded d run loaded)))
                  (if (string=? (loads-refusal ls) "")
                      (let ((ys (with-loads (includes-imported xs (directory-of path) ls nil) path ls)))
-                       (kc-load-forms! d path text ys (words-of (map kc-located ys)) loaded))
-                     (kc-load-forms! d path text nil (string-append "(refused " (string-append (kc-datum (str (loads-refusal ls) "" 0)) ")")) nil)))))))))
+                       (kc-load-forms! d path text file-read ys (words-of (map kc-located ys)) loaded))
+                     (kc-load-forms! d path text file-read nil (string-append "(refused " (string-append (kc-datum (str (loads-refusal ls) "" 0)) ")")) nil)))))))))
 
       "Each of `fs` that defines a macro, its own expanded (C595, `kc-file-own`,
        each transformer's request the `phase1` query's), its text then its
@@ -1085,13 +1088,12 @@
               ;; as the engine's `forms-pathed?`): a program of one expanded
               ;; though it names no macro.
               (if (not (or (mentions? forms program-heads) (forms-pathed? forms)))
-                  (kc-set-spliced! d run path text forms loaded "")
+                  (kc-set-spliced! d run path text forms forms loaded "")
                   (let* ((fs (facts-of forms))
                          (ks (keys-of fs 0 nil))
                          (texts (with incremental-check (form-texts text (string-length-i64 text) (map datum-pos forms))))
-                         (chars (string-chars text))
                          (ps (map2 (lambda ((k string) (f sexp))
-                                     (kx-place k (tagcase f (lst (xs f2 l p) l) (else other (lines-to chars (the i64 0) (datum-pos f) (the i64 1)))) (datum-pos f)))
+                                     (kx-place k (tagcase f (lst (xs f2 l p) l) (else other (lines-to text (the i64 0) (datum-pos f) (the i64 1)))) (datum-pos f)))
                                    ks forms))
                          (macros (fold-named fs ks #t nil))
                          (defs (fold-named fs ks #f nil))
@@ -1119,8 +1121,8 @@
                           (let ((xs (expansions-renumbered xs0 0)))
                             ;; None (a file of macros alone): `%none`, not ``, a
                             ;; file kc expanded none of (`kc-expanded-lines`).
-                            (begin (kc-set-spliced! d run path text xs loaded (if (null? xs) "%none" (words-of (map kc-located xs)))) #u)))
-                        (expanded-refused (m) (begin (kc-load-forms! d path text nil (string-append "(refused " (string-append (kc-datum (str m "" 0)) ")")) nil) #u))))))))
+                            (begin (kc-set-spliced! d run path text forms xs loaded (if (null? xs) "%none" (words-of (map kc-located xs)))) #u)))
+                        (expanded-refused (m) (begin (kc-load-forms! d path text forms nil (string-append "(refused " (string-append (kc-datum (str m "" 0)) ")")) nil) #u))))))))
 
     "The program as expanded, located, each node a line, as the engine's
      `--expanded-located` writes it (C445; scripts/kc-expanded.py)."
