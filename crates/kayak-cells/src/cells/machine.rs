@@ -1877,6 +1877,11 @@ pub fn reg_op_x() -> i64 {
             pargs3_x(result(), o1, reg_at(fix_val(slot_of(w, i64_plus(k, 3i64)))));
             prim_apply_x(fix_val(o0))
         })
+    } else if i64_eq(op, ro_prim4imm()) {
+        val.call({
+            pargs4_x(result(), o1, reg_at(fix_val(slot_of(w, i64_plus(k, 3i64)))), reg_at(fix_val(slot_of(w, i64_plus(k, 4i64)))));
+            prim_apply_x(fix_val(o0))
+        })
     } else if i64_eq(op, ro_prim()) {
         set(kk(), i64_minus(0i64, nx));
         regs_pushed_x(1i64, fix_val(o1));

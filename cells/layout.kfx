@@ -3,7 +3,7 @@
  its immediates and its routines' names, which `layout.fx` does not
  hold, written here after Fixpt's sources:
  fixpt-source: crates/fixpt-heap/src/value.rs@3d3fb59
- fixpt-source: crates/fixpt-heap/src/layout.rs@b7396c3"
+ fixpt-source: crates/fixpt-heap/src/layout.rs@405e050"
 
 (define lay (load-module "fx26:layout.fx"))
 
@@ -185,6 +185,7 @@
 (define ro-prim2 i64 (int->i64 (with lay rop-prim2)))
 (define ro-prim2imm i64 (int->i64 (with lay rop-prim2imm)))
 (define ro-prim3imm i64 (int->i64 (with lay rop-prim3imm)))
+(define ro-prim4imm i64 (int->i64 (with lay rop-prim4imm)))
 "The routines' names, by number, as Fixpt's `ROUTINES` spells them: in
  listings, and in a trap's message."
 (define routine-names (listof string acyclic)

@@ -1,0 +1,25 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"side-text-paths.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"base : (moduleof (val all (moduleof (val n int)))) ! (read (globals %shared:<programs>/modules/../module-files/side-text-base.fx))",
+"user : (moduleof (val get (subr pure () int))) ! (read (globals %shared:input:<programs>/modules/../module-files/side-text-user.fx base))",
+"7 : int ! (read (globals user))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@405e0505ba1ef575ac4f0a10d78c8cc7cff4cace"
+]
+}
+]
+}

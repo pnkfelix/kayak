@@ -1,0 +1,27 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"for-syntax-load-macro.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"1 : int ! pure",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@405e0505ba1ef575ac4f0a10d78c8cc7cff4cace"
+]
+}
+]
+}

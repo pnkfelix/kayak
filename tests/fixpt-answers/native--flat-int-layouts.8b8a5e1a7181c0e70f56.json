@@ -1,0 +1,26 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"flat-int-layouts.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define wide : (subr pure (i64 u64) int) ! pure",
+"define layouts : (subr (maxeff (alloc @heap) (read (globals wide)) (read @heap) (write @heap) spin) (int) ints) ! pure",
+"ints ! (maxeff (alloc @heap) (read (globals layouts wide)) (read @heap) (write @heap) spin)",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@405e0505ba1ef575ac4f0a10d78c8cc7cff4cace"
+]
+}
+]
+}

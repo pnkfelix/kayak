@@ -1,0 +1,25 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"phase1-uses-empty.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define macros : (moduleof) ! (read (globals %shared:<programs>/module-files/phase1-empty-macro.fx))",
+"define none : (subr pure () bool) ! pure",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@405e0505ba1ef575ac4f0a10d78c8cc7cff4cace"
+]
+}
+]
+}

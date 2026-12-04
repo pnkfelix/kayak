@@ -1,0 +1,29 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"pinned-bytevector.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define fill! : (subr (maxeff (read (globals fill!)) (write @b) spin) ((bytevectorof @b) int int) unit) ! pure",
+"define sum-bytes : (subr (maxeff (read (globals sum-bytes)) (read @b) spin) ((bytevectorof @b) int int) int) ! pure",
+"define total : (subr (maxeff (read (globals total)) spin) ((listof int acyclic)) int) ! pure",
+"define churn : (subr (maxeff (read (globals churn total)) spin) (int int) int) ! pure",
+"define pinned : (subr (maxeff (alloc @b) (read (globals churn fill! sum-bytes total)) (read @b) (write @b) spin) () (listof int acyclic)) ! pure",
+"(listof int acyclic) ! (maxeff (alloc @b) (read (globals churn fill! pinned sum-bytes total)) (read @b) (write @b) spin)",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@405e0505ba1ef575ac4f0a10d78c8cc7cff4cace"
+]
+}
+]
+}

@@ -708,6 +708,9 @@ pub mod made__load__1__cg {
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("f64-flat")) => {
                         str_lit!("%fx26-flat-f64")
                     }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("map-file")) => {
+                        str_lit!("%fx26-map-file")
+                    }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("list-dir")) => {
                         str_lit!("%fx26-list-dir")
                     }
@@ -999,6 +1002,15 @@ pub mod made__load__1__cg {
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("sleep-until")) => {
                         str_lit!("%fx26-sleep-until")
                     }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("append-file")) => {
+                        str_lit!("%fx26-append-file")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("rename-file")) => {
+                        str_lit!("%fx26-rename-file")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("delete-file")) => {
+                        str_lit!("%fx26-delete-file")
+                    }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("%reify-type")) => {
                         str_lit!("%fx26-reify-type")
                     }
@@ -1271,6 +1283,24 @@ pub mod made__load__1__cg {
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("process-write")) => {
                         str_lit!("%fx26-process-write")
                     }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("bytes-u16-ref")) => {
+                        str_lit!("%fx26-bytes-u16-ref")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("bytes-s16-ref")) => {
+                        str_lit!("%fx26-bytes-s16-ref")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("bytes-u32-ref")) => {
+                        str_lit!("%fx26-bytes-u32-ref")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("bytes-s32-ref")) => {
+                        str_lit!("%fx26-bytes-s32-ref")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("bytes-u64-ref")) => {
+                        str_lit!("%fx26-bytes-u64-ref")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("bytes-s64-ref")) => {
+                        str_lit!("%fx26-bytes-s64-ref")
+                    }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("bytes-as-utf8")) => {
                         str_lit!("%fx26-bytes-as-utf8")
                     }
@@ -1316,6 +1346,9 @@ pub mod made__load__1__cg {
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("flatarray-set!")) => {
                         str_lit!("%fx26-flatarray-set!")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("make-directory")) => {
+                        str_lit!("%fx26-make-directory")
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("%session-check")) => {
                         str_lit!("%fx26-session-check")
@@ -1489,6 +1522,24 @@ pub mod made__load__1__cg {
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("session-directory!")) => {
                         str_lit!("%fx26-session-directory!")
                     }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("bytevector-u16-ref")) => {
+                        str_lit!("bytevector-u16-ref")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("bytevector-s16-ref")) => {
+                        str_lit!("bytevector-s16-ref")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("bytevector-u32-ref")) => {
+                        str_lit!("bytevector-u32-ref")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("bytevector-s32-ref")) => {
+                        str_lit!("bytevector-s32-ref")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("bytevector-u64-ref")) => {
+                        str_lit!("bytevector-u64-ref")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("bytevector-s64-ref")) => {
+                        str_lit!("bytevector-s64-ref")
+                    }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("bytevector-u8-set!")) => {
                         str_lit!("%fx26-bytevector-u8-set!")
                     }
@@ -1528,6 +1579,24 @@ pub mod made__load__1__cg {
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("process-close-input")) => {
                         str_lit!("%fx26-process-close-input")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("bytevector-u16-set!")) => {
+                        str_lit!("bytevector-u16-set!")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("bytevector-s16-set!")) => {
+                        str_lit!("bytevector-s16-set!")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("bytevector-u32-set!")) => {
+                        str_lit!("bytevector-u32-set!")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("bytevector-s32-set!")) => {
+                        str_lit!("bytevector-s32-set!")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("bytevector-u64-set!")) => {
+                        str_lit!("bytevector-u64-set!")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("bytevector-s64-set!")) => {
+                        str_lit!("bytevector-s64-set!")
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("%string-append-list")) => {
                         str_lit!("%fx26-string-append-list")
@@ -1569,6 +1638,9 @@ pub mod made__load__1__cg {
                 match n {
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("%stage-eval-directory!")) => {
                         str_lit!("%fx26-stage-directory!")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("make-pinned-bytevector")) => {
+                        str_lit!("make-pinned-bytevector")
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("datum-list->bytevector")) => {
                         str_lit!("%fx26-bytevector")

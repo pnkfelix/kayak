@@ -104,6 +104,7 @@ pub mod made__load__0__fx26_arm64 {
         fn arm_orr() -> ArmOp3;
         fn arm_cmp() -> ArmOp2;
         fn arm_mov() -> ArmOp2;
+        fn arm_rev() -> ArmOp2;
         fn arm_and_low() -> ArmOp3;
         fn arm_tst_low() -> ArmOp2;
         fn arm_ubfx() -> ArmOp4;
@@ -414,6 +415,11 @@ pub mod a64 {
     #[inline]
     pub fn arm_mov(d: Int, m: Int) -> Int {
         arm_reg3(int_lit(2852126720), d, int_lit(31), m)
+    }
+
+    #[inline]
+    pub fn arm_rev(d: Int, n: Int) -> Int {
+        arm_n_t(int_lit(3670019072), int_lit(0), n, d)
     }
 
     #[inline]

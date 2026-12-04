@@ -1,0 +1,25 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"side-text-user.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"; <programs>/module-files/side-text-user.fx, checked as a module file",
+"(subr pure ((moduleof (val all (moduleof (val n int))))) (moduleof (val get (subr pure () int)))) ! (read (globals %shared:input:<programs>/module-files/side-text-user.fx))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@405e0505ba1ef575ac4f0a10d78c8cc7cff4cace"
+]
+}
+]
+}

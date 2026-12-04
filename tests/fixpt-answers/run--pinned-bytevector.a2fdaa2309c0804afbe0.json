@@ -1,0 +1,32 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"pinned-bytevector.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"fill! : (subr (maxeff (write @b) spin (read (globals fill!))) ((bytevectorof @b) int int) unit) ! pure",
+"sum-bytes : (subr (maxeff (read @b) spin (read (globals sum-bytes))) ((bytevectorof @b) int int) int) ! pure",
+"total : (subr (maxeff spin (read (globals total))) ((listof int acyclic)) int) ! pure",
+"churn : (subr (maxeff spin (read (globals churn total))) (int int) int) ! pure",
+"pinned : (subr (maxeff (read @b) (write @b) (alloc @b) spin (read (globals churn fill! sum-bytes total))) () (listof int acyclic)) ! pure",
+"(20000 181506 181521 0 3 0 1) : (listof int acyclic) ! (maxeff (read @b) (write @b) (alloc @b) spin (read (globals churn fill! pinned sum-bytes total)))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@405e0505ba1ef575ac4f0a10d78c8cc7cff4cace"
+]
+}
+]
+}

@@ -626,6 +626,9 @@ both-refused module-files/dm-penv2.fx
 both-refused module-files/dm-pframe.fx
 both-refused module-files/dm-puser.fx
 both-refused module-files/dm-user.fx
+alike module-files/effect-param-core.fx
+alike module-files/effect-param-holder.fx
+both-refused module-files/effect-param-user.fx
 both-refused module-files/ifm-a.fx
 both-refused module-files/ifm-ab.fx
 both-refused module-files/ifm-b.fx
@@ -666,11 +669,15 @@ alike module-files/option.fx
 alike module-files/own-macros-base.fx
 both-refused module-files/own-macros-params.fx
 alike module-files/phase1-base.fx
+alike module-files/phase1-empty-macro.fx
 both-refused module-files/phase1-plus.fx
+alike module-files/phase1-uses-empty.fx
 alike module-files/pure-part.fx
 both-refused module-files/reexports.fx
 both-refused module-files/shared-counter.fx
 both-refused module-files/shared-twice.fx
+both-refused module-files/side-text-base.fx
+both-refused module-files/side-text-user.fx
 alike module-files/stateful-nested.fx
 alike module-files/stateful.fx
 both-refused module-files/strings.fx
@@ -733,6 +740,7 @@ alike modules/effect-desc.fx
 alike modules/effect-moduleof.fx
 alike modules/effect-reexport.fx
 both-refused modules/effect-select-missing.fx
+both-refused modules/effect-through-parameter.fx
 both-refused modules/escape.fx
 both-refused modules/expression-item-pure.fx
 alike modules/extend-abstract-alias.fx
@@ -900,6 +908,7 @@ both-refused modules/select-shown-early.fx
 both-refused modules/select-shown.fx
 both-refused modules/select-unbound.fx
 alike modules/select.fx
+both-refused modules/side-text-paths.fx
 both-refused modules/stable-path-alias-other.fx
 both-refused modules/stable-path-alias.fx
 both-refused modules/stable-path-param.fx
@@ -961,6 +970,7 @@ not-yet native/adapters.fx
 both-refused native/apply-cyclic.fx
 not-yet native/bloblet-tree.fx
 not-yet native/blobrefs.fx
+both-refused native/byte-int-edges.fx
 not-yet native/bytevector-sum.fx
 not-yet native/capture-across-collecting.fx
 not-yet native/captures.fx
@@ -972,6 +982,7 @@ alike native/deep.fx
 not-yet native/eqtable-keys.fx
 not-yet native/eqtables.fx
 not-yet native/fixed-width-ops.fx
+both-refused native/flat-int-layouts.fx
 not-yet native/flat-ints.fx
 not-yet native/flat-keyed.fx
 not-yet native/flat-sums-fail.fx
@@ -1036,6 +1047,7 @@ both-refused procedural/contract-spelling.fx
 both-refused procedural/contract-use.fx
 alike procedural/defines-macro.fx
 alike procedural/for-syntax-helper.fx
+both-refused procedural/for-syntax-load-macro.fx
 both-refused procedural/for-syntax-load-missing.fx
 both-refused procedural/for-syntax-load.fx
 both-refused procedural/for-syntax-no-phase-0.fx
@@ -1192,6 +1204,7 @@ alike run/array-length.fx
 alike run/big-literals.fx
 alike run/bignums.fx
 alike run/boolean-tests.fx
+both-refused run/byte-ints.fx
 both-refused run/byte-strings.fx
 not-yet run/bytevector-frozen.fx
 alike run/bytevector-printed.fx
@@ -1258,6 +1271,7 @@ alike run/modulo.fx
 alike run/oneshot-once.fx
 both-refused run/oneshot-twice.fx
 alike run/operand-order.fx
+both-refused run/pinned-bytevector.fx
 alike run/prompt-delimits.fx
 alike run/quoted-parts.fx
 both-refused run/raw-strings.fx

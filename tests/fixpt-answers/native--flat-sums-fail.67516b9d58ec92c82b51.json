@@ -30,11 +30,11 @@
 ""
 ],
 "err": [
-"fixpt: <programs>/native/flat-sums-fail.fx:4:24: warning: a sum's label written `a`, not `#:a`, and 1 more in this file: a future version will take a sum's label only as a keyword, as types print it, in `sumof`'s variants and `sum`'s constructions: write `#:a`",
+"fixpt: <kayak>-snapshot/tests/fx26/programs/native/flat-sums-fail.fx:4:24: warning: a sum's label written `a`, not `#:a`, and 1 more in this file: a future version will take a sum's label only as a keyword, as types print it, in `sumof`'s variants and `sum`'s constructions: write `#:a`",
 ""
 ],
 "by": [
-"x86_64-linux@4372677f44fc02da96866ebd6904dfbf6ac5aec1"
+"x86_64-linux@405e0505ba1ef575ac4f0a10d78c8cc7cff4cace"
 ]
 }
 ]

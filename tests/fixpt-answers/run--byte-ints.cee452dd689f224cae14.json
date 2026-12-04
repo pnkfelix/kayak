@@ -1,0 +1,33 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"byte-ints.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"fill! : (subr (maxeff (write @b) spin (read (globals fill!))) ((bytevectorof @b) int) unit) ! pure",
+"big-end : symbol ! pure",
+"reads : (subr (maxeff (read @b) (read (globals big-end))) ((bytevectorof @b)) (listof int acyclic)) ! pure",
+"views : (subr (read @b) ((bytevectorof @b)) (listof int acyclic)) ! pure",
+"writes : (subr (maxeff (read @b) (write @b) (read (globals big-end))) ((bytevectorof @b)) (listof int acyclic)) ! pure",
+"byte-ints : (subr (maxeff (read @b) (write @b) (alloc @b) spin (read (globals big-end fill! reads views writes))) () (listof (listof int acyclic) acyclic)) ! pure",
+"((4845 4845 60690 -14099 2793495607 -1501471689 2175192048 -2119775248 17351145063903073005 -1095599009806478611 14695268924564744654 -3751475149144806962 305618049 1529640046834938648) (14172 -878280356 9559399227549639303 -32420 17) (-2 65279 4000000000 2649070 -9223372036854775808 9223372036854775808 18446744073709551615 -1 18 52 -123456789)) : (listof (listof int acyclic) acyclic) ! (maxeff (read @b) (write @b) (alloc @b) spin (read (globals big-end byte-ints fill! reads views writes)))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@405e0505ba1ef575ac4f0a10d78c8cc7cff4cace"
+]
+}
+]
+}

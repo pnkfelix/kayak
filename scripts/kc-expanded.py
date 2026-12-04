@@ -43,6 +43,7 @@ KNOWN = {
     "procedural/transformer-fails.fx": WORDS,
     "modules/colons-macro.fx": PATHED,
     "procedural/for-syntax-load.fx": PHASE1_DIR,
+    "procedural/for-syntax-load-macro.fx": PHASE1_DIR,
 }
 
 

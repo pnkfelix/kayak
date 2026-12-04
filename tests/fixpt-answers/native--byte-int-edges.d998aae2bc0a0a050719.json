@@ -1,0 +1,25 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"byte-int-edges.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define edges : (subr (maxeff (alloc @b) (read @b) (write @b)) (int) (listof int acyclic)) ! pure",
+"(listof int acyclic) ! (maxeff (alloc @b) (read (globals edges)) (read @b) (write @b))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@405e0505ba1ef575ac4f0a10d78c8cc7cff4cace"
+]
+}
+]
+}

@@ -6,7 +6,7 @@
  takes, at least and at most; Fixpt's own numbers, later, with the
  layout. What tier 1 does not do yet as Fixpt does is marked `(C122)`,
  and counted as not yet, never as an answer.
- fixpt-source: crates/fixpt-runtime/src/prim.rs@b7396c3"
+ fixpt-source: crates/fixpt-runtime/src/prim.rs@405e050"
 
 "Each primitive: its name, how many arguments it takes, at least and at
  most (-1: any), and its operation."
@@ -268,6 +268,11 @@
 (define o-identity-of i64 237)
 "`%written` (Fixpt's 33b3eb34): a datum as the machines write it, a string."
 (define o-written i64 238)
+"A flat array's element read and written, its layout given as a constant
+ (Fixpt's a19b587d, `prim3imm` and `prim4imm`: the array, the layout, the
+ index, the value): the layout only a hint, the array's own read."
+(define o-flatarray-ref-at i64 239)
+(define o-flatarray-set-at i64 240)
 (define o-fixed i64 1000)
 (define o-f64 i64 1200)
 (define o-f32-ops i64 1300)
@@ -373,6 +378,7 @@
          (pdef "%fx26-flat-u64" 0 0 (i64+ o-flat-code 3)) (pdef "%fx26-flat-f32" 0 0 (i64+ o-flat-code 4)) (pdef "%fx26-flat-f64" 0 0 (i64+ o-flat-code 5))
          (pdef "%fx26-make-flatarray" 3 3 o-make-flatarray) (pdef "%fx26-flatarray-ref" 2 2 o-flatarray-ref)
          (pdef "%fx26-flatarray-set!" 3 3 o-flatarray-set) (pdef "%fx26-flatarray-length" 1 1 o-flatarray-length)
+         (pdef "%fx26-flatarray-ref-at" 3 3 o-flatarray-ref-at) (pdef "%fx26-flatarray-set-at!" 4 4 o-flatarray-set-at)
          (pdef "make-bytevector" 1 2 o-make-bytevector) (pdef "bytevector-length" 1 1 o-bytevector-length)
          (pdef "bytevector-u8-ref" 2 2 o-bytevector-ref) (pdef "bytevector-u8-set!" 3 3 o-bytevector-set)
          (pdef "%fx26-bytevector-u8-set!" 3 3 o-fx26-bytevector-set) (pdef "%fx26-bytevector-copy" 3 3 o-bytevector-copy)
@@ -486,6 +492,8 @@
 (define pargs1! (subr cm (i64) unit) (lambda (a) (begin (pargs-room! 1) (parg-set! 0 a))))
 (define pargs2! (subr cm (i64 i64) unit) (lambda (a b) (begin (pargs-room! 2) (parg-set! 0 a) (parg-set! 1 b))))
 (define pargs3! (subr cm (i64 i64 i64) unit) (lambda (a b c) (begin (pargs-room! 3) (parg-set! 0 a) (parg-set! 1 b) (parg-set! 2 c))))
+(define pargs4! (subr cm (i64 i64 i64 i64) unit)
+  (lambda (a b c d) (begin (pargs-room! 4) (parg-set! 0 a) (parg-set! 1 b) (parg-set! 2 c) (parg-set! 3 d))))
 (define-rec
   (pargs-heap-list (subr cm (i64 i64) i64)
     (lambda (i acc)
@@ -2340,6 +2348,18 @@
                  ((not (flat-bits-ok? (fix-val (slot-of a 2)) c)) (expected! (flat-bits-expected (fix-val (slot-of a 2)))))
                  (else (let* ((code (fix-val (slot-of a 2))) (size (flat-size code)))
                          (begin (bytes-put! (address a) (i64* i size) size (flat-bits code c) 0) v-unit-word))))))
+        ((i64= op o-flatarray-ref-at)
+         (let ((i (flat-index a c)))
+           (if (i64< i 0)
+               0
+               (let* ((code (fix-val (slot-of a 2))) (size (flat-size code)))
+                 (flat-value! code (bytes-read (address a) (i64* i size) size 0))))))
+        ((i64= op o-flatarray-set-at)
+         (let ((i (flat-index a c)) (x (parg 3)))
+           (cond ((i64< i 0) 0)
+                 ((not (flat-bits-ok? (fix-val (slot-of a 2)) x)) (expected! (flat-bits-expected (fix-val (slot-of a 2)))))
+                 (else (let* ((code (fix-val (slot-of a 2))) (size (flat-size code)))
+                         (begin (bytes-put! (address a) (i64* i size) size (flat-bits code x) 0) v-unit-word))))))
         ((i64= op o-flatarray-length) (fix (i64-quotient (suffix-bytes a) (flat-size (fix-val (slot-of a 2))))))
         ((i64= op o-make-bytevector)
          (cond ((not (is-fixnum? a)) (expected! machine-word))

@@ -968,6 +968,9 @@
         ((i64= op ro-prim2imm) (val (begin (pargs2! (result) o1) (prim-apply! (fix-val o0)))))
         ((i64= op ro-prim3imm)
          (val (begin (pargs3! (result) o1 (reg-at (fix-val (slot-of w (i64+ k 3))))) (prim-apply! (fix-val o0)))))
+        ((i64= op ro-prim4imm)
+         (val (begin (pargs4! (result) o1 (reg-at (fix-val (slot-of w (i64+ k 3)))) (reg-at (fix-val (slot-of w (i64+ k 4)))))
+                     (prim-apply! (fix-val o0)))))
         ;; What may collect, or run elsewhere first: its value comes back on
         ;; the data stack, to the point after it.
         ((i64= op ro-prim)

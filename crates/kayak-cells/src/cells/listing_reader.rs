@@ -10,7 +10,7 @@ use super::*;
 // cut short (`…`), two words share a name, or the compilers disagree:
 // those are refused. Each word's register code (`its register code`) is
 // read into a register word, its twin under `--regs` (C129).
-// fixpt-source: crates/fixpt-runtime/src/disasm.rs@196dd2a
+// fixpt-source: crates/fixpt-runtime/src/disasm.rs@405e050
 #[inline]
 pub fn listing_error(why: Str) -> Void {
     error(string_append(str_lit!("kayak-cells: the listing: "), why))
@@ -1463,6 +1463,16 @@ pub fn reg_instruction_x(rw: i64, at: i64, text: Chars) -> () {
                 let (v, rest,) = Lgot::__Lgot(tagcase_);
                 reg_put_x(rw, at, 2i64, v);
                 reg_put_x(rw, at, 3i64, num.call(spaces_dropped(rest)))
+            } else { kayak_rt::data::no_variant() }
+        } else if i64_eq(n, ro_prim4imm()) {
+            reg_put_x(rw, at, 1i64, prim.call(ops));
+            let tagcase_ = lit_datum(second);
+            if Lgot::__is_Lgot(tagcase_) {
+                let (v, rest,) = Lgot::__Lgot(tagcase_);
+                let js = spaces_dropped(rest);
+                reg_put_x(rw, at, 2i64, v);
+                reg_put_x(rw, at, 3i64, num.call(js));
+                reg_put_x(rw, at, 4i64, num.call(spaces_dropped(after_char(js, ' '))))
             } else { kayak_rt::data::no_variant() }
         } else if i64_eq(n, ro_lambda()) {
             let rest = chars_dropped(ops, 5i64);

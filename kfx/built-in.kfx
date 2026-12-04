@@ -1,6 +1,6 @@
 "built-in.kfx: the modules Fixpt builds in that KFX has (C107), each
  loaded by its name, `(load-module \"fx26:NAME\")`, its text Fixpt's at
- 4372677. Written by scripts/built-in.py: edit that, not this."
+ 405e050. Written by scripts/built-in.py: edit that, not this."
 
 (define built-in-0 string
   ";; Conditions, design B (`docs/research/conditions.md`, `TODO.md` §89): a
@@ -154,6 +154,7 @@
             (val arm-orr arm-op3)
             (val arm-cmp arm-op2)
             (val arm-mov arm-op2)
+            (val arm-rev arm-op2)
             (val arm-and-low arm-op3)
             (val arm-tst-low arm-op2)
             (val arm-ubfx arm-op4)
@@ -349,6 +350,8 @@
 (define arm-orr arm-op3 (lambda (d n m) (arm-reg3 #xAA000000 d n m)))
 (define arm-cmp arm-op2 (lambda (n m) (arm-reg3 #xEB000000 31 n m)))
 (define arm-mov arm-op2 (lambda (d m) (arm-reg3 #xAA000000 d 31 m)))
+;; `rev xd, xn`: its eight bytes reversed (a big-endian integer's).
+(define arm-rev arm-op2 (lambda (d n) (arm-n-t #xDAC00C00 0 n d)))
 
 ;; The low `bits` bits: 1 ≤ bits < 64. The mask's field is its width less
 ;; one at 10.
@@ -613,6 +616,7 @@
             (val x86-push-m x86-op2)
             (val x86-pop-m x86-op2)
             (val x86-neg x86-op1)
+            (val x86-bswap x86-op1)
             (val x86-neg-m x86-op2)
             (val x86-imul x86-op2)
             (val x86-idiv x86-op1)
@@ -820,6 +824,9 @@
 (define x86-push-m x86-op2 (lambda (base disp) (x86-op-rm 0 (x86-b1 255) 6 base -1 1 disp)))
 (define x86-pop-m x86-op2 (lambda (base disp) (x86-op-rm 0 (x86-b1 143) 0 base -1 1 disp)))
 (define x86-neg x86-op1 (lambda (d) (x86-op-rr 1 (x86-b1 247) 3 d)))
+;; `bswap d`: its eight bytes reversed (a big-endian integer's).
+(define x86-bswap x86-op1
+  (lambda (d) (append (x86-rex 1 0 0 d) (x86-b2 15 (+ 200 (x86-lo d))))))
 (define x86-neg-m x86-op2 (lambda (base disp) (x86-op-rm 1 (x86-b1 247) 3 base -1 1 disp)))
 (define x86-imul x86-op2 (lambda (d s) (x86-op-rr 1 (x86-b2 15 175) d s)))
 (define x86-idiv x86-op1 (lambda (s) (x86-op-rr 1 (x86-b1 247) 7 s)))
@@ -1925,6 +1932,7 @@
 (define rop-prim2 int 32)  ; 2: RESULT := such a primitive p applied to RESULT and REGk
 (define rop-prim2imm int 33)  ; 2: RESULT := such a primitive p applied to RESULT and x
 (define rop-prim3imm int 34)  ; 3: RESULT := such a primitive p applied to RESULT, x and REGk
+(define rop-prim4imm int 35)  ; 4: RESULT := such a primitive p applied to RESULT, x, REGj and REGk
 (define register-regs int 8)
 
 ;;; The conventions of an `invoke`'s callee, by its type (its second operand).
@@ -2012,6 +2020,7 @@
             (val rop-invokeself int)
             (val rop-prim2imm int)
             (val rop-prim3imm int)
+            (val rop-prim4imm int)
             (val rop-lexical int)
             (val rop-op2imm int)
             (val rop-global-guard int)
@@ -2424,6 +2433,7 @@
          ((\"u64-flat\") \"%fx26-flat-u64\")
          ((\"f32-flat\") \"%fx26-flat-f32\")
          ((\"f64-flat\") \"%fx26-flat-f64\")
+         ((\"map-file\") \"%fx26-map-file\")
          ((\"list-dir\") \"%fx26-list-dir\")
          ((\"utf8-ref\") \"%fx26-utf8-ref\")
          ((\"int->i32\") \"%fx26-int->i32\")
@@ -2523,6 +2533,9 @@
          ((\"f32-finite?\") \"%fx26-f32-finite?\")
          ((\"f32->string\") \"%fx26-f32->string\")
          ((\"sleep-until\") \"%fx26-sleep-until\")
+         ((\"append-file\") \"%fx26-append-file\")
+         ((\"rename-file\") \"%fx26-rename-file\")
+         ((\"delete-file\") \"%fx26-delete-file\")
          ((\"%reify-type\") \"%fx26-reify-type\")
          ((\"make-string\") \"%fx26-make-string\")
          ((\"string-set!\") \"%fx26-string-set!\")
@@ -2615,6 +2628,12 @@
          ((\"%reify-region\") \"%fx26-reify-region\")
          ((\"process-start\") \"%fx26-process-start\")
          ((\"process-write\") \"%fx26-process-write\")
+         ((\"bytes-u16-ref\") \"%fx26-bytes-u16-ref\")
+         ((\"bytes-s16-ref\") \"%fx26-bytes-s16-ref\")
+         ((\"bytes-u32-ref\") \"%fx26-bytes-u32-ref\")
+         ((\"bytes-s32-ref\") \"%fx26-bytes-s32-ref\")
+         ((\"bytes-u64-ref\") \"%fx26-bytes-u64-ref\")
+         ((\"bytes-s64-ref\") \"%fx26-bytes-s64-ref\")
          ((\"bytes-as-utf8\") \"%fx26-bytes-as-utf8\")
          ((\"i32-remainder\") \"%fx26-i32-remainder\")
          ((\"u32-remainder\") \"%fx26-u32-remainder\")
@@ -2631,6 +2650,7 @@
        (case n
          ((\"make-flatarray\") \"%fx26-make-flatarray\")
          ((\"flatarray-set!\") \"%fx26-flatarray-set!\")
+         ((\"make-directory\") \"%fx26-make-directory\")
          ((\"%session-check\") \"%fx26-session-check\")
          ((\"%session-ready\") \"%fx26-session-ready\")
          ((\"process-output\") \"%fx26-process-output\")
@@ -2691,6 +2711,12 @@
        (case n
          ((\"%session-eval-make\") \"%fx26-make-session\")
          ((\"session-directory!\") \"%fx26-session-directory!\")
+         ((\"bytevector-u16-ref\") \"bytevector-u16-ref\")
+         ((\"bytevector-s16-ref\") \"bytevector-s16-ref\")
+         ((\"bytevector-u32-ref\") \"bytevector-u32-ref\")
+         ((\"bytevector-s32-ref\") \"bytevector-s32-ref\")
+         ((\"bytevector-u64-ref\") \"bytevector-u64-ref\")
+         ((\"bytevector-s64-ref\") \"bytevector-s64-ref\")
          ((\"bytevector-u8-set!\") \"%fx26-bytevector-u8-set!\")
          ((\"datum-list->vector\") \"list->vector\")
          ((\"datum-vector->list\") \"vector->list\")
@@ -2705,6 +2731,12 @@
          ((\"%session-eval-loads\") \"%fx26-session-eval-loads\")
          ((\"%session-committed!\") \"%fx26-session-committed!\")
          ((\"process-close-input\") \"%fx26-process-close-input\")
+         ((\"bytevector-u16-set!\") \"bytevector-u16-set!\")
+         ((\"bytevector-s16-set!\") \"bytevector-s16-set!\")
+         ((\"bytevector-u32-set!\") \"bytevector-u32-set!\")
+         ((\"bytevector-s32-set!\") \"bytevector-s32-set!\")
+         ((\"bytevector-u64-set!\") \"bytevector-u64-set!\")
+         ((\"bytevector-s64-set!\") \"bytevector-s64-set!\")
          ((\"%string-append-list\") \"%fx26-string-append-list\")
          ((\"%mapping-entry-set!\") \"%fx26-mapping-entry-set!\")
          ((\"%syscall-available?\") \"%fx26-syscall-available?\")
@@ -2720,6 +2752,7 @@
       ((22)
        (case n
          ((\"%stage-eval-directory!\") \"%fx26-stage-directory!\")
+         ((\"make-pinned-bytevector\") \"make-pinned-bytevector\")
          ((\"datum-list->bytevector\") \"%fx26-bytevector\")
          (else \"\")))
       ((23)

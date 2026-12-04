@@ -1,0 +1,24 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"effect-param-holder.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define hold : (poly ((e effect)) (subr pure ((subr e (int) int)) (productof (#:f (subr e (int) int))))) ! pure",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@405e0505ba1ef575ac4f0a10d78c8cc7cff4cace"
+]
+}
+]
+}

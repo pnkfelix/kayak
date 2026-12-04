@@ -1,0 +1,30 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"byte-ints.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define fill! : (subr (maxeff (read (globals fill!)) (write @b) spin) ((bytevectorof @b) int) unit) ! pure",
+"define big-end : symbol ! pure",
+"define reads : (subr (maxeff (read (globals big-end)) (read @b)) ((bytevectorof @b)) (listof int acyclic)) ! pure",
+"define views : (subr (read @b) ((bytevectorof @b)) (listof int acyclic)) ! pure",
+"define writes : (subr (maxeff (read (globals big-end)) (read @b) (write @b)) ((bytevectorof @b)) (listof int acyclic)) ! pure",
+"define byte-ints : (subr (maxeff (alloc @b) (read (globals big-end fill! reads views writes)) (read @b) (write @b) spin) () (listof (listof int acyclic) acyclic)) ! pure",
+"(listof (listof int acyclic) acyclic) ! (maxeff (alloc @b) (read (globals big-end byte-ints fill! reads views writes)) (read @b) (write @b) spin)",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@405e0505ba1ef575ac4f0a10d78c8cc7cff4cace"
+]
+}
+]
+}

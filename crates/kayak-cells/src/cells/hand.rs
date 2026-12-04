@@ -19,7 +19,7 @@ use super::*;
 // free element), the state's address, the data stack's base, the frame
 // (an address), `clo`, the fuel, and the cell being run (for giving back).
 // Unlike Fixpt's, the stacks grow up, as tier 1's do.
-// fixpt-source: crates/fixpt-native/src/cellular.rs@e98d0c8
+// fixpt-source: crates/fixpt-native/src/cellular.rs@405e050
 pub mod made__load__2__fx26_arm64 {
     use super::*;
 
@@ -113,6 +113,7 @@ pub mod made__load__2__fx26_arm64 {
         fn arm_orr() -> ArmOp3;
         fn arm_cmp() -> ArmOp2;
         fn arm_mov() -> ArmOp2;
+        fn arm_rev() -> ArmOp2;
         fn arm_and_low() -> ArmOp3;
         fn arm_tst_low() -> ArmOp2;
         fn arm_ubfx() -> ArmOp4;
@@ -423,6 +424,11 @@ pub mod a64 {
     #[inline]
     pub fn arm_mov(d: Int, m: Int) -> Int {
         arm_reg3(int_lit(2852126720), d, int_lit(31), m)
+    }
+
+    #[inline]
+    pub fn arm_rev(d: Int, n: Int) -> Int {
+        arm_n_t(int_lit(3670019072), int_lit(0), n, d)
     }
 
     #[inline]

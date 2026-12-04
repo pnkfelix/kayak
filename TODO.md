@@ -2966,6 +2966,30 @@ rest, counted so (`run-fixpt-programs`, 102), and kc has none of it:
     a word at a time (`eqtable.rs`): the runtime of keys by value above.
   - A placed monitored process's failure relayed (4372677f): carried by
     K8 step 3.6 (C657), a relay something to wait for.
+- **Since the pin moved to Fixpt 405e0505 (C673)**, not carried:
+  - **kayak's fast-data request, answered** (`docs/requests/fixpt-fast-data.md`
+    items 1, 2 and 4; Fixpt's TODO §337): multi-byte integers in bytes,
+    `bytevector-{u,s}{16,32,64}-ref` and `-set!` and `bytes-…-ref`, the
+    endianness a symbol (f16bc984); `map-file` (41d5672e); `append-file`,
+    `rename-file`, `delete-file`, `make-directory` (405e0505). Names
+    given by `built-in.py`; kc, the engine and KFX have none yet
+    (`run/byte-ints.fx`, `native/byte-int-edges.fx`): the db sprint's
+    next steps (`docs/research/db-architecture.md` §1, §F).
+  - **`make-pinned-bytevector`** (74ab64ff): a bytevector that never
+    moves, its run of chunks marked in place (`run/pinned-bytevector.fx`);
+    `map-file`'s bytes are such a run.
+  - **A flat array's integer element by its layout** (a19b587d): the
+    checker's `note_flat_at` (tier 1 runs `prim4imm` and the two
+    primitives Fixpt's compiler gives, C673; kayak's checkers and kc's
+    back end do not give them). kc and the engine refuse
+    `native/flat-int-layouts.fx` as `native/flat-ints.fx` (a flat array's
+    region).
+  - **Heist's surprises 43 and 50** (064f9817): `modules/side-text-paths.fx`
+    and `modules/effect-through-parameter.fx`, of module parameters
+    (`load-moduleof`), refused by both as 16 of kayak's 20 such programs;
+    30, `procedural/for-syntax-load-macro.fx`, is C525's phase-1 load of
+    `../…` (§54), kc's failure a panic. Fixpt's `proj_args` and
+    `d_as_kind` are its Rust checker's; kayak's checker is its own.
 
 ## 66. KFX's procedures with precise global reads, so checks may cross into processes again (the user, 2026-12-02)
 
@@ -2997,3 +3021,39 @@ procedure reads (89c267c0). The design:
    its refusal a monitored failure), the front still the program's own
    computation: its state is the REPL's mutable globals (`m-entries` and
    eleven more) and it does terminal I/O.
+
+## 67. A `begin-for-syntax`'s loads read from its file's directory (C525's gap, the user's question, 2026-12-04)
+
+Fixpt's 6851f807 (pinned since C525) reads a load in a `begin-for-syntax`
+relative to the directory of the file the form is in. kayak's engine and
+kc read it from their own directory instead: the engine refuses
+("`begin-for-syntax`: cannot read ../module-files/…"), and kc panics
+(kc-driver's `phase1-image` → `kc-load-file!` → `spliced`: a failed read
+is a `fail`, not a refusal). Programs: `procedural/for-syntax-load.fx`
+(since C525) and `procedural/for-syntax-load-macro.fx` (C673), both
+refused by both in `tests/kc/parity.txt`, and both in `kc-expanded.py`'s
+KNOWN (`PHASE1_DIR`). Until C673 this was only a sentence in §54.
+- kc: give the phase-1 program (`%phase1-NAME.fx`) the directory of the
+  file its forms came from, so that its loads resolve there; and make a
+  read that fails while it loads a refusal, said, not a panic.
+- The engine (fx26/main.kfx's phase 1): the same directory.
+- Done when both programs run in both (13 and 1, as in Fixpt), leave
+  KNOWN, and parity is re-blessed.
+
+## 68. A memoized kayak-checks lets the prune drop answers it never stamped (C673)
+
+check.sh's kayak-checks is a memo job (`scripts/memo.py`): when its inputs
+are unchanged it is skipped and its `target/fixpt-answers-used` put back,
+and the check's last step prunes (`fx26-tests.py --prune`) this machine's
+keys at other pins and every answer left with none. After a pin move, a
+check that runs kayak-checks (stamping the answers at the new pin in the
+snapshot's copy) and then fails brings nothing back; the next check, its
+inputs unchanged, skips kayak-checks, so no answer in the tree is
+stamped at the new pin, and the prune drops every one held only at the
+old pin. C673's commit lost 5131 so; restored from C672 and stamped by a
+`--all` check, which runs every job.
+- Fix: key kayak-checks' memo by the answers' stamps too (or by whether
+  the tree's answers hold this machine's key at FIXPT_REV), or have the
+  prune drop nothing a memo put back unless its key is at the pin; or
+  bring the answers back from a check that fails after kayak-checks ran.
+- Meanwhile: after a pin move, check with `--all` before committing.

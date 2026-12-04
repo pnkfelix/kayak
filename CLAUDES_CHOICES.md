@@ -21991,3 +21991,55 @@ Found by the full check of the pin move to Fixpt 405e0505 (C673): its
   program with C673.
 - **Checked** (the sprint's gate): the pre-check (98 s, the machine
   loaded), the db corpus; `kc-expanded.py` 306 agree, 0 differ.
+
+## C673. The pin moved to Fixpt 405e050: multi-byte integers, `map-file`, files appended, renamed, deleted (2026-12-04)
+
+The user: "Update Fixpt from GitHub". 4372677f to 405e0505, eleven
+commits, fetched from the clone's GitHub `origin`; set aside for C671
+and C672 (old kc bugs its new programs found), then applied again.
+- **kayak's fast-data request, answered in part** (Fixpt's TODO §337; our
+  `docs/requests/fixpt-fast-data.md`): multi-byte integers in bytes
+  (f16bc984), `map-file` (41d5672e), `append-file`, `rename-file`,
+  `delete-file`, `make-directory` (405e0505); with them
+  `make-pinned-bytevector` (74ab64ff). Their names in `kfx/built-in.kfx`
+  (`built-in.py`); kayak has none of them yet: the db sprint's next work.
+- **A flat array's integer element by its layout** (a19b587d): register
+  code's `prim4imm` (RESULT := p(RESULT, x, REGj, REGk)) and the
+  primitives `%fx26-flatarray-ref-at` (the array, the layout, the index)
+  and `%fx26-flatarray-set-at!` (and the value), which Fixpt's compiler
+  now gives the cells tier 1 runs: `kfx/regs-isa.kfx`'s table (35, four
+  operands), the listing reader, the machine (`pargs4!`), `cells/cprims.kfx`
+  (239, 240; the layout a hint, the array's own read, as Fixpt's). Found
+  by the full check (`fixpt/native/flat-ints.fx`, `raw-returns.fx`
+  refused), after a first reading that no cell machine runs it. kc's
+  and the engine's checkers do not note the layout (`note_flat_at`): not
+  carried.
+- **Heist's surprises** (064f9817, 2467fea8): 30's program is C525's
+  phase-1 gap; 43's and 50's are of module parameters, refused by both
+  as most such; Fixpt's fixes are its Rust checker's and expander's.
+- **Fixpt's disassembler and docs** (167ae8da, 6d0813ba, 5631a6f6): not
+  kayak's.
+- **Ports**: `check.rs`, `prim.rs`, `cellular.rs`, `heap.rs`, `layout.rs`,
+  `disasm.rs` stamped at the pin, their changes not in what kayak ports
+  (generative types, hashes) or not carried (TODO §65); every ported
+  source at the pin (`fixpt-drift.py`). The arm64 `rev` and x86 `bswap`
+  encoders in `kfx/built-in.kfx`, Fixpt's assembler modules, regenerated.
+- **Tests**: Fixpt's 14 new programs (`fx26-tests.py`); kc-parity
+  blessed, 1490 programs, 538 alike (4 of the new: C671 made
+  `phase1-uses-empty.fx` one), 801 refused by both; the corpus re-blessed.
+- **kc-expanded** (`scripts/kc-expanded.py`): `for-syntax-load-macro.fx`
+  KNOWN, C525's phase-1 gap as `for-syntax-load.fx`; `phase1-empty-macro.fx`
+  agrees since C672. 313 programs, 307 agree, 6 known to differ.
+- **TODO §67**: C525's phase-1 load gap made an item of its own (the
+  user's question: was it "really a fix"? It was not: KNOWN only).
+- **The full check**: `check: all passed`, 4 min 28 s, after two that
+  failed and were fixed forward (tier 1's `prim4imm`, above; C672);
+  kc-bench's verdicts all faster (1000 comment -22%, macros-300 -17%,
+  variadic-300 -17%, against b9322cf86).
+- **Fixpt's answers** (amended): the commit first lost 5131 answer files.
+  The first two checks stamped them at the new pin in the snapshot and
+  failed, so brought none back; the third skipped kayak-checks (its memo)
+  and its prune dropped each answer this machine held only at 4372677f
+  (TODO §68). Restored from C672 and checked with `--all`: every job
+  passed (8 min 02 s), every answer kept this machine's at 405e0505, none
+  dropped, 65 new; kc-bench all faster (-16% to -21%).

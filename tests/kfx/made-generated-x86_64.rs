@@ -990,6 +990,7 @@ pub mod made__load__1__fx26_x86_64 {
         fn x86_push_m() -> X86Op2;
         fn x86_pop_m() -> X86Op2;
         fn x86_neg() -> X86Op1;
+        fn x86_bswap() -> X86Op1;
         fn x86_neg_m() -> X86Op2;
         fn x86_imul() -> X86Op2;
         fn x86_idiv() -> X86Op1;
@@ -1302,6 +1303,11 @@ pub mod x86 {
     #[inline]
     pub fn x86_neg(d: Int) -> List<Int> {
         x86_op_rr(int_lit(1), x86_b1(int_lit(247)), int_lit(3), d)
+    }
+
+    #[inline]
+    pub fn x86_bswap(d: Int) -> List<Int> {
+        append(x86_rex(int_lit(1), int_lit(0), int_lit(0), d), x86_b2(int_lit(15), _plus(int_lit(200), x86_lo(d))))
     }
 
     #[inline]

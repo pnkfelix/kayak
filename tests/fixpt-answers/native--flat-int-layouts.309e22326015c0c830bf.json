@@ -1,0 +1,25 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"flat-int-layouts.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"wide : (subr pure (i64 u64) int) ! pure",
+"layouts : (subr (maxeff (read @heap) (write @heap) (alloc @heap) spin (read (globals wide))) (int) ints) ! pure",
+"(-2147483648 7 4294967295 0 9223372030926249001 -9 18446744069414584320 11 9223372030926249001 18446744069414584320 27670116100340833321) : ints ! (maxeff (read @heap) (write @heap) (alloc @heap) spin (read (globals layouts wide)))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@405e0505ba1ef575ac4f0a10d78c8cc7cff4cace"
+]
+}
+]
+}

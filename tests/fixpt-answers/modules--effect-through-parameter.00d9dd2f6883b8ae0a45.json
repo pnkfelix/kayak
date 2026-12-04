@@ -1,0 +1,25 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"effect-through-parameter.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"core : (moduleof (desc ef (maxeff (read @globals) spin)) (val inc (subr (maxeff (read @globals) spin) (int) int))) ! (read (globals %shared:<programs>/modules/../module-files/effect-param-core.fx))",
+"user : (moduleof (val h (productof (#:f (subr (maxeff (read @globals) spin) (int) int)))) (val h2 (productof (#:f (subr (maxeff (read @globals) spin) (int) int)))) (val both (subr (maxeff (read @globals) spin) (int) int))) ! (read (globals %shared:<programs>/modules/../module-files/effect-param-holder.fx %shared:input:<programs>/modules/../module-files/effect-param-user.fx core))",
+"3 : int ! (maxeff (read @globals) spin)",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@405e0505ba1ef575ac4f0a10d78c8cc7cff4cace"
+]
+}
+]
+}
