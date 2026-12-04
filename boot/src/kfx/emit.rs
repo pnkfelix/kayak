@@ -4015,6 +4015,8 @@ pub mod emitter {
                     return put(str_lit!("Utf8"), acc);
                 } else if (string_eq_p(s, str_lit!("bytevector")) && string_eq_p(opener(string_append(str_lit!("%type "), s), ctx_locals(c)), str_lit!("")) && null_p(desc_type(c, s, ctx_locals(c))) && not(string_member_p(s, ctx_datatypes(c))) && null_p(module_body(c, string_append(str_lit!("%alias "), s)))) {
                     return put(str_lit!("Bytes"), acc);
+                } else if (string_eq_p(s, str_lit!("bytes")) && string_eq_p(opener(string_append(str_lit!("%type "), s), ctx_locals(c)), str_lit!("")) && null_p(desc_type(c, s, ctx_locals(c))) && not(string_member_p(s, ctx_datatypes(c))) && null_p(module_body(c, string_append(str_lit!("%alias "), s)))) {
+                    return put(str_lit!("Bytes"), acc);
                 } else if (string_eq_p(s, str_lit!("io-error")) && string_eq_p(opener(string_append(str_lit!("%type "), s), ctx_locals(c)), str_lit!("")) && null_p(desc_type(c, s, ctx_locals(c))) && not(string_member_p(s, ctx_datatypes(c)))) {
                     t = car(read_all(io_error_text(), str_lit!(""), 1i64));
                     continue;
@@ -4090,6 +4092,10 @@ pub mod emitter {
                     // made there, freed with it; the heap's, `Bytes`, are `BytesAt<'static>`.
                     return put(str_lit!(">"), put(region_lifetime(c, second(xs)), put(str_lit!("BytesAt<"), acc)));
                 } else if sym_is_p(car(xs), str_lit!("bytevectorof")) {
+                    return put(str_lit!("Bytes"), acc);
+                } else if (sym_is_p(car(xs), str_lit!("bytesof")) && i64_eq(size(xs), 2i64) && not(string_eq_p(region_lifetime(c, second(xs)), str_lit!("")))) {
+                    return put(str_lit!(">"), put(region_lifetime(c, second(xs)), put(str_lit!("BytesAt<"), acc)));
+                } else if sym_is_p(car(xs), str_lit!("bytesof")) {
                     return put(str_lit!("Bytes"), acc);
                 } else if (sym_is_p(car(xs), str_lit!("arrayof")) && i64_eq(size(xs), 3i64) && {
                     let tagcase_ = third(xs);

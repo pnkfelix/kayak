@@ -53,6 +53,11 @@ pub mod bytes_region;
 
 #[allow(warnings, clippy::all)]
 #[rustfmt::skip]
+#[path = "../../../tests/kfx/bytes-views.rs"]
+pub mod bytes_views;
+
+#[allow(warnings, clippy::all)]
+#[rustfmt::skip]
 #[path = "../../../tests/kfx/caller-place.rs"]
 pub mod caller_place;
 
@@ -621,6 +626,7 @@ pub const PROGRAMS: &[(&str, Main)] = &[
     ("byte-literals", byte_literals::main),
     ("bytes", bytes::main),
     ("bytes-region", bytes_region::main),
+    ("bytes-views", bytes_views::main),
     ("caller-place", caller_place::main),
     ("cases", cases::main),
     ("clock", clock_main),

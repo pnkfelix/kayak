@@ -264,6 +264,8 @@ pub mod expressions {
                 })), args)), str_lit!(""), 0i64, 0i64)
             } else if string_eq_p(d, str_lit!("%bytes")) {
                 lst(kayak_rt::heap_cons(sym(str_lit!("bytevectorof"), str_lit!(""), 0i64), kayak_rt::heap_cons(settled_sexp(s, car(args), true), kayak_rt::nil())), str_lit!(""), 0i64, 0i64)
+            } else if string_eq_p(d, str_lit!("%bytesof")) {
+                lst(kayak_rt::heap_cons(sym(str_lit!("bytesof"), str_lit!(""), 0i64), kayak_rt::heap_cons(settled_sexp(s, car(args), true), kayak_rt::nil())), str_lit!(""), 0i64, 0i64)
             } else if string_eq_p(d, str_lit!("%stringof")) {
                 lst(kayak_rt::heap_cons(sym(str_lit!("stringof"), str_lit!(""), 0i64), kayak_rt::heap_cons(settled_sexp(s, car(args), true), kayak_rt::nil())), str_lit!(""), 0i64, 0i64)
             } else if string_eq_p(d, str_lit!("%array")) {
@@ -3417,6 +3419,8 @@ pub mod expressions {
                     })), args)), str_lit!(""), 0i64, 0i64);
                 } else if string_eq_p(d, str_lit!("%bytes")) {
                     return lst(kayak_rt::heap_cons(sym(str_lit!("bytevectorof"), str_lit!(""), 0i64), kayak_rt::heap_cons(ty_sexp(v, s, car(args)), kayak_rt::nil())), str_lit!(""), 0i64, 0i64);
+                } else if string_eq_p(d, str_lit!("%bytesof")) {
+                    return lst(kayak_rt::heap_cons(sym(str_lit!("bytesof"), str_lit!(""), 0i64), kayak_rt::heap_cons(ty_sexp(v, s, car(args)), kayak_rt::nil())), str_lit!(""), 0i64, 0i64);
                 } else if string_eq_p(d, str_lit!("%stringof")) {
                     return lst(kayak_rt::heap_cons(sym(str_lit!("stringof"), str_lit!(""), 0i64), kayak_rt::heap_cons(ty_sexp(v, s, car(args)), kayak_rt::nil())), str_lit!(""), 0i64, 0i64);
                 } else if string_eq_p(d, str_lit!("%array")) {

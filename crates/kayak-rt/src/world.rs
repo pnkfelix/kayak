@@ -237,6 +237,42 @@ fn int_set(b: BytesAt<'_>, i: Int, x: Int, n: usize, signed: bool, e: Symbol, wh
     }
 }
 
+// Views of bytes (Fixpt's `bytesof`, its `heap/views.rs`; C682): a
+// `(bytesof R)` a `BytesAt` of a whole bytevector or a slice of one.
+
+/// `(bytes-length b)`.
+pub fn bytes_length(b: BytesAt<'_>) -> Int {
+    i64_to_int(b.len() as i64)
+}
+
+/// `(bytes-u8-ref b i)`.
+pub fn bytes_u8_ref(b: BytesAt<'_>, i: Int) -> u8 {
+    match b.cells().get(index(i, "bytes-u8-ref: index out of range")) {
+        Some(c) => c.get(),
+        None => fail("bytes-u8-ref: index out of range"),
+    }
+}
+
+/// `(bytes-slice b start end)`: a view, nothing copied.
+pub fn bytes_slice<'r>(b: BytesAt<'r>, start: Int, end: Int) -> BytesAt<'r> {
+    let (s, e) = span(b, start, end, "bytes-slice: a span that does not fit");
+    b.slice(s, e)
+}
+
+/// `(bytes=? a b)`.
+pub fn bytes_eq_p(a: BytesAt<'_>, b: BytesAt<'_>) -> bool {
+    a.len() == b.len()
+        && a.cells()
+            .iter()
+            .zip(b.cells())
+            .all(|(x, y)| x.get() == y.get())
+}
+
+/// `(bytes->bytevector b)`: a copy, a whole bytevector.
+pub fn bytes_to_bytevector(b: BytesAt<'_>) -> Bytes {
+    bytes_of(to_vec(b))
+}
+
 macro_rules! byte_ints {
     ($($r:ident $s:ident $n:literal $signed:literal $rn:literal $sn:literal;)*) => {$(
         pub fn $r(b: BytesAt<'_>, i: Int, e: Symbol) -> Int {
@@ -255,6 +291,24 @@ byte_ints! {
     bytevector_s32_ref bytevector_s32_set_x 4 true "bytevector-s32-ref" "bytevector-s32-set!";
     bytevector_u64_ref bytevector_u64_set_x 8 false "bytevector-u64-ref" "bytevector-u64-set!";
     bytevector_s64_ref bytevector_s64_set_x 8 true "bytevector-s64-ref" "bytevector-s64-set!";
+}
+
+macro_rules! bytes_ints {
+    ($($r:ident $n:literal $signed:literal $rn:literal;)*) => {$(
+        /// A view's read, as the bytevector's (C682).
+        pub fn $r(b: BytesAt<'_>, i: Int, e: Symbol) -> Int {
+            int_ref(b, i, $n, $signed, e, $rn)
+        }
+    )*};
+}
+
+bytes_ints! {
+    bytes_u16_ref 2 false "bytes-u16-ref";
+    bytes_s16_ref 2 true "bytes-s16-ref";
+    bytes_u32_ref 4 false "bytes-u32-ref";
+    bytes_s32_ref 4 true "bytes-s32-ref";
+    bytes_u64_ref 8 false "bytes-u64-ref";
+    bytes_s64_ref 8 true "bytes-s64-ref";
 }
 
 pub fn bytevector_copy(b: BytesAt<'_>, start: Int, end: Int) -> Bytes {

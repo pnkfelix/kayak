@@ -22256,3 +22256,33 @@ The user: "After the check finishes, pull latest Fixpt from github".
   TODO's note at C184; six runs alone passed), noted there.
 - **The check**: `check-snapshot.sh --all`, every job passed (10 min
   48 s), C680 with it; kc-bench's verdicts all faster.
+
+## C682. Views of bytes in KFX: `bytesof`, `bytes-slice` and kin (2026-12-04)
+
+The user: "Do option 2, in its full form [...] support everything Fixpt
+does" (`data->bytes`, `bytes->data`); their types are Fixpt's views
+(`data->bytes` gives `bytes`, `bytes->data` takes a `(bytesof r)`), which
+KFX had not: step 1 of `docs/research/data-bytes.md` (the plan, new).
+- **kayak-rt**: a `(bytesof R)` is a `BytesAt`, as a whole bytevector is:
+  a word to a bytevector (kind 4) or to a slice (Fixpt's `bytes-slice`,
+  52: a frozen bloblet, its end, start and owner, a slice of a slice its
+  first's owner's); `len`, `cells`, `word` and `of_word` by its kind (a
+  header before the word a bytevector's, a trailer a slice's). So the
+  subtyping needs no conversion, and a view held in a datatype is a
+  Fixpt word. `bytes-length`, `bytes-u8-ref`, `bytes-slice`, `bytes=?`,
+  `bytes->bytevector`, `bytes-{u,s}{16,32,64}-ref`. Test: a slice of a
+  slice held by a young pair across a minor and a full collection.
+- **kfx**: `(bytesof R)` a data type `%bytesof`, `bytes` its `const`;
+  `fits` takes `(bytevectorof r)` below `(bytesof r)` (invariant in the
+  region); shown, written and emitted (`BytesAt`) as `bytevectorof` is.
+  The primitives Fixpt's types; the readers Fixpt widened to a view
+  (`bytevector-copy`'s and `-copy!`'s source, `bytes->utf8`, `write-file`,
+  `write-file-unflushed`, `append-file`).
+- **Tests**: `tests/kfx/bytes-views.kfx` (a slice and a slice of a slice
+  seeing a write made after, copies not; every operation; a slice in a
+  list): kfx's Rust and Fixpt alike. Fixpt's `native/byte-int-edges.fx`
+  now KFX's, its Rust as Fixpt's (240 of 240).
+- **Not yet** (TODO §65): the engine's and tier 1's views,
+  `bytes-as-utf8`, `strof`.
+- **Checked** (the sprint's gate): the pre-check, the corpus (111 agree
+  with Fixpt).

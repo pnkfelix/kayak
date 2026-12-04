@@ -2975,6 +2975,13 @@ rest, counted so (`run-fixpt-programs`, 102), and kc has none of it:
     have it; the table hash of a key specified (unchanged). With TODO
     §69: kc's `fnv-string` and `db-fnv-chars` could be these, the same
     numbers; XXH3-64 only if Fixpt moves.
+  - **Views of bytes** (Fixpt's `bytesof`; `docs/research/data-bytes.md`
+    step 1): in KFX since C682 (the type, `bytevector <: bytes`, the view
+    primitives, the readers widened; kayak-rt's `bytes-slice` objects).
+    Not yet: the engine's and tier 1's (`run/byte-ints.fx`,
+    `native/byte-int-edges.fx`: "the engine: nothing is named
+    bytes-u32-ref"); `bytes-as-utf8` (a `utf8` view); `strof` (string
+    views, `run/views.fx`).
   - **Data as bytes** (b8a6074b, 91d966cc; item 5): `(data->bytes T x)`,
     `(bytes->data T b)`, `gensym?`: Fixpt's `run/data-bytes.fx` refused by
     both. The binary form for the db's values (`db-binary.md`, §E).

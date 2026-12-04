@@ -1968,6 +1968,7 @@
               ((string=? d "utf8") "utf8")
               ((string=? d "%array") "bloblet")
               ((string=? d "%bytes") "bytevector")
+              ((string=? d "%bytesof") "bytes")
               ((string=? d "%stringof") "string")
               ((string=? d "%union") "union")
               ((string=? d "datum") "union")
@@ -2413,7 +2414,7 @@
         "nat" "nlist" "oneshot" "pairof" "place" "poly" "productof" "prompt-tag" "proves" "ref" "select" "subr"
         "sumof" "bool" "union" "oneof" "allof" "->" "->*"
         ;; And those of KFX's types that FX-26 names as types of its base.
-        "addr" "blobref" "bytevectorof" "stringof" "escape-tag" "flatarrayof" "flatlayout" "inbox" "vsubr" "mapping" "identity"))
+        "addr" "blobref" "bytevectorof" "bytesof" "stringof" "escape-tag" "flatarrayof" "flatlayout" "inbox" "vsubr" "mapping" "identity"))
 (define logic-keywords strings
   (list "lambda" "plambda" "proj" "if" "letrec" "let" "begin" "define" "define*" "define-type"
         "define-generative" "void" "pure" "maxeff" "read" "write" "alloc" "goto" "comefrom" "region" "effect"
@@ -3332,6 +3333,9 @@
                  "`(bytevectorof const)` (Fixpt c5b5991; C527): frozen bytes; a
                   program's own `bytevector` its own, as `io-error`'s (TODO §88 there)."
                  (ty-data "%bytes" (list (ty-rconst "const"))))
+                ((and (string=? s "bytes") (not (dt-named? s (cv-dts v))) (null? (find-alias s (cv-aliases v))))
+                 "`(bytesof const)` (Fixpt's views, C682): frozen bytes, whole or a slice."
+                 (ty-data "%bytesof" (list (ty-rconst "const"))))
                 ((string=? s "false") (ty-data s nil))
                 ((string=? s "nil") (ty-data s nil))
                 ((or (string=? s "datum") (string=? s "vector")) (ty-data s nil))
@@ -3444,6 +3448,13 @@
                  (if (i64= (size xs) 2)
                      (ty-data "%bytes" (list (if (sym-is? (second xs) "const") (ty-rconst "const") (parse-mutable-region v tvars (second xs)))))
                      (refuse v (string-append "(bytevectorof R): " (show-sexp t)))))
+                ((sym-is? (car xs) "bytesof")
+                 "A view of bytes (Fixpt's `bytesof`, generative 22; C682): a whole
+                  bytevector or a slice of one, read only, at its owner's region;
+                  kayak-rt's `BytesAt` either way."
+                 (if (i64= (size xs) 2)
+                     (ty-data "%bytesof" (list (if (sym-is? (second xs) "const") (ty-rconst "const") (parse-mutable-region v tvars (second xs)))))
+                     (refuse v (string-append "(bytesof R): " (show-sexp t)))))
                 ((sym-is? (car xs) "ref")
                  (no-knot v (lambda ((x string)) x) (ty-ref (parse-type v tvars (second xs)) (parse-mutable-region v tvars (third xs)))))
                 ((sym-is? (car xs) "place")
@@ -4467,6 +4478,7 @@
                        (else (string-append "(" (string-append (after-prefix d "%named ") (string-append " " (string-append (show-tys s (cdr args)) ")")))))))
                 ((string=? d "%blobref") (string-append "(blobref " (string-append (show-tys s args) ")")))
                 ((string=? d "%bytes") (string-append "(bytevectorof " (string-append (show-ty s (car args)) ")")))
+                ((string=? d "%bytesof") (string-append "(bytesof " (string-append (show-ty s (car args)) ")")))
                 ((string=? d "%stringof")
                  "A string at a region (C285); at a frozen heap's, `string`, as Fixpt
                   writes `(stringof const)`."
@@ -5777,6 +5789,11 @@
 
 
                     ((or (string=? x "%app") (string=? y "%app")) (app-fits v s a e))
+                    ((and (string=? x "%bytes") (string=? y "%bytesof"))
+                     "A whole buffer is a view (Fixpt's subtyping, fx26.md; C682):
+                      `(bytevectorof r) <: (bytesof r)`, the region the same (invariant,
+                      as a buffer's is); in Rust both `BytesAt`."
+                     (fits v (fits v s (car xs) (car ys)) (car ys) (car xs)))
                     ((and (string=? x "%dlambda") (string=? y "%dlambda") (i64= (size xs) (size ys)))
                      "Two functions (C173): the same, their binders named alike."
                      (let ((b (substitute (poly-binders-of ys) (map (lambda ((n string)) (ty-var n)) (poly-binders-of xs)) (poly-body ys))))

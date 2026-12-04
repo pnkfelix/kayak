@@ -5327,6 +5327,8 @@ pub fn shape_of(mut t: kayak_rt::data::DataAt<'static, Ty>) -> Str {
                 return str_lit!("bloblet");
             } else if string_eq_p(d, str_lit!("%bytes")) {
                 return str_lit!("bytevector");
+            } else if string_eq_p(d, str_lit!("%bytesof")) {
+                return str_lit!("bytes");
             } else if string_eq_p(d, str_lit!("%stringof")) {
                 return str_lit!("string");
             } else if string_eq_p(d, str_lit!("%union")) {
@@ -6641,7 +6643,7 @@ pub type Snames = List<kayak_rt::data::DataAt<'static, Sname>>;
 pub fn logic_type_forms() -> Strings {
     static ONCE: std::sync::OnceLock<Strings> = std::sync::OnceLock::new();
     once(&ONCE, || {
-        kayak_rt::heap_cons(str_lit!("arrayof"), kayak_rt::heap_cons(str_lit!("narrayof"), kayak_rt::heap_cons(str_lit!("bloblet"), kayak_rt::heap_cons(str_lit!("composable"), kayak_rt::heap_cons(str_lit!("dletrec"), kayak_rt::heap_cons(str_lit!("icell"), kayak_rt::heap_cons(str_lit!("listof"), kayak_rt::heap_cons(str_lit!("mark-key"), kayak_rt::heap_cons(str_lit!("moduleof"), kayak_rt::heap_cons(str_lit!("mu"), kayak_rt::heap_cons(str_lit!("nat"), kayak_rt::heap_cons(str_lit!("nlist"), kayak_rt::heap_cons(str_lit!("oneshot"), kayak_rt::heap_cons(str_lit!("pairof"), kayak_rt::heap_cons(str_lit!("place"), kayak_rt::heap_cons(str_lit!("poly"), kayak_rt::heap_cons(str_lit!("productof"), kayak_rt::heap_cons(str_lit!("prompt-tag"), kayak_rt::heap_cons(str_lit!("proves"), kayak_rt::heap_cons(str_lit!("ref"), kayak_rt::heap_cons(str_lit!("select"), kayak_rt::heap_cons(str_lit!("subr"), kayak_rt::heap_cons(str_lit!("sumof"), kayak_rt::heap_cons(str_lit!("bool"), kayak_rt::heap_cons(str_lit!("union"), kayak_rt::heap_cons(str_lit!("oneof"), kayak_rt::heap_cons(str_lit!("allof"), kayak_rt::heap_cons(str_lit!("->"), kayak_rt::heap_cons(str_lit!("->*"), kayak_rt::heap_cons(str_lit!("addr"), kayak_rt::heap_cons(str_lit!("blobref"), kayak_rt::heap_cons(str_lit!("bytevectorof"), kayak_rt::heap_cons(str_lit!("stringof"), kayak_rt::heap_cons(str_lit!("escape-tag"), kayak_rt::heap_cons(str_lit!("flatarrayof"), kayak_rt::heap_cons(str_lit!("flatlayout"), kayak_rt::heap_cons(str_lit!("inbox"), kayak_rt::heap_cons(str_lit!("vsubr"), kayak_rt::heap_cons(str_lit!("mapping"), kayak_rt::heap_cons(str_lit!("identity"), kayak_rt::nil()))))))))))))))))))))))))))))))))))))))))
+        kayak_rt::heap_cons(str_lit!("arrayof"), kayak_rt::heap_cons(str_lit!("narrayof"), kayak_rt::heap_cons(str_lit!("bloblet"), kayak_rt::heap_cons(str_lit!("composable"), kayak_rt::heap_cons(str_lit!("dletrec"), kayak_rt::heap_cons(str_lit!("icell"), kayak_rt::heap_cons(str_lit!("listof"), kayak_rt::heap_cons(str_lit!("mark-key"), kayak_rt::heap_cons(str_lit!("moduleof"), kayak_rt::heap_cons(str_lit!("mu"), kayak_rt::heap_cons(str_lit!("nat"), kayak_rt::heap_cons(str_lit!("nlist"), kayak_rt::heap_cons(str_lit!("oneshot"), kayak_rt::heap_cons(str_lit!("pairof"), kayak_rt::heap_cons(str_lit!("place"), kayak_rt::heap_cons(str_lit!("poly"), kayak_rt::heap_cons(str_lit!("productof"), kayak_rt::heap_cons(str_lit!("prompt-tag"), kayak_rt::heap_cons(str_lit!("proves"), kayak_rt::heap_cons(str_lit!("ref"), kayak_rt::heap_cons(str_lit!("select"), kayak_rt::heap_cons(str_lit!("subr"), kayak_rt::heap_cons(str_lit!("sumof"), kayak_rt::heap_cons(str_lit!("bool"), kayak_rt::heap_cons(str_lit!("union"), kayak_rt::heap_cons(str_lit!("oneof"), kayak_rt::heap_cons(str_lit!("allof"), kayak_rt::heap_cons(str_lit!("->"), kayak_rt::heap_cons(str_lit!("->*"), kayak_rt::heap_cons(str_lit!("addr"), kayak_rt::heap_cons(str_lit!("blobref"), kayak_rt::heap_cons(str_lit!("bytevectorof"), kayak_rt::heap_cons(str_lit!("bytesof"), kayak_rt::heap_cons(str_lit!("stringof"), kayak_rt::heap_cons(str_lit!("escape-tag"), kayak_rt::heap_cons(str_lit!("flatarrayof"), kayak_rt::heap_cons(str_lit!("flatlayout"), kayak_rt::heap_cons(str_lit!("inbox"), kayak_rt::heap_cons(str_lit!("vsubr"), kayak_rt::heap_cons(str_lit!("mapping"), kayak_rt::heap_cons(str_lit!("identity"), kayak_rt::nil())))))))))))))))))))))))))))))))))))))))))
     })
 }
 
@@ -8772,6 +8774,9 @@ pub fn parse_type(mut v: kayak_rt::data::DataAt<'static, Cv>, mut tvars: Strings
                 // `(bytevectorof const)` (Fixpt c5b5991; C527): frozen bytes; a
                 // program's own `bytevector` its own, as `io-error`'s (TODO §88 there).
                 return ty_data(str_lit!("%bytes"), kayak_rt::heap_cons(ty_rconst(str_lit!("const")), kayak_rt::nil()));
+            } else if (string_eq_p(s, str_lit!("bytes")) && not(dt_named_p(s, cv_dts(v))) && null_p(find_alias(s, cv_aliases(v)))) {
+                // `(bytesof const)` (Fixpt's views, C682): frozen bytes, whole or a slice.
+                return ty_data(str_lit!("%bytesof"), kayak_rt::heap_cons(ty_rconst(str_lit!("const")), kayak_rt::nil()));
             } else if string_eq_p(s, str_lit!("false")) {
                 return ty_data(s, nil::<kayak_rt::data::DataAt<'static, Ty>>());
             } else if string_eq_p(s, str_lit!("nil")) {
@@ -9009,6 +9014,19 @@ pub fn parse_type(mut v: kayak_rt::data::DataAt<'static, Cv>, mut tvars: Strings
                     }, kayak_rt::nil()));
                 } else {
                     return match refuse(v, string_append(str_lit!("(bytevectorof R): "), show_sexp(t))) {};
+                }
+            } else if sym_is_p(car(xs), str_lit!("bytesof")) {
+                // A view of bytes (Fixpt's `bytesof`, generative 22; C682): a whole
+                // bytevector or a slice of one, read only, at its owner's region;
+                // kayak-rt's `BytesAt` either way.
+                if i64_eq(size(xs), 2i64) {
+                    return ty_data(str_lit!("%bytesof"), kayak_rt::heap_cons(if sym_is_p(second(xs), str_lit!("const")) {
+                        ty_rconst(str_lit!("const"))
+                    } else {
+                        parse_mutable_region(v, tvars, second(xs))
+                    }, kayak_rt::nil()));
+                } else {
+                    return match refuse(v, string_append(str_lit!("(bytesof R): "), show_sexp(t))) {};
                 }
             } else if sym_is_p(car(xs), str_lit!("ref")) {
                 return no_knot(v, kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: Str| {
@@ -11086,6 +11104,8 @@ pub fn show_ty(mut s: kayak_rt::data::DataAt<'static, St>, mut t: kayak_rt::data
                 return string_append(str_lit!("(blobref "), string_append(show_tys(s, args), str_lit!(")")));
             } else if string_eq_p(d, str_lit!("%bytes")) {
                 return string_append(str_lit!("(bytevectorof "), string_append(show_ty(s, car(args)), str_lit!(")")));
+            } else if string_eq_p(d, str_lit!("%bytesof")) {
+                return string_append(str_lit!("(bytesof "), string_append(show_ty(s, car(args)), str_lit!(")")));
             } else if string_eq_p(d, str_lit!("%stringof")) {
                 // A string at a region (C285); at a frozen heap's, `string`, as Fixpt
                 // writes `(stringof const)`.
@@ -14489,6 +14509,11 @@ pub fn fits_shapes_of(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data:
                 fits(v, s, car(xs), car(ys))
             } else if (string_eq_p(x, str_lit!("%app")) || string_eq_p(y, str_lit!("%app"))) {
                 app_fits(v, s, a, e)
+            } else if (string_eq_p(x, str_lit!("%bytes")) && string_eq_p(y, str_lit!("%bytesof"))) {
+                // A whole buffer is a view (Fixpt's subtyping, fx26.md; C682):
+                // `(bytevectorof r) <: (bytesof r)`, the region the same (invariant,
+                // as a buffer's is); in Rust both `BytesAt`.
+                fits(v, fits(v, s, car(xs), car(ys)), car(ys), car(xs))
             } else if (string_eq_p(x, str_lit!("%dlambda")) && string_eq_p(y, str_lit!("%dlambda")) && i64_eq(size(xs), size(ys))) {
                 // Two functions (C173): the same, their binders named alike.
                 let b = substitute(poly_binders_of(ys), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), n: Str| {

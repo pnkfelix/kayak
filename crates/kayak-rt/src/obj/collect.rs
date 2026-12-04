@@ -106,6 +106,41 @@ mod tests {
         assert_eq!(shown(again()), "(1 2)");
     }
 
+    /// A view of bytes (C682, kind `bytes-slice`): a slice of a slice its
+    /// first's owner's, held by a young pair across a minor and a full
+    /// collection, its owner kept and its bytes read through it; its word
+    /// read back as itself.
+    #[test]
+    fn a_bytes_slice_held_across_collections() {
+        let b = crate::world::make_bytevector(i64_to_int(10), 0);
+        for i in 0..10 {
+            crate::world::bytevector_u8_set_x(b, i64_to_int(i), (i * 3) as u8);
+        }
+        let s = crate::world::bytes_slice(b, i64_to_int(2), i64_to_int(8));
+        let s2 = crate::world::bytes_slice(s, i64_to_int(1), i64_to_int(4));
+        assert_eq!(int_to_i64(crate::world::bytes_length(s2)), 3);
+        let held = std::hint::black_box(crate::heap_cons(s2, nil()));
+        let _ = std::hint::black_box(list(5_000));
+        super::collect_minor();
+        kayak_heap::collect::collect();
+        let back = std::hint::black_box(held).pair().expect("a pair").car();
+        let got: Vec<u8> = back.cells().iter().map(std::cell::Cell::get).collect();
+        assert_eq!(got, vec![9, 12, 15]);
+        let again = crate::BytesAt::of_word(back.word());
+        assert_eq!(int_to_i64(crate::world::bytes_length(again)), 3);
+        assert!(crate::world::bytes_eq_p(again, back));
+        let copy = crate::world::bytes_to_bytevector(again);
+        assert_eq!(copy.len(), 3);
+        assert_eq!(
+            int_to_i64(crate::world::bytes_u16_ref(
+                back,
+                i64_to_int(0),
+                crate::sym_lit!("big")
+            )),
+            9 * 256 + 12
+        );
+    }
+
     #[test]
     fn sparse_pages_evacuated_by_incremental_majors() {
         // The pages the list kept is on a tenth live: a cycle finds them

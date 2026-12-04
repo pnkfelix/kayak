@@ -2038,6 +2038,11 @@
                           (null? (desc-type c s (ctx-locals c))) (not (string-member? s (ctx-datatypes c)))
                           (null? (module-body c (string-append "%alias " s))))
                      (put "Bytes" acc))
+                    ;; `(bytesof const)` (C682): a view, kayak-rt's `BytesAt` as a whole one.
+                    ((and (string=? s "bytes") (string=? (opener (string-append "%type " s) (ctx-locals c)) "")
+                          (null? (desc-type c s (ctx-locals c))) (not (string-member? s (ctx-datatypes c)))
+                          (null? (module-body c (string-append "%alias " s))))
+                     (put "Bytes" acc))
                     ((and (string=? s "io-error") (string=? (opener (string-append "%type " s) (ctx-locals c)) "")
                           (null? (desc-type c s (ctx-locals c))) (not (string-member? s (ctx-datatypes c))))
                      (put-type c (car (read-all io-error-text "" 1)) acc))
@@ -2095,6 +2100,9 @@
                       made there, freed with it; the heap's, `Bytes`, are `BytesAt<'static>`."
                      (put ">" (put (region-lifetime c (second xs)) (put "BytesAt<" acc))))
                     ((sym-is? (car xs) "bytevectorof") (put "Bytes" acc))
+                    ((and (sym-is? (car xs) "bytesof") (i64= (size xs) 2) (not (string=? (region-lifetime c (second xs)) "")))
+                     (put ">" (put (region-lifetime c (second xs)) (put "BytesAt<" acc))))
+                    ((sym-is? (car xs) "bytesof") (put "Bytes" acc))
                     ((and (sym-is? (car xs) "arrayof") (i64= (size xs) 3) (tagcase (third xs) (num (k f p) #f) (else other #t)))
                      (put ">" (put-type c (second xs) (put "Array<" acc))))
                     ((and (sym-is? (car xs) "ref") (not (string=? (region-lifetime c (third xs)) "")))

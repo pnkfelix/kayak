@@ -594,14 +594,85 @@ pub type Bytes = BytesAt<'static>;
 /// A bytevector's object, as a region's arena holds it.
 pub type BytesCells = Box<[Cell<u64>]>;
 
+/// A slice of bytes (kind `bytes-slice`, 52; Fixpt's `heap/views.rs`,
+/// C682): a frozen bloblet, its header, then its fields as Fixpt lays a
+/// bloblet's, the last first: its end, its start (fixnums, bytes of its
+/// owner), its owner (a whole bytevector's word), its trailer; its word
+/// past them (`view_slice`'s fields 4, 3, 2). A `(bytesof R)` is a
+/// `BytesAt` of a whole bytevector or of one of these.
+const KIND_BYTES_SLICE: u8 = kayak_layout::kind("bytes-slice");
+const SLICE_TO_TRAILER: usize = 4;
+
 impl<'r> BytesAt<'r> {
-    /// Its length in bytes: its suffix's first word.
+    /// Whether it is a slice, not a whole bytevector.
+    #[inline(always)]
+    fn is_slice(self) -> bool {
+        // SAFETY: its first word is its object's header, alive for `'r`.
+        kayak_layout::value::header_kind(unsafe { (*self.0.as_ptr()).get() }) == KIND_BYTES_SLICE
+    }
+
+    /// A slice's field: 1 its end, 2 its start, 3 its owner's word.
+    #[inline(always)]
+    fn slice_word(self, k: usize) -> u64 {
+        // SAFETY: a slice's object is its header and four words after it.
+        unsafe { (*self.0.as_ptr().add(k)).get() }
+    }
+
+    /// A slice's owner, start and end.
+    #[inline]
+    fn slice_parts(self) -> (BytesAt<'r>, usize, usize) {
+        let owner = BytesAt::of_word(HeapWord(std::ptr::with_exposed_provenance(
+            self.slice_word(3) as usize,
+        )));
+        (
+            (owner),
+            (self.slice_word(2) >> 3) as usize,
+            (self.slice_word(1) >> 3) as usize,
+        )
+    }
+
+    /// Its length in bytes: a bytevector's suffix's first word, a slice's
+    /// end less its start.
     #[inline]
     pub fn len(self) -> usize {
+        if self.is_slice() {
+            let (_, s, e) = self.slice_parts();
+            return e - s;
+        }
         // SAFETY: a `BytesAt` is made only by this module, of an object
         // whose header is its first word and length its second, alive for
         // `'r`.
         unsafe { (*self.0.as_ptr().add(1)).get() as usize }
+    }
+
+    /// `(bytes-slice b start end)` (Fixpt's, C682): a view of bytes `start`
+    /// to `end` of `self`, nothing copied, a slice of a slice its first's
+    /// owner's; a frozen object of the heap's, which keeps its owner.
+    pub fn slice(self, start: usize, end: usize) -> BytesAt<'r> {
+        let (owner, base) = if self.is_slice() {
+            let (o, s, _) = self.slice_parts();
+            (o, s)
+        } else {
+            (self, 0)
+        };
+        let ws = kept_cells::<u64>(1 + SLICE_TO_TRAILER);
+        ws[0].set(layout::header(
+            KIND_BYTES_SLICE,
+            SLICE_TO_TRAILER,
+            0,
+            true,
+            true,
+        ));
+        ws[1].set(((base + end) as u64) << 3);
+        ws[2].set(((base + start) as u64) << 3);
+        ws[3].set(owner.word().0.expose_provenance() as u64);
+        ws[4].set(layout::trailer(SLICE_TO_TRAILER));
+        #[cfg(feature = "heap-stats")]
+        crate::census::object(ws.as_ptr() as usize, 8 * ws.len(), trace_nothing);
+        match NonNull::new(ws.as_ptr().cast_mut()) {
+            Some(p) => BytesAt(p, std::marker::PhantomData),
+            None => crate::fail("a slice made at no address"),
+        }
     }
 
     #[inline]
@@ -609,9 +680,13 @@ impl<'r> BytesAt<'r> {
         self.len() == 0
     }
 
-    /// Its bytes, each a cell.
+    /// Its bytes, each a cell (a slice's, its owner's from its start).
     #[inline]
     pub fn cells(self) -> &'r [Cell<u8>] {
+        if self.is_slice() {
+            let (o, s, e) = self.slice_parts();
+            return &o.cells()[s..e];
+        }
         // SAFETY: its bytes follow the header and length, `len` of them,
         // within its object's words (whose pointer it keeps), alive for
         // `'r`; a `Cell<u64>`'s bytes are cells too, each `UnsafeCell`.
@@ -655,13 +730,35 @@ impl<'r> BytesAt<'r> {
     /// (its length's), past its header, tagged `100`, as Fixpt's.
     #[inline(always)]
     pub fn word(self) -> HeapWord {
-        HeapWord::object_at(self.0.as_ptr().cast_const().cast::<u64>().wrapping_add(1))
+        // A slice's past its header and four fields (C682).
+        let past = if self.is_slice() {
+            1 + SLICE_TO_TRAILER
+        } else {
+            1
+        };
+        HeapWord::object_at(
+            self.0
+                .as_ptr()
+                .cast_const()
+                .cast::<u64>()
+                .wrapping_add(past),
+        )
     }
 
-    /// The bytevector whose word is `w` (`word`'s).
+    /// The bytevector, or slice of one, whose word is `w` (`word`'s): a
+    /// header just before it a bytevector's, else a slice's trailer.
     #[inline(always)]
     pub fn of_word(w: HeapWord) -> Self {
-        let p = w.0.map_addr(|a| a & !TAG_MASK).wrapping_sub(1);
+        let at = w.0.map_addr(|a| a & !TAG_MASK);
+        // SAFETY: a bytevector's word is past its header, a slice's past its
+        // trailer, each a word of its object.
+        let before = unsafe { *at.wrapping_sub(1) };
+        let back = if kayak_layout::value::is_header(before) {
+            1
+        } else {
+            1 + SLICE_TO_TRAILER
+        };
+        let p = at.wrapping_sub(back);
         match NonNull::new(p.cast_mut().cast::<Cell<u64>>()) {
             Some(p) => BytesAt(p, std::marker::PhantomData),
             None => crate::fail("a heap's word read as a bytevector, which it is not"),

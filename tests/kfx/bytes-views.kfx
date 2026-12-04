@@ -1,0 +1,45 @@
+"Views of bytes (Fixpt's `bytesof`, its fx26.md \"A slice\"; C682): a slice
+ and a slice of a slice (the first's owner's), nothing copied, seeing
+ writes made to the owner; a whole bytevector where a view is wanted;
+ `bytes-length`, `bytes-u8-ref`, `bytes=?`, `bytes->bytevector`, the
+ multi-byte reads of a view; a slice's bytes copied out, read as UTF-8,
+ and held in a list."
+
+(define-effect kfx (maxeff (read @globals) spin))
+
+(define fill! (subr (maxeff (write @b) spin (read @globals)) ((bytevectorof @b) int) unit)
+  (lambda (bv i)
+    (if (>= i (bytevector-length bv))
+        #u
+        (begin (bytevector-u8-set! bv i (int->u8 (+ 97 i))) (fill! bv (+ i 1))))))
+
+(define total (subr (maxeff (read @b) spin (read @globals)) ((bytesof @b) int int) int)
+  (lambda (v i acc)
+    (if (>= i (bytes-length v)) acc (total v (+ i 1) (+ acc (u8->int (bytes-u8-ref v i)))))))
+
+(define text-of (subr (read @b) ((bytesof @b)) string)
+  (lambda (v) (tagcase (bytes->utf8 v) (text u (utf8->string u)) (bad k "bad"))))
+
+(define joined (subr (maxeff (read @heap) spin (read @globals)) ((listof string @heap)) string)
+  (lambda (ss) (if (null? ss) "" (string-append (car ss) (joined (cdr ss))))))
+
+(define main (subr (maxeff (alloc @b) (read @b) (write @b) spin (read @globals) (alloc @heap) (read @heap)) () string)
+  (lambda ()
+    (let* ((bv (the (bytevectorof @b) (make-bytevector 12 (int->u8 0))))
+           (u (fill! bv 0))
+           (s (bytes-slice bv 2 9))
+           (s2 (bytes-slice s 1 4))
+           (whole (the (bytesof @b) bv))
+           (copy (the (bytevectorof @b) (bytes->bytevector s2)))
+           (part (the (bytevectorof @b) (bytevector-copy s 0 3)))
+           (held (the (listof (bytesof @b) acyclic) (list s2 s))))
+      (begin
+        (bytevector-u8-set! bv 3 (int->u8 90))
+        (joined
+          (list (int->string (bytes-length s)) " " (int->string (bytes-length s2)) " "
+                (text-of s) " " (text-of s2) " " (text-of whole) " "
+                (int->string (total s 0 0)) " "
+                (if (bytes=? s2 (bytes-slice bv 3 6)) "same" "differ") " "
+                (int->string (bytevector-length copy)) " " (text-of copy) " " (text-of part) " "
+                (int->string (bytes-u16-ref s2 0 'big)) " " (int->string (bytes-u32-ref s 1 'little)) " "
+                (text-of (car held)) " " (int->string (length held))))))))
