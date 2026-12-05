@@ -22788,9 +22788,11 @@ other (`first-clash`, `mangle`, `mangled-length`): quadratic.
   is never sorted.
 - **Not** the standard scope kept in the database or made once a
   process: reading it is cheap, and `kc build` is a process an edit.
-- **Measured** (plain 1000, six body edits alternated): queries 136–145 →
-  109–118 ms, more than the profile's 7 ms (a cold build's queries 569 →
-  358 ms), so `with-binds` of long lists met elsewhere too; pre-check 40 s
+- **Measured**: kc-bench at the full check, plain 1000 against C698's:
+  body 167.6 → 160.2 ms, error 52.0 → 41.1, undo 96.5 → 84.2,
+  fix-forward 151 → 140.3, add 176.1 → 167.4: ~8–12 ms, as the profile
+  said. (A first spot timing, queries 136–145 → 109–118 ms, compared
+  databases made by two compilers and overstated it.) Pre-check 40 s
   against its 60 s mean.
 - tests/kfx-stricter/mangled-alike-params.kfx: two parameters of one
   lambda mangled alike, the pairwise path; mangled-alike.kfx was a
