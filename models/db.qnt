@@ -38,11 +38,19 @@ module dbModel {
   // Edits stop at this revision, so that the states are finite for an
   // exhaustive check (TLC); asking goes on.
   const MAXREV: int
+  // MARKS: each node's dirty mark (docs/research/db-reverse-edges.md):
+  // an input changed marks its readers, by the reverse of the nodes'
+  // reads, and theirs, stopping at one marked already; a clean node is
+  // current, nothing of it read. DEEP: marking goes on through readers'
+  // readers; false, only an input's own readers (which the model must find
+  // wanting).
+  const MARKS: bool
+  const DEEP: bool
 
   type Input = { value: int, dur: int, changed: int }
   // What a node read: each key and the fingerprint it had when read (a
   // value is its own fingerprint here).
-  type Node = { verified: int, changed: int, value: int, deps: List[(str, int)], dur: int }
+  type Node = { verified: int, changed: int, value: int, deps: List[(str, int)], dur: int, dirty: bool }
   type St = { rev: int, inputs: str -> Input, nodes: str -> Node, last: int -> int, runs: int }
 
   pure val INPUTS = Set("x0", "x1", "x2")
@@ -82,13 +90,13 @@ module dbModel {
     if (BYFP) kf._2 == now else changedOf(st, kf._1) <= since
 
   pure def marked(st: St, k: str): St =
-    { ...st, nodes: st.nodes.set(k, { ...st.nodes.get(k), verified: st.rev }) }
+    { ...st, nodes: st.nodes.set(k, { ...st.nodes.get(k), verified: st.rev, dirty: false }) }
 
   // A node verified by its reads, each made current: its least durability
   // theirs now, which an input's lowered durability may have lowered
   // (`FIXED`; found by this model, C400). Unfixed, as it was.
   pure def reverified(st: St, k: str, dur: int): St =
-    { ...st, nodes: st.nodes.set(k, { ...st.nodes.get(k), verified: st.rev,
+    { ...st, nodes: st.nodes.set(k, { ...st.nodes.get(k), verified: st.rev, dirty: false,
                                      dur: if (FIXED) dur else st.nodes.get(k).dur }) }
 
   // A body's reads so far: the state, what it read in order, the least
@@ -101,7 +109,7 @@ module dbModel {
     val changed =
       if (old.keys().contains(k) and old.get(k).value == v) old.get(k).changed else st.rev
     { ...st,
-      nodes: old.put(k, { verified: st.rev, changed: changed, value: v, deps: r.reads, dur: r.dur }),
+      nodes: old.put(k, { verified: st.rev, changed: changed, value: v, deps: r.reads, dur: r.dur, dirty: false }),
       runs: st.runs + 1 }
   }
 
@@ -128,6 +136,7 @@ module dbModel {
     else {
       val n = st.nodes.get(k)
       if (n.verified == st.rev) (st, n.value)
+      else if (MARKS and not(n.dirty)) (st, n.value)
       else if (st.last.get(n.dur) <= n.verified) (marked(st, k), n.value)
       else {
         val ok = depsOk0(st, n.deps, n.verified)
@@ -164,6 +173,7 @@ module dbModel {
     else {
       val n = st.nodes.get(k)
       if (n.verified == st.rev) (st, n.value)
+      else if (MARKS and not(n.dirty)) (st, n.value)
       else if (st.last.get(n.dur) <= n.verified) (marked(st, k), n.value)
       else {
         val ok = depsOk1(st, n.deps, n.verified)
@@ -195,6 +205,7 @@ module dbModel {
     else {
       val n = st.nodes.get(k)
       if (n.verified == st.rev) (st, n.value)
+      else if (MARKS and not(n.dirty)) (st, n.value)
       else if (st.last.get(n.dur) <= n.verified) (marked(st, k), n.value)
       else {
         val ok = depsOk2(st, n.deps, n.verified)
@@ -203,6 +214,32 @@ module dbModel {
     }
   pure def current3(st: St, k: str): (St, int) =
     if (k == "u") asked3(st, k) else current2(st, k)
+
+  // ------------------------------------------------------------- marking
+
+  // The nodes that read `k`, by the reverse of their reads.
+  pure def readers(st: St, k: str): Set[str] =
+    st.nodes.keys().filter(n => st.nodes.get(n).deps.foldl(false, (b, kf) => b or kf._1 == k))
+  // Of `ks`, their readers not marked yet.
+  pure def readersOf(st: St, ks: Set[str]): Set[str] =
+    ks.fold(Set(), (acc, k) => acc.union(readers(st, k))).filter(n => not(st.nodes.get(n).dirty))
+  pure def dirtied(st: St, ns: Set[str]): St =
+    { ...st, nodes: st.nodes.keys().mapBy(n => if (ns.contains(n)) { ...st.nodes.get(n), dirty: true } else st.nodes.get(n)) }
+  // An input's change marked: its readers, and `extra`, any nodes (readers
+  // kept that no longer read, a popular node's whole groups: a superset),
+  // and (`DEEP`) their readers, stopping at a node marked already.
+  // A node marked for any reason (`extra`) is marked as one an input's
+  // change reaches: its readers too, so that the marks stay closed upward
+  // (found by this model: `extra` marked alone left a clean reader of a
+  // marked node, which a later change stopping there never reached).
+  pure def markedFrom(st: St, k: str, extra: Set[str]): St = {
+    val m1 = readersOf(st, Set(k)).union(extra.intersect(st.nodes.keys()).filter(n => not(st.nodes.get(n).dirty)))
+    val s1 = dirtied(st, m1)
+    val m2 = if (DEEP) readersOf(s1, m1) else Set()
+    val s2 = dirtied(s1, m2)
+    val m3 = if (DEEP) readersOf(s2, m2) else Set()
+    dirtied(s2, m3)
+  }
 
   // -------------------------------------------------------------- the system
 
@@ -230,13 +267,15 @@ module dbModel {
     nondet k = INPUTS.oneOf()
     nondet v = 0.to(2).oneOf()
     nondet d = DURS.oneOf()
+    nondet extra = QUERIES.powerset().oneOf()
     val old = st.inputs.get(k)
     all {
       st.rev < MAXREV,
       not(old.value == v and old.dur == d),
       val r = st.rev + 1
       val counted = if (FIXED) maxI(old.dur, d) else d
-      st' = { ...st,
+      val st1 = if (MARKS) markedFrom(st, k, extra) else st
+      st' = { ...st1,
               rev: r,
               inputs: st.inputs.set(k, { value: v, dur: d, changed: r }),
               last: st.last.keys().mapBy(i => if (i <= counted) r else st.last.get(i)) },
@@ -281,8 +320,10 @@ module dbModel {
       c <= v,
       st' = { ...st,
               rev: r,
+              // Marked, every node (MARKS): what the other run changed reaches
+              // them by no edit of this one's.
               nodes: st.nodes.keys().union(took).mapBy(k =>
-                if (took.contains(k)) { ...theirs.get(k), verified: v, changed: c } else st.nodes.get(k)),
+                if (took.contains(k)) { ...theirs.get(k), verified: v, changed: c, dirty: true } else { ...st.nodes.get(k), dirty: true }),
               last: st.last.keys().mapBy(i => r) },
       answer' = answer,
     }
@@ -310,29 +351,48 @@ module dbModel {
       (n.verified == st.rev) implies (n.value == spec(st, k))
     })
 
-  val sound = answerIsSpec and shortcutSound and verifiedSound
+  // A clean node (MARKS) has the value a run from scratch gives.
+  val cleanSound =
+    st.nodes.keys().forall(k => {
+      val n = st.nodes.get(k)
+      (MARKS and not(n.dirty)) implies (n.value == spec(st, k))
+    })
+
+  val sound = answerIsSpec and shortcutSound and verifiedSound and cleanSound
 }
 
 // The engine as lib/db.kfx has it (kayak-db 4): verified by fingerprints,
 // another run's nodes put in.
 module fixed {
-  import dbModel(FIXED = true, BYFP = true, MERGES = true, MAXREV = 6).*
+  import dbModel(FIXED = true, BYFP = true, MERGES = true, MAXREV = 6, MARKS = false, DEEP = true).*
 }
 
 // The engine before C399's and C400's fixes, which the model must find
 // wanting.
 module unfixed {
-  import dbModel(FIXED = false, BYFP = true, MERGES = false, MAXREV = 6).*
+  import dbModel(FIXED = false, BYFP = true, MERGES = false, MAXREV = 6, MARKS = false, DEEP = true).*
 }
 
 // Verified by revisions (kayak-db 3) with another run's nodes put in, which
 // the model must find wanting: one run's revisions say nothing of the
 // other's changes.
 module byRevisions {
-  import dbModel(FIXED = true, BYFP = false, MERGES = true, MAXREV = 6).*
+  import dbModel(FIXED = true, BYFP = false, MERGES = true, MAXREV = 6, MARKS = false, DEEP = true).*
 }
 
 // Verified by revisions, one run alone (kayak-db 3 as it was): sound.
 module oneRun {
-  import dbModel(FIXED = true, BYFP = false, MERGES = false, MAXREV = 6).*
+  import dbModel(FIXED = true, BYFP = false, MERGES = false, MAXREV = 6, MARKS = false, DEEP = true).*
+}
+
+// Marks (docs/research/db-reverse-edges.md): a clean node current, an
+// input's change marking its readers' closure, and any superset.
+module marks {
+  import dbModel(FIXED = true, BYFP = true, MERGES = true, MAXREV = 6, MARKS = true, DEEP = true).*
+}
+
+// Marks of an input's own readers alone, which the model must find
+// wanting: a reader's reader, clean, keeps a value its read no longer gives.
+module marksShallow {
+  import dbModel(FIXED = true, BYFP = true, MERGES = false, MAXREV = 6, MARKS = true, DEEP = false).*
 }

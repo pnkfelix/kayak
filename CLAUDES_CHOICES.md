@@ -23173,3 +23173,23 @@ behind a flag until the database verifies a node for less.
   verifies each form's `fcheck` and `fshown`, and `pplain`/`pcheck`
   each form's `fpre`, ~25 µs a node (`db-made-current`, `lazy-node!`).
   The database's verifying a node is now what the check costs.
+
+## C715. Dirty marks in the database's model; a mark without its readers found unsound (2026-12-05)
+
+The user: "You can do the reverse edge thing" (docs/research/db-reverse-edges.md,
+stage 1: the model first).
+- **models/db.qnt, `MARKS`**: each node's dirty mark; an input's edit marks
+  its readers by the reverse of the nodes' reads, then theirs (`DEEP`),
+  stopping at a node marked already; `extra`, any nodes, marked too (the
+  superset: readers kept that no longer read, a popular node's groups);
+  another run's nodes put in mark every node; asking a clean node gives
+  its value, nothing of it read; verifying or running a node clears its
+  mark. **`cleanSound`**: a clean node has the value a run from scratch
+  gives, in `sound` with the rest.
+- **Found by it**: `extra` marked alone, its readers left clean, broke
+  the marks' closure upward: a later change stopping at that node never
+  reached its clean reader (Quint: `s` marked by `extra`, `u` clean; `x2`
+  edited, `m2` and `s` marked, `u` not, its value stale). Fixed in the
+  design: every mark goes on through its readers, whatever made it.
+- **scripts/models.py**: `marks` must keep `sound`; `marksShallow`
+  (`DEEP` false: an input's own readers alone) must not, and does not.

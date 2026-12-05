@@ -23,6 +23,9 @@ QUINT = os.path.join(ROOT, "tools", "quint")
 # in, the reason kayak-db 4 verifies by fingerprints (docs/research/parallel-db.md).
 MODELS = [
     ("models/db.qnt", "sound", "fixed", ["unfixed", "byRevisions"]),
+    # Marks (docs/research/db-reverse-edges.md): sound; an input's own
+    # readers alone marked, not theirs, wanting.
+    ("models/db.qnt", "sound", "marks", ["marksShallow"]),
 ]
 
 

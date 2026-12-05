@@ -36,7 +36,11 @@ read, transitively, may have changed since it was last verified.
   readers are dirty too.
 - **Marking.** When an input's value changes (`db-set!` making a new
   revision), its readers are marked, then theirs, stopping at a node
-  already dirty: its readers were marked when it was. Inputs set during
+  already dirty: its readers were marked when it was. **Every** mark goes
+  on so, whatever made it: a reader kept that no longer reads, a popular
+  node's group. The model found that a node marked alone (its readers
+  left clean) breaks the invariant: a later change, stopping at it, never
+  reaches its clean reader, which keeps a stale value (C715). Inputs set during
   a run, by a query's body, are marked when set, as those set by the load
   before the run are.
 - **Asking.**
