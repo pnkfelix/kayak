@@ -22602,3 +22602,33 @@ change: "Yes do that".
 - **Not yet**: a whole shard read (`recs-noted!`, not lazily) still makes
   stub nodes and parses each key; and `db-id` makes each key's text to
   look it up.
+
+## C694. Load makes nothing of a form it need not (2026-12-04)
+
+The user, of load's own structures, made again each run for unchanged
+forms (C693's census: the top survivors): "Go ahead". A profile first
+(`plain` 1000 body, GC off): load's own work a fifth of the run, and of
+it a quarter `db-set!`s of each form's place.
+- **`fplaces PATH`**, one input of the file, `("K" "FILE" LINE START)`
+  of each form, for C609's `fplace PATH K` of each: a thousand inputs
+  set each load (their keys, their texts, their nodes looked up) of what
+  only a refusal's message reads. `kc-placed` reads it only where the
+  message has a `%form:` place; the guard (`kc-guard!`) moved with it.
+- **A form's `cform` fingerprint by `located-fp`**, a walk that makes
+  nothing, which is its located datum's `db-datum-fingerprint` (the walk
+  is of `kc-located-short`'s text, which is that datum's, C662; checked
+  by a run of kc-steps that compared the two for every form): the located
+  datum made only for a form whose fingerprint is new.
+- **The checker given the forms as made** (`db-fresh-put!`,
+  `db-fresh-get`, lib/db.kfx): each relocated form kept by that
+  fingerprint, which stands for it (`kc-unlocated` of its located datum
+  is it); `kc-cforms` takes it as it is, where C686 read each by its key
+  (`cform PATH I`, its key made and hashed) and unlocated it. A run that
+  did not load the file (another process) reads them as before.
+- **Measured**: kc-bench 1000 against C693: comment 102 → 75, body 214
+  → 181, error 118 → 81, undo 166 → 130, fix-forward 231 → 185, add 255
+  → 207 ms; modules-300 body 120 → 113, macros-300 body 320 → 297.
+- **Not yet**: the reader, relocation and `modules-expanded` still run on
+  every form (the whole-program passes that need them, `forms-keyed`'s);
+  a text-diff to reuse unchanged forms' readings needs those passes
+  made per form first.

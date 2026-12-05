@@ -446,9 +446,9 @@ pub mod kc_front {
     // expansion's number (above `kc-expansion-span`, C557) kept. `K` the
     // form's name, as it defines one (`~2` after, of its second), or
     // `#` and a fingerprint of its datum: of what it is, so that another
-    // form put before it is no change of it. Where each form is, `fplace
-    // PATH K` (`(FILE LINE OFFSET)`), an input that only a refusal's
-    // message reads (`kc-placed`), where it is said.
+    // form put before it is no change of it. Where each form is, `fplaces
+    // PATH` (C694; each `(K FILE LINE OFFSET)`), an input that only a
+    // refusal's message reads (`kc-placed`), where it is said.
     #[derive(Clone, Copy)]
     pub enum KcTop {
         KcTop(Str, i64, i64, i64),
@@ -907,40 +907,47 @@ pub mod kc_front {
         }
     }
 
-    pub fn kc_fplaces_set_x(mut d: Db, mut path: Str, mut ts: List<kayak_rt::data::DataAt<'static, KcTops>>) -> () {
+    // Where each form is (C694), one input of the file, `fplaces PATH`:
+    // `("K" "FILE" LINE START)` of each, not an input of each form's
+    // (C609's `fplace PATH K`), set each load, a thousand sets of what
+    // only a refusal's message reads.
+    pub fn kc_fplaces_onto(mut ts: List<kayak_rt::data::DataAt<'static, KcTops>>, mut acc: Strings) -> Strings {
         loop {
             if null_p(ts) {
-                return ();
+                return acc;
             } else {
                 let tagcase_ = car(ts);
                 if KcTops::__is_KcTops(tagcase_) {
                     let (f, xs,) = KcTops::__KcTops(tagcase_);
-                    kc_fplace_set_x(d, path, f, xs);
-                    ts = cdr(ts);
+                    (ts, acc) = (cdr(ts), kc_fplace_onto(kc_datum(str(f, str_lit!(""), 0i64)), xs, acc));
                     continue;
                 } else { kayak_rt::data::no_variant() }
             }
         }
     }
 
-    pub fn kc_fplace_set_x(mut d: Db, mut path: Str, mut f: Str, mut xs: List<kayak_rt::data::DataAt<'static, KcTop>>) -> () {
+    pub fn kc_fplace_onto(mut ft: Str, mut xs: List<kayak_rt::data::DataAt<'static, KcTop>>, mut acc: Strings) -> Strings {
         loop {
             if null_p(xs) {
-                return ();
+                return acc;
             } else {
                 let tagcase_ = car(xs);
                 if KcTop::__is_KcTop(tagcase_) {
                     let (n, s, l, e,) = KcTop::__KcTop(tagcase_);
-                    db_set_x(d, key2(str_lit!("fplace"), path, n), string_list_append(kayak_rt::heap_cons(str_lit!("("), kayak_rt::heap_cons(kc_datum(str(f, str_lit!(""), 0i64)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(l), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(s), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))))))), 0i64);
-                    xs = cdr(xs);
+                    (xs, acc) = (cdr(xs), onto(kayak_rt::heap_cons(str_lit!(")"), kayak_rt::heap_cons(i64_to_string(s), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(l), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(ft, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(kc_datum(str(n, str_lit!(""), 0i64)), kayak_rt::heap_cons(str_lit!("("), kayak_rt::nil()))))))))), acc));
                     continue;
                 } else { kayak_rt::data::no_variant() }
             }
         }
     }
 
+    #[inline]
+    pub fn kc_fplaces_set_x(d: Db, path: Str, ts: List<kayak_rt::data::DataAt<'static, KcTops>>) -> () {
+        db_set_x(d, key1(str_lit!("fplaces"), path), string_list_append(reverse(kc_fplaces_onto(ts, nil::<Str>()))), 0i64)
+    }
+
     // `forms`, of the file `path` and the files it loads (`loaded`), each node
-    // relative to its form (C609); each form's place set as `fplace PATH K`.
+    // relative to its form (C609); where each form is set, `fplaces PATH`.
     pub fn kc_forms_relocated_x(d: Db, path: Str, text: Str, as_read: Sexps, forms: Sexps, loaded: Fileds) -> Sexps {
         let ts = kayak_rt::heap_cons(kc_file_tops_read(path, str_lit!(""), text, as_read), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Filed>| {
             let tagcase_ = x;
@@ -978,7 +985,31 @@ pub mod kc_front {
         }
     }
 
-    pub fn kc_placed_from(mut d: Db, mut run: Runner, mut path: Str, mut m: Str, mut i: i64, mut acc: Strings) -> Str {
+    /// Of `fplaces`' entries `ps`, form `k`'s place, `(FILE LINE START)`;
+    /// `()` if none is.
+    pub fn kc_fplace_of(mut ps: Sexps, mut k: Str) -> Sexps {
+        loop {
+            if null_p(ps) {
+                return nil::<kayak_rt::data::DataAt<'static, Sexp>>();
+            } else if {
+                let tagcase_ = car(items(car(ps)));
+                if Sexp::__is_Str(tagcase_) {
+                    let (t, f, p,) = Sexp::__Str(tagcase_);
+                    string_eq_p(t, k)
+                } else {
+                    let other = tagcase_;
+                    false
+                }
+            } {
+                return cdr(items(car(ps)));
+            } else {
+                ps = cdr(ps);
+                continue;
+            }
+        }
+    }
+
+    pub fn kc_placed_from(mut ps: Sexps, mut m: Str, mut i: i64, mut acc: Strings) -> Str {
         loop {
             let j = kc_search(m, str_lit!("%form:"), i);
             if i64_lt(j, 0i64) {
@@ -990,16 +1021,15 @@ pub mod kc_front {
                 } else {
                     kc_digits_end(m, i64_plus(k, 1i64))
                 };
-                let at = if (i64_lt(k, 0i64) || i64_eq(e, i64_plus(k, 1i64))) {
-                    str_lit!("")
+                let xs = if (i64_lt(k, 0i64) || i64_eq(e, i64_plus(k, 1i64))) {
+                    nil::<kayak_rt::data::DataAt<'static, Sexp>>()
                 } else {
-                    db_get(d, run, key2(str_lit!("fplace"), path, substring(m, i64_to_int(i64_plus(j, 6i64)), i64_to_int(k))))
+                    kc_fplace_of(ps, substring(m, i64_to_int(i64_plus(j, 6i64)), i64_to_int(k)))
                 };
-                if string_eq_p(at, str_lit!("")) {
+                if null_p(xs) {
                     (i, acc) = (i64_plus(j, 6i64), kayak_rt::heap_cons(substring(m, i64_to_int(i), i64_to_int(i64_plus(j, 6i64))), acc));
                     continue;
                 } else {
-                    let xs = items(car(read_all(at, str_lit!("fplace"), 1i64)));
                     let file = {
                         let tagcase_ = car(xs);
                         if Sexp::__is_Str(tagcase_) {
@@ -1029,15 +1059,19 @@ pub mod kc_front {
     }
 
     // A message of a check of relative places (C609), each `%form:K:LINE` in it
-    // where it is: `FILE:LINE`, as `fplace PATH K` says.
-    #[inline]
+    // where it is: `FILE:LINE`, as `fplaces PATH` says (C694: read only if
+    // there is one).
     pub fn kc_placed(d: Db, run: Runner, path: Str, m: Str) -> Str {
-        kc_placed_from(d, run, path, m, 0i64, nil::<Str>())
+        kc_placed_from(if i64_lt(kc_search(m, str_lit!("%form:"), 0i64), 0i64) {
+            nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+        } else {
+            read_all(db_get(d, run, key1(str_lit!("fplaces"), path)), str_lit!("fplaces"), 1i64)
+        }, m, 0i64, nil::<Str>())
     }
 
-    // `fplace PATH K` of a form `kc-forms-relocated!` set none of: ``.
+    // `fplaces PATH` of a file `kc-forms-relocated!` set none of: ``.
     #[inline]
-    pub fn q_fplace(d: Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, run: kayak_rt::Proc2<'static, Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::data::DataAt<'static, Qresult>>, a_path: Str, a_key: Str) -> Str {
+    pub fn q_fplaces(d: Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, run: kayak_rt::Proc2<'static, Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::data::DataAt<'static, Qresult>>, a_path: Str, a_key: Str) -> Str {
         str_lit!("")
     }
 
@@ -3710,16 +3744,16 @@ pub mod kc_front {
     /// Form `i` and those after it, each its located datum (C662), as
     /// `cform PATH I` (C686), `old` the last load's fingerprints from `i`
     /// on: one of the fingerprint it had not set, nor its node looked
-    /// at, only read as made (`db-data-as-was!`). Their fingerprints
-    /// given back.
+    /// at, nor its datum made (C694: its fingerprint `located-fp`'s, a
+    /// walk, which is its located datum's); each form kept as it is by
+    /// that fingerprint (`db-fresh-put!`), for `kc-cforms` to take as
+    /// made. Their fingerprints given back.
     pub fn kc_set_cforms_x(mut d: Db, mut path: Str, mut forms: Sexps, mut i: i64, mut old: Sexps, mut acc: Sexps) -> Sexps {
         loop {
             if null_p(forms) {
                 return reverse(acc);
             } else {
-                let e = kc_located_short_datum(car(forms));
-                let fp = db_datum_fingerprint(e);
-                let k = key2(str_lit!("cform"), path, i64_to_string(i));
+                let fp = located_fp(car(forms), str_lit!(""), i64_star(i64_xor(queries::fnv_offset(), 31i64), 1099511628211i64));
                 let was = if null_p(old) {
                     the::<i64>(-1i64)
                 } else {
@@ -3733,10 +3767,11 @@ pub mod kc_front {
                     }
                 };
                 if (not(null_p(old)) && i64_eq(was, fp)) {
-                    db_data_as_was_x(d, k, e, fp)
+                    ()
                 } else {
-                    db_set_data_fp_x(d, k, e, fp, 0i64)
+                    db_set_data_fp_x(d, key2(str_lit!("cform"), path, i64_to_string(i)), kc_located_short_datum(car(forms)), fp, 0i64)
                 };
+                db_fresh_put_x(d, fp, car(forms));
                 (forms, i, old, acc) = (cdr(forms), i64_plus(i, 1i64), if null_p(old) {
                     nil::<kayak_rt::data::DataAt<'static, Sexp>>()
                 } else {
@@ -3859,13 +3894,14 @@ pub mod kc_front {
     // places relative (C609), or `(refused MESSAGE)`.
     /// Form `i` and those after it (`cform PATH I`, C686), unlocated,
     /// onto `acc` reversed, `fps` their fingerprints as `checks` has
-    /// them: each read by it, no read noted (`checks` was).
+    /// them: each read by it, no read noted (`checks` was); one this
+    /// run's load made, as made (C694, `db-fresh-get`).
     pub fn kc_cforms(mut d: Db, mut path: Str, mut i: i64, mut fps: Sexps, mut acc: Sexps) -> Sexps {
         loop {
             if null_p(fps) {
                 return reverse(acc);
             } else {
-                (i, fps, acc) = (i64_plus(i, 1i64), cdr(fps), kayak_rt::heap_cons(kc_unlocated(db_data_known(d, key2(str_lit!("cform"), path, i64_to_string(i)), {
+                let fp = {
                     let tagcase_ = car(fps);
                     if Sexp::__is_Num(tagcase_) {
                         let (v, f, p,) = Sexp::__Num(tagcase_);
@@ -3874,7 +3910,13 @@ pub mod kc_front {
                         let other = tagcase_;
                         the::<i64>(-1i64)
                     }
-                })), acc));
+                };
+                let made = db_fresh_get(d, fp);
+                (i, fps, acc) = (i64_plus(i, 1i64), cdr(fps), kayak_rt::heap_cons(if null_p(made) {
+                    kc_unlocated(db_data_known(d, key2(str_lit!("cform"), path, i64_to_string(i)), fp))
+                } else {
+                    car(made)
+                }, acc));
                 continue;
             }
         }

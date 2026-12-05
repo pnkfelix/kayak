@@ -233,9 +233,9 @@
        expansion's number (above `kc-expansion-span`, C557) kept. `K` the
        form's name, as it defines one (`~2` after, of its second), or
        `#` and a fingerprint of its datum: of what it is, so that another
-       form put before it is no change of it. Where each form is, `fplace
-       PATH K` (`(FILE LINE OFFSET)`), an input that only a refusal's
-       message reads (`kc-placed`), where it is said."
+       form put before it is no change of it. Where each form is, `fplaces
+       PATH` (C694; each `(K FILE LINE OFFSET)`), an input that only a
+       refusal's message reads (`kc-placed`), where it is said."
       (define-datatype kc-top (kc-top string i64 i64 i64))
       (define-datatype kc-tops (kc-tops string (listof kc-top acyclic)))
       (define-datatype kc-base (kc-base string string i64 i64 i64))
@@ -359,28 +359,29 @@
                   (kc-relocated-tops (cdr fs) path ts (if (null? from) cursor from)
                                      (cons (kc-relocated f ts (if (string=? (kc-atom-file f) path) (kc-base-of path from) nil)) acc)))))))
 
+      "Where each form is (C694), one input of the file, `fplaces PATH`:
+       `(\"K\" \"FILE\" LINE START)` of each, not an input of each form's
+       (C609's `fplace PATH K`), set each load, a thousand sets of what
+       only a refusal's message reads."
       (define-rec
-        (kc-fplaces-set! (subr qe (db string (listof kc-tops acyclic)) unit)
-          (lambda (d path ts)
+        (kc-fplaces-onto (subr kfx ((listof kc-tops acyclic) strings) strings)
+          (lambda (ts acc)
             (if (null? ts)
-                #u
-                (tagcase (car ts)
-                  (kc-tops (f xs)
-                    (begin
-                      (kc-fplace-set! d path f xs)
-                      (kc-fplaces-set! d path (cdr ts))))))))
-        (kc-fplace-set! (subr qe (db string string (listof kc-top acyclic)) unit)
-          (lambda (d path f xs)
+                acc
+                (tagcase (car ts) (kc-tops (f xs) (kc-fplaces-onto (cdr ts) (kc-fplace-onto (kc-datum (str f "" 0)) xs acc)))))))
+        (kc-fplace-onto (subr kfx (string (listof kc-top acyclic) strings) strings)
+          (lambda (ft xs acc)
             (if (null? xs)
-                #u
+                acc
                 (tagcase (car xs)
                   (kc-top (n s l e)
-                    (begin
-                      (db-set! d (key2 "fplace" path n) (string-list-append (list "(" (kc-datum (str f "" 0)) " " (i64->string l) " " (i64->string s) ")")) 0)
-                      (kc-fplace-set! d path f (cdr xs))))))))))
+                    (kc-fplace-onto ft (cdr xs) (onto (list ")" (i64->string s) " " (i64->string l) " " ft " " (kc-datum (str n "" 0)) "(") acc))))))))
+      (define kc-fplaces-set! (subr qe (db string (listof kc-tops acyclic)) unit)
+        (lambda (d path ts)
+          (db-set! d (key1 "fplaces" path) (string-list-append (reverse (kc-fplaces-onto ts nil))) 0))))
 
     "`forms`, of the file `path` and the files it loads (`loaded`), each node
-     relative to its form (C609); each form's place set as `fplace PATH K`."
+     relative to its form (C609); where each form is set, `fplaces PATH`."
     (define kc-forms-relocated! (subr qe (db string string sexps sexps fileds) sexps)
       (lambda (d path text as-read forms loaded)
         (let ((ts (cons (kc-file-tops-read path "" text as-read)
@@ -402,31 +403,41 @@
             (if (and (i64< i (string-length-i64 s)) (char-numeric? (string-ref-i64 s i))) (kc-digits-end s (i64+ i 1)) i))))
 
       (define-rec
-        (kc-placed-from (subr qe (db runner string string i64 strings) string)
-          (lambda (d run path m i acc)
+        (kc-fplace-of (subr kfx (sexps string) sexps)
+          (lambda (ps k)
+            "Of `fplaces`' entries `ps`, form `k`'s place, `(FILE LINE START)`;
+             `()` if none is."
+            (cond ((null? ps) nil)
+                  ((tagcase (car (items (car ps))) (str (t f p) (string=? t k)) (else other #f)) (cdr (items (car ps))))
+                  (else (kc-fplace-of (cdr ps) k))))))
+
+      (define-rec
+        (kc-placed-from (subr kfx (sexps string i64 strings) string)
+          (lambda (ps m i acc)
             (let ((j (kc-search m "%form:" i)))
               (if (i64< j 0)
                   (string-list-append (reverse (cons (substring m (i64->int i) (string-length m)) acc)))
                   (let* ((k (kc-search m ":" (i64+ j 6)))
                          (e (if (i64< k 0) (the i64 -1) (kc-digits-end m (i64+ k 1))))
-                         (at (if (or (i64< k 0) (i64= e (i64+ k 1))) "" (db-get d run (key2 "fplace" path (substring m (i64->int (i64+ j 6)) (i64->int k)))))))
-                    (if (string=? at "")
-                        (kc-placed-from d run path m (i64+ j 6) (cons (substring m (i64->int i) (i64->int (i64+ j 6))) acc))
-                        (let* ((xs (items (car (read-all at "fplace" 1))))
-                               (file (tagcase (car xs) (str (t f p) t) (else other "")))
+                         (xs (if (or (i64< k 0) (i64= e (i64+ k 1))) nil (kc-fplace-of ps (substring m (i64->int (i64+ j 6)) (i64->int k))))))
+                    (if (null? xs)
+                        (kc-placed-from ps m (i64+ j 6) (cons (substring m (i64->int i) (i64->int (i64+ j 6))) acc))
+                        (let* ((file (tagcase (car xs) (str (t f p) t) (else other "")))
                                (line (tagcase (second xs) (num (n f p) n) (else other (the i64 1))))
                                (rel (string->i64 (substring m (i64->int (i64+ k 1)) (i64->int e)))))
-                          (kc-placed-from d run path m e
+                          (kc-placed-from ps m e
                                           (cons (string-append file (string-append ":" (i64->string (i64+ line (i64- rel 1)))))
                                                 (cons (substring m (i64->int i) (i64->int j)) acc))))))))))))
 
     "A message of a check of relative places (C609), each `%form:K:LINE` in it
-     where it is: `FILE:LINE`, as `fplace PATH K` says."
+     where it is: `FILE:LINE`, as `fplaces PATH` says (C694: read only if
+     there is one)."
     (define kc-placed (subr qe (db runner string string) string)
-      (lambda (d run path m) (kc-placed-from d run path m 0 nil)))
+      (lambda (d run path m)
+        (kc-placed-from (if (i64< (kc-search m "%form:" 0) 0) nil (read-all (db-get d run (key1 "fplaces" path)) "fplaces" 1)) m 0 nil)))
 
-    "`fplace PATH K` of a form `kc-forms-relocated!` set none of: ``."
-    (define q-fplace qbody (lambda (d run a-path a-key) ""))
+    "`fplaces PATH` of a file `kc-forms-relocated!` set none of: ``."
+    (define q-fplaces qbody (lambda (d run a-path a-key) ""))
 
     "`checks PATH` of a file loaded none of: ``."
     (define q-checks qbody (lambda (d run a-path a-key) ""))
@@ -1709,18 +1720,19 @@
           "Form `i` and those after it, each its located datum (C662), as
            `cform PATH I` (C686), `old` the last load's fingerprints from `i`
            on: one of the fingerprint it had not set, nor its node looked
-           at, only read as made (`db-data-as-was!`). Their fingerprints
-           given back."
+           at, nor its datum made (C694: its fingerprint `located-fp`'s, a
+           walk, which is its located datum's); each form kept as it is by
+           that fingerprint (`db-fresh-put!`), for `kc-cforms` to take as
+           made. Their fingerprints given back."
           (if (null? forms)
               (reverse acc)
-              (let* ((e (kc-located-short-datum (car forms)))
-                     (fp (db-datum-fingerprint e))
-                     (k (key2 "cform" path (i64->string i)))
+              (let* ((fp (located-fp (car forms) "" (i64* (i64-xor (with queries fnv-offset) 31) 1099511628211)))
                      (was (if (null? old) (the i64 -1) (tagcase (car old) (num (n f p) n) (else other (the i64 -1))))))
                 (begin
                   (if (and (not (null? old)) (i64= was fp))
-                      (db-data-as-was! d k e fp)
-                      (db-set-data-fp! d k e fp 0))
+                      #u
+                      (db-set-data-fp! d (key2 "cform" path (i64->string i)) (kc-located-short-datum (car forms)) fp 0))
+                  (db-fresh-put! d fp (car forms))
                   (kc-set-cforms! d path (cdr forms) (i64+ i 1) (if (null? old) nil (cdr old))
                                   (cons (num fp "" 0) acc))))))))
 
@@ -1783,13 +1795,15 @@
           (lambda (d path i fps acc)
             "Form `i` and those after it (`cform PATH I`, C686), unlocated,
              onto `acc` reversed, `fps` their fingerprints as `checks` has
-             them: each read by it, no read noted (`checks` was)."
+             them: each read by it, no read noted (`checks` was); one this
+             run's load made, as made (C694, `db-fresh-get`)."
             (if (null? fps)
                 (reverse acc)
-                (kc-cforms d path (i64+ i 1) (cdr fps)
-                           (cons (kc-unlocated (db-data-known d (key2 "cform" path (i64->string i))
-                                                              (tagcase (car fps) (num (v f p) v) (else other (the i64 -1)))))
-                                 acc))))))
+                (let* ((fp (tagcase (car fps) (num (v f p) v) (else other (the i64 -1))))
+                       (made (db-fresh-get d fp)))
+                  (kc-cforms d path (i64+ i 1) (cdr fps)
+                             (cons (if (null? made) (kc-unlocated (db-data-known d (key2 "cform" path (i64->string i)) fp)) (car made))
+                                   acc)))))))
       (define kc-program-forms (subr qe (db runner string) sexps)
         (lambda (d run path)
           (let ((x (items (db-get-data d run (key1 "checks" path)))))

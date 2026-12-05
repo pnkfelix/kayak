@@ -167,8 +167,9 @@ the edges: a refusal's message, and `--expanded-located`.
   each node of a file's top-level form `K` is of the file `%form:K`
   (`%form:FILE#K` of a loaded file's), its line and offset from the
   form's first; `K` the name the form defines, or a fingerprint of its
-  datum. `checks PATH`, the checker's one input, is of them; `fplace
-  PATH K` says where each form is, read by `kc-placed` alone, which
+  datum. `checks PATH`, the checker's one input, is of them; `fplaces
+  PATH` (C694: one input of the file, not one of each form) says where
+  each form is, read by `kc-placed` alone, which
   says a refusal's `%form:K:LINE` where it is. `extract`'s keys for the
   index the checker found (C545) are of relative places too.
 - **The memos keyed so** (incr-check.kfx): a form's memo by its located

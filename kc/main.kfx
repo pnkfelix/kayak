@@ -44,7 +44,7 @@
 (define kc-driver
   (module
     (hide
-      (import kc-front kc-refusal kc-placed q-fplace q-checks q-cform q-seen q-form q-position q-lform q-interface q-checked q-type q-index q-mfacts q-mfacts-all q-ffiles q-kfx)
+      (import kc-front kc-refusal kc-placed q-fplaces q-checks q-cform q-seen q-form q-position q-lform q-interface q-checked q-type q-index q-mfacts q-mfacts-all q-ffiles q-kfx)
       (import kc-l0 q-l0-item)
       (import kc-rust q-rust-item q-rust)
       (import kc-x64 q-asm-item q-asm-quotes q-asm q-asm-entry q-objects x64-object-text x64-run-support x64-services)
@@ -543,7 +543,7 @@
               (cond ((string=? q "checked") (qr-text (q-checked d kc-run a b)))
                     ((string=? q "checks") (qr-text (q-checks d kc-run a b)))
                     ((string=? q "cform") (qr-text (q-cform d kc-run a b)))
-                    ((string=? q "fplace") (qr-text (q-fplace d kc-run a b)))
+                    ((string=? q "fplaces") (qr-text (q-fplaces d kc-run a b)))
                     ((string=? q "seen") (qr-text (q-seen d kc-run a b (key-arg k 2))))
                     ((string=? q "kfx") (qr-text (q-kfx d kc-run a b)))
                     ((string=? q "form") (qr-text (q-form d kc-run a b)))
@@ -742,7 +742,7 @@
           (db-guard! d "text" nil)
           (db-guard! d "expanded" nil)
           (db-guard! d "ltext" (list "file-macros" "file-places"))
-          (db-guard! d "fplace" (list "phase1"))
+          (db-guard! d "fplaces" (list "phase1"))
           (db-guard! d "file-places" nil))))
 
     (define kc-main (subr driving () int)

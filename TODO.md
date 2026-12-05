@@ -2765,7 +2765,7 @@ candidates, in order of worth:
    which queries may read which, the read failing where it is made,
    naming both; kc's `kc-guard!` (kc/main.kfx) its list: `text`,
    `expanded` and `file-places` read by no query, `ltext` by
-   `file-macros` and `file-places` alone, `fplace` by `phase1` (a
+   `file-macros` and `file-places` alone, `fplaces` (C694; `fplace`, each form's, before) by `phase1` (a
    phase-1 program's own places), each with its reason. Always
    on: a read checked is a frame's name and a list's. Reads outside a
    query (`kc-read-file!`, `kc-placed`) are not guarded. Left: no value

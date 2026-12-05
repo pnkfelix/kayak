@@ -2031,6 +2031,18 @@
           (let ((n (db-node d k)))
             (if (null? n) (lst nil "" 0 0) (db-node-data d (car n))))))))
 
+"A datum the caller made this run, kept by its fingerprint `fp` alone
+ (C694): what a value of that fingerprint stands for, the caller's to say
+ (kc's forms as relocated, kept by their located data's fingerprints, so
+ that the query reading them neither reads nor unlocates the data). Not
+ a value of the database's."
+(define db-fresh-put! (subr qe (db i64 sexp) unit)
+  (lambda (d fp e) (set (extract d fresh) (pm-put (get (extract d fresh)) fp fp e))))
+
+"The datum kept by `fp` (`db-fresh-put!`), or `()`."
+(define db-fresh-get (subr qe (db i64) (listof sexp acyclic))
+  (lambda (d fp) (pm-get (get (extract d fresh)) fp fp)))
+
 "A side store (C415): text kept with the database under a name, no
  query's input and no query's value: no revision for it, nothing depends
  on it. For what is content-addressed, whose use can spare work and change

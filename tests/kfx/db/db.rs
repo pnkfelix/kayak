@@ -5109,6 +5109,22 @@ pub fn db_data_known(d: Db, k: kayak_rt::data::DataAt<'static, Sexp>, fp: i64) -
     }
 }
 
+// A datum the caller made this run, kept by its fingerprint `fp` alone
+// (C694): what a value of that fingerprint stands for, the caller's to say
+// (kc's forms as relocated, kept by their located data's fingerprints, so
+// that the query reading them neither reads nor unlocates the data). Not
+// a value of the database's.
+#[inline]
+pub fn db_fresh_put_x(d: Db, fp: i64, e: kayak_rt::data::DataAt<'static, Sexp>) -> () {
+    set(d.27, pm_put(get(d.27), fp, fp, e))
+}
+
+// The datum kept by `fp` (`db-fresh-put!`), or `()`.
+#[inline]
+pub fn db_fresh_get(d: Db, fp: i64) -> List<kayak_rt::data::DataAt<'static, Sexp>> {
+    pm_get(get(d.27), fp, fp)
+}
+
 // A side store (C415): text kept with the database under a name, no
 // query's input and no query's value: no revision for it, nothing depends
 // on it. For what is content-addressed, whose use can spare work and change
