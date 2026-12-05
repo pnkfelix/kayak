@@ -12,13 +12,13 @@ pub fn words(xs: Strings) -> Str {
     } else if null_p(cdr(xs)) {
         car(xs)
     } else {
-        string_append(car(xs), string_append(str_lit!(" "), words(cdr(xs))))
+        kayak_rt::strings_appended(&[car(xs), str_lit!(" "), words(cdr(xs))])
     }
 }
 
 #[inline]
 pub fn bracket(c: char) -> Str {
-    string_append(str_lit!("["), string_append(char_to_string(c), str_lit!("]")))
+    kayak_rt::strings_appended(&[str_lit!("["), char_to_string(c), str_lit!("]")])
 }
 
 pub fn main() -> Str {

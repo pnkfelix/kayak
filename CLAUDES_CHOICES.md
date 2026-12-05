@@ -22941,3 +22941,29 @@ copying all made before it.
   ms, save ~204 → 191–195; edits as they were. Left: the text made again
   at all, which a node keeping its key's text would spare (TODO §72's
   kin), and a datum value's bytes at a save (`data_to_bytes`, ~9%).
+
+## C706. `string-append` of many joined at once; a lint against appending onto the rest (2026-12-05)
+
+The user: "How many times have we rediscovered the performance pitfall of
+a repeated string-append... maybe we should set up a lint", and asked
+whether FX-26's `string-append` is variadic: it is (Fixpt's fx26.md, the
+user's request of 2026-10-13, `(vsubr pure string string)`). The cost was
+kayak's: kfx's emitter wrote a call of more than two pairwise (C116, each
+onto the rest's), and kayak's KFX nests calls (1959 of them) out of habit.
+Found and fixed by hand in C261, C362, C476, C524 and C705.
+- **kfx's emitter** (`put-call`, `appended-parts`): a `string-append` of
+  more than two, or with a `string-append` call among its arguments (its
+  name no local's), one `kayak_rt::strings_appended(&[...])`, the nested
+  calls' arguments in their place: each string copied once. kayak-rt's
+  `strings_appended`, as `strings_joined` of a slice. 897 such calls in
+  kc's Rust now; no measured change (the hot ones were fixed by hand
+  before): it keeps the next from costing.
+- **scripts/lint-kfx.py** (pre-check, and the full check's `lint-kfx`
+  job): refuses a `string-append` one of whose arguments calls its own
+  procedure (or its `define-rec`'s) on a `cdr`: a list's text appended
+  onto the rest's, quadratic, which no emitter sees through. The 66
+  procedures that do it now are kept in scripts/lint-kfx-baseline.txt,
+  which only shrinks: the lint fails on one not there, or one there that
+  no longer does. Nesting alone is not refused (the emitter joins it).
+- Not done: the 66 rewritten; most are of short lists, messages and
+  printing, not hot.

@@ -275,7 +275,7 @@ pub fn blob_at(r: i64) -> i64 {
 /// where one is made.
 pub fn blobref_x(owner: i64, at: i64, size: i64) -> i64 {
     if (i64_lt(at, 0i64) || i64_gt(i64_plus(at, size), suffix_bytes(owner))) {
-        refused_op_x(string_append(str_lit!("suffix ref: a flat of "), string_append(i64_to_string(size), string_append(str_lit!(" bytes at byte "), string_append(i64_to_string(at), str_lit!(" runs past the end of the suffix"))))))
+        refused_op_x(kayak_rt::strings_appended(&[str_lit!("suffix ref: a flat of "), i64_to_string(size), str_lit!(" bytes at byte "), i64_to_string(at), str_lit!(" runs past the end of the suffix")]))
     } else {
         suffix_ref(owner, at)
     }
@@ -1226,7 +1226,7 @@ pub fn apply_op(op: i64, args: i64) -> i64 {
         if string_eq_p(have, str_lit!("")) {
             refused_op_x(string_append(label, str_lit!(": this runtime has none")))
         } else if not(string_eq_p(have, text)) {
-            refused_op_x(string_append(label, string_append(str_lit!(": declared "), string_append(text, string_append(str_lit!("; this runtime's is "), have)))))
+            refused_op_x(kayak_rt::strings_appended(&[label, str_lit!(": declared "), text, str_lit!("; this runtime's is "), have]))
         } else {
             w_unit()
         }

@@ -639,13 +639,13 @@ pub mod cv {
         } else if null_p(cdr(xs)) {
             car(xs)
         } else {
-            string_append(car(xs), string_append(str_lit!(" "), cv_cat(cdr(xs))))
+            kayak_rt::strings_appended(&[car(xs), str_lit!(" "), cv_cat(cdr(xs))])
         }
     }
 
     #[inline]
     pub fn cv_par(role: Str, parts: CvStrs) -> Str {
-        string_append(str_lit!("("), string_append(cv_cat(the::<CvStrs>(kayak_rt::heap_cons(role, parts))), str_lit!(")")))
+        kayak_rt::strings_appended(&[str_lit!("("), cv_cat(the::<CvStrs>(kayak_rt::heap_cons(role, parts))), str_lit!(")")])
     }
 
     #[inline]
@@ -876,12 +876,12 @@ pub mod cv {
                 let role = cv_role_of(b);
                 let t = cv_clause(ts, role);
                 if string_eq_p(t, str_lit!("")) {
-                    return string_append(str_lit!("no `"), string_append(role, str_lit!("` clause")));
+                    return kayak_rt::strings_appended(&[str_lit!("no `"), role, str_lit!("` clause")]);
                 } else if string_eq_p(t, b) {
                     back = cdr(back);
                     continue;
                 } else {
-                    return string_append(str_lit!("the `"), string_append(role, string_append(str_lit!("` clause is not one a convention holds: "), t)));
+                    return kayak_rt::strings_appended(&[str_lit!("the `"), role, str_lit!("` clause is not one a convention holds: "), t]);
                 }
             }
         }
@@ -892,7 +892,7 @@ pub mod cv {
             if null_p(ts) {
                 return str_lit!("");
             } else if string_eq_p(cv_clause(back, cv_role_of(car(ts))), str_lit!("")) {
-                return string_append(str_lit!("a `"), string_append(cv_role_of(car(ts)), str_lit!("` clause, which a convention has no room for")));
+                return kayak_rt::strings_appended(&[str_lit!("a `"), cv_role_of(car(ts)), str_lit!("` clause, which a convention has no room for")]);
             } else {
                 ts = cdr(ts);
                 continue;
@@ -1823,16 +1823,16 @@ pub fn conv() -> Convention {
 // A million pairs and the sum of 1 ... n; and the same made at every depth
 // of a recursion 3000 deep.
 pub fn main() -> Str {
-    string_append(int_to_string(if native_code_p() {
+    kayak_rt::strings_appended(&[int_to_string(if native_code_p() {
         (build(conv())).call(int_lit(1000000), kayak_rt::closure1((), |(), xs: List<Int>| {
             total(xs, int_lit(0))
         }))
     } else {
         int_lit(500000500000)
-    }), string_append(str_lit!(" "), int_to_string(if native_code_p() {
+    }), str_lit!(" "), int_to_string(if native_code_p() {
         deep(build(conv()), int_lit(3000))
     } else {
         int_lit(165055)
-    })))
+    })])
 }
 

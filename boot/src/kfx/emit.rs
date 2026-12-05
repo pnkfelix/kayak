@@ -877,8 +877,8 @@ pub mod emitter {
                 return str_lit!("");
             } else if string_eq_p(car(ls), m) {
                 return str_lit!("");
-            } else if has_prefix_p(car(ls), string_append(str_lit!("%modparam "), string_append(m, str_lit!(" ")))) {
-                return after_prefix(car(ls), string_append(str_lit!("%modparam "), string_append(m, str_lit!(" "))));
+            } else if has_prefix_p(car(ls), kayak_rt::strings_appended(&[str_lit!("%modparam "), m, str_lit!(" ")])) {
+                return after_prefix(car(ls), kayak_rt::strings_appended(&[str_lit!("%modparam "), m, str_lit!(" ")]));
             } else {
                 ls = cdr(ls);
                 continue;
@@ -1057,7 +1057,7 @@ pub mod emitter {
         if Sexp::__is_Sym(tagcase_) {
             let (n, f, p,) = Sexp::__Sym(tagcase_);
             if string_member_p(n, names) {
-                sym(string_append(m, string_append(str_lit!(".."), n)), f, p)
+                sym(kayak_rt::strings_appended(&[m, str_lit!(".."), n]), f, p)
             } else {
                 t
             }
@@ -1089,7 +1089,7 @@ pub mod emitter {
             if null_p(forms) {
                 return c;
             } else if head_is_p(car(forms), str_lit!("define-datatype")) {
-                let d = string_append(m, string_append(str_lit!(".."), type_head_name(second(items(car(forms))))));
+                let d = kayak_rt::strings_appended(&[m, str_lit!(".."), type_head_name(second(items(car(forms))))]);
                 (forms, c) = (cdr(forms), {
                     let tagcase_ = c;
                     if Ctx::__is_Ctx(tagcase_) {
@@ -1114,7 +1114,7 @@ pub mod emitter {
                 // `m..t`, its own types named `m..u` there.
                 let head = second(items(car(forms)));
                 let t = type_head_name(head);
-                let q = string_append(m, string_append(str_lit!(".."), t));
+                let q = kayak_rt::strings_appended(&[m, str_lit!(".."), t]);
                 let local_types = concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), f: kayak_rt::data::DataAt<'static, Sexp>| {
                     if (head_is_p(f, str_lit!("define-type")) || head_is_p(f, str_lit!("define-generative")) || head_is_p(f, str_lit!("define-datatype"))) {
                         the::<Strings>(kayak_rt::heap_cons(type_head_name(second(items(f))), kayak_rt::nil()))
@@ -1150,7 +1150,7 @@ pub mod emitter {
     /// `(select m t)`'s type as the program names it, `m..t`.
     #[inline]
     pub fn selected_name(sel: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
-        string_append(sym_name(second(items(sel))), string_append(str_lit!(".."), sym_name(third(items(sel)))))
+        kayak_rt::strings_appended(&[sym_name(second(items(sel))), str_lit!(".."), sym_name(third(items(sel)))])
     }
 
     pub fn note(form: kayak_rt::data::DataAt<'static, Sexp>, c: kayak_rt::data::DataAt<'static, Ctx>) -> kayak_rt::data::DataAt<'static, Ctx> {
@@ -1270,7 +1270,7 @@ pub mod emitter {
             str_lit!("\\t")
         } else if (i64_lt(char_to_i64(c), 32i64) || i64_eq(char_to_i64(c), 127i64)) {
             // A control character, as Rust's unicode escape, its code in hex.
-            string_append(str_lit!("\\u{"), string_append(hex_digits(char_to_i64(c), str_lit!("")), str_lit!("}")))
+            kayak_rt::strings_appended(&[str_lit!("\\u{"), hex_digits(char_to_i64(c), str_lit!("")), str_lit!("}")])
         } else {
             char_to_string(c)
         }
@@ -1312,7 +1312,7 @@ pub mod emitter {
         if null_p(dotted(d)) {
             camel(d)
         } else {
-            string_append(mangle(car(dotted(d))), string_append(str_lit!("::"), camel(car(cdr(dotted(d))))))
+            kayak_rt::strings_appended(&[mangle(car(dotted(d))), str_lit!("::"), camel(car(cdr(dotted(d))))])
         }
     }
 
@@ -1499,8 +1499,8 @@ pub mod emitter {
         loop {
             if null_p(ls) {
                 return str_lit!("");
-            } else if has_prefix_p(car(ls), string_append(str_lit!("%within "), string_append(n, str_lit!(" ")))) {
-                return after_prefix(car(ls), string_append(str_lit!("%within "), string_append(n, str_lit!(" "))));
+            } else if has_prefix_p(car(ls), kayak_rt::strings_appended(&[str_lit!("%within "), n, str_lit!(" ")])) {
+                return after_prefix(car(ls), kayak_rt::strings_appended(&[str_lit!("%within "), n, str_lit!(" ")]));
             } else {
                 ls = cdr(ls);
                 continue;
@@ -2008,7 +2008,7 @@ pub mod emitter {
         if null_p(ls) {
             str_lit!("")
         } else {
-            fn_alias_in(s, string_append(str_lit!("%knot "), s), string_append(str_lit!("%item "), s), string_append(str_lit!("%fnalias "), string_append(s, str_lit!(" "))), ls)
+            fn_alias_in(s, string_append(str_lit!("%knot "), s), string_append(str_lit!("%item "), s), kayak_rt::strings_appended(&[str_lit!("%fnalias "), s, str_lit!(" ")]), ls)
         }
     }
 
@@ -2067,7 +2067,7 @@ pub mod emitter {
             if null_p(xs) {
                 return str_lit!("()");
             } else if i64_lt_eq(size(xs), 8i64) {
-                return string_append(str_lit!("("), string_append(words_of_sep(xs, str_lit!(", ")), str_lit!(",)")));
+                return kayak_rt::strings_appended(&[str_lit!("("), words_of_sep(xs, str_lit!(", ")), str_lit!(",)")]);
             } else {
                 xs = map(kayak_rt::as_proc(env_tuple), chunks_of(xs, 8i64, nil::<Str>(), nil::<List<Str>>()));
                 continue;
@@ -2146,12 +2146,12 @@ pub mod emitter {
         } else {
             acc
         };
-        let acc = put(string_append(str_lit!("kayak_rt::closure"), string_append(list_to_string(digits), if sync {
+        let acc = put(kayak_rt::strings_appended(&[str_lit!("kayak_rt::closure"), list_to_string(digits), if sync {
             str_lit!("s(")
         } else {
             str_lit!("(")
-        })), acc);
-        let acc = put(string_append(env, string_append(str_lit!(", |"), env)), acc);
+        }]), acc);
+        let acc = put(kayak_rt::strings_appended(&[env, str_lit!(", |"), env]), acc);
         let acc = if null_p(params) {
             acc
         } else {
@@ -2180,13 +2180,13 @@ pub mod emitter {
     pub fn item_path(c: kayak_rt::data::DataAt<'static, Ctx>, s: Str) -> Str {
         let m = opener(string_append(str_lit!("%item "), s), ctx_locals(c));
         if string_member_p(string_append(str_lit!("%maker-value "), m), ctx_locals(c)) {
-            string_append(mangle(m), string_append(str_lit!("."), mangle(s)))
+            kayak_rt::strings_appended(&[mangle(m), str_lit!("."), mangle(s)])
         } else {
-            string_append(module_path(c, m), string_append(str_lit!("::"), string_append(mangle(s), if string_member_p(s, item_constants(module_items(c, m))) {
+            kayak_rt::strings_appended(&[module_path(c, m), str_lit!("::"), mangle(s), if string_member_p(s, item_constants(module_items(c, m))) {
                 str_lit!("()")
             } else {
                 str_lit!("")
-            })))
+            }])
         }
     }
 
@@ -2281,7 +2281,7 @@ pub mod emitter {
         if not(string_eq_p(fn_alias(h, ctx_locals(c)), str_lit!(""))) {
             fn_alias(h, ctx_locals(c))
         } else if string_eq_p(kind, str_lit!("knot")) {
-            string_append(str_lit!("("), string_append(mangle_bare(h), str_lit!("__knot.get()).call")))
+            kayak_rt::strings_appended(&[str_lit!("("), mangle_bare(h), str_lit!("__knot.get()).call")])
         } else if string_eq_p(kind, str_lit!("item")) {
             item_path(c, h)
         } else if (string_eq_p(kind, str_lit!("")) && string_member_p(h, ctx_constants(c))) {
@@ -2352,14 +2352,14 @@ pub mod emitter {
         } else if (string_eq_p(s, str_lit!("nil")) || string_member_p(s, ctx_constants(c))) {
             put(str_lit!("()"), put(mangle(s), acc))
         } else if any_p(kayak_rt::as_proc(kayak_rt::closure1s((s,), |(s,), x: Str| {
-            has_prefix_p(x, string_append(str_lit!("%maker-item "), string_append(s, str_lit!(" "))))
+            has_prefix_p(x, kayak_rt::strings_appended(&[str_lit!("%maker-item "), s, str_lit!(" ")]))
         })), ctx_locals(c)) {
             // A module maker's item that takes the instance, given as a value: a
             // closure over the instance, of the item's arity (C434); its future
             // boxed in the async mode.
             let ws = split_words(after_prefix(car(filter(kayak_rt::as_proc(kayak_rt::closure1s((s,), |(s,), x: Str| {
-                has_prefix_p(x, string_append(str_lit!("%maker-item "), string_append(s, str_lit!(" "))))
-            })), ctx_locals(c))), string_append(str_lit!("%maker-item "), string_append(s, str_lit!(" ")))));
+                has_prefix_p(x, kayak_rt::strings_appended(&[str_lit!("%maker-item "), s, str_lit!(" ")]))
+            })), ctx_locals(c))), kayak_rt::strings_appended(&[str_lit!("%maker-item "), s, str_lit!(" ")])));
             let k = digits_number(car(ws));
             let args = words_of_sep(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), i: i64| {
                 string_append(str_lit!("a"), i64_to_string(i))
@@ -2382,18 +2382,18 @@ pub mod emitter {
             closured(c, kayak_rt::heap_cons(place, kayak_rt::heap_cons(str_lit!("maker_st"), kayak_rt::nil())), put(concat_strings(kayak_rt::heap_cons(str_lit!("kayak_rt::lambda"), kayak_rt::heap_cons(i64_to_string(k), kayak_rt::heap_cons(str_lit!("(move |"), kayak_rt::heap_cons(args, kayak_rt::heap_cons(str_lit!("| "), kayak_rt::heap_cons(if not(async_mode_p(c)) {
                 call
             } else if string_eq_p(car(cdr(ws)), str_lit!("1")) {
-                string_append(str_lit!("kayak_rt::suspend::body("), string_append(call, str_lit!(")")))
+                kayak_rt::strings_appended(&[str_lit!("kayak_rt::suspend::body("), call, str_lit!(")")])
             } else {
-                string_append(str_lit!("kayak_rt::suspend::boxed("), string_append(call, str_lit!(")")))
+                kayak_rt::strings_appended(&[str_lit!("kayak_rt::suspend::boxed("), call, str_lit!(")")])
             }, kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))))))), nil::<char>()), acc)
         } else if (async_mode_p(c) && any_p(kayak_rt::as_proc(kayak_rt::closure1s((s,), |(s,), x: Str| {
-            has_prefix_p(x, string_append(str_lit!("%maker-plain "), string_append(s, str_lit!(" "))))
+            has_prefix_p(x, kayak_rt::strings_appended(&[str_lit!("%maker-plain "), s, str_lit!(" ")]))
         })), ctx_locals(c))) {
             // A module maker's plain item given as a value, in the async mode: a
             // closure boxing its future, capturing nothing (C434).
             let ws = split_words(after_prefix(car(filter(kayak_rt::as_proc(kayak_rt::closure1s((s,), |(s,), x: Str| {
-                has_prefix_p(x, string_append(str_lit!("%maker-plain "), string_append(s, str_lit!(" "))))
-            })), ctx_locals(c))), string_append(str_lit!("%maker-plain "), string_append(s, str_lit!(" ")))));
+                has_prefix_p(x, kayak_rt::strings_appended(&[str_lit!("%maker-plain "), s, str_lit!(" ")]))
+            })), ctx_locals(c))), kayak_rt::strings_appended(&[str_lit!("%maker-plain "), s, str_lit!(" ")])));
             let k = digits_number(car(ws));
             let args = words_of_sep(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), i: i64| {
                 string_append(str_lit!("a"), i64_to_string(i))
@@ -2725,7 +2725,7 @@ pub mod emitter {
             if null_p(held) {
                 return acc;
             } else {
-                (held, i, acc) = (cdr(held), i64_plus(i, 1i64), put(string_append(str_lit!(" a"), string_append(i64_to_string(i), string_append(str_lit!(": Arena<"), string_append(car(held), str_lit!(">,"))))), acc));
+                (held, i, acc) = (cdr(held), i64_plus(i, 1i64), put(kayak_rt::strings_appended(&[str_lit!(" a"), i64_to_string(i), str_lit!(": Arena<"), car(held), str_lit!(">,")]), acc));
                 continue;
             }
         }
@@ -2737,7 +2737,7 @@ pub mod emitter {
             if null_p(held) {
                 return acc;
             } else {
-                (held, i, acc) = (cdr(held), i64_plus(i, 1i64), put(string_append(str_lit!("impl<"), string_append(bounded, string_append(str_lit!("> Holds<"), string_append(car(held), string_append(str_lit!("> for "), string_append(region, string_append(str_lit!("<"), string_append(lives, string_append(str_lit!("> { fn arena(&self) -> &Arena<"), string_append(car(held), string_append(str_lit!("> { &self.a"), string_append(i64_to_string(i), str_lit!(" } }"))))))))))))), put_nl(n, acc)));
+                (held, i, acc) = (cdr(held), i64_plus(i, 1i64), put(kayak_rt::strings_appended(&[str_lit!("impl<"), bounded, str_lit!("> Holds<"), car(held), str_lit!("> for "), region, str_lit!("<"), lives, str_lit!("> { fn arena(&self) -> &Arena<"), car(held), str_lit!("> { &self.a"), i64_to_string(i), str_lit!(" } }")]), put_nl(n, acc)));
                 continue;
             }
         }
@@ -2971,7 +2971,7 @@ pub mod emitter {
             if null_p(cs) {
                 return acc;
             } else if (char_eq_p(car(cs), '\\') || char_eq_p(car(cs), q)) {
-                (cs, acc) = (cdr(cs), string_append(acc, string_append(str_lit!("\\"), char_to_string(car(cs)))));
+                (cs, acc) = (cdr(cs), kayak_rt::strings_appended(&[acc, str_lit!("\\"), char_to_string(car(cs))]));
                 continue;
             } else {
                 (cs, acc) = (cdr(cs), string_append(acc, char_to_string(car(cs))));
@@ -2997,7 +2997,7 @@ pub mod emitter {
         let tagcase_ = d;
         if Sexp::__is_Lst(tagcase_) {
             let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
-            string_append(str_lit!("("), string_append(qs_items_text(xs, str_lit!("")), str_lit!(")")))
+            kayak_rt::strings_appended(&[str_lit!("("), qs_items_text(xs, str_lit!("")), str_lit!(")")])
         } else if Sexp::__is_Sym(tagcase_) {
             let (q, f, p,) = Sexp::__Sym(tagcase_);
             if (string_eq_p(q, str_lit!("#t")) || string_eq_p(q, str_lit!("#f")) || string_eq_p(q, str_lit!(".")) || qs_plain_p(q)) {
@@ -3038,7 +3038,7 @@ pub mod emitter {
                 (xs, acc) = (cdr(xs), qs_text(car(xs)));
                 continue;
             } else {
-                (xs, acc) = (cdr(xs), string_append(acc, string_append(str_lit!(" "), qs_text(car(xs)))));
+                (xs, acc) = (cdr(xs), kayak_rt::strings_appended(&[acc, str_lit!(" "), qs_text(car(xs))]));
                 continue;
             }
         }
@@ -3143,7 +3143,7 @@ pub mod emitter {
         if string_eq_p(how, str_lit!("-")) {
             acc
         } else if has_prefix_p(how, str_lit!("other:")) {
-            put(string_append(str_lit!(", kayak_rt::value::Shape::"), string_append(after_prefix(how, str_lit!("other:")), str_lit!(")"))), acc)
+            put(kayak_rt::strings_appended(&[str_lit!(", kayak_rt::value::Shape::"), after_prefix(how, str_lit!("other:")), str_lit!(")")]), acc)
         } else {
             put(str_lit!(")"), acc)
         }
@@ -3374,7 +3374,7 @@ pub mod emitter {
             str_lit!("Sum")
         }, concat_strings(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), l: Str| {
             let n = plain_name(mangle(l));
-            string_append(str_lit!("_"), string_append(i64_to_string(string_length_i64(n)), n))
+            kayak_rt::strings_appended(&[str_lit!("_"), i64_to_string(string_length_i64(n)), n])
         })), labels)))
     }
 
@@ -3739,7 +3739,7 @@ pub mod emitter {
             })), filter_typed(if string_eq_p(after_in(ls), str_lit!("")) {
                 name
             } else {
-                string_append(after_in(ls), string_append(str_lit!(" "), name))
+                kayak_rt::strings_appended(&[after_in(ls), str_lit!(" "), name])
             }, xs))
         } else { kayak_rt::data::no_variant() }
     }
@@ -3837,18 +3837,18 @@ pub mod emitter {
     /// Module `m`'s value `x`, from outside it (C107's `pub use`).
     #[inline]
     pub fn value_path(c: kayak_rt::data::DataAt<'static, Ctx>, m: Str, x: Str) -> Str {
-        string_append(module_path(c, m), string_append(str_lit!("::"), mangle(x)))
+        kayak_rt::strings_appended(&[module_path(c, m), str_lit!("::"), mangle(x)])
     }
 
     /// Module `m`'s type `t`, from outside it: a datatype's a handle (C478).
     pub fn type_path(c: kayak_rt::data::DataAt<'static, Ctx>, m: Str, t: Str) -> Str {
-        let path = string_append(if string_eq_p(m, str_lit!("Self")) {
+        let path = kayak_rt::strings_appended(&[if string_eq_p(m, str_lit!("Self")) {
             m
         } else {
             module_path(c, m)
-        }, string_append(str_lit!("::"), camel(t)));
-        if string_member_p(string_append(m, string_append(str_lit!(".."), t)), ctx_datatypes(c)) {
-            string_append(str_lit!("kayak_rt::data::DataAt<'static, "), string_append(path, str_lit!(">")))
+        }, str_lit!("::"), camel(t)]);
+        if string_member_p(kayak_rt::strings_appended(&[m, str_lit!(".."), t]), ctx_datatypes(c)) {
+            kayak_rt::strings_appended(&[str_lit!("kayak_rt::data::DataAt<'static, "), path, str_lit!(">")])
         } else {
             path
         }
@@ -3886,7 +3886,7 @@ pub mod emitter {
         } else if null_p(cdr(xs)) {
             car(xs)
         } else {
-            string_append(car(xs), string_append(sep, words_of_sep(cdr(xs), sep)))
+            kayak_rt::strings_appended(&[car(xs), sep, words_of_sep(cdr(xs), sep)])
         }
     }
 
@@ -4057,14 +4057,14 @@ pub mod emitter {
                     t = car(read_all(io_error_text(), str_lit!(""), 1i64));
                     continue;
                 } else if any_p(kayak_rt::as_proc(kayak_rt::closure1s((s,), |(s,), x: Str| {
-                    has_prefix_p(x, string_append(str_lit!("%maker-abbrev "), string_append(s, str_lit!(" "))))
+                    has_prefix_p(x, kayak_rt::strings_appended(&[str_lit!("%maker-abbrev "), s, str_lit!(" ")]))
                 })), ctx_locals(c)) {
                     // A module maker's type abbreviation (C437), written out where it is
                     // named, so that a procedure's type in it is at the place's
                     // lifetime, as one written in place is.
                     t = car(read_all(after_prefix(car(filter(kayak_rt::as_proc(kayak_rt::closure1s((s,), |(s,), x: Str| {
-                        has_prefix_p(x, string_append(str_lit!("%maker-abbrev "), string_append(s, str_lit!(" "))))
-                    })), ctx_locals(c))), string_append(str_lit!("%maker-abbrev "), string_append(s, str_lit!(" ")))), str_lit!(""), 1i64));
+                        has_prefix_p(x, kayak_rt::strings_appended(&[str_lit!("%maker-abbrev "), s, str_lit!(" ")]))
+                    })), ctx_locals(c))), kayak_rt::strings_appended(&[str_lit!("%maker-abbrev "), s, str_lit!(" ")])), str_lit!(""), 1i64));
                     continue;
                 } else if not(null_p(dotted(s))) {
                     return put(type_path(c, car(dotted(s)), car(cdr(dotted(s)))), acc);
@@ -4174,19 +4174,19 @@ pub mod emitter {
                     let fut = if string_eq_p(named, str_lit!("")) {
                         str_lit!("kayak_rt::suspend::Fut<")
                     } else {
-                        string_append(str_lit!("kayak_rt::suspend::FutAt<"), string_append(named, str_lit!(", ")))
+                        kayak_rt::strings_appended(&[str_lit!("kayak_rt::suspend::FutAt<"), named, str_lit!(", ")])
                     };
                     let body = if string_eq_p(named, str_lit!("")) {
                         str_lit!("kayak_rt::suspend::Body<")
                     } else {
-                        string_append(str_lit!("kayak_rt::suspend::BodyAt<"), string_append(named, str_lit!(", ")))
+                        kayak_rt::strings_appended(&[str_lit!("kayak_rt::suspend::BodyAt<"), named, str_lit!(", ")])
                     };
                     let params = items(third(xs));
-                    let acc = put(string_append(str_lit!("kayak_rt::Proc"), string_append(i64_to_string(size(params)), if sync {
+                    let acc = put(kayak_rt::strings_appended(&[str_lit!("kayak_rt::Proc"), i64_to_string(size(params)), if sync {
                         str_lit!("s<")
                     } else {
                         str_lit!("<")
-                    })), acc);
+                    }]), acc);
                     let acc = put(life, acc);
                     let acc = if null_p(params) {
                         acc
@@ -4207,12 +4207,12 @@ pub mod emitter {
                     });
                 } else if (sym_is_p(car(xs), str_lit!("place")) && string_member_p(string_append(str_lit!("%placeparam "), unquoted(sym_name(second(xs)))), ctx_locals(c))) {
                     let p = unquoted(sym_name(second(xs)));
-                    return put(string_append(str_lit!("&"), string_append(lifetime(p), string_append(str_lit!(" Place_"), camel(p)))), acc);
+                    return put(kayak_rt::strings_appended(&[str_lit!("&"), lifetime(p), str_lit!(" Place_"), camel(p)]), acc);
                 } else if sym_is_p(car(xs), str_lit!("place")) {
                     let r = unquoted(sym_name(second(xs)));
                     let lives = letrena_lifetimes(ctx_locals(c));
                     let life = lifetime(r);
-                    return put(string_append(str_lit!("&"), string_append(life, string_append(str_lit!(" Region_"), string_append(camel(r), string_append(str_lit!("<"), string_append(words_of_sep(onto(kayak_rt::heap_cons(life, lifetimes_before(lives, life)), type_params_in(ctx_locals(c))), str_lit!(", ")), str_lit!(">"))))))), acc);
+                    return put(kayak_rt::strings_appended(&[str_lit!("&"), life, str_lit!(" Region_"), camel(r), str_lit!("<"), words_of_sep(onto(kayak_rt::heap_cons(life, lifetimes_before(lives, life)), type_params_in(ctx_locals(c))), str_lit!(", ")), str_lit!(">")]), acc);
                 } else if (sym_is_p(car(xs), str_lit!("bloblet")) && not(null_p(typed_flat(c, t)))) {
                     return put(str_lit!(">"), put_flat(c, car(typed_flat(c, t)), put(str_lit!(", "), put_fields_tuple(c, cdr(items(second(xs))), put(str_lit!(", "), put(owner_lifetime(c, third(xs)), put(str_lit!("kayak_rt::TBlobletAt<"), acc)))))));
                 } else if sym_is_p(car(xs), str_lit!("bloblet")) {
@@ -4275,7 +4275,7 @@ pub mod emitter {
                 } else if head_is_p(car(xs), str_lit!("select")) {
                     // A module's family applied by `select` (C89): `m..t` applied.
                     let sel = items(car(xs));
-                    t = lst(kayak_rt::heap_cons(sym(string_append(sym_name(second(sel)), string_append(str_lit!(".."), sym_name(third(sel)))), str_lit!(""), 0i64), cdr(xs)), src_file, src_line, src_pos);
+                    t = lst(kayak_rt::heap_cons(sym(kayak_rt::strings_appended(&[sym_name(second(sel)), str_lit!(".."), sym_name(third(sel))]), str_lit!(""), 0i64), cdr(xs)), src_file, src_line, src_pos);
                     continue;
                 } else if {
                     let tagcase_ = car(xs);
@@ -4331,7 +4331,7 @@ pub mod emitter {
                             let acc = if null_p(parts) {
                                 acc
                             } else {
-                                put(string_append(str_lit!("<"), string_append(words_of_sep(parts, str_lit!(", ")), str_lit!(">"))), acc)
+                                put(kayak_rt::strings_appended(&[str_lit!("<"), words_of_sep(parts, str_lit!(", ")), str_lit!(">")]), acc)
                             };
                             if datatype {
                                 return put(str_lit!(">"), acc);
@@ -4959,6 +4959,18 @@ pub mod emitter {
     // constructor, a sum at its payload's type, a product its struct); a
     // recursive part a function of its own (`fxd_N`, hoisted: `put-dec-fns`).
 
+    // The strings a `string-append`'s arguments `xs` join (C706): each, but a
+    // `string-append` call's, whose own are in its place, in order.
+    pub fn appended_parts(c: kayak_rt::data::DataAt<'static, Ctx>, xs: Sexps) -> Sexps {
+        if null_p(xs) {
+            nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+        } else if (head_is_p(car(xs), str_lit!("string-append")) && string_eq_p(local_kind(str_lit!("string-append"), ctx_locals(c)), str_lit!(""))) {
+            onto(appended_parts(c, cdr(items(car(xs)))), appended_parts(c, cdr(xs)))
+        } else {
+            kayak_rt::heap_cons(car(xs), appended_parts(c, cdr(xs)))
+        }
+    }
+
     // The kayak-rt function of a little-endian read kfx writes as one
     // (C701): `bytes_s64_le_i64` of `(int->i64 (bytes-s64-ref B (i64->int I)
     // 'little))`, `bytes_u32_le_i64` of `bytes-u32-ref`'s; `` if `xs` is no
@@ -5063,7 +5075,7 @@ pub mod emitter {
         let h = sym_name(car(xs));
         if string_eq_p(h, str_lit!("int")) {
             let k = dec_int_of(second(xs));
-            let read = string_append(str_lit!("r.int(kayak_rt::fxdata::Kind::"), string_append(dec_kind_name(k), str_lit!(")?")));
+            let read = kayak_rt::strings_appended(&[str_lit!("r.int(kayak_rt::fxdata::Kind::"), dec_kind_name(k), str_lit!(")?")]);
             let conv = if i64_eq(k, 12i64) {
                 str_lit!("int_to_i8")
             } else if i64_eq(k, 13i64) {
@@ -5109,7 +5121,7 @@ pub mod emitter {
         } else if string_eq_p(h, str_lit!("kinds")) {
             put(str_lit!("])?"), put_dec_kinds(cdr(xs), put(str_lit!("r.atoms(&["), acc)))
         } else if string_eq_p(h, str_lit!("list")) {
-            put(str_lit!("))?"), put_dec(c, second(xs), put(string_append(str_lit!("r.list(&"), string_append(dec_reader(), str_lit!(" Ok("))), acc)))
+            put(str_lit!("))?"), put_dec(c, second(xs), put(kayak_rt::strings_appended(&[str_lit!("r.list(&"), dec_reader(), str_lit!(" Ok(")]), acc)))
         } else if string_eq_p(h, str_lit!("product")) {
             let ty = rev_to_string(put_type(c, second(xs), nil::<char>()));
             let name = if _lt(string_search(ty, str_lit!("<"), int_lit(0)), int_lit(0)) {
@@ -5118,7 +5130,7 @@ pub mod emitter {
                 substring(ty, int_lit(0), string_search(ty, str_lit!("<"), int_lit(0)))
             };
             let fs = items(third(xs));
-            let acc = put(string_append(str_lit!("r.node("), string_append(dec_reader(), str_lit!(" { let k = r.open(kayak_rt::fxdata::T_PRODUCT)?; let v = "))), acc);
+            let acc = put(kayak_rt::strings_appended(&[str_lit!("r.node("), dec_reader(), str_lit!(" { let k = r.open(kayak_rt::fxdata::T_PRODUCT)?; let v = ")]), acc);
             let acc = put(name, acc);
             let acc = if null_p(fs) {
                 acc
@@ -5127,19 +5139,19 @@ pub mod emitter {
             };
             put(str_lit!("; r.close(k); Ok(v) })?"), acc)
         } else if string_eq_p(h, str_lit!("pair")) {
-            let acc = put(string_append(str_lit!("r.node("), string_append(dec_reader(), str_lit!(" { let k = r.open(kayak_rt::fxdata::T_PAIR)?; let a = "))), acc);
+            let acc = put(kayak_rt::strings_appended(&[str_lit!("r.node("), dec_reader(), str_lit!(" { let k = r.open(kayak_rt::fxdata::T_PAIR)?; let a = ")]), acc);
             let acc = put_dec(c, third(xs), acc);
             let acc = put(str_lit!("; let d = "), acc);
             let acc = put_dec(c, fourth(xs), acc);
             put(str_lit!("; r.close(k); Ok(kayak_rt::value::cons(a, d)) })?"), acc)
         } else if string_eq_p(h, str_lit!("sum")) {
-            let acc = put(string_append(str_lit!("r.node("), string_append(dec_reader(), str_lit!(" { let (k, a) = r.open_sum("))), acc);
+            let acc = put(kayak_rt::strings_appended(&[str_lit!("r.node("), dec_reader(), str_lit!(" { let (k, a) = r.open_sum(")]), acc);
             let acc = put(i64_to_string(size(cdr(xs))), acc);
             let acc = put(str_lit!(")?; let v = match a { "), acc);
             let acc = put_dec_arms(c, cdr(xs), 0i64, acc);
             put(str_lit!("_ => unreachable!() }; r.close(k); Ok(v) })?"), acc)
         } else if string_eq_p(h, str_lit!("dt")) {
-            let acc = put(string_append(str_lit!("r.node("), string_append(dec_reader(), str_lit!(" { let (k, a) = r.open_sum("))), acc);
+            let acc = put(kayak_rt::strings_appended(&[str_lit!("r.node("), dec_reader(), str_lit!(" { let (k, a) = r.open_sum(")]), acc);
             let acc = put(i64_to_string(size(cdr(cdr(xs)))), acc);
             let acc = put(str_lit!(")?; let v = match a { "), acc);
             let acc = put_dec_ctors(c, cdr(cdr(xs)), 0i64, acc);
@@ -5201,7 +5213,7 @@ pub mod emitter {
         } else {
             let xs = items(car(ctors));
             let fs = items(third(items(second(xs))));
-            let acc = put(string_append(i64_to_string(k), string_append(str_lit!(" => r.node("), string_append(dec_reader(), str_lit!(" { let k = r.open(kayak_rt::fxdata::T_PRODUCT)?; let v = ")))), acc);
+            let acc = put(kayak_rt::strings_appended(&[i64_to_string(k), str_lit!(" => r.node("), dec_reader(), str_lit!(" { let k = r.open(kayak_rt::fxdata::T_PRODUCT)?; let v = ")]), acc);
             let acc = put(mangle(dec_bare(sym_name(car(xs)))), acc);
             let acc = put(str_lit!("("), acc);
             let acc = put_dec_seq(c, fs, acc);
@@ -5265,7 +5277,7 @@ pub mod emitter {
             }
         } else if (ok_value_p(t) && not(control_p(e)) && not(abort_p(c, e))) {
             put(str_lit!(")"), put_exp(c, e, n, value(), put(str_lit!("Ok("), acc)))
-        } else if (not(string_eq_p(fact_in(fs, e, str_lit!("lift-suspend")), str_lit!(""))) && not(string_member_p(string_append(str_lit!("%lifted "), string_append(datum_file(e), i64_to_string(datum_pos(e)))), ctx_locals(c)))) {
+        } else if (not(string_eq_p(fact_in(fs, e, str_lit!("lift-suspend")), str_lit!(""))) && not(string_member_p(kayak_rt::strings_appended(&[str_lit!("%lifted "), datum_file(e), i64_to_string(datum_pos(e))]), ctx_locals(c)))) {
             // A procedure that cannot suspend where one that may is wanted: a
             // closure that returns its value, `Ok` unless it is a `Result`
             // already, as a future (C45).
@@ -5275,7 +5287,7 @@ pub mod emitter {
             } else {
                 fact_in(fs, e, str_lit!("lift-suspend "))
             });
-            let lifted = with_locals(c, kayak_rt::heap_cons(string_append(str_lit!("%lifted "), string_append(datum_file(e), i64_to_string(datum_pos(e)))), kayak_rt::nil()));
+            let lifted = with_locals(c, kayak_rt::heap_cons(kayak_rt::strings_appended(&[str_lit!("%lifted "), datum_file(e), i64_to_string(datum_pos(e))]), kayak_rt::nil()));
             if (async_mode_p(c) && fallible) {
                 // In the async mode, a future that may abort already (C376).
                 put_exp(lifted, e, n, value(), acc)
@@ -5291,7 +5303,7 @@ pub mod emitter {
                     } else {
                         str_lit!("| kayak_rt::suspend::body(async move { Ok((")
                     }, acc);
-                    let acc = rev_onto(unwrapped_sync(reverse(put_exp(with_locals(c, kayak_rt::heap_cons(string_append(str_lit!("%lifted "), string_append(datum_file(e), i64_to_string(datum_pos(e)))), kayak_rt::nil())), e, n, value(), nil::<char>()))), acc);
+                    let acc = rev_onto(unwrapped_sync(reverse(put_exp(with_locals(c, kayak_rt::heap_cons(kayak_rt::strings_appended(&[str_lit!("%lifted "), datum_file(e), i64_to_string(datum_pos(e))]), kayak_rt::nil())), e, n, value(), nil::<char>()))), acc);
                     let acc = put(str_lit!(").call("), acc);
                     let acc = put_arg_names(0i64, lift, acc);
                     put(if fallible {
@@ -5301,7 +5313,7 @@ pub mod emitter {
                     }, acc)
                 }, acc)
             }
-        } else if ((not(string_eq_p(fact_in(fs, e, str_lit!("mark-unlift ")), str_lit!(""))) || not(string_eq_p(fact_in(fs, e, str_lit!("mark-unlift-fallible ")), str_lit!("")))) && not(string_member_p(string_append(str_lit!("%unlifted "), string_append(datum_file(e), i64_to_string(datum_pos(e)))), ctx_locals(c)))) {
+        } else if ((not(string_eq_p(fact_in(fs, e, str_lit!("mark-unlift ")), str_lit!(""))) || not(string_eq_p(fact_in(fs, e, str_lit!("mark-unlift-fallible ")), str_lit!("")))) && not(string_member_p(kayak_rt::strings_appended(&[str_lit!("%unlifted "), datum_file(e), i64_to_string(datum_pos(e))]), ctx_locals(c)))) {
             // A mark's procedure, a future's (C106), where one that cannot suspend
             // is wanted: a closure that runs it to its end.
             closured(c, nil::<Str>(), {
@@ -5315,7 +5327,7 @@ pub mod emitter {
                 let acc = put(str_lit!("(move |"), acc);
                 let acc = put_arg_names(0i64, arity, acc);
                 let acc = put(str_lit!("| kayak_rt::suspend::block(("), acc);
-                let acc = rev_onto(unwrapped_sync(reverse(put_exp(with_locals(c, kayak_rt::heap_cons(string_append(str_lit!("%unlifted "), string_append(datum_file(e), i64_to_string(datum_pos(e)))), kayak_rt::nil())), e, n, value(), nil::<char>()))), acc);
+                let acc = rev_onto(unwrapped_sync(reverse(put_exp(with_locals(c, kayak_rt::heap_cons(kayak_rt::strings_appended(&[str_lit!("%unlifted "), datum_file(e), i64_to_string(datum_pos(e))]), kayak_rt::nil())), e, n, value(), nil::<char>()))), acc);
                 let acc = put(str_lit!(").call("), acc);
                 let acc = put_arg_names(0i64, arity, acc);
                 put(if fallible {
@@ -5324,11 +5336,11 @@ pub mod emitter {
                     str_lit!(")).unwrap_or_else(|u| unreachable_unwind(u))")
                 }, acc)
             }, acc)
-        } else if (not(string_eq_p(fact_in(fs, e, str_lit!("lift ")), str_lit!(""))) && not(string_member_p(string_append(str_lit!("%lifted "), string_append(datum_file(e), i64_to_string(datum_pos(e)))), ctx_locals(c)))) {
+        } else if (not(string_eq_p(fact_in(fs, e, str_lit!("lift ")), str_lit!(""))) && not(string_member_p(kayak_rt::strings_appended(&[str_lit!("%lifted "), datum_file(e), i64_to_string(datum_pos(e))]), ctx_locals(c)))) {
             // A procedure that cannot abort where one that may is wanted: a
             // closure that returns its value `Ok`.
             if async_mode_p(c) {
-                put_ok_lift(with_locals(c, kayak_rt::heap_cons(string_append(str_lit!("%lifted "), string_append(datum_file(e), i64_to_string(datum_pos(e)))), kayak_rt::nil())), e, n, digits_number(fact_in(fs, e, str_lit!("lift "))), acc)
+                put_ok_lift(with_locals(c, kayak_rt::heap_cons(kayak_rt::strings_appended(&[str_lit!("%lifted "), datum_file(e), i64_to_string(datum_pos(e))]), kayak_rt::nil())), e, n, digits_number(fact_in(fs, e, str_lit!("lift "))), acc)
             } else {
                 closured(c, nil::<Str>(), {
                     let lift = digits_number(fact_in(fs, e, str_lit!("lift ")));
@@ -5336,28 +5348,28 @@ pub mod emitter {
                     let acc = put(str_lit!("(move |"), acc);
                     let acc = put_arg_names(0i64, lift, acc);
                     let acc = put(str_lit!("| Ok(("), acc);
-                    let acc = rev_onto(unwrapped_sync(reverse(put_exp(with_locals(c, kayak_rt::heap_cons(string_append(str_lit!("%lifted "), string_append(datum_file(e), i64_to_string(datum_pos(e)))), kayak_rt::nil())), e, n, value(), nil::<char>()))), acc);
+                    let acc = rev_onto(unwrapped_sync(reverse(put_exp(with_locals(c, kayak_rt::heap_cons(kayak_rt::strings_appended(&[str_lit!("%lifted "), datum_file(e), i64_to_string(datum_pos(e))]), kayak_rt::nil())), e, n, value(), nil::<char>()))), acc);
                     let acc = put(str_lit!(").call("), acc);
                     let acc = put_arg_names(0i64, lift, acc);
                     put(str_lit!(")))"), acc)
                 }, acc)
             }
         } else if not(string_eq_p(fact_in(fs, e, str_lit!("box none ")), str_lit!(""))) {
-            error(string_append(str_lit!("kfx: "), string_append(datum_file(e), string_append(str_lit!(": a union's member KFX cannot give for it yet (C75): "), fact_in(fs, e, str_lit!("box none "))))))
+            error(kayak_rt::strings_appended(&[str_lit!("kfx: "), datum_file(e), str_lit!(": a union's member KFX cannot give for it yet (C75): "), fact_in(fs, e, str_lit!("box none "))]))
         } else if not(string_eq_p(fact_in(fs, e, str_lit!("unbox-none ")), str_lit!(""))) {
-            error(string_append(str_lit!("kfx: "), string_append(datum_file(e), string_append(str_lit!(": a union's member KFX cannot take out of it yet (C75): "), fact_in(fs, e, str_lit!("unbox-none "))))))
-        } else if (not(string_eq_p(fact_in(fs, e, str_lit!("wrap ")), str_lit!(""))) && not(string_member_p(string_append(str_lit!("%wrapped "), string_append(datum_file(e), i64_to_string(datum_pos(e)))), ctx_locals(c)))) {
+            error(kayak_rt::strings_appended(&[str_lit!("kfx: "), datum_file(e), str_lit!(": a union's member KFX cannot take out of it yet (C75): "), fact_in(fs, e, str_lit!("unbox-none "))]))
+        } else if (not(string_eq_p(fact_in(fs, e, str_lit!("wrap ")), str_lit!(""))) && not(string_member_p(kayak_rt::strings_appended(&[str_lit!("%wrapped "), datum_file(e), i64_to_string(datum_pos(e))]), ctx_locals(c)))) {
             // A procedure given where one of a union's parameters or result is
             // wanted (C82): a closure boxing each argument and the result; in
             // the async mode, the result its future's (C376).
             closured(c, nil::<Str>(), {
                 let hows = map(kayak_rt::as_proc(sym_name), read_all(fact_in(fs, e, str_lit!("wrap ")), str_lit!(""), 1i64));
                 let arity = i64_minus(size(hows), 1i64);
-                let acc = put(string_append(str_lit!("lambda"), string_append(i64_to_string(arity), if mfact_p(c, e, str_lit!("wrap-sync")) {
+                let acc = put(kayak_rt::strings_appended(&[str_lit!("lambda"), i64_to_string(arity), if mfact_p(c, e, str_lit!("wrap-sync")) {
                     str_lit!("s(move |")
                 } else {
                     str_lit!("(move |")
-                })), nil::<char>());
+                }]), nil::<char>());
                 let acc = put_arg_names(0i64, arity, acc);
                 let acc = put(str_lit!("| "), acc);
                 let acc = if async_mode_p(c) {
@@ -5367,7 +5379,7 @@ pub mod emitter {
                 };
                 let acc = put_box_open(last(hows), acc);
                 let acc = put(str_lit!("("), acc);
-                let acc = rev_onto(unwrapped_sync(reverse(put_exp(with_locals(c, kayak_rt::heap_cons(string_append(str_lit!("%wrapped "), string_append(datum_file(e), i64_to_string(datum_pos(e)))), kayak_rt::nil())), e, n, value(), nil::<char>()))), acc);
+                let acc = rev_onto(unwrapped_sync(reverse(put_exp(with_locals(c, kayak_rt::heap_cons(kayak_rt::strings_appended(&[str_lit!("%wrapped "), datum_file(e), i64_to_string(datum_pos(e))]), kayak_rt::nil())), e, n, value(), nil::<char>()))), acc);
                 let acc = put(str_lit!(").call("), acc);
                 let acc = put_boxed_args(hows, 0i64, arity, acc);
                 let acc = put(if async_mode_p(c) {
@@ -5396,7 +5408,7 @@ pub mod emitter {
             // which no expression of type `nil` computes otherwise; and `'()`
             // given for a datum (C429: Fixpt's expander's `(atom '() a b x)`).
             put(str_lit!("kayak_rt::value::Value::Nil"), acc)
-        } else if (not(string_eq_p(fact_in(fs, e, str_lit!("box ")), str_lit!(""))) && not(string_member_p(string_append(str_lit!("%boxed "), string_append(datum_file(e), i64_to_string(datum_pos(e)))), ctx_locals(c)))) {
+        } else if (not(string_eq_p(fact_in(fs, e, str_lit!("box ")), str_lit!(""))) && not(string_member_p(kayak_rt::strings_appended(&[str_lit!("%boxed "), datum_file(e), i64_to_string(datum_pos(e))]), ctx_locals(c)))) {
             // A member given for its union (C75): boxed, a scalar as it is, a
             // list as `nil` or its pair, another shape behind `Any`.
             let how = fact_in(fs, e, str_lit!("box "));
@@ -5409,17 +5421,17 @@ pub mod emitter {
             } else {
                 str_lit!("kayak_rt::value::other(")
             }, acc);
-            let acc = rev_onto(unwrapped_sync(reverse(put_exp(with_locals(c, kayak_rt::heap_cons(string_append(str_lit!("%boxed "), string_append(datum_file(e), i64_to_string(datum_pos(e)))), kayak_rt::nil())), e, n, value(), nil::<char>()))), acc);
+            let acc = rev_onto(unwrapped_sync(reverse(put_exp(with_locals(c, kayak_rt::heap_cons(kayak_rt::strings_appended(&[str_lit!("%boxed "), datum_file(e), i64_to_string(datum_pos(e))]), kayak_rt::nil())), e, n, value(), nil::<char>()))), acc);
             put(if has_prefix_p(how, str_lit!("other ")) {
-                string_append(str_lit!(", kayak_rt::value::Shape::"), string_append(after_prefix(how, str_lit!("other ")), str_lit!(")")))
+                kayak_rt::strings_appended(&[str_lit!(", kayak_rt::value::Shape::"), after_prefix(how, str_lit!("other ")), str_lit!(")")])
             } else {
                 str_lit!(")")
             }, acc)
-        } else if (not(string_eq_p(unboxing_in(fs, e), str_lit!(""))) && not(string_member_p(string_append(str_lit!("%unboxed "), string_append(datum_file(e), i64_to_string(datum_pos(e)))), ctx_locals(c)))) {
+        } else if (not(string_eq_p(unboxing_in(fs, e), str_lit!(""))) && not(string_member_p(kayak_rt::strings_appended(&[str_lit!("%unboxed "), datum_file(e), i64_to_string(datum_pos(e))]), ctx_locals(c)))) {
             // A union narrowed to a member (C75): unboxed, at the member's type.
             let acc = put(unboxing_in(fs, e), put(str_lit!("kayak_rt::value::"), acc));
             let acc = put(str_lit!(">("), put_unboxed_type(c, unboxing_in(fs, e), unboxed_type_in(fs, e), put(str_lit!("::<"), acc)));
-            let acc = put_exp(with_locals(c, kayak_rt::heap_cons(string_append(str_lit!("%unboxed "), string_append(datum_file(e), i64_to_string(datum_pos(e)))), kayak_rt::nil())), e, n, value(), acc);
+            let acc = put_exp(with_locals(c, kayak_rt::heap_cons(kayak_rt::strings_appended(&[str_lit!("%unboxed "), datum_file(e), i64_to_string(datum_pos(e))]), kayak_rt::nil())), e, n, value(), acc);
             put(str_lit!(")"), acc)
         } else {
             let tagcase_ = e;
@@ -5481,11 +5493,11 @@ pub mod emitter {
                         }));
                         let prim = (async_mode_p(c) && (fact_at_p(c, e, str_lit!("prim-ref")) || string_member_p(s, prelude_names()) || fact_at_p(c, e, str_lit!("leaf-ref")) || (string_eq_p(local_kind(s, ctx_locals(c)), str_lit!("item")) && item_constructor_p(c, s))));
                         let fallible = (not(async_mode_p(c)) || fact_at_p(c, e, str_lit!("proc-value-fallible")));
-                        let acc = put(string_append(str_lit!("lambda"), string_append(i64_to_string(arity), if async_mode_p(c) {
+                        let acc = put(kayak_rt::strings_appended(&[str_lit!("lambda"), i64_to_string(arity), if async_mode_p(c) {
                             str_lit!("s(move |")
                         } else {
                             str_lit!("(move |")
-                        })), nil::<char>());
+                        }]), nil::<char>());
                         let acc = put_arg_names(0i64, arity, acc);
                         let acc = put(if (prim && fallible) {
                             str_lit!("| kayak_rt::suspend::body(async move { (")
@@ -5582,7 +5594,18 @@ pub mod emitter {
             let tagcase_ = car(xs);
             if Sexp::__is_Sym(tagcase_) {
                 let (h, at_file, at_pos,) = Sexp::__Sym(tagcase_);
-                if ((string_eq_p(h, str_lit!("string-append")) || string_eq_p(h, str_lit!("append"))) && i64_gt(size(xs), 3i64) && string_eq_p(local_kind(h, ctx_locals(c)), str_lit!(""))) {
+                if (string_eq_p(h, str_lit!("string-append")) && string_eq_p(local_kind(h, ctx_locals(c)), str_lit!("")) && (i64_gt(size(xs), 3i64) || any_p(kayak_rt::as_proc(kayak_rt::closure1s((), |(), a: kayak_rt::data::DataAt<'static, Sexp>| {
+                    head_is_p(a, str_lit!("string-append"))
+                })), cdr(xs)))) {
+                    // `string-append` of more than two, or of a `string-append` among
+                    // its arguments (C706): every string, the nested calls' too, joined
+                    // at once (kayak-rt's `strings_appended`), each copied once, where
+                    // pairwise each round copied all joined so far.
+                    let ps = appended_parts(c, cdr(xs));
+                    let acc = put(str_lit!("kayak_rt::strings_appended(&["), acc);
+                    let acc = put_joined(c, ps, str_lit!(", "), n, acc);
+                    return put(str_lit!("])"), acc);
+                } else if ((string_eq_p(h, str_lit!("string-append")) || string_eq_p(h, str_lit!("append"))) && i64_gt(size(xs), 3i64) && string_eq_p(local_kind(h, ctx_locals(c)), str_lit!(""))) {
                     // FX-26's `string-append` and `append` of more than two (C116):
                     // each onto the rest's.
                     xs = kayak_rt::heap_cons(car(xs), kayak_rt::heap_cons(second(xs), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(car(xs), cdr(cdr(xs))), str_lit!(""), 0i64, 0i64), kayak_rt::nil())));
@@ -5592,7 +5615,7 @@ pub mod emitter {
                     // `bytes-u32-ref` (C701): kayak-rt's `i64` read, the same
                     // value, no `int` made between (a segment's reads, lib/db.kfx).
                     let r = items(second(xs));
-                    let acc = put(string_append(str_lit!("kayak_rt::"), string_append(le_read_fn(c, xs), str_lit!("("))), acc);
+                    let acc = put(kayak_rt::strings_appended(&[str_lit!("kayak_rt::"), le_read_fn(c, xs), str_lit!("(")]), acc);
                     let acc = put_exp(c, second(r), n, value(), acc);
                     let acc = put(str_lit!(", "), acc);
                     let acc = put_exp(c, second(items(third(r))), n, value(), acc);
@@ -5885,7 +5908,7 @@ pub mod emitter {
             let out = with_locals(out, if null_p(path) {
                 kayak_rt::heap_cons(name, kayak_rt::nil())
             } else {
-                kayak_rt::heap_cons(string_append(str_lit!("%fnalias "), string_append(name, string_append(str_lit!(" "), list_to_string(path)))), kayak_rt::nil())
+                kayak_rt::heap_cons(kayak_rt::strings_appended(&[str_lit!("%fnalias "), name, str_lit!(" "), list_to_string(path)]), kayak_rt::nil())
             });
             let_bound(c, cdr(bindings), n, seq, out)
         }
@@ -6219,7 +6242,7 @@ pub mod emitter {
         let acc = put(str_lit!("let tagcase_ = "), acc);
         let acc = put_exp(c, car(xs), n, value(), acc);
         let acc = put_nl(n, put(str_lit!(";"), acc));
-        let acc = put(string_append(str_lit!("match tagcase_.tag("), string_append(car(found), str_lit!(") {"))), acc);
+        let acc = put(kayak_rt::strings_appended(&[str_lit!("match tagcase_.tag("), car(found), str_lit!(") {")]), acc);
         let acc = put_flat_arms(c, second_string(found), cdr(xs), i64_plus(n, 1i64), t, acc);
         let acc = if any_p(kayak_rt::as_proc(kayak_rt::closure1s((), |(), a: kayak_rt::data::DataAt<'static, Sexp>| {
             sym_is_p(car(items(a)), str_lit!("else"))
@@ -6245,11 +6268,11 @@ pub mod emitter {
                 string_append(number_text(car(arm)), str_lit!(" => {"))
             }, acc);
             let acc = put_nl(i64_plus(n, 1i64), acc);
-            let acc = put(string_append(str_lit!("let "), string_append(mangle(x), if else_p {
+            let acc = put(kayak_rt::strings_appended(&[str_lit!("let "), mangle(x), if else_p {
                 str_lit!(" = tagcase_;")
             } else {
-                string_append(str_lit!(" = tagcase_.field("), string_append(off, str_lit!(");")))
-            })), acc);
+                kayak_rt::strings_appended(&[str_lit!(" = tagcase_.field("), off, str_lit!(");")])
+            }]), acc);
             let acc = put_nl(i64_plus(n, 1i64), acc);
             let acc = put_stmts(with_locals(c, kayak_rt::heap_cons(x, kayak_rt::nil())), cdr(cdr(arm)), i64_plus(n, 1i64), hide(t, kayak_rt::heap_cons(x, kayak_rt::nil())), acc);
             let acc = put(str_lit!("}"), put_nl(n, acc));
@@ -6432,11 +6455,11 @@ pub mod emitter {
             } else {
                 str_lit!("%infallible")
             }, names)));
-            let acc = put(string_append(str_lit!("lambda"), string_append(i64_to_string(size(params)), if mfact_p(c, lam, str_lit!("sync")) {
+            let acc = put(kayak_rt::strings_appended(&[str_lit!("lambda"), i64_to_string(size(params)), if mfact_p(c, lam, str_lit!("sync")) {
                 str_lit!("s(move |")
             } else {
                 str_lit!("(move |")
-            })), nil::<char>());
+            }]), nil::<char>());
             let acc = put_sep(kayak_rt::as_proc(kayak_rt::closure2s((c,), |(c,), p: kayak_rt::data::DataAt<'static, Sexp>, acc: List<char>| {
                 let tagcase_ = p;
                 if Sexp::__is_Lst(tagcase_) {
@@ -6570,7 +6593,7 @@ pub mod emitter {
             } else if (string_member_p(h, runner_io_names()) && tasks_here_p(c) && fact_at_p(c, e, str_lit!("prim-call")) && string_eq_p(local_kind(h, ctx_locals(c)), str_lit!(""))) {
                 // In the async mode, I/O that may wait, the runner's (C381): a
                 // future awaited, the task waiting as a task.
-                return put_question(c, e, put(str_lit!(").await"), put_joined(c, xs, str_lit!(", "), n, put(string_append(str_lit!("kayak_rt::async_io::"), string_append(mangle(h), str_lit!("("))), acc))));
+                return put_question(c, e, put(str_lit!(").await"), put_joined(c, xs, str_lit!(", "), n, put(kayak_rt::strings_appended(&[str_lit!("kayak_rt::async_io::"), mangle(h), str_lit!("(")]), acc))));
             } else if (process_call_p(h) && tasks_here_p(c)) {
                 // In the async mode, a task's (C380): a wait, `receive` or
                 // `icell-get`, a future awaited.
@@ -6578,11 +6601,11 @@ pub mod emitter {
                     str_lit!(").await")
                 } else {
                     str_lit!(")")
-                }, put_joined(c, xs, str_lit!(", "), n, put(string_append(str_lit!("kayak_rt::async_process::"), string_append(mangle(h), str_lit!("("))), acc)));
+                }, put_joined(c, xs, str_lit!(", "), n, put(kayak_rt::strings_appended(&[str_lit!("kayak_rt::async_process::"), mangle(h), str_lit!("(")]), acc)));
             } else if process_call_p(h) {
                 // A form of processes that is a call (C101): the runtime's, whatever
                 // the program names so.
-                return put(str_lit!(")"), put_joined(c, xs, str_lit!(", "), n, put(string_append(str_lit!("kayak_rt::process::"), string_append(mangle(h), str_lit!("("))), acc)));
+                return put(str_lit!(")"), put_joined(c, xs, str_lit!(", "), n, put(kayak_rt::strings_appended(&[str_lit!("kayak_rt::process::"), mangle(h), str_lit!("(")]), acc)));
             } else if string_eq_p(h, str_lit!("spawn")) {
                 return put_process(c, e, xs, n, put(if async_mode_p(c) {
                     str_lit!("kayak_rt::async_process::spawn_env(")
@@ -6766,15 +6789,15 @@ pub mod emitter {
                 let ready = (async_mode_p(c) && head_is_p(typ, str_lit!("subr")));
                 let acc = put(str_lit!("kayak_rt::as_proc("), acc);
                 let acc = if ready {
-                    put(string_append(str_lit!("kayak_rt::suspend::ready"), string_append(arity, if fallible_effect_p(c, second(items(typ))) {
+                    put(kayak_rt::strings_appended(&[str_lit!("kayak_rt::suspend::ready"), arity, if fallible_effect_p(c, second(items(typ))) {
                         str_lit!("_body(")
                     } else {
                         str_lit!("(")
-                    })), acc)
+                    }]), acc)
                 } else {
                     acc
                 };
-                let acc = put(string_append(str_lit!("kayak_rt::native_procedure"), string_append(arity, str_lit!("::<"))), acc);
+                let acc = put(kayak_rt::strings_appended(&[str_lit!("kayak_rt::native_procedure"), arity, str_lit!("::<")]), acc);
                 let acc = put_sep(kayak_rt::as_proc(kayak_rt::closure2s((c,), |(c,), p: kayak_rt::data::DataAt<'static, Sexp>, acc: List<char>| {
                     if head_is_p(p, str_lit!("subr")) {
                         put(str_lit!("_"), acc)
@@ -6864,9 +6887,9 @@ pub mod emitter {
                 let k = number_text(second(xs));
                 let acc = put(str_lit!("{ let blob__ = "), acc);
                 let acc = put_exp(c, car(xs), n, value(), acc);
-                let acc = put(string_append(str_lit!("; blob__.fields()."), string_append(k, str_lit!(".set("))), acc);
+                let acc = put(kayak_rt::strings_appended(&[str_lit!("; blob__.fields()."), k, str_lit!(".set(")]), acc);
                 let acc = put_exp(c, third(xs), n, value(), acc);
-                return put(string_append(str_lit!("); kayak_rt::bloblet_written(blob__, "), string_append(k, str_lit!(") }"))), acc);
+                return put(kayak_rt::strings_appended(&[str_lit!("); kayak_rt::bloblet_written(blob__, "), k, str_lit!(") }")]), acc);
             } else if (string_eq_p(h, str_lit!("blobref-variant!")) && string_eq_p(local_kind(h, ctx_locals(c)), str_lit!(""))) {
                 // Its tag written, the label as it is, and a blobref to the variant (C33).
                 return put(str_lit!(")"), put(words_of_sep(split_words(fact_with(c, e, str_lit!("blob-variant "))), str_lit!(", ")), put(str_lit!(").variant("), put_exp(c, car(xs), n, value(), put(str_lit!("("), acc)))));
@@ -7008,33 +7031,33 @@ pub mod emitter {
         })), datums_in(cdr(xs)))));
         let n1 = i64_plus(n, 1i64);
         let acc = put_nl(n1, put(str_lit!("{"), acc));
-        let acc = put(string_append(str_lit!("struct "), string_append(region, string_append(str_lit!("<"), string_append(lives_bounded, str_lit!("> {"))))), acc);
+        let acc = put(kayak_rt::strings_appended(&[str_lit!("struct "), region, str_lit!("<"), lives_bounded, str_lit!("> {")]), acc);
         let acc = put_held_fields(held, 0i64, acc);
-        let acc = put(string_append(str_lit!(" phantom_: std::marker::PhantomData<("), string_append(words_of_sep(onto(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), l: Str| {
-            string_append(str_lit!("&"), string_append(l, str_lit!(" ()")))
-        })), kayak_rt::heap_cons(life, outer)), tvars), str_lit!(", ")), str_lit!(",)> }"))), acc);
+        let acc = put(kayak_rt::strings_appended(&[str_lit!(" phantom_: std::marker::PhantomData<("), words_of_sep(onto(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), l: Str| {
+            kayak_rt::strings_appended(&[str_lit!("&"), l, str_lit!(" ()")])
+        })), kayak_rt::heap_cons(life, outer)), tvars), str_lit!(", ")), str_lit!(",)> }")]), acc);
         let acc = put_nl(n1, acc);
-        let acc = put(string_append(str_lit!("impl<"), string_append(lives_bounded, string_append(str_lit!("> Default for "), string_append(region, string_append(str_lit!("<"), string_append(lives, string_append(str_lit!("> { fn default() -> Self { "), string_append(region, string_append(str_lit!(" { "), string_append(run_together_strings(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), i: i64| {
-            string_append(str_lit!("a"), string_append(i64_to_string(i), str_lit!(": Arena::default(), ")))
-        })), counting(0i64, size(held)))), str_lit!("phantom_: std::marker::PhantomData } } }"))))))))))), acc);
+        let acc = put(kayak_rt::strings_appended(&[str_lit!("impl<"), lives_bounded, str_lit!("> Default for "), region, str_lit!("<"), lives, str_lit!("> { fn default() -> Self { "), region, str_lit!(" { "), run_together_strings(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), i: i64| {
+            kayak_rt::strings_appended(&[str_lit!("a"), i64_to_string(i), str_lit!(": Arena::default(), ")])
+        })), counting(0i64, size(held)))), str_lit!("phantom_: std::marker::PhantomData } } }")]), acc);
         let acc = put_held_impls(held, 0i64, region, lives, lives_bounded, n1, acc);
         let acc = put_nl(n1, acc);
-        let acc = put(string_append(str_lit!("impl<"), string_append(lives_bounded, string_append(str_lit!("> kayak_rt::Visit for "), string_append(region, string_append(str_lit!("<"), string_append(lives, string_append(if null_p(held) {
+        let acc = put(kayak_rt::strings_appended(&[str_lit!("impl<"), lives_bounded, str_lit!("> kayak_rt::Visit for "), region, str_lit!("<"), lives, if null_p(held) {
             str_lit!("> { fn visit<'a_>(&'a_ self, _: &mut kayak_rt::Tracer<'a_>) { ")
         } else {
             str_lit!("> { fn visit<'a_>(&'a_ self, t: &mut kayak_rt::Tracer<'a_>) { ")
-        }, string_append(run_together_strings(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), i: i64| {
-            string_append(str_lit!("kayak_rt::Visit::visit(&self.a"), string_append(i64_to_string(i), str_lit!(", t); ")))
-        })), counting(0i64, size(held)))), str_lit!("} }"))))))))), acc);
+        }, run_together_strings(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), i: i64| {
+            kayak_rt::strings_appended(&[str_lit!("kayak_rt::Visit::visit(&self.a"), i64_to_string(i), str_lit!(", t); ")])
+        })), counting(0i64, size(held)))), str_lit!("} }")]), acc);
         let acc = put_nl(n1, acc);
-        let acc = put(string_append(if r#async {
+        let acc = put(kayak_rt::strings_appended(&[if r#async {
             str_lit!("async fn letrena__")
         } else {
             str_lit!("fn letrena__")
-        }, string_append(mangle_bare(r), string_append(str_lit!("<"), string_append(words_of_sep(onto(onto(outer, kayak_rt::heap_cons(life, kayak_rt::nil())), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), t: Str| {
+        }, mangle_bare(r), str_lit!("<"), words_of_sep(onto(onto(outer, kayak_rt::heap_cons(life, kayak_rt::nil())), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), t: Str| {
             string_append(t, str_lit!(": Copy + 'static + kayak_rt::Trace"))
-        })), tvars)), str_lit!(", ")), str_lit!(">("))))), acc);
-        let acc = put(string_append(mangle(r), string_append(str_lit!(": &"), string_append(life, string_append(str_lit!(" "), string_append(region, string_append(str_lit!("<"), string_append(lives, str_lit!(">")))))))), acc);
+        })), tvars)), str_lit!(", ")), str_lit!(">(")]), acc);
+        let acc = put(kayak_rt::strings_appended(&[mangle(r), str_lit!(": &"), life, str_lit!(" "), region, str_lit!("<"), lives, str_lit!(">")]), acc);
         let acc = put_letrena_params(if async_mode_p(c) {
             c
         } else {
@@ -7053,9 +7076,9 @@ pub mod emitter {
             value()
         }, acc);
         let acc = put_nl(n1, acc);
-        let acc = put(string_append(str_lit!("let "), string_append(mangle_bare(r), string_append(str_lit!("__arena = "), string_append(region, str_lit!("::default();"))))), acc);
+        let acc = put(kayak_rt::strings_appended(&[str_lit!("let "), mangle_bare(r), str_lit!("__arena = "), region, str_lit!("::default();")]), acc);
         let acc = put_nl(n1, acc);
-        let acc = put(string_append(str_lit!("letrena__"), string_append(mangle_bare(r), string_append(str_lit!("(&"), string_append(mangle_bare(r), str_lit!("__arena"))))), acc);
+        let acc = put(kayak_rt::strings_appended(&[str_lit!("letrena__"), mangle_bare(r), str_lit!("(&"), mangle_bare(r), str_lit!("__arena")]), acc);
         let acc = put_sep(kayak_rt::as_proc(kayak_rt::closure2s((c,), |(c,), x: Str, acc: List<char>| {
             put_var(c, x, put(str_lit!(", "), acc))
         })), str_lit!(""), names, acc);
@@ -7210,7 +7233,7 @@ pub mod emitter {
         let acc = put_sep(kayak_rt::as_proc(kayak_rt::closure2s((c, arms, n1,), |(c, arms, n1,), k: i64, acc: Chars| {
             let w = items(car(items(sexp_at(arms, k))));
             let deadline = sym_is_p(car(w), str_lit!("sleep-until"));
-            let acc = put(string_append(str_lit!("let sel_"), string_append(i64_to_string(k), str_lit!("__ = "))), acc);
+            let acc = put(kayak_rt::strings_appended(&[str_lit!("let sel_"), i64_to_string(k), str_lit!("__ = ")]), acc);
             put_nl(n1, put(str_lit!(";"), if sym_is_p(car(w), str_lit!("process-news")) {
                 put(str_lit!("&kayak_rt::process::ProcessNews"), acc)
             } else if null_p(cdr(w)) {
@@ -7231,7 +7254,7 @@ pub mod emitter {
             str_lit!("match kayak_rt::process::sync(&[")
         }, acc);
         let acc = put_sep(kayak_rt::as_proc(kayak_rt::closure2s((), |(), k: i64, acc: Chars| {
-            put(string_append(str_lit!("sel_"), string_append(i64_to_string(k), str_lit!("__ as &dyn kayak_rt::process::Waitable"))), acc)
+            put(kayak_rt::strings_appended(&[str_lit!("sel_"), i64_to_string(k), str_lit!("__ as &dyn kayak_rt::process::Waitable")]), acc)
         })), str_lit!(", "), ks, acc);
         let acc = put(if tasks_here_p(c) {
             str_lit!("]).await {")
@@ -7246,15 +7269,15 @@ pub mod emitter {
             let acc = put(string_append(i64_to_string(k), str_lit!(" => {")), acc);
             let acc = put_nl(i64_plus(n2, 1i64), acc);
             let task_wait = (tasks_here_p(c) && (sym_is_p(car(w), str_lit!("receive")) || sym_is_p(car(w), str_lit!("icell-get"))));
-            let acc = put(string_append(str_lit!("let "), string_append(mangle(x), string_append(if task_wait {
+            let acc = put(kayak_rt::strings_appended(&[str_lit!("let "), mangle(x), if task_wait {
                 str_lit!(" = kayak_rt::async_process::")
             } else {
                 str_lit!(" = kayak_rt::process::")
-            }, string_append(mangle(sym_name(car(w))), string_append(str_lit!("(sel_"), string_append(i64_to_string(k), if task_wait {
+            }, mangle(sym_name(car(w))), str_lit!("(sel_"), i64_to_string(k), if task_wait {
                 str_lit!("__).await;")
             } else {
                 str_lit!("__);")
-            })))))), acc);
+            }]), acc);
             let acc = put_nl(i64_plus(n2, 1i64), acc);
             let acc = put_stmts(with_locals(c, kayak_rt::heap_cons(x, kayak_rt::nil())), cdr(cdr(arm)), i64_plus(n2, 1i64), hide(t, kayak_rt::heap_cons(x, kayak_rt::nil())), acc);
             put(str_lit!("}"), put_nl(n2, acc))
@@ -7308,7 +7331,7 @@ pub mod emitter {
     /// a pair, `Cons<'r, T>`; a reference's cell; a bloblet.
     pub fn held_rust(c: kayak_rt::data::DataAt<'static, Ctx>, kind: Str, life: Str, t: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
         if string_eq_p(kind, str_lit!("cons")) {
-            string_append(str_lit!("Cons<"), string_append(life, string_append(str_lit!(", "), string_append(rev_to_string(put_type(c, t, nil::<char>())), str_lit!(">")))))
+            kayak_rt::strings_appended(&[str_lit!("Cons<"), life, str_lit!(", "), rev_to_string(put_type(c, t, nil::<char>())), str_lit!(">")])
         } else if string_eq_p(kind, str_lit!("bytes")) {
             str_lit!("BytesCells")
         } else if string_eq_p(kind, str_lit!("data")) {
@@ -7316,11 +7339,11 @@ pub mod emitter {
             // datatype's (C500: kayak-rt's `DataBox`).
             str_lit!("kayak_rt::data::DataBox")
         } else if string_eq_p(kind, str_lit!("ref")) {
-            string_append(str_lit!("kayak_rt::RefObj<"), string_append(rev_to_string(put_type(c, t, nil::<char>())), str_lit!(">")))
+            kayak_rt::strings_appended(&[str_lit!("kayak_rt::RefObj<"), rev_to_string(put_type(c, t, nil::<char>())), str_lit!(">")])
         } else if not(null_p(typed_flat(c, t))) {
-            string_append(str_lit!("TBloblet<"), string_append(rev_to_string(put_fields_tuple(c, cdr(items(second(items(t)))), nil::<char>())), string_append(str_lit!(", "), string_append(rev_to_string(put_flat(c, car(typed_flat(c, t)), nil::<char>())), str_lit!(">")))))
+            kayak_rt::strings_appended(&[str_lit!("TBloblet<"), rev_to_string(put_fields_tuple(c, cdr(items(second(items(t)))), nil::<char>())), str_lit!(", "), rev_to_string(put_flat(c, car(typed_flat(c, t)), nil::<char>())), str_lit!(">")])
         } else {
-            string_append(str_lit!("Bloblet<"), string_append(rev_to_string(put_fields_tuple(c, cdr(items(second(items(t)))), nil::<char>())), str_lit!(">")))
+            kayak_rt::strings_appended(&[str_lit!("Bloblet<"), rev_to_string(put_fields_tuple(c, cdr(items(second(items(t)))), nil::<char>())), str_lit!(">")])
         }
     }
 
@@ -7329,13 +7352,13 @@ pub mod emitter {
     pub fn held_type(c: kayak_rt::data::DataAt<'static, Ctx>, r: Str, call: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
         let t = car(read_all(fact_with(c, call, str_lit!("rheld ")), str_lit!(""), 1i64));
         if head_is_p(call, str_lit!("rcons")) {
-            string_append(str_lit!("Cons<"), string_append(lifetime(r), string_append(str_lit!(", "), string_append(rev_to_string(put_type(c, t, nil::<char>())), str_lit!(">")))))
+            kayak_rt::strings_appended(&[str_lit!("Cons<"), lifetime(r), str_lit!(", "), rev_to_string(put_type(c, t, nil::<char>())), str_lit!(">")])
         } else if (head_is_p(call, str_lit!("rmake-bloblet")) && not(null_p(typed_flat(c, t)))) {
-            string_append(str_lit!("TBloblet<"), string_append(rev_to_string(put_fields_tuple(c, cdr(items(second(items(t)))), nil::<char>())), string_append(str_lit!(", "), string_append(rev_to_string(put_flat(c, car(typed_flat(c, t)), nil::<char>())), str_lit!(">")))))
+            kayak_rt::strings_appended(&[str_lit!("TBloblet<"), rev_to_string(put_fields_tuple(c, cdr(items(second(items(t)))), nil::<char>())), str_lit!(", "), rev_to_string(put_flat(c, car(typed_flat(c, t)), nil::<char>())), str_lit!(">")])
         } else if head_is_p(call, str_lit!("rmake-bloblet")) {
-            string_append(str_lit!("Bloblet<"), string_append(rev_to_string(put_fields_tuple(c, cdr(items(second(items(t)))), nil::<char>())), str_lit!(">")))
+            kayak_rt::strings_appended(&[str_lit!("Bloblet<"), rev_to_string(put_fields_tuple(c, cdr(items(second(items(t)))), nil::<char>())), str_lit!(">")])
         } else {
-            string_append(str_lit!("kayak_rt::RefObj<"), string_append(rev_to_string(put_type(c, t, nil::<char>())), str_lit!(">")))
+            kayak_rt::strings_appended(&[str_lit!("kayak_rt::RefObj<"), rev_to_string(put_type(c, t, nil::<char>())), str_lit!(">")])
         }
     }
 
@@ -7427,7 +7450,7 @@ pub mod emitter {
         } else {
             acc
         };
-        let acc = rev_onto(direct_calls(string_to_list(string_append(str_lit!("("), string_append(list_to_string(reverse(put_exp(c, h, n, value(), nil::<char>()))), str_lit!(").call(")))), nil::<char>()), acc);
+        let acc = rev_onto(direct_calls(string_to_list(kayak_rt::strings_appended(&[str_lit!("("), list_to_string(reverse(put_exp(c, h, n, value(), nil::<char>()))), str_lit!(").call(")])), nil::<char>()), acc);
         let acc = put(payload, acc);
         let acc = put(str_lit!(")"), acc);
         let acc = if not(suspends) {

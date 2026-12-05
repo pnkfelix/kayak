@@ -56,7 +56,7 @@ pub fn k_text(k: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
     if string_eq_p(key_arg(k, 0i64), str_lit!("")) {
         key_query(k)
     } else {
-        string_append(key_query(k), string_append(str_lit!(" "), key_arg(k, 0i64)))
+        kayak_rt::strings_appended(&[key_query(k), str_lit!(" "), key_arg(k, 0i64)])
     }
 }
 

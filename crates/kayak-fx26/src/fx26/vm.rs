@@ -700,16 +700,16 @@ pub fn trace_lines(xs: List<kayak_rt::data::DataAt<'static, Activation>>, shown:
     if null_p(xs) {
         nil::<Str>()
     } else if i64_gt_eq(shown, 16i64) {
-        kayak_rt::heap_cons(string_append(str_lit!("... and "), string_append(i64_to_string(i64_minus(runs, 16i64)), str_lit!(" more"))), kayak_rt::nil())
+        kayak_rt::heap_cons(kayak_rt::strings_appended(&[str_lit!("... and "), i64_to_string(i64_minus(runs, 16i64)), str_lit!(" more")]), kayak_rt::nil())
     } else {
         let tagcase_ = car(xs);
         if Activation::__is_Activation(tagcase_) {
             let (o, e, n,) = Activation::__Activation(tagcase_);
-            kayak_rt::heap_cons(string_append(str_lit!("in "), string_append(array_ref(get(wheres()), i64_to_int(o)), if i64_gt(n, 1i64) {
-                string_append(str_lit!(", "), string_append(i64_to_string(n), str_lit!(" calls")))
+            kayak_rt::heap_cons(kayak_rt::strings_appended(&[str_lit!("in "), array_ref(get(wheres()), i64_to_int(o)), if i64_gt(n, 1i64) {
+                kayak_rt::strings_appended(&[str_lit!(", "), i64_to_string(n), str_lit!(" calls")])
             } else {
                 str_lit!("")
-            })), trace_lines(cdr(xs), i64_plus(shown, 1i64), runs))
+            }]), trace_lines(cdr(xs), i64_plus(shown, 1i64), runs))
         } else { kayak_rt::data::no_variant() }
     }
 }

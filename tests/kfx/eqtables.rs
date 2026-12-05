@@ -14,11 +14,11 @@ pub fn by_refs() -> Str {
     mapping_set_x(t, c, str_lit!("c"));
     mapping_set_x(t, a, str_lit!("A"));
     mapping_delete_x(t, c);
-    string_append(mapping_ref(t, a, str_lit!("-")), string_append(mapping_ref(t, b, str_lit!("-")), string_append(mapping_ref(t, c, str_lit!("-")), string_append(str_lit!(" "), string_append(int_to_string(mapping_count(t)), if mapping_has_p(t, c) {
+    kayak_rt::strings_appended(&[mapping_ref(t, a, str_lit!("-")), mapping_ref(t, b, str_lit!("-")), mapping_ref(t, c, str_lit!("-")), str_lit!(" "), int_to_string(mapping_count(t)), if mapping_has_p(t, c) {
         str_lit!(" has c")
     } else {
         str_lit!(" no c")
-    })))))
+    }])
 }
 
 pub fn by_arrays() -> Int {
@@ -49,6 +49,6 @@ pub fn in_arena(n: Int) -> Int {
 
 #[inline]
 pub fn main() -> Str {
-    string_append(by_refs(), string_append(str_lit!(" "), string_append(int_to_string(by_arrays()), string_append(str_lit!(" "), int_to_string(in_arena(int_lit(7)))))))
+    kayak_rt::strings_appended(&[by_refs(), str_lit!(" "), int_to_string(by_arrays()), str_lit!(" "), int_to_string(in_arena(int_lit(7)))])
 }
 

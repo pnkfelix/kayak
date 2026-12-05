@@ -38,7 +38,7 @@ pub fn words(xs: Strings) -> Str {
         str_lit!("")
     } else {
         fold(kayak_rt::as_proc(kayak_rt::closure2s((), |(), acc: Str, w: Str| {
-            string_append(acc, string_append(str_lit!(" "), w))
+            kayak_rt::strings_appended(&[acc, str_lit!(" "), w])
         })), car(xs), cdr(xs))
     }
 }
@@ -114,7 +114,7 @@ pub fn apply_op(o: kayak_rt::data::DataAt<'static, Op>, a: i64, b: i64) -> Str {
     let tagcase_ = o;
     if Op::__is_Op(tagcase_) {
         let (name, f,) = Op::__Op(tagcase_);
-        string_append(name, string_append(str_lit!("="), i64_to_string(f.call(a, b))))
+        kayak_rt::strings_appended(&[name, str_lit!("="), i64_to_string(f.call(a, b))])
     } else { kayak_rt::data::no_variant() }
 }
 

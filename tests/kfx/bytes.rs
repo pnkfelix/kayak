@@ -62,12 +62,12 @@ pub fn show_ints(xs: List<Int>) -> Str {
     if null_p(xs) {
         str_lit!("")
     } else {
-        string_append(int_to_string(car(xs)), string_append(str_lit!(" "), show_ints(cdr(xs))))
+        kayak_rt::strings_appended(&[int_to_string(car(xs)), str_lit!(" "), show_ints(cdr(xs))])
     }
 }
 
 pub fn small() -> Str {
-    string_append(int_to_string(u8_to_int(u8_plus(200u8, 100u8))), string_append(str_lit!(" "), string_append(int_to_string(i8_to_int(i8_plus(100i8, 100i8))), string_append(str_lit!(" "), string_append(int_to_string(u8_to_int(u8_shr(255u8, int_lit(3)))), string_append(str_lit!(" "), int_to_string(i8_to_int(i8_quotient(-128i8, -1i8)))))))))
+    kayak_rt::strings_appended(&[int_to_string(u8_to_int(u8_plus(200u8, 100u8))), str_lit!(" "), int_to_string(i8_to_int(i8_plus(100i8, 100i8))), str_lit!(" "), int_to_string(u8_to_int(u8_shr(255u8, int_lit(3)))), str_lit!(" "), int_to_string(i8_to_int(i8_quotient(-128i8, -1i8)))])
 }
 
 pub fn main() -> Str {

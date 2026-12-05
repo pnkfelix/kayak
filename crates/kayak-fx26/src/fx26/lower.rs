@@ -230,7 +230,7 @@ pub fn exports_of(mut m: Str, mut gs: Strings) -> Strings {
     loop {
         if null_p(gs) {
             return nil::<Str>();
-        } else if has_prefix_p(car(gs), string_append(str_lit!("%exports "), string_append(m, str_lit!(" ")))) {
+        } else if has_prefix_p(car(gs), kayak_rt::strings_appended(&[str_lit!("%exports "), m, str_lit!(" ")])) {
             return cdr(cdr(spaced_words(car(gs))));
         } else {
             gs = cdr(gs);
@@ -245,7 +245,7 @@ pub fn with_at(mut key: Str, mut gs: Strings) -> Strings {
     loop {
         if null_p(gs) {
             return nil::<Str>();
-        } else if has_prefix_p(car(gs), string_append(str_lit!("%with-at "), string_append(key, str_lit!(" ")))) {
+        } else if has_prefix_p(car(gs), kayak_rt::strings_appended(&[str_lit!("%with-at "), key, str_lit!(" ")])) {
             return cdr(cdr(spaced_words(car(gs))));
         } else {
             gs = cdr(gs);
@@ -260,8 +260,8 @@ pub fn fact_at(mut key: Str, mut what: Str, mut gs: Strings) -> Strings {
     loop {
         if null_p(gs) {
             return nil::<Str>();
-        } else if has_prefix_p(car(gs), string_append(str_lit!("%fact "), string_append(key, string_append(str_lit!(" "), what)))) {
-            return spaced_words(after_prefix(car(gs), string_append(str_lit!("%fact "), string_append(key, string_append(str_lit!(" "), what)))));
+        } else if has_prefix_p(car(gs), kayak_rt::strings_appended(&[str_lit!("%fact "), key, str_lit!(" "), what])) {
+            return spaced_words(after_prefix(car(gs), kayak_rt::strings_appended(&[str_lit!("%fact "), key, str_lit!(" "), what])));
         } else {
             gs = cdr(gs);
             continue;
@@ -271,7 +271,7 @@ pub fn fact_at(mut key: Str, mut what: Str, mut gs: Strings) -> Strings {
 
 #[inline]
 pub fn key_of(e: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
-    string_append(datum_file(e), string_append(str_lit!(":"), i64_to_string(datum_pos(e))))
+    kayak_rt::strings_appended(&[datum_file(e), str_lit!(":"), i64_to_string(datum_pos(e))])
 }
 
 // What fails when it runs, saying `why`: what is lowered with facts the
@@ -446,7 +446,7 @@ pub fn syscall_definitions(f: kayak_rt::data::DataAt<'static, Sexp>, found: Stri
     };
     let n = string_to_i64(car(found));
     let text = words_of(cdr(found));
-    let label = string_append(str_lit!("syscall "), string_append(name, string_append(str_lit!(" (\""), string_append(host, str_lit!("\")")))));
+    let label = kayak_rt::strings_appended(&[str_lit!("syscall "), name, str_lit!(" (\""), host, str_lit!("\")")]);
     let strs = kayak_rt::closure1s((), |(), s: Str| {
         str(s, str_lit!(""), 0i64)
     });
@@ -752,7 +752,7 @@ pub fn concat_words(ws: Strings) -> Str {
         if null_p(cdr(ws)) {
             car(ws)
         } else {
-            string_append(car(ws), string_append(str_lit!(" "), concat_words(cdr(ws))))
+            kayak_rt::strings_appended(&[car(ws), str_lit!(" "), concat_words(cdr(ws))])
         }
     }
 }
@@ -810,7 +810,7 @@ pub fn form_place(e: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
     let tagcase_ = e;
     if Sexp::__is_Lst(tagcase_) {
         let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
-        string_append(f, string_append(str_lit!(":"), i64_to_string(l)))
+        kayak_rt::strings_appended(&[f, str_lit!(":"), i64_to_string(l)])
     } else {
         let other = tagcase_;
         str_lit!("")
@@ -878,7 +878,7 @@ pub fn mfact(sc: Scope, e: kayak_rt::data::DataAt<'static, Sexp>, what: Str) -> 
     if string_eq_p(datum_file(e), str_lit!("")) {
         nil::<Str>()
     } else {
-        fact_in(string_append(key_of(e), string_append(str_lit!(" "), what)), facts_frame(sc))
+        fact_in(kayak_rt::strings_appended(&[key_of(e), str_lit!(" "), what]), facts_frame(sc))
     }
 }
 
@@ -1292,7 +1292,7 @@ pub fn lower_form(mut h: Str, mut xs: Sexps, mut e: kayak_rt::data::DataAt<'stat
                     nil::<Str>()
                 }
             };
-            let key = string_append(datum_file(e), string_append(str_lit!(":"), i64_to_string(datum_pos(e))));
+            let key = kayak_rt::strings_appended(&[datum_file(e), str_lit!(":"), i64_to_string(datum_pos(e))]);
             let tag = {
                 let tagcase_ = m;
                 if Sexp::__is_Lst(tagcase_) {
@@ -1317,7 +1317,7 @@ pub fn lower_form(mut h: Str, mut xs: Sexps, mut e: kayak_rt::data::DataAt<'stat
             let tagged = if (not(null_p(statics)) || string_eq_p(tag, str_lit!(""))) {
                 the::<Strings>(nil::<Str>())
             } else {
-                with_at(string_append(key, string_append(str_lit!(":"), tag)), gs)
+                with_at(kayak_rt::strings_appended(&[key, str_lit!(":"), tag]), gs)
             };
             let found = the::<Strings>(if not(null_p(statics)) {
                 the::<Strings>(nil::<Str>())
@@ -1834,17 +1834,17 @@ pub fn with_entries(fs: Facts) -> Strings {
             let (file, pos, what,) = Fact::__Fact(tagcase_);
             if has_prefix_p(what, str_lit!("with-spec ~")) {
                 let ws = spaced_words(after_prefix(what, str_lit!("with-spec ~")));
-                the::<Strings>(kayak_rt::heap_cons(string_append(str_lit!("%with-at "), string_append(file, string_append(str_lit!(":"), string_append(i64_to_string(pos), string_append(str_lit!(":"), string_append(car(ws), string_append(str_lit!(" "), words_of(cdr(ws))))))))), kayak_rt::nil()))
+                the::<Strings>(kayak_rt::heap_cons(kayak_rt::strings_appended(&[str_lit!("%with-at "), file, str_lit!(":"), i64_to_string(pos), str_lit!(":"), car(ws), str_lit!(" "), words_of(cdr(ws))]), kayak_rt::nil()))
             } else if has_prefix_p(what, str_lit!("with-spec ")) {
-                the::<Strings>(kayak_rt::heap_cons(string_append(str_lit!("%with-at "), string_append(file, string_append(str_lit!(":"), string_append(i64_to_string(pos), string_append(str_lit!(" "), after_prefix(what, str_lit!("with-spec "))))))), kayak_rt::nil()))
+                the::<Strings>(kayak_rt::heap_cons(kayak_rt::strings_appended(&[str_lit!("%with-at "), file, str_lit!(":"), i64_to_string(pos), str_lit!(" "), after_prefix(what, str_lit!("with-spec "))]), kayak_rt::nil()))
             } else if any_p(kayak_rt::as_proc(kayak_rt::closure1s((what,), |(what,), k: Str| {
                 has_prefix_p(what, k)
             })), kayak_rt::heap_cons(str_lit!("module-arg "), kayak_rt::heap_cons(str_lit!("module-had "), kayak_rt::heap_cons(str_lit!("module-made "), kayak_rt::nil())))) {
-                the::<Strings>(kayak_rt::heap_cons(string_append(str_lit!("%mfact "), string_append(file, string_append(str_lit!(":"), string_append(i64_to_string(pos), string_append(str_lit!(" "), what))))), kayak_rt::nil()))
+                the::<Strings>(kayak_rt::heap_cons(kayak_rt::strings_appended(&[str_lit!("%mfact "), file, str_lit!(":"), i64_to_string(pos), str_lit!(" "), what]), kayak_rt::nil()))
             } else if any_p(kayak_rt::as_proc(kayak_rt::closure1s((what,), |(what,), k: Str| {
                 has_prefix_p(what, k)
             })), kayak_rt::heap_cons(str_lit!("blob-size "), kayak_rt::heap_cons(str_lit!("blob-scalar "), kayak_rt::heap_cons(str_lit!("blob-element "), kayak_rt::heap_cons(str_lit!("blob-variant "), kayak_rt::heap_cons(str_lit!("blob-offset "), kayak_rt::heap_cons(str_lit!("blob-tagcase "), kayak_rt::heap_cons(str_lit!("syscall "), kayak_rt::heap_cons(str_lit!("stage-rep "), kayak_rt::heap_cons(str_lit!("stage-given "), kayak_rt::heap_cons(str_lit!("reify-rep "), kayak_rt::heap_cons(str_lit!("reify-given "), kayak_rt::heap_cons(str_lit!("extract-index "), kayak_rt::nil()))))))))))))) {
-                the::<Strings>(kayak_rt::heap_cons(string_append(str_lit!("%fact "), string_append(file, string_append(str_lit!(":"), string_append(i64_to_string(pos), string_append(str_lit!(" "), what))))), kayak_rt::nil()))
+                the::<Strings>(kayak_rt::heap_cons(kayak_rt::strings_appended(&[str_lit!("%fact "), file, str_lit!(":"), i64_to_string(pos), str_lit!(" "), what]), kayak_rt::nil()))
             } else {
                 nil::<Str>()
             }

@@ -264,7 +264,7 @@ pub fn no_type_form_variants(v: kayak_rt::data::DataAt<'static, Cv>, f: kayak_rt
         if Sexp::__is_Sym(tagcase_) {
             let (t, tf, tp,) = Sexp::__Sym(tagcase_);
             if string_member_p(t, type_form_names()) {
-                match refuse(v, string_append(str_lit!("`"), string_append(t, string_append(str_lit!("` is a type form: this would be a variant named `"), string_append(t, string_append(str_lit!("`, not the type; to name a type, write `(define-type "), string_append(show_sexp(name), string_append(str_lit!(" ("), string_append(t, str_lit!(" …))`")))))))))) {};
+                match refuse(v, kayak_rt::strings_appended(&[str_lit!("`"), t, str_lit!("` is a type form: this would be a variant named `"), t, str_lit!("`, not the type; to name a type, write `(define-type "), show_sexp(name), str_lit!(" ("), t, str_lit!(" …))`")])) {};
                 false
             } else {
                 true
@@ -368,7 +368,7 @@ pub fn scheme_text(sc: kayak_rt::data::DataAt<'static, Scheme>) -> Str {
     let tagcase_ = sc;
     if Scheme::__is_Scheme(tagcase_) {
         let (tvars, t,) = Scheme::__Scheme(tagcase_);
-        string_append(words_of(tvars), string_append(str_lit!(" | "), show_ty(st(nil::<kayak_rt::data::DataAt<'static, Sb>>(), 0i64, nil::<kayak_rt::data::DataAt<'static, Fact>>(), nil::<Str>()), t)))
+        kayak_rt::strings_appended(&[words_of(tvars), str_lit!(" | "), show_ty(st(nil::<kayak_rt::data::DataAt<'static, Sb>>(), 0i64, nil::<kayak_rt::data::DataAt<'static, Fact>>(), nil::<Str>()), t)])
     } else { kayak_rt::data::no_variant() }
 }
 
@@ -612,11 +612,11 @@ pub fn conversions(v: kayak_rt::data::DataAt<'static, Cv>, xs: Sexps) -> Binds {
         } else if (not(string_eq_p(m, str_lit!("="))) && any_p(kayak_rt::as_proc(kayak_rt::closure1s((m,), |(m,), q: Str| {
             not(string_eq_p(q, m))
         })), polarities(v, repr, p, str_lit!("+")))) {
-            match refuse(v, string_append(str_lit!("`"), string_append(p, string_append(str_lit!("` is declared "), string_append(if string_eq_p(m, str_lit!("+")) {
+            match refuse(v, kayak_rt::strings_appended(&[str_lit!("`"), p, str_lit!("` is declared "), if string_eq_p(m, str_lit!("+")) {
                 str_lit!("covariant")
             } else {
                 str_lit!("contravariant")
-            }, str_lit!(", and its representation does not bear that out")))))) {}
+            }, str_lit!(", and its representation does not bear that out")])) {}
         } else {
             ()
         }
@@ -780,7 +780,7 @@ pub fn relied_defined(v: kayak_rt::data::DataAt<'static, Cv>, group: Strings, sc
             if string_eq_p(why, str_lit!("")) {
                 v
             } else {
-                match refuse(v, string_append(str_lit!("`"), string_append(car(relied), string_append(str_lit!("` is read by a procedure that may cross into a process, so it must hold what may cross, and a "), string_append(show_ty(new_state(), t), string_append(str_lit!(" is not: "), why)))))) {}
+                match refuse(v, kayak_rt::strings_appended(&[str_lit!("`"), car(relied), str_lit!("` is read by a procedure that may cross into a process, so it must hold what may cross, and a "), show_ty(new_state(), t), str_lit!(" is not: "), why])) {}
             }
         } else { kayak_rt::data::no_variant() }
     }
@@ -835,9 +835,9 @@ pub fn no_reaching_itself(v: kayak_rt::data::DataAt<'static, Cv>, group: Strings
             if not(reads_unspun_p(group, es)) {
                 v
             } else if not(string_eq_p(first_read(group, es), str_lit!(""))) {
-                match refuse(v, string_append(str_lit!("calling `"), string_append(name, string_append(str_lit!("` reads `"), string_append(first_read(group, es), string_append(str_lit!("`, so `"), string_append(name, string_append(must, str_lit!(" (or, to call itself directly, it binds itself with a local `letrec`)"))))))))) {}
+                match refuse(v, kayak_rt::strings_appended(&[str_lit!("calling `"), name, str_lit!("` reads `"), first_read(group, es), str_lit!("`, so `"), name, must, str_lit!(" (or, to call itself directly, it binds itself with a local `letrec`)")])) {}
             } else {
-                match refuse(v, string_append(str_lit!("calling `"), string_append(name, string_append(str_lit!("` may read any global, `"), string_append(name, string_append(str_lit!("` too, so `"), string_append(name, must))))))) {}
+                match refuse(v, kayak_rt::strings_appended(&[str_lit!("calling `"), name, str_lit!("` may read any global, `"), name, str_lit!("` too, so `"), name, must])) {}
             }
         } else {
             let other = tagcase_;
@@ -855,11 +855,11 @@ pub fn no_reaching_itself(v: kayak_rt::data::DataAt<'static, Cv>, group: Strings
                         str_lit!("")
                     }
                 };
-                match refuse(v, string_append(str_lit!("`"), string_append(name, string_append(str_lit!("` keeps a procedure that reads `"), string_append(if string_eq_p(read, str_lit!("")) {
+                match refuse(v, kayak_rt::strings_appended(&[str_lit!("`"), name, str_lit!("` keeps a procedure that reads `"), if string_eq_p(read, str_lit!("")) {
                     str_lit!("@globals")
                 } else {
                     read
-                }, string_append(str_lit!("`, so it could reach itself through a global: it must say `spin`, and it is a "), show_ty(new_state(), car(found)))))))) {}
+                }, str_lit!("`, so it could reach itself through a global: it must say `spin`, and it is a "), show_ty(new_state(), car(found))])) {}
             }
         }
     } else { kayak_rt::data::no_variant() }
@@ -898,16 +898,16 @@ pub fn constant_made(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data::
     if any_p(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: Str| {
         not((string_eq_p(x, str_lit!("spin")) || string_eq_p(x, str_lit!("@globals")) || global_atom_p(x) || has_prefix_p(x, str_lit!("alloc:"))))
     })), es) {
-        kfx_restricted(v, s, string_append(str_lit!("a constant whose value has the effect "), string_append(show_effs(es), str_lit!(": KFX makes a constant at its first use, so its value may only read globals and allocate"))))
+        kfx_restricted(v, s, kayak_rt::strings_appended(&[str_lit!("a constant whose value has the effect "), show_effs(es), str_lit!(": KFX makes a constant at its first use, so its value may only read globals and allocate")]))
     } else if (not(null_p(scope_bind(str_lit!("%loaded"), v))) && any_p(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: Str| {
         not((string_eq_p(x, str_lit!("@globals")) || global_atom_p(x)))
     })), es)) {
         // In a file loaded (C88): FX-26 makes it once, for all its loads, so
         // making it must be pure but for reading globals.
         if null_p(scope_bind(str_lit!("%instance"), v)) {
-            match refuse(v, string_append(str_lit!("a loaded file is one value for all its loads, made once, so making it must be pure, and this one has "), string_append(show_effs(es), str_lit!(": make its state in a `lambda` it gives, which each caller applies")))) {}
+            match refuse(v, kayak_rt::strings_appended(&[str_lit!("a loaded file is one value for all its loads, made once, so making it must be pure, and this one has "), show_effs(es), str_lit!(": make its state in a `lambda` it gives, which each caller applies")])) {}
         } else {
-            kfx_restricted(v, s, string_append(str_lit!("a loaded file is one value for all its loads, made once, so making it must be pure, and this one has "), string_append(show_effs(es), str_lit!(": make its state in a `lambda` it gives, which each caller applies"))))
+            kfx_restricted(v, s, kayak_rt::strings_appended(&[str_lit!("a loaded file is one value for all its loads, made once, so making it must be pure, and this one has "), show_effs(es), str_lit!(": make its state in a `lambda` it gives, which each caller applies")]))
         }
     } else if (any_p(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: Str| {
         has_prefix_p(x, str_lit!("alloc:"))
@@ -1261,7 +1261,7 @@ pub fn place_need(what: Str, places: Strings) -> Str {
     let rest = after_prefix(held, string_append(kind, str_lit!("@")));
     let place = before_char(rest, ' ');
     if (not(string_eq_p(held, str_lit!(""))) && string_member_p(place, places)) {
-        string_append(place, string_append(str_lit!(" "), string_append(kind, string_append(str_lit!(" "), after_prefix(rest, string_append(place, str_lit!(" ")))))))
+        kayak_rt::strings_appended(&[place, str_lit!(" "), kind, str_lit!(" "), after_prefix(rest, string_append(place, str_lit!(" ")))])
     } else {
         str_lit!("")
     }
@@ -1294,7 +1294,7 @@ pub fn with_place_needs(v: kayak_rt::data::DataAt<'static, Cv>, name: Str, sc: k
                 if string_eq_p(need, str_lit!("")) {
                     nil::<kayak_rt::data::DataAt<'static, Fact>>()
                 } else {
-                    the::<Facts>(kayak_rt::heap_cons(fact(file, pos, string_append(str_lit!("place-needs "), string_append(name, string_append(str_lit!(" "), need)))), kayak_rt::nil()))
+                    the::<Facts>(kayak_rt::heap_cons(fact(file, pos, kayak_rt::strings_appended(&[str_lit!("place-needs "), name, str_lit!(" "), need])), kayak_rt::nil()))
                 }
             } else { kayak_rt::data::no_variant() }
         })), new)))
@@ -1318,7 +1318,7 @@ pub fn with_group_needs(v: kayak_rt::data::DataAt<'static, Cv>, bindings: Sexps,
     let new = first_n(fs, i64_minus(size(fs), before));
     let members = map(kayak_rt::as_proc(kayak_rt::closure1s((v,), |(v,), b: kayak_rt::data::DataAt<'static, Sexp>| {
         let ys = items(b);
-        fact(datum_file(b), datum_pos(b), string_append(sym_name(car(ys)), string_append(str_lit!(" "), words_of(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), m: Str| {
+        fact(datum_file(b), datum_pos(b), kayak_rt::strings_appended(&[sym_name(car(ys)), str_lit!(" "), words_of(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), m: Str| {
             after_prefix(m, str_lit!("%place "))
         })), place_marks_of({
             let tagcase_ = parse_scheme(v, second(ys));
@@ -1326,7 +1326,7 @@ pub fn with_group_needs(v: kayak_rt::data::DataAt<'static, Cv>, bindings: Sexps,
                 let (tv, t,) = Scheme::__Scheme(tagcase_);
                 t
             } else { kayak_rt::data::no_variant() }
-        }))))))
+        })))]))
     })), bindings);
     let all_places = concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), m: kayak_rt::data::DataAt<'static, Fact>| {
         let tagcase_ = m;
@@ -1358,7 +1358,7 @@ pub fn with_group_needs(v: kayak_rt::data::DataAt<'static, Cv>, bindings: Sexps,
                 let mine = cdr(ws);
                 concat(map(kayak_rt::as_proc(kayak_rt::closure1s((f, p, ws, mine,), |(f, p, ws, mine,), n: Str| {
                     if string_member_p(before_char(n, ' '), mine) {
-                        the::<Facts>(kayak_rt::heap_cons(fact(f, p, string_append(str_lit!("place-needs "), string_append(car(ws), string_append(str_lit!(" "), n)))), kayak_rt::nil()))
+                        the::<Facts>(kayak_rt::heap_cons(fact(f, p, kayak_rt::strings_appended(&[str_lit!("place-needs "), car(ws), str_lit!(" "), n])), kayak_rt::nil()))
                     } else {
                         nil::<kayak_rt::data::DataAt<'static, Fact>>()
                     }
@@ -1473,13 +1473,13 @@ pub fn check_define_star(v: kayak_rt::data::DataAt<'static, Cv>, xs: Sexps, src_
                         nil::<kayak_rt::data::DataAt<'static, Fact>>()
                     }, concat(map(kayak_rt::as_proc(kayak_rt::closure1s((src_file, src_pos, name,), |(src_file, src_pos, name,), m: Str| {
                         if has_prefix_p(m, str_lit!("%within ")) {
-                            the::<Facts>(kayak_rt::heap_cons(fact(src_file, src_pos, string_append(str_lit!("region-within "), string_append(name, string_append(str_lit!(" "), after_prefix(m, str_lit!("%within ")))))), kayak_rt::nil()))
+                            the::<Facts>(kayak_rt::heap_cons(fact(src_file, src_pos, kayak_rt::strings_appended(&[str_lit!("region-within "), name, str_lit!(" "), after_prefix(m, str_lit!("%within "))])), kayak_rt::nil()))
                         } else {
                             nil::<kayak_rt::data::DataAt<'static, Fact>>()
                         }
                     })), place_marks(third(xs)))))))
                 } else {
-                    match refuse(v, string_append(str_lit!("a define* whose effect "), string_append(show_effs(es), string_append(str_lit!(" is not within "), show_effs(declared))))) {}
+                    match refuse(v, kayak_rt::strings_appended(&[str_lit!("a define* whose effect "), show_effs(es), str_lit!(" is not within "), show_effs(declared)])) {}
                 }
             } else {
                 let other = tagcase_;
@@ -2059,7 +2059,7 @@ pub fn proof_rebuilt(v: kayak_rt::data::DataAt<'static, Cv>, e: kayak_rt::data::
     if Proof::__is_Proof(tagcase_) {
         let (me, hyps, want,) = Proof::__Proof(tagcase_);
         let (no, x) = (kayak_rt::closure1s((v, want,), |(v, want,), why: Str| {
-            match refuse(v, string_append(str_lit!("this does not prove "), string_append(want, string_append(str_lit!(": "), why)))) {}
+            match refuse(v, kayak_rt::strings_appended(&[str_lit!("this does not prove "), want, str_lit!(": "), why])) {}
         }), lemma_stripped(v, e));
         if strings_eq_p(place_of(v, x), at) {
             ()
@@ -2160,7 +2160,7 @@ pub fn proof_arm(v: kayak_rt::data::DataAt<'static, Cv>, ys: Sexps, tag: Str, ls
     if Proof::__is_Proof(tagcase_) {
         let (me, hyps, want,) = Proof::__Proof(tagcase_);
         let no = kayak_rt::closure1s((v, want,), |(v, want,), why: Str| {
-            match refuse(v, string_append(str_lit!("this does not prove "), string_append(want, string_append(str_lit!(": "), why)))) {}
+            match refuse(v, kayak_rt::strings_appended(&[str_lit!("this does not prove "), want, str_lit!(": "), why])) {}
         });
         let binds = {
             let tagcase_ = second(ys);
@@ -2237,7 +2237,7 @@ pub fn proof_coercion(v: kayak_rt::data::DataAt<'static, Cv>, c: kayak_rt::data:
     if Proof::__is_Proof(tagcase_) {
         let (me, hyps, want,) = Proof::__Proof(tagcase_);
         let (no, x) = (kayak_rt::closure1s((v, want,), |(v, want,), why: Str| {
-            match refuse(v, string_append(str_lit!("this does not prove "), string_append(want, string_append(str_lit!(": "), why)))) {}
+            match refuse(v, kayak_rt::strings_appended(&[str_lit!("this does not prove "), want, str_lit!(": "), why])) {}
         }), lemma_stripped(v, c));
         let tagcase_ = x;
         if Sexp::__is_Sym(tagcase_) {
@@ -2323,16 +2323,16 @@ pub fn lemma_proved(v: kayak_rt::data::DataAt<'static, Cv>, name: Str, t: kayak_
         let tagcase_ = u;
         if Ty::__is_TyProc(tagcase_) {
             let (es, ps, r,) = Ty::__TyProc(tagcase_);
-            let want = string_append(str_lit!("`"), string_append(show_ty(new_state(), car(ps)), string_append(str_lit!(" ≤ "), string_append(show_ty(new_state(), car(cdr(ps))), str_lit!("`")))));
+            let want = kayak_rt::strings_appended(&[str_lit!("`"), show_ty(new_state(), car(ps)), str_lit!(" ≤ "), show_ty(new_state(), car(cdr(ps))), str_lit!("`")]);
             let n = i64_quotient(i64_minus(size(ps), 2i64), 2i64);
             if not(head_is_p(lam, str_lit!("lambda"))) {
-                match refuse(v, string_append(str_lit!("a proof of "), string_append(want, str_lit!(" is a lambda")))) {}
+                match refuse(v, kayak_rt::strings_appended(&[str_lit!("a proof of "), want, str_lit!(" is a lambda")])) {}
             } else {
                 let params = map(kayak_rt::as_proc(param_name), items(second(items(lam))));
                 if not(i64_eq(size(params), i64_plus(n, 1i64))) {
-                    match refuse(v, string_append(str_lit!("a proof of "), string_append(want, str_lit!(" takes a coercion for each hypothesis, then what it proves of")))) {}
+                    match refuse(v, kayak_rt::strings_appended(&[str_lit!("a proof of "), want, str_lit!(" takes a coercion for each hypothesis, then what it proves of")])) {}
                 } else if not(i64_eq(size(items(lam)), 3i64)) {
-                    match refuse(v, string_append(str_lit!("a proof of "), string_append(want, str_lit!(" is one expression")))) {}
+                    match refuse(v, kayak_rt::strings_appended(&[str_lit!("a proof of "), want, str_lit!(" is one expression")])) {}
                 } else {
                     proof_rebuilt(with_tvars(v, tvars), third(items(lam)), kayak_rt::heap_cons(last(params), kayak_rt::nil()), car(ps), false, proof(name, but_last_strings(params), want));
                     with_binds(v, kayak_rt::heap_cons(bind(string_append(str_lit!("%lemma "), name), sc, str_lit!("lemma")), kayak_rt::nil()))
@@ -2466,7 +2466,7 @@ pub fn syscall_crossing(v: kayak_rt::data::DataAt<'static, Cv>, tvars: Strings, 
         if (string_eq_p(d, str_lit!("u64")) && null_p(args)) {
             str_lit!("u64")
         } else if (string_eq_p(d, str_lit!("%bytes")) && i64_eq(size(args), 1i64)) {
-            string_append(str_lit!("(bytevectorof "), string_append(rgn.call(car(args)), str_lit!(")")))
+            kayak_rt::strings_appended(&[str_lit!("(bytevectorof "), rgn.call(car(args)), str_lit!(")")])
         } else {
             match refuse(v, syscall_crossing_message()) {}
         }
@@ -2474,7 +2474,7 @@ pub fn syscall_crossing(v: kayak_rt::data::DataAt<'static, Cv>, tvars: Strings, 
         let (e, r,) = Ty::__TyFlat(tagcase_);
         let tagcase_ = e;
         if Ty::__is_TyI64(tagcase_) {
-            string_append(str_lit!("(flatarrayof i64 "), string_append(rgn.call(r), str_lit!(")")))
+            kayak_rt::strings_appended(&[str_lit!("(flatarrayof i64 "), rgn.call(r), str_lit!(")")])
         } else {
             let other = tagcase_;
             match refuse(v, syscall_crossing_message()) {}
@@ -2513,9 +2513,9 @@ pub fn syscall_effect(v: kayak_rt::data::DataAt<'static, Cv>, tvars: Strings, es
             if (string_eq_p(a, str_lit!("spin")) || string_eq_p(a, str_lit!("nondet")) || string_eq_p(a, str_lit!("flush"))) {
                 a
             } else if has_prefix_p(a, str_lit!("io:")) {
-                string_append(str_lit!("(io "), string_append(after_prefix(a, str_lit!("io:")), str_lit!(")")))
+                kayak_rt::strings_appended(&[str_lit!("(io "), after_prefix(a, str_lit!("io:")), str_lit!(")")])
             } else if (string_member_p(atom_kind(a), kayak_rt::heap_cons(str_lit!("read:"), kayak_rt::heap_cons(str_lit!("write:"), kayak_rt::heap_cons(str_lit!("alloc:"), kayak_rt::nil())))) && not(string_eq_p(syscall_region(tvars, atom_region(a), 1i64), str_lit!("")))) {
-                string_append(str_lit!("("), string_append(substring_of(atom_kind(a), i64_minus(string_length_i64(atom_kind(a)), 1i64)), string_append(str_lit!(" "), string_append(syscall_region(tvars, atom_region(a), 1i64), str_lit!(")")))))
+                kayak_rt::strings_appended(&[str_lit!("("), substring_of(atom_kind(a), i64_minus(string_length_i64(atom_kind(a)), 1i64)), str_lit!(" "), syscall_region(tvars, atom_region(a), 1i64), str_lit!(")")])
             } else {
                 match refuse(v, syscall_effects_message()) {}
             }
@@ -2523,7 +2523,7 @@ pub fn syscall_effect(v: kayak_rt::data::DataAt<'static, Cv>, tvars: Strings, es
         if null_p(cdr(texts)) {
             car(texts)
         } else {
-            string_append(str_lit!("(maxeff "), string_append(words_of(texts), str_lit!(")")))
+            kayak_rt::strings_appended(&[str_lit!("(maxeff "), words_of(texts), str_lit!(")")])
         }
     }
 }
@@ -2532,7 +2532,7 @@ pub fn region_binders_written(i: i64, n: i64) -> Strings {
     if i64_gt(i, n) {
         nil::<Str>()
     } else {
-        kayak_rt::heap_cons(string_append(str_lit!("(r"), string_append(i64_to_string(i), str_lit!(" region)"))), region_binders_written(i64_plus(i, 1i64), n))
+        kayak_rt::heap_cons(kayak_rt::strings_appended(&[str_lit!("(r"), i64_to_string(i), str_lit!(" region)")]), region_binders_written(i64_plus(i, 1i64), n))
     }
 }
 
@@ -2557,11 +2557,11 @@ pub fn syscall_canonical(v: kayak_rt::data::DataAt<'static, Cv>, sc: kayak_rt::d
                     let params = map(kayak_rt::as_proc(kayak_rt::closure1s((v, tvars,), |(v, tvars,), p: kayak_rt::data::DataAt<'static, Ty>| {
                         syscall_crossing(v, tvars, p)
                     })), ps);
-                    let subr = string_append(str_lit!("(subr "), string_append(eff, string_append(str_lit!(" ("), string_append(words_of(params), string_append(str_lit!(") "), string_append(syscall_crossing(v, tvars, r), str_lit!(")")))))));
+                    let subr = kayak_rt::strings_appended(&[str_lit!("(subr "), eff, str_lit!(" ("), words_of(params), str_lit!(") "), syscall_crossing(v, tvars, r), str_lit!(")")]);
                     if null_p(tvars) {
                         subr
                     } else {
-                        string_append(str_lit!("(poly ("), string_append(words_of(region_binders_written(1i64, size(tvars))), string_append(str_lit!(") "), string_append(subr, str_lit!(")")))))
+                        kayak_rt::strings_appended(&[str_lit!("(poly ("), words_of(region_binders_written(1i64, size(tvars))), str_lit!(") "), subr, str_lit!(")")])
                     }
                 }
             } else {
@@ -2582,7 +2582,7 @@ pub fn check_syscall(v: kayak_rt::data::DataAt<'static, Cv>, xs: Sexps, src_file
     if not(syscalls_allowed_p(v)) {
         match refuse(v, str_lit!("syscalls are declared only by a runtime's own code")) {}
     } else if not(i64_eq(size(xs), 4i64)) {
-        match refuse(v, string_append(str_lit!("`("), string_append(what, str_lit!(" name \"host-name\" type)`")))) {}
+        match refuse(v, kayak_rt::strings_appended(&[str_lit!("`("), what, str_lit!(" name \"host-name\" type)`")])) {}
     } else if not({
         let tagcase_ = second(xs);
         if Sexp::__is_Sym(tagcase_) {
@@ -2623,7 +2623,7 @@ pub fn check_syscall(v: kayak_rt::data::DataAt<'static, Cv>, xs: Sexps, src_file
                 }
             } else { kayak_rt::data::no_variant() }
         };
-        with_facts(with_binds(v, kayak_rt::heap_cons(global(v, name, sc), kayak_rt::heap_cons(global(v, string_append(str_lit!("%syscall-available:"), name), scheme(nil::<Str>(), ty_bool())), kayak_rt::nil()))), kayak_rt::heap_cons(fact(src_file, src_pos, string_append(str_lit!("syscall "), string_append(i64_to_string(n), string_append(str_lit!(" "), text)))), kayak_rt::nil()))
+        with_facts(with_binds(v, kayak_rt::heap_cons(global(v, name, sc), kayak_rt::heap_cons(global(v, string_append(str_lit!("%syscall-available:"), name), scheme(nil::<Str>(), ty_bool())), kayak_rt::nil()))), kayak_rt::heap_cons(fact(src_file, src_pos, kayak_rt::strings_appended(&[str_lit!("syscall "), i64_to_string(n), str_lit!(" "), text])), kayak_rt::nil()))
     }
 }
 
@@ -2702,7 +2702,7 @@ pub fn check_top_found(v: kayak_rt::data::DataAt<'static, Cv>, form: kayak_rt::d
                 expressions::module_type_values(expressions::module_scope(v, third(xs), str_lit!(""), str_lit!("")), third(xs));
                 with_binds(v, kayak_rt::heap_cons(bind(string_append(str_lit!("%shows "), name_of(v, second(xs))), scheme(nil::<Str>(), parse_type(v, nil::<Str>(), third(xs))), str_lit!("mark")), kayak_rt::nil()))
             } else if (head_is_p(third(xs), str_lit!("select")) && {
-                let found = find_alias(string_append(name_of(v, second(items(third(xs)))), string_append(str_lit!(" "), name_of(v, third(items(third(xs)))))), cv_aliases(v));
+                let found = find_alias(kayak_rt::strings_appended(&[name_of(v, second(items(third(xs)))), str_lit!(" "), name_of(v, third(items(third(xs))))]), cv_aliases(v));
                 (not(null_p(found)) && {
                     let tagcase_ = car(found);
                     if Alias::__is_Alias(tagcase_) {
@@ -2752,7 +2752,7 @@ pub fn check_top_found(v: kayak_rt::data::DataAt<'static, Cv>, form: kayak_rt::d
                 if lambda_form_p(fourth(xs)) {
                     with_facts(with_place_needs(check_procedure(with_tvars(named, place_marks(third(xs))), fourth(xs), sc), name, sc, size(cv_facts(named)), src_file, src_pos), onto(concat(map(kayak_rt::as_proc(kayak_rt::closure1s((src_file, src_pos, name,), |(src_file, src_pos, name,), m: Str| {
                         if has_prefix_p(m, str_lit!("%within ")) {
-                            the::<Facts>(kayak_rt::heap_cons(fact(src_file, src_pos, string_append(str_lit!("region-within "), string_append(name, string_append(str_lit!(" "), after_prefix(m, str_lit!("%within ")))))), kayak_rt::nil()))
+                            the::<Facts>(kayak_rt::heap_cons(fact(src_file, src_pos, kayak_rt::strings_appended(&[str_lit!("region-within "), name, str_lit!(" "), after_prefix(m, str_lit!("%within "))])), kayak_rt::nil()))
                         } else {
                             nil::<kayak_rt::data::DataAt<'static, Fact>>()
                         }
@@ -2985,7 +2985,7 @@ pub fn maker_found(v: kayak_rt::data::DataAt<'static, Cv>, form: kayak_rt::data:
                     }
                 }, {
                     let x = car(named);
-                    string_append(str_lit!("`"), string_append(sym_name(second(items(f))), string_append(str_lit!("` names `"), string_append(x, string_append(str_lit!("` as it is made, and `->*` finds `"), string_append(x, string_append(str_lit!("`'s effect only after the module's values are made: write `"), string_append(x, str_lit!("`'s effect, with `->` or `subr`")))))))))
+                    kayak_rt::strings_appended(&[str_lit!("`"), sym_name(second(items(f))), str_lit!("` names `"), x, str_lit!("` as it is made, and `->*` finds `"), x, str_lit!("`'s effect only after the module's values are made: write `"), x, str_lit!("`'s effect, with `->` or `subr`")])
                 }) {}
             }
         } else {
@@ -3828,7 +3828,7 @@ pub fn qualify_type(m: Str, names: Strings, t: kayak_rt::data::DataAt<'static, S
     if Sexp::__is_Sym(tagcase_) {
         let (n, at_file, at_pos,) = Sexp::__Sym(tagcase_);
         if string_member_p(n, names) {
-            sym(string_append(m, string_append(str_lit!(".."), n)), at_file, at_pos)
+            sym(kayak_rt::strings_appended(&[m, str_lit!(".."), n]), at_file, at_pos)
         } else {
             t
         }
@@ -3874,11 +3874,11 @@ pub fn module_aliases(v: kayak_rt::data::DataAt<'static, Cv>, m: Str, names: Str
             let xs = items(f);
             let t = head_name(v, second(xs));
             let ps = family_params(v, second(xs));
-            let q = string_append(m, string_append(str_lit!(".."), t));
+            let q = kayak_rt::strings_appended(&[m, str_lit!(".."), t]);
             let name = if inside {
                 t
             } else {
-                string_append(m, string_append(str_lit!(" "), t))
+                kayak_rt::strings_appended(&[m, str_lit!(" "), t])
             };
             let named = alias(name, ps, if null_p(ps) {
                 sym(q, str_lit!(""), 0i64)
@@ -3907,7 +3907,7 @@ pub fn module_aliases(v: kayak_rt::data::DataAt<'static, Cv>, m: Str, names: Str
 pub fn module_dts(v: kayak_rt::data::DataAt<'static, Cv>, m: Str, forms: Sexps) -> Dts {
     concat(map(kayak_rt::as_proc(kayak_rt::closure1s((v, m,), |(v, m,), f: kayak_rt::data::DataAt<'static, Sexp>| {
         if (head_is_p(f, str_lit!("define-generative")) || head_is_p(f, str_lit!("define-datatype"))) {
-            the::<Dts>(kayak_rt::heap_cons(dt(string_append(m, string_append(str_lit!(".."), head_name(v, second(items(f))))), family_params(v, second(items(f))), nil::<kayak_rt::data::DataAt<'static, Variant>>()), kayak_rt::nil()))
+            the::<Dts>(kayak_rt::heap_cons(dt(kayak_rt::strings_appended(&[m, str_lit!(".."), head_name(v, second(items(f)))]), family_params(v, second(items(f))), nil::<kayak_rt::data::DataAt<'static, Variant>>()), kayak_rt::nil()))
         } else {
             nil::<kayak_rt::data::DataAt<'static, Dt>>()
         }
@@ -3922,7 +3922,7 @@ pub fn module_conversions(v: kayak_rt::data::DataAt<'static, Cv>, m: Str, forms:
             let names = generative_names(v, f);
             let xs = items(f);
             let t = sym_name(second(xs));
-            let made = ty_data(string_append(m, string_append(str_lit!(".."), t)), nil::<kayak_rt::data::DataAt<'static, Ty>>());
+            let made = ty_data(kayak_rt::strings_appended(&[m, str_lit!(".."), t]), nil::<kayak_rt::data::DataAt<'static, Ty>>());
             let repr = parse_type(v, nil::<Str>(), third(xs));
             conversion_binds(t, names, scheme(nil::<Str>(), ty_proc(nil::<Str>(), kayak_rt::heap_cons(repr, kayak_rt::nil()), made)), scheme(nil::<Str>(), ty_proc(nil::<Str>(), kayak_rt::heap_cons(made, kayak_rt::nil()), repr)), str_lit!("item"))
         } else {
@@ -3938,7 +3938,7 @@ pub fn module_datatypes(v: kayak_rt::data::DataAt<'static, Cv>, m: Str, forms: S
             let tagcase_ = datatype_of(v, cdr(items(f)));
             if Dt::__is_Dt(tagcase_) {
                 let (n, ps, vs,) = Dt::__Dt(tagcase_);
-                the::<Dts>(kayak_rt::heap_cons(dt(string_append(m, string_append(str_lit!(".."), n)), ps, vs), kayak_rt::nil()))
+                the::<Dts>(kayak_rt::heap_cons(dt(kayak_rt::strings_appended(&[m, str_lit!(".."), n]), ps, vs), kayak_rt::nil()))
             } else { kayak_rt::data::no_variant() }
         } else {
             nil::<kayak_rt::data::DataAt<'static, Dt>>()
@@ -3957,7 +3957,7 @@ pub fn module_effects(m: Str, forms: Sexps, es: Effdefs) -> Effdefs {
                 if Effdef::__is_Effdef(tagcase_) {
                     let (n, atoms,) = Effdef::__Effdef(tagcase_);
                     if string_eq_p(n, name) {
-                        the::<Effdefs>(kayak_rt::heap_cons(effdef(string_append(m, string_append(str_lit!(" "), n)), atoms), kayak_rt::nil()))
+                        the::<Effdefs>(kayak_rt::heap_cons(effdef(kayak_rt::strings_appended(&[m, str_lit!(" "), n]), atoms), kayak_rt::nil()))
                     } else {
                         nil::<kayak_rt::data::DataAt<'static, Effdef>>()
                     }
@@ -4023,7 +4023,7 @@ pub fn items_kept_in(v: kayak_rt::data::DataAt<'static, Cv>, bs: Binds) -> Binds
             if string_eq_p(m, str_lit!("")) {
                 ()
             } else {
-                match refuse(v, string_append(str_lit!("`"), string_append(n, string_append(str_lit!("`'s type mentions `"), string_append(m, str_lit!("`, which is not known outside the module")))))) {}
+                match refuse(v, kayak_rt::strings_appended(&[str_lit!("`"), n, str_lit!("`'s type mentions `"), m, str_lit!("`, which is not known outside the module")])) {}
             }
         } else { kayak_rt::data::no_variant() }
     })), own_items(bs));
@@ -4045,7 +4045,7 @@ pub fn module_exports(mut m: Str, mut conversions: Strings, mut bs: Binds) -> Bi
                     bs = cdr(bs);
                     continue;
                 } else {
-                    return kayak_rt::heap_cons(bind(string_append(m, string_append(str_lit!(" "), n)), sc, str_lit!("export")), module_exports(m, conversions, cdr(bs)));
+                    return kayak_rt::heap_cons(bind(kayak_rt::strings_appended(&[m, str_lit!(" "), n]), sc, str_lit!("export")), module_exports(m, conversions, cdr(bs)));
                 }
             } else { kayak_rt::data::no_variant() }
         }
@@ -4489,7 +4489,7 @@ pub fn renamed_aliases(n: Str, m: Str, als: Aliases) -> Aliases {
         let tagcase_ = a;
         if Alias::__is_Alias(tagcase_) {
             let (t, ps, body,) = Alias::__Alias(tagcase_);
-            alias(string_append(m, string_append(str_lit!(" "), t)), ps, body)
+            alias(kayak_rt::strings_appended(&[m, str_lit!(" "), t]), ps, body)
         } else { kayak_rt::data::no_variant() }
     })), als)
 }
@@ -4691,7 +4691,7 @@ pub fn refs_in(e: kayak_rt::data::DataAt<'static, Sexp>, names: kayak_rt::data::
                             }
                         }) {
                             filter(kayak_rt::as_proc(kayak_rt::closure1s((bs, h,), |(bs, h,), n: Str| {
-                                not(null_p(find_bind(string_append(sym_name(second(items(h))), string_append(str_lit!(" "), n)), bs)))
+                                not(null_p(find_bind(kayak_rt::strings_appended(&[sym_name(second(items(h))), str_lit!(" "), n]), bs)))
                             })), nset_names(names))
                         } else {
                             nil::<Str>()
@@ -4711,7 +4711,7 @@ pub fn refs_in(e: kayak_rt::data::DataAt<'static, Sexp>, names: kayak_rt::data::
                 nset_names(names)
             } else {
                 filter(kayak_rt::as_proc(kayak_rt::closure1s((bs, m,), |(bs, m,), n: Str| {
-                    not(null_p(find_bind(string_append(m, string_append(str_lit!(" "), n)), bs)))
+                    not(null_p(find_bind(kayak_rt::strings_appended(&[m, str_lit!(" "), n]), bs)))
                 })), nset_names(names))
             };
             let inner = if null_p(given) {
@@ -5327,7 +5327,7 @@ pub fn made_before(v: kayak_rt::data::DataAt<'static, Cv>, its: Mitems, t: kayak
                 if null_p(late) {
                     ()
                 } else {
-                    match refuse(v, string_append(car(ns), string_append(str_lit!(" is made from "), string_append(car(late), str_lit!(", which is not made before it: a module's value sees only the items made before it, as FX-26's letrec* has it"))))) {}
+                    match refuse(v, kayak_rt::strings_appended(&[car(ns), str_lit!(" is made from "), car(late), str_lit!(", which is not made before it: a module's value sees only the items made before it, as FX-26's letrec* has it")])) {}
                 }
             }
         } else { kayak_rt::data::no_variant() }
@@ -5648,17 +5648,17 @@ pub fn module_order_coded(v: kayak_rt::data::DataAt<'static, Cv>, forms: Sexps) 
             } else { kayak_rt::data::no_variant() }
         })), g)))
     })), groups))), words_of(map(kayak_rt::as_proc(kayak_rt::closure1s((forms,), |(forms,), g: Mitems| {
-        string_append(if alone_p(g) {
+        kayak_rt::strings_appended(&[if alone_p(g) {
             str_lit!("(s ")
         } else {
             str_lit!("(r ")
-        }, string_append(words_of(map(kayak_rt::as_proc(kayak_rt::closure1s((forms,), |(forms,), it: kayak_rt::data::DataAt<'static, Mitem>| {
+        }, words_of(map(kayak_rt::as_proc(kayak_rt::closure1s((forms,), |(forms,), it: kayak_rt::data::DataAt<'static, Mitem>| {
             let tagcase_ = it;
             if Mitem::__is_Mitem(tagcase_) {
                 let (f, ns, rs, l,) = Mitem::__Mitem(tagcase_);
                 string_list_append(kayak_rt::heap_cons(str_lit!("("), kayak_rt::heap_cons(show_sexp(str(datum_file(f), str_lit!(""), 0i64)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(i64_minus(datum_pos(f), first_position(forms))), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))))
             } else { kayak_rt::data::no_variant() }
-        })), g)), str_lit!(")")))
+        })), g)), str_lit!(")")])
     })), groups)))
 }
 
@@ -5997,7 +5997,7 @@ pub fn nested_aliases(m: Str, forms: Sexps, als: Aliases) -> Aliases {
             if Alias::__is_Alias(tagcase_) {
                 let (k, ps, body,) = Alias::__Alias(tagcase_);
                 if has_prefix_p(k, string_append(n, str_lit!(" "))) {
-                    the::<Aliases>(kayak_rt::heap_cons(alias(string_append(m, string_append(str_lit!(" "), k)), ps, body), kayak_rt::nil()))
+                    the::<Aliases>(kayak_rt::heap_cons(alias(kayak_rt::strings_appended(&[m, str_lit!(" "), k]), ps, body), kayak_rt::nil()))
                 } else {
                     nil::<kayak_rt::data::DataAt<'static, Alias>>()
                 }
@@ -6014,7 +6014,7 @@ pub fn nested_effdefs(m: Str, forms: Sexps, es: Effdefs) -> Effdefs {
             if Effdef::__is_Effdef(tagcase_) {
                 let (k, atoms,) = Effdef::__Effdef(tagcase_);
                 if has_prefix_p(k, string_append(n, str_lit!(" "))) {
-                    the::<Effdefs>(kayak_rt::heap_cons(effdef(string_append(m, string_append(str_lit!(" "), k)), atoms), kayak_rt::nil()))
+                    the::<Effdefs>(kayak_rt::heap_cons(effdef(kayak_rt::strings_appended(&[m, str_lit!(" "), k]), atoms), kayak_rt::nil()))
                 } else {
                     nil::<kayak_rt::data::DataAt<'static, Effdef>>()
                 }
@@ -6075,7 +6075,7 @@ pub fn nested_as_written(mut v: kayak_rt::data::DataAt<'static, Cv>, mut m: Str,
         if null_p(ns) {
             return bs;
         } else {
-            let pre = string_append(m, string_append(str_lit!(" "), string_append(car(ns).0, str_lit!(" "))));
+            let pre = kayak_rt::strings_appended(&[m, str_lit!(" "), car(ns).0, str_lit!(" ")]);
             let inner = map(kayak_rt::as_proc(kayak_rt::closure1s((pre,), |(pre,), n: Str| {
                 string_append(pre, n)
             })), module_value_names(v, car(ns).1));
@@ -6128,7 +6128,7 @@ pub fn exports_as_written(v: kayak_rt::data::DataAt<'static, Cv>, m: Str, forms:
         }) {
             let k = sym_name(second(items(f)));
             map(kayak_rt::as_proc(kayak_rt::closure1s((k,), |(k,), n: Str| {
-                Product_11_12(n, string_append(k, string_append(str_lit!(" "), n)))
+                Product_11_12(n, kayak_rt::strings_appended(&[k, str_lit!(" "), n]))
             })), module_value_names(v, k))
         } else {
             map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), n: Str| {
@@ -6137,7 +6137,7 @@ pub fn exports_as_written(v: kayak_rt::data::DataAt<'static, Cv>, m: Str, forms:
         }
     })), unhidden(forms)));
     let own = last_once(map(kayak_rt::as_proc(kayak_rt::closure1s((m,), |(m,), t: Product_11_12<Str, Str>| {
-        string_append(m, string_append(str_lit!(" "), t.0))
+        kayak_rt::strings_appended(&[m, str_lit!(" "), t.0])
     })), sourced));
     let present = filter(kayak_rt::as_proc(kayak_rt::closure1s((bs,), |(bs,), n: Str| {
         not(null_p(bind_named(n, bs)))
@@ -6176,7 +6176,7 @@ pub fn module_finish(p: kayak_rt::data::DataAt<'static, Mprep>, checked: kayak_r
                         let tagcase_ = d;
                         if Effdef::__is_Effdef(tagcase_) {
                             let (k, atoms,) = Effdef::__Effdef(tagcase_);
-                            effdef(string_append(m, string_append(str_lit!(" "), k)), atoms)
+                            effdef(kayak_rt::strings_appended(&[m, str_lit!(" "), k]), atoms)
                         } else { kayak_rt::data::no_variant() }
                     })), opened_effdefs(n, es))
                 })), unhidden_includes(v, written))), cv_effdefs(outer))), here, group, file, line, fs, tv, at, bempty(), nil::<kayak_rt::data::DataAt<'static, Bind>>())), found)
@@ -6216,7 +6216,7 @@ pub fn check_item(v: kayak_rt::data::DataAt<'static, Cv>, m: Str, form: kayak_rt
                     let tagcase_ = x;
                     if Typed::__is_Typed(tagcase_) {
                         let (n, t,) = Typed::__Typed(tagcase_);
-                        typed(string_append(m, string_append(str_lit!(" "), n)), t)
+                        typed(kayak_rt::strings_appended(&[m, str_lit!(" "), n]), t)
                     } else { kayak_rt::data::no_variant() }
                 })), more))
             } else { kayak_rt::data::no_variant() }
@@ -6525,7 +6525,7 @@ pub fn path_joined(dir: Str, name: Str) -> Str {
     if (string_eq_p(dir, str_lit!("")) || has_prefix_p(name, str_lit!("/"))) {
         name
     } else {
-        string_append(dir, string_append(str_lit!("/"), name))
+        kayak_rt::strings_appended(&[dir, str_lit!("/"), name])
     }
 }
 
@@ -7206,10 +7206,10 @@ pub fn parameter_included_p(path: Str, b: kayak_rt::data::DataAt<'static, Sexp>)
     } else if sym_is_p(third(items(b)), str_lit!("#:qualified")) {
         false
     } else if sym_is_p(third(items(b)), str_lit!("qualified")) {
-        error(string_append(str_lit!("kfx: "), string_append(path, string_append(str_lit!(": "), old_qualified_said()))));
+        error(kayak_rt::strings_appended(&[str_lit!("kfx: "), path, str_lit!(": "), old_qualified_said()]));
         false
     } else {
-        error(string_append(str_lit!("kfx: "), string_append(path, str_lit!(": a module parameter's mark is `#:qualified` or `#:unqualified`"))));
+        error(kayak_rt::strings_appended(&[str_lit!("kfx: "), path, str_lit!(": a module parameter's mark is `#:qualified` or `#:unqualified`")]));
         false
     }
 }
@@ -7228,7 +7228,7 @@ pub fn parameters_given(forms: Sexps, args: Sexps, path: Str) -> Sexps {
             not(kind_parameter_p(b))
         })), params);
         if not(i64_eq(size(params), size(args))) {
-            error(string_append(str_lit!("kfx: "), string_append(path, str_lit!(": given other than its module parameters, as many as the file has"))))
+            error(kayak_rt::strings_appended(&[str_lit!("kfx: "), path, str_lit!(": given other than its module parameters, as many as the file has")]))
         } else {
             let kargs = map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), a: kayak_rt::data::DataAt<'static, Sexp>| {
                 if sym_is_p(a, str_lit!("@globals")) {
@@ -7263,7 +7263,7 @@ pub fn parameters_given(forms: Sexps, args: Sexps, path: Str) -> Sexps {
         if null_p(args) {
             forms
         } else {
-            error(string_append(str_lit!("kfx: "), string_append(path, str_lit!(": given arguments, and no module-parameters"))))
+            error(kayak_rt::strings_appended(&[str_lit!("kfx: "), path, str_lit!(": given arguments, and no module-parameters")]))
         }
     }
 }
@@ -7297,7 +7297,7 @@ pub fn import_defs(g: kayak_rt::data::DataAt<'static, Sexp>) -> Sexps {
     let tagcase_ = g;
     if Sexp::__is_Lst(tagcase_) {
         let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
-        let r#where = string_append(str_lit!("kfx: "), string_append(f, string_append(str_lit!(":"), i64_to_string(l))));
+        let r#where = kayak_rt::strings_appended(&[str_lit!("kfx: "), f, str_lit!(":"), i64_to_string(l)]);
         if {
             let tagcase_ = second(xs);
             if Sexp::__is_Sym(tagcase_) {
@@ -7727,7 +7727,7 @@ pub fn datum_escaped(mut cs: List<char>, mut acc: List<Str>) -> List<Str> {
             } else if char_eq_p(c, '\t') {
                 str_lit!("\\t")
             } else if i64_lt(k, 32i64) {
-                string_append(str_lit!("\\x"), string_append(datum_hex(k, str_lit!("")), str_lit!(";")))
+                kayak_rt::strings_appended(&[str_lit!("\\x"), datum_hex(k, str_lit!("")), str_lit!(";")])
             } else {
                 list_to_string(kayak_rt::heap_cons(c, kayak_rt::nil()))
             };
@@ -7756,10 +7756,10 @@ pub fn datum_text(e: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
         string_append(str_lit!("#\\x"), datum_hex(char_to_i64(c), str_lit!("")))
     } else if Sexp::__is_Str(tagcase_) {
         let (s, f, p,) = Sexp::__Str(tagcase_);
-        string_append(str_lit!("\""), string_append(string_list_append(reverse(datum_escaped(string_chars(s), nil::<Str>()))), str_lit!("\"")))
+        kayak_rt::strings_appended(&[str_lit!("\""), string_list_append(reverse(datum_escaped(string_chars(s), nil::<Str>()))), str_lit!("\"")])
     } else if Sexp::__is_Lst(tagcase_) {
         let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
-        string_append(str_lit!("("), string_append(string_list_append(show_located_onto(xs, kayak_rt::as_proc(datum_text), nil::<Str>())), str_lit!(")")))
+        kayak_rt::strings_appended(&[str_lit!("("), string_list_append(show_located_onto(xs, kayak_rt::as_proc(datum_text), nil::<Str>())), str_lit!(")")])
     } else { kayak_rt::data::no_variant() }
 }
 
@@ -7996,7 +7996,7 @@ pub fn frame_param_alias(d: Str, n: Str, ps: Sexps) -> List<Product_11_12<Str, S
     if not(i64_eq(size(names), size(ps))) {
         nil::<Product_11_12<Str, Str>>()
     } else {
-        kayak_rt::heap_cons(Product_11_12(n, string_append(str_lit!("("), string_append(d, string_append(str_lit!(" (%ft:"), string_append(n, string_append(str_lit!(" "), string_append(words_of(map(kayak_rt::as_proc(show_sexp), ps)), string_append(str_lit!(") ("), string_append(n, string_append(str_lit!(" "), string_append(words_of(names), str_lit!("))")))))))))))), kayak_rt::nil())
+        kayak_rt::heap_cons(Product_11_12(n, kayak_rt::strings_appended(&[str_lit!("("), d, str_lit!(" (%ft:"), n, str_lit!(" "), words_of(map(kayak_rt::as_proc(show_sexp), ps)), str_lit!(") ("), n, str_lit!(" "), words_of(names), str_lit!("))")])), kayak_rt::nil())
     }
 }
 
@@ -8041,7 +8041,7 @@ pub fn frame_desc(x: kayak_rt::data::DataAt<'static, Sexp>) -> List<Product_11_1
                 nil::<kayak_rt::data::DataAt<'static, Sexp>>()
             };
             if null_p(dl) {
-                kayak_rt::heap_cons(Product_11_12(n, string_append(str_lit!("("), string_append(d, string_append(str_lit!(" %ft:"), string_append(n, string_append(str_lit!(" "), string_append(n, str_lit!(")")))))))), kayak_rt::nil())
+                kayak_rt::heap_cons(Product_11_12(n, kayak_rt::strings_appended(&[str_lit!("("), d, str_lit!(" %ft:"), n, str_lit!(" "), n, str_lit!(")")])), kayak_rt::nil())
             } else {
                 frame_param_alias(d, n, dl)
             }
@@ -8175,11 +8175,11 @@ pub fn frame_text(forms: Sexps, text: Str, brought: List<Sexps>) -> Str {
     if (null_p(syntaxes) || (null_p(kept) && null_p(aliases))) {
         str_lit!("")
     } else {
-        string_append(str_lit!("(define %frame:"), string_append(i64_to_string(frame_digest(text, 0i64, string_length_i64(text), 7i64)), string_append(str_lit!(" (let ("), string_append(words_of(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), n: Str| {
-            string_append(str_lit!("(%fr:"), string_append(n, string_append(str_lit!(" "), string_append(n, str_lit!(")")))))
-        })), kept)), string_append(str_lit!(") (module "), string_append(words_of(onto(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), n: Str| {
-            string_append(str_lit!("(define "), string_append(n, string_append(str_lit!(" %fr:"), string_append(n, str_lit!(")")))))
-        })), kept), aliases)), str_lit!(")))")))))))
+        kayak_rt::strings_appended(&[str_lit!("(define %frame:"), i64_to_string(frame_digest(text, 0i64, string_length_i64(text), 7i64)), str_lit!(" (let ("), words_of(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), n: Str| {
+            kayak_rt::strings_appended(&[str_lit!("(%fr:"), n, str_lit!(" "), n, str_lit!(")")])
+        })), kept)), str_lit!(") (module "), words_of(onto(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), n: Str| {
+            kayak_rt::strings_appended(&[str_lit!("(define "), n, str_lit!(" %fr:"), n, str_lit!(")")])
+        })), kept), aliases)), str_lit!(")))")])
     }
 }
 
@@ -8413,7 +8413,7 @@ pub fn loaded_macros_said(forms: Sexps, path: Str) -> Str {
     if null_p(m) {
         str_lit!("")
     } else {
-        string_append(path, string_append(str_lit!(":"), string_append(i64_to_string({
+        kayak_rt::strings_appended(&[path, str_lit!(":"), i64_to_string({
             let tagcase_ = car(m);
             if Sexp::__is_Lst(tagcase_) {
                 let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
@@ -8422,7 +8422,7 @@ pub fn loaded_macros_said(forms: Sexps, path: Str) -> Str {
                 let other = tagcase_;
                 0i64
             }
-        }), string_append(str_lit!(": a loaded file's macros (`"), string_append(sym_name(car(items(car(m)))), str_lit!("`): not yet"))))))
+        }), str_lit!(": a loaded file's macros (`"), sym_name(car(items(car(m)))), str_lit!("`): not yet")])
     }
 }
 
@@ -8496,7 +8496,7 @@ pub fn defs_noted(name: Str, its: Sexps) -> Keyeds {
         let tagcase_ = k;
         if Keyed::__is_Keyed(tagcase_) {
             let (d, n,) = Keyed::__Keyed(tagcase_);
-            keyed(string_append(str_lit!("%def "), string_append(name, string_append(str_lit!(" "), d))), n)
+            keyed(kayak_rt::strings_appended(&[str_lit!("%def "), name, str_lit!(" "), d]), n)
         } else { kayak_rt::data::no_variant() }
     })), shared_names(its))
 }
@@ -8694,7 +8694,7 @@ pub fn path_module_name(path: Str, pkey: Str, n: Str, loaded: Fileds, known: Key
                     a
                 }
             })), cdr(ld));
-            name_of_key(string_append(q, string_append(str_lit!(" "), show_sexps(args))), known)
+            name_of_key(kayak_rt::strings_appended(&[q, str_lit!(" "), show_sexps(args)]), known)
         }
     }
 }
@@ -8733,7 +8733,7 @@ pub fn include_paths_resolved(e: kayak_rt::data::DataAt<'static, Sexp>, loaded: 
             let a = sym_name(last(items(second(xs))));
             let key = keyed_of_name(shared_of(m, known), known);
             let path = list_to_string(before_space(string_chars(key)));
-            let own = name_of_key(string_append(str_lit!("%def "), string_append(shared_of(m, known), string_append(str_lit!(" "), a))), known);
+            let own = name_of_key(kayak_rt::strings_appended(&[str_lit!("%def "), shared_of(m, known), str_lit!(" "), a]), known);
             let r = if not(string_eq_p(own, str_lit!(""))) {
                 own
             } else if string_eq_p(key, str_lit!("")) {
@@ -8832,7 +8832,7 @@ pub fn spliced(mut e: kayak_rt::data::DataAt<'static, Sexp>, mut dir: Str, mut l
                     } else {
                         let es = read_all(car(found), path, 1i64);
                         if not(i64_eq(size(es), 1i64)) {
-                            return error(string_append(str_lit!("kfx: "), string_append(path, str_lit!(": not a file of one expression"))));
+                            return error(kayak_rt::strings_appended(&[str_lit!("kfx: "), path, str_lit!(": not a file of one expression")]));
                         } else {
                             let inner = spliced(imports_in(car(es)), directory_of(path), loaded, kayak_rt::heap_cons(path, chain), known);
                             let name = string_append(str_lit!("%shared:"), key);
@@ -8863,7 +8863,7 @@ pub fn spliced(mut e: kayak_rt::data::DataAt<'static, Sexp>, mut dir: Str, mut l
                 let lkey = if null_p(ld) {
                     str_lit!("")
                 } else {
-                    string_append({
+                    kayak_rt::strings_appended(&[{
                         let tagcase_ = car(ld);
                         if Sexp::__is_Str(tagcase_) {
                             let (q, f2, p2,) = Sexp::__Str(tagcase_);
@@ -8876,7 +8876,7 @@ pub fn spliced(mut e: kayak_rt::data::DataAt<'static, Sexp>, mut dir: Str, mut l
                             let other = tagcase_;
                             str_lit!("")
                         }
-                    }, string_append(str_lit!(" "), show_sexps(cdr(ld))))
+                    }, str_lit!(" "), show_sexps(cdr(ld))])
                 };
                 let had = name_of_key(lkey, known);
                 let made = if string_eq_p(had, str_lit!("")) {
@@ -8922,7 +8922,7 @@ pub fn spliced(mut e: kayak_rt::data::DataAt<'static, Sexp>, mut dir: Str, mut l
                     }
                 };
                 let args = cdr(load);
-                let key0 = string_append(path, string_append(str_lit!(" "), show_sexps(args)));
+                let key0 = kayak_rt::strings_appended(&[path, str_lit!(" "), show_sexps(args)]);
                 let had0 = concat(map(kayak_rt::as_proc(kayak_rt::closure1s((key0,), |(key0,), k: kayak_rt::data::DataAt<'static, Keyed>| {
                     let tagcase_ = k;
                     if Keyed::__is_Keyed(tagcase_) {
@@ -8936,7 +8936,7 @@ pub fn spliced(mut e: kayak_rt::data::DataAt<'static, Sexp>, mut dir: Str, mut l
                 })), known));
                 let again = (not(null_p(had0)) && instance_name_p(car(had0), known, loaded) && not(string_eq_p(name_of_key(string_append(str_lit!("%valued "), key0), known), str_lit!(""))));
                 let key = if again {
-                    string_append(key0, string_append(str_lit!(" #"), i64_to_string(known_size(known))))
+                    kayak_rt::strings_appended(&[key0, str_lit!(" #"), i64_to_string(known_size(known))])
                 } else {
                     key0
                 };
@@ -8981,7 +8981,7 @@ pub fn spliced(mut e: kayak_rt::data::DataAt<'static, Sexp>, mut dir: Str, mut l
                         })), loaded))
                     };
                     if string_member_p(path, chain) {
-                        return error(string_append(str_lit!("kfx: "), string_append(f, string_append(str_lit!(": a load cycle: "), words_of(reverse(the::<Strings>(kayak_rt::heap_cons(path, chain))))))));
+                        return error(kayak_rt::strings_appended(&[str_lit!("kfx: "), f, str_lit!(": a load cycle: "), words_of(reverse(the::<Strings>(kayak_rt::heap_cons(path, chain))))]));
                     } else if null_p(found) {
                         return error(string_append(str_lit!("kfx: cannot read "), path));
                     } else if (i64_eq(size(args), 1i64) && not(string_eq_p(place_parameter(loaded_forms(car(found), path)), str_lit!("")))) {
@@ -8990,14 +8990,14 @@ pub fn spliced(mut e: kayak_rt::data::DataAt<'static, Sexp>, mut dir: Str, mut l
                         let forms = loaded_forms(car(found), path);
                         let pn = place_parameter(forms);
                         let inner = spliced_each(run_items(cdr(forms)), directory_of(path), loaded, kayak_rt::heap_cons(path, chain), known, nil::<kayak_rt::data::DataAt<'static, Sexp>>(), nil::<kayak_rt::data::DataAt<'static, Sexp>>(), f, l, p);
-                        let name = string_append(str_lit!("made--load--"), string_append(i64_to_string(known_size(spliced_known(inner))), string_append(str_lit!("--"), file_tag(f))));
+                        let name = kayak_rt::strings_appended(&[str_lit!("made--load--"), i64_to_string(known_size(spliced_known(inner))), str_lit!("--"), file_tag(f)]);
                         let made = place_made(name, pn, items(spliced_form(inner)), type_names_in(spliced_defs(inner)), path, f, l, p);
                         return spliced_to(lst(kayak_rt::heap_cons(sym(name, f, p), kayak_rt::heap_cons(car(args), kayak_rt::nil())), f, l, p), onto(spliced_defs(inner), made), kayak_rt::heap_cons(keyed(string_append(str_lit!("%place "), path), name), spliced_known(inner)));
                     } else {
                         let forms = loaded_forms(car(found), path);
                         let its = run_items(parameters_given(forms, args, path));
                         let inner = spliced_each(its, directory_of(path), loaded, kayak_rt::heap_cons(path, chain), known, nil::<kayak_rt::data::DataAt<'static, Sexp>>(), nil::<kayak_rt::data::DataAt<'static, Sexp>>(), f, l, p);
-                        let name = string_append(str_lit!("made--load--"), string_append(i64_to_string(known_size(spliced_known(inner))), string_append(str_lit!("--"), file_tag(f))));
+                        let name = kayak_rt::strings_appended(&[str_lit!("made--load--"), i64_to_string(known_size(spliced_known(inner))), str_lit!("--"), file_tag(f)]);
                         let sees = onto(concat(map(kayak_rt::as_proc(kayak_rt::closure1s((f, p,), |(f, p,), k: kayak_rt::data::DataAt<'static, Keyed>| {
                             let tagcase_ = k;
                             if Keyed::__is_Keyed(tagcase_) {
@@ -9271,7 +9271,7 @@ pub fn input_expanded(f: kayak_rt::data::DataAt<'static, Sexp>, dir: Str, loaded
                 }
             };
             let es = if string_eq_p(text, str_lit!("")) {
-                error(string_append(str_lit!("kfx: "), string_append(fl, string_append(str_lit!(": cannot read "), path))))
+                error(kayak_rt::strings_appended(&[str_lit!("kfx: "), fl, str_lit!(": cannot read "), path]))
             } else {
                 map(kayak_rt::as_proc(kayak_rt::closure1s((path,), |(path,), x: kayak_rt::data::DataAt<'static, Sexp>| {
                     imports_in(if built_in_path_p(path) {
@@ -9284,7 +9284,7 @@ pub fn input_expanded(f: kayak_rt::data::DataAt<'static, Sexp>, dir: Str, loaded
             let e = if i64_eq(size(es), 1i64) {
                 car(es)
             } else {
-                error(string_append(str_lit!("kfx: "), string_append(path, str_lit!(": not a file of one expression"))))
+                error(kayak_rt::strings_appended(&[str_lit!("kfx: "), path, str_lit!(": not a file of one expression")]))
             };
             let bound = if head_is_p(e, str_lit!("let")) {
                 items(second(items(e)))
@@ -9300,7 +9300,7 @@ pub fn input_expanded(f: kayak_rt::data::DataAt<'static, Sexp>, dir: Str, loaded
                 sym_name(car(items(b)))
             })), bound);
             let lifted = map(kayak_rt::as_proc(kayak_rt::closure1s((xs,), |(xs,), n: Str| {
-                string_append(str_lit!("made--input--"), string_append(i64_to_string(datum_pos(third(xs))), string_append(str_lit!("--"), n)))
+                kayak_rt::strings_appended(&[str_lit!("made--input--"), i64_to_string(datum_pos(third(xs))), str_lit!("--"), n])
             })), names);
             if (not(head_is_p(body, str_lit!("module"))) || (head_is_p(e, str_lit!("let")) && not(i64_eq(size(items(e)), 3i64))) || any_p(kayak_rt::as_proc(kayak_rt::closure1s((), |(), b: kayak_rt::data::DataAt<'static, Sexp>| {
                 not(head_is_p(second(items(b)), str_lit!("load-module")))

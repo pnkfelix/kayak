@@ -383,12 +383,12 @@ pub fn q_written_x(l: kayak_rt::data::DataAt<'static, Lit>) -> Str {
         let (n,) = Lit::__LQuoted(tagcase_);
         let (ps, k) = (qnode_parts(get(cg_qnodes()), n), qseen_of(get(cg_qlabels()), n));
         if i64_gt(k, 0i64) {
-            string_append(str_lit!("#"), string_append(i64_to_string(i64_minus(k, 1i64)), str_lit!("#")))
+            kayak_rt::strings_appended(&[str_lit!("#"), i64_to_string(i64_minus(k, 1i64)), str_lit!("#")])
         } else if i64_gt(qseen_of(get(cg_qreached()), n), 1i64) {
             let m = get(cg_qnext());
             set(cg_qnext(), i64_plus(m, 1i64));
             set(cg_qlabels(), kayak_rt::heap_cons(qseen(n, i64_plus(m, 1i64)), get(cg_qlabels())));
-            string_append(str_lit!("#"), string_append(i64_to_string(m), string_append(str_lit!("="), q_pair_text(ps))))
+            kayak_rt::strings_appended(&[str_lit!("#"), i64_to_string(m), str_lit!("="), q_pair_text(ps)])
         } else {
             q_pair_text(ps)
         }
@@ -400,6 +400,6 @@ pub fn q_written_x(l: kayak_rt::data::DataAt<'static, Lit>) -> Str {
 
 #[inline]
 pub fn q_pair_text(ps: List<kayak_rt::data::DataAt<'static, Lit>>) -> Str {
-    string_append(str_lit!("("), string_append(q_written_x(car(ps)), string_append(str_lit!(" . "), string_append(q_written_x(car(cdr(ps))), str_lit!(")")))))
+    kayak_rt::strings_appended(&[str_lit!("("), q_written_x(car(ps)), str_lit!(" . "), q_written_x(car(cdr(ps))), str_lit!(")")])
 }
 

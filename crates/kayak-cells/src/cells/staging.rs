@@ -1590,7 +1590,7 @@ pub fn sglobal_name(mut gl: Sglobals, mut all: Sglobals, mut i: i64) -> Str {
 
 #[inline]
 pub fn session_prefix(k: i64) -> Str {
-    string_append(str_lit!("fx26-session-"), string_append(i64_to_string(k), str_lit!(":")))
+    kayak_rt::strings_appended(&[str_lit!("fx26-session-"), i64_to_string(k), str_lit!(":")])
 }
 
 /// A session's global named `base`, or, defined again as a new global,
@@ -1602,7 +1602,7 @@ pub fn numbered_global(base: Str, gs: Strings) -> Str {
     if i64_eq(n, 0i64) {
         base
     } else {
-        string_append(base, string_append(str_lit!(":"), i64_to_string(i64_plus(n, 1i64))))
+        kayak_rt::strings_appended(&[base, str_lit!(":"), i64_to_string(i64_plus(n, 1i64))])
     }
 }
 
@@ -1973,7 +1973,7 @@ pub fn session_reruns(mut v: kayak_rt::data::DataAt<'static, Cv>, mut gl: Sgloba
                     continue;
                 } else {
                     (v, us) = (with_binds(v, onto(broken_binds(v, ns), map(kayak_rt::as_proc(kayak_rt::closure1s((redefined, why,), |(redefined, why,), n: Str| {
-                        bind(string_append(str_lit!("%broken-why "), n), scheme(nil::<Str>(), ty_unit()), string_append(str_lit!("since `"), string_append(redefined, string_append(str_lit!("` was redefined ("), string_append(refusal_said(why), str_lit!(")"))))))
+                        bind(string_append(str_lit!("%broken-why "), n), scheme(nil::<Str>(), ty_unit()), kayak_rt::strings_appended(&[str_lit!("since `"), redefined, str_lit!("` was redefined ("), refusal_said(why), str_lit!(")")]))
                     })), ns))), cdr(us));
                     continue;
                 }

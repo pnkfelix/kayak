@@ -485,7 +485,7 @@ pub mod tasks {
     // the same (live-repl.kfx).
     #[inline]
     pub fn seconds(ms: i64) -> Str {
-        string_append(i64_to_string(i64_quotient(ms, 1000i64)), string_append(str_lit!("."), string_append(i64_to_string(i64_quotient(i64_remainder(ms, 1000i64), 100i64)), str_lit!(" s"))))
+        kayak_rt::strings_appended(&[i64_to_string(i64_quotient(ms, 1000i64)), str_lit!("."), i64_to_string(i64_quotient(i64_remainder(ms, 1000i64), 100i64)), str_lit!(" s")])
     }
 
     #[inline]
@@ -702,7 +702,7 @@ pub mod tasks {
         } else if null_p(cdr(xs)) {
             car(xs)
         } else {
-            string_append(car(xs), string_append(str_lit!(" "), words_of_at_most(cdr(xs), i64_minus(n, 1i64))))
+            kayak_rt::strings_appended(&[car(xs), str_lit!(" "), words_of_at_most(cdr(xs), i64_minus(n, 1i64))])
         }
     }
 
@@ -745,7 +745,7 @@ pub mod tasks {
         } else if null_p(cdr(xs)) {
             car(xs)
         } else {
-            string_append(car(xs), string_append(str_lit!("\n"), words_lines(cdr(xs))))
+            kayak_rt::strings_appended(&[car(xs), str_lit!("\n"), words_lines(cdr(xs))])
         }
     }
 
@@ -1158,11 +1158,11 @@ pub mod tasks {
             unclosable()
         } else if Scan::__is_ScannedAs(tagcase_) {
             let (open, comment,) = Scan::__ScannedAs(tagcase_);
-            closed_as(string_append(typed, string_append(if (comment && not(null_p(open))) {
+            closed_as(kayak_rt::strings_appended(&[typed, if (comment && not(null_p(open))) {
                 str_lit!("\n")
             } else {
                 str_lit!("")
-            }, closers(size(open)))), kept, open, (null_p(open) && i64_eq(kept, string_length_i64(text))))
+            }, closers(size(open))]), kept, open, (null_p(open) && i64_eq(kept, string_length_i64(text))))
         } else { kayak_rt::data::no_variant() }
     }
 
@@ -1948,7 +1948,7 @@ pub mod tasks {
                 } else if string_eq_p(defined, str_lit!("")) {
                     line
                 } else {
-                    string_append(defined, string_append(str_lit!("\n"), line))
+                    kayak_rt::strings_appended(&[defined, str_lit!("\n"), line])
                 }, (quiet && expression && quiet_effect_p(effects)));
                 continue;
             }
@@ -1960,7 +1960,7 @@ pub mod tasks {
         if Job::__is_CheckEntry(tagcase_) {
             let (v, gs, k, text, label,) = Job::__CheckEntry(tagcase_);
             let file = if string_eq_p(label, str_lit!("")) {
-                string_append(str_lit!("<fx26:"), string_append(i64_to_string(k), str_lit!(">")))
+                kayak_rt::strings_appended(&[str_lit!("<fx26:"), i64_to_string(k), str_lit!(">")])
             } else {
                 label
             };
@@ -2336,7 +2336,7 @@ pub mod tasks {
         m_spec_dropped_x();
         set(repl_count(), k);
         let forms = program_read(text, if string_eq_p(label, str_lit!("")) {
-            string_append(str_lit!("<fx26:"), string_append(i64_to_string(k), str_lit!(">")))
+            kayak_rt::strings_appended(&[str_lit!("<fx26:"), i64_to_string(k), str_lit!(">")])
         } else {
             label
         }, 1i64);
@@ -2409,7 +2409,7 @@ pub mod tasks {
         } else if Asked::__is_FrontFailed(tagcase_) {
             let (m,) = Asked::__FrontFailed(tagcase_);
             terminal_restore();
-            write_err(string_append(str_lit!("kayak-fx26: the REPL's front failed: "), string_append(m, str_lit!("\n"))));
+            write_err(kayak_rt::strings_appended(&[str_lit!("kayak-fx26: the REPL's front failed: "), m, str_lit!("\n")]));
             set(m_over(), true)
         } else { kayak_rt::data::no_variant() }
     }
@@ -2470,11 +2470,11 @@ pub mod tasks {
         } else if not(i64_eq(w, w_paused())) {
             set(m_spec_state(), 2i64);
             parked_cleared_x(0i64);
-            m_noted_x(string_append(str_lit!("= "), string_append(show_word(w), get(m_spec_type()))), false)
+            m_noted_x(kayak_rt::strings_appended(&[str_lit!("= "), show_word(w), get(m_spec_type())]), false)
         } else if i64_gt(get(m_spec_steps()), spec_limit()) {
             set(m_spec_state(), 2i64);
             parked_cleared_x(0i64);
-            m_noted_x(string_append(str_lit!("…"), string_append(get(m_spec_type()), string_append(str_lit!("  (not run to its end early: "), string_append(i64_to_string(spec_limit()), str_lit!(" steps; Enter runs it)"))))), false)
+            m_noted_x(kayak_rt::strings_appended(&[str_lit!("…"), get(m_spec_type()), str_lit!("  (not run to its end early: "), i64_to_string(spec_limit()), str_lit!(" steps; Enter runs it)")]), false)
         } else {
             ()
         }
@@ -2535,7 +2535,7 @@ pub mod tasks {
                 } else if string_eq_p(e.2, str_lit!("")) {
                     value
                 } else {
-                    string_append(e.2, string_append(str_lit!("\n"), value))
+                    kayak_rt::strings_appended(&[e.2, str_lit!("\n"), value])
                 }
             });
             parked_cleared_x(e.0)
@@ -2604,7 +2604,7 @@ pub mod tasks {
                 top_ended_x(e, w, now)
             } else if (i64_gt_eq(get(m_step_limit()), 0i64) && i64_gt(get(e.13), get(m_step_limit()))) {
                 m_ended_x(e, st_failed(), now);
-                set(e.7, string_append(str_lit!("! the step limit, "), string_append(i64_to_string(get(m_step_limit())), str_lit!(", reached (,step-limit)"))));
+                set(e.7, kayak_rt::strings_appended(&[str_lit!("! the step limit, "), i64_to_string(get(m_step_limit())), str_lit!(", reached (,step-limit)")]));
                 parked_cleared_x(k)
             } else {
                 ()
@@ -2616,7 +2616,7 @@ pub mod tasks {
     /// What the front is told of an entry, apart from its output and steps,
     /// as a text, to know when it changed (C103).
     pub fn entry_key(e: Mentry) -> Str {
-        string_append(i64_to_string(get(e.5)), string_append(str_lit!("|"), string_append(i64_to_string(get(e.10)), string_append(str_lit!("|"), get(e.7)))))
+        kayak_rt::strings_appended(&[i64_to_string(get(e.5)), str_lit!("|"), i64_to_string(get(e.10)), str_lit!("|"), get(e.7)])
     }
 
     /// Each entry as it is now, its output since taken, for the front.
@@ -2819,7 +2819,7 @@ pub mod tasks {
     #[inline]
     pub fn f_up_x<'r>(f: Product_4note_10note_error_10speculated_9spec_kept_9spec_open_13spec_finished_9spec_type_10spec_state_8spec_key_10spec_waits_11spec_serial_9spec_text_10spec_phase_10hole_texts_12trying_holes_7hole_at_7hole_op_10hole_place_6around_9around_at_10under_from_8under_to_4live_11screen_rows_11screen_cols_7entries_5draft_4rows_10draft_rows_11draft_dirty_7leaving_6escape_7written_6cursor_10cursor_row_12escape_param_7history_10history_at_5stash_12history_path_10step_limit_8commands_8quitting_8requests_2cv_7globals_5count_11input_ended_8mx_state_8mx_entry_8mx_draft_11mx_macros_p<RefAt<'r, Str>, RefAt<'r, bool>, RefAt<'r, bool>, RefAt<'r, i64>, RefAt<'r, List<i64>>, RefAt<'r, bool>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, Str>, RefAt<'r, bool>, RefAt<'r, i64>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, Strings>, RefAt<'r, bool>, RefAt<'r, i64>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, bool>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, ListAt<'r, Product_3num_4text_5typed_7defined_5quiet_5needs_5state_5shown_3out_5began_5ended_3row_5drawn_5timed_5steps_9collected<i64, Str, Str, Str, bool, List<i64>, RefAt<'r, i64>, RefAt<'r, Str>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, Str>, bool, RefAt<'r, i64>, RefAt<'r, i64>>>>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, bool>, RefAt<'r, bool>, RefAt<'r, i64>, RefAt<'r, Chars>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, Strings>, RefAt<'r, i64>, RefAt<'r, Str>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, bool>, RefAt<'r, List<kayak_rt::data::DataAt<'static, Asked>>>, RefAt<'r, kayak_rt::data::DataAt<'static, Cv>>, RefAt<'r, Strings>, RefAt<'r, i64>, RefAt<'r, bool>, RefAt<'r, Int>, kayak_rt::Proc2<'r, kayak_rt::value::Value, Int, Result<Product_11_12_13<kayak_rt::value::Value, Str, Int>, Unwind>>, kayak_rt::Proc2<'r, kayak_rt::value::Value, Int, Result<Product_11_12<kayak_rt::value::Value, Str>, Unwind>>, kayak_rt::Proc1<'r, Int, Result<bool, Unwind>>>, n: i64) -> () {
         if i64_gt(n, 0i64) {
-            f_say_x(f, string_append(str_lit!("\u{1b}["), string_append(i64_to_string(n), str_lit!("A"))))
+            f_say_x(f, kayak_rt::strings_appended(&[str_lit!("\u{1b}["), i64_to_string(n), str_lit!("A")]))
         } else {
             ()
         }
@@ -2828,7 +2828,7 @@ pub mod tasks {
     #[inline]
     pub fn f_down_x<'r>(f: Product_4note_10note_error_10speculated_9spec_kept_9spec_open_13spec_finished_9spec_type_10spec_state_8spec_key_10spec_waits_11spec_serial_9spec_text_10spec_phase_10hole_texts_12trying_holes_7hole_at_7hole_op_10hole_place_6around_9around_at_10under_from_8under_to_4live_11screen_rows_11screen_cols_7entries_5draft_4rows_10draft_rows_11draft_dirty_7leaving_6escape_7written_6cursor_10cursor_row_12escape_param_7history_10history_at_5stash_12history_path_10step_limit_8commands_8quitting_8requests_2cv_7globals_5count_11input_ended_8mx_state_8mx_entry_8mx_draft_11mx_macros_p<RefAt<'r, Str>, RefAt<'r, bool>, RefAt<'r, bool>, RefAt<'r, i64>, RefAt<'r, List<i64>>, RefAt<'r, bool>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, Str>, RefAt<'r, bool>, RefAt<'r, i64>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, Strings>, RefAt<'r, bool>, RefAt<'r, i64>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, bool>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, ListAt<'r, Product_3num_4text_5typed_7defined_5quiet_5needs_5state_5shown_3out_5began_5ended_3row_5drawn_5timed_5steps_9collected<i64, Str, Str, Str, bool, List<i64>, RefAt<'r, i64>, RefAt<'r, Str>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, Str>, bool, RefAt<'r, i64>, RefAt<'r, i64>>>>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, bool>, RefAt<'r, bool>, RefAt<'r, i64>, RefAt<'r, Chars>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, Strings>, RefAt<'r, i64>, RefAt<'r, Str>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, bool>, RefAt<'r, List<kayak_rt::data::DataAt<'static, Asked>>>, RefAt<'r, kayak_rt::data::DataAt<'static, Cv>>, RefAt<'r, Strings>, RefAt<'r, i64>, RefAt<'r, bool>, RefAt<'r, Int>, kayak_rt::Proc2<'r, kayak_rt::value::Value, Int, Result<Product_11_12_13<kayak_rt::value::Value, Str, Int>, Unwind>>, kayak_rt::Proc2<'r, kayak_rt::value::Value, Int, Result<Product_11_12<kayak_rt::value::Value, Str>, Unwind>>, kayak_rt::Proc1<'r, Int, Result<bool, Unwind>>>, n: i64) -> () {
         if i64_gt(n, 0i64) {
-            f_say_x(f, string_append(str_lit!("\u{1b}["), string_append(i64_to_string(n), str_lit!("B"))))
+            f_say_x(f, kayak_rt::strings_appended(&[str_lit!("\u{1b}["), i64_to_string(n), str_lit!("B")]))
         } else {
             ()
         }
@@ -2852,7 +2852,7 @@ pub mod tasks {
         let s = get(e.6);
         let live = get(f.22);
         let head = if (live && i64_gt(e.0, 0i64)) {
-            string_append(str_lit!("["), string_append(i64_to_string(e.0), str_lit!("] ")))
+            kayak_rt::strings_appended(&[str_lit!("["), i64_to_string(e.0), str_lit!("] ")])
         } else {
             str_lit!("")
         };
@@ -2862,22 +2862,22 @@ pub mod tasks {
             now
         }, get(e.9));
         let time = if e.13 {
-            string_append(str_lit!("  ("), string_append(seconds(took), string_append(str_lit!(", "), string_append(i64_to_string(get(e.14)), string_append(str_lit!(" steps, "), string_append(i64_to_string(get(e.15)), str_lit!(" collections)")))))))
+            kayak_rt::strings_appended(&[str_lit!("  ("), seconds(took), str_lit!(", "), i64_to_string(get(e.14)), str_lit!(" steps, "), i64_to_string(get(e.15)), str_lit!(" collections)")])
         } else if (live && i64_gt_eq(took, 100i64)) {
-            string_append(str_lit!("  ("), string_append(seconds(took), str_lit!(")")))
+            kayak_rt::strings_appended(&[str_lit!("  ("), seconds(took), str_lit!(")")])
         } else {
             str_lit!("")
         };
         if i64_eq(s, st_checking()) {
             string_append(head, str_lit!("…"))
         } else if i64_eq(s, st_waiting()) {
-            string_append(head, string_append(spinner(now), str_lit!(" waiting")))
+            kayak_rt::strings_appended(&[head, spinner(now), str_lit!(" waiting")])
         } else if i64_eq(s, st_running()) {
-            string_append(head, string_append(spinner(now), string_append(str_lit!(" running "), seconds(took))))
+            kayak_rt::strings_appended(&[head, spinner(now), str_lit!(" running "), seconds(took)])
         } else if i64_eq(s, st_done()) {
-            string_append(head, string_append(get(e.7), time))
+            kayak_rt::strings_appended(&[head, get(e.7), time])
         } else if i64_eq(s, st_interrupted()) {
-            string_append(head, string_append(str_lit!("interrupted"), time))
+            kayak_rt::strings_appended(&[head, str_lit!("interrupted"), time])
         } else {
             string_append(head, get(e.7))
         }
@@ -2938,7 +2938,7 @@ pub mod tasks {
             f_up_x(f, i64_minus(i64_minus(get(f.28), 1i64), row));
             f_say_x(f, str_lit!("\u{d}"));
             if i64_gt(col, 0i64) {
-                f_say_x(f, string_append(str_lit!("\u{1b}["), string_append(i64_to_string(col), str_lit!("C"))))
+                f_say_x(f, kayak_rt::strings_appended(&[str_lit!("\u{1b}["), i64_to_string(col), str_lit!("C")]))
             } else {
                 ()
             }
@@ -2981,7 +2981,7 @@ pub mod tasks {
             if null_p(ls) {
                 return ();
             } else {
-                f_printed_x(f, string_append(str_lit!("["), string_append(i64_to_string(k), string_append(str_lit!("]│ "), car(ls)))));
+                f_printed_x(f, kayak_rt::strings_appended(&[str_lit!("["), i64_to_string(k), str_lit!("]│ "), car(ls)]));
                 ls = cdr(ls);
                 continue;
             }
@@ -3113,7 +3113,7 @@ pub mod tasks {
 
     pub fn f_inserted_x<'r>(f: Product_4note_10note_error_10speculated_9spec_kept_9spec_open_13spec_finished_9spec_type_10spec_state_8spec_key_10spec_waits_11spec_serial_9spec_text_10spec_phase_10hole_texts_12trying_holes_7hole_at_7hole_op_10hole_place_6around_9around_at_10under_from_8under_to_4live_11screen_rows_11screen_cols_7entries_5draft_4rows_10draft_rows_11draft_dirty_7leaving_6escape_7written_6cursor_10cursor_row_12escape_param_7history_10history_at_5stash_12history_path_10step_limit_8commands_8quitting_8requests_2cv_7globals_5count_11input_ended_8mx_state_8mx_entry_8mx_draft_11mx_macros_p<RefAt<'r, Str>, RefAt<'r, bool>, RefAt<'r, bool>, RefAt<'r, i64>, RefAt<'r, List<i64>>, RefAt<'r, bool>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, Str>, RefAt<'r, bool>, RefAt<'r, i64>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, Strings>, RefAt<'r, bool>, RefAt<'r, i64>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, bool>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, ListAt<'r, Product_3num_4text_5typed_7defined_5quiet_5needs_5state_5shown_3out_5began_5ended_3row_5drawn_5timed_5steps_9collected<i64, Str, Str, Str, bool, List<i64>, RefAt<'r, i64>, RefAt<'r, Str>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, Str>, bool, RefAt<'r, i64>, RefAt<'r, i64>>>>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, bool>, RefAt<'r, bool>, RefAt<'r, i64>, RefAt<'r, Chars>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, Strings>, RefAt<'r, i64>, RefAt<'r, Str>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, bool>, RefAt<'r, List<kayak_rt::data::DataAt<'static, Asked>>>, RefAt<'r, kayak_rt::data::DataAt<'static, Cv>>, RefAt<'r, Strings>, RefAt<'r, i64>, RefAt<'r, bool>, RefAt<'r, Int>, kayak_rt::Proc2<'r, kayak_rt::value::Value, Int, Result<Product_11_12_13<kayak_rt::value::Value, Str, Int>, Unwind>>, kayak_rt::Proc2<'r, kayak_rt::value::Value, Int, Result<Product_11_12<kayak_rt::value::Value, Str>, Unwind>>, kayak_rt::Proc1<'r, Int, Result<bool, Unwind>>>, text: Str) -> () {
         let (d, at) = (get(f.26), get(f.33));
-        f_draft_set_x(f, string_append(cut(d, 0i64, at), string_append(text, cut(d, at, string_length_i64(d)))), i64_plus(at, string_length_i64(text)))
+        f_draft_set_x(f, kayak_rt::strings_appended(&[cut(d, 0i64, at), text, cut(d, at, string_length_i64(d))]), i64_plus(at, string_length_i64(text)))
     }
 
     pub fn f_deleted_x<'r>(f: Product_4note_10note_error_10speculated_9spec_kept_9spec_open_13spec_finished_9spec_type_10spec_state_8spec_key_10spec_waits_11spec_serial_9spec_text_10spec_phase_10hole_texts_12trying_holes_7hole_at_7hole_op_10hole_place_6around_9around_at_10under_from_8under_to_4live_11screen_rows_11screen_cols_7entries_5draft_4rows_10draft_rows_11draft_dirty_7leaving_6escape_7written_6cursor_10cursor_row_12escape_param_7history_10history_at_5stash_12history_path_10step_limit_8commands_8quitting_8requests_2cv_7globals_5count_11input_ended_8mx_state_8mx_entry_8mx_draft_11mx_macros_p<RefAt<'r, Str>, RefAt<'r, bool>, RefAt<'r, bool>, RefAt<'r, i64>, RefAt<'r, List<i64>>, RefAt<'r, bool>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, Str>, RefAt<'r, bool>, RefAt<'r, i64>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, Strings>, RefAt<'r, bool>, RefAt<'r, i64>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, bool>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, ListAt<'r, Product_3num_4text_5typed_7defined_5quiet_5needs_5state_5shown_3out_5began_5ended_3row_5drawn_5timed_5steps_9collected<i64, Str, Str, Str, bool, List<i64>, RefAt<'r, i64>, RefAt<'r, Str>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, Str>, bool, RefAt<'r, i64>, RefAt<'r, i64>>>>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, bool>, RefAt<'r, bool>, RefAt<'r, i64>, RefAt<'r, Chars>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, Strings>, RefAt<'r, i64>, RefAt<'r, Str>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, bool>, RefAt<'r, List<kayak_rt::data::DataAt<'static, Asked>>>, RefAt<'r, kayak_rt::data::DataAt<'static, Cv>>, RefAt<'r, Strings>, RefAt<'r, i64>, RefAt<'r, bool>, RefAt<'r, Int>, kayak_rt::Proc2<'r, kayak_rt::value::Value, Int, Result<Product_11_12_13<kayak_rt::value::Value, Str, Int>, Unwind>>, kayak_rt::Proc2<'r, kayak_rt::value::Value, Int, Result<Product_11_12<kayak_rt::value::Value, Str>, Unwind>>, kayak_rt::Proc1<'r, Int, Result<bool, Unwind>>>, from: i64, to: i64) -> () {
@@ -3382,7 +3382,7 @@ pub mod tasks {
         if null_p(xs) {
             str_lit!("")
         } else {
-            string_append(show_sexp(car(xs)), string_append(str_lit!("\n"), f_written_forms(cdr(xs))))
+            kayak_rt::strings_appended(&[show_sexp(car(xs)), str_lit!("\n"), f_written_forms(cdr(xs))])
         }
     }
 
@@ -3432,7 +3432,7 @@ pub mod tasks {
         f_speculation_dropped_x(f);
         set(f.25, cons(f_made(k, text, str_lit!(""), str_lit!(""), true, nil::<i64>(), st_checking(), str_lit!(""), timed, now), get(f.25)));
         let tagcase_ = f_expanded(f, text, if string_eq_p(label, str_lit!("")) {
-            string_append(str_lit!("<fx26:"), string_append(i64_to_string(k), str_lit!(">")))
+            kayak_rt::strings_appended(&[str_lit!("<fx26:"), i64_to_string(k), str_lit!(">")])
         } else {
             label
         }, true)?;
@@ -3512,11 +3512,11 @@ pub mod tasks {
                 let tagcase_ = sc;
                 if Scheme::__is_Scheme(tagcase_) {
                     let (tvars, t,) = Scheme::__Scheme(tagcase_);
-                    string_append(n, string_append(str_lit!(" : "), string_append(show_ty(new_state(), t), if string_eq_p(w, str_lit!("prim")) {
+                    kayak_rt::strings_appended(&[n, str_lit!(" : "), show_ty(new_state(), t), if string_eq_p(w, str_lit!("prim")) {
                         str_lit!(", a primitive")
                     } else {
                         str_lit!("")
-                    })))
+                    }])
                 } else { kayak_rt::data::no_variant() }
             } else { kayak_rt::data::no_variant() }
         }
@@ -3540,7 +3540,7 @@ pub mod tasks {
             } else { unreachable!() }
         } else if tag_ == const { kayak_rt::tag_hash("failed") } {
             let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
-            Ok(f_said_x(f, string_append(str_lit!("cannot read "), string_append(path, string_append(str_lit!(": "), e.1))), now))
+            Ok(f_said_x(f, kayak_rt::strings_appended(&[str_lit!("cannot read "), path, str_lit!(": "), e.1]), now))
         } else { unreachable!() }
     }
 
@@ -3557,7 +3557,7 @@ pub mod tasks {
         if null_p(es) {
             nil::<Str>()
         } else {
-            cons(string_append(str_lit!("["), string_append(i64_to_string(car(es).0), string_append(str_lit!("] "), first_line(car(es).1)))), f_pending_lines(cdr(es)))
+            cons(kayak_rt::strings_appended(&[str_lit!("["), i64_to_string(car(es).0), str_lit!("] "), first_line(car(es).1)]), f_pending_lines(cdr(es)))
         }
     }
 
@@ -3583,7 +3583,7 @@ pub mod tasks {
             if (not(null_p(found)) && f_unfinished_p(car(found))) {
                 Ok(f_asked_x(f, cancel_asked(car(found).0)))
             } else {
-                Ok(f_said_x(f, string_append(str_lit!("no entry "), string_append(rest, str_lit!(" is running"))), now))
+                Ok(f_said_x(f, kayak_rt::strings_appended(&[str_lit!("no entry "), rest, str_lit!(" is running")]), now))
             }
         } else if string_eq_p(w, str_lit!(",step-limit")) {
             if string_eq_p(rest, str_lit!("none")) {
@@ -3597,7 +3597,7 @@ pub mod tasks {
             Ok(f_said_x(f, if i64_lt(get(f.40), 0i64) {
                 str_lit!("no step limit")
             } else {
-                string_append(str_lit!("an entry may take "), string_append(i64_to_string(get(f.40)), str_lit!(" steps")))
+                kayak_rt::strings_appended(&[str_lit!("an entry may take "), i64_to_string(get(f.40)), str_lit!(" steps")])
             }, now))
         } else if string_eq_p(w, str_lit!(",apropos")) {
             Ok(f_said_x(f, {
@@ -3617,7 +3617,7 @@ pub mod tasks {
         } else if string_eq_p(w, str_lit!(",quit")) {
             Ok(set(f.42, true))
         } else {
-            Ok(f_said_x(f, string_append(str_lit!("no command "), string_append(w, str_lit!("; ,help for those there are"))), now))
+            Ok(f_said_x(f, kayak_rt::strings_appended(&[str_lit!("no command "), w, str_lit!("; ,help for those there are")]), now))
         }
     }
 
@@ -3737,7 +3737,7 @@ pub mod tasks {
             Ok(set(f.15, -1i64))
         } else {
             let typed = trimmed_end(cut(text, 0i64, kept));
-            set(f.13, cons(string_append(typed, string_append(str_lit!(" %hole"), closers(size(open)))), cons(string_append(typed, string_append(str_lit!(" %hole"), closers_filled(0i64, size(open), -1i64))), each_filled(string_append(typed, str_lit!(" %hole")), 1i64, size(open)))));
+            set(f.13, cons(kayak_rt::strings_appended(&[typed, str_lit!(" %hole"), closers(size(open))]), cons(kayak_rt::strings_appended(&[typed, str_lit!(" %hole"), closers_filled(0i64, size(open), -1i64)]), each_filled(string_append(typed, str_lit!(" %hole")), 1i64, size(open)))));
             set(f.15, i64_plus(string_length_i64(typed), 1i64));
             let tagcase_ = worked(hole_items(string_append(cut(text, car(open), kept), str_lit!(")"))));
             if Done::__is_ItemsDone(tagcase_) {
@@ -3758,19 +3758,19 @@ pub mod tasks {
     pub fn f_hint_words<'r>(f: Product_4note_10note_error_10speculated_9spec_kept_9spec_open_13spec_finished_9spec_type_10spec_state_8spec_key_10spec_waits_11spec_serial_9spec_text_10spec_phase_10hole_texts_12trying_holes_7hole_at_7hole_op_10hole_place_6around_9around_at_10under_from_8under_to_4live_11screen_rows_11screen_cols_7entries_5draft_4rows_10draft_rows_11draft_dirty_7leaving_6escape_7written_6cursor_10cursor_row_12escape_param_7history_10history_at_5stash_12history_path_10step_limit_8commands_8quitting_8requests_2cv_7globals_5count_11input_ended_8mx_state_8mx_entry_8mx_draft_11mx_macros_p<RefAt<'r, Str>, RefAt<'r, bool>, RefAt<'r, bool>, RefAt<'r, i64>, RefAt<'r, List<i64>>, RefAt<'r, bool>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, Str>, RefAt<'r, bool>, RefAt<'r, i64>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, Strings>, RefAt<'r, bool>, RefAt<'r, i64>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, bool>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, ListAt<'r, Product_3num_4text_5typed_7defined_5quiet_5needs_5state_5shown_3out_5began_5ended_3row_5drawn_5timed_5steps_9collected<i64, Str, Str, Str, bool, List<i64>, RefAt<'r, i64>, RefAt<'r, Str>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, Str>, bool, RefAt<'r, i64>, RefAt<'r, i64>>>>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, bool>, RefAt<'r, bool>, RefAt<'r, i64>, RefAt<'r, Chars>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, Strings>, RefAt<'r, i64>, RefAt<'r, Str>, RefAt<'r, Str>, RefAt<'r, i64>, RefAt<'r, i64>, RefAt<'r, bool>, RefAt<'r, List<kayak_rt::data::DataAt<'static, Asked>>>, RefAt<'r, kayak_rt::data::DataAt<'static, Cv>>, RefAt<'r, Strings>, RefAt<'r, i64>, RefAt<'r, bool>, RefAt<'r, Int>, kayak_rt::Proc2<'r, kayak_rt::value::Value, Int, Result<Product_11_12_13<kayak_rt::value::Value, Str, Int>, Unwind>>, kayak_rt::Proc2<'r, kayak_rt::value::Value, Int, Result<Product_11_12<kayak_rt::value::Value, Str>, Unwind>>, kayak_rt::Proc1<'r, Int, Result<bool, Unwind>>>, what: Str, argument: Str) -> Str {
         let (want, op) = (str_lit!("an expression of type "), get(f.16));
         if (has_prefix_p(what, want) && not(string_eq_p(argument, str_lit!("")))) {
-            string_append(argument, string_append(if string_eq_p(op, str_lit!("")) {
+            kayak_rt::strings_appended(&[argument, if string_eq_p(op, str_lit!("")) {
                 str_lit!("")
             } else {
                 string_append(str_lit!(" of "), op)
-            }, string_append(str_lit!(" wants "), cut(what, string_length_i64(want), string_length_i64(what)))))
+            }, str_lit!(" wants "), cut(what, string_length_i64(want), string_length_i64(what))])
         } else if (string_eq_p(what, str_lit!("an expression")) && not(string_eq_p(argument, str_lit!("")))) {
             string_append(argument, if string_eq_p(op, str_lit!("")) {
                 str_lit!(": anything")
             } else {
-                string_append(str_lit!(" of "), string_append(op, str_lit!(": anything")))
+                kayak_rt::strings_appended(&[str_lit!(" of "), op, str_lit!(": anything")])
             })
         } else if (has_prefix_p(what, str_lit!("nothing, the call has its ")) && not(string_eq_p(op, str_lit!("")))) {
-            string_append(op, string_append(str_lit!(" takes "), cut(what, 26i64, string_length_i64(what))))
+            kayak_rt::strings_appended(&[op, str_lit!(" takes "), cut(what, 26i64, string_length_i64(what))])
         } else if (string_eq_p(what, str_lit!("an expression")) && i64_eq(get(f.17), 0i64)) {
             str_lit!("")
         } else {
@@ -3794,9 +3794,9 @@ pub mod tasks {
         set(f.6, r#type);
         if not(null_p(waiting)) {
             set(f.9, true);
-            f_noted_x(f, string_append(str_lit!("…"), string_append(r#type, string_append(str_lit!("  (run when ["), string_append(i64_to_string(car(waiting)), str_lit!("] has ended)"))))), false)
+            f_noted_x(f, kayak_rt::strings_appended(&[str_lit!("…"), r#type, str_lit!("  (run when ["), i64_to_string(car(waiting)), str_lit!("] has ended)")]), false)
         } else if not(quiet_effect_p(effects)) {
-            f_noted_x(f, string_append(str_lit!("…"), string_append(r#type, string_append(str_lit!("  (not run early, for its "), string_append(show_effs(loud_atoms(effects)), str_lit!(")"))))), false)
+            f_noted_x(f, kayak_rt::strings_appended(&[str_lit!("…"), r#type, str_lit!("  (not run early, for its "), show_effs(loud_atoms(effects)), str_lit!(")")]), false)
         } else {
             set(f.10, i64_plus(get(f.10), 1i64));
             f_asked_x(f, draft_asked(get(f.10), get(f.11), r#type, facts));
@@ -4536,7 +4536,7 @@ pub mod tasks {
         let tag_ = kayak_rt::sum_tag(tagcase_);
         if tag_ == const { kayak_rt::tag_hash("failed") } {
             let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
-            write_err(string_append(str_lit!("kayak-fx26: "), string_append(path, string_append(str_lit!(": "), string_append(e.1, str_lit!("\n"))))));
+            write_err(kayak_rt::strings_appended(&[str_lit!("kayak-fx26: "), path, str_lit!(": "), e.1, str_lit!("\n")]));
             int_lit(66)
         } else if tag_ == const { kayak_rt::tag_hash("data") } {
             let bv: Bytes = kayak_rt::sum_payload::<Bytes>(tagcase_);

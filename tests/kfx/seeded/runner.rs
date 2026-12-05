@@ -244,7 +244,7 @@ pub fn replaying(log: Ref<Log<'static>>) -> kayak_rt::Proc2<'static, i64, Op, ka
                 set(log, cdr(es));
                 Ok(e.2)
             } else {
-                error(string_append(str_lit!("replay: the run parts from its log at step "), string_append(i64_to_string(n), string_append(str_lit!(": the log has "), string_append(show_op(e.1), string_append(str_lit!(", the run "), show_op(o)))))));
+                error(kayak_rt::strings_appended(&[str_lit!("replay: the run parts from its log at step "), i64_to_string(n), str_lit!(": the log has "), show_op(e.1), str_lit!(", the run "), show_op(o)]));
                 Ok(kayak_rt::sum_tagged::<()>(kayak_rt::tag_lit!("eof"), ()))
             }
         }
@@ -314,7 +314,7 @@ pub fn op_text(o: Op) -> Str {
         string_append(str_lit!("read-file"), field(p))
     } else if tag_ == const { kayak_rt::tag_hash("write-file") } {
         let f: Product_4path_4text<Str, Str> = kayak_rt::sum_payload::<Product_4path_4text<Str, Str>>(tagcase_);
-        string_append(str_lit!("write-file"), string_append(field(f.0), field(f.1)))
+        kayak_rt::strings_appended(&[str_lit!("write-file"), field(f.0), field(f.1)])
     } else { unreachable!() }
 }
 
@@ -348,7 +348,7 @@ pub fn log_text<'w>(es: Log<'w>) -> Str {
         str_lit!("")
     } else {
         let e = car(es);
-        string_append(i64_to_string(e.0), string_append(str_lit!("\t"), string_append(op_text(e.1), string_append(str_lit!("\t"), string_append(answer_text(e.2), string_append(str_lit!("\n"), log_text(cdr(es))))))))
+        kayak_rt::strings_appended(&[i64_to_string(e.0), str_lit!("\t"), op_text(e.1), str_lit!("\t"), answer_text(e.2), str_lit!("\n"), log_text(cdr(es))])
     }
 }
 

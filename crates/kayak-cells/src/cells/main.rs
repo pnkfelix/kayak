@@ -33,7 +33,7 @@ pub fn say(s: Str) -> () {
 
 #[inline]
 pub fn fail_with(message: Str, status: Int) -> Void {
-    write_err(string_append(str_lit!("kayak-cells: "), string_append(message, str_lit!("\n"))));
+    write_err(kayak_rt::strings_appended(&[str_lit!("kayak-cells: "), message, str_lit!("\n")]));
     match exit(status) {}
 }
 
@@ -53,7 +53,7 @@ pub fn read_text(path: Str) -> Str {
         } else { unreachable!() }
     } else if tag_ == const { kayak_rt::tag_hash("failed") } {
         let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
-        match fail_with(string_append(str_lit!("cannot read "), string_append(path, string_append(str_lit!(": "), e.1))), int_lit(1)) {}
+        match fail_with(kayak_rt::strings_appended(&[str_lit!("cannot read "), path, str_lit!(": "), e.1]), int_lit(1)) {}
     } else { unreachable!() }
 }
 
@@ -300,7 +300,7 @@ pub fn percent(n: i64, total: i64) -> Str {
     } else {
         i64_quotient(i64_star(n, 1000i64), total)
     };
-    string_append(i64_to_string(i64_quotient(m, 10i64)), string_append(str_lit!("."), string_append(i64_to_string(i64_remainder(m, 10i64)), str_lit!("%"))))
+    kayak_rt::strings_appended(&[i64_to_string(i64_quotient(m, 10i64)), str_lit!("."), i64_to_string(i64_remainder(m, 10i64)), str_lit!("%")])
 }
 
 pub fn cut(mut cs: Chars, mut n: i64, mut acc: Chars) -> Str {
@@ -319,7 +319,7 @@ pub fn cut(mut cs: Chars, mut n: i64, mut acc: Chars) -> Str {
 pub fn word_name_of(mut ws: List<kayak_rt::data::DataAt<'static, NamedSlot>>, mut w: i64) -> Str {
     loop {
         if null_p(ws) {
-            return string_append(str_lit!("(word at "), string_append(i64_to_string(w), str_lit!(")")));
+            return kayak_rt::strings_appended(&[str_lit!("(word at "), i64_to_string(w), str_lit!(")")]);
         } else if i64_eq(named_value(car(ws)), w) {
             let tagcase_ = car(ws);
             if NamedSlot::__is_NamedSlot(tagcase_) {
@@ -346,7 +346,7 @@ pub fn most_shown(mut t: FlatArray<i64>, mut total: i64, mut n: i64, mut what: k
         } else {
             let c = flatarray_ref_i64(t, i64_plus(at, 2i64));
             flatarray_set_i64_x(t, i64_plus(at, 2i64), i64_minus(0i64, c));
-            (n, out) = (i64_minus(n, 1i64), string_append(out, string_append(str_lit!("  "), string_append(padded_to(i64_to_string(c), 12i64), string_append(padded_to(percent(c, total), 8i64), string_append(str_lit!("  "), string_append(what.call(flatarray_ref_i64(t, at)), str_lit!("\n"))))))));
+            (n, out) = (i64_minus(n, 1i64), kayak_rt::strings_appended(&[out, str_lit!("  "), padded_to(i64_to_string(c), 12i64), padded_to(percent(c, total), 8i64), str_lit!("  "), what.call(flatarray_ref_i64(t, at)), str_lit!("\n")]));
             continue;
         }
     }
@@ -375,7 +375,7 @@ pub fn overflow_shown() -> Str {
 pub fn profile_shown_x() -> () {
     let total = tally_total(get(profile()), 0i64, 0i64);
     let ws = words_tallied_x(get(profile()), tally_made(256i64), 0i64);
-    let head = string_append(str_lit!("profile: "), string_append(i64_to_string(total), str_lit!(" cells run by tier 1\n")));
+    let head = kayak_rt::strings_appended(&[str_lit!("profile: "), i64_to_string(total), str_lit!(" cells run by tier 1\n")]);
     let by_word = most_shown(ws, total, 15i64, kayak_rt::closure1((), |(), w: i64| {
         word_name_of(get(words()), w)
     }), str_lit!("the words that ran the most:\n"));
@@ -407,11 +407,11 @@ pub fn profile_shown_x() -> () {
                 let ls = lines_tallied_x(ts, file, starts, false, tally_made(256i64));
                 let ps = lines_tallied_x(ts, file, starts, true, tally_made(256i64));
                 string_append(most_shown(ls, total, 15i64, kayak_rt::closure1((file, lines,), |(file, lines,), l: i64| {
-                    string_append(file, string_append(str_lit!(":"), string_append(i64_to_string(l), string_append(str_lit!("  "), cut(spaces_dropped(nth_line(lines, i64_minus(l, 1i64))), 60i64, nil::<char>())))))
+                    kayak_rt::strings_appended(&[file, str_lit!(":"), i64_to_string(l), str_lit!("  "), cut(spaces_dropped(nth_line(lines, i64_minus(l, 1i64))), 60i64, nil::<char>())])
                 }), str_lit!("the source lines that ran the most:\n")), most_shown(ps, total, 15i64, kayak_rt::closure1((cs, starts,), |(cs, starts,), q: i64| {
                     let p = i64_minus(q, 1i64);
                     let l = line_of(starts, p, 0i64, i64_minus(flatarray_length_i64(starts), 1i64));
-                    string_append(i64_to_string(i64_plus(l, 1i64)), string_append(str_lit!(":"), string_append(i64_to_string(i64_minus(p, flatarray_ref_i64(starts, l))), string_append(str_lit!("  "), cut(chars_dropped(cs, p), 50i64, nil::<char>())))))
+                    kayak_rt::strings_appended(&[i64_to_string(i64_plus(l, 1i64)), str_lit!(":"), i64_to_string(i64_minus(p, flatarray_ref_i64(starts, l))), str_lit!("  "), cut(chars_dropped(cs, p), 50i64, nil::<char>())])
                 }), str_lit!("the expressions whose code ran the most (LINE:COLUMN, the column from 0):\n")))
             } else if tag_ == const { kayak_rt::tag_hash("bad") } {
                 let k: Int = kayak_rt::sum_payload::<Int>(tagcase_);
@@ -419,10 +419,10 @@ pub fn profile_shown_x() -> () {
             } else { unreachable!() }
         } else if tag_ == const { kayak_rt::tag_hash("failed") } {
             let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
-            string_append(str_lit!("cannot read "), string_append(file, str_lit!("\n")))
+            kayak_rt::strings_appended(&[str_lit!("cannot read "), file, str_lit!("\n")])
         } else { unreachable!() }
     };
-    let tagcase_ = write_err(string_append(head, string_append(by_line, by_word)));
+    let tagcase_ = write_err(kayak_rt::strings_appended(&[head, by_line, by_word]));
     let tag_ = kayak_rt::sum_tag(tagcase_);
     if tag_ == const { kayak_rt::tag_hash("done") } {
         let u: () = kayak_rt::sum_payload::<()>(tagcase_);
@@ -475,7 +475,7 @@ pub fn cells_main() -> Int {
             ()
         };
         let u2 = if string_member_p(str_lit!("--gc-stats"), r#as) {
-            write_err(string_append(string_append(str_lit!("values: addresses from "), string_append(i64_to_string(get(vbase())), str_lit!("; "))), string_append(str_lit!("collections: "), string_append(i64_to_string(get(collections())), string_append(str_lit!(", words copied: "), string_append(i64_to_string(get(words_copied())), string_append(str_lit!(", machine entries: "), string_append(i64_to_string(get(hand_entries())), string_append(str_lit!(", words compiled: "), string_append(int_to_string(get(words_compiled())), string_append(str_lit!(", tier 6: "), string_append(int_to_string(get(words_direct())), string_append(str_lit!("\n"), given_shown(0i64, str_lit!("")))))))))))))));
+            write_err(kayak_rt::strings_appended(&[str_lit!("values: addresses from "), i64_to_string(get(vbase())), str_lit!("; "), str_lit!("collections: "), i64_to_string(get(collections())), str_lit!(", words copied: "), i64_to_string(get(words_copied())), str_lit!(", machine entries: "), i64_to_string(get(hand_entries())), str_lit!(", words compiled: "), int_to_string(get(words_compiled())), str_lit!(", tier 6: "), int_to_string(get(words_direct())), str_lit!("\n"), given_shown(0i64, str_lit!(""))]));
             ()
         } else {
             ()
@@ -494,7 +494,7 @@ pub fn cells_main() -> Int {
             }
         } else if Ran::__is_RanFailed(tagcase_) {
             let (m,) = Ran::__RanFailed(tagcase_);
-            write_err(string_append(str_lit!("evaluation failed: "), string_append(m, str_lit!("\n"))));
+            write_err(kayak_rt::strings_appended(&[str_lit!("evaluation failed: "), m, str_lit!("\n")]));
             if string_has_p(m, str_lit!("stack overflow")) {
                 write_err(overflow_shown());
                 ()

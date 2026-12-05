@@ -17,7 +17,7 @@ pub async fn echo(mut r: Rt, mut n: i64) -> Result<i64, Unwind> {
         let tag_ = kayak_rt::sum_tag(tagcase_);
         if tag_ == const { kayak_rt::tag_hash("line") } {
             let s: Str = kayak_rt::sum_payload::<Str>(tagcase_);
-            kayak_rt::suspend::body(write_x::<i64>(r, string_append(i64_to_string(n), string_append(str_lit!(": "), string_append(s, string_append(str_lit!(" @"), i64_to_string(kayak_rt::suspend::body(clock_x::<i64>(r)).await?))))))).await?;
+            kayak_rt::suspend::body(write_x::<i64>(r, kayak_rt::strings_appended(&[i64_to_string(n), str_lit!(": "), s, str_lit!(" @"), i64_to_string(kayak_rt::suspend::body(clock_x::<i64>(r)).await?)]))).await?;
             n = i64_plus(n, 1i64);
             continue;
         } else {
@@ -44,7 +44,7 @@ pub fn words(xs: List<Str>) -> Str {
     } else if null_p(cdr(xs)) {
         car(xs)
     } else {
-        string_append(words(cdr(xs)), string_append(str_lit!(" | "), car(xs)))
+        kayak_rt::strings_appended(&[words(cdr(xs)), str_lit!(" | "), car(xs)])
     }
 }
 
@@ -61,6 +61,6 @@ pub async fn main() -> Result<Str, Unwind> {
     let m = kayak_rt::suspend::body(run_under::<i64>(replaying(log), kayak_rt::closure1((), |(), r: Rt| kayak_rt::suspend::body(async move {
         Ok(kayak_rt::suspend::body(echo(r, 1i64)).await?)
     })))).await?;
-    Ok(string_append(i64_to_string(i64_minus(n, 1i64)), string_append(str_lit!(" lines: "), string_append(recorded, string_append(str_lit!("; replayed, "), string_append(i64_to_string(i64_minus(m, 1i64)), str_lit!(" lines")))))))
+    Ok(kayak_rt::strings_appended(&[i64_to_string(i64_minus(n, 1i64)), str_lit!(" lines: "), recorded, str_lit!("; replayed, "), i64_to_string(i64_minus(m, 1i64)), str_lit!(" lines")]))
 }
 

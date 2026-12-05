@@ -11,7 +11,7 @@ pub fn show_ints(xs: List<Int>) -> Str {
     if null_p(xs) {
         str_lit!("")
     } else {
-        string_append(int_to_string(car(xs)), string_append(str_lit!(" "), show_ints(cdr(xs))))
+        kayak_rt::strings_appended(&[int_to_string(car(xs)), str_lit!(" "), show_ints(cdr(xs))])
     }
 }
 
@@ -29,7 +29,7 @@ pub fn flag(b: bool) -> Str {
 }
 
 pub fn orders() -> Str {
-    string_append(flag(char_lt_p('a', 'b')), string_append(flag(char_gt_eq_p('a', 'b')), string_append(flag(string_lt_p(str_lit!("apple"), str_lit!("apples"))), string_append(flag(string_gt_p(str_lit!("b"), str_lit!("abc"))), string_append(flag(bool_eq_p(true, false)), string_append(flag(string_ci_eq_p(str_lit!("HeLLo"), str_lit!("hello"))), string_append(str_lit!(" "), string_append(string_downcase(str_lit!("ÀBC")), string_append(char_to_string(char_downcase('Q')), string_append(str_lit!(" "), substring(str_lit!("héllo, world"), int_lit(1), int_lit(5))))))))))))
+    kayak_rt::strings_appended(&[flag(char_lt_p('a', 'b')), flag(char_gt_eq_p('a', 'b')), flag(string_lt_p(str_lit!("apple"), str_lit!("apples"))), flag(string_gt_p(str_lit!("b"), str_lit!("abc"))), flag(bool_eq_p(true, false)), flag(string_ci_eq_p(str_lit!("HeLLo"), str_lit!("hello"))), str_lit!(" "), string_downcase(str_lit!("ÀBC")), char_to_string(char_downcase('Q')), str_lit!(" "), substring(str_lit!("héllo, world"), int_lit(1), int_lit(5))])
 }
 
 #[inline]
@@ -42,7 +42,7 @@ pub fn greet(s: Symbol) -> Str {
 }
 
 pub fn symbols() -> Str {
-    string_append(greet(kayak_rt::sym_lit!("hello")), string_append(str_lit!(" "), string_append(greet(string_to_symbol(str_lit!("other"))), string_append(str_lit!(" "), int_to_string(symbol_compare(kayak_rt::sym_lit!("a"), kayak_rt::sym_lit!("b")))))))
+    kayak_rt::strings_appended(&[greet(kayak_rt::sym_lit!("hello")), str_lit!(" "), greet(string_to_symbol(str_lit!("other"))), str_lit!(" "), int_to_string(symbol_compare(kayak_rt::sym_lit!("a"), kayak_rt::sym_lit!("b")))])
 }
 
 pub fn sum_array(mut a: Array<Int>, mut i: Int, mut acc: Int) -> Int {
@@ -60,11 +60,11 @@ pub fn arrays() -> Str {
     let (a, names) = (the::<Array<Int>>(make_array(int_lit(4), int_lit(3))), the::<Array<Str>>(list_to_array(the::<List<Str>>(kayak_rt::heap_cons(str_lit!("x"), kayak_rt::heap_cons(str_lit!("y"), kayak_rt::heap_cons(str_lit!("z"), kayak_rt::nil())))))));
     array_set_x(a, int_lit(0), int_lit(10));
     array_set_x(names, int_lit(1), str_lit!("why"));
-    string_append(int_to_string(sum_array(a, int_lit(0), int_lit(0))), string_append(str_lit!(" "), string_append(array_ref(names, int_lit(1)), string_append(str_lit!(" "), show_ints(the::<List<Int>>(array_to_list(a)))))))
+    kayak_rt::strings_appended(&[int_to_string(sum_array(a, int_lit(0), int_lit(0))), str_lit!(" "), array_ref(names, int_lit(1)), str_lit!(" "), show_ints(the::<List<Int>>(array_to_list(a)))])
 }
 
 #[inline]
 pub fn main() -> Str {
-    string_append(bits(), string_append(str_lit!("| "), string_append(orders(), string_append(str_lit!(" | "), string_append(symbols(), string_append(str_lit!(" | "), arrays()))))))
+    kayak_rt::strings_appended(&[bits(), str_lit!("| "), orders(), str_lit!(" | "), symbols(), str_lit!(" | "), arrays()])
 }
 

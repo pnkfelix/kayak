@@ -60,6 +60,6 @@ pub fn shadow(x: i64) -> i64 {
 }
 
 pub fn main() -> Str {
-    string_append(count_to(9i64, 3i64), string_append(str_lit!(" "), string_append(parity(10i64), string_append(str_lit!(" "), string_append(parity(7i64), string_append(str_lit!(" "), i64_to_string(shadow(21i64))))))))
+    kayak_rt::strings_appended(&[count_to(9i64, 3i64), str_lit!(" "), parity(10i64), str_lit!(" "), parity(7i64), str_lit!(" "), i64_to_string(shadow(21i64))])
 }
 

@@ -50,7 +50,7 @@ pub fn k_text(k: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
     if string_eq_p(key_arg(k, 0i64), str_lit!("")) {
         key_query(k)
     } else {
-        string_append(key_query(k), string_append(str_lit!(" "), key_arg(k, 0i64)))
+        kayak_rt::strings_appended(&[key_query(k), str_lit!(" "), key_arg(k, 0i64)])
     }
 }
 
@@ -227,7 +227,7 @@ pub fn long_text(mut n: i64, mut acc: Str) -> Str {
 pub fn asked(d: Db, what: Str) -> Str {
     let before = db_runs(d);
     let v = db_get(d, kayak_rt::as_proc(run), k_of(str_lit!("total")));
-    string_append(what, string_append(str_lit!("="), string_append(v, string_append(str_lit!("/"), i64_to_string(i64_minus(db_runs(d), before))))))
+    kayak_rt::strings_appended(&[what, str_lit!("="), v, str_lit!("/"), i64_to_string(i64_minus(db_runs(d), before))])
 }
 
 // Runs at once on one database (kayak-db 5, docs/research/parallel-db.md;
@@ -272,7 +272,7 @@ pub fn at_once(base: Db, dir: List<kayak_rt::data::DataAt<'static, DbFile>>) -> 
     let m = opened_from(onto(fb, onto(fa, fs0)), before);
     db_set_x(m, k_of(str_lit!("file a")), str_lit!("abcdefg"), 0i64);
     db_set_x(m, k_of(str_lit!("file b")), str_lit!("hi"), 0i64);
-    string_append(str_lit!("at-once-"), string_append(asked(m, str_lit!("merged")), string_append(str_lit!(" note="), db_get(m, kayak_rt::as_proc(run), k_of(str_lit!("note a"))))))
+    kayak_rt::strings_appended(&[str_lit!("at-once-"), asked(m, str_lit!("merged")), str_lit!(" note="), db_get(m, kayak_rt::as_proc(run), k_of(str_lit!("note a")))])
 }
 
 // What a save may remove (C563): four saves one after another, x0 to x3,
@@ -310,7 +310,7 @@ pub fn at_once_clash(base: Db, dir: List<kayak_rt::data::DataAt<'static, DbFile>
         })), str_lit!("000000000012-b"))
     };
     let m = opened_from(onto(fb, onto(fa, fs0)), before);
-    string_append(str_lit!("clash="), string_append(db_get(m, kayak_rt::as_proc(run), k_of(str_lit!("note a"))), string_append(str_lit!(","), db_get(m, kayak_rt::as_proc(run), k_of(str_lit!("mark a"))))))
+    kayak_rt::strings_appended(&[str_lit!("clash="), db_get(m, kayak_rt::as_proc(run), k_of(str_lit!("note a"))), str_lit!(","), db_get(m, kayak_rt::as_proc(run), k_of(str_lit!("mark a")))])
 }
 
 pub fn collect(base: Db, dir: List<kayak_rt::data::DataAt<'static, DbFile>>) -> Str {
@@ -335,7 +335,7 @@ pub fn collect(base: Db, dir: List<kayak_rt::data::DataAt<'static, DbFile>>) -> 
         db_set_x(x3, k_of(str_lit!("file a")), str_lit!("qqq"), 0i64);
         db_saved(x3, str_lit!("test"), keep, str_lit!("000000000008-x3"))
     };
-    let all = kayak_rt::heap_cons(db_file(str_lit!("h.0000000001.000000000001-f"), db_text_bytes(str_lit!("(kayak-db 6 \"another\" 1 0 (0 0 0 0) ())\n"))), kayak_rt::heap_cons(db_file(string_append(str_lit!("g"), string_append(db_mark(str_lit!("another")), str_lit!("1.000000000001-f"))), bytes_none()), onto(f3, fs)));
+    let all = kayak_rt::heap_cons(db_file(str_lit!("h.0000000001.000000000001-f"), db_text_bytes(str_lit!("(kayak-db 6 \"another\" 1 0 (0 0 0 0) ())\n"))), kayak_rt::heap_cons(db_file(kayak_rt::strings_appended(&[str_lit!("g"), db_mark(str_lit!("another")), str_lit!("1.000000000001-f")]), bytes_none()), onto(f3, fs)));
     let rd = kayak_rt::closure1((before, all,), |(before, all,), name: Str| {
         file_in(all, name, before)
     });
@@ -346,7 +346,7 @@ pub fn collect(base: Db, dir: List<kayak_rt::data::DataAt<'static, DbFile>>) -> 
     let head_p = kayak_rt::closure1s((), |(), x: Str| {
         (i64_gt(string_length_i64(x), 2i64) && string_eq_p(substring(x, int_lit(0), int_lit(2)), str_lit!("h.")))
     });
-    let ga = string_append(str_lit!("g"), string_append(db_mark(str_lit!("test")), group_hash(str_lit!("a"))));
+    let ga = kayak_rt::strings_appended(&[str_lit!("g"), db_mark(str_lit!("test")), group_hash(str_lit!("a"))]);
     let of_a_p = kayak_rt::closure1s((ga,), |(ga,), x: Str| {
         db_prefix_p(x, ga)
     });
@@ -370,13 +370,13 @@ pub fn chain_saves(mut fs: List<kayak_rt::data::DataAt<'static, DbFile>>, mut be
             return Product_11_12(fs, reverse(kinds));
         } else {
             let x = opened_from(fs, before);
-            let ga = string_append(str_lit!("g"), string_append(db_mark(str_lit!("test")), group_hash(str_lit!("a"))));
+            let ga = kayak_rt::strings_appended(&[str_lit!("g"), db_mark(str_lit!("test")), group_hash(str_lit!("a"))]);
             let f = {
                 db_set_x(x, k_of(str_lit!("file a")), long_text(i64_star(k, 10i64), str_lit!("")), 0i64);
                 db_get(x, kayak_rt::as_proc(run), k_of(str_lit!("total")));
                 db_saved(x, str_lit!("test"), kayak_rt::as_proc(kayak_rt::closure1s((), |(), q: kayak_rt::data::DataAt<'static, Sexp>| {
                     true
-                })), string_append(str_lit!("0000000001"), string_append(db_padded(i64_to_string(k), 2i64), str_lit!("-c"))))
+                })), kayak_rt::strings_appended(&[str_lit!("0000000001"), db_padded(i64_to_string(k), 2i64), str_lit!("-c")]))
             };
             let mine = filter(kayak_rt::as_proc(kayak_rt::closure1s((ga,), |(ga,), y: kayak_rt::data::DataAt<'static, DbFile>| {
                 let tagcase_ = y;
@@ -409,7 +409,7 @@ pub fn chained_saves(base: Db, dir: List<kayak_rt::data::DataAt<'static, DbFile>
         true
     })), str_lit!("000000000009-c0")), dir), before, 1i64, nil::<Str>());
     let x = opened_from(r.0, before);
-    string_append(str_lit!("chain="), string_append(string_list_append(r.1), string_append(str_lit!(" "), asked(x, str_lit!("chain-total")))))
+    kayak_rt::strings_appended(&[str_lit!("chain="), string_list_append(r.1), str_lit!(" "), asked(x, str_lit!("chain-total"))])
 }
 
 // A guard (C612, `db-guard!`): `len` may read a `file`; a read outside any
@@ -511,7 +511,7 @@ pub fn main() -> Str {
     };
     let r2 = reread(d, str_lit!("test"));
     let d2 = r2.0;
-    let side = string_append(str_lit!("side="), string_append(db_side(d2, str_lit!("short")), string_append(str_lit!(","), i64_to_string(string_length_i64(db_side(d2, str_lit!("long")))))));
+    let side = kayak_rt::strings_appended(&[str_lit!("side="), db_side(d2, str_lit!("short")), str_lit!(","), i64_to_string(string_length_i64(db_side(d2, str_lit!("long"))))]);
     let read_back = asked(d2, str_lit!("read-back"));
     let edited = {
         db_set_x(d2, k_of(str_lit!("file a")), str_lit!("abcd"), 0i64);

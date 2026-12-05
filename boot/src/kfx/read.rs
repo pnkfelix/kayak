@@ -406,7 +406,7 @@ pub fn tok(f0: Str, f1: i64, f2: i64) -> kayak_rt::data::DataAt<'static, Tok> {
 
 #[inline]
 pub fn read_error(file: Str, line: i64, message: Str) -> Void {
-    error(string_append(str_lit!("kfx: "), string_append(file, string_append(str_lit!(":"), string_append(i64_to_string(line), string_append(str_lit!(": "), message))))))
+    error(kayak_rt::strings_appended(&[str_lit!("kfx: "), file, str_lit!(":"), i64_to_string(line), str_lit!(": "), message]))
 }
 
 // Whether `t` has no character at `i`; `t`'s character there.
@@ -1005,7 +1005,7 @@ pub fn char_named(s: Str, file: Str, line: i64) -> char {
         } else if char_eq_p(string_ref_i64(n, 0i64), 'x') {
             let k = char_hex_value(cdr(string_chars(n)), 0i64);
             if (i64_lt(k, 0i64) || i64_gt(k, 1114111i64) || (i64_gt_eq(k, 55296i64) && i64_lt_eq(k, 57343i64))) {
-                match read_error(file, line, string_append(str_lit!("bad character name `#\\"), string_append(s, str_lit!("`")))) {}
+                match read_error(file, line, kayak_rt::strings_appended(&[str_lit!("bad character name `#\\"), s, str_lit!("`")])) {}
             } else {
                 i64_to_char(k)
             }
@@ -1158,9 +1158,9 @@ pub fn read_datum(h: Here, text: Str, file: Str) -> kayak_rt::data::DataAt<'stat
         let tag = text_from_to(text, i64_plus(pos, 2i64), after);
         let (word, q) = (substring(text, i64_to_int(pos), i64_to_int(i64_plus(pos, i64_plus(n, 2i64)))), i64_plus(pos, i64_plus(n, 2i64)));
         if (i64_eq(n, 0i64) || not(tag_chars_p(string_chars(tag)))) {
-            match read_error(file, line, string_append(str_lit!("a tagged literal's tag is letters, digits and `-`, at least one: `"), string_append(word, str_lit!("`")))) {}
+            match read_error(file, line, kayak_rt::strings_appended(&[str_lit!("a tagged literal's tag is letters, digits and `-`, at least one: `"), word, str_lit!("`")])) {}
         } else if (text_end_p(text, after) || not(char_eq_p(read_char_at(text, after), '"'))) {
-            match read_error(file, line, string_append(str_lit!("expected `\"` after `"), string_append(word, str_lit!("`")))) {}
+            match read_error(file, line, kayak_rt::strings_appended(&[str_lit!("expected `\"` after `"), word, str_lit!("`")])) {}
         } else {
             let tagcase_ = string_body(text, nil::<Str>(), i64_plus(q, 1i64), file, line, q, line, i64_plus(q, 1i64));
             if Got::__is_Got(tagcase_) {
@@ -1547,7 +1547,7 @@ pub fn labels_resolved(mut xs: Sexps, mut ls: kayak_rt::data::DataAt<'static, La
             } else if i64_gt_eq(r#use, 0i64) {
                 let found = lb_get(ls, r#use);
                 if null_p(found) {
-                    error(string_append(str_lit!("kfx: no datum is labelled #"), string_append(i64_to_string(r#use), str_lit!("="))));
+                    error(kayak_rt::strings_appended(&[str_lit!("kfx: no datum is labelled #"), i64_to_string(r#use), str_lit!("=")]));
                     return resolved(nil::<kayak_rt::data::DataAt<'static, Sexp>>(), ls);
                 } else {
                     (xs, acc) = (cdr(xs), kayak_rt::heap_cons(car(found), acc));

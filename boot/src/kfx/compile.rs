@@ -474,7 +474,7 @@ pub fn bundle(os: Outputs) -> Str {
         let tagcase_ = car(os);
         if Output::__is_Output(tagcase_) {
             let (name, text,) = Output::__Output(tagcase_);
-            string_append(str_lit!("@@kfx-file "), string_append(name, string_append(str_lit!("\n"), string_append(text, bundle(cdr(os))))))
+            kayak_rt::strings_appended(&[str_lit!("@@kfx-file "), name, str_lit!("\n"), text, bundle(cdr(os))])
         } else { kayak_rt::data::no_variant() }
     }
 }

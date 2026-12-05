@@ -640,13 +640,13 @@ pub mod cv {
         } else if null_p(cdr(xs)) {
             car(xs)
         } else {
-            string_append(car(xs), string_append(str_lit!(" "), cv_cat(cdr(xs))))
+            kayak_rt::strings_appended(&[car(xs), str_lit!(" "), cv_cat(cdr(xs))])
         }
     }
 
     #[inline]
     pub fn cv_par(role: Str, parts: CvStrs) -> Str {
-        string_append(str_lit!("("), string_append(cv_cat(the::<CvStrs>(kayak_rt::heap_cons(role, parts))), str_lit!(")")))
+        kayak_rt::strings_appended(&[str_lit!("("), cv_cat(the::<CvStrs>(kayak_rt::heap_cons(role, parts))), str_lit!(")")])
     }
 
     #[inline]
@@ -877,12 +877,12 @@ pub mod cv {
                 let role = cv_role_of(b);
                 let t = cv_clause(ts, role);
                 if string_eq_p(t, str_lit!("")) {
-                    return string_append(str_lit!("no `"), string_append(role, str_lit!("` clause")));
+                    return kayak_rt::strings_appended(&[str_lit!("no `"), role, str_lit!("` clause")]);
                 } else if string_eq_p(t, b) {
                     back = cdr(back);
                     continue;
                 } else {
-                    return string_append(str_lit!("the `"), string_append(role, string_append(str_lit!("` clause is not one a convention holds: "), t)));
+                    return kayak_rt::strings_appended(&[str_lit!("the `"), role, str_lit!("` clause is not one a convention holds: "), t]);
                 }
             }
         }
@@ -893,7 +893,7 @@ pub mod cv {
             if null_p(ts) {
                 return str_lit!("");
             } else if string_eq_p(cv_clause(back, cv_role_of(car(ts))), str_lit!("")) {
-                return string_append(str_lit!("a `"), string_append(cv_role_of(car(ts)), str_lit!("` clause, which a convention has no room for")));
+                return kayak_rt::strings_appended(&[str_lit!("a `"), cv_role_of(car(ts)), str_lit!("` clause, which a convention has no room for")]);
             } else {
                 ts = cdr(ts);
                 continue;
@@ -1781,7 +1781,7 @@ pub fn pack(c: Convention) -> Packer {
 
 #[inline]
 pub fn shown(b: Packed) -> Str {
-    string_append((b).fields().0.get(), string_append(str_lit!(" "), string_append(int_to_string((b).fields().1.get()), string_append(str_lit!(" "), int_to_string(bloblet_bytes(b))))))
+    kayak_rt::strings_appended(&[(b).fields().0.get(), str_lit!(" "), int_to_string((b).fields().1.get()), str_lit!(" "), int_to_string(bloblet_bytes(b))])
 }
 
 pub fn many(mut pk: Packer, mut i: Int, mut acc: List<Packed>) -> List<Packed> {
@@ -1823,14 +1823,14 @@ pub fn conv() -> Convention {
 // A bloblet made, as shown; and twenty thousand, their fields and sizes
 // summed.
 pub fn main() -> Str {
-    string_append(if native_code_p() {
+    kayak_rt::strings_appended(&[if native_code_p() {
         shown((pack(conv())).call(str_lit!("made"), int_lit(24)))
     } else {
         str_lit!("made 24 24")
-    }, string_append(str_lit!(" "), int_to_string(if native_code_p() {
+    }, str_lit!(" "), int_to_string(if native_code_p() {
         total(many(pack(conv()), int_lit(20000), nil::<kayak_rt::BlobletAt<'static, (kayak_rt::Slot<Str>, kayak_rt::Slot<Int>,)>>()), int_lit(0))
     } else {
         int_lit(1000000)
-    })))
+    })])
 }
 

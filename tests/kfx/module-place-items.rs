@@ -86,7 +86,7 @@ pub mod parser_in {
         Ok({
             let prompt_tag__ = maker_st.tag.get().unwrap();
             match (move || -> Result<_, Unwind> {
-                Ok(string_append(i64_to_string(checked(p, maker_st, n)?), string_append(str_lit!(" after "), i64_to_string(get(maker_st.tries.get().unwrap())))))
+                Ok(kayak_rt::strings_appended(&[i64_to_string(checked(p, maker_st, n)?), str_lit!(" after "), i64_to_string(get(maker_st.tries.get().unwrap()))]))
             })() {
                 Ok(v_) => v_,
                 Err(u_) if u_.is(prompt_tag__) => (kayak_rt::closure1((), |(), why: Str| {
@@ -128,7 +128,7 @@ pub fn main() -> Str {
         impl<'a> kayak_rt::Visit for Region_A<'a> { fn visit<'a_>(&'a_ self, _: &mut kayak_rt::Tracer<'a_>) { } }
         fn letrena__a<'a>(a: &'a Region_A<'a>) -> Result<Str, Unwind> {
             let x = parser_in(a);
-            Ok(string_append(x.parse(5i64)?, string_append(str_lit!("; "), x.parse(-1i64)?)))
+            Ok(kayak_rt::strings_appended(&[x.parse(5i64)?, str_lit!("; "), x.parse(-1i64)?]))
         }
         let a__arena = Region_A::default();
         letrena__a(&a__arena).unwrap_or_else(|u| unreachable_unwind(u))

@@ -58,16 +58,16 @@ pub fn deep(b: Builder, k: Int) -> Int {
 // A million pairs and the sum of 1 ... n; and the same made at every depth
 // of a recursion 3000 deep.
 pub fn main() -> Str {
-    string_append(int_to_string(if native_code_p() {
+    kayak_rt::strings_appended(&[int_to_string(if native_code_p() {
         (build()).call(int_lit(1000000), kayak_rt::closure1((), |(), xs: List<Int>| {
             total(xs, int_lit(0))
         }))
     } else {
         int_lit(500000500000)
-    }), string_append(str_lit!(" "), int_to_string(if native_code_p() {
+    }), str_lit!(" "), int_to_string(if native_code_p() {
         deep(build(), int_lit(3000))
     } else {
         int_lit(165055)
-    })))
+    })])
 }
 

@@ -383,7 +383,7 @@ pub fn store_at(s: kayak_rt::data::DataAt<'static, Mstore>, k: i64) -> Memos {
                 kayak_rt::heap_cons(memo(k, x), kayak_rt::nil())
             } else { kayak_rt::data::no_variant() }
         } else {
-            let t = string_append(prefix, string_append(i64_to_string(k), str_lit!(")")));
+            let t = kayak_rt::strings_appended(&[prefix, i64_to_string(k), str_lit!(")")]);
             let v = segs_text_from(bs, t, key_hash(t));
             if null_p(v) {
                 nil::<kayak_rt::data::DataAt<'static, Memo>>()

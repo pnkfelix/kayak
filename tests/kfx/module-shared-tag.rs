@@ -197,6 +197,6 @@ pub fn across(p: kayak_rt::data::DataAt<'static, Point>) -> i64 {
 }
 
 pub fn main() -> Str {
-    string_append(i64_to_string(across(pt(3i64, 4i64))), string_append(str_lit!(" "), string_append(i64_to_string(m::r#where(m::here(9i64))), string_append(str_lit!(" "), i64_to_string(across(origin()))))))
+    kayak_rt::strings_appended(&[i64_to_string(across(pt(3i64, 4i64))), str_lit!(" "), i64_to_string(m::r#where(m::here(9i64))), str_lit!(" "), i64_to_string(across(origin()))])
 }
 

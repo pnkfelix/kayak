@@ -719,6 +719,16 @@ pub fn strings_joined(xs: List<Str>) -> Str {
     }
 }
 
+/// kfx's `string-append` of more than two, or of a `string-append` among
+/// its arguments, flattened (C706): the strings given, joined in order,
+/// one new string, each copied once, where pairwise each round copied all
+/// joined so far.
+pub fn strings_appended(xs: &[Str]) -> Str {
+    let _held = crate::obj::space::NoCollect::new();
+    let parts: Vec<&[u32]> = xs.iter().map(|s| s.points()).collect();
+    str_of_points(&parts)
+}
+
 /// The one string of a list of one, itself, as the KFX gives it.
 fn at_one(xs: List<Str>) -> Str {
     xs.pair().expect("a list of one").car()

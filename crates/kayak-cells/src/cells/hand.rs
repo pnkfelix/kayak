@@ -4690,7 +4690,7 @@ pub fn hand_code_arm64_x() -> kayak_rt::Sum {
         let b = the::<kayak_rt::BlobletAt<'static, ()>>(make_bloblet(_star(int_lit(4), count), ()));
         let bad = all_put_x(b, its, int_lit(0), ls);
         if _gt_eq(bad, int_lit(0)) {
-            kayak_rt::sum_tagged::<Str>(kayak_rt::tag_lit!("failed"), string_append(str_lit!("tier 2: instruction "), string_append(int_to_string(bad), str_lit!(" does not encode"))))
+            kayak_rt::sum_tagged::<Str>(kayak_rt::tag_lit!("failed"), kayak_rt::strings_appended(&[str_lit!("tier 2: instruction "), int_to_string(bad), str_lit!(" does not encode")]))
         } else {
             let p = kayak_rt::as_proc(kayak_rt::native_procedure4::<FlatArray<i64>, FlatArray<i64>, FlatArray<i64>, FlatArray<i64>, Int>(seal_code(b)));
             code_named_x(ls, int_lit(4), _star(int_lit(4), count), str_lit!("kayak tier 2: the machine"));

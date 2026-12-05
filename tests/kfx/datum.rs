@@ -20,7 +20,7 @@ pub fn shown() -> kayak_rt::Proc1s<'static, kayak_rt::value::Value, Str> {
             symbol_to_string(s)
         } else if string_p(d) {
             let s = kayak_rt::value::unbox::<Str>(d);
-            string_append(str_lit!("\""), string_append(s, str_lit!("\"")))
+            kayak_rt::strings_appended(&[str_lit!("\""), s, str_lit!("\"")])
         } else if bool_p(d) {
             let b = kayak_rt::value::unbox::<bool>(d);
             if b {
@@ -35,7 +35,7 @@ pub fn shown() -> kayak_rt::Proc1s<'static, kayak_rt::value::Value, Str> {
             str_lit!("()")
         } else if pair_p(d) {
             let p = d;
-            string_append(str_lit!("("), string_append((shown__knot.get()).call(kayak_rt::value::car(p)), string_append((rest__knot.get()).call(kayak_rt::value::cdr(p)), str_lit!(")"))))
+            kayak_rt::strings_appended(&[str_lit!("("), (shown__knot.get()).call(kayak_rt::value::car(p)), (rest__knot.get()).call(kayak_rt::value::cdr(p)), str_lit!(")")])
         } else if vector_p(d) {
             str_lit!("#(...)")
         } else {
@@ -47,7 +47,7 @@ pub fn shown() -> kayak_rt::Proc1s<'static, kayak_rt::value::Value, Str> {
             str_lit!("")
         } else if pair_p(d) {
             let p = d;
-            string_append(str_lit!(" "), string_append((shown__knot.get()).call(kayak_rt::value::car(p)), (rest__knot.get()).call(kayak_rt::value::cdr(p))))
+            kayak_rt::strings_appended(&[str_lit!(" "), (shown__knot.get()).call(kayak_rt::value::car(p)), (rest__knot.get()).call(kayak_rt::value::cdr(p))])
         } else {
             let e = d;
             string_append(str_lit!(" . "), (shown__knot.get()).call(e))
@@ -120,7 +120,7 @@ pub fn joined(xs: List<Str>) -> Str {
         if null_p(cdr(xs)) {
             car(xs)
         } else {
-            string_append(car(xs), string_append(str_lit!(" "), joined(cdr(xs))))
+            kayak_rt::strings_appended(&[car(xs), str_lit!(" "), joined(cdr(xs))])
         }
     }
 }

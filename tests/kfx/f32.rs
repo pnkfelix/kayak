@@ -31,7 +31,7 @@ pub fn words(xs: List<Str>) -> Str {
     if null_p(xs) {
         str_lit!("")
     } else {
-        string_append(car(xs), string_append(str_lit!(" "), words(cdr(xs))))
+        kayak_rt::strings_appended(&[car(xs), str_lit!(" "), words(cdr(xs))])
     }
 }
 

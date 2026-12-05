@@ -15,7 +15,7 @@ pub fn words(xs: Strings) -> Str {
     } else if null_p(cdr(xs)) {
         car(xs)
     } else {
-        string_append(car(xs), string_append(str_lit!(" "), words(cdr(xs))))
+        kayak_rt::strings_appended(&[car(xs), str_lit!(" "), words(cdr(xs))])
     }
 }
 

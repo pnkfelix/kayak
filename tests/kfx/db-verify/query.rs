@@ -248,7 +248,7 @@ pub mod queries {
 
     #[inline]
     pub fn memos_head(whose: Str) -> Str {
-        string_append(memos_format(), string_append(str_lit!(" "), string_append(whose, str_lit!("\n"))))
+        kayak_rt::strings_appended(&[memos_format(), str_lit!(" "), whose, str_lit!("\n")])
     }
 
     pub fn memos_runs(mut ms: Memos, mut acc: Strings) -> Strings {

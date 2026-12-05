@@ -74,6 +74,6 @@ pub fn not_round(s: Shape) -> i64 {
 }
 
 pub fn main() -> Str {
-    string_append(i64_to_string(area(one())), string_append(str_lit!(" "), string_append(i64_to_string(areas(rounds())), string_append(str_lit!(" "), string_append(i64_to_string(not_round(kayak_rt::sum_tagged::<Product_1w_1h<i64, i64>>(kayak_rt::tag_lit!("rect"), Product_1w_1h(4i64, 5i64)))), string_append(str_lit!(" "), string_append(i64_to_string(not_round(kayak_rt::sum_tagged::<i64>(kayak_rt::tag_lit!("circle"), 9i64))), string_append(str_lit!(" "), i64_to_string(area(kayak_rt::sum_tagged::<()>(kayak_rt::tag_lit!("dot"), ())))))))))))
+    kayak_rt::strings_appended(&[i64_to_string(area(one())), str_lit!(" "), i64_to_string(areas(rounds())), str_lit!(" "), i64_to_string(not_round(kayak_rt::sum_tagged::<Product_1w_1h<i64, i64>>(kayak_rt::tag_lit!("rect"), Product_1w_1h(4i64, 5i64)))), str_lit!(" "), i64_to_string(not_round(kayak_rt::sum_tagged::<i64>(kayak_rt::tag_lit!("circle"), 9i64))), str_lit!(" "), i64_to_string(area(kayak_rt::sum_tagged::<()>(kayak_rt::tag_lit!("dot"), ())))])
 }
 

@@ -899,10 +899,10 @@ pub fn main() -> Str {
         flatarray_set_i64_x(a, 2i64, 42i64);
         int_lit(42)
     };
-    string_append(if here_p() {
+    kayak_rt::strings_appended(&[if here_p() {
         str_lit!("native ")
     } else {
         str_lit!("interpreted ")
-    }, string_append(int_to_string(r), string_append(str_lit!(" "), i64_to_string(flatarray_ref_i64(a, 2i64)))))
+    }, int_to_string(r), str_lit!(" "), i64_to_string(flatarray_ref_i64(a, 2i64))])
 }
 

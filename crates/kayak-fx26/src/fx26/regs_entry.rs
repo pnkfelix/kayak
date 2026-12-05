@@ -832,7 +832,7 @@ pub fn r_make_copy_x(sp: kayak_rt::data::DataAt<'static, Rspecial>, lps: Strings
             ()
         } else {
             let lambdas = get(cg_form_lambdas());
-            set(c_word_name(), kayak_rt::heap_cons(string_append(n, string_append(str_lit!("@lambda@"), filed_place_written(cx_start(lbody)))), kayak_rt::nil()));
+            set(c_word_name(), kayak_rt::heap_cons(kayak_rt::strings_appended(&[n, str_lit!("@lambda@"), filed_place_written(cx_start(lbody))]), kayak_rt::nil()));
             set(cg_lambda_at(), at);
             let tagcase_ = c_lambda_word(ps, body, nil::<kayak_rt::data::DataAt<'static, Centry>>(), nil::<Str>());
             if Cclosing::__is_Cclosing(tagcase_) {

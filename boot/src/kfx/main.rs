@@ -35,7 +35,7 @@ pub type Drt = Tag<Int, Product_2op_1k<Op, kayak_rt::Proc1<'static, Answer, kaya
 
 #[inline]
 pub fn fail_with(message: Str, status: Int) -> Void {
-    write_err(string_append(str_lit!("kfx: "), string_append(message, str_lit!("\n"))));
+    write_err(kayak_rt::strings_appended(&[str_lit!("kfx: "), message, str_lit!("\n")]));
     match exit(status) {}
 }
 
@@ -47,7 +47,7 @@ pub async fn read_text(rt: Drt, path: Str) -> Result<Str, Unwind> {
         Ok(s)
     } else if tag_ == const { kayak_rt::tag_hash("failed") } {
         let m: Str = kayak_rt::sum_payload::<Str>(tagcase_);
-        Ok(match fail_with(string_append(str_lit!("cannot read "), string_append(path, string_append(str_lit!(": "), m))), int_lit(1)) {})
+        Ok(match fail_with(kayak_rt::strings_appended(&[str_lit!("cannot read "), path, str_lit!(": "), m]), int_lit(1)) {})
     } else {
         let other = tagcase_;
         Ok(match fail_with(string_append(str_lit!("cannot read "), path), int_lit(1)) {})
@@ -62,7 +62,7 @@ pub async fn write_text(rt: Drt, path: Str, text: Str) -> Result<(), Unwind> {
         Ok(())
     } else if tag_ == const { kayak_rt::tag_hash("failed") } {
         let m: Str = kayak_rt::sum_payload::<Str>(tagcase_);
-        Ok(match fail_with(string_append(str_lit!("cannot write "), string_append(path, string_append(str_lit!(": "), m))), int_lit(1)) {})
+        Ok(match fail_with(kayak_rt::strings_appended(&[str_lit!("cannot write "), path, str_lit!(": "), m]), int_lit(1)) {})
     } else {
         let other = tagcase_;
         Ok(match fail_with(string_append(str_lit!("cannot write "), path), int_lit(1)) {})
@@ -82,11 +82,11 @@ pub fn read_text_now(path: Str) -> Str {
             utf8_to_string(s_utf8)
         } else if tag_ == const { kayak_rt::tag_hash("bad") } {
             let k: Int = kayak_rt::sum_payload::<Int>(tagcase_);
-            match fail_with(string_append(str_lit!("cannot read "), string_append(path, str_lit!(": it is not UTF-8"))), int_lit(1)) {}
+            match fail_with(kayak_rt::strings_appended(&[str_lit!("cannot read "), path, str_lit!(": it is not UTF-8")]), int_lit(1)) {}
         } else { unreachable!() }
     } else if tag_ == const { kayak_rt::tag_hash("failed") } {
         let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
-        match fail_with(string_append(str_lit!("cannot read "), string_append(path, string_append(str_lit!(": "), e.1))), int_lit(1)) {}
+        match fail_with(kayak_rt::strings_appended(&[str_lit!("cannot read "), path, str_lit!(": "), e.1]), int_lit(1)) {}
     } else { unreachable!() }
 }
 
@@ -98,7 +98,7 @@ pub fn write_text_now(path: Str, text: Str) -> () {
         ()
     } else if tag_ == const { kayak_rt::tag_hash("failed") } {
         let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
-        match fail_with(string_append(str_lit!("cannot write "), string_append(path, string_append(str_lit!(": "), e.1))), int_lit(1)) {}
+        match fail_with(kayak_rt::strings_appended(&[str_lit!("cannot write "), path, str_lit!(": "), e.1]), int_lit(1)) {}
     } else { unreachable!() }
 }
 

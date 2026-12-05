@@ -65,7 +65,7 @@ pub fn escaped(mut s: Str, mut i: i64, mut acc: Str) -> Str {
             } else if i64_eq(cp, 13i64) {
                 str_lit!("\\r")
             } else if i64_lt(cp, 32i64) {
-                string_append(str_lit!("\\x"), string_append(hex_text(cp), str_lit!(";")))
+                kayak_rt::strings_appended(&[str_lit!("\\x"), hex_text(cp), str_lit!(";")])
             } else {
                 char_to_string(c)
             }));
@@ -166,7 +166,7 @@ pub fn bytes_written(p: i64, i: i64, n: i64) -> Str {
     } else if i64_eq(i, 0i64) {
         string_append(i64_to_string(raw_byte_at(i64_plus(p, 1i64), 0i64)), bytes_written(p, 1i64, n))
     } else {
-        string_append(str_lit!(" "), string_append(i64_to_string(raw_byte_at(i64_plus(p, 1i64), i)), bytes_written(p, i64_plus(i, 1i64), n)))
+        kayak_rt::strings_appended(&[str_lit!(" "), i64_to_string(raw_byte_at(i64_plus(p, 1i64), i)), bytes_written(p, i64_plus(i, 1i64), n)])
     }
 }
 
@@ -339,7 +339,7 @@ pub fn sw_bar_escaped(mut s: Str, mut i: i64, mut acc: Str) -> Str {
             } else if i64_eq(k, 13i64) {
                 str_lit!("\\r")
             } else if sw_control_code_p(k) {
-                string_append(str_lit!("\\x"), string_append(hex_text(k), str_lit!(";")))
+                kayak_rt::strings_appended(&[str_lit!("\\x"), hex_text(k), str_lit!(";")])
             } else {
                 char_to_string(string_ref_i64(s, i))
             }));
@@ -352,7 +352,7 @@ pub fn symbol_written(t: Str) -> Str {
     if (string_eq_p(t, str_lit!("#u")) || not(sw_symbol_needs_bars_p(t))) {
         t
     } else {
-        string_append(str_lit!("|"), string_append(sw_bar_escaped(t, 0i64, str_lit!("")), str_lit!("|")))
+        kayak_rt::strings_appended(&[str_lit!("|"), sw_bar_escaped(t, 0i64, str_lit!("")), str_lit!("|")])
     }
 }
 
@@ -404,11 +404,11 @@ pub fn written(v: i64) -> Str {
         str_lit!("#<immediate>")
     } else if (is_pair_p(v) && is_kind_p(pair_car(v), k_symbol()) && is_pair_p(pair_cdr(v)) && i64_eq(pair_cdr(pair_cdr(v)), v_null()) && (is_kind_p(pair_car(pair_cdr(v)), k_utf8()) || is_kind_p(pair_car(pair_cdr(v)), k_utf8_ascii())) && literal_name_p(symbol_text(pair_car(v)))) {
         let (u, h) = (pair_car(pair_cdr(v)), symbol_text(pair_car(v)));
-        string_append(str_lit!("#L"), string_append(substring(h, int_lit(8), string_length(h)), string_append(str_lit!("\""), string_append(escaped(utf8_text_from(address(u), 0i64, suffix_bytes(u), str_lit!("")), 0i64, str_lit!("")), str_lit!("\"")))))
+        kayak_rt::strings_appended(&[str_lit!("#L"), substring(h, int_lit(8), string_length(h)), str_lit!("\""), escaped(utf8_text_from(address(u), 0i64, suffix_bytes(u), str_lit!("")), 0i64, str_lit!("")), str_lit!("\"")])
     } else if is_pair_p(v) {
-        string_append(str_lit!("("), string_append(written(pair_car(v)), string_append(tail_written(pair_cdr(v)), str_lit!(")"))))
+        kayak_rt::strings_appended(&[str_lit!("("), written(pair_car(v)), tail_written(pair_cdr(v)), str_lit!(")")])
     } else if is_kind_p(v, k_string()) {
-        string_append(str_lit!("\""), string_append(escaped(string_text(v), 0i64, str_lit!("")), str_lit!("\"")))
+        kayak_rt::strings_appended(&[str_lit!("\""), escaped(string_text(v), 0i64, str_lit!("")), str_lit!("\"")])
     } else if is_kind_p(v, k_symbol()) {
         symbol_written(symbol_text(v))
     } else if is_kind_p(v, k_keyword()) {
@@ -416,11 +416,11 @@ pub fn written(v: i64) -> Str {
     } else if (is_big_p(v) || is_flonum_p(v) || is_kind_p(v, k_ratnum())) {
         number_text(v)
     } else if is_kind_p(v, k_vector()) {
-        string_append(str_lit!("#("), string_append(elements_written(v, 0i64, obj_length(v)), str_lit!(")")))
+        kayak_rt::strings_appended(&[str_lit!("#("), elements_written(v, 0i64, obj_length(v)), str_lit!(")")])
     } else if is_kind_p(v, k_bytevector()) {
-        string_append(str_lit!("#u8("), string_append(bytes_written(address(v), 0i64, word_at(address(v))), str_lit!(")")))
+        kayak_rt::strings_appended(&[str_lit!("#u8("), bytes_written(address(v), 0i64, word_at(address(v))), str_lit!(")")])
     } else if (is_kind_p(v, k_utf8()) || is_kind_p(v, k_utf8_ascii())) {
-        string_append(str_lit!("#utf8\""), string_append(escaped(utf8_text_from(address(v), 0i64, suffix_bytes(v), str_lit!("")), 0i64, str_lit!("")), str_lit!("\"")))
+        kayak_rt::strings_appended(&[str_lit!("#utf8\""), escaped(utf8_text_from(address(v), 0i64, suffix_bytes(v), str_lit!("")), 0i64, str_lit!("")), str_lit!("\"")])
     } else if is_kind_p(v, int_to_i64(lay::kind_closure())) {
         str_lit!("#<procedure>")
     } else if is_kind_p(v, int_to_i64(lay::kind_continuation())) {
@@ -428,19 +428,19 @@ pub fn written(v: i64) -> Str {
     } else if (is_kind_p(v, k_continuation()) || (is_kind_p(v, k_closure()) && i64_eq(fields_of(v), f_free0()) && is_kind_p(slot_of(v, f_free0()), k_continuation()))) {
         str_lit!("#<continuation>")
     } else if is_kind_p(v, k_box()) {
-        string_append(str_lit!("#<box "), string_append(written(slot_of(v, 2i64)), str_lit!(">")))
+        kayak_rt::strings_appended(&[str_lit!("#<box "), written(slot_of(v, 2i64)), str_lit!(">")])
     } else if is_kind_p(v, k_sum()) {
-        string_append(str_lit!("#<sum "), string_append(written(slot_of(v, 2i64)), str_lit!(">")))
+        kayak_rt::strings_appended(&[str_lit!("#<sum "), written(slot_of(v, 2i64)), str_lit!(">")])
     } else if is_kind_p(v, k_eqtable()) {
-        string_append(str_lit!("#<mapping of "), string_append(i64_to_string(fix_val(slot_of(v, 2i64))), str_lit!(">")))
+        kayak_rt::strings_appended(&[str_lit!("#<mapping of "), i64_to_string(fix_val(slot_of(v, 2i64))), str_lit!(">")])
     } else if is_kind_p(v, k_product()) {
-        string_append(str_lit!("#<product of "), string_append(i64_to_string(i64_minus(fields_of(v), 1i64)), str_lit!(">")))
+        kayak_rt::strings_appended(&[str_lit!("#<product of "), i64_to_string(i64_minus(fields_of(v), 1i64)), str_lit!(">")])
     } else if is_kind_p(v, k_code()) {
-        string_append(str_lit!("#<cellular-word "), string_append(written(slot_of(v, f_name())), str_lit!(">")))
+        kayak_rt::strings_appended(&[str_lit!("#<cellular-word "), written(slot_of(v, f_name())), str_lit!(">")])
     } else if is_bloblet_p(v) {
-        string_append(str_lit!("#<"), string_append(kind_name(kind_of(v)), string_append(str_lit!(" "), string_append(i64_to_string(fields_of(v)), string_append(str_lit!(" fields "), string_append(i64_to_string(suffix_bytes(v)), str_lit!(" bytes>")))))))
+        kayak_rt::strings_appended(&[str_lit!("#<"), kind_name(kind_of(v)), str_lit!(" "), i64_to_string(fields_of(v)), str_lit!(" fields "), i64_to_string(suffix_bytes(v)), str_lit!(" bytes>")])
     } else if is_sref_p(v) {
-        string_append(str_lit!("#<suffix-ref "), string_append(kind_name(kind_of(sref_owner(v))), string_append(str_lit!(" +"), string_append(i64_to_string(sref_offset(v)), str_lit!(">")))))
+        kayak_rt::strings_appended(&[str_lit!("#<suffix-ref "), kind_name(kind_of(sref_owner(v))), str_lit!(" +"), i64_to_string(sref_offset(v)), str_lit!(">")])
     } else {
         str_lit!("#<unknown>")
     }
@@ -453,7 +453,7 @@ pub fn elements_written(v: i64, i: i64, n: i64) -> Str {
     } else if i64_eq(i, 0i64) {
         string_append(written(elt_ref(v, 0i64)), elements_written(v, 1i64, n))
     } else {
-        string_append(str_lit!(" "), string_append(written(elt_ref(v, i)), elements_written(v, i64_plus(i, 1i64), n)))
+        kayak_rt::strings_appended(&[str_lit!(" "), written(elt_ref(v, i)), elements_written(v, i64_plus(i, 1i64), n)])
     }
 }
 
@@ -461,7 +461,7 @@ pub fn tail_written(rest: i64) -> Str {
     if i64_eq(rest, v_null()) {
         str_lit!("")
     } else if is_pair_p(rest) {
-        string_append(str_lit!(" "), string_append(written(pair_car(rest)), tail_written(pair_cdr(rest))))
+        kayak_rt::strings_appended(&[str_lit!(" "), written(pair_car(rest)), tail_written(pair_cdr(rest))])
     } else {
         string_append(str_lit!(" . "), written(rest))
     }

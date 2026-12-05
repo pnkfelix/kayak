@@ -178,7 +178,7 @@ pub fn data_labeled(mut ls: Strings, mut ds: Strings, mut acc: Str) -> Str {
         if (null_p(ls) || null_p(ds)) {
             return acc;
         } else {
-            (ls, ds, acc) = (cdr(ls), cdr(ds), string_append(acc, string_append(str_lit!(" (|"), string_append(car(ls), string_append(str_lit!("| "), string_append(car(ds), str_lit!(")")))))));
+            (ls, ds, acc) = (cdr(ls), cdr(ds), kayak_rt::strings_appended(&[acc, str_lit!(" (|"), car(ls), str_lit!("| "), car(ds), str_lit!(")")]));
             continue;
         }
     }
@@ -294,7 +294,7 @@ pub fn data_arms(mut xs: List<kayak_rt::data::DataAt<'static, Darm>>, mut acc: S
             let tagcase_ = car(xs);
             if Darm::__is_Darm(tagcase_) {
                 let (l, ty, p,) = Darm::__Darm(tagcase_);
-                (xs, acc) = (cdr(xs), string_append(acc, string_append(str_lit!(" (|"), string_append(l, string_append(str_lit!("| "), string_append(ty, string_append(str_lit!(" "), string_append(p, str_lit!(")")))))))));
+                (xs, acc) = (cdr(xs), kayak_rt::strings_appended(&[acc, str_lit!(" (|"), l, str_lit!("| "), ty, str_lit!(" "), p, str_lit!(")")]));
                 continue;
             } else { kayak_rt::data::no_variant() }
         }
@@ -860,7 +860,7 @@ pub mod expressions {
         let tagcase_ = fresh_for(s, ts);
         if FreshMetas::__is_FreshMetas(tagcase_) {
             let (ks, s,) = FreshMetas::__FreshMetas(tagcase_);
-            note_fact(s, file, pos, string_append(str_lit!("%metas "), string_append(what, string_append(str_lit!(" "), words_of(map(kayak_rt::as_proc(meta_name), ks))))))
+            note_fact(s, file, pos, kayak_rt::strings_appended(&[str_lit!("%metas "), what, str_lit!(" "), words_of(map(kayak_rt::as_proc(meta_name), ks))]))
         } else { kayak_rt::data::no_variant() }
     }
 
@@ -982,15 +982,15 @@ pub mod expressions {
                 if Ty::__is_TyShape(tagcase_) {
                     let (p, ms, us,) = Ty::__TyShape(tagcase_);
                     if not(p) {
-                        match refuse(v, string_append(str_lit!("the arm for "), string_append(car(ls), str_lit!(" takes apart a sum")))) {}
+                        match refuse(v, kayak_rt::strings_appended(&[str_lit!("the arm for "), car(ls), str_lit!(" takes apart a sum")])) {}
                     } else if not(positional_labels_p(ms, 1i64)) {
-                        match refuse(v, string_append(str_lit!("`"), string_append(car(ls), string_append(str_lit!("` carries a product with names of its own, ("), string_append(words_of(ms), string_append(str_lit!("), which cannot be taken apart into "), string_append(i64_to_string(size(items(second(items(car(arm)))))), str_lit!(" name(s): only a product labelled 1, 2, …, a `tupleof`, is taken apart by position; bind it to one name and `extract` its fields")))))))) {}
+                        match refuse(v, kayak_rt::strings_appended(&[str_lit!("`"), car(ls), str_lit!("` carries a product with names of its own, ("), words_of(ms), str_lit!("), which cannot be taken apart into "), i64_to_string(size(items(second(items(car(arm)))))), str_lit!(" name(s): only a product labelled 1, 2, …, a `tupleof`, is taken apart by position; bind it to one name and `extract` its fields")])) {}
                     } else {
                         us
                     }
                 } else {
                     let other = tagcase_;
-                    match refuse(v, string_append(str_lit!("the arm for "), string_append(car(ls), str_lit!(" takes apart no product")))) {}
+                    match refuse(v, kayak_rt::strings_appended(&[str_lit!("the arm for "), car(ls), str_lit!(" takes apart no product")])) {}
                 }
             } else {
                 kayak_rt::heap_cons(car(ts), kayak_rt::nil())
@@ -1050,7 +1050,7 @@ pub mod expressions {
                 let tagcase_ = last(ys);
                 if Sexp::__is_Sym(tagcase_) {
                     let (n, f2, p2,) = Sexp::__Sym(tagcase_);
-                    string_append(str_lit!("~"), string_append(n, str_lit!(" ")))
+                    kayak_rt::strings_appended(&[str_lit!("~"), n, str_lit!(" ")])
                 } else {
                     let other = tagcase_;
                     str_lit!("")
@@ -1229,9 +1229,9 @@ pub mod expressions {
             let tagcase_ = car(bs);
             if Bind::__is_Bind(tagcase_) {
                 let (n, sc, w,) = Bind::__Bind(tagcase_);
-                let found = scope_bind(string_append(m, string_append(str_lit!(" "), n)), v);
+                let found = scope_bind(kayak_rt::strings_appended(&[m, str_lit!(" "), n]), v);
                 if null_p(found) {
-                    match refuse(v, string_append(m, string_append(str_lit!(" gives no value "), n))) {}
+                    match refuse(v, kayak_rt::strings_appended(&[m, str_lit!(" gives no value "), n])) {}
                 } else {
                     let tagcase_ = car(found);
                     if Bind::__is_Bind(tagcase_) {
@@ -1257,23 +1257,23 @@ pub mod expressions {
     pub fn conforms(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data::DataAt<'static, St>, m: Str, x: Str, spec: kayak_rt::data::DataAt<'static, Sexp>) -> kayak_rt::data::DataAt<'static, St> {
         let w = module_scope(v, spec, str_lit!(""), m);
         map(kayak_rt::as_proc(kayak_rt::closure1s((v, m,), |(v, m,), t: Str| {
-            if null_p(find_alias(string_append(m, string_append(str_lit!(" "), t)), cv_aliases(v))) {
-                match refuse(v, string_append(m, string_append(str_lit!(" gives no type "), t))) {}
+            if null_p(find_alias(kayak_rt::strings_appended(&[m, str_lit!(" "), t]), cv_aliases(v))) {
+                match refuse(v, kayak_rt::strings_appended(&[m, str_lit!(" gives no type "), t])) {}
             } else {
                 ()
             }
         })), spec_abs(spec));
         map(kayak_rt::as_proc(kayak_rt::closure1s((v, s, m, w,), |(v, s, m, w,), d: Sexps| {
-            let mine = string_append(m, string_append(str_lit!(" "), sym_name(second(d))));
+            let mine = kayak_rt::strings_appended(&[m, str_lit!(" "), sym_name(second(d))]);
             if null_p(find_alias(mine, cv_aliases(v))) {
-                match refuse(v, string_append(m, string_append(str_lit!(" gives no type "), sym_name(second(d))))) {}
+                match refuse(v, kayak_rt::strings_appended(&[m, str_lit!(" gives no type "), sym_name(second(d))])) {}
             } else {
                 let (a, b) = (parse_type(v, nil::<Str>(), sym(mine, str_lit!(""), 0i64)), parse_type(w, nil::<Str>(), third(d)));
                 fits(v, fits(v, s, a, b), b, a);
                 ()
             }
         })), spec_items(spec, str_lit!("desc")));
-        note_fact(fold_values(v, s, m, module_type_values(w, spec)), str_lit!(""), 0i64, string_append(str_lit!("module-impl "), string_append(m, string_append(str_lit!(" "), x))))
+        note_fact(fold_values(v, s, m, module_type_values(w, spec)), str_lit!(""), 0i64, kayak_rt::strings_appended(&[str_lit!("module-impl "), m, str_lit!(" "), x]))
     }
 
     /// Whether the lambda checked is a top-level definition's, as a procedure of
@@ -1872,7 +1872,7 @@ pub mod expressions {
     pub fn variant_fields(mut v: kayak_rt::data::DataAt<'static, Cv>, mut d: Str, mut tag: Str, mut vs: Variants) -> Tys {
         loop {
             if null_p(vs) {
-                return match refuse(v, string_append(tag, string_append(str_lit!(" is no tag of "), string_append(d, str_lit!(", or has an arm already"))))) {};
+                return match refuse(v, kayak_rt::strings_appended(&[tag, str_lit!(" is no tag of "), d, str_lit!(", or has an arm already")])) {};
             } else {
                 let tagcase_ = car(vs);
                 if Variant::__is_Variant(tagcase_) {
@@ -3370,7 +3370,7 @@ pub mod expressions {
     }
 
     pub fn with_size_fact(v: kayak_rt::data::DataAt<'static, Cv>, kind: Str, l: kayak_rt::data::DataAt<'static, Lin>) -> kayak_rt::data::DataAt<'static, Cv> {
-        with_binds(v, kayak_rt::heap_cons(bind(str_lit!("%size-fact"), scheme(nil::<Str>(), ty_unit()), string_append(str_lit!("fact "), string_append(kind, string_append(str_lit!(" "), lin_text(l))))), kayak_rt::nil()))
+        with_binds(v, kayak_rt::heap_cons(bind(str_lit!("%size-fact"), scheme(nil::<Str>(), ty_unit()), kayak_rt::strings_appended(&[str_lit!("fact "), kind, str_lit!(" "), lin_text(l)])), kayak_rt::nil()))
     }
 
     /// The specification of `(f a ...)`'s `f`, a name, if its type has one
@@ -3904,20 +3904,20 @@ pub mod expressions {
             let (bs, ds, als, es, here, group, file, line, fs, tv, at, ix, mk,) = Cv::__Cv(tagcase_);
             let abs = spec_abs(spec);
             cv(bs, onto(map(kayak_rt::as_proc(kayak_rt::closure1s((m,), |(m,), t: Str| {
-                dt(string_append(if string_eq_p(m, str_lit!("")) {
+                dt(kayak_rt::strings_appended(&[if string_eq_p(m, str_lit!("")) {
                     str_lit!("%abstract")
                 } else {
                     m
-                }, string_append(str_lit!(".."), t)), nil::<Str>(), nil::<kayak_rt::data::DataAt<'static, Variant>>())
+                }, str_lit!(".."), t]), nil::<Str>(), nil::<kayak_rt::data::DataAt<'static, Variant>>())
             })), abs), ds), onto(map(kayak_rt::as_proc(kayak_rt::closure1s((m, actual,), |(m, actual,), t: Str| {
                 alias(t, nil::<Str>(), sym(if not(string_eq_p(actual, str_lit!(""))) {
-                    string_append(actual, string_append(str_lit!(" "), t))
+                    kayak_rt::strings_appended(&[actual, str_lit!(" "), t])
                 } else {
-                    string_append(if string_eq_p(m, str_lit!("")) {
+                    kayak_rt::strings_appended(&[if string_eq_p(m, str_lit!("")) {
                         str_lit!("%abstract")
                     } else {
                         m
-                    }, string_append(str_lit!(".."), t))
+                    }, str_lit!(".."), t])
                 }, str_lit!(""), 0i64))
             })), abs), onto(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), d: Sexps| {
                 alias(sym_name(second(d)), nil::<Str>(), third(d))
@@ -4184,7 +4184,7 @@ pub mod expressions {
                 if (string_eq_p(n, str_lit!("acyclic")) || string_eq_p(n, str_lit!("const")) || string_eq_p(n, str_lit!("%fresh")) || string_member_p(n, bound)) {
                     str_lit!("")
                 } else {
-                    string_append(str_lit!("a "), string_append(what, string_append(str_lit!(" at "), string_append(show_ty(s, r), str_lit!(", which can be written")))))
+                    kayak_rt::strings_appended(&[str_lit!("a "), what, str_lit!(" at "), show_ty(s, r), str_lit!(", which can be written")])
                 }
             });
             let tagcase_ = walk(s, t);
@@ -4196,7 +4196,7 @@ pub mod expressions {
                 if (string_member_p(n, bound) || has_prefix_p(n, str_lit!("^sendable^"))) {
                     return str_lit!("");
                 } else {
-                    return string_append(str_lit!("a `"), string_append(written_binder(n), str_lit!("`, which could be anything")));
+                    return kayak_rt::strings_appended(&[str_lit!("a `"), written_binder(n), str_lit!("`, which could be anything")]);
                 }
             } else if Ty::__is_TyList(tagcase_) {
                 let (e, r,) = Ty::__TyList(tagcase_);
@@ -4241,7 +4241,7 @@ pub mod expressions {
                 } else if (string_eq_p(d, str_lit!("%pairof")) || string_eq_p(d, str_lit!("%union")) || string_eq_p(d, str_lit!("%vsubr"))) {
                     // kayak's own (C102): FX-26 lets one cross, but its Rust, kayak-rt's
                     // `Value` or a variadic closure, is not `Send`.
-                    return string_append(str_lit!("a "), string_append(show_ty(s, t), str_lit!(", which KFX's Rust does not share between threads (C102)")));
+                    return kayak_rt::strings_appended(&[str_lit!("a "), show_ty(s, t), str_lit!(", which KFX's Rust does not share between threads (C102)")]);
                 } else if string_eq_p(d, str_lit!("%mu")) {
                     // A recursive type (C174): as its body is, itself there as it is.
                     (t, bound) = (car(cdr(args)), kayak_rt::heap_cons({
@@ -4386,9 +4386,9 @@ pub mod expressions {
                 let (file, pos, what,) = Fact::__Fact(tagcase_);
                 if has_prefix_p(what, str_lit!("%metas ")) {
                     let ws = read_all(after_prefix(what, str_lit!("%metas ")), str_lit!(""), 1i64);
-                    fact(file, pos, string_append(sym_name(car(ws)), string_append(str_lit!(" "), words_of(map(kayak_rt::as_proc(kayak_rt::closure1s((s,), |(s,), m: kayak_rt::data::DataAt<'static, Sexp>| {
+                    fact(file, pos, kayak_rt::strings_appended(&[sym_name(car(ws)), str_lit!(" "), words_of(map(kayak_rt::as_proc(kayak_rt::closure1s((s,), |(s,), m: kayak_rt::data::DataAt<'static, Sexp>| {
                         show_sexp(settled_sexp(s, ty_meta(meta_number(sym_name(m))), false))
-                    })), cdr(ws))))))
+                    })), cdr(ws)))]))
                 } else {
                     f
                 }
@@ -4631,7 +4631,7 @@ pub mod expressions {
     /// form's place (C437).
     #[inline]
     pub fn maker_fn_key(body: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
-        string_append(str_lit!("%maker-fn "), string_append(datum_file(body), string_append(str_lit!(":"), i64_to_string(datum_pos(body)))))
+        kayak_rt::strings_appended(&[str_lit!("%maker-fn "), datum_file(body), str_lit!(":"), i64_to_string(datum_pos(body))])
     }
 
     /// `v`, where `e` is a module maker's item's value: if a lambda, its
@@ -4686,7 +4686,7 @@ pub mod expressions {
                 s
             } else {
                 let n = car(unshared);
-                kfx_restricted(v, s, string_append(str_lit!("a procedure that may be held on another thread, its effect being one a process may have, holds `"), string_append(n, string_append(str_lit!("`, a "), string_append(show_ty(s, {
+                kfx_restricted(v, s, kayak_rt::strings_appended(&[str_lit!("a procedure that may be held on another thread, its effect being one a process may have, holds `"), n, str_lit!("`, a "), show_ty(s, {
                     let tagcase_ = car(scope_bind(n, v));
                     if Bind::__is_Bind(tagcase_) {
                         let (b, sc, wher,) = Bind::__Bind(tagcase_);
@@ -4696,7 +4696,7 @@ pub mod expressions {
                             t
                         } else { kayak_rt::data::no_variant() }
                     } else { kayak_rt::data::no_variant() }
-                }), str_lit!(", which may not be: KFX's procedures hold only what they may share (C102)"))))))
+                }), str_lit!(", which may not be: KFX's procedures hold only what they may share (C102)")]))
             };
             note_fact(s, cv_file(v), cv_pos(v), str_lit!("sync"))
         }
@@ -4797,7 +4797,7 @@ pub mod expressions {
                                     if string_eq_p(why, str_lit!("")) {
                                         types_relied(v, s, t, nil::<Str>())
                                     } else {
-                                        match refuse(v, string_append(str_lit!("a process may share nothing that can be written, and its body holds `"), string_append(name, string_append(str_lit!("`: "), why)))) {};
+                                        match refuse(v, kayak_rt::strings_appended(&[str_lit!("a process may share nothing that can be written, and its body holds `"), name, str_lit!("`: "), why])) {};
                                         the::<Strings>(nil::<Str>())
                                     }
                                 } else { kayak_rt::data::no_variant() }
@@ -4873,7 +4873,7 @@ pub mod expressions {
                     if null_p(c) {
                         ()
                     } else {
-                        match refuse(v, string_append(str_lit!("`par`'s branches interfere: one has "), string_append(show_effs(kayak_rt::heap_cons(car(c), kayak_rt::nil())), string_append(str_lit!(" and another "), string_append(show_effs(cdr(c)), str_lit!(", so the answer could depend on which runs first")))))) {};
+                        match refuse(v, kayak_rt::strings_appended(&[str_lit!("`par`'s branches interfere: one has "), show_effs(kayak_rt::heap_cons(car(c), kayak_rt::nil())), str_lit!(" and another "), show_effs(cdr(c)), str_lit!(", so the answer could depend on which runs first")])) {};
                         ()
                     }
                 })), cdr(effs));
@@ -5436,12 +5436,12 @@ pub mod expressions {
                         // A poly with a `distinct` binder named, not called nor projected
                         // (C204): its instance's regions would be given where no check
                         // sees them. Stricter than FX-26's.
-                        match refuse(at_offset(v, at_pos), string_append(str_lit!("`"), string_append(name, str_lit!("`, a poly whose binder is distinct, named but not called nor projected, which kayak's checker does not take yet (C204)")))) {}
+                        match refuse(at_offset(v, at_pos), kayak_rt::strings_appended(&[str_lit!("`"), name, str_lit!("`, a poly whose binder is distinct, named but not called nor projected, which kayak's checker does not take yet (C204)")])) {}
                     } else if string_eq_p(wher, str_lit!("broken")) {
                         // A global broken by a redefinition of what it used (C202).
                         match refuse(at_offset(v, at_pos), broken_said(v, name)) {}
                     } else if string_eq_p(wher, str_lit!("unmade")) {
-                        match refuse(v, string_append(str_lit!("`"), string_append(name, str_lit!("` here is the module's own item, made after this, not the one bound outside it")))) {}
+                        match refuse(v, kayak_rt::strings_appended(&[str_lit!("`"), name, str_lit!("` here is the module's own item, made after this, not the one bound outside it")])) {}
                     } else if string_eq_p(wher, str_lit!("module")) {
                         // A module defined at the top level, as a value (C170): of the
                         // type its items give. FX-26's; KFX's modules are Rust's.
@@ -5639,7 +5639,7 @@ pub mod expressions {
         if null_p(ms) {
             res(ty_unit(), nil::<Str>(), s)
         } else {
-            let tagcase_ = check(v, note_fact(s, str_lit!("%allof"), 0i64, string_append(key, string_append(str_lit!(" "), i64_to_string(i)))), e, car(ms));
+            let tagcase_ = check(v, note_fact(s, str_lit!("%allof"), 0i64, kayak_rt::strings_appended(&[key, str_lit!(" "), i64_to_string(i)])), e, car(ms));
             if Res::__is_Res(tagcase_) {
                 let (t, es, s2,) = Res::__Res(tagcase_);
                 let tagcase_ = allof_checked(v, s2, e, cdr(ms), i64_plus(i, 1i64), key);
@@ -5758,7 +5758,7 @@ pub mod expressions {
                 (ms, segs) = (cdr(ms), cdr(segs));
                 continue;
             } else {
-                return match refuse(v, string_append(str_lit!("one body cannot be each member of this `allof`: checked as a "), string_append(show_ty(s, m), string_append(str_lit!(" and as a "), string_append(show_ty(s, car(ms)), str_lit!(", it would be compiled differently")))))) {};
+                return match refuse(v, kayak_rt::strings_appended(&[str_lit!("one body cannot be each member of this `allof`: checked as a "), show_ty(s, m), str_lit!(" and as a "), show_ty(s, car(ms)), str_lit!(", it would be compiled differently")])) {};
             }
         }
     }
@@ -5906,7 +5906,7 @@ pub mod expressions {
                                 } else if (string_eq_p(d, str_lit!("i8")) && not(i64_lt(k, -128i64)) && not(i64_gt(k, 127i64))) {
                                     res(x, nil::<Str>(), note_fact(s, num_file, num_pos, str_lit!("fixed i8")))
                                 } else if fixed_width_p(d) {
-                                    match refuse(v, string_append(i64_to_string(k), string_append(str_lit!(" is not a "), d))) {}
+                                    match refuse(v, kayak_rt::strings_appended(&[i64_to_string(k), str_lit!(" is not a "), d])) {}
                                 } else {
                                     match refuse_named(v, s, expected_said(s, said_of(v, place_key(e)), literal_type(e), x)) {}
                                 }
@@ -5930,7 +5930,7 @@ pub mod expressions {
                                 if (string_eq_p(d, str_lit!("u64")) && not(char_eq_p(string_ref_i64(text, 0i64), '-')) && (i64_lt(string_length_i64(text), 20i64) || (i64_eq(string_length_i64(text), 20i64) && digits_at_most_p(string_chars(text), string_chars(str_lit!("18446744073709551615")))))) {
                                     res(x, nil::<Str>(), note_fact(s, f, p, str_lit!("fixed u64")))
                                 } else {
-                                    match refuse(v, string_append(text, string_append(str_lit!(" is not a "), d))) {}
+                                    match refuse(v, kayak_rt::strings_appended(&[text, str_lit!(" is not a "), d])) {}
                                 }
                             } else {
                                 let other = tagcase_;
@@ -6054,7 +6054,7 @@ pub mod expressions {
                     } else {
                         ty_data(string_append(str_lit!("%"), ce), kayak_rt::heap_cons(p, kayak_rt::nil()))
                     }
-                }, es, kfx_restricted(v, s, string_append(str_lit!("a procedure of the convention "), string_append(ca, string_append(str_lit!(" where "), string_append(ce, str_lit!(" is expected, a conversion, FX-26's, which KFX has not (C181)")))))))
+                }, es, kfx_restricted(v, s, kayak_rt::strings_appended(&[str_lit!("a procedure of the convention "), ca, str_lit!(" where "), ce, str_lit!(" is expected, a conversion, FX-26's, which KFX has not (C181)")])))
             }
         } else { kayak_rt::data::no_variant() }
     }
@@ -6214,9 +6214,9 @@ pub mod expressions {
                     })), seen);
                     let s = relied_noted(s, onto(types_relied(v, s, m, nil::<Str>()), atoms_relied(v, s, seen, nil::<Str>())));
                     if not(string_eq_p(why, str_lit!(""))) {
-                        match refuse(v, string_append(str_lit!("a process's messages are copied to it, so they must be transmissible, and a "), string_append(show_ty(s, m), string_append(str_lit!(" is not: "), why)))) {}
+                        match refuse(v, kayak_rt::strings_appended(&[str_lit!("a process's messages are copied to it, so they must be transmissible, and a "), show_ty(s, m), str_lit!(" is not: "), why])) {}
                     } else if not(null_p(bad)) {
-                        match refuse(v, string_append(str_lit!("a process may share nothing that can be written, and its body has "), string_append(show_effs(bad), str_lit!(", on a region outside it")))) {}
+                        match refuse(v, kayak_rt::strings_appended(&[str_lit!("a process may share nothing that can be written, and its body has "), show_effs(bad), str_lit!(", on a region outside it")])) {}
                     } else {
                         let at = {
                             let tagcase_ = if null_p(expected) {
@@ -6430,7 +6430,7 @@ pub mod expressions {
                     if null_p(c) {
                         ()
                     } else {
-                        match refuse(v, string_append(str_lit!("`race`'s branches interfere: one has "), string_append(show_effs(kayak_rt::heap_cons(car(c), kayak_rt::nil())), string_append(str_lit!(" and another "), show_effs(cdr(c)))))) {};
+                        match refuse(v, kayak_rt::strings_appended(&[str_lit!("`race`'s branches interfere: one has "), show_effs(kayak_rt::heap_cons(car(c), kayak_rt::nil())), str_lit!(" and another "), show_effs(cdr(c))])) {};
                         ()
                     }
                 })), cdr(effs));
@@ -6599,7 +6599,7 @@ pub mod expressions {
     /// Fixpt's words for a bound where less is not safe.
     pub fn bound_unsafe(n: Str) -> Str {
         let w = written_binder(n);
-        string_append(str_lit!("`stage` is given a bound of `"), string_append(w, string_append(str_lit!("`, which may be of less than `"), string_append(w, string_append(str_lit!("` is: `"), string_append(w, str_lit!("` may stand only where less is safe, in the effect, and in what is given, not taken; or give its exact evidence")))))))
+        kayak_rt::strings_appended(&[str_lit!("`stage` is given a bound of `"), w, str_lit!("`, which may be of less than `"), w, str_lit!("` is: `"), w, str_lit!("` may stand only where less is safe, in the effect, and in what is given, not taken; or give its exact evidence")])
     }
 
     /// Fixpt's words for a variable with no evidence.
@@ -6612,7 +6612,7 @@ pub mod expressions {
             str_lit!("type")
         };
         let w = written_binder(n);
-        string_append(str_lit!("`"), string_append(form, string_append(str_lit!("`'s code is checked, as the program runs, against `"), string_append(w, string_append(str_lit!("`, a variable: give it its evidence, a `("), string_append(kind, string_append(str_lit!("rep "), string_append(w, string_append(str_lit!(")` (`reify-"), string_append(kind, str_lit!("`), in `(given …)`")))))))))))
+        kayak_rt::strings_appended(&[str_lit!("`"), form, str_lit!("`'s code is checked, as the program runs, against `"), w, str_lit!("`, a variable: give it its evidence, a `("), kind, str_lit!("rep "), w, str_lit!(")` (`reify-"), kind, str_lit!("`), in `(given …)`")])
     }
 
     /// Type `t0`'s data description, `inside` the types it is within,
@@ -6654,7 +6654,7 @@ pub mod expressions {
                     return data_within(v, s, inside, str_lit!("#"), t, true, kayak_rt::as_proc(kayak_rt::closure1s((v, s, e,), |(v, s, e,), ins: Strings| {
                         data_walk_each(v, s, kayak_rt::heap_cons(e, kayak_rt::nil()), ins)
                     })), kayak_rt::as_proc(kayak_rt::closure3s((), |(), n: i64, ds: Strings, ps: Strings| {
-                        Product_11_12(string_append(str_lit!("(7 "), string_append(car(ds), string_append(str_lit!(" (10 "), string_append(i64_to_string(n), str_lit!("))"))))), string_append(str_lit!("(list "), string_append(car(ps), str_lit!(")"))))
+                        Product_11_12(kayak_rt::strings_appended(&[str_lit!("(7 "), car(ds), str_lit!(" (10 "), i64_to_string(n), str_lit!("))")]), kayak_rt::strings_appended(&[str_lit!("(list "), car(ps), str_lit!(")")]))
                     })));
                 } else {
                     return no.call(str_lit!("mutable"));
@@ -6665,11 +6665,11 @@ pub mod expressions {
                     data_walk_each(v, s, ts, ins)
                 })), kayak_rt::as_proc(kayak_rt::closure3s((v, s, t, product, ls, ts,), |(v, s, t, product, ls, ts,), n: i64, ds: Strings, ps: Strings| {
                     if product {
-                        Product_11_12(string_append(str_lit!("(5"), string_append(data_labeled(ls, ds, str_lit!("")), str_lit!(")"))), string_append(str_lit!("(product "), string_append(show_sexp(ty_sexp(v, s, t)), string_append(str_lit!(" ("), string_append(words_of(ps), str_lit!("))"))))))
+                        Product_11_12(kayak_rt::strings_appended(&[str_lit!("(5"), data_labeled(ls, ds, str_lit!("")), str_lit!(")")]), kayak_rt::strings_appended(&[str_lit!("(product "), show_sexp(ty_sexp(v, s, t)), str_lit!(" ("), words_of(ps), str_lit!("))")]))
                     } else {
-                        Product_11_12(string_append(str_lit!("(6"), string_append(data_labeled(ls, ds, str_lit!("")), str_lit!(")"))), string_append(str_lit!("(sum"), string_append(data_arms(data_sorted_arms(data_arm_list(ls, map(kayak_rt::as_proc(kayak_rt::closure1s((v, s,), |(v, s,), x: kayak_rt::data::DataAt<'static, Ty>| {
+                        Product_11_12(kayak_rt::strings_appended(&[str_lit!("(6"), data_labeled(ls, ds, str_lit!("")), str_lit!(")")]), kayak_rt::strings_appended(&[str_lit!("(sum"), data_arms(data_sorted_arms(data_arm_list(ls, map(kayak_rt::as_proc(kayak_rt::closure1s((v, s,), |(v, s,), x: kayak_rt::data::DataAt<'static, Ty>| {
                             show_sexp(ty_sexp(v, s, x))
-                        })), ts), ps, nil::<kayak_rt::data::DataAt<'static, Darm>>()), nil::<kayak_rt::data::DataAt<'static, Darm>>()), str_lit!("")), str_lit!(")"))))
+                        })), ts), ps, nil::<kayak_rt::data::DataAt<'static, Darm>>()), nil::<kayak_rt::data::DataAt<'static, Darm>>()), str_lit!("")), str_lit!(")")]))
                     }
                 })));
             } else if Ty::__is_TyData(tagcase_) {
@@ -6718,7 +6718,7 @@ pub mod expressions {
                         })), ds) {
                             return no.call(str_lit!("a union of more than atoms"));
                         } else {
-                            return dw_ok(string_append(str_lit!("(8 "), string_append(words_of(ds), str_lit!(")"))), string_append(str_lit!("(kinds "), string_append(words_of(ds), str_lit!(")"))), nil::<i64>());
+                            return dw_ok(kayak_rt::strings_appended(&[str_lit!("(8 "), words_of(ds), str_lit!(")")]), kayak_rt::strings_appended(&[str_lit!("(kinds "), words_of(ds), str_lit!(")")]), nil::<i64>());
                         }
                     } else { kayak_rt::data::no_variant() }
                 } else if (string_eq_p(d, str_lit!("%mu")) && i64_eq(size(args), 2i64)) {
@@ -6738,7 +6738,7 @@ pub mod expressions {
                         return data_within(v, s, inside, str_lit!("#"), t, false, kayak_rt::as_proc(kayak_rt::closure1s((v, s, args,), |(v, s, args,), ins: Strings| {
                             data_walk_each(v, s, kayak_rt::heap_cons(car(args), kayak_rt::heap_cons(car(cdr(args)), kayak_rt::nil())), ins)
                         })), kayak_rt::as_proc(kayak_rt::closure3s((v, s, t,), |(v, s, t,), n: i64, ds: Strings, ps: Strings| {
-                            Product_11_12(string_append(str_lit!("(7 "), string_append(words_of(ds), str_lit!(")"))), string_append(str_lit!("(pair "), string_append(show_sexp(ty_sexp(v, s, t)), string_append(str_lit!(" "), string_append(words_of(ps), str_lit!(")"))))))
+                            Product_11_12(kayak_rt::strings_appended(&[str_lit!("(7 "), words_of(ds), str_lit!(")")]), kayak_rt::strings_appended(&[str_lit!("(pair "), show_sexp(ty_sexp(v, s, t)), str_lit!(" "), words_of(ps), str_lit!(")")]))
                         })));
                     } else {
                         return no.call(str_lit!("mutable"));
@@ -6747,7 +6747,7 @@ pub mod expressions {
                     let key = string_append(str_lit!("dt:"), show_ty(s, t));
                     let at = data_key_at(inside, key, 0i64, -1i64);
                     if i64_gt_eq(at, 0i64) {
-                        return dw_ok(string_append(str_lit!("(10 "), string_append(i64_to_string(at), str_lit!(")"))), string_append(str_lit!("(name "), string_append(i64_to_string(at), str_lit!(")"))), kayak_rt::heap_cons(at, kayak_rt::nil()));
+                        return dw_ok(kayak_rt::strings_appended(&[str_lit!("(10 "), i64_to_string(at), str_lit!(")")]), kayak_rt::strings_appended(&[str_lit!("(name "), i64_to_string(at), str_lit!(")")]), kayak_rt::heap_cons(at, kayak_rt::nil()));
                     } else {
                         let found = find_family(d, cv_dts(v));
                         if kayak_rt::value::null_p(found) {
@@ -6773,7 +6773,7 @@ pub mod expressions {
                                             c
                                         } else { kayak_rt::data::no_variant() }
                                     })), vs2);
-                                    Product_11_12(string_append(str_lit!("(6"), string_append(data_labeled(cs, ds, str_lit!("")), str_lit!(")"))), string_append(str_lit!("(dt "), string_append(d, string_append(data_labeled(cs, ps2, str_lit!("")), str_lit!(")")))))
+                                    Product_11_12(kayak_rt::strings_appended(&[str_lit!("(6"), data_labeled(cs, ds, str_lit!("")), str_lit!(")")]), kayak_rt::strings_appended(&[str_lit!("(dt "), d, data_labeled(cs, ps2, str_lit!("")), str_lit!(")")]))
                                 })));
                             } else { kayak_rt::data::no_variant() }
                         }
@@ -6796,7 +6796,7 @@ pub mod expressions {
                 let (x,) = Ty::__TyVar(tagcase_);
                 let at = data_key_at(inside, string_append(str_lit!("mu:"), x), 0i64, -1i64);
                 if i64_gt_eq(at, 0i64) {
-                    return dw_ok(string_append(str_lit!("(10 "), string_append(i64_to_string(at), str_lit!(")"))), string_append(str_lit!("(name "), string_append(i64_to_string(at), str_lit!(")"))), kayak_rt::heap_cons(at, kayak_rt::nil()));
+                    return dw_ok(kayak_rt::strings_appended(&[str_lit!("(10 "), i64_to_string(at), str_lit!(")")]), kayak_rt::strings_appended(&[str_lit!("(name "), i64_to_string(at), str_lit!(")")]), kayak_rt::heap_cons(at, kayak_rt::nil()));
                 } else {
                     return no.call(str_lit!("abstract, which bytes may not make"));
                 }
@@ -6843,7 +6843,7 @@ pub mod expressions {
             size(inside)
         };
         let entry = if pending {
-            string_append(key, string_append(str_lit!(" "), after_prefix(last(inside), str_lit!("?"))))
+            kayak_rt::strings_appended(&[key, str_lit!(" "), after_prefix(last(inside), str_lit!("?"))])
         } else {
             key
         };
@@ -6866,7 +6866,7 @@ pub mod expressions {
                 i64_lt(k, n)
             })), refs);
             if referred {
-                dw_ok(string_append(str_lit!("(9 "), string_append(i64_to_string(n), string_append(str_lit!(" "), string_append(m.0, str_lit!(")"))))), string_append(str_lit!("(named "), string_append(i64_to_string(n), string_append(str_lit!(" "), string_append(show_sexp(ty_sexp(v, s, whole)), string_append(str_lit!(" "), string_append(m.1, str_lit!(")"))))))), rest)
+                dw_ok(kayak_rt::strings_appended(&[str_lit!("(9 "), i64_to_string(n), str_lit!(" "), m.0, str_lit!(")")]), kayak_rt::strings_appended(&[str_lit!("(named "), i64_to_string(n), str_lit!(" "), show_sexp(ty_sexp(v, s, whole)), str_lit!(" "), m.1, str_lit!(")")]), rest)
             } else {
                 dw_ok(m.0, m.1, rest)
             }
@@ -6885,7 +6885,7 @@ pub mod expressions {
         let tagcase_ = data_walk(v, s, t, nil::<Str>());
         if Dwalk::__is_DwNo(tagcase_) {
             let (why,) = Dwalk::__DwNo(tagcase_);
-            match refuse(v, string_append(str_lit!("`"), string_append(head, string_append(str_lit!("`: no bytes hold data of type `"), string_append(show_ty(s, t), string_append(str_lit!("`, "), why)))))) {}
+            match refuse(v, kayak_rt::strings_appended(&[str_lit!("`"), head, str_lit!("`: no bytes hold data of type `"), show_ty(s, t), str_lit!("`, "), why])) {}
         } else if Dwalk::__is_DwOk(tagcase_) {
             let (d, p, r,) = Dwalk::__DwOk(tagcase_);
             let (s2, typed) = (note_fact(note_fact(s, cv_file(v), cv_pos(v), string_append(str_lit!("data-desc "), d)), cv_file(v), cv_pos(v), string_append(str_lit!("data-plan "), p)), kayak_rt::closure1s((v, head,), |(v, head,), text: Str| {
@@ -6905,7 +6905,7 @@ pub mod expressions {
                     if Ty::__is_TyData(tagcase_) {
                         let (dd, args,) = Ty::__TyData(tagcase_);
                         if ((string_eq_p(dd, str_lit!("%bytes")) || string_eq_p(dd, str_lit!("%bytesof"))) && i64_eq(size(args), 1i64)) {
-                            res(typed.call(string_append(str_lit!("(sumof (data "), string_append(show_sexp(ty_sexp(v, s3, t)), str_lit!(") (bad int))")))), kayak_rt::heap_cons(string_append(str_lit!("read:"), region_string(s3, car(args))), es), s3)
+                            res(typed.call(kayak_rt::strings_appended(&[str_lit!("(sumof (data "), show_sexp(ty_sexp(v, s3, t)), str_lit!(") (bad int))")])), kayak_rt::heap_cons(string_append(str_lit!("read:"), region_string(s3, car(args))), es), s3)
                         } else {
                             match refuse(v, string_append(str_lit!("`bytes->data` reads bytes, `(bytesof R)`; this is a "), show_ty(s3, tb))) {}
                         }
@@ -6963,9 +6963,9 @@ pub mod expressions {
             }
         };
         if null_p(r) {
-            match refuse(v, string_append(str_lit!("`identity-of`: keys of type `"), string_append(show_ty(s, t), str_lit!("` compared by value or by structure, FX-26's, which kayak has not yet (C634)")))) {}
+            match refuse(v, kayak_rt::strings_appended(&[str_lit!("`identity-of`: keys of type `"), show_ty(s, t), str_lit!("` compared by value or by structure, FX-26's, which kayak has not yet (C634)")])) {}
         } else if frozen_region_p(s, car(r)) {
-            match refuse(v, string_append(str_lit!("`identity-of`: no table compares keys of type `"), string_append(show_ty(s, t), str_lit!("`, frozen data, by identity")))) {}
+            match refuse(v, kayak_rt::strings_appended(&[str_lit!("`identity-of`: no table compares keys of type `"), show_ty(s, t), str_lit!("`, frozen data, by identity")])) {}
         } else {
             res(ty_data(str_lit!("%identity"), kayak_rt::heap_cons(t, kayak_rt::nil())), kayak_rt::heap_cons(string_append(str_lit!("write:"), region_string(s, car(r))), kayak_rt::nil()), s)
         }
@@ -6992,7 +6992,7 @@ pub mod expressions {
         let g = lst(kayak_rt::heap_cons(sym(str_lit!("product"), str_lit!(""), 0i64), map2(kayak_rt::as_proc(kayak_rt::closure2s((v,), |(v,), x: kayak_rt::data::DataAt<'static, Sexp>, k: i64| {
             lst(kayak_rt::heap_cons(num(k, i64_to_string(k), 0i64), kayak_rt::heap_cons(x, kayak_rt::nil())), str_lit!(""), 0i64, cv_pos(v))
         })), given, counting(1i64, i64_plus(size(given), 1i64)))), str_lit!(""), 0i64, cv_pos(v));
-        let s = kfx_restricted(v, s, string_append(str_lit!("`reify-"), string_append(kind, str_lit!("`, FX-26's, which KFX has not yet (C307)"))));
+        let s = kfx_restricted(v, s, kayak_rt::strings_appended(&[str_lit!("`reify-"), kind, str_lit!("`, FX-26's, which KFX has not yet (C307)")]));
         let tagcase_ = synth(v, s, g);
         if Res::__is_Res(tagcase_) {
             let (gt, ges, s,) = Res::__Res(tagcase_);
@@ -7002,11 +7002,11 @@ pub mod expressions {
                 if not(string_eq_p(why, str_lit!(""))) {
                     match refuse(v, string_append(str_lit!("evidence of a part a rep does not take yet: "), why)) {}
                 } else if not(null_p(evidence_bounds(s, gt))) {
-                    match refuse(v, string_append(str_lit!("`reify-"), string_append(kind, string_append(str_lit!("` makes exact evidence, so it is given exact evidence, and this is a bound of `"), string_append(written_binder(car(evidence_bounds(s, gt))), str_lit!("`")))))) {}
+                    match refuse(v, kayak_rt::strings_appended(&[str_lit!("`reify-"), kind, str_lit!("` makes exact evidence, so it is given exact evidence, and this is a bound of `"), written_binder(car(evidence_bounds(s, gt))), str_lit!("`")])) {}
                 } else if not(null_p(evidence_missing(hs, evidence_covered(s, gt)))) {
                     match refuse(v, evidence_wanted(string_append(str_lit!("reify-"), kind), car(evidence_missing(hs, evidence_covered(s, gt))))) {}
                 } else {
-                    res(ty_data(string_append(str_lit!("%"), string_append(kind, str_lit!("rep"))), kayak_rt::heap_cons(t, kayak_rt::nil())), ges, note_fact(note_fact(s, cv_file(v), cv_pos(v), string_append(str_lit!("reify-rep "), rp_nodes_text(ns, hs, root))), cv_file(v), cv_pos(v), string_append(str_lit!("reify-given "), words_of(evidence_covered(s, gt)))))
+                    res(ty_data(kayak_rt::strings_appended(&[str_lit!("%"), kind, str_lit!("rep")]), kayak_rt::heap_cons(t, kayak_rt::nil())), ges, note_fact(note_fact(s, cv_file(v), cv_pos(v), string_append(str_lit!("reify-rep "), rp_nodes_text(ns, hs, root))), cv_file(v), cv_pos(v), string_append(str_lit!("reify-given "), words_of(evidence_covered(s, gt)))))
                 }
             } else { kayak_rt::data::no_variant() }
         } else { kayak_rt::data::no_variant() }
@@ -7660,22 +7660,22 @@ pub mod expressions {
                                 if string_member_p(label_of(second(xs)), ls) {
                                     return res(ty_data(str_lit!("%blobref"), kayak_rt::heap_cons(car(args), kayak_rt::heap_cons(member_type(label_of(second(xs)), ls, ts), kayak_rt::nil()))), es, note_fact(note_fact(note_types(s, cv_file(v), cv_pos(v), str_lit!("blob-owner"), kayak_rt::heap_cons(car(args), kayak_rt::nil())), cv_file(v), cv_pos(v), string_append(str_lit!("blob-field "), i64_to_string(index_of(label_of(second(xs)), ls, 0i64)))), cv_file(v), cv_pos(v), string_append(str_lit!("blob-offset "), i64_to_string(field_offset(ls, ts, label_of(second(xs)))))));
                                 } else {
-                                    return match refuse(v, string_append(str_lit!("no field "), string_append(label_of(second(xs)), string_append(str_lit!(" in a "), show_ty(s, t))))) {};
+                                    return match refuse(v, kayak_rt::strings_appended(&[str_lit!("no field "), label_of(second(xs)), str_lit!(" in a "), show_ty(s, t)])) {};
                                 }
                             } else {
                                 let other = tagcase_;
-                                return match refuse(v, string_append(str_lit!("an extract from a "), string_append(show_ty(s, t), str_lit!(", no product")))) {};
+                                return match refuse(v, kayak_rt::strings_appended(&[str_lit!("an extract from a "), show_ty(s, t), str_lit!(", no product")])) {};
                             }
                         } else if Ty::__is_TyShape(tagcase_) {
                             let (p, ls, ts,) = Ty::__TyShape(tagcase_);
                             if (p && string_member_p(label_of(second(xs)), ls)) {
                                 return res(member_type(label_of(second(xs)), ls, ts), es, note_fact(s, cv_file(v), cv_pos(v), string_append(str_lit!("extract-index "), i64_to_string(index_of(label_of(second(xs)), ls, 0i64)))));
                             } else {
-                                return match refuse(v, string_append(str_lit!("no field "), string_append(label_of(second(xs)), string_append(str_lit!(" in a "), show_ty(s, t))))) {};
+                                return match refuse(v, kayak_rt::strings_appended(&[str_lit!("no field "), label_of(second(xs)), str_lit!(" in a "), show_ty(s, t)])) {};
                             }
                         } else {
                             let other = tagcase_;
-                            return match refuse(v, string_append(str_lit!("an extract from a "), string_append(show_ty(s, t), str_lit!(", no product")))) {};
+                            return match refuse(v, kayak_rt::strings_appended(&[str_lit!("an extract from a "), show_ty(s, t), str_lit!(", no product")])) {};
                         }
                     } else { kayak_rt::data::no_variant() }
                 }
@@ -7847,7 +7847,7 @@ pub mod expressions {
             let z = size_lin(s, sized_size(t));
             let n = size(xs);
             if (not(null_p(z)) && not((size_shown_p(v, s, lin_add(car(z), lin(n, nil::<kayak_rt::data::DataAt<'static, Lterm>>()), -1i64)) && size_shown_p(v, s, lin_add(lin(n, nil::<kayak_rt::data::DataAt<'static, Lterm>>()), car(z), -1i64))))) {
-                match refuse_named(v, s, string_append(str_lit!("a list of "), string_append(i64_to_string(n), string_append(str_lit!(" where a "), string_append(show_ty(s, t), str_lit!(" is expected")))))) {}
+                match refuse_named(v, s, kayak_rt::strings_appended(&[str_lit!("a list of "), i64_to_string(n), str_lit!(" where a "), show_ty(s, t), str_lit!(" is expected")])) {}
             } else {
                 let tagcase_ = call_args(v, s, xs, map(kayak_rt::as_proc(kayak_rt::closure1s((t,), |(t,), x: kayak_rt::data::DataAt<'static, Sexp>| {
                     sized_elem(t)
@@ -8041,7 +8041,7 @@ pub mod expressions {
     pub fn body_form(mut v: kayak_rt::data::DataAt<'static, Cv>, mut s: kayak_rt::data::DataAt<'static, St>, mut h: Str, mut xs: Sexps, mut expected: Tys) -> kayak_rt::data::DataAt<'static, Res> {
         loop {
             if not(well_formed_p(h, xs)) {
-                return match refuse(v, string_append(str_lit!("a ("), string_append(h, str_lit!(" ...) not of the form FX-26 has")))) {};
+                return match refuse(v, kayak_rt::strings_appended(&[str_lit!("a ("), h, str_lit!(" ...) not of the form FX-26 has")])) {};
             } else if (string_eq_p(h, str_lit!("confirm-nat")) || string_eq_p(h, str_lit!("confirm-length")) || string_eq_p(h, str_lit!("acyclic"))) {
                 return confirm_form(v, s, h, xs, expected);
             } else if string_eq_p(h, str_lit!("if")) {
@@ -8146,7 +8146,7 @@ pub mod expressions {
                         false
                     }
                 }) {
-                    relied_wrong(t, third(xs), cdr(cdr(cdr(xs))), string_append(str_lit!("`"), string_append(m, str_lit!("`"))))
+                    relied_wrong(t, third(xs), cdr(cdr(cdr(xs))), kayak_rt::strings_appended(&[str_lit!("`"), m, str_lit!("`")]))
                 } else {
                     str_lit!("")
                 };
@@ -8261,15 +8261,15 @@ pub mod expressions {
                             return match refuse(v, string_append(str_lit!("a with of no module: a "), show_ty(s, t))) {};
                         } else {
                             return with_effs(found_then_fitted(v, body(mtype_opened(v, zonk(s, t)), {
-                                let s = note_fact(note_fact(s, cv_file(v), cv_pos(v), str_lit!("with-value")), cv_file(v), cv_pos(v), string_append(str_lit!("with-spec "), string_append(path_tag(car(xs)), words_of(mtype_value_names(walk(s, t))))));
+                                let s = note_fact(note_fact(s, cv_file(v), cv_pos(v), str_lit!("with-value")), cv_file(v), cv_pos(v), kayak_rt::strings_appended(&[str_lit!("with-spec "), path_tag(car(xs)), words_of(mtype_value_names(walk(s, t)))]));
                                 if (not(string_eq_p(m, str_lit!(""))) && not(null_p(scope_bind(string_append(str_lit!("%maker-value "), m), v)))) {
-                                    note_fact(s, cv_file(v), cv_pos(v), string_append(str_lit!("with-maker "), string_append(m, string_append(str_lit!(" "), {
+                                    note_fact(s, cv_file(v), cv_pos(v), kayak_rt::strings_appended(&[str_lit!("with-maker "), m, str_lit!(" "), {
                                         let tagcase_ = car(scope_bind(string_append(str_lit!("%maker-value "), m), v));
                                         if Bind::__is_Bind(tagcase_) {
                                             let (n, sc, wher,) = Bind::__Bind(tagcase_);
                                             wher
                                         } else { kayak_rt::data::no_variant() }
-                                    }))))
+                                    }]))
                                 } else {
                                     kfx_restricted(v, s, str_lit!("a with of a module value, FX-26's first-class modules', which KFX has not yet (C170)"))
                                 }
@@ -8387,17 +8387,17 @@ pub mod expressions {
                             if Ty::__is_TyData(tagcase_) {
                                 let (d2, a2,) = Ty::__TyData(tagcase_);
                                 if not(string_eq_p(d2, str_lit!("%flat-sum"))) {
-                                    return match refuse(v, string_append(str_lit!("tagcase of a "), string_append(show_ty(s, t), str_lit!(", no sum")))) {};
+                                    return match refuse(v, kayak_rt::strings_appended(&[str_lit!("tagcase of a "), show_ty(s, t), str_lit!(", no sum")])) {};
                                 } else {
                                     return with_effs(flat_tag_arms(v, note_fact(if unkeyed_p(a2) {
                                         kfx_restricted(v, s, str_lit!("a flat sum with no key, FX-26's, its tag an index of the owner's fields, which KFX has not yet (C175)"))
                                     } else {
                                         s
-                                    }, cv_file(v), cv_pos(v), string_append(str_lit!("blob-tagcase "), string_append(i64_to_string(key_width(car(a2))), string_append(str_lit!(" "), string_append(i64_to_string(variant_offset(a2)), if unkeyed_p(a2) {
+                                    }, cv_file(v), cv_pos(v), kayak_rt::strings_appended(&[str_lit!("blob-tagcase "), i64_to_string(key_width(car(a2))), str_lit!(" "), i64_to_string(variant_offset(a2)), if unkeyed_p(a2) {
                                         str_lit!(" fields")
                                     } else {
                                         str_lit!("")
-                                    }))))), t, owner, flat_sum_variants(a2), cdr(xs), expected), effs_union(kayak_rt::heap_cons(string_append(str_lit!("read:"), region_string(s, {
+                                    }])), t, owner, flat_sum_variants(a2), cdr(xs), expected), effs_union(kayak_rt::heap_cons(string_append(str_lit!("read:"), region_string(s, {
                                         let tagcase_ = owner;
                                         if Ty::__is_TyData(tagcase_) {
                                             let (d3, a3,) = Ty::__TyData(tagcase_);
@@ -8410,11 +8410,11 @@ pub mod expressions {
                                 }
                             } else {
                                 let other = tagcase_;
-                                return match refuse(v, string_append(str_lit!("tagcase of a "), string_append(show_ty(s, t), str_lit!(", no sum")))) {};
+                                return match refuse(v, kayak_rt::strings_appended(&[str_lit!("tagcase of a "), show_ty(s, t), str_lit!(", no sum")])) {};
                             }
                         } else {
                             if null_p(variants_of(v, d)) {
-                                return match refuse(v, string_append(str_lit!("tagcase of a "), string_append(show_ty(s, t), str_lit!(", no sum")))) {};
+                                return match refuse(v, kayak_rt::strings_appended(&[str_lit!("tagcase of a "), show_ty(s, t), str_lit!(", no sum")])) {};
                             } else {
                                 return with_effs(tag_arms(v, note_fact(s, cv_file(v), cv_pos(v), string_append(str_lit!("tagcase-datatype "), d)), walk(s, t), cdr(xs), instantiate_variants(family_of(v, d), args, variants_of(v, d)), expected), es);
                             }
@@ -8422,7 +8422,7 @@ pub mod expressions {
                     } else if Ty::__is_TyShape(tagcase_) {
                         let (p, ls, ts,) = Ty::__TyShape(tagcase_);
                         if p {
-                            return match refuse(v, string_append(str_lit!("tagcase of a "), string_append(show_ty(s, t), str_lit!(", no sum")))) {};
+                            return match refuse(v, kayak_rt::strings_appended(&[str_lit!("tagcase of a "), show_ty(s, t), str_lit!(", no sum")])) {};
                         } else {
                             let in_allof = not(null_p(scope_bind(str_lit!("%allof"), v)));
                             let arms = if in_allof {
@@ -8441,7 +8441,7 @@ pub mod expressions {
                         }
                     } else {
                         let other = tagcase_;
-                        return match refuse(v, string_append(str_lit!("tagcase of a "), string_append(show_ty(s, t), str_lit!(", no datatype")))) {};
+                        return match refuse(v, kayak_rt::strings_appended(&[str_lit!("tagcase of a "), show_ty(s, t), str_lit!(", no datatype")])) {};
                     }
                 } else { kayak_rt::data::no_variant() }
             }
@@ -8491,7 +8491,7 @@ pub mod expressions {
                 } else if string_member_p(t, ls) {
                     note_fact(s, cv_file(v), cv_pos(v), string_append(str_lit!("%arm-taken "), t))
                 } else {
-                    note_fact(s, cv_file(v), cv_pos(v), string_append(str_lit!("%arm-skipped "), string_append(t, string_append(str_lit!(" a "), string_append(shown, string_append(str_lit!(" has no tag `"), string_append(t, str_lit!("`"))))))))
+                    note_fact(s, cv_file(v), cv_pos(v), kayak_rt::strings_appended(&[str_lit!("%arm-skipped "), t, str_lit!(" a "), shown, str_lit!(" has no tag `"), t, str_lit!("`")]))
                 }, cdr(arms));
                 continue;
             }
@@ -8604,7 +8604,7 @@ pub mod expressions {
                 } else {
                     let tag = label_of(car(xs));
                     if (p || not(string_member_p(tag, ls)) || not(i64_eq(size(xs), 2i64))) {
-                        return match refuse_named(v, s, string_append(str_lit!("a sum tagged "), string_append(tag, string_append(str_lit!(", where a "), string_append(show_ty(s, expected), str_lit!(" is expected")))))) {};
+                        return match refuse_named(v, s, kayak_rt::strings_appended(&[str_lit!("a sum tagged "), tag, str_lit!(", where a "), show_ty(s, expected), str_lit!(" is expected")])) {};
                     } else {
                         let tagcase_ = check(v, s, second(xs), member_type(tag, ls, ts));
                         if Res::__is_Res(tagcase_) {
@@ -8764,11 +8764,11 @@ pub mod expressions {
                 false
             }
         })) {
-            match refuse(v, string_append(str_lit!("("), string_append(h, if string_eq_p(h, str_lit!("confirm-length")) {
+            match refuse(v, kayak_rt::strings_appended(&[str_lit!("("), h, if string_eq_p(h, str_lit!("confirm-length")) {
                 str_lit!(" e n (x body) else)")
             } else {
                 str_lit!(" e (x body) else)")
-            }))) {}
+            }])) {}
         } else {
             let arm = items(if string_eq_p(h, str_lit!("confirm-length")) {
                 third(xs)
@@ -8807,7 +8807,7 @@ pub mod expressions {
                         res(u, effs_union(es0, es), s)
                     } else { kayak_rt::data::no_variant() }
                 } else if null_p(elem) {
-                    match refuse(v, string_append(h, string_append(str_lit!(" of no list: "), show_ty(s, t)))) {}
+                    match refuse(v, kayak_rt::strings_appended(&[h, str_lit!(" of no list: "), show_ty(s, t)])) {}
                 } else if not((sized_p(w, str_lit!("%nlist")) || {
                     let tagcase_ = w;
                     if Ty::__is_TyList(tagcase_) {
@@ -8825,7 +8825,7 @@ pub mod expressions {
                         false
                     }
                 })) {
-                    match refuse(v, string_append(str_lit!("a "), string_append(show_ty(s, t), str_lit!(" is not data: a list that may still be written")))) {}
+                    match refuse(v, kayak_rt::strings_appended(&[str_lit!("a "), show_ty(s, t), str_lit!(" is not data: a list that may still be written")])) {}
                 } else if string_eq_p(h, str_lit!("acyclic")) {
                     let tagcase_ = narrowed_arms(with_binds(v, kayak_rt::heap_cons(local(v, x, ty_list(car(elem), ty_rconst(str_lit!("acyclic")))), kayak_rt::nil())), v, s, second(arm), els, expected);
                     if Res::__is_Res(tagcase_) {
@@ -9031,7 +9031,7 @@ pub mod expressions {
         } else if null_p(items(car(arm))) {
             match refuse(v, str_lit!("a case clause has at least one datum")) {}
         } else if not(case_data_p(kind, items(car(arm)))) {
-            match refuse(v, string_append(str_lit!("a case on a "), string_append(kind, str_lit!("'s data are literals of its type")))) {}
+            match refuse(v, kayak_rt::strings_appended(&[str_lit!("a case on a "), kind, str_lit!("'s data are literals of its type")])) {}
         } else if repeated_p(map(kayak_rt::as_proc(datum_key), concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), c: kayak_rt::data::DataAt<'static, Sexp>| {
             if sym_is_p(car(items(c)), str_lit!("else")) {
                 nil::<kayak_rt::data::DataAt<'static, Sexp>>()
@@ -9168,7 +9168,7 @@ pub mod expressions {
                     car(expected)
                 }, nil::<Str>(), s)
             } else {
-                match refuse(v, string_append(str_lit!("a tagcase of a "), string_append(show_ty(s, whole), str_lit!(" with no else, and no arm for each tag")))) {}
+                match refuse(v, kayak_rt::strings_appended(&[str_lit!("a tagcase of a "), show_ty(s, whole), str_lit!(" with no else, and no arm for each tag")])) {}
             }
         } else {
             if draft_hole_p(car(tagged)) {
@@ -9240,9 +9240,9 @@ pub mod expressions {
                         nil::<kayak_rt::data::DataAt<'static, Sexp>>()
                     };
                     if not(listed) {
-                        match refuse(v, string_append(str_lit!("the arm for "), string_append(tag, string_append(str_lit!(" names its fields in a list: `("), string_append(tag, str_lit!(" (name …) body …)`")))))) {}
+                        match refuse(v, kayak_rt::strings_appended(&[str_lit!("the arm for "), tag, str_lit!(" names its fields in a list: `("), tag, str_lit!(" (name …) body …)`")])) {}
                     } else if not(i64_eq(size(names), size(fields))) {
-                        match refuse(v, string_append(str_lit!("the arm for "), string_append(tag, str_lit!(" names the wrong number of fields")))) {}
+                        match refuse(v, kayak_rt::strings_appended(&[str_lit!("the arm for "), tag, str_lit!(" names the wrong number of fields")])) {}
                     } else {
                         let tagcase_ = body(with_binds(v, bind_fields(v, names, fields)), s, cdr(cdr(arm)), expected);
                         if Res::__is_Res(tagcase_) {
@@ -9264,7 +9264,7 @@ pub mod expressions {
         if (null_p(ls) || null_p(ts)) {
             nil::<Str>()
         } else {
-            kayak_rt::heap_cons(string_append(str_lit!("`"), string_append(car(ls), string_append(str_lit!("` ("), string_append(show_ty(s, car(ts)), str_lit!(")"))))), tags_wanted(s, cdr(ls), cdr(ts)))
+            kayak_rt::heap_cons(kayak_rt::strings_appended(&[str_lit!("`"), car(ls), str_lit!("` ("), show_ty(s, car(ts)), str_lit!(")")]), tags_wanted(s, cdr(ls), cdr(ts)))
         }
     }
 
@@ -9275,15 +9275,15 @@ pub mod expressions {
         if null_p(vs) {
             str_lit!("nothing: every tag has an arm")
         } else {
-            string_append(string_append(str_lit!("an arm `(tag "), string_append(binds, str_lit!(" body …)` for "))), string_append(words_joined(map(kayak_rt::as_proc(kayak_rt::closure1s((s,), |(s,), x: kayak_rt::data::DataAt<'static, Variant>| {
+            kayak_rt::strings_appended(&[str_lit!("an arm `(tag "), binds, str_lit!(" body …)` for "), words_joined(map(kayak_rt::as_proc(kayak_rt::closure1s((s,), |(s,), x: kayak_rt::data::DataAt<'static, Variant>| {
                 let tagcase_ = x;
                 if Variant::__is_Variant(tagcase_) {
                     let (tag, ts,) = Variant::__Variant(tagcase_);
-                    string_append(str_lit!("`"), string_append(tag, string_append(str_lit!("` ("), string_append(words_joined(map(kayak_rt::as_proc(kayak_rt::closure1s((s,), |(s,), t: kayak_rt::data::DataAt<'static, Ty>| {
+                    kayak_rt::strings_appended(&[str_lit!("`"), tag, str_lit!("` ("), words_joined(map(kayak_rt::as_proc(kayak_rt::closure1s((s,), |(s,), t: kayak_rt::data::DataAt<'static, Ty>| {
                         show_ty(s, t)
-                    })), ts), str_lit!(" ")), str_lit!(")")))))
+                    })), ts), str_lit!(" ")), str_lit!(")")])
                 } else { kayak_rt::data::no_variant() }
-            })), vs), str_lit!(", ")), str_lit!(", or `(else name body …)`")))
+            })), vs), str_lit!(", ")), str_lit!(", or `(else name body …)`")])
         }
     }
 
@@ -9368,7 +9368,7 @@ pub mod expressions {
                 if string_eq_p(m, str_lit!("")) {
                     r
                 } else {
-                    match refuse(v, string_append(str_lit!("this is a "), string_append(show_ty(s, t), string_append(str_lit!(", and `"), string_append(m, str_lit!("` is a module's abstract type, not known outside the scope where the module is named")))))) {}
+                    match refuse(v, kayak_rt::strings_appended(&[str_lit!("this is a "), show_ty(s, t), str_lit!(", and `"), m, str_lit!("` is a module's abstract type, not known outside the scope where the module is named")])) {}
                 }
             } else { kayak_rt::data::no_variant() }
         }
@@ -9659,7 +9659,7 @@ pub mod expressions {
             let tagcase_ = body(with_tvars(v, if null_p(place) {
                 the::<Strings>(kayak_rt::heap_cons(name, kayak_rt::nil()))
             } else {
-                kayak_rt::heap_cons(name, kayak_rt::heap_cons(string_append(str_lit!("%within "), string_append(name, string_append(str_lit!(" "), region_string(s, car(place))))), kayak_rt::nil()))
+                kayak_rt::heap_cons(name, kayak_rt::heap_cons(kayak_rt::strings_appended(&[str_lit!("%within "), name, str_lit!(" "), region_string(s, car(place))]), kayak_rt::nil()))
             }), s, cdr(xs), nil::<kayak_rt::data::DataAt<'static, Ty>>());
             if Res::__is_Res(tagcase_) {
                 let (t, es, s,) = Res::__Res(tagcase_);
@@ -9680,7 +9680,7 @@ pub mod expressions {
                     }), kayak_rt::heap_cons(car(place), kayak_rt::nil())))
                 }, zonk(s, t));
                 if writes_region_p(s, zonk(s, t), name) {
-                    match refuse(v, string_append(str_lit!("the value of `letfreeze "), string_append(r, string_append(str_lit!("` could still write its region's data: its type is "), show_ty(s, t))))) {}
+                    match refuse(v, kayak_rt::strings_appended(&[str_lit!("the value of `letfreeze "), r, str_lit!("` could still write its region's data: its type is "), show_ty(s, t)])) {}
                 } else {
                     let tagcase_ = found_then_fitted(v, res(frozen, nil::<Str>(), s), expected);
                     if Res::__is_Res(tagcase_) {
@@ -9961,8 +9961,8 @@ pub mod expressions {
         let tagcase_ = said;
         if Ty::__is_TyVar(tagcase_) {
             let (n,) = Ty::__TyVar(tagcase_);
-            if (string_member_p(string_append(str_lit!("%within "), string_append(n, string_append(str_lit!(" "), p))), cv_tvars(v)) || (bound_before_p(n, string_append(str_lit!("%place "), p), cv_tvars(v)) && not(any_p(kayak_rt::as_proc(kayak_rt::closure1s((n,), |(n,), t: Str| {
-                has_prefix_p(t, string_append(str_lit!("%within "), string_append(n, str_lit!(" "))))
+            if (string_member_p(kayak_rt::strings_appended(&[str_lit!("%within "), n, str_lit!(" "), p]), cv_tvars(v)) || (bound_before_p(n, string_append(str_lit!("%place "), p), cv_tvars(v)) && not(any_p(kayak_rt::as_proc(kayak_rt::closure1s((n,), |(n,), t: Str| {
+                has_prefix_p(t, kayak_rt::strings_appended(&[str_lit!("%within "), n, str_lit!(" ")]))
             })), cv_tvars(v))))) {
                 said
             } else {
@@ -10145,7 +10145,7 @@ pub mod expressions {
             if i64_eq(size(xs), n) {
                 true
             } else {
-                match refuse(v, string_append(str_lit!("("), string_append(h, str_lit!(" ...) takes the parts FX-26's does")))) {}
+                match refuse(v, kayak_rt::strings_appended(&[str_lit!("("), h, str_lit!(" ...) takes the parts FX-26's does")])) {}
             }
         });
         if (string_eq_p(h, str_lit!("make-bloblet")) || string_eq_p(h, str_lit!("rmake-bloblet"))) {
@@ -10164,7 +10164,7 @@ pub mod expressions {
             if Ty::__is_TyData(tagcase_) {
                 let (d, args,) = Ty::__TyData(tagcase_);
                 if (not(string_eq_p(d, str_lit!("%bloblet"))) || null_p(rest) || not(i64_eq(size(cdr(rest)), size(cdr(args))))) {
-                    match refuse(v, string_append(str_lit!("a bloblet made where a "), string_append(show_ty(s, want), str_lit!(" is expected, or not of its fields")))) {}
+                    match refuse(v, kayak_rt::strings_appended(&[str_lit!("a bloblet made where a "), show_ty(s, want), str_lit!(" is expected, or not of its fields")])) {}
                 } else {
                     let s = if placed {
                         fits(v, s, place_of(v, s, car(xs)), car(args))
@@ -10197,7 +10197,7 @@ pub mod expressions {
                 // found, its region the place's for `rmake-bloblet`, else a new one.
                 // FX-26's; KFX's bloblets are made under a `the`.
                 if null_p(rest) {
-                    match refuse(v, string_append(str_lit!("("), string_append(h, str_lit!(" ...) takes the parts FX-26's does")))) {}
+                    match refuse(v, kayak_rt::strings_appended(&[str_lit!("("), h, str_lit!(" ...) takes the parts FX-26's does")])) {}
                 } else {
                     let tagcase_ = check(v, s, car(rest), ty_int());
                     if Res::__is_Res(tagcase_) {
@@ -10438,13 +10438,13 @@ pub mod expressions {
                                     let tagcase_ = check(v, s, second(xs), ty_int());
                                     if Res::__is_Res(tagcase_) {
                                         let (u, es, s,) = Res::__Res(tagcase_);
-                                        res(ty_data(str_lit!("%blobref"), kayak_rt::heap_cons(owner, kayak_rt::heap_cons(car(a3), kayak_rt::nil()))), effs_union(es0, es), note_fact(s, cv_file(v), cv_pos(v), string_append(str_lit!("blob-element "), string_append({
+                                        res(ty_data(str_lit!("%blobref"), kayak_rt::heap_cons(owner, kayak_rt::heap_cons(car(a3), kayak_rt::nil()))), effs_union(es0, es), note_fact(s, cv_file(v), cv_pos(v), kayak_rt::strings_appended(&[str_lit!("blob-element "), {
                                             let tagcase_ = flat_layout(car(a3));
                                             if Layout::__is_Layout(tagcase_) {
                                                 let (size, al,) = Layout::__Layout(tagcase_);
                                                 i64_to_string(size)
                                             } else { kayak_rt::data::no_variant() }
-                                        }, string_append(str_lit!(" "), flat_length_code(car(cdr(a3))))))))
+                                        }, str_lit!(" "), flat_length_code(car(cdr(a3)))])))
                                     } else { kayak_rt::data::no_variant() }
                                 }
                             } else {
@@ -10474,13 +10474,13 @@ pub mod expressions {
                                         ty_nat()
                                     } else {
                                         ty_data(str_lit!("%natof"), kayak_rt::heap_cons(n, kayak_rt::nil()))
-                                    }, es0, note_fact(kfx_restricted(v, s, str_lit!("blobref-length, FX-26's, which KFX has not yet (C175)")), cv_file(v), cv_pos(v), string_append(str_lit!("blob-element "), string_append({
+                                    }, es0, note_fact(kfx_restricted(v, s, str_lit!("blobref-length, FX-26's, which KFX has not yet (C175)")), cv_file(v), cv_pos(v), kayak_rt::strings_appended(&[str_lit!("blob-element "), {
                                         let tagcase_ = flat_layout(car(a3));
                                         if Layout::__is_Layout(tagcase_) {
                                             let (size, al,) = Layout::__Layout(tagcase_);
                                             i64_to_string(size)
                                         } else { kayak_rt::data::no_variant() }
-                                    }, string_append(str_lit!(" "), flat_length_code(car(cdr(a3))))))))
+                                    }, str_lit!(" "), flat_length_code(car(cdr(a3)))])))
                                 }
                             } else {
                                 let other = tagcase_;
@@ -10543,11 +10543,11 @@ pub mod expressions {
                                 } else if null_p(found) {
                                     match refuse(v, str_lit!("a variant is named by a literal: `'label`, or a number where the sum has a key")) {}
                                 } else {
-                                    res(ty_data(str_lit!("%blobref"), kayak_rt::heap_cons(owner, kayak_rt::heap_cons(car(found), kayak_rt::nil()))), effs_union(kayak_rt::heap_cons(string_append(str_lit!("read:"), region_string(s, region)), kayak_rt::heap_cons(string_append(str_lit!("write:"), region_string(s, region)), kayak_rt::nil())), es0), note_fact(s, cv_file(v), cv_pos(v), string_append(str_lit!("blob-variant "), string_append(i64_to_string(key_width(car(a3))), string_append(str_lit!(" "), string_append(lab, string_append(str_lit!(" "), string_append(i64_to_string(variant_offset(a3)), if unkeyed_p(a3) {
+                                    res(ty_data(str_lit!("%blobref"), kayak_rt::heap_cons(owner, kayak_rt::heap_cons(car(found), kayak_rt::nil()))), effs_union(kayak_rt::heap_cons(string_append(str_lit!("read:"), region_string(s, region)), kayak_rt::heap_cons(string_append(str_lit!("write:"), region_string(s, region)), kayak_rt::nil())), es0), note_fact(s, cv_file(v), cv_pos(v), kayak_rt::strings_appended(&[str_lit!("blob-variant "), i64_to_string(key_width(car(a3))), str_lit!(" "), lab, str_lit!(" "), i64_to_string(variant_offset(a3)), if unkeyed_p(a3) {
                                         str_lit!(" fields")
                                     } else {
                                         str_lit!("")
-                                    }))))))))
+                                    }])))
                                 }
                             } else {
                                 let other = tagcase_;
@@ -10634,7 +10634,7 @@ pub mod expressions {
                     if null_p(bad) {
                         ()
                     } else {
-                        match refuse(v, string_append(str_lit!("a distinct region binder, "), string_append(written_binder(car(bs)), string_append(str_lit!(", given "), string_append(p, string_append(str_lit!(", which may be "), string_append(car(bad), str_lit!(", another binder's or one its type names (Fixpt's region-anti-aliasing.md, (C); C204)")))))))) {}
+                        match refuse(v, kayak_rt::strings_appended(&[str_lit!("a distinct region binder, "), written_binder(car(bs)), str_lit!(", given "), p, str_lit!(", which may be "), car(bad), str_lit!(", another binder's or one its type names (Fixpt's region-anti-aliasing.md, (C); C204)")])) {}
                     }
                 } else {
                     ()
@@ -10648,17 +10648,17 @@ pub mod expressions {
     /// Fixpt's type of pair operation `n` at region `r`, types `a` and `b`
     /// (its standard.rs), as text; "" if `n` is none.
     pub fn pair_op_text(n: Str, r: Str, a: Str, b: Str) -> Str {
-        let p = string_append(str_lit!("(pairof "), string_append(a, string_append(str_lit!(" "), string_append(b, string_append(str_lit!(" "), string_append(r, str_lit!(")")))))));
+        let p = kayak_rt::strings_appended(&[str_lit!("(pairof "), a, str_lit!(" "), b, str_lit!(" "), r, str_lit!(")")]);
         if string_eq_p(n, str_lit!("cons")) {
-            string_append(str_lit!("(subr (alloc "), string_append(r, string_append(str_lit!(") ("), string_append(a, string_append(str_lit!(" "), string_append(b, string_append(str_lit!(") "), string_append(p, str_lit!(")")))))))))
+            kayak_rt::strings_appended(&[str_lit!("(subr (alloc "), r, str_lit!(") ("), a, str_lit!(" "), b, str_lit!(") "), p, str_lit!(")")])
         } else if string_eq_p(n, str_lit!("car")) {
-            string_append(str_lit!("(subr (read "), string_append(r, string_append(str_lit!(") ((union nil "), string_append(p, string_append(str_lit!(")) "), string_append(a, str_lit!(")")))))))
+            kayak_rt::strings_appended(&[str_lit!("(subr (read "), r, str_lit!(") ((union nil "), p, str_lit!(")) "), a, str_lit!(")")])
         } else if string_eq_p(n, str_lit!("cdr")) {
-            string_append(str_lit!("(subr (read "), string_append(r, string_append(str_lit!(") ((union nil "), string_append(p, string_append(str_lit!(")) "), string_append(b, str_lit!(")")))))))
+            kayak_rt::strings_appended(&[str_lit!("(subr (read "), r, str_lit!(") ((union nil "), p, str_lit!(")) "), b, str_lit!(")")])
         } else if string_eq_p(n, str_lit!("set-car!")) {
-            string_append(str_lit!("(subr (write "), string_append(r, string_append(str_lit!(") ((union nil "), string_append(p, string_append(str_lit!(") "), string_append(a, str_lit!(") unit)")))))))
+            kayak_rt::strings_appended(&[str_lit!("(subr (write "), r, str_lit!(") ((union nil "), p, str_lit!(") "), a, str_lit!(") unit)")])
         } else if string_eq_p(n, str_lit!("set-cdr!")) {
-            string_append(str_lit!("(subr (write "), string_append(r, string_append(str_lit!(") ((union nil "), string_append(p, string_append(str_lit!(") "), string_append(b, str_lit!(") unit)")))))))
+            kayak_rt::strings_appended(&[str_lit!("(subr (write "), r, str_lit!(") ((union nil "), p, str_lit!(") "), b, str_lit!(") unit)")])
         } else {
             str_lit!("")
         }
@@ -10794,7 +10794,7 @@ pub mod expressions {
                                             }
                                         };
                                         if not(i64_eq(size(poly_binders_of(args)), size(cdr(xs)))) {
-                                            return match refuse(v, string_append(str_lit!("a proj of "), string_append(n, str_lit!(" given the wrong number of arguments")))) {};
+                                            return match refuse(v, kayak_rt::strings_appended(&[str_lit!("a proj of "), n, str_lit!(" given the wrong number of arguments")])) {};
                                         } else {
                                             distinct_held(v, s, poly_binders_of(args), map2(kayak_rt::as_proc(kayak_rt::closure2s((v,), |(v,), b: Str, r: kayak_rt::data::DataAt<'static, Sexp>| {
                                                 if has_prefix_p(b, str_lit!("'")) {
@@ -10830,12 +10830,12 @@ pub mod expressions {
                                         let w = kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
                                             show_sexp(x)
                                         });
-                                        return res(parse_type(v, cv_tvars(v), car(read_all(pair_op_text(n, w.call(second(xs)), w.call(third(xs)), w.call(fourth(xs))), str_lit!(""), 1i64))), nil::<Str>(), kfx_restricted(v, s, string_append(str_lit!("a proj of "), string_append(n, str_lit!(" at a region and two types, FX-26's pairs, which KFX's lists are not (C200)")))));
+                                        return res(parse_type(v, cv_tvars(v), car(read_all(pair_op_text(n, w.call(second(xs)), w.call(third(xs)), w.call(fourth(xs))), str_lit!(""), 1i64))), nil::<Str>(), kfx_restricted(v, s, kayak_rt::strings_appended(&[str_lit!("a proj of "), n, str_lit!(" at a region and two types, FX-26's pairs, which KFX's lists are not (C200)")])));
                                     } else {
                                         if not(i64_eq(size(filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), b: Str| {
                                             not(tvar_marker_p(b))
                                         })), tvars)), size(cdr(xs)))) {
-                                            return match refuse(v, string_append(str_lit!("a proj of "), string_append(n, str_lit!(" given the wrong number of arguments")))) {};
+                                            return match refuse(v, kayak_rt::strings_appended(&[str_lit!("a proj of "), n, str_lit!(" given the wrong number of arguments")])) {};
                                         } else {
                                             bounds_kept(v, s, n, kayak_rt::as_proc(kayak_rt::closure1s((v, xs, tvars,), |(v, xs, tvars,), x: Str| {
                                                 projected(v, filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), b: Str| {
@@ -10924,12 +10924,12 @@ pub mod expressions {
                     str_lit!("")
                 }
             };
-            if (string_eq_p(r, str_lit!("")) || string_eq_p(p, str_lit!("")) || string_eq_p(r, p) || string_member_p(string_append(str_lit!("%within "), string_append(r, string_append(str_lit!(" "), p))), cv_tvars(v)) || bound_before_p(r, string_append(str_lit!("%place "), p), cv_tvars(v))) {
+            if (string_eq_p(r, str_lit!("")) || string_eq_p(p, str_lit!("")) || string_eq_p(r, p) || string_member_p(kayak_rt::strings_appended(&[str_lit!("%within "), r, str_lit!(" "), p]), cv_tvars(v)) || bound_before_p(r, string_append(str_lit!("%place "), p), cv_tvars(v))) {
                 ()
             } else {
-                match refuse(v, string_append(str_lit!("a region given within a place it could outlive: "), string_append(r, string_append(str_lit!(" is bound outside "), p)))) {}
+                match refuse(v, kayak_rt::strings_appended(&[str_lit!("a region given within a place it could outlive: "), r, str_lit!(" is bound outside "), p])) {}
             }
-        })), facts_after(cv_facts(v), string_append(str_lit!("region-within "), string_append(n, str_lit!(" ")))));
+        })), facts_after(cv_facts(v), kayak_rt::strings_appended(&[str_lit!("region-within "), n, str_lit!(" ")])));
         ()
     }
 
@@ -10947,13 +10947,13 @@ pub mod expressions {
                     let need = projected(v, tvars, args, parse_type(v, onto(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: Str| {
                         string_append(str_lit!("%place "), x)
                     })), tvars), tvars), third(ws)));
-                    (s, needs) = (note_types(s, cv_file(v), cv_pos(v), string_append(str_lit!("rneed-"), string_append(sym_name(second(ws)), string_append(str_lit!("@"), region_string(s, place)))), kayak_rt::heap_cons(need, kayak_rt::nil())), cdr(needs));
+                    (s, needs) = (note_types(s, cv_file(v), cv_pos(v), kayak_rt::strings_appended(&[str_lit!("rneed-"), sym_name(second(ws)), str_lit!("@"), region_string(s, place)]), kayak_rt::heap_cons(need, kayak_rt::nil())), cdr(needs));
                     continue;
                 }
             }
         }));
         go__knot.set(go);
-        go.call(s, facts_after(cv_facts(v), string_append(str_lit!("place-needs "), string_append(n, str_lit!(" ")))))
+        go.call(s, facts_after(cv_facts(v), kayak_rt::strings_appended(&[str_lit!("place-needs "), n, str_lit!(" ")])))
     }
 
     /// The types a proj gives its type binders, in order: not its regions,
@@ -11191,7 +11191,7 @@ pub mod expressions {
                                 };
                                 return res(expected, nil::<Str>(), synced_lambda(v, noted_lambda(v, s, ees), ees, params, forms));
                             } else {
-                                return match refuse(v, expected_said(s, said_of(v, string_append(cv_file(v), string_append(str_lit!(":"), i64_to_string(cv_pos(v))))), ty_proc(es, eps, r), expected)) {};
+                                return match refuse(v, expected_said(s, said_of(v, kayak_rt::strings_appended(&[cv_file(v), str_lit!(":"), i64_to_string(cv_pos(v))])), ty_proc(es, eps, r), expected)) {};
                             }
                         } else { kayak_rt::data::no_variant() }
                     }
@@ -11208,7 +11208,7 @@ pub mod expressions {
                     // A lambda where a procedure of a convention written is expected
                     // (C181): checked as one of the program's, made in that convention,
                     // as FX-26 compiles it; KFX's lambdas are its own (C116).
-                    let tagcase_ = check_lambda(v, kfx_restricted(v, s, string_append(str_lit!("a lambda of the convention "), string_append(after_prefix(d, str_lit!("%")), str_lit!(", FX-26's, which KFX's lambdas are not (C116, C181)")))), params, forms, walk(s, car(args)));
+                    let tagcase_ = check_lambda(v, kfx_restricted(v, s, kayak_rt::strings_appended(&[str_lit!("a lambda of the convention "), after_prefix(d, str_lit!("%")), str_lit!(", FX-26's, which KFX's lambdas are not (C116, C181)")])), params, forms, walk(s, car(args)));
                     if Res::__is_Res(tagcase_) {
                         let (t, es, s2,) = Res::__Res(tagcase_);
                         return res(expected, es, s2);
@@ -11347,9 +11347,9 @@ pub mod expressions {
             if null_p(params) {
                 return t;
             } else {
-                let pre = string_append(str_lit!("$"), string_append(i64_to_string(i), str_lit!("..")));
+                let pre = kayak_rt::strings_appended(&[str_lit!("$"), i64_to_string(i), str_lit!("..")]);
                 (params, i, t) = (cdr(params), i64_plus(i, 1i64), data_renamed(data_names_with(pre, t), map(kayak_rt::as_proc(kayak_rt::closure1s((params,), |(params,), n: Str| {
-                    string_append(param_name(car(params)), string_append(str_lit!(".."), after_dots(n)))
+                    kayak_rt::strings_appended(&[param_name(car(params)), str_lit!(".."), after_dots(n)])
                 })), data_names_with(pre, t)), t));
                 continue;
             }
@@ -11375,7 +11375,7 @@ pub mod expressions {
                 }) {
                     let pre = string_append(param_name(car(params)), str_lit!(".."));
                     data_renamed(data_names_with(pre, t), map(kayak_rt::as_proc(kayak_rt::closure1s((i,), |(i,), n: Str| {
-                        string_append(str_lit!("$"), string_append(i64_to_string(i), string_append(str_lit!(".."), after_dots(n))))
+                        kayak_rt::strings_appended(&[str_lit!("$"), i64_to_string(i), str_lit!(".."), after_dots(n)])
                     })), data_names_with(pre, t)), t)
                 } else {
                     t
@@ -11402,7 +11402,7 @@ pub mod expressions {
                     } else {
                         let other = tagcase_;
                         if has_meta_p(s, car(types)) {
-                            match refuse(v, string_append(str_lit!("the type of the lambda's parameter "), string_append(show_sexp(other), str_lit!(" is not known from the arguments before it: write it as (x T)")))) {}
+                            match refuse(v, kayak_rt::strings_appended(&[str_lit!("the type of the lambda's parameter "), show_sexp(other), str_lit!(" is not known from the arguments before it: write it as (x T)")])) {}
                         } else {
                             s
                         }
@@ -11474,7 +11474,7 @@ pub mod expressions {
                                 ty_unit()
                             }
                         })) {
-                            match refuse(v, string_append(str_lit!("`"), string_append(mitem_name(x), str_lit!("`'s type mentions the first module's abstract type, which the second's replaces")))) {}
+                            match refuse(v, kayak_rt::strings_appended(&[str_lit!("`"), mitem_name(x), str_lit!("`'s type mentions the first module's abstract type, which the second's replaces")])) {}
                         } else {
                             ()
                         }
@@ -11526,7 +11526,7 @@ pub mod expressions {
                 let twice = the::<Strings>(onto(repeated_names(types), repeated_names(vals)));
                 let inner = mod_module_names(its);
                 if not(null_p(twice)) {
-                    match refuse(v, string_append(str_lit!("`"), string_append(car(twice), str_lit!("` is defined twice in this module")))) {}
+                    match refuse(v, kayak_rt::strings_appended(&[str_lit!("`"), car(twice), str_lit!("` is defined twice in this module")])) {}
                 } else {
                     map(kayak_rt::as_proc(kayak_rt::closure1s((v, inner,), |(v, inner,), x: kayak_rt::data::DataAt<'static, Ty>| {
                         let m = mentions_module_of_p({
@@ -11546,7 +11546,7 @@ pub mod expressions {
                         if string_eq_p(m, str_lit!("")) {
                             ()
                         } else {
-                            match refuse(v, string_append(str_lit!("`"), string_append(mitem_name(x), string_append(str_lit!("`'s type mentions `"), string_append(m, str_lit!("`, which is not known outside the module")))))) {}
+                            match refuse(v, kayak_rt::strings_appended(&[str_lit!("`"), mitem_name(x), str_lit!("`'s type mentions `"), m, str_lit!("`, which is not known outside the module")])) {}
                         }
                     })), its2);
                     res(ty_data(str_lit!("%mtype"), its2), es2, note_fact(s2, cv_file(v), cv_pos(v), string_append(str_lit!("module-made "), words_of(vals))))
@@ -11667,12 +11667,12 @@ pub mod expressions {
                     // constructor, its conversions polymorphic in its parameters.
                     let name = sym_name(car(items(second(xs))));
                     let ps = family_params(v, second(xs));
-                    let kind = string_append(str_lit!("(=> ("), string_append(words_of(map(kayak_rt::as_proc(binder_kind), ps)), str_lit!(") type)")));
-                    let r#ref = ty_data(string_append(str_lit!("%fam "), string_append(id, string_append(str_lit!(".."), name))), kayak_rt::heap_cons(ty_data(kind, nil::<kayak_rt::data::DataAt<'static, Ty>>()), kayak_rt::nil()));
+                    let kind = kayak_rt::strings_appended(&[str_lit!("(=> ("), words_of(map(kayak_rt::as_proc(binder_kind), ps)), str_lit!(") type)")]);
+                    let r#ref = ty_data(kayak_rt::strings_appended(&[str_lit!("%fam "), id, str_lit!(".."), name]), kayak_rt::heap_cons(ty_data(kind, nil::<kayak_rt::data::DataAt<'static, Ty>>()), kayak_rt::nil()));
                     let bs = map(kayak_rt::as_proc(kayak_rt::closure1s((name,), |(name,), q: Str| {
-                        string_append(q, string_append(str_lit!("@g"), name))
+                        kayak_rt::strings_appended(&[q, str_lit!("@g"), name])
                     })), ps);
-                    let app = ty_data(string_append(id, string_append(str_lit!(".."), name)), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), q: Str| {
+                    let app = ty_data(kayak_rt::strings_appended(&[id, str_lit!(".."), name]), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), q: Str| {
                         ty_var(q)
                     })), bs));
                     let r = substitute(ps, map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), q: Str| {
@@ -11684,7 +11684,7 @@ pub mod expressions {
                         ty_var(q)
                     })), bs), kayak_rt::heap_cons(ty_proc(nil::<Str>(), kayak_rt::heap_cons(app, kayak_rt::nil()), r), kayak_rt::nil())))), kayak_rt::nil()))), the::<Tys>(kayak_rt::heap_cons(ty_data(string_append(str_lit!("%abs "), name), kayak_rt::heap_cons(r#ref, kayak_rt::nil())), kayak_rt::nil())));
                 } else if (string_eq_p(hd, str_lit!("define-generative")) && i64_eq(size(xs), 3i64) && not(string_eq_p(n, str_lit!("")))) {
-                    let (r#ref, r) = (ty_data(string_append(id, string_append(str_lit!(".."), n)), nil::<kayak_rt::data::DataAt<'static, Ty>>()), parse_type(v, tv, third(xs)));
+                    let (r#ref, r) = (ty_data(kayak_rt::strings_appended(&[id, str_lit!(".."), n]), nil::<kayak_rt::data::DataAt<'static, Ty>>()), parse_type(v, tv, third(xs)));
                     return more.call(with_binds(with_type_binds(v, kayak_rt::heap_cons(type_bind(n, r#ref), kayak_rt::nil()), nil::<kayak_rt::data::DataAt<'static, Effdef>>()), kayak_rt::heap_cons(local(v, car(generative_names(v, f)), ty_proc(nil::<Str>(), kayak_rt::heap_cons(r, kayak_rt::nil()), r#ref)), kayak_rt::heap_cons(local(v, second_word(generative_names(v, f)), ty_proc(nil::<Str>(), kayak_rt::heap_cons(r#ref, kayak_rt::nil()), r)), kayak_rt::nil()))), the::<Tys>(kayak_rt::heap_cons(ty_data(string_append(str_lit!("%abs "), n), kayak_rt::heap_cons(r#ref, kayak_rt::nil())), kayak_rt::nil())));
                 } else if (string_eq_p(hd, str_lit!("define-datatype")) && not(string_eq_p(n, str_lit!("")))) {
                     let vs = map(kayak_rt::as_proc(items), cdr(cdr(xs)));
@@ -12049,7 +12049,7 @@ pub mod expressions {
                     if string_eq_p(place, str_lit!("")) {
                         res(t, es, note_types(s, cv_file(v), cv_pos(v), str_lit!("rdata-type"), kayak_rt::heap_cons(t, kayak_rt::nil())))
                     } else {
-                        res(t, es, note_fact(note_types(s, cv_file(v), cv_pos(v), string_append(str_lit!("rheld-data@'"), place), kayak_rt::heap_cons(t, kayak_rt::nil())), cv_file(v), cv_pos(v), string_append(str_lit!("rdata-in "), string_append(place, string_append(str_lit!(" "), d)))))
+                        res(t, es, note_fact(note_types(s, cv_file(v), cv_pos(v), string_append(str_lit!("rheld-data@'"), place), kayak_rt::heap_cons(t, kayak_rt::nil())), cv_file(v), cv_pos(v), kayak_rt::strings_appended(&[str_lit!("rdata-in "), place, str_lit!(" "), d])))
                     }
                 }
             } else {
@@ -12311,7 +12311,7 @@ pub mod expressions {
     /// body, rule 3).
     pub fn split_call(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data::DataAt<'static, St>, h: Str, args: Sexps, expected: Tys, x: Str) -> kayak_rt::data::DataAt<'static, Res> {
         let ms = union_local(v, s, sym(x, str_lit!(""), 0i64));
-        let key = string_append(str_lit!("%allof-mark "), string_append(i64_to_string(cv_pos(v)), str_lit!(" split")));
+        let key = kayak_rt::strings_appended(&[str_lit!("%allof-mark "), i64_to_string(cv_pos(v)), str_lit!(" split")]);
         let tagcase_ = split_each(v, s, h, args, expected, x, ms, 0i64, key, nil::<kayak_rt::data::DataAt<'static, Ty>>());
         if Res::__is_Res(tagcase_) {
             let (t, es, s2,) = Res::__Res(tagcase_);
@@ -12338,7 +12338,7 @@ pub mod expressions {
                 ty_data(str_lit!("%union"), ts)
             }, nil::<Str>(), s)
         } else {
-            let tagcase_ = synth_call_whole(with_binds(v, kayak_rt::heap_cons(narrowed(v, x, car(ms)), kayak_rt::nil())), note_fact(s, str_lit!("%allof"), 0i64, string_append(key, string_append(str_lit!(" "), i64_to_string(i)))), h, args, expected);
+            let tagcase_ = synth_call_whole(with_binds(v, kayak_rt::heap_cons(narrowed(v, x, car(ms)), kayak_rt::nil())), note_fact(s, str_lit!("%allof"), 0i64, kayak_rt::strings_appended(&[key, str_lit!(" "), i64_to_string(i)])), h, args, expected);
             if Res::__is_Res(tagcase_) {
                 let (t, es, s2,) = Res::__Res(tagcase_);
                 let tagcase_ = split_each(v, s2, h, args, expected, x, cdr(ms), i64_plus(i, 1i64), key, kayak_rt::heap_cons(zonk(s2, t), got));
@@ -12358,7 +12358,7 @@ pub mod expressions {
         })), cdr(segs)) {
             ()
         } else {
-            match refuse(v, string_append(str_lit!("this call, taken apart by `"), string_append(x, string_append(str_lit!("`'s members, would be compiled differently with a "), string_append(show_ty(s, car(ms)), string_append(str_lit!(" and with a "), show_ty(s, car(cdr(ms))))))))) {}
+            match refuse(v, kayak_rt::strings_appended(&[str_lit!("this call, taken apart by `"), x, str_lit!("`'s members, would be compiled differently with a "), show_ty(s, car(ms)), str_lit!(" and with a "), show_ty(s, car(cdr(ms)))])) {}
         }
     }
 
@@ -12423,7 +12423,7 @@ pub mod expressions {
                     v
                 }, unbound_said(h)) {}
             } else {
-                match refuse(v, string_append(str_lit!("("), string_append(h, str_lit!(" ...) is FX-26's form, which kayak's checker does not take here, or a call of a local named by that keyword")))) {}
+                match refuse(v, kayak_rt::strings_appended(&[str_lit!("("), h, str_lit!(" ...) is FX-26's form, which kayak's checker does not take here, or a call of a local named by that keyword")])) {}
             }
         } else if (null_p(found) && string_eq_p(h, str_lit!("abort-current-continuation"))) {
             abort_call(v, s, args)
@@ -12823,7 +12823,7 @@ pub mod expressions {
                     res(walk(s, car(expected)), es, s)
                 } else { kayak_rt::data::no_variant() }
             } else {
-                match refuse_named(v, s, string_append(str_lit!("a "), string_append(h, string_append(str_lit!(" here, where a "), string_append(show_ty(s, car(expected)), str_lit!(" is expected, not shown to be one")))))) {}
+                match refuse_named(v, s, kayak_rt::strings_appended(&[str_lit!("a "), h, str_lit!(" here, where a "), show_ty(s, car(expected)), str_lit!(" is expected, not shown to be one")])) {}
             }
         } else if (string_eq_p(h, str_lit!("cons")) && prim_p(car(found)) && i64_eq(size(args), 2i64) && not(null_p(expected)) && sized_p(walk(s, car(expected)), str_lit!("%nlist"))) {
             // `cons` where a list of size `s` is wanted, frozen: its head the
@@ -12831,7 +12831,7 @@ pub mod expressions {
             let t = walk(s, car(expected));
             let z = size_lin(s, sized_size(t));
             if (not(null_p(z)) && not(size_shown_p(v, s, lin_add(car(z), lin(-1i64, nil::<kayak_rt::data::DataAt<'static, Lterm>>()), 1i64)))) {
-                match refuse_named(v, s, string_append(str_lit!("a cons where a "), string_append(show_ty(s, t), str_lit!(" is expected, its size not shown to be one or more")))) {}
+                match refuse_named(v, s, kayak_rt::strings_appended(&[str_lit!("a cons where a "), show_ty(s, t), str_lit!(" is expected, its size not shown to be one or more")])) {}
             } else {
                 let tagcase_ = call_args(v, s, args, kayak_rt::heap_cons(sized_elem(t), kayak_rt::heap_cons(sized_less(t, s), kayak_rt::nil())), nil::<i64>());
                 if Res::__is_Res(tagcase_) {
@@ -13240,7 +13240,7 @@ pub mod expressions {
             if ((string_eq_p(wher, str_lit!("global")) || string_eq_p(wher, str_lit!("item")) || string_eq_p(wher, str_lit!("rec"))) && any_p(kayak_rt::as_proc(kayak_rt::closure1s((s,), |(s,), k: i64| {
                 region_var_in_p(s, ty_meta(k))
             })), metas)) {
-                match refuse(v, string_append(str_lit!("a call of "), string_append(h, str_lit!(" at a type over a region with a lifetime, where its Rust type parameter is 'static (C42)")))) {}
+                match refuse(v, kayak_rt::strings_appended(&[str_lit!("a call of "), h, str_lit!(" at a type over a region with a lifetime, where its Rust type parameter is 'static (C42)")])) {}
             } else {
                 r
             }
@@ -13330,7 +13330,7 @@ pub mod expressions {
                 let tagcase_ = sc;
                 if Scheme::__is_Scheme(tagcase_) {
                     let (tvars, ty,) = Scheme::__Scheme(tagcase_);
-                    let needs = facts_after(cv_facts(v), string_append(str_lit!("place-needs "), string_append(h, str_lit!(" "))));
+                    let needs = facts_after(cv_facts(v), kayak_rt::strings_appended(&[str_lit!("place-needs "), h, str_lit!(" ")]));
                     bounds_kept(v, s, h, kayak_rt::as_proc(kayak_rt::closure1s((from, tvars,), |(from, tvars,), x: Str| {
                         instantiated(tvars, from, ty_var(x))
                     })));
@@ -13352,7 +13352,7 @@ pub mod expressions {
                     string_append(str_lit!("%place "), x)
                 })), tvars), tvars), third(ws)));
                 let at = instantiated(tvars, from, ty_var(place));
-                (s, needs) = (note_types(s, cv_file(v), cv_pos(v), string_append(str_lit!("rneed-"), string_append(kind, string_append(str_lit!("@"), region_string(s, at)))), kayak_rt::heap_cons(need, kayak_rt::nil())), cdr(needs));
+                (s, needs) = (note_types(s, cv_file(v), cv_pos(v), kayak_rt::strings_appended(&[str_lit!("rneed-"), kind, str_lit!("@"), region_string(s, at)]), kayak_rt::heap_cons(need, kayak_rt::nil())), cdr(needs));
                 continue;
             }
         }
@@ -13489,7 +13489,7 @@ pub mod expressions {
         if string_eq_p(why, str_lit!("")) {
             ()
         } else {
-            match refuse(v, string_append(str_lit!("`"), string_append(written_binder(binder), string_append(str_lit!("` is bound as "), string_append(kind, string_append(str_lit!(", and a "), string_append(show_ty(s, t), string_append(str_lit!(" is not: "), why)))))))) {}
+            match refuse(v, kayak_rt::strings_appended(&[str_lit!("`"), written_binder(binder), str_lit!("` is bound as "), kind, str_lit!(", and a "), show_ty(s, t), str_lit!(" is not: "), why])) {}
         }
     }
 
@@ -13578,11 +13578,11 @@ pub mod expressions {
                         } else { kayak_rt::data::no_variant() }
                     })), instantiate_variants(family_of(v, d), args, variants_of(v, d)))), kayak_rt::heap_cons(d, seen));
                 } else {
-                    return string_append(str_lit!("a "), string_append(show_ty(s, t), str_lit!(", which is not data")));
+                    return kayak_rt::strings_appended(&[str_lit!("a "), show_ty(s, t), str_lit!(", which is not data")]);
                 }
             } else {
                 let other = tagcase_;
-                return string_append(str_lit!("a "), string_append(show_ty(s, t), str_lit!(", which is not data")));
+                return kayak_rt::strings_appended(&[str_lit!("a "), show_ty(s, t), str_lit!(", which is not data")]);
             }
         }
     }
@@ -13647,7 +13647,7 @@ pub mod expressions {
                 // FX-26's `car` and `cdr` are over a pair, `(pairof t1 t2 r)`: of a
                 // `void`, what the expected type does not say of the pair, nothing
                 // does.
-                match refuse(v, string_append(str_lit!("a type "), string_append(h, str_lit!(" is called at that nothing here says, as FX-26 finds it: say it, (the T ...)")))) {}
+                match refuse(v, kayak_rt::strings_appended(&[str_lit!("a type "), h, str_lit!(" is called at that nothing here says, as FX-26 finds it: say it, (the T ...)")])) {}
             } else if (open && not((string_eq_p(h, str_lit!("null?")) && string_eq_p(wher, str_lit!("prim")) && not(null_p(args)) && ({
                 let tagcase_ = car(args);
                 if Sexp::__is_Sym(tagcase_) {
@@ -13658,7 +13658,7 @@ pub mod expressions {
                     false
                 }
             } || head_is_p(car(args), str_lit!("error")))))) {
-                match refuse(v, string_append(str_lit!("a type "), string_append(h, str_lit!(" is called at that nothing here says, as FX-26 finds it: say it, (the T ...)")))) {}
+                match refuse(v, kayak_rt::strings_appended(&[str_lit!("a type "), h, str_lit!(" is called at that nothing here says, as FX-26 finds it: say it, (the T ...)")])) {}
             } else if open {
                 // `null?`'s, written at the type FX-26 leaves open: `void`.
                 res(t, es, note_turbofish(s, cv_file(v), cv_pos(v), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), k: i64| {
@@ -13891,7 +13891,7 @@ pub mod expressions {
                     } else { kayak_rt::data::no_variant() }
                 } else {
                     let other = tagcase_;
-                    match refuse(v, string_append(str_lit!("an abort to a "), string_append(show_ty(s, t), str_lit!(", no prompt-tag")))) {}
+                    match refuse(v, kayak_rt::strings_appended(&[str_lit!("an abort to a "), show_ty(s, t), str_lit!(", no prompt-tag")])) {}
                 }
             } else { kayak_rt::data::no_variant() }
         }
@@ -13908,7 +13908,7 @@ pub mod expressions {
                 let (t, es0, s,) = Res::__Res(tagcase_);
                 let parts = escape_tag_parts(s, t);
                 if null_p(parts) {
-                    match refuse(v, string_append(str_lit!("an escape to a "), string_append(show_ty(s, t), str_lit!(", no escape-tag")))) {}
+                    match refuse(v, kayak_rt::strings_appended(&[str_lit!("an escape to a "), show_ty(s, t), str_lit!(", no escape-tag")])) {}
                 } else {
                     let tagcase_ = check(v, s, second(args), car(cdr(parts)));
                     if Res::__is_Res(tagcase_) {
@@ -13956,7 +13956,7 @@ pub mod expressions {
                                 let want = effs_union(d, kayak_rt::heap_cons(string_append(str_lit!("goto:"), rn), kayak_rt::heap_cons(string_append(str_lit!("comefrom:"), rn), kayak_rt::heap_cons(string_append(str_lit!("read:"), rn), kayak_rt::heap_cons(string_append(str_lit!("write:"), rn), kayak_rt::nil())))));
                                 let s = fits(v, s, ka, a);
                                 if not((effs_within_p(kes, want) && effs_within_p(want, kes))) {
-                                    match refuse(v, string_append(str_lit!("the continuation's effect is the tag's bound, and control, reading and writing at its region: "), string_append(show_effs(want), string_append(str_lit!(", not "), show_effs(kes))))) {}
+                                    match refuse(v, kayak_rt::strings_appended(&[str_lit!("the continuation's effect is the tag's bound, and control, reading and writing at its region: "), show_effs(want), str_lit!(", not "), show_effs(kes)])) {}
                                 } else {
                                     let tagcase_ = lambda_effects(v, s, items(second(lam)), cdr(cdr(lam)), ty_proc(nil::<Str>(), kayak_rt::heap_cons(kt, kayak_rt::nil()), h));
                                     if Res::__is_Res(tagcase_) {
@@ -13984,7 +13984,7 @@ pub mod expressions {
                     }
                 } else {
                     let other = tagcase_;
-                    match refuse(v, string_append(str_lit!("a suspension to a "), string_append(show_ty(s, tt), str_lit!(", no prompt-tag")))) {}
+                    match refuse(v, kayak_rt::strings_appended(&[str_lit!("a suspension to a "), show_ty(s, tt), str_lit!(", no prompt-tag")])) {}
                 }
             } else { kayak_rt::data::no_variant() }
         }
@@ -14027,7 +14027,7 @@ pub mod expressions {
                 if Res::__is_Res(tagcase_) {
                     let (u, es1, s,) = Res::__Res(tagcase_);
                     if (not(escape_tag_p(s, tt)) && not(effs_within_p(masked_goto(es1, rn), d))) {
-                        match refuse(v, string_append(str_lit!("the tag allows its delimited computations "), string_append(show_effs(d), string_append(str_lit!(", and this body also has "), show_effs(masked_goto(es1, rn)))))) {}
+                        match refuse(v, kayak_rt::strings_appended(&[str_lit!("the tag allows its delimited computations "), show_effs(d), str_lit!(", and this body also has "), show_effs(masked_goto(es1, rn))])) {}
                     } else {
                         let tagcase_ = handler_of(v, s, third(xs), h, a);
                         if Res::__is_Res(tagcase_) {
@@ -14063,7 +14063,7 @@ pub mod expressions {
                 } else { kayak_rt::data::no_variant() }
             } else {
                 let other = tagcase_;
-                match refuse(v, string_append(str_lit!("a prompt of a "), string_append(show_ty(s, tt), str_lit!(", no prompt-tag")))) {}
+                match refuse(v, kayak_rt::strings_appended(&[str_lit!("a prompt of a "), show_ty(s, tt), str_lit!(", no prompt-tag")])) {}
             }
         } else { kayak_rt::data::no_variant() }
     }
@@ -14294,7 +14294,7 @@ pub mod expressions {
                             resolve_atom(s2, a)
                         })), es), res(ty_unit(), es, s2)));
                         res(ty_data(str_lit!("%poly"), onto(map(kayak_rt::as_proc(kayak_rt::closure1s((pos,), |(pos,), n: Str| {
-                            ty_var(string_append(n, string_append(str_lit!("@"), i64_to_string(pos))))
+                            ty_var(kayak_rt::strings_appended(&[n, str_lit!("@"), i64_to_string(pos)]))
                         })), names), kayak_rt::heap_cons(fold_renames(names, pos, zonk(s2, t)), kayak_rt::nil()))), es, s2)
                     }
                 } else { kayak_rt::data::no_variant() }
@@ -14405,7 +14405,7 @@ pub mod expressions {
                     }
                 } else {
                     let other = tagcase_;
-                    match refuse(v, string_append(str_lit!("a prompt's handler of a "), string_append(show_ty(s, t), str_lit!(", no procedure")))) {}
+                    match refuse(v, kayak_rt::strings_appended(&[str_lit!("a prompt's handler of a "), show_ty(s, t), str_lit!(", no procedure")])) {}
                 }
             } else { kayak_rt::data::no_variant() }
         } else {
@@ -14512,13 +14512,13 @@ pub mod expressions {
             if Ty::__is_TyProc(tagcase_) {
                 let (latent, ps, r,) = Ty::__TyProc(tagcase_);
                 if (not(i64_eq(size(ps), size(args))) && not(any_p(kayak_rt::as_proc(draft_hole_p), args))) {
-                    match refuse(v, string_append(str_lit!("expected "), string_append(i64_to_string(size(ps)), string_append(str_lit!(" argument(s), got "), i64_to_string(size(args)))))) {}
+                    match refuse(v, kayak_rt::strings_appended(&[str_lit!("expected "), i64_to_string(size(ps)), str_lit!(" argument(s), got "), i64_to_string(size(args))])) {}
                 } else if i64_gt(size(args), size(ps)) {
-                    match refuse(v, string_append(str_lit!("the hole: nothing, the call has its "), string_append(i64_to_string(size(ps)), if i64_eq(size(ps), 1i64) {
+                    match refuse(v, kayak_rt::strings_appended(&[str_lit!("the hole: nothing, the call has its "), i64_to_string(size(ps)), if i64_eq(size(ps), 1i64) {
                         str_lit!(" argument")
                     } else {
                         str_lit!(" arguments")
-                    }))) {}
+                    }])) {}
                 } else {
                     let tagcase_ = {
                         let s1 = if (null_p(expected) || (proc_type_p(s, car(expected)) && not(lambda_given_result_p(s, r, ps, args))) || bound_after_p(s, r, car(expected))) {
@@ -14559,7 +14559,7 @@ pub mod expressions {
                 }
             } else {
                 let other = tagcase_;
-                match refuse(v, string_append(str_lit!("a call of a "), string_append(show_ty(s, t), str_lit!(", no procedure")))) {}
+                match refuse(v, kayak_rt::strings_appended(&[str_lit!("a call of a "), show_ty(s, t), str_lit!(", no procedure")])) {}
             }
         } else { kayak_rt::data::no_variant() }
     }
@@ -14600,9 +14600,9 @@ pub mod expressions {
                     allof_fits_adapted_p(s, ts, m)
                 })), ms)), 1i64);
                 if null_p(fits) {
-                    match refuse(v, string_append(str_lit!("this call fits no member of a "), string_append(show_ty(s, zonk(s, t)), string_append(str_lit!(": its arguments are "), words_joined(map(kayak_rt::as_proc(kayak_rt::closure1s((s,), |(s,), u: kayak_rt::data::DataAt<'static, Ty>| {
+                    match refuse(v, kayak_rt::strings_appended(&[str_lit!("this call fits no member of a "), show_ty(s, zonk(s, t)), str_lit!(": its arguments are "), words_joined(map(kayak_rt::as_proc(kayak_rt::closure1s((s,), |(s,), u: kayak_rt::data::DataAt<'static, Ty>| {
                         string_append(str_lit!("a "), show_ty(s, u))
-                    })), ts), str_lit!(", ")))))) {}
+                    })), ts), str_lit!(", "))])) {}
                 } else {
                     let tagcase_ = car(fits);
                     if Ty::__is_TyProc(tagcase_) {
@@ -14678,7 +14678,7 @@ pub mod expressions {
                 if (any_p(kayak_rt::as_proc(kayak_rt::closure1s((s, t,), |(s, t,), p: kayak_rt::data::DataAt<'static, Ty>| {
                     (not(quick_fits_p(s, t, p)) && allof_converts_p(s, t, p))
                 })), heads) && not(null_p(other))) {
-                    return match refuse(v, string_append(str_lit!("argument "), string_append(i64_to_string(i), string_append(str_lit!(" is a "), string_append(show_ty(s, zonk(s, t)), string_append(str_lit!(", made a "), string_append(show_ty(s, zonk(s, p0)), string_append(str_lit!(" for one member this call fits and a "), string_append(show_ty(s, zonk(s, car(other))), str_lit!(" for another: one value cannot be both")))))))))) {};
+                    return match refuse(v, kayak_rt::strings_appended(&[str_lit!("argument "), i64_to_string(i), str_lit!(" is a "), show_ty(s, zonk(s, t)), str_lit!(", made a "), show_ty(s, zonk(s, p0)), str_lit!(" for one member this call fits and a "), show_ty(s, zonk(s, car(other))), str_lit!(" for another: one value cannot be both")])) {};
                 } else {
                     (ts, pss, i) = (cdr(ts), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), ps: Tys| {
                         cdr(ps)
@@ -14699,7 +14699,7 @@ pub mod expressions {
                     let (es, ps, r1,) = Ty::__TyProc(tagcase_);
                     let m = meet(s, r, r1);
                     if null_p(m) {
-                        return match refuse(v, string_append(str_lit!("this call fits a "), string_append(show_ty(s, m0), string_append(str_lit!(" and a "), string_append(show_ty(s, car(fits)), str_lit!(", whose results have no meet")))))) {};
+                        return match refuse(v, kayak_rt::strings_appended(&[str_lit!("this call fits a "), show_ty(s, m0), str_lit!(" and a "), show_ty(s, car(fits)), str_lit!(", whose results have no meet")])) {};
                     } else {
                         (fits, r) = (cdr(fits), car(m));
                         continue;

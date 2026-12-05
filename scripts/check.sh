@@ -179,6 +179,8 @@ if scripts/fixpt.sh > /dev/null 2>&1; then
     job lang-items step python3 -I scripts/lang-items.py --check
 fi
 # The compiler's identity, its sources' (C387): its memo files its own.
+# No new quadratic `string-append` in the KFX sources (C706).
+job lint-kfx step python3 -I scripts/lint-kfx.py
 job identity step python3 -I scripts/compiler-identity.py --check
 # What kayak took from Coopt (C368): forks, kayak's own to change (the
 # user, C369), so what changed upstream since is said, not required.

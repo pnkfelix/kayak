@@ -23,7 +23,7 @@ pub fn hex_from(b: Bytes, i: Int) -> Str {
         str_lit!("")
     } else {
         let k = u8_to_int(bytevector_u8_ref(b, i));
-        string_append(hex_digit(quotient(k, int_lit(16))), string_append(hex_digit(remainder(k, int_lit(16))), hex_from(b, _plus(i, int_lit(1)))))
+        kayak_rt::strings_appended(&[hex_digit(quotient(k, int_lit(16))), hex_digit(remainder(k, int_lit(16))), hex_from(b, _plus(i, int_lit(1)))])
     }
 }
 
@@ -66,17 +66,17 @@ pub fn heads(ns: List<Rnode>) -> Str {
     if null_p(ns) {
         str_lit!("")
     } else {
-        string_append(str_lit!(" "), string_append(symbol_to_string(car(ns).1), heads(cdr(ns))))
+        kayak_rt::strings_appended(&[str_lit!(" "), symbol_to_string(car(ns).1), heads(cdr(ns))])
     }
 }
 
 pub fn shown(ns: List<Rnode>, root: Int) -> Str {
     let b = the::<Bytes>(rep_of_nodes(ns, nil::<Symbol>(), root));
-    string_append(hex_from(b, int_lit(0)), string_append(str_lit!(" :"), string_append(heads(rep_nodes(b, nil::<Str>()).0), str_lit!("\n"))))
+    kayak_rt::strings_appended(&[hex_from(b, int_lit(0)), str_lit!(" :"), heads(rep_nodes(b, nil::<Str>()).0), str_lit!("\n")])
 }
 
 #[inline]
 pub fn main() -> Str {
-    string_append(shown(int_nodes(), int_lit(0)), string_append(shown(list_nodes(), int_lit(0)), shown(poly_nodes(), int_lit(0))))
+    kayak_rt::strings_appended(&[shown(int_nodes(), int_lit(0)), shown(list_nodes(), int_lit(0)), shown(poly_nodes(), int_lit(0))])
 }
 

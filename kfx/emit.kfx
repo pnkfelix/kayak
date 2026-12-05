@@ -2568,6 +2568,16 @@
      readers, each value made as kfx's Rust makes one (a datatype's by its
      constructor, a sum at its payload's type, a product its struct); a
      recursive part a function of its own (`fxd_N`, hoisted: `put-dec-fns`)."
+    "The strings a `string-append`'s arguments `xs` join (C706): each, but a
+     `string-append` call's, whose own are in its place, in order."
+    (define-rec
+      (appended-parts (subr kfx (ctx sexps) sexps)
+        (lambda (c xs)
+          (cond ((null? xs) nil)
+                ((and (head-is? (car xs) "string-append") (string=? (local-kind "string-append" (ctx-locals c)) ""))
+                 (onto (appended-parts c (cdr (items (car xs)))) (appended-parts c (cdr xs))))
+                (else (cons (car xs) (appended-parts c (cdr xs))))))))
+
     "The kayak-rt function of a little-endian read kfx writes as one
      (C701): `bytes_s64_le_i64` of `(int->i64 (bytes-s64-ref B (i64->int I)
      'little))`, `bytes_u32_le_i64` of `bytes-u32-ref`'s; `` if `xs` is no
@@ -2941,7 +2951,17 @@
            itself, and awaited (C45)."
           (tagcase (car xs)
             (sym (h at-file at-pos)
-              (cond ((and (or (string=? h "string-append") (string=? h "append")) (i64> (size xs) 3) (string=? (local-kind h (ctx-locals c)) ""))
+              (cond ((and (string=? h "string-append") (string=? (local-kind h (ctx-locals c)) "")
+                          (or (i64> (size xs) 3) (any? (lambda ((a sexp)) (head-is? a "string-append")) (cdr xs))))
+                     "`string-append` of more than two, or of a `string-append` among
+                      its arguments (C706): every string, the nested calls' too, joined
+                      at once (kayak-rt's `strings_appended`), each copied once, where
+                      pairwise each round copied all joined so far."
+                     (let* ((ps (appended-parts c (cdr xs)))
+                            (acc (put "kayak_rt::strings_appended(&[" acc))
+                            (acc (put-joined c ps ", " n acc)))
+                       (put "])" acc)))
+                    ((and (or (string=? h "string-append") (string=? h "append")) (i64> (size xs) 3) (string=? (local-kind h (ctx-locals c)) ""))
                      "FX-26's `string-append` and `append` of more than two (C116):
                       each onto the rest's."
                      (put-call c e (list (car xs) (second xs) (lst (cons (car xs) (cdr (cdr xs))) "" 0 0)) n t acc))

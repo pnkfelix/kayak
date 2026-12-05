@@ -999,7 +999,7 @@ pub mod session {
     // What an entry's line says.
     #[inline]
     pub fn seconds(ms: i64) -> Str {
-        string_append(i64_to_string(i64_quotient(ms, 1000i64)), string_append(str_lit!("."), string_append(i64_to_string(i64_quotient(i64_remainder(ms, 1000i64), 100i64)), str_lit!(" s"))))
+        kayak_rt::strings_appended(&[i64_to_string(i64_quotient(ms, 1000i64)), str_lit!("."), i64_to_string(i64_quotient(i64_remainder(ms, 1000i64), 100i64)), str_lit!(" s")])
     }
 
     #[inline]
@@ -1011,7 +1011,7 @@ pub mod session {
     pub fn entry_line(e: Entry, now: i64) -> Str {
         let s = get(e.6);
         let head = if (get(live()) && i64_gt(e.0, 0i64)) {
-            string_append(str_lit!("["), string_append(i64_to_string(e.0), str_lit!("] ")))
+            kayak_rt::strings_appended(&[str_lit!("["), i64_to_string(e.0), str_lit!("] ")])
         } else {
             str_lit!("")
         };
@@ -1021,26 +1021,26 @@ pub mod session {
             now
         }, get(e.10));
         let time = if e.14 {
-            string_append(str_lit!("  ("), string_append(seconds(took), string_append(str_lit!(", "), string_append(i64_to_string(get(e.15)), string_append(str_lit!(" steps, "), string_append(i64_to_string(i64_minus(if i64_lt(get(e.17), 0i64) {
+            kayak_rt::strings_appended(&[str_lit!("  ("), seconds(took), str_lit!(", "), i64_to_string(get(e.15)), str_lit!(" steps, "), i64_to_string(i64_minus(if i64_lt(get(e.17), 0i64) {
                 get(collections())
             } else {
                 get(e.17)
-            }, e.16)), str_lit!(" collections)")))))))
+            }, e.16)), str_lit!(" collections)")])
         } else if (get(live()) && i64_gt_eq(took, 100i64)) {
-            string_append(str_lit!("  ("), string_append(seconds(took), str_lit!(")")))
+            kayak_rt::strings_appended(&[str_lit!("  ("), seconds(took), str_lit!(")")])
         } else {
             str_lit!("")
         };
         if i64_eq(s, st_checking()) {
             string_append(head, str_lit!("…"))
         } else if i64_eq(s, st_waiting()) {
-            string_append(head, string_append(spinner(now), str_lit!(" waiting")))
+            kayak_rt::strings_appended(&[head, spinner(now), str_lit!(" waiting")])
         } else if i64_eq(s, st_running()) {
-            string_append(head, string_append(spinner(now), string_append(str_lit!(" running "), seconds(took))))
+            kayak_rt::strings_appended(&[head, spinner(now), str_lit!(" running "), seconds(took)])
         } else if i64_eq(s, st_done()) {
-            string_append(head, string_append(get(e.8), time))
+            kayak_rt::strings_appended(&[head, get(e.8), time])
         } else if i64_eq(s, st_interrupted()) {
-            string_append(head, string_append(str_lit!("interrupted"), time))
+            kayak_rt::strings_appended(&[head, str_lit!("interrupted"), time])
         } else {
             string_append(head, get(e.8))
         }
@@ -1153,7 +1153,7 @@ pub mod session {
 
     pub fn inserted_x(text: Str) -> () {
         let (d, at) = (get(draft()), get(cursor()));
-        draft_set_x(string_append(cut(d, 0i64, at), string_append(text, cut(d, at, string_length_i64(d)))), i64_plus(at, string_length_i64(text)))
+        draft_set_x(kayak_rt::strings_appended(&[cut(d, 0i64, at), text, cut(d, at, string_length_i64(d))]), i64_plus(at, string_length_i64(text)))
     }
 
     pub fn deleted_x(from: i64, to: i64) -> () {
@@ -1546,7 +1546,7 @@ pub mod session {
         } else if null_p(cdr(xs)) {
             car(xs)
         } else {
-            string_append(car(xs), string_append(str_lit!(" "), words_of_at_most(cdr(xs), i64_minus(n, 1i64))))
+            kayak_rt::strings_appended(&[car(xs), str_lit!(" "), words_of_at_most(cdr(xs), i64_minus(n, 1i64))])
         }
     }
 
@@ -1606,7 +1606,7 @@ pub mod session {
             if (not(null_p(found)) && unfinished_p(car(found))) {
                 asked_x(cancelled(car(found).0))
             } else {
-                said_x(string_append(str_lit!("no entry "), string_append(rest, str_lit!(" is running"))), now)
+                said_x(kayak_rt::strings_appended(&[str_lit!("no entry "), rest, str_lit!(" is running")]), now)
             }
         } else if string_eq_p(w, str_lit!(",step-limit")) {
             if string_eq_p(rest, str_lit!("none")) {
@@ -1620,7 +1620,7 @@ pub mod session {
             said_x(if i64_lt(get(step_limit()), 0i64) {
                 str_lit!("no step limit")
             } else {
-                string_append(str_lit!("an entry may take "), string_append(i64_to_string(get(step_limit())), str_lit!(" steps")))
+                kayak_rt::strings_appended(&[str_lit!("an entry may take "), i64_to_string(get(step_limit())), str_lit!(" steps")])
             }, now)
         } else if string_eq_p(w, str_lit!(",apropos")) {
             said_x({
@@ -1640,7 +1640,7 @@ pub mod session {
         } else if string_eq_p(w, str_lit!(",quit")) {
             set(quitting(), true)
         } else {
-            said_x(string_append(str_lit!("no command "), string_append(w, str_lit!("; ,help for those there are"))), now)
+            said_x(kayak_rt::strings_appended(&[str_lit!("no command "), w, str_lit!("; ,help for those there are")]), now)
         }
     }
 
@@ -1672,11 +1672,11 @@ pub mod session {
                 let tagcase_ = sc;
                 if Scheme::__is_Scheme(tagcase_) {
                     let (tvars, t,) = Scheme::__Scheme(tagcase_);
-                    string_append(n, string_append(str_lit!(" : "), string_append(show_ty(new_state(), t), if string_eq_p(w, str_lit!("prim")) {
+                    kayak_rt::strings_appended(&[n, str_lit!(" : "), show_ty(new_state(), t), if string_eq_p(w, str_lit!("prim")) {
                         str_lit!(", a primitive")
                     } else {
                         str_lit!("")
-                    })))
+                    }])
                 } else { kayak_rt::data::no_variant() }
             } else { kayak_rt::data::no_variant() }
         }
@@ -1700,7 +1700,7 @@ pub mod session {
             } else { unreachable!() }
         } else if tag_ == const { kayak_rt::tag_hash("failed") } {
             let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
-            said_x(string_append(str_lit!("cannot read "), string_append(path, string_append(str_lit!(": "), e.1))), now)
+            said_x(kayak_rt::strings_appended(&[str_lit!("cannot read "), path, str_lit!(": "), e.1]), now)
         } else { unreachable!() }
     }
 
@@ -1710,7 +1710,7 @@ pub mod session {
             str_lit!("no entry is running")
         } else {
             words_lines(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), e: Entry| {
-                string_append(str_lit!("["), string_append(i64_to_string(e.0), string_append(str_lit!("] "), first_line(e.1))))
+                kayak_rt::strings_appended(&[str_lit!("["), i64_to_string(e.0), str_lit!("] "), first_line(e.1)])
             })), open))
         }
     }
@@ -1721,7 +1721,7 @@ pub mod session {
         } else if null_p(cdr(xs)) {
             car(xs)
         } else {
-            string_append(car(xs), string_append(str_lit!("\n"), words_lines(cdr(xs))))
+            kayak_rt::strings_appended(&[car(xs), str_lit!("\n"), words_lines(cdr(xs))])
         }
     }
 
@@ -1750,7 +1750,7 @@ pub mod session {
             asked_x(entry_given(k, text, label, timed))
         };
         let forms = program_read(text, if string_eq_p(label, str_lit!("")) {
-            string_append(str_lit!("<fx26:"), string_append(i64_to_string(k), str_lit!(">")))
+            kayak_rt::strings_appended(&[str_lit!("<fx26:"), i64_to_string(k), str_lit!(">")])
         } else {
             label
         }, 1i64);
@@ -1872,7 +1872,7 @@ pub mod session {
                 } else if string_eq_p(defined, str_lit!("")) {
                     line
                 } else {
-                    string_append(defined, string_append(str_lit!("\n"), line))
+                    kayak_rt::strings_appended(&[defined, str_lit!("\n"), line])
                 }, (quiet && expression && quiet_effect_p(effects)), onto(tops, concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), n: i64| {
                     if i64_eq(n, -1i64) {
                         nil::<i64>()
@@ -1945,7 +1945,7 @@ pub mod session {
                 } else if string_eq_p(e.3, str_lit!("")) {
                     value
                 } else {
-                    string_append(e.3, string_append(str_lit!("\n"), value))
+                    kayak_rt::strings_appended(&[e.3, str_lit!("\n"), value])
                 }
             });
             parked_cleared_x(e.0)
@@ -1975,7 +1975,7 @@ pub mod session {
     /// What the front is told of an entry, apart from its output and steps,
     /// as a text, to know when it changed (C103).
     pub fn entry_key(e: Entry) -> Str {
-        string_append(i64_to_string(get(e.6)), string_append(str_lit!("|"), string_append(i64_to_string(get(e.11)), string_append(str_lit!("|"), get(e.8)))))
+        kayak_rt::strings_appended(&[i64_to_string(get(e.6)), str_lit!("|"), i64_to_string(get(e.11)), str_lit!("|"), get(e.8)])
     }
 
     /// Each entry as it is now, its output since taken, for the front.
@@ -2077,7 +2077,7 @@ pub mod session {
             up_x(i64_minus(i64_minus(get(draft_rows()), 1i64), row));
             say_x(str_lit!("\u{d}"));
             if i64_gt(col, 0i64) {
-                say_x(string_append(str_lit!("\u{1b}["), string_append(i64_to_string(col), str_lit!("C"))))
+                say_x(kayak_rt::strings_appended(&[str_lit!("\u{1b}["), i64_to_string(col), str_lit!("C")]))
             } else {
                 ()
             }
@@ -2106,7 +2106,7 @@ pub mod session {
     #[inline]
     pub fn up_x(n: i64) -> () {
         if i64_gt(n, 0i64) {
-            say_x(string_append(str_lit!("\u{1b}["), string_append(i64_to_string(n), str_lit!("A"))))
+            say_x(kayak_rt::strings_appended(&[str_lit!("\u{1b}["), i64_to_string(n), str_lit!("A")]))
         } else {
             ()
         }
@@ -2115,7 +2115,7 @@ pub mod session {
     #[inline]
     pub fn down_x(n: i64) -> () {
         if i64_gt(n, 0i64) {
-            say_x(string_append(str_lit!("\u{1b}["), string_append(i64_to_string(n), str_lit!("B"))))
+            say_x(kayak_rt::strings_appended(&[str_lit!("\u{1b}["), i64_to_string(n), str_lit!("B")]))
         } else {
             ()
         }
@@ -2223,7 +2223,7 @@ pub mod session {
         } else {
             set(e.9, str_lit!(""));
             each_line_x(kayak_rt::closure1((e,), |(e,), l: Str| {
-                printed_x(string_append(str_lit!("["), string_append(i64_to_string(e.0), string_append(str_lit!("]│ "), l))))
+                printed_x(kayak_rt::strings_appended(&[str_lit!("["), i64_to_string(e.0), str_lit!("]│ "), l]))
             }), lines_of(string_chars(out), nil::<char>(), nil::<Str>()))
         };
         let line = entry_line(e, now);
@@ -2567,11 +2567,11 @@ pub mod session {
             not_closable()
         } else if Scan::__is_Scanned(tagcase_) {
             let (open, comment,) = Scan::__Scanned(tagcase_);
-            closed_off(string_append(typed, string_append(if (comment && not(null_p(open))) {
+            closed_off(kayak_rt::strings_appended(&[typed, if (comment && not(null_p(open))) {
                 str_lit!("\n")
             } else {
                 str_lit!("")
-            }, closers(size(open)))), kept, open, (null_p(open) && i64_eq(kept, string_length_i64(text))))
+            }, closers(size(open))]), kept, open, (null_p(open) && i64_eq(kept, string_length_i64(text))))
         } else { kayak_rt::data::no_variant() }
     }
 
@@ -2717,7 +2717,7 @@ pub mod session {
             } else {
                 items(car(inner))
             };
-            set(hole_texts(), kayak_rt::heap_cons(string_append(typed, string_append(str_lit!(" %hole"), closers(size(open)))), kayak_rt::heap_cons(string_append(typed, string_append(str_lit!(" %hole"), closers_filled(0i64, size(open), -1i64))), each_filled(string_append(typed, str_lit!(" %hole")), 1i64, size(open)))));
+            set(hole_texts(), kayak_rt::heap_cons(kayak_rt::strings_appended(&[typed, str_lit!(" %hole"), closers(size(open))]), kayak_rt::heap_cons(kayak_rt::strings_appended(&[typed, str_lit!(" %hole"), closers_filled(0i64, size(open), -1i64)]), each_filled(string_append(typed, str_lit!(" %hole")), 1i64, size(open)))));
             set(hole_at(), i64_plus(string_length_i64(typed), 1i64));
             set(hole_place(), size(xs));
             set(hole_op(), if null_p(xs) {
@@ -2757,19 +2757,19 @@ pub mod session {
     pub fn hint_words(what: Str, argument: Str) -> Str {
         let want = str_lit!("an expression of type ");
         if (has_prefix_p(what, want) && not(string_eq_p(argument, str_lit!("")))) {
-            string_append(argument, string_append(if string_eq_p(get(hole_op()), str_lit!("")) {
+            kayak_rt::strings_appended(&[argument, if string_eq_p(get(hole_op()), str_lit!("")) {
                 str_lit!("")
             } else {
                 string_append(str_lit!(" of "), get(hole_op()))
-            }, string_append(str_lit!(" wants "), cut(what, string_length_i64(want), string_length_i64(what)))))
+            }, str_lit!(" wants "), cut(what, string_length_i64(want), string_length_i64(what))])
         } else if (string_eq_p(what, str_lit!("an expression")) && not(string_eq_p(argument, str_lit!("")))) {
             string_append(argument, if string_eq_p(get(hole_op()), str_lit!("")) {
                 str_lit!(": anything")
             } else {
-                string_append(str_lit!(" of "), string_append(get(hole_op()), str_lit!(": anything")))
+                kayak_rt::strings_appended(&[str_lit!(" of "), get(hole_op()), str_lit!(": anything")])
             })
         } else if (has_prefix_p(what, str_lit!("nothing, the call has its ")) && not(string_eq_p(get(hole_op()), str_lit!("")))) {
-            string_append(get(hole_op()), string_append(str_lit!(" takes "), cut(what, 26i64, string_length_i64(what))))
+            kayak_rt::strings_appended(&[get(hole_op()), str_lit!(" takes "), cut(what, 26i64, string_length_i64(what))])
         } else if (string_eq_p(what, str_lit!("an expression")) && i64_eq(get(hole_place()), 0i64)) {
             str_lit!("")
         } else {
@@ -2928,9 +2928,9 @@ pub mod session {
         set(spec_type(), r#type);
         if not(null_p(waiting)) {
             set(spec_waits(), true);
-            noted_x(string_append(str_lit!("…"), string_append(r#type, string_append(str_lit!("  (run when ["), string_append(i64_to_string(car(waiting)), str_lit!("] has ended)"))))), false)
+            noted_x(kayak_rt::strings_appended(&[str_lit!("…"), r#type, str_lit!("  (run when ["), i64_to_string(car(waiting)), str_lit!("] has ended)")]), false)
         } else if not(quiet_effect_p(effects)) {
-            noted_x(string_append(str_lit!("…"), string_append(r#type, string_append(str_lit!("  (not run early, for its "), string_append(show_effs(loud_atoms(effects)), str_lit!(")"))))), false)
+            noted_x(kayak_rt::strings_appended(&[str_lit!("…"), r#type, str_lit!("  (not run early, for its "), show_effs(loud_atoms(effects)), str_lit!(")")]), false)
         } else {
             set(spec_serial(), i64_plus(get(spec_serial()), 1i64));
             asked_x(draft_given(get(spec_serial()), get(spec_text()), r#type));
@@ -3020,11 +3020,11 @@ pub mod session {
         } else if not(i64_eq(w, w_paused())) {
             set(spec_state(), 2i64);
             parked_cleared_x(0i64);
-            noted_x(string_append(str_lit!("= "), string_append(show_word(w), get(spec_type()))), false)
+            noted_x(kayak_rt::strings_appended(&[str_lit!("= "), show_word(w), get(spec_type())]), false)
         } else if i64_gt(get(spec_steps()), spec_limit()) {
             set(spec_state(), 2i64);
             parked_cleared_x(0i64);
-            noted_x(string_append(str_lit!("…"), string_append(get(spec_type()), string_append(str_lit!("  (not run to its end early: "), string_append(i64_to_string(spec_limit()), str_lit!(" steps; Enter runs it)"))))), false)
+            noted_x(kayak_rt::strings_appended(&[str_lit!("…"), get(spec_type()), str_lit!("  (not run to its end early: "), i64_to_string(spec_limit()), str_lit!(" steps; Enter runs it)")]), false)
         } else {
             ()
         }
@@ -3340,7 +3340,7 @@ pub mod session {
                 top_ended_x(e, w, now)
             } else if (i64_gt_eq(get(step_limit()), 0i64) && i64_gt(get(e.15), get(step_limit()))) {
                 ended_x(e, st_failed(), now);
-                set(e.8, string_append(str_lit!("! the step limit, "), string_append(i64_to_string(get(step_limit())), str_lit!(", reached (,step-limit)"))));
+                set(e.8, kayak_rt::strings_appended(&[str_lit!("! the step limit, "), i64_to_string(get(step_limit())), str_lit!(", reached (,step-limit)")]));
                 parked_cleared_x(k)
             } else {
                 ()

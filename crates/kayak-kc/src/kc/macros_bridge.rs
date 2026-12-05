@@ -160,7 +160,7 @@ pub fn bridge_byte_text(b: Bytes, k: Int) -> Str {
     } else if _eq(k, int_lit(0)) {
         string_append(int_to_string(u8_to_int(bytevector_u8_ref(b, k))), bridge_byte_text(b, _plus(k, int_lit(1))))
     } else {
-        string_append(str_lit!(" "), string_append(int_to_string(u8_to_int(bytevector_u8_ref(b, k))), bridge_byte_text(b, _plus(k, int_lit(1)))))
+        kayak_rt::strings_appended(&[str_lit!(" "), int_to_string(u8_to_int(bytevector_u8_ref(b, k))), bridge_byte_text(b, _plus(k, int_lit(1)))])
     }
 }
 
@@ -230,13 +230,13 @@ pub fn located_text(d: kayak_rt::value::Value) -> Str {
     if kayak_rt::value::null_p(d) {
         str_lit!("()")
     } else if kayak_rt::value::pair_p(d) {
-        string_append(str_lit!("("), string_append(located_texts(d), str_lit!(")")))
+        kayak_rt::strings_appended(&[str_lit!("("), located_texts(d), str_lit!(")")])
     } else if symbol_p(d) {
         symbol_to_string(kayak_rt::value::unbox::<Symbol>(d))
     } else if int_p(d) {
         int_to_string(kayak_rt::value::unbox::<Int>(d))
     } else if string_p(d) {
-        string_append(str_lit!("\""), string_append(kayak_rt::value::unbox::<Str>(d), str_lit!("\"")))
+        kayak_rt::strings_appended(&[str_lit!("\""), kayak_rt::value::unbox::<Str>(d), str_lit!("\"")])
     } else if char_p(d) {
         string_append(str_lit!("#\\"), char_to_string(kayak_rt::value::unbox::<char>(d)))
     } else if bool_p(d) {
@@ -246,9 +246,9 @@ pub fn located_text(d: kayak_rt::value::Value) -> Str {
             str_lit!("#f")
         }
     } else if utf8_p(d) {
-        string_append(str_lit!("#utf8\""), string_append(utf8_to_string(kayak_rt::value::unbox_other::<Utf8>(d)), str_lit!("\"")))
+        kayak_rt::strings_appended(&[str_lit!("#utf8\""), utf8_to_string(kayak_rt::value::unbox_other::<Utf8>(d)), str_lit!("\"")])
     } else if bytevector_p(d) {
-        string_append(str_lit!("#u8("), string_append(bridge_byte_text(kayak_rt::value::unbox_other::<Bytes>(d), int_lit(0)), str_lit!(")")))
+        kayak_rt::strings_appended(&[str_lit!("#u8("), bridge_byte_text(kayak_rt::value::unbox_other::<Bytes>(d), int_lit(0)), str_lit!(")")])
     } else {
         str_lit!("#u")
     }
@@ -262,7 +262,7 @@ pub fn located_texts(d: kayak_rt::value::Value) -> Str {
         if kayak_rt::value::null_p(rest) {
             located_text(x)
         } else {
-            string_append(located_text(x), string_append(str_lit!(" "), located_texts(rest)))
+            kayak_rt::strings_appended(&[located_text(x), str_lit!(" "), located_texts(rest)])
         }
     } else {
         string_append(str_lit!(". "), located_text(d))

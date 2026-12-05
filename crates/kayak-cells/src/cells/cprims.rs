@@ -1437,7 +1437,7 @@ pub fn fixed_families(ws: List<Str>, w: i64) -> List<kayak_rt::data::DataAt<'sta
         nil::<kayak_rt::data::DataAt<'static, Pdef>>()
     } else {
         let base = i64_plus(o_fixed(), i64_star(32i64, w));
-        onto(family(string_append(str_lit!("%fx26-"), car(ws)), fixed_suffixes(), base, 0i64, 15i64), kayak_rt::heap_cons(pdef(string_append(str_lit!("%fx26-int->"), car(ws)), 1i64, 1i64, i64_plus(base, 16i64)), kayak_rt::heap_cons(pdef(string_append(str_lit!("%fx26-"), string_append(car(ws), str_lit!("->int"))), 1i64, 1i64, i64_plus(base, 17i64)), fixed_families(cdr(ws), i64_plus(w, 1i64)))))
+        onto(family(string_append(str_lit!("%fx26-"), car(ws)), fixed_suffixes(), base, 0i64, 15i64), kayak_rt::heap_cons(pdef(string_append(str_lit!("%fx26-int->"), car(ws)), 1i64, 1i64, i64_plus(base, 16i64)), kayak_rt::heap_cons(pdef(kayak_rt::strings_appended(&[str_lit!("%fx26-"), car(ws), str_lit!("->int")]), 1i64, 1i64, i64_plus(base, 17i64)), fixed_families(cdr(ws), i64_plus(w, 1i64)))))
     }
 }
 
@@ -1547,7 +1547,7 @@ pub fn machine_word() -> Str {
 /// taken for an answer.
 #[inline]
 pub fn prim_failed(p: i64, why: Str) -> i64 {
-    fail_x(string_append(str_lit!("tier 1: `"), string_append(prim_name(p), string_append(str_lit!("` "), string_append(why, str_lit!(", not yet as Fixpt (C122)"))))))
+    fail_x(kayak_rt::strings_appended(&[str_lit!("tier 1: `"), prim_name(p), str_lit!("` "), why, str_lit!(", not yet as Fixpt (C122)")]))
 }
 
 // Arguments.
@@ -2289,7 +2289,7 @@ pub fn room_at(r: i64) -> i64 {
 pub fn sref_at_x(owner: i64, off: i64) -> i64 {
     let n = suffix_bytes(owner);
     if i64_gt_eq(n, sref_offset_limit()) {
-        fail_x(string_append(str_lit!("suffix ref: a suffix of "), string_append(i64_to_string(n), str_lit!(" bytes is too large to point into (a suffix ref's offset is below 2^27)"))))
+        fail_x(kayak_rt::strings_appended(&[str_lit!("suffix ref: a suffix of "), i64_to_string(n), str_lit!(" bytes is too large to point into (a suffix ref's offset is below 2^27)")]))
     } else if i64_gt_eq(off, n) {
         fail_x(string_append(str_lit!("suffix ref: the bloblet's suffix has no byte "), i64_to_string(off)))
     } else {
@@ -3889,7 +3889,7 @@ pub fn index_trouble(v: i64, len: i64, what: Str) -> Str {
     if not(is_fixnum_p(v)) {
         string_append(str_lit!("expected "), machine_word())
     } else if (i64_lt(fix_val(v), 0i64) || i64_gt_eq(fix_val(v), len)) {
-        string_append(what, string_append(str_lit!(" index out of range (length "), string_append(i64_to_string(len), str_lit!(")"))))
+        kayak_rt::strings_appended(&[what, str_lit!(" index out of range (length "), i64_to_string(len), str_lit!(")")])
     } else {
         str_lit!("")
     }
@@ -5021,7 +5021,7 @@ pub fn view_int_ref_x(v: i64, code: i64, i: i64) -> i64 {
     if null_p(sp) {
         expected_x(str_lit!("a bytes view"))
     } else if not((is_fixnum_p(i) && i64_gt_eq(fix_val(i), 0i64) && i64_lt_eq(i64_plus(fix_val(i), n), span_length(sp)))) {
-        fail_x(string_append(str_lit!("bytes index out of range for "), string_append(i64_to_string(n), string_append(str_lit!(" bytes (length "), string_append(i64_to_string(span_length(sp)), str_lit!(")"))))))
+        fail_x(kayak_rt::strings_appended(&[str_lit!("bytes index out of range for "), i64_to_string(n), str_lit!(" bytes (length "), i64_to_string(span_length(sp)), str_lit!(")")]))
     } else {
         let u = byte_int_got(span_owner(sp), i64_plus(span_start(sp), fix_val(i)), n, i64_gt(i64_and(code, 8i64), 0i64), 0i64, int_lit(0));
         let half = arithmetic_shift(int_lit(1), i64_to_int(i64_minus(i64_star(8i64, n), 1i64)));
@@ -5174,7 +5174,7 @@ pub fn prim_apply_x(p: i64) -> i64 {
         } else if is_integer_p(a) {
             make_string_x(int_radix(int_of(a), i64_to_int(fix_val(b))))
         } else {
-            make_string_x(string_append(int_radix(int_of(slot_of(a, 3i64)), i64_to_int(fix_val(b))), string_append(str_lit!("/"), int_radix(int_of(slot_of(a, 2i64)), i64_to_int(fix_val(b))))))
+            make_string_x(kayak_rt::strings_appended(&[int_radix(int_of(slot_of(a, 3i64)), i64_to_int(fix_val(b))), str_lit!("/"), int_radix(int_of(slot_of(a, 2i64)), i64_to_int(fix_val(b)))]))
         }
     } else if i64_eq(op, o_zero()) {
         boolean(i64_eq(a, fix(0i64)))
@@ -5717,7 +5717,7 @@ pub fn prim_apply_x(p: i64) -> i64 {
         if string_eq_p(have, str_lit!("")) {
             fail_x(string_append(label, str_lit!(": this runtime has none")))
         } else if not(string_eq_p(have, text)) {
-            fail_x(string_append(label, string_append(str_lit!(": declared "), string_append(text, string_append(str_lit!("; this runtime's is "), have)))))
+            fail_x(kayak_rt::strings_appended(&[label, str_lit!(": declared "), text, str_lit!("; this runtime's is "), have]))
         } else {
             v_unit_word()
         }
@@ -5847,7 +5847,7 @@ pub fn prim_apply_x(p: i64) -> i64 {
         } else if not(is_fixnum_p(b)) {
             expected_x(machine_word())
         } else if i64_lt(room_at(a), fix_val(b)) {
-            fail_x(string_append(str_lit!("suffix ref: a flat of "), string_append(i64_to_string(fix_val(b)), string_append(str_lit!(" bytes at byte "), string_append(i64_to_string(sref_offset(a)), str_lit!(" runs past the end of the suffix"))))))
+            fail_x(kayak_rt::strings_appended(&[str_lit!("suffix ref: a flat of "), i64_to_string(fix_val(b)), str_lit!(" bytes at byte "), i64_to_string(sref_offset(a)), str_lit!(" runs past the end of the suffix")]))
         } else {
             a
         }

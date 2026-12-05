@@ -30,6 +30,8 @@ run() {
 # What the tree generates, made where stale, in order (C596, scripts/gen.py:
 # the expander's port, formatting, the identity, regen, lang items).
 scripts/timed --at-least 5 gen python3 -I scripts/gen.py || failed="$failed gen"
+# No new quadratic `string-append` in the KFX sources (C706): under a second.
+python3 -I scripts/lint-kfx.py || failed="$failed lint-kfx"
 # Fast, not because its work is done: recorded however short.
 scripts/timed kc-steps-edits python3 -I scripts/kc-steps.py --edits || failed="$failed kc-steps-edits"
 run clippy-workspace cargo clippy --release --workspace --all-targets --quiet -- -D warnings

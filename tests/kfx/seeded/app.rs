@@ -42,7 +42,7 @@ pub fn words(xs: List<Str>) -> Str {
     } else if null_p(cdr(xs)) {
         car(xs)
     } else {
-        string_append(words(cdr(xs)), string_append(str_lit!(" "), car(xs)))
+        kayak_rt::strings_appended(&[words(cdr(xs)), str_lit!(" "), car(xs)])
     }
 }
 
@@ -66,10 +66,10 @@ pub async fn main() -> Result<Str, Unwind> {
     let one = kayak_rt::suspend::body(run_with(7u64)).await?;
     let again = kayak_rt::suspend::body(run_with(7u64)).await?;
     let other = kayak_rt::suspend::body(run_with(8u64)).await?;
-    Ok(string_append(str_lit!("seed 7: "), string_append(one, string_append(if string_eq_p(one, again) {
+    Ok(kayak_rt::strings_appended(&[str_lit!("seed 7: "), one, if string_eq_p(one, again) {
         str_lit!("; again the same")
     } else {
         str_lit!("; again OTHERWISE")
-    }, string_append(str_lit!("; seed 8: "), other)))))
+    }, str_lit!("; seed 8: "), other]))
 }
 

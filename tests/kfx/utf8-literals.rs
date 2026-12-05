@@ -26,7 +26,7 @@ pub fn datum_text(x: kayak_rt::value::Value) -> Int {
 pub fn main() -> Str {
     let t = greeting();
     let b = utf8_to_bytes(t);
-    string_append(utf8_to_string(t), string_append(str_lit!(" "), string_append(int_to_string(bytevector_length(b)), string_append(str_lit!(" "), string_append({
+    kayak_rt::strings_appended(&[utf8_to_string(t), str_lit!(" "), int_to_string(bytevector_length(b)), str_lit!(" "), {
         let tagcase_ = bytes_to_utf8(b);
         let tag_ = kayak_rt::sum_tag(tagcase_);
         if tag_ == const { kayak_rt::tag_hash("text") } {
@@ -36,13 +36,13 @@ pub fn main() -> Str {
             let n: Int = kayak_rt::sum_payload::<Int>(tagcase_);
             str_lit!("bad")
         } else { unreachable!() }
-    }, string_append(str_lit!(" "), string_append(utf8_to_string(string_to_utf8(str_lit!("abc"))), {
+    }, str_lit!(" "), utf8_to_string(string_to_utf8(str_lit!("abc"))), {
         let d = kayak_rt::value::cons(kayak_rt::value::ToValue::to_value(kayak_rt::sym_lit!("a")), kayak_rt::value::cons(kayak_rt::value::other(kayak_rt::utf8_lit!("in a list"), kayak_rt::value::Shape::Utf8), kayak_rt::value::cons(kayak_rt::value::ToValue::to_value(int_lit(3)), kayak_rt::value::Value::Nil)));
-        string_append(str_lit!(" "), string_append(int_to_string(datum_text(kayak_rt::value::car(kayak_rt::value::cdr(d)))), string_append(str_lit!(" "), string_append(int_to_string(datum_text(kayak_rt::value::car(d))), if utf8_p(kayak_rt::value::car(kayak_rt::value::cdr(d))) {
+        kayak_rt::strings_appended(&[str_lit!(" "), int_to_string(datum_text(kayak_rt::value::car(kayak_rt::value::cdr(d)))), str_lit!(" "), int_to_string(datum_text(kayak_rt::value::car(d))), if utf8_p(kayak_rt::value::car(kayak_rt::value::cdr(d))) {
             str_lit!(" yes")
         } else {
             str_lit!(" no")
-        }))))
-    })))))))
+        }])
+    }])
 }
 

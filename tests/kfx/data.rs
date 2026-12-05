@@ -216,7 +216,7 @@ pub fn in_order(mut t: kayak_rt::data::DataAt<'static, Tree>, mut rest: Str) -> 
             return rest;
         } else if Tree::__is_Node(tagcase_) {
             let (l, v, r,) = Tree::__Node(tagcase_);
-            (t, rest) = (l, string_append(i64_to_string(v), string_append(str_lit!(" "), in_order(r, rest))));
+            (t, rest) = (l, kayak_rt::strings_appended(&[i64_to_string(v), str_lit!(" "), in_order(r, rest)]));
             continue;
         } else { kayak_rt::data::no_variant() }
     }

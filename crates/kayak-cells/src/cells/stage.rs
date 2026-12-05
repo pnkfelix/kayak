@@ -17,7 +17,7 @@ pub fn lines_joined(mut ls: Strings, mut acc: Str) -> Str {
         if null_p(ls) {
             return acc;
         } else {
-            (ls, acc) = (cdr(ls), string_append(acc, string_append(car(ls), str_lit!("\n"))));
+            (ls, acc) = (cdr(ls), kayak_rt::strings_appended(&[acc, car(ls), str_lit!("\n")]));
             continue;
         }
     }
@@ -331,7 +331,7 @@ pub fn ready_cells_x(sw: i64, d: i64, decision: i64) -> i64 {
             } else if not(i64_eq(g, g2)) {
                 stage_failed_word_x(str_lit!("stale"), str_lit!("the session changed since this definition was checked: check it again"))
             } else if (existed && string_eq_p(how, str_lit!("refuse"))) {
-                stage_failed_word_x(str_lit!("refused"), string_append(str_lit!("`"), string_append(name, str_lit!("` is defined already, and the redefinition was refused"))))
+                stage_failed_word_x(str_lit!("refused"), kayak_rt::strings_appended(&[str_lit!("`"), name, str_lit!("` is defined already, and the redefinition was refused")]))
             } else {
                 let v2 = session_top(v, form);
                 let needed = (existed && rerun_needed_p(v, v2, kayak_rt::heap_cons(name, kayak_rt::nil())));

@@ -50,7 +50,7 @@ pub fn datum_bytes_p(x: kayak_rt::value::Value) -> Int {
 // `a`, a space, `b`.
 #[inline]
 pub fn with_space(a: Str, b: Str) -> Str {
-    string_append(a, string_append(str_lit!(" "), b))
+    kayak_rt::strings_appended(&[a, str_lit!(" "), b])
 }
 
 pub fn main() -> Str {

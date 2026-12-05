@@ -213,11 +213,11 @@ pub fn joined(ss: List<Str>) -> Str {
     if null_p(ss) {
         str_lit!("")
     } else {
-        string_append(car(ss), string_append(if null_p(cdr(ss)) {
+        kayak_rt::strings_appended(&[car(ss), if null_p(cdr(ss)) {
             str_lit!("")
         } else {
             str_lit!(" ")
-        }, joined(cdr(ss))))
+        }, joined(cdr(ss))])
     }
 }
 
@@ -264,7 +264,7 @@ pub fn shape_text(s: kayak_rt::data::DataAt<'static, Shape>) -> Str {
         string_append(str_lit!("circle "), int_to_string(n))
     } else if Shape::__is_Rect(tagcase_) {
         let (n, t,) = Shape::__Rect(tagcase_);
-        string_append(str_lit!("rect "), string_append(int_to_string(n), string_append(str_lit!(" "), t)))
+        kayak_rt::strings_appended(&[str_lit!("rect "), int_to_string(n), str_lit!(" "), t])
     } else if Shape::__is_Dot(tagcase_) {
         str_lit!("dot")
     } else { kayak_rt::data::no_variant() }

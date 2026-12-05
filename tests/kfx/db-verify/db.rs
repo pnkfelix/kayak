@@ -1444,7 +1444,7 @@ pub fn key_escaped(mut cs: List<char>, mut acc: List<Str>) -> List<Str> {
             } else if char_eq_p(car(cs), '\t') {
                 str_lit!("\\t")
             } else if i64_gt(char_to_i64(car(cs)), 127i64) {
-                string_append(str_lit!("\\u{"), string_append(hex_of(char_to_i64(car(cs)), str_lit!("")), str_lit!("}")))
+                kayak_rt::strings_appended(&[str_lit!("\\u{"), hex_of(char_to_i64(car(cs)), str_lit!("")), str_lit!("}")])
             } else {
                 list_to_string(kayak_rt::heap_cons(car(cs), kayak_rt::nil()))
             }, acc));
@@ -1485,9 +1485,9 @@ pub fn plain_from_p(mut s: Str, mut i: i64, mut n: i64) -> bool {
 
 pub fn str_text(s: Str) -> Str {
     if plain_from_p(s, 0i64, string_length_i64(s)) {
-        string_append(str_lit!("\""), string_append(s, str_lit!("\"")))
+        kayak_rt::strings_appended(&[str_lit!("\""), s, str_lit!("\"")])
     } else {
-        string_append(str_lit!("\""), string_append(string_list_append(reverse(key_escaped(string_chars(s), nil::<Str>()))), str_lit!("\"")))
+        kayak_rt::strings_appended(&[str_lit!("\""), string_list_append(reverse(key_escaped(string_chars(s), nil::<Str>()))), str_lit!("\"")])
     }
 }
 
@@ -1561,7 +1561,7 @@ pub fn db_datum_escape(c: char) -> Str {
     } else if char_eq_p(c, '\t') {
         str_lit!("\\t")
     } else if i64_lt(k, 32i64) {
-        string_append(str_lit!("\\x"), string_append(hex_of(k, str_lit!("")), str_lit!(";")))
+        kayak_rt::strings_appended(&[str_lit!("\\x"), hex_of(k, str_lit!("")), str_lit!(";")])
     } else {
         list_to_string(kayak_rt::heap_cons(c, kayak_rt::nil()))
     }
@@ -3783,7 +3783,7 @@ pub fn db_words_joined(ws: List<Str>) -> Str {
     } else if null_p(cdr(ws)) {
         car(ws)
     } else {
-        string_append(car(ws), string_append(str_lit!(" "), db_words_joined(cdr(ws))))
+        kayak_rt::strings_appended(&[car(ws), str_lit!(" "), db_words_joined(cdr(ws))])
     }
 }
 
@@ -3848,7 +3848,7 @@ pub fn db_mark(whose: Str) -> Str {
 // a number of one run's; and whose (`db-mark`, kayak-db 6).
 #[inline]
 pub fn value_file_of(m: Str, k: kayak_rt::data::DataAt<'static, Sexp>, fp: i64) -> Str {
-    string_append(str_lit!("v"), string_append(m, string_append(group_hash(key_text(k)), string_append(str_lit!("."), i64_to_string(fp)))))
+    kayak_rt::strings_appended(&[str_lit!("v"), m, group_hash(key_text(k)), str_lit!("."), i64_to_string(fp)])
 }
 
 // Another file of a group's places, while its nodes are put in (C559's
@@ -4732,7 +4732,7 @@ pub fn db_whys(d: Db) -> List<Str> {
 
 pub fn db_said_why_x(d: Db, k: kayak_rt::data::DataAt<'static, Sexp>, why: Str) -> () {
     if get(d.19) {
-        set(d.20, kayak_rt::heap_cons(string_append(key_text(k), string_append(str_lit!(": "), why)), get(d.20)))
+        set(d.20, kayak_rt::heap_cons(kayak_rt::strings_appended(&[key_text(k), str_lit!(": "), why]), get(d.20)))
     } else {
         ()
     }
@@ -5129,7 +5129,7 @@ pub fn db_side_put_x(d: Db, k: Str, text: Str) -> () {
 // reads and writes only the memos it asks for and makes.
 #[inline]
 pub fn db_memo_prefix(path: Str) -> Str {
-    string_append(str_lit!("(%memo "), string_append(key_text(str(path, str_lit!(""), 0i64)), str_lit!(" ")))
+    kayak_rt::strings_appended(&[str_lit!("(%memo "), key_text(str(path, str_lit!(""), 0i64)), str_lit!(" ")])
 }
 
 #[inline]
@@ -5383,7 +5383,7 @@ pub fn db_guard_refusal(d: Db, k: kayak_rt::data::DataAt<'static, Sexp>) -> Str 
             } else { kayak_rt::data::no_variant() }
         });
         if guard_refuses_p(gs, q, r) {
-            string_append(str_lit!("the database: query "), string_append(r, string_append(str_lit!(" may not read "), string_append(key_text(k), str_lit!(" (`db-guard!`, TODO.md §62)")))))
+            kayak_rt::strings_appended(&[str_lit!("the database: query "), r, str_lit!(" may not read "), key_text(k), str_lit!(" (`db-guard!`, TODO.md §62)")])
         } else {
             str_lit!("")
         }
@@ -5532,7 +5532,7 @@ pub fn db_changed_read(mut d: Db, mut is: List<kayak_rt::data::DataAt<'static, D
                     dep_key(car(is))
                 }));
             } else if not(i64_eq(node_fp(car(n)), dep_fp(car(is)))) {
-                return string_append(str_lit!("read changed: "), string_append(key_text(node_key(car(n))), string_append(str_lit!(" "), string_append(i64_to_string(dep_fp(car(is))), string_append(str_lit!(" -> "), i64_to_string(node_fp(car(n))))))));
+                return kayak_rt::strings_appended(&[str_lit!("read changed: "), key_text(node_key(car(n))), str_lit!(" "), i64_to_string(dep_fp(car(is))), str_lit!(" -> "), i64_to_string(node_fp(car(n)))]);
             } else {
                 is = cdr(is);
                 continue;
@@ -6642,7 +6642,7 @@ pub fn shards_saved(mut d: Db, mut ns: List<i64>, mut keep: kayak_rt::Proc1s<'st
                     let tagcase_ = nodes_files(d, car(ns), is, keep, not(delta), made9(nil::<kayak_rt::data::DataAt<'static, Rec9>>(), nil::<kayak_rt::data::DataAt<'static, DbFile>>(), nil::<Bytes>(), 0i64, km_none(), nil::<Str>(), 0i64));
                     if Made9::__is_Made9(tagcase_) {
                         let (recs, files, payload, at, fkeys, frecs, r#fn,) = Made9::__Made9(tagcase_);
-                        let file = string_append(str_lit!("g"), string_append(get(d.15), string_append(h, string_append(str_lit!("."), run))));
+                        let file = kayak_rt::strings_appended(&[str_lit!("g"), get(d.15), h, str_lit!("."), run]);
                         let vs = db_value_names(d, is, nil::<Str>());
                         let had = ids_had(d, is, nil::<i64>());
                         let t = segment_bytes(string_list_append(kayak_rt::heap_cons(shard_head(), kayak_rt::heap_cons(i64_to_string(next), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(at), kayak_rt::heap_cons(if delta {
@@ -6707,7 +6707,7 @@ pub fn db_padded(mut t: Str, mut n: i64) -> Str {
 // that a listing's order is the generations'.
 #[inline]
 pub fn db_head_name(g: i64, run: Str) -> Str {
-    string_append(str_lit!("h."), string_append(db_padded(i64_to_string(g), 10i64), string_append(str_lit!("."), run)))
+    kayak_rt::strings_appended(&[str_lit!("h."), db_padded(i64_to_string(g), 10i64), str_lit!("."), run])
 }
 
 // The files to write of what changed since the database was read or last
@@ -6769,7 +6769,7 @@ pub fn most_gen(mut ns: List<Str>, mut m: i64) -> i64 {
 // A head's text, if it is one of this format and `whose`: where its
 // generation begins; else -1.
 pub fn head_start(graph: Str, whose: Str) -> i64 {
-    let h = string_append(str_lit!("("), string_append(db_format(), str_lit!(" ")));
+    let h = kayak_rt::strings_appended(&[str_lit!("("), db_format(), str_lit!(" ")]);
     let n = string_length_i64(graph);
     let hn = string_length_i64(h);
     if not((i64_gt_eq(n, hn) && string_eq_p(substring(graph, int_lit(0), i64_to_int(hn)), h) && i64_eq(sc_char(graph, hn, n), 34i64))) {
@@ -6894,7 +6894,7 @@ pub fn no_head() -> kayak_rt::data::DataAt<'static, HeadRead> {
 }
 
 pub fn head_scanned_x(d: Db, graph: Str, whose: Str) -> kayak_rt::data::DataAt<'static, HeadRead> {
-    let h = string_append(str_lit!("("), string_append(db_format(), str_lit!(" ")));
+    let h = kayak_rt::strings_appended(&[str_lit!("("), db_format(), str_lit!(" ")]);
     let n = string_length_i64(graph);
     let hn = string_length_i64(h);
     if not((i64_gt_eq(n, hn) && string_eq_p(substring(graph, int_lit(0), i64_to_int(hn)), h) && i64_eq(sc_char(graph, hn, n), 34i64))) {

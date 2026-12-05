@@ -68,7 +68,7 @@ pub fn traced(ls: List<Str>, prefix: Str) -> Str {
     if null_p(ls) {
         str_lit!("")
     } else {
-        string_append(str_lit!("\n"), string_append(prefix, string_append(car(ls), traced(cdr(ls), prefix))))
+        kayak_rt::strings_appended(&[str_lit!("\n"), prefix, car(ls), traced(cdr(ls), prefix)])
     }
 }
 

@@ -139,7 +139,7 @@ pub mod restrictions {
 
     #[inline]
     pub fn restriction_refused(file: Str, line: i64, message: Str) -> Void {
-        error(string_append(str_lit!("kfx: "), string_append(file, string_append(str_lit!(":"), string_append(i64_to_string(line), string_append(str_lit!(": "), message))))))
+        error(kayak_rt::strings_appended(&[str_lit!("kfx: "), file, str_lit!(":"), i64_to_string(line), str_lit!(": "), message]))
     }
 
     #[inline]
@@ -372,7 +372,7 @@ pub mod restrictions {
                         false
                     }
                 }) {
-                    return match restriction_refused(f, l, string_append(str_lit!("a proj of "), string_append(sym_name(second(xs)), str_lit!(", a control primitive KFX types by its own rule")))) {};
+                    return match restriction_refused(f, l, kayak_rt::strings_appended(&[str_lit!("a proj of "), sym_name(second(xs)), str_lit!(", a control primitive KFX types by its own rule")])) {};
                 } else {
                     return restricted_all(xs, f, l);
                 }
@@ -580,7 +580,7 @@ pub mod restrictions {
                 } else if string_member_p(n, seen) {
                     return match restriction_refused(datum_file(here), line_of(here), string_append(n, str_lit!(" is defined already: KFX defines each name once"))) {};
                 } else if runtime_name_p(n) {
-                    return match restriction_refused(datum_file(here), line_of(here), string_append(str_lit!("kayak-rt has a "), string_append(n, str_lit!(" of its own")))) {};
+                    return match restriction_refused(datum_file(here), line_of(here), kayak_rt::strings_appended(&[str_lit!("kayak-rt has a "), n, str_lit!(" of its own")])) {};
                 } else {
                     (names, seen) = (cdr(names), kayak_rt::heap_cons(n, seen));
                     continue;
@@ -930,7 +930,7 @@ pub mod restrictions {
                             str_lit!("")
                         }
                     };
-                    the::<Strings>(kayak_rt::heap_cons(string_append(f, string_append(str_lit!("|"), n)), kayak_rt::nil()))
+                    the::<Strings>(kayak_rt::heap_cons(kayak_rt::strings_appended(&[f, str_lit!("|"), n]), kayak_rt::nil()))
                 } else if module_def_p(g) {
                     file_types(module_own_items(g))
                 } else {
@@ -1039,7 +1039,7 @@ pub mod restrictions {
                 let tagcase_ = f;
                 if Sexp::__is_Lst(tagcase_) {
                     let (xs, f2, l2, p2,) = Sexp::__Lst(tagcase_);
-                    match restriction_refused(f2, l2, string_append(str_lit!("a type abbreviation that mentions itself, "), string_append(n, str_lit!(": Rust's type aliases cannot; a datatype can")))) {}
+                    match restriction_refused(f2, l2, kayak_rt::strings_appended(&[str_lit!("a type abbreviation that mentions itself, "), n, str_lit!(": Rust's type aliases cannot; a datatype can")])) {}
                 } else {
                     let other = tagcase_;
                     ()
@@ -1071,7 +1071,7 @@ pub mod restrictions {
         map(kayak_rt::as_proc(kayak_rt::closure1s((forms,), |(forms,), names: Strings| {
             map(kayak_rt::as_proc(kayak_rt::closure1s((forms,), |(forms,), n: Str| {
                 if string_member_p(camel(n), rust_type_names()) {
-                    match type_refused(forms, n, string_append(str_lit!("Rust or kayak-rt has a type "), string_append(camel(n), str_lit!(" of its own")))) {}
+                    match type_refused(forms, n, kayak_rt::strings_appended(&[str_lit!("Rust or kayak-rt has a type "), camel(n), str_lit!(" of its own")])) {}
                 } else if (not(kfx_name_p(n)) && not(has_prefix_p(n, str_lit!("made--")))) {
                     match type_refused(forms, n, string_append(str_lit!("a type's or module's name KFX's names are not (C27): "), n)) {}
                 } else {

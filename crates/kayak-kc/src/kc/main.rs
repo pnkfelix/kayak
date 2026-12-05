@@ -356,7 +356,7 @@ pub mod kc_driver {
             str_lit!("")
         } else if tag_ == const { kayak_rt::tag_hash("failed") } {
             let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
-            string_append(str_lit!("cannot write "), string_append(path, string_append(str_lit!(": "), e.1)))
+            kayak_rt::strings_appended(&[str_lit!("cannot write "), path, str_lit!(": "), e.1])
         } else { unreachable!() }
     }
 
@@ -381,7 +381,7 @@ pub mod kc_driver {
     #[inline]
     pub fn fail_with(message: Str, status: Int) -> Void {
         {
-            let tagcase_ = write_err(string_append(str_lit!("kc: "), string_append(message, str_lit!("\n"))));
+            let tagcase_ = write_err(kayak_rt::strings_appended(&[str_lit!("kc: "), message, str_lit!("\n")]));
             let tag_ = kayak_rt::sum_tag(tagcase_);
             if tag_ == const { kayak_rt::tag_hash("done") } {
                 let u: () = kayak_rt::sum_payload::<()>(tagcase_);
@@ -410,7 +410,7 @@ pub mod kc_driver {
             } else { unreachable!() }
         } else if tag_ == const { kayak_rt::tag_hash("failed") } {
             let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
-            match fail_with(string_append(str_lit!("cannot read "), string_append(path, string_append(str_lit!(": "), e.1))), int_lit(1)) {}
+            match fail_with(kayak_rt::strings_appended(&[str_lit!("cannot read "), path, str_lit!(": "), e.1]), int_lit(1)) {}
         } else { unreachable!() }
     }
 
@@ -492,7 +492,7 @@ pub mod kc_driver {
             ()
         } else if tag_ == const { kayak_rt::tag_hash("failed") } {
             let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
-            match fail_with(string_append(str_lit!("cannot write "), string_append(path, string_append(str_lit!(": "), e.1))), int_lit(1)) {}
+            match fail_with(kayak_rt::strings_appended(&[str_lit!("cannot write "), path, str_lit!(": "), e.1]), int_lit(1)) {}
         } else { unreachable!() }
     }
 
@@ -504,7 +504,7 @@ pub mod kc_driver {
             ()
         } else if tag_ == const { kayak_rt::tag_hash("failed") } {
             let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
-            match fail_with(string_append(str_lit!("cannot write "), string_append(path, string_append(str_lit!(": "), e.1))), int_lit(1)) {}
+            match fail_with(kayak_rt::strings_appended(&[str_lit!("cannot write "), path, str_lit!(": "), e.1]), int_lit(1)) {}
         } else { unreachable!() }
     }
 
@@ -516,7 +516,7 @@ pub mod kc_driver {
             ()
         } else if tag_ == const { kayak_rt::tag_hash("failed") } {
             let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
-            match fail_with(string_append(str_lit!("cannot write "), string_append(path, string_append(str_lit!(": "), e.1))), int_lit(1)) {}
+            match fail_with(kayak_rt::strings_appended(&[str_lit!("cannot write "), path, str_lit!(": "), e.1]), int_lit(1)) {}
         } else { unreachable!() }
     }
 
@@ -528,7 +528,7 @@ pub mod kc_driver {
             ()
         } else if tag_ == const { kayak_rt::tag_hash("failed") } {
             let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
-            match fail_with(string_append(str_lit!("cannot write "), string_append(path, string_append(str_lit!(": "), e.1))), int_lit(1)) {}
+            match fail_with(kayak_rt::strings_appended(&[str_lit!("cannot write "), path, str_lit!(": "), e.1]), int_lit(1)) {}
         } else { unreachable!() }
     }
 
@@ -539,7 +539,7 @@ pub mod kc_driver {
     // not kept, made again from its items when it is asked for.
     #[inline]
     pub fn db_path(dbp: Str, name: Str) -> Str {
-        string_append(dbp, string_append(str_lit!(".d/"), name))
+        kayak_rt::strings_appended(&[dbp, str_lit!(".d/"), name])
     }
 
     // This save's name (kayak-db 5): the clock's seconds, twelve digits, so
@@ -561,7 +561,7 @@ pub mod kc_driver {
                 if _gt(string_length(s), int_lit(12)) {
                     by_sh.call()
                 } else {
-                    string_append(string_append(substring(str_lit!("000000000000"), int_lit(0), _minus(int_lit(12), string_length(s))), s), string_append(str_lit!("-"), pid))
+                    kayak_rt::strings_appended(&[substring(str_lit!("000000000000"), int_lit(0), _minus(int_lit(12), string_length(s))), s, str_lit!("-"), pid])
                 }
             } else if tag_ == const { kayak_rt::tag_hash("failed") } {
                 let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
@@ -688,7 +688,7 @@ pub mod kc_driver {
                 return reverse(acc);
             } else {
                 (ns, acc) = (cdr(ns), {
-                    let tagcase_ = file_info(string_append(dir, string_append(str_lit!("/"), car(ns))));
+                    let tagcase_ = file_info(kayak_rt::strings_appended(&[dir, str_lit!("/"), car(ns)]));
                     let tag_ = kayak_rt::sum_tag(tagcase_);
                     if tag_ == const { kayak_rt::tag_hash("info") } {
                         let x: Product_4kind_4size_8modified_4mode<kayak_rt::Sum, Int, Int, Int> = kayak_rt::sum_payload::<Product_4kind_4size_8modified_4mode<kayak_rt::Sum, Int, Int, Int>>(tagcase_);
@@ -729,7 +729,7 @@ pub mod kc_driver {
             ()
         } else {
             files_deleted_x(map(kayak_rt::as_proc(kayak_rt::closure1s((dir,), |(dir,), n: Str| {
-                string_append(dir, string_append(str_lit!("/"), n))
+                kayak_rt::strings_appended(&[dir, str_lit!("/"), n])
             })), old))
         }
     }
@@ -802,7 +802,7 @@ pub mod kc_driver {
                 if i64_eq(int_to_i64(c), 0i64) {
                     str_lit!("")
                 } else {
-                    string_append(car(argv), string_append(str_lit!(" failed:\n"), process_output(p)))
+                    kayak_rt::strings_appended(&[car(argv), str_lit!(" failed:\n"), process_output(p)])
                 }
             } else if tag_ == const { kayak_rt::tag_hash("signalled") } {
                 let g: Int = kayak_rt::sum_payload::<Int>(tagcase_);
@@ -813,7 +813,7 @@ pub mod kc_driver {
             } else { unreachable!() }
         } else if tag_ == const { kayak_rt::tag_hash("failed") } {
             let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
-            string_append(str_lit!("cannot run "), string_append(car(argv), string_append(str_lit!(": "), e.1)))
+            kayak_rt::strings_appended(&[str_lit!("cannot run "), car(argv), str_lit!(": "), e.1])
         } else { unreachable!() }
     }
 
@@ -883,9 +883,9 @@ pub mod kc_driver {
                         members_text(d, run, file, ks, nil::<Str>())
                     };
                     let s = string_append(car(names), str_lit!(".s"));
-                    write_text(string_append(dir, string_append(str_lit!("/"), s)), text);
+                    write_text(kayak_rt::strings_appended(&[dir, str_lit!("/"), s]), text);
                     {
-                        let m = bytes_written(string_append(dir, string_append(str_lit!("/"), string_append(car(names), str_lit!(".o")))), asm_object().call(false, text));
+                        let m = bytes_written(kayak_rt::strings_appended(&[dir, str_lit!("/"), car(names), str_lit!(".o")]), asm_object().call(false, text));
                         if string_eq_p(m, str_lit!("")) {
                             ()
                         } else {
@@ -963,7 +963,7 @@ pub mod kc_driver {
     pub fn stale_removed_x(dir: Str, names: List<Str>) -> () {
         let stale = stale_of(listed(dir), names, nil::<Str>());
         files_deleted_x(map(kayak_rt::as_proc(kayak_rt::closure1s((dir,), |(dir,), n: Str| {
-            string_append(dir, string_append(str_lit!("/"), n))
+            kayak_rt::strings_appended(&[dir, str_lit!("/"), n])
         })), stale))
     }
 
@@ -971,7 +971,7 @@ pub mod kc_driver {
     /// it is, else what went wrong.
     pub fn build(d: Db, run: Runner, file: Str, exe: Str, rt: Str) -> Str {
         let objs_text = db_get(d, run, key1(str_lit!("objects"), file));
-        let manifest = string_append(objs_text, string_append(str_lit!("\n"), rt));
+        let manifest = kayak_rt::strings_appended(&[objs_text, str_lit!("\n"), rt]);
         let record = string_append(exe, str_lit!(".objects"));
         let dir = string_append(exe, str_lit!(".o.d"));
         if (string_eq_p(manifest, read_text_or_none(record)) && exists_p(exe)) {
@@ -982,7 +982,7 @@ pub mod kc_driver {
             let made = directories_made_x(dir);
             let new = objects_written(d, run, file, dir, os, names, listed(dir), nil::<Str>());
             let linked = run_command(append(kayak_rt::heap_cons(str_lit!("cc"), kayak_rt::heap_cons(str_lit!("-o"), kayak_rt::heap_cons(exe, kayak_rt::nil()))), append(map(kayak_rt::as_proc(kayak_rt::closure1s((dir,), |(dir,), n: Str| {
-                string_append(dir, string_append(str_lit!("/"), string_append(n, str_lit!(".o"))))
+                kayak_rt::strings_appended(&[dir, str_lit!("/"), n, str_lit!(".o")])
             })), names), if has_suffix_p(rt, str_lit!(".so")) {
                 kayak_rt::heap_cons(rt, kayak_rt::heap_cons(string_append(str_lit!("-Wl,-rpath,"), directory_of(rt)), kayak_rt::nil()))
             } else {
@@ -1219,7 +1219,7 @@ pub mod kc_driver {
 
     // A phase-1 program's image, sealed now, kept by none.
     pub fn phase1_image(d: Db, run: Runner, name: Str, program: Str) -> kayak_rt::data::DataAt<'static, P1> {
-        let path = string_append(str_lit!("%phase1-"), string_append(name, str_lit!(".fx")));
+        let path = kayak_rt::strings_appended(&[str_lit!("%phase1-"), name, str_lit!(".fx")]);
         kc_load_file_x().call(d, run, path, program, read_all(program, path, 1i64), nil::<kayak_rt::data::DataAt<'static, Filed>>());
         let refused = kc_placed().call(d, run, path, kc_refusal().call(db_get(d, run, key1(str_lit!("checked"), path))));
         if not(string_eq_p(refused, str_lit!(""))) {
@@ -1307,7 +1307,7 @@ pub mod kc_driver {
             if string_eq_p(style, str_lit!("")) {
                 phase1_once(d, run, defs)
             } else {
-                let program = string_append(defs, string_append(phase1_reader(), phase1_applier(style)));
+                let program = kayak_rt::strings_appended(&[defs, phase1_reader(), phase1_applier(style)]);
                 let tagcase_ = phase1_sealed(d, run, program);
                 if P1::__is_P1(tagcase_) {
                     let (ss, why,) = P1::__P1(tagcase_);
@@ -1316,7 +1316,7 @@ pub mod kc_driver {
                     } else if string_eq_p(r#use.2, str_lit!("")) {
                         phase1_ran(car(ss), false, str_lit!(""))
                     } else {
-                        let given = phase1_ran(car(ss), true, string_append(r#use.1, string_append(str_lit!("\n"), r#use.2)));
+                        let given = phase1_ran(car(ss), true, kayak_rt::strings_appended(&[r#use.1, str_lit!("\n"), r#use.2]));
                         if not(string_eq_p(given, str_lit!("=%phase1-unread"))) {
                             given
                         } else {
@@ -1921,7 +1921,7 @@ pub mod kc_driver {
                         int_lit(0)
                     } else {
                         {
-                            let tagcase_ = write_err(string_append(str_lit!("evaluation failed: "), string_append(m, str_lit!("\n"))));
+                            let tagcase_ = write_err(kayak_rt::strings_appended(&[str_lit!("evaluation failed: "), m, str_lit!("\n")]));
                             let tag_ = kayak_rt::sum_tag(tagcase_);
                             if tag_ == const { kayak_rt::tag_hash("done") } {
                                 let u: () = kayak_rt::sum_payload::<()>(tagcase_);
@@ -1992,7 +1992,7 @@ pub mod kc_driver {
                 if Answer::__is_Answer(tagcase_) {
                     let (no, msg, k, names,) = Answer::__Answer(tagcase_);
                     if stats {
-                        let tagcase_ = write_err(string_append(str_lit!("kc: "), string_append(i64_to_string(k), string_append(str_lit!(" query bodies ran:"), string_append(names, str_lit!("\n"))))));
+                        let tagcase_ = write_err(kayak_rt::strings_appended(&[str_lit!("kc: "), i64_to_string(k), str_lit!(" query bodies ran:"), names, str_lit!("\n")]));
                         let tag_ = kayak_rt::sum_tag(tagcase_);
                         if tag_ == const { kayak_rt::tag_hash("done") } {
                             let u: () = kayak_rt::sum_payload::<()>(tagcase_);
@@ -2008,7 +2008,7 @@ pub mod kc_driver {
                         ()
                     } else {
                         let tagcase_ = write_err(string_list_append(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), w: Str| {
-                            string_append(str_lit!("kc: why: "), string_append(w, str_lit!("\n")))
+                            kayak_rt::strings_appended(&[str_lit!("kc: why: "), w, str_lit!("\n")])
                         })), reverse(db_whys(d)))));
                         let tag_ = kayak_rt::sum_tag(tagcase_);
                         if tag_ == const { kayak_rt::tag_hash("done") } {

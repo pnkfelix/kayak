@@ -168,7 +168,7 @@ pub fn show(xs: List<i64>) -> Str {
     if null_p(xs) {
         str_lit!("")
     } else {
-        string_append(i64_to_string(car(xs)), string_append(str_lit!(" "), show(cdr(xs))))
+        kayak_rt::strings_appended(&[i64_to_string(car(xs)), str_lit!(" "), show(cdr(xs))])
     }
 }
 

@@ -33,6 +33,6 @@ pub fn pair_up(x: i64) -> List<i64> {
 
 pub fn main() -> Str {
     let xs = pair_up(2i64);
-    string_append(shout(greeting()), string_append(str_lit!(" "), string_append(i64_to_string(car(xs)), string_append(str_lit!(" "), i64_to_string(car(cdr(xs)))))))
+    kayak_rt::strings_appended(&[shout(greeting()), str_lit!(" "), i64_to_string(car(xs)), str_lit!(" "), i64_to_string(car(cdr(xs)))])
 }
 

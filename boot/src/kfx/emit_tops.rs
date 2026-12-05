@@ -164,7 +164,7 @@ pub fn visited(f0: Strings, f1: Strings) -> kayak_rt::data::DataAt<'static, Visi
 pub mod writing {
     use super::*;
 
-    use super::emitter::{fallible_effect_p, crossing_effect_p, suspending_effect_p, comefrom_effect_p, fact_after, fact_at_p, maker_form_p, concat_strings, reverse_strings, split_words, shape_name, ctx_locals, in_async_mode_p, charging_p, runner_io_names, charge_statement, put_charged_loop, chars_have_p, chars_start_p, kfx_callee_p, kfx_call_head_p, mfact_p, boxed_call_p, module_body, include_except_names, module_items, type_head_name, item_values, item_constants, item_constructors, item_types, module_here, ctx_typed, with_locals, in_heap, head_region_params, head_place_params, head_type_params, put_generics_of, collect, value_path, type_path, places_used, words_of_sep, all_facts_prefixed, uses_blobrefs_p, tags_noted, fact_said, family_expanded, written_out, put_type, put_flat, expand_aliases, owner_key, typed_flat, has_sum_p, effect_lifetime, named_lifetime, atoms_in, element_lifetime, put_fields_tuple, heap_made_p, lived_arguments, region_arguments, place_arguments, used_place_arguments, type_arguments, put_types, put_nl, put_comment, comment_p, comment_text, hide, put_arg_names, tail_calls_p, arms_tail_calls_p, tag_arms_tail_calls_p, distinct_strings, as_ifs, le_read_fn, dec_int_of, dec_kind_name, dec_reader, dec_bare, put_dec, put_dec_seq, put_dec_kinds, put_dec_arms, put_dec_ctors, put_dec_fns, put_dec_fns_each, put_exp, put_ok_lift, call_box, put_call, put_continue, put_joined, put_stmts, put_block, put_typecase_arms, put_cond, put_let1, alias_of, let_bound, put_let_star, put_binding_values, put_binding_names, put_let, put_case_arms, put_tagcase_arms, put_fields_of, put_tagcase, put_data_tagcase_arms, put_sum_tagcase, put_sum_arms, put_flat_tagcase, put_flat_arms, put_quasi, put_quasi_tagged, put_quasi_items, put_lambda, put_lambda_params, put_letrec, letrec_loops_p, put_looping_lambda, put_placed_list, put_list, put_form, put_args, put_letrena, put_process, put_par, put_par_pattern, put_par_tree, put_par_futures, sexp_at, put_pselect, put_letrena_params, held_at, held_rust, held_type, put_prompt, put_suspending_prompt, put_handler_call, put_suspension, put_question, head_sym_p};
+    use super::emitter::{fallible_effect_p, crossing_effect_p, suspending_effect_p, comefrom_effect_p, fact_after, fact_at_p, maker_form_p, concat_strings, reverse_strings, split_words, shape_name, ctx_locals, in_async_mode_p, charging_p, runner_io_names, charge_statement, put_charged_loop, chars_have_p, chars_start_p, kfx_callee_p, kfx_call_head_p, mfact_p, boxed_call_p, module_body, include_except_names, module_items, type_head_name, item_values, item_constants, item_constructors, item_types, module_here, ctx_typed, with_locals, in_heap, head_region_params, head_place_params, head_type_params, put_generics_of, collect, value_path, type_path, places_used, words_of_sep, all_facts_prefixed, uses_blobrefs_p, tags_noted, fact_said, family_expanded, written_out, put_type, put_flat, expand_aliases, owner_key, typed_flat, has_sum_p, effect_lifetime, named_lifetime, atoms_in, element_lifetime, put_fields_tuple, heap_made_p, lived_arguments, region_arguments, place_arguments, used_place_arguments, type_arguments, put_types, put_nl, put_comment, comment_p, comment_text, hide, put_arg_names, tail_calls_p, arms_tail_calls_p, tag_arms_tail_calls_p, distinct_strings, as_ifs, appended_parts, le_read_fn, dec_int_of, dec_kind_name, dec_reader, dec_bare, put_dec, put_dec_seq, put_dec_kinds, put_dec_arms, put_dec_ctors, put_dec_fns, put_dec_fns_each, put_exp, put_ok_lift, call_box, put_call, put_continue, put_joined, put_stmts, put_block, put_typecase_arms, put_cond, put_let1, alias_of, let_bound, put_let_star, put_binding_values, put_binding_names, put_let, put_case_arms, put_tagcase_arms, put_fields_of, put_tagcase, put_data_tagcase_arms, put_sum_tagcase, put_sum_arms, put_flat_tagcase, put_flat_arms, put_quasi, put_quasi_tagged, put_quasi_items, put_lambda, put_lambda_params, put_letrec, letrec_loops_p, put_looping_lambda, put_placed_list, put_list, put_form, put_args, put_letrena, put_process, put_par, put_par_pattern, put_par_tree, put_par_futures, sexp_at, put_pselect, put_letrena_params, held_at, held_rust, held_type, put_prompt, put_suspending_prompt, put_handler_call, put_suspension, put_question, head_sym_p};
 
     // Top-level forms
 
@@ -421,7 +421,7 @@ pub mod writing {
                 if null_p(module_body(c, string_append(str_lit!("%moduleof "), t))) {
                     rest
                 } else {
-                    kayak_rt::heap_cons(string_append(sym_name({
+                    kayak_rt::heap_cons(kayak_rt::strings_appended(&[sym_name({
                         let tagcase_ = car(names);
                         if Sexp::__is_Lst(tagcase_) {
                             let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
@@ -430,7 +430,7 @@ pub mod writing {
                             let other = tagcase_;
                             other
                         }
-                    }), string_append(str_lit!(" "), t)), rest)
+                    }), str_lit!(" "), t]), rest)
                 }
             } else {
                 let other = tagcase_;
@@ -524,7 +524,7 @@ pub mod writing {
         } else {
             car(maker)
         };
-        let needs = all_facts_prefixed(c, string_append(str_lit!("place-needs "), string_append(name, str_lit!(" "))));
+        let needs = all_facts_prefixed(c, kayak_rt::strings_appended(&[str_lit!("place-needs "), name, str_lit!(" ")]));
         let types = concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), b: kayak_rt::data::DataAt<'static, Sexp>| {
             if sym_is_p(second(items(b)), str_lit!("type")) {
                 the::<Strings>(kayak_rt::heap_cons(camel(sym_name(car(items(b)))), kayak_rt::nil()))
@@ -545,7 +545,7 @@ pub mod writing {
                         false
                     }
                 })) {
-                    the::<Strings>(kayak_rt::heap_cons(string_append(str_lit!("Holds<"), string_append(held_rust(c, sym_name(second(ws)), lifetime(p), third(ws)), str_lit!(">"))), kayak_rt::nil()))
+                    the::<Strings>(kayak_rt::heap_cons(kayak_rt::strings_appended(&[str_lit!("Holds<"), held_rust(c, sym_name(second(ws)), lifetime(p), third(ws)), str_lit!(">")]), kayak_rt::nil()))
                 } else {
                     nil::<Str>()
                 }
@@ -557,9 +557,9 @@ pub mod writing {
             string_append(t, str_lit!(": Copy + 'static + kayak_rt::Trace"))
         })), types), map(kayak_rt::as_proc(kayak_rt::closure1s((bounds,), |(bounds,), p: Str| {
             let bs = bounds.call(p);
-            string_append(str_lit!("Place_"), string_append(camel(p), string_append(str_lit!(": "), words_of_sep(kayak_rt::heap_cons(str_lit!("kayak_rt::Visit"), bs), str_lit!(" + ")))))
+            kayak_rt::strings_appended(&[str_lit!("Place_"), camel(p), str_lit!(": "), words_of_sep(kayak_rt::heap_cons(str_lit!("kayak_rt::Visit"), bs), str_lit!(" + "))])
         })), places)));
-        put(string_append(str_lit!("<"), string_append(words_of_sep(params, str_lit!(", ")), str_lit!(">"))), acc)
+        put(kayak_rt::strings_appended(&[str_lit!("<"), words_of_sep(params, str_lit!(", ")), str_lit!(">")]), acc)
     }
 
     /// A poly's region binders not within a place, `(r region)` or `(r region
@@ -645,7 +645,7 @@ pub mod writing {
                 nil::<Str>()
             }
         })), binders));
-        put(string_append(str_lit!("<"), string_append(words_of_sep(onto(map(kayak_rt::as_proc(lifetime), lives), types), str_lit!(", ")), str_lit!(">"))), acc)
+        put(kayak_rt::strings_appended(&[str_lit!("<"), words_of_sep(onto(map(kayak_rt::as_proc(lifetime), lives), types), str_lit!(", ")), str_lit!(">")]), acc)
     }
 
     /// `cs` inside a Rust string literal: `\` and `"` escaped.
@@ -674,11 +674,11 @@ pub mod writing {
             if null_p(ps) {
                 return acc;
             } else {
-                (ps, i, acc) = (cdr(ps), i64_plus(i, 1i64), put_type(c, car(ps), put(string_append(if i64_eq(i, 1i64) {
+                (ps, i, acc) = (cdr(ps), i64_plus(i, 1i64), put_type(c, car(ps), put(kayak_rt::strings_appended(&[if i64_eq(i, 1i64) {
                     str_lit!("x")
                 } else {
                     str_lit!(", x")
-                }, string_append(i64_to_string(i), str_lit!(": "))), acc)));
+                }, i64_to_string(i), str_lit!(": ")]), acc)));
                 continue;
             }
         }
@@ -716,7 +716,7 @@ pub mod writing {
         let required = head_is_p(form, str_lit!("define-syscall"));
         let found = split_words(fact_said(c, form, str_lit!("syscall ")));
         let text = words_of(cdr(found));
-        let label = string_append(str_lit!("syscall "), string_append(name, string_append(str_lit!(" (\""), string_append(host, str_lit!("\")")))));
+        let label = kayak_rt::strings_appended(&[str_lit!("syscall "), name, str_lit!(" (\""), host, str_lit!("\")")]);
         let t = fourth(xs);
         let sub = if head_is_p(t, str_lit!("poly")) {
             third(items(t))
@@ -730,17 +730,17 @@ pub mod writing {
         };
         let params = items(third(parts));
         let avail = mangle(string_append(str_lit!("%syscall-available:"), name));
-        let acc = put(string_append(str_lit!("pub fn "), string_append(avail, str_lit!("() -> bool {\n    "))), acc);
+        let acc = put(kayak_rt::strings_appended(&[str_lit!("pub fn "), avail, str_lit!("() -> bool {\n    ")]), acc);
         let acc = if required {
             put(str_lit!(");\n    true\n}\n\n"), put_str_lit(text, put(str_lit!(", "), put_str_lit(host, put(str_lit!(", "), put_str_lit(label, put(str_lit!("kayak_rt::syscall_require("), acc)))))))
         } else {
             put(str_lit!(")\n}\n\n"), put_str_lit(text, put(str_lit!(", "), put_str_lit(host, put(str_lit!("kayak_rt::syscall_available("), acc)))))
         };
-        let acc = put(string_append(if in_async_mode_p(c) {
+        let acc = put(kayak_rt::strings_appended(&[if in_async_mode_p(c) {
             str_lit!("pub async fn ")
         } else {
             str_lit!("pub fn ")
-        }, string_append(mangle(name), str_lit!("("))), acc);
+        }, mangle(name), str_lit!("(")]), acc);
         let acc = put_syscall_params(c, params, 1i64, acc);
         let acc = put(str_lit!(") -> "), acc);
         let acc = put_type(c, fourth(parts), acc);
@@ -750,7 +750,7 @@ pub mod writing {
         } else {
             acc
         };
-        let acc = put(string_append(str_lit!("kayak_rt::syscall"), string_append(i64_to_string(size(params)), str_lit!("("))), acc);
+        let acc = put(kayak_rt::strings_appended(&[str_lit!("kayak_rt::syscall"), i64_to_string(size(params)), str_lit!("(")]), acc);
         let acc = put_str_lit(text, put(str_lit!(", "), put_str_lit(host, put(str_lit!(", "), put_str_lit(label, acc)))));
         let acc = put_syscall_args(1i64, size(params), acc);
         put(str_lit!(")\n}\n\n"), acc)
@@ -815,7 +815,7 @@ pub mod writing {
         })), places))), onto(concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), b: kayak_rt::data::DataAt<'static, Sexp>| {
             let bs = items(b);
             if (i64_eq(size(bs), 3i64) && sym_is_p(second(bs), str_lit!("region")) && not(sym_is_p(third(bs), str_lit!("distinct")))) {
-                the::<Strings>(kayak_rt::heap_cons(string_append(str_lit!("%within "), string_append(sym_name(car(bs)), string_append(str_lit!(" "), sym_name(third(bs))))), kayak_rt::nil()))
+                the::<Strings>(kayak_rt::heap_cons(kayak_rt::strings_appended(&[str_lit!("%within "), sym_name(car(bs)), str_lit!(" "), sym_name(third(bs))]), kayak_rt::nil()))
             } else {
                 nil::<Str>()
             }
@@ -1025,18 +1025,18 @@ pub mod writing {
             let tag = sym_name(car(v));
             let i = i64_to_string(i64_minus(size(variants), 1i64));
             let r#gen = kayak_rt::closure1s((lived, params,), |(lived, params,), more: Str| {
-                string_append(str_lit!("<"), string_append(words_of_sep(onto(map(kayak_rt::as_proc(lifetime), lived), onto(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), p: Str| {
+                kayak_rt::strings_appended(&[str_lit!("<"), words_of_sep(onto(map(kayak_rt::as_proc(lifetime), lived), onto(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), p: Str| {
                     string_append(camel(p), str_lit!(": Copy + 'static + kayak_rt::Trace"))
                 })), params), if string_eq_p(more, str_lit!("")) {
                     nil::<Str>()
                 } else {
                     the::<Strings>(kayak_rt::heap_cons(more, kayak_rt::nil()))
-                })), str_lit!(", ")), str_lit!(">")))
+                })), str_lit!(", ")), str_lit!(">")])
             });
             let named = string_append(camel(d), if (null_p(lived) && null_p(params)) {
                 str_lit!("")
             } else {
-                string_append(str_lit!("<"), string_append(words_of_sep(onto(map(kayak_rt::as_proc(lifetime), lived), map(kayak_rt::as_proc(camel), params)), str_lit!(", ")), str_lit!(">")))
+                kayak_rt::strings_appended(&[str_lit!("<"), words_of_sep(onto(map(kayak_rt::as_proc(lifetime), lived), map(kayak_rt::as_proc(camel), params)), str_lit!(", ")), str_lit!(">")])
             });
             let at = if null_p(lived) {
                 str_lit!("'static")
@@ -1059,20 +1059,20 @@ pub mod writing {
             };
             let acc = put(str_lit!("("), acc);
             let acc = put_fields(c, cdr(v), 0i64, true, acc);
-            let acc = put(string_append(str_lit!(") -> kayak_rt::data::DataAt<"), string_append(at, str_lit!(", "))), acc);
+            let acc = put(kayak_rt::strings_appended(&[str_lit!(") -> kayak_rt::data::DataAt<"), at, str_lit!(", ")]), acc);
             let acc = put(str_lit!(">"), put(named, acc));
-            let acc = put(string_append(if null_p(lived) {
+            let acc = put(kayak_rt::strings_appended(&[if null_p(lived) {
                 str_lit!(" {\n    kayak_rt::data::data_heap::<")
             } else {
                 str_lit!(" {\n    kayak_rt::data::data_alloc::<")
-            }, string_append(named, string_append(str_lit!(", "), string_append(i, str_lit!(">("))))), acc);
+            }, named, str_lit!(", "), i, str_lit!(">(")]), acc);
             let acc = put(str_lit!(")\n}\n\n"), fields.call(acc));
             let acc = if null_p(lived) {
                 acc
             } else {
-                let heaped = string_append(camel(d), string_append(str_lit!("<"), string_append(words_of_sep(onto(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), r: Str| {
+                let heaped = kayak_rt::strings_appended(&[camel(d), str_lit!("<"), words_of_sep(onto(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), r: Str| {
                     str_lit!("'static")
-                })), lived), map(kayak_rt::as_proc(camel), params)), str_lit!(", ")), str_lit!(">"))));
+                })), lived), map(kayak_rt::as_proc(camel), params)), str_lit!(", ")), str_lit!(">")]);
                 let acc = put(str_lit!("pub fn "), acc);
                 let acc = put(string_append(mangle(tag), str_lit!("_heap")), acc);
                 let acc = put_generics_of(params, true, acc);
@@ -1080,7 +1080,7 @@ pub mod writing {
                 let acc = put_fields(in_heap(c), cdr(v), 0i64, true, acc);
                 let acc = put(str_lit!(") -> kayak_rt::data::DataAt<'static, "), acc);
                 let acc = put(heaped, acc);
-                let acc = put(string_append(str_lit!("> {\n    kayak_rt::data::data_heap::<"), string_append(heaped, string_append(str_lit!(", "), string_append(i, str_lit!(">("))))), acc);
+                let acc = put(kayak_rt::strings_appended(&[str_lit!("> {\n    kayak_rt::data::data_heap::<"), heaped, str_lit!(", "), i, str_lit!(">(")]), acc);
                 put(str_lit!(")\n}\n\n"), fields.call(acc))
             };
             let acc = if not(i64_eq(size(lived), 1i64)) {
@@ -1089,15 +1089,15 @@ pub mod writing {
                 let acc = put(str_lit!("pub fn "), acc);
                 let acc = put(string_append(mangle(tag), str_lit!("_in")), acc);
                 let acc = put(r#gen.call(str_lit!("Place_: kayak_rt::Holds<kayak_rt::data::DataBox>")), acc);
-                let acc = put(string_append(str_lit!("(place_: &"), string_append(at, str_lit!(" Place_"))), acc);
+                let acc = put(kayak_rt::strings_appended(&[str_lit!("(place_: &"), at, str_lit!(" Place_")]), acc);
                 let acc = if null_p(cdr(v)) {
                     acc
                 } else {
                     put_fields(c, cdr(v), 0i64, true, put(str_lit!(", "), acc))
                 };
-                let acc = put(string_append(str_lit!(") -> kayak_rt::data::DataAt<"), string_append(at, str_lit!(", "))), acc);
+                let acc = put(kayak_rt::strings_appended(&[str_lit!(") -> kayak_rt::data::DataAt<"), at, str_lit!(", ")]), acc);
                 let acc = put(str_lit!(">"), put(named, acc));
-                let acc = put(string_append(str_lit!(" {\n    kayak_rt::data::data_in::<"), string_append(named, string_append(str_lit!(", "), string_append(i, str_lit!(", _>(place_, "))))), acc);
+                let acc = put(kayak_rt::strings_appended(&[str_lit!(" {\n    kayak_rt::data::data_in::<"), named, str_lit!(", "), i, str_lit!(", _>(place_, ")]), acc);
                 put(str_lit!(")\n}\n\n"), fields.call(acc))
             };
             put_constructors(c, d, lived, params, cdr(variants), acc)
@@ -1123,9 +1123,9 @@ pub mod writing {
         let acc = if null_p(lived) {
             put_generics_of(params, true, acc)
         } else {
-            put(string_append(str_lit!("<"), string_append(words_of_sep(onto(map(kayak_rt::as_proc(lifetime), lived), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), p: Str| {
+            put(kayak_rt::strings_appended(&[str_lit!("<"), words_of_sep(onto(map(kayak_rt::as_proc(lifetime), lived), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), p: Str| {
                 string_append(camel(p), str_lit!(": Copy + 'static + kayak_rt::Trace"))
-            })), params)), str_lit!(", ")), str_lit!(">"))), acc)
+            })), params)), str_lit!(", ")), str_lit!(">")]), acc)
         };
         let acc = put(str_lit!(" {\n"), acc);
         let acc = put_variants(inner, cdr(xs), acc);
@@ -1144,7 +1144,7 @@ pub mod writing {
         if null_p(generic) {
             str_lit!("")
         } else {
-            string_append(str_lit!("<"), string_append(words_of_sep(generic, str_lit!(", ")), str_lit!(">")))
+            kayak_rt::strings_appended(&[str_lit!("<"), words_of_sep(generic, str_lit!(", ")), str_lit!(">")])
         }
     }
 
@@ -1155,7 +1155,7 @@ pub mod writing {
         string_append(camel(d), if null_p(args) {
             str_lit!("")
         } else {
-            string_append(str_lit!("<"), string_append(words_of_sep(args, str_lit!(", ")), str_lit!(">")))
+            kayak_rt::strings_appended(&[str_lit!("<"), words_of_sep(args, str_lit!(", ")), str_lit!(">")])
         })
     }
 
@@ -1165,9 +1165,9 @@ pub mod writing {
         if i64_eq(n, 0i64) {
             str_lit!("()")
         } else {
-            string_append(str_lit!("("), string_append(words_of_sep(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), i: i64| {
+            kayak_rt::strings_appended(&[str_lit!("("), words_of_sep(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), i: i64| {
                 string_append(str_lit!("f"), i64_to_string(i))
-            })), counting(0i64, n)), str_lit!(", ")), str_lit!(",)")))
+            })), counting(0i64, n)), str_lit!(", ")), str_lit!(",)")])
         }
     }
 
@@ -1180,18 +1180,18 @@ pub mod writing {
         } else {
             let v = items(car(variants));
             let i = i64_to_string(i64_minus(size(variants), 1i64));
-            let acc = put(string_append(str_lit!("impl"), string_append(data_generics(lived, params), string_append(str_lit!(" kayak_rt::data::Variant<"), string_append(i, string_append(str_lit!("> for "), string_append(data_named(d, lived, params), str_lit!(" {\n    type Fields = ("))))))), acc);
+            let acc = put(kayak_rt::strings_appended(&[str_lit!("impl"), data_generics(lived, params), str_lit!(" kayak_rt::data::Variant<"), i, str_lit!("> for "), data_named(d, lived, params), str_lit!(" {\n    type Fields = (")]), acc);
             let acc = put_types(c, cdr(v), acc);
             let acc = put(if null_p(cdr(v)) {
                 str_lit!(");\n")
             } else {
                 str_lit!(",);\n")
             }, acc);
-            let acc = put(string_append(str_lit!("    #[inline(always)]\n    fn tag() -> &'static kayak_rt::SymObj {\n        kayak_rt::tag_lit!(\""), string_append(sym_name(car(v)), str_lit!("\")\n    }\n}\n\n"))), acc);
+            let acc = put(kayak_rt::strings_appended(&[str_lit!("    #[inline(always)]\n    fn tag() -> &'static kayak_rt::SymObj {\n        kayak_rt::tag_lit!(\""), sym_name(car(v)), str_lit!("\")\n    }\n}\n\n")]), acc);
             let vn = variant_name(sym_name(car(v)));
-            let acc = put(string_append(str_lit!("#[allow(non_snake_case)]\nimpl"), string_append(data_generics(lived, params), string_append(str_lit!(" "), string_append(data_named(d, lived, params), str_lit!(" {\n"))))), acc);
-            let acc = put(string_append(str_lit!("    #[inline(always)]\n    pub fn __is_"), string_append(vn, string_append(str_lit!("(w: kayak_rt::data::DataAt<'_, Self>) -> bool {\n        w.is::<"), string_append(i, str_lit!(">()\n    }\n"))))), acc);
-            let acc = put(string_append(str_lit!("    #[inline(always)]\n    pub fn __"), string_append(vn, string_append(str_lit!("(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<"), string_append(i, string_append(str_lit!(">>::Fields {\n        w.fields::<"), string_append(i, str_lit!(">()\n    }\n}\n\n"))))))), acc);
+            let acc = put(kayak_rt::strings_appended(&[str_lit!("#[allow(non_snake_case)]\nimpl"), data_generics(lived, params), str_lit!(" "), data_named(d, lived, params), str_lit!(" {\n")]), acc);
+            let acc = put(kayak_rt::strings_appended(&[str_lit!("    #[inline(always)]\n    pub fn __is_"), vn, str_lit!("(w: kayak_rt::data::DataAt<'_, Self>) -> bool {\n        w.is::<"), i, str_lit!(">()\n    }\n")]), acc);
+            let acc = put(kayak_rt::strings_appended(&[str_lit!("    #[inline(always)]\n    pub fn __"), vn, str_lit!("(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<"), i, str_lit!(">>::Fields {\n        w.fields::<"), i, str_lit!(">()\n    }\n}\n\n")]), acc);
             put_variant_impls(c, d, lived, params, cdr(variants), acc)
         }
     }
@@ -1206,9 +1206,9 @@ pub mod writing {
                 let v = items(car(variants));
                 let n = size(cdr(v));
                 let i = i64_to_string(i64_minus(size(variants), 1i64));
-                (variants, acc) = (cdr(variants), put(string_append(str_lit!("if w.is::<"), string_append(i, string_append(str_lit!(">() {\n            let "), string_append(data_binds(n), string_append(str_lit!(" = w.fields::<"), string_append(i, string_append(str_lit!(">();\n            Self::"), string_append(camel(sym_name(car(v))), string_append(str_lit!("("), string_append(words_of_sep(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), k: i64| {
+                (variants, acc) = (cdr(variants), put(kayak_rt::strings_appended(&[str_lit!("if w.is::<"), i, str_lit!(">() {\n            let "), data_binds(n), str_lit!(" = w.fields::<"), i, str_lit!(">();\n            Self::"), camel(sym_name(car(v))), str_lit!("("), words_of_sep(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), k: i64| {
                     string_append(str_lit!("f"), i64_to_string(k))
-                })), counting(0i64, n)), str_lit!(", ")), str_lit!(")\n        } else "))))))))))), acc));
+                })), counting(0i64, n)), str_lit!(", ")), str_lit!(")\n        } else ")]), acc));
                 continue;
             }
         }
@@ -1221,7 +1221,7 @@ pub mod writing {
                 return acc;
             } else {
                 let i = i64_to_string(i64_minus(size(variants), 1i64));
-                (variants, acc) = (cdr(variants), put(string_append(str_lit!("        if w.is::<"), string_append(i, string_append(str_lit!(">() { "), string_append(what, string_append(str_lit!("(w.obj::<"), string_append(i, str_lit!(">()); }\n"))))))), acc));
+                (variants, acc) = (cdr(variants), put(kayak_rt::strings_appended(&[str_lit!("        if w.is::<"), i, str_lit!(">() { "), what, str_lit!("(w.obj::<"), i, str_lit!(">()); }\n")]), acc));
                 continue;
             }
         }
@@ -1234,7 +1234,7 @@ pub mod writing {
                 return acc;
             } else {
                 let i = i64_to_string(i64_minus(size(variants), 1i64));
-                (variants, acc) = (cdr(variants), put(string_append(str_lit!("        if w.is::<"), string_append(i, str_lit!(">() { return true; }\n"))), acc));
+                (variants, acc) = (cdr(variants), put(kayak_rt::strings_appended(&[str_lit!("        if w.is::<"), i, str_lit!(">() { return true; }\n")]), acc));
                 continue;
             }
         }
@@ -1244,7 +1244,7 @@ pub mod writing {
     /// objects, Fixpt's sum of a product; what they reach traced (C479);
     /// its object as a union holds it.
     pub fn put_data_impl(d: Str, lived: Strings, params: Strings, variants: Sexps, acc: Chars) -> Chars {
-        let acc = put(string_append(str_lit!("impl"), string_append(data_generics(lived, params), string_append(str_lit!(" kayak_rt::data::Datatype for "), string_append(data_named(d, lived, params), str_lit!(" {\n"))))), acc);
+        let acc = put(kayak_rt::strings_appended(&[str_lit!("impl"), data_generics(lived, params), str_lit!(" kayak_rt::data::Datatype for "), data_named(d, lived, params), str_lit!(" {\n")]), acc);
         let acc = put(str_lit!("    #[inline]\n    fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {\n        "), acc);
         let acc = if null_p(variants) {
             put(str_lit!("let _ = w;\n        "), acc)
@@ -1285,15 +1285,15 @@ pub mod writing {
         let acc = put(string_append(str_lit!("impl"), if null_p(params) {
             str_lit!("")
         } else {
-            string_append(str_lit!("<"), string_append(words_of_sep(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), p: Str| {
+            kayak_rt::strings_appended(&[str_lit!("<"), words_of_sep(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), p: Str| {
                 string_append(camel(p), str_lit!(": Copy + 'static + kayak_rt::Trace"))
-            })), params), str_lit!(", ")), str_lit!(">")))
+            })), params), str_lit!(", ")), str_lit!(">")])
         }), acc);
         let acc = put(string_append(str_lit!(" kayak_rt::Trace for "), camel(t)), acc);
         let acc = if null_p(params) {
             acc
         } else {
-            put(string_append(str_lit!("<"), string_append(words_of_sep(map(kayak_rt::as_proc(camel), params), str_lit!(", ")), str_lit!(">"))), acc)
+            put(kayak_rt::strings_appended(&[str_lit!("<"), words_of_sep(map(kayak_rt::as_proc(camel), params), str_lit!(", ")), str_lit!(">")]), acc)
         };
         let acc = put(str_lit!(" {\n    type Stored = <"), acc);
         let acc = put_type(c, second(xs), acc);
@@ -1562,21 +1562,21 @@ pub mod writing {
         })), counting(0i64, n));
         if (product && i64_gt(n, 0i64)) {
             put(str_lit!(");\n\n"), put(string_list_append(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), i: i64| {
-                string_append(str_lit!(", A"), string_append(i64_to_string(i), string_append(str_lit!(" "), i64_to_string(i))))
+                kayak_rt::strings_appended(&[str_lit!(", A"), i64_to_string(i), str_lit!(" "), i64_to_string(i)])
             })), counting(0i64, n))), put(string_append(str_lit!("kayak_rt::trace_product!("), name), acc)))
         } else {
             let acc = put(string_append(str_lit!("impl"), if i64_eq(n, 0i64) {
                 str_lit!("")
             } else {
-                string_append(str_lit!("<"), string_append(words_of_sep(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), a: Str| {
+                kayak_rt::strings_appended(&[str_lit!("<"), words_of_sep(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), a: Str| {
                     string_append(a, str_lit!(": kayak_rt::Trace"))
-                })), ps), str_lit!(", ")), str_lit!(">")))
+                })), ps), str_lit!(", ")), str_lit!(">")])
             }), acc);
             let acc = put(string_append(str_lit!(" kayak_rt::Trace for "), name), acc);
             let acc = if i64_eq(n, 0i64) {
                 acc
             } else {
-                put(string_append(str_lit!("<"), string_append(words_of_sep(ps, str_lit!(", ")), str_lit!(">"))), acc)
+                put(kayak_rt::strings_appended(&[str_lit!("<"), words_of_sep(ps, str_lit!(", ")), str_lit!(">")]), acc)
             };
             let acc = put(str_lit!(" {\n    kayak_rt::trace_whole!();\n    fn trace<'a>(self, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {\n"), acc);
             put(str_lit!("    }\n}\n\n"), if product {
@@ -1585,7 +1585,7 @@ pub mod writing {
                 put(str_lit!("        let _ = t;\n        match self {}\n"), acc)
             } else {
                 put(str_lit!("        }\n"), put(string_list_append(map(kayak_rt::as_proc(kayak_rt::closure1s((name,), |(name,), l: Str| {
-                    string_append(str_lit!("            "), string_append(name, string_append(str_lit!("::"), string_append(variant_name(l), str_lit!("(x) => kayak_rt::Trace::trace(x, t),\n")))))
+                    kayak_rt::strings_appended(&[str_lit!("            "), name, str_lit!("::"), variant_name(l), str_lit!("(x) => kayak_rt::Trace::trace(x, t),\n")])
                 })), labels)), put(str_lit!("        match self {\n"), acc)))
             })
         }
@@ -1668,16 +1668,16 @@ pub mod writing {
                 let acc = if null_p(lived) {
                     put_generics_of(params, true, acc)
                 } else {
-                    put(string_append(str_lit!("<"), string_append(words_of_sep(onto(map(kayak_rt::as_proc(lifetime), lived), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), p: Str| {
+                    put(kayak_rt::strings_appended(&[str_lit!("<"), words_of_sep(onto(map(kayak_rt::as_proc(lifetime), lived), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), p: Str| {
                         string_append(camel(p), str_lit!(": Copy + 'static + kayak_rt::Trace"))
-                    })), params)), str_lit!(", ")), str_lit!(">"))), acc)
+                    })), params)), str_lit!(", ")), str_lit!(">")]), acc)
                 };
                 let acc = put(str_lit!(" Show for "), acc);
                 let acc = put(camel(d), acc);
                 let acc = if null_p(lived) {
                     put_generics_of(params, false, acc)
                 } else {
-                    put(string_append(str_lit!("<"), string_append(words_of_sep(onto(map(kayak_rt::as_proc(lifetime), lived), map(kayak_rt::as_proc(camel), params)), str_lit!(", ")), str_lit!(">"))), acc)
+                    put(kayak_rt::strings_appended(&[str_lit!("<"), words_of_sep(onto(map(kayak_rt::as_proc(lifetime), lived), map(kayak_rt::as_proc(camel), params)), str_lit!(", ")), str_lit!(">")]), acc)
                 };
                 let acc = put(str_lit!(" {\n    fn show(&self, out: &mut String) {\n        match self {\n"), acc);
                 let acc = put_show_arms(d, cdr(xs), acc);
@@ -2141,7 +2141,7 @@ pub mod writing {
             acc
         } else {
             put(str_lit!("]);\n\n"), put(words_of_sep(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), t: Str| {
-                string_append(str_lit!("\""), string_append(t, str_lit!("\"")))
+                kayak_rt::strings_appended(&[str_lit!("\""), t, str_lit!("\"")])
             })), tags), str_lit!(", ")), put(str_lit!("const _: () = kayak_rt::tags_apart_from_runtime(&["), acc)))
         }
     }
@@ -2322,7 +2322,7 @@ pub mod writing {
             let acc = if null_p(params) {
                 acc
             } else {
-                put(string_append(str_lit!("<"), string_append(words_of_sep(params, str_lit!(", ")), str_lit!(">"))), acc)
+                put(kayak_rt::strings_appended(&[str_lit!("<"), words_of_sep(params, str_lit!(", ")), str_lit!(">")]), acc)
             };
             let acc = put(str_lit!(" = "), acc);
             let acc = put_type(inner, third(xs), acc);
@@ -2419,7 +2419,7 @@ pub mod writing {
                 inner
             } else { kayak_rt::data::no_variant() }
         }, map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), f: kayak_rt::data::DataAt<'static, Sexp>| {
-            string_append(str_lit!("%maker-abbrev "), string_append(sym_name(second(items(f))), string_append(str_lit!(" "), show_sexp(third(items(f))))))
+            kayak_rt::strings_appended(&[str_lit!("%maker-abbrev "), sym_name(second(items(f))), str_lit!(" "), show_sexp(third(items(f)))])
         })), abbrevs));
         let defs = map(kayak_rt::as_proc(kayak_rt::closure1s((c,), |(c,), d: kayak_rt::data::DataAt<'static, Sexp>| {
             let ys = items(d);
@@ -2510,7 +2510,7 @@ pub mod writing {
         let body = onto(body, head);
         let acc = put(concat_strings(kayak_rt::heap_cons(str_lit!("pub struct "), kayak_rt::heap_cons(named, kayak_rt::heap_cons(str_lit!("(pub &"), kayak_rt::heap_cons(lifetime(p), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(pt, kayak_rt::heap_cons(str_lit!(", pub &"), kayak_rt::heap_cons(lifetime(p), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(state_path, kayak_rt::heap_cons(str_lit!(");\n\n"), kayak_rt::heap_cons(str_lit!("impl<"), kayak_rt::heap_cons(lifetime(p), kayak_rt::heap_cons(str_lit!(", "), kayak_rt::heap_cons(pt, kayak_rt::heap_cons(str_lit!("> Clone for "), kayak_rt::heap_cons(named, kayak_rt::heap_cons(str_lit!(" {\n    fn clone(&self) -> Self {\n        *self\n    }\n}\n\n"), kayak_rt::heap_cons(str_lit!("impl<"), kayak_rt::heap_cons(lifetime(p), kayak_rt::heap_cons(str_lit!(", "), kayak_rt::heap_cons(pt, kayak_rt::heap_cons(str_lit!("> Copy for "), kayak_rt::heap_cons(named, kayak_rt::heap_cons(str_lit!(" {}\n\n"), kayak_rt::heap_cons(str_lit!("impl<"), kayak_rt::heap_cons(lifetime(p), kayak_rt::heap_cons(str_lit!(", "), kayak_rt::heap_cons(pt, kayak_rt::heap_cons(str_lit!(": kayak_rt::Visit> kayak_rt::Trace for "), kayak_rt::heap_cons(named, kayak_rt::heap_cons(str_lit!(" {\n    kayak_rt::trace_whole!();\n"), kayak_rt::heap_cons(str_lit!("    fn trace<'a>(self, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {\n"), kayak_rt::heap_cons(str_lit!("        kayak_rt::Trace::trace(self.0, t);\n        kayak_rt::Trace::trace(self.1, t);\n    }\n}\n\n"), kayak_rt::nil()))))))))))))))))))))))))))))))))))), acc);
         let acc = put_module_around(c, name, body, acc);
-        let acc = put(string_append(str_lit!(" "), string_append(named, str_lit!(" {\n"))), put_place_generics(c, name, binders, nil::<Str>(), kayak_rt::heap_cons(p, kayak_rt::nil()), put(str_lit!("impl"), acc)));
+        let acc = put(kayak_rt::strings_appended(&[str_lit!(" "), named, str_lit!(" {\n")]), put_place_generics(c, name, binders, nil::<Str>(), kayak_rt::heap_cons(p, kayak_rt::nil()), put(str_lit!("impl"), acc)));
         let acc = put_sep(kayak_rt::as_proc(kayak_rt::closure2s((name, siblings, c, cp,), |(name, siblings, c, cp,), d: kayak_rt::data::DataAt<'static, Sexp>, acc: Chars| {
             let ys = items(d);
             let t = unpoly(second(ys));
@@ -2641,7 +2641,7 @@ pub mod writing {
                         let n = sym_name(second(items(f)));
                         concat(map(kayak_rt::as_proc(kayak_rt::closure1s((n,), |(n,), g: kayak_rt::data::DataAt<'static, Sexp>| {
                             if head_is_p(g, str_lit!("define-datatype")) {
-                                tags_noted(cdr(cdr(items(g))), string_append(n, string_append(str_lit!(".."), type_head_name(second(items(g))))), nil::<kayak_rt::data::DataAt<'static, Tagof>>())
+                                tags_noted(cdr(cdr(items(g))), kayak_rt::strings_appended(&[n, str_lit!(".."), type_head_name(second(items(g)))]), nil::<kayak_rt::data::DataAt<'static, Tagof>>())
                             } else {
                                 nil::<kayak_rt::data::DataAt<'static, Tagof>>()
                             }

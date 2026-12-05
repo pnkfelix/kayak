@@ -21,12 +21,12 @@ pub fn describe(s: kayak_rt::data::DataAt<'static, Shape>) -> Str {
         string_append(str_lit!("circle "), i64_to_string(r))
     } else if Shape::__is_Rect(tagcase_) {
         let (w, h,) = Shape::__Rect(tagcase_);
-        string_append(str_lit!("rect "), string_append(i64_to_string(w), string_append(str_lit!("x"), i64_to_string(h))))
+        kayak_rt::strings_appended(&[str_lit!("rect "), i64_to_string(w), str_lit!("x"), i64_to_string(h)])
     } else { kayak_rt::data::no_variant() }
 }
 
 pub fn main() -> Str {
     let ss = the::<Shapes>(kayak_rt::heap_cons(circle(2i64), kayak_rt::heap_cons(rect(3i64, 4i64), kayak_rt::nil())));
-    string_append(describe(car(ss)), string_append(str_lit!(", "), string_append(describe(car(cdr(ss))), string_append(str_lit!(": "), i64_to_string(total(ss))))))
+    kayak_rt::strings_appended(&[describe(car(ss)), str_lit!(", "), describe(car(cdr(ss))), str_lit!(": "), i64_to_string(total(ss))])
 }
 

@@ -105,7 +105,7 @@ pub fn reserve() -> Ref<i64> {
 
 #[inline]
 pub fn quoted(n: i64) -> Str {
-    string_append(str_lit!("`"), string_append(routine_name(n), str_lit!("`")))
+    kayak_rt::strings_appended(&[str_lit!("`"), routine_name(n), str_lit!("`")])
 }
 
 #[inline]
@@ -1146,7 +1146,7 @@ pub fn prim_run_x(n: i64, p: i64, count: i64) -> i64 {
         underflow_trap_x(n);
         next()
     } else if (i64_lt(count, prim_min(p)) || (i64_gt_eq(prim_max(p), 0i64) && i64_gt(count, prim_max(p)))) {
-        trap_x(string_append(str_lit!("`"), string_append(prim_name(p), string_append(str_lit!("` given "), string_append(i64_to_string(count), str_lit!(" argument(s)"))))));
+        trap_x(kayak_rt::strings_appended(&[str_lit!("`"), prim_name(p), str_lit!("` given "), i64_to_string(count), str_lit!(" argument(s)")]));
         next()
     } else {
         let u = safepoint_x();
@@ -1509,7 +1509,7 @@ pub fn routine_x(mut n: i64) -> i64 {
             trap_x(string_append(str_lit!("no routine is numbered "), i64_to_string(n)));
             return next();
         } else {
-            trap_x(string_append(str_lit!("tier 1 has no routine "), string_append(routine_name(n), str_lit!(" yet (C122)"))));
+            trap_x(kayak_rt::strings_appended(&[str_lit!("tier 1 has no routine "), routine_name(n), str_lit!(" yet (C122)")]));
             return next();
         }
     }
@@ -2218,7 +2218,7 @@ pub fn given_shown(mut i: i64, mut acc: Str) -> Str {
             (i, acc) = (i64_plus(i, 1i64), if i64_eq(n, 0i64) {
                 acc
             } else {
-                string_append(acc, string_append(str_lit!("  "), string_append(if i64_lt(i, 62i64) {
+                kayak_rt::strings_appended(&[acc, str_lit!("  "), if i64_lt(i, 62i64) {
                     routine_name(i)
                 } else if i64_eq(i, 62i64) {
                     str_lit!("register code, resumed")
@@ -2228,7 +2228,7 @@ pub fn given_shown(mut i: i64, mut acc: Str) -> Str {
                     string_append(str_lit!("register "), nth_name(rop_names(), i64_minus(i, 1600i64)))
                 } else {
                     pdef_of(prims(), i64_minus(i, 64i64))
-                }, string_append(str_lit!(" "), string_append(i64_to_string(n), str_lit!("\n"))))))
+                }, str_lit!(" "), i64_to_string(n), str_lit!("\n")])
             });
             continue;
         }

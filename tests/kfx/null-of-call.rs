@@ -23,14 +23,14 @@ pub fn has_p(xs: List<i64>, n: i64) -> bool {
 }
 
 pub fn main() -> Str {
-    string_append(if has_p(kayak_rt::heap_cons(1i64, kayak_rt::heap_cons(2i64, kayak_rt::heap_cons(3i64, kayak_rt::nil()))), 2i64) {
+    kayak_rt::strings_appended(&[if has_p(kayak_rt::heap_cons(1i64, kayak_rt::heap_cons(2i64, kayak_rt::heap_cons(3i64, kayak_rt::nil()))), 2i64) {
         str_lit!("yes")
     } else {
         str_lit!("no")
-    }, string_append(str_lit!(" "), if has_p(kayak_rt::heap_cons(1i64, kayak_rt::heap_cons(2i64, kayak_rt::heap_cons(3i64, kayak_rt::nil()))), 5i64) {
+    }, str_lit!(" "), if has_p(kayak_rt::heap_cons(1i64, kayak_rt::heap_cons(2i64, kayak_rt::heap_cons(3i64, kayak_rt::nil()))), 5i64) {
         str_lit!("yes")
     } else {
         str_lit!("no")
-    }))
+    }])
 }
 

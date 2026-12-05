@@ -41,18 +41,18 @@ pub fn via3(g: kayak_rt::Proc2s<'static, Int, Int, Int>) -> Int {
 }
 
 pub fn main() -> Str {
-    string_append(int_to_string(if here_p() {
+    kayak_rt::strings_appended(&[int_to_string(if here_p() {
         via()
     } else {
         int_lit(42)
-    }), string_append(str_lit!(" "), string_append(int_to_string(if here_p() {
+    }), str_lit!(" "), int_to_string(if here_p() {
         via2(adder())
     } else {
         int_lit(42)
-    }), string_append(str_lit!(" "), int_to_string(if here_p() {
+    }), str_lit!(" "), int_to_string(if here_p() {
         via3(adder())
     } else {
         int_lit(42)
-    })))))
+    })])
 }
 

@@ -240,7 +240,7 @@ pub fn form_type(v: kayak_rt::data::DataAt<'static, Cv>, form: kayak_rt::data::D
                 let tagcase_ = sc;
                 if Scheme::__is_Scheme(tagcase_) {
                     let (tvars, t,) = Scheme::__Scheme(tagcase_);
-                    string_append(n, string_append(str_lit!(" : "), string_append(show_ty(new_state(), t), str_lit!(" ! pure"))))
+                    kayak_rt::strings_appended(&[n, str_lit!(" : "), show_ty(new_state(), t), str_lit!(" ! pure")])
                 } else { kayak_rt::data::no_variant() }
             } else { kayak_rt::data::no_variant() }
         }
@@ -250,7 +250,7 @@ pub fn form_type(v: kayak_rt::data::DataAt<'static, Cv>, form: kayak_rt::data::D
         let tagcase_ = expressions::synth(at(v, str_lit!("a top-level expression"), nil::<Str>()), new_state(), form);
         if Res::__is_Res(tagcase_) {
             let (t, es, s,) = Res::__Res(tagcase_);
-            string_append(str_lit!(" : "), string_append(show_ty(s, t), string_append(str_lit!(" ! "), show_effs(es))))
+            kayak_rt::strings_appended(&[str_lit!(" : "), show_ty(s, t), str_lit!(" ! "), show_effs(es)])
         } else { kayak_rt::data::no_variant() }
     }
 }

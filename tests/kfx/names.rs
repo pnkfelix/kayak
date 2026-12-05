@@ -21,7 +21,7 @@ pub fn i64_to_yes(n: i64) -> Str {
 
 #[inline]
 pub fn _lt_plus_gt(a: Str, b: Str) -> Str {
-    string_append(a, string_append(str_lit!("+"), b))
+    kayak_rt::strings_appended(&[a, str_lit!("+"), b])
 }
 
 #[inline]

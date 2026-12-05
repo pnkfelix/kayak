@@ -172,14 +172,14 @@ pub mod kc_l0 {
         if (i64_gt(k, 1152921504606846975i64) || i64_lt(k, -1152921504606846976i64)) {
             l0_bigint_term(i64_to_string(k))
         } else {
-            string_append(str_lit!("(int "), string_append(i64_to_string(k), str_lit!(")")))
+            kayak_rt::strings_appended(&[str_lit!("(int "), i64_to_string(k), str_lit!(")")])
         }
     }
 
     // A bignum's term, of its decimal digits: `(bigint "DIGITS")`.
     #[inline]
     pub fn l0_bigint_term(t: Str) -> Str {
-        string_append(str_lit!("(bigint \""), string_append(t, str_lit!("\")")))
+        kayak_rt::strings_appended(&[str_lit!("(bigint \""), t, str_lit!("\")")])
     }
 
     // A standard variadic operation as a value (C624), a procedure of the list
@@ -202,7 +202,7 @@ pub mod kc_l0 {
     // it, made where it is met (the back end makes no constant of one).
     #[inline]
     pub fn l0_real_term(t: Str) -> Str {
-        string_append(str_lit!("(prim %f64-literal (string "), string_append(kc_datum().call(str(t, str_lit!(""), 0i64)), str_lit!("))")))
+        kayak_rt::strings_appended(&[str_lit!("(prim %f64-literal (string "), kc_datum().call(str(t, str_lit!(""), 0i64)), str_lit!("))")])
     }
 
     /// A sum's tag as written, as the checker reads it (`label-of`): a
@@ -215,7 +215,7 @@ pub mod kc_l0 {
 
     #[inline]
     pub fn not_yet(path: Str, what: Str) -> Str {
-        error(string_append(str_lit!("kc: "), string_append(path, string_append(str_lit!(": not yet: "), what))));
+        error(kayak_rt::strings_appended(&[str_lit!("kc: "), path, str_lit!(": not yet: "), what]));
         str_lit!("")
     }
 
@@ -234,10 +234,10 @@ pub mod kc_l0 {
             l0_real_term(t)
         } else if Sexp::__is_Chr(tagcase_) {
             let (c, f, p,) = Sexp::__Chr(tagcase_);
-            string_append(str_lit!("(char "), string_append(i64_to_string(char_to_i64(c)), str_lit!(")")))
+            kayak_rt::strings_appended(&[str_lit!("(char "), i64_to_string(char_to_i64(c)), str_lit!(")")])
         } else if Sexp::__is_Str(tagcase_) {
             let (s, f, p,) = Sexp::__Str(tagcase_);
-            string_append(str_lit!("(string "), string_append(kc_datum().call(d), str_lit!(")")))
+            kayak_rt::strings_appended(&[str_lit!("(string "), kc_datum().call(d), str_lit!(")")])
         } else if Sexp::__is_Sym(tagcase_) {
             let (n, f, p,) = Sexp::__Sym(tagcase_);
             if string_eq_p(n, str_lit!("#t")) {
@@ -247,7 +247,7 @@ pub mod kc_l0 {
             } else if string_eq_p(n, str_lit!("#u")) {
                 str_lit!("(unit)")
             } else {
-                string_append(str_lit!("(symbol "), string_append(kc_datum().call(str(n, str_lit!(""), 0i64)), str_lit!(")")))
+                kayak_rt::strings_appended(&[str_lit!("(symbol "), kc_datum().call(str(n, str_lit!(""), 0i64)), str_lit!(")")])
             }
         } else if Sexp::__is_Lst(tagcase_) {
             let (ys, f, l, p,) = Sexp::__Lst(tagcase_);
@@ -870,10 +870,10 @@ pub mod kc_l0 {
                 return l0_made(l0_real_term(t), next);
             } else if Sexp::__is_Chr(tagcase_) {
                 let (c, f, p,) = Sexp::__Chr(tagcase_);
-                return l0_made(string_append(str_lit!("(char "), string_append(i64_to_string(char_to_i64(c)), str_lit!(")"))), next);
+                return l0_made(kayak_rt::strings_appended(&[str_lit!("(char "), i64_to_string(char_to_i64(c)), str_lit!(")")]), next);
             } else if Sexp::__is_Str(tagcase_) {
                 let (t, f, p,) = Sexp::__Str(tagcase_);
-                return l0_made(string_append(str_lit!("(string "), string_append(kc_datum().call(e), str_lit!(")"))), next);
+                return l0_made(kayak_rt::strings_appended(&[str_lit!("(string "), kc_datum().call(e), str_lit!(")")]), next);
             } else if Sexp::__is_Sym(tagcase_) {
                 let (n, f, p,) = Sexp::__Sym(tagcase_);
                 let k = l0_number_of(n, env);
@@ -889,7 +889,7 @@ pub mod kc_l0 {
                 } else if string_eq_p(n, str_lit!("#u")) {
                     return l0_made(str_lit!("(unit)"), next);
                 } else if string_eq_p(l0_global_kind(n, scope), str_lit!("value")) {
-                    return l0_made(string_append(str_lit!("(gvar "), string_append(n, str_lit!(")"))), next);
+                    return l0_made(kayak_rt::strings_appended(&[str_lit!("(gvar "), n, str_lit!(")")]), next);
                 } else if string_eq_p(l0_global_kind(n, scope), str_lit!("proc")) {
                     return l0_made(string_list_append(kayak_rt::heap_cons(str_lit!("(gproc "), kayak_rt::heap_cons(n, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(l0_global_arity(n, scope)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))))), next);
                 } else if string_eq_p(n, str_lit!("nil")) {
@@ -1027,7 +1027,7 @@ pub mod kc_l0 {
                         if L0Made::__is_L0Made(tagcase_) {
                             let (b, n1,) = L0Made::__L0Made(tagcase_);
                             let body = car(read_all(b, str_lit!("l0"), 1i64));
-                            let own = l0_numbers_of(items(car(read_all(string_append(str_lit!("("), string_append(ps, str_lit!(")"))), str_lit!("l0"), 1i64))));
+                            let own = l0_numbers_of(items(car(read_all(kayak_rt::strings_appended(&[str_lit!("("), ps, str_lit!(")")]), str_lit!("l0"), 1i64))));
                             let free = l0_free(reverse(l0_used(body, nil::<kayak_rt::data::DataAt<'static, Sexp>>())), onto(own, l0_let_bound(body, nil::<i64>())), nil::<kayak_rt::data::DataAt<'static, Sexp>>());
                             return l0_made(string_list_append(kayak_rt::heap_cons(str_lit!("(lambda "), kayak_rt::heap_cons(i64_to_string(next), kayak_rt::heap_cons(str_lit!(" ("), kayak_rt::heap_cons(ps, kayak_rt::heap_cons(str_lit!(") ("), kayak_rt::heap_cons(words_of(map(kc_datum(), free)), kayak_rt::heap_cons(str_lit!(") "), kayak_rt::heap_cons(b, kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))))))))), n1);
                         } else { kayak_rt::data::no_variant() }
@@ -1053,7 +1053,7 @@ pub mod kc_l0 {
                         false
                     }
                 }) {
-                    return l0_made(string_append(str_lit!("(symbol "), string_append(kc_datum().call(str(sym_name(second(xs)), str_lit!(""), 0i64)), str_lit!(")"))), next);
+                    return l0_made(kayak_rt::strings_appended(&[str_lit!("(symbol "), kc_datum().call(str(sym_name(second(xs)), str_lit!(""), 0i64)), str_lit!(")")]), next);
                 } else if (string_eq_p(h, str_lit!("let")) && i64_gt_eq(size(xs), 3i64) && {
                     let tagcase_ = second(xs);
                     if Sexp::__is_Lst(tagcase_) {
@@ -1640,11 +1640,11 @@ pub mod kc_l0 {
                 };
                 if L0Made::__is_L0Made(tagcase_) {
                     let (tail, n1,) = L0Made::__L0Made(tagcase_);
-                    return l0_made(string_append(string_list_append(reverse(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), s: Str| {
+                    return l0_made(kayak_rt::strings_appended(&[string_list_append(reverse(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), s: Str| {
                         string_append(str_lit!("(prim "), s)
-                    })), done))), string_append(string_append(str_lit!(" "), tail), string_list_append(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), s: Str| {
+                    })), done))), str_lit!(" "), tail, string_list_append(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), s: Str| {
                         str_lit!(")")
-                    })), done)))), n1);
+                    })), done))]), n1);
                 } else { kayak_rt::data::no_variant() }
             } else {
                 let y = car(ys);
@@ -1717,7 +1717,7 @@ pub mod kc_l0 {
                 if (not(null_p(done)) && null_p(cdr(done))) {
                     return l0_made(car(done), next);
                 } else {
-                    return l0_made(string_append(str_lit!("(seq "), string_append(words_of(reverse(done)), str_lit!(")"))), next);
+                    return l0_made(kayak_rt::strings_appended(&[str_lit!("(seq "), words_of(reverse(done)), str_lit!(")")]), next);
                 }
             } else {
                 let tagcase_ = l0_of(path, scope, env, next, car(es));
@@ -1751,7 +1751,7 @@ pub mod kc_l0 {
                 let tagcase_ = l0_of(path, scope, nil::<kayak_rt::data::DataAt<'static, kc_l0::L0Bound>>(), 0i64, f);
                 if L0Made::__is_L0Made(tagcase_) {
                     let (t, n,) = L0Made::__L0Made(tagcase_);
-                    string_append(str_lit!("(expr "), string_append(l0_run(t, n), str_lit!(")")))
+                    kayak_rt::strings_appended(&[str_lit!("(expr "), l0_run(t, n), str_lit!(")")])
                 } else { kayak_rt::data::no_variant() }
             } else {
                 let l = lambda_of().call(define_value().call(f));

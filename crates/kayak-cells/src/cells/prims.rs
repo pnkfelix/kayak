@@ -644,7 +644,7 @@ pub fn fixed_prim(t: Str, op: Str, a: kayak_rt::data::DataAt<'static, Val>, b: k
         } else if string_eq_p(op, str_lit!(">=")) {
             flag(_gt_eq(x, y))
         } else {
-            failed_with_x(string_append(str_lit!("the engine has no primitive "), string_append(t, op)));
+            failed_with_x(kayak_rt::strings_appended(&[str_lit!("the engine has no primitive "), t, op]));
             v_unit()
         }
     }

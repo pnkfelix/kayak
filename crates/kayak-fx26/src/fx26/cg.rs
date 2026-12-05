@@ -3457,7 +3457,7 @@ pub fn filed_place_written(p: i64) -> Str {
     if i64_eq(k, 0i64) {
         i64_to_string(p)
     } else {
-        string_append(i64_to_string(k), string_append(str_lit!(":"), i64_to_string(p)))
+        kayak_rt::strings_appended(&[i64_to_string(k), str_lit!(":"), i64_to_string(p)])
     }
 }
 
@@ -7224,7 +7224,7 @@ pub fn lit_escaped(s: Str, quote: char) -> Str {
     list_to_string(concat(map(kayak_rt::as_proc(kayak_rt::closure1s((quote,), |(quote,), ch: char| {
         let k = char_to_i64(ch);
         if (char_eq_p(ch, quote) || i64_eq(k, 92i64) || i64_lt(k, 32i64) || i64_gt(k, 126i64)) {
-            string_chars(string_append(str_lit!("\\x"), string_append(hex(k), str_lit!(";"))))
+            string_chars(kayak_rt::strings_appended(&[str_lit!("\\x"), hex(k), str_lit!(";")]))
         } else {
             the::<Chars>(kayak_rt::heap_cons(ch, kayak_rt::nil()))
         }
@@ -7329,7 +7329,7 @@ pub fn lit_text(l: kayak_rt::data::DataAt<'static, Lit>) -> Str {
         str_lit!("()")
     } else if Lit::__is_LStr(tagcase_) {
         let (s,) = Lit::__LStr(tagcase_);
-        string_append(str_lit!("\""), string_append(lit_escaped(s, '"'), str_lit!("\"")))
+        kayak_rt::strings_appended(&[str_lit!("\""), lit_escaped(s, '"'), str_lit!("\"")])
     } else if Lit::__is_LChar(tagcase_) {
         let (ch,) = Lit::__LChar(tagcase_);
         string_append(str_lit!("#\\x"), hex(char_to_i64(ch)))
@@ -7338,19 +7338,19 @@ pub fn lit_text(l: kayak_rt::data::DataAt<'static, Lit>) -> Str {
         string_append(str_lit!("#f64x"), hex_bits(b, 16i64, nil::<char>()))
     } else if Lit::__is_LSym(tagcase_) {
         let (s,) = Lit::__LSym(tagcase_);
-        string_append(str_lit!("|"), string_append(lit_escaped(s, '|'), str_lit!("|")))
+        kayak_rt::strings_appended(&[str_lit!("|"), lit_escaped(s, '|'), str_lit!("|")])
     } else if Lit::__is_LPair(tagcase_) {
         let (a, d,) = Lit::__LPair(tagcase_);
-        string_append(str_lit!("("), string_append(lit_text(a), string_append(str_lit!(" . "), string_append(lit_text(d), str_lit!(")")))))
+        kayak_rt::strings_appended(&[str_lit!("("), lit_text(a), str_lit!(" . "), lit_text(d), str_lit!(")")])
     } else if Lit::__is_LWord(tagcase_) {
         let (w,) = Lit::__LWord(tagcase_);
         string_append(str_lit!("word "), shown_name(w))
     } else if Lit::__is_LQuoted(tagcase_) {
         let (n,) = Lit::__LQuoted(tagcase_);
-        string_append(q_open(), string_append(i64_to_string(n), q_close()))
+        kayak_rt::strings_appended(&[q_open(), i64_to_string(n), q_close()])
     } else if Lit::__is_LFrozen(tagcase_) {
         let (kind, fs,) = Lit::__LFrozen(tagcase_);
-        string_append(str_lit!("#bloblet("), string_append(kind, string_append(str_lit!(" (#trailer "), string_append(i64_to_string(i64_plus(1i64, size(fs))), string_append(lits_text(fs), str_lit!(") #u8())"))))))
+        kayak_rt::strings_appended(&[str_lit!("#bloblet("), kind, str_lit!(" (#trailer "), i64_to_string(i64_plus(1i64, size(fs))), lits_text(fs), str_lit!(") #u8())")])
     } else { kayak_rt::data::no_variant() }
 }
 
@@ -7359,7 +7359,7 @@ pub fn lits_text(ls: List<kayak_rt::data::DataAt<'static, Lit>>) -> Str {
     if null_p(ls) {
         str_lit!("")
     } else {
-        string_append(str_lit!(" "), string_append(lit_text(car(ls)), lits_text(cdr(ls))))
+        kayak_rt::strings_appended(&[str_lit!(" "), lit_text(car(ls)), lits_text(cdr(ls))])
     }
 }
 
@@ -7504,7 +7504,7 @@ pub fn second_opnd(os: List<kayak_rt::data::DataAt<'static, Opnd>>) -> kayak_rt:
 
 #[inline]
 pub fn line(at: i64, text: Str) -> Str {
-    string_append(str_lit!("  "), string_append(padded(at), string_append(str_lit!(": "), text)))
+    kayak_rt::strings_appended(&[str_lit!("  "), padded(at), str_lit!(": "), text])
 }
 
 #[inline]
@@ -7561,12 +7561,12 @@ pub fn words_said(os: List<kayak_rt::data::DataAt<'static, Opnd>>) -> Strings {
 
 pub fn ins_text(r: Str, os: List<kayak_rt::data::DataAt<'static, Opnd>>) -> Str {
     if string_eq_p(r, str_lit!("closure")) {
-        string_append(str_lit!("closure "), string_append(opnd_text(car(os)), string_append(str_lit!(" over "), opnd_text(second_opnd(os)))))
+        kayak_rt::strings_appended(&[str_lit!("closure "), opnd_text(car(os)), str_lit!(" over "), opnd_text(second_opnd(os))])
     } else {
         if null_p(os) {
             r
         } else {
-            string_append(r, string_append(str_lit!(" "), put_sep_words(map(kayak_rt::as_proc(opnd_text), os))))
+            kayak_rt::strings_appended(&[r, str_lit!(" "), put_sep_words(map(kayak_rt::as_proc(opnd_text), os))])
         }
     }
 }
@@ -7723,9 +7723,9 @@ pub fn c_assemble(c: Code, name: Str) -> Str {
     let own = if i64_eq(k, 0i64) {
         name
     } else if i64_eq(k, 1i64) {
-        string_append(name, string_append(str_lit!("\t"), n))
+        kayak_rt::strings_appended(&[name, str_lit!("\t"), n])
     } else {
-        string_append(name, string_append(str_lit!("~"), n))
+        kayak_rt::strings_appended(&[name, str_lit!("~"), n])
     };
     set(cg_words(), kayak_rt::heap_cons(word(own, xs), get(cg_words())));
     own
@@ -8714,7 +8714,7 @@ pub fn c_word_base(named: Strings, own: Strings, bound: Strings) -> Str {
         if null_p(scope) {
             inner
         } else {
-            string_append(car(scope), string_append(str_lit!("/"), inner))
+            kayak_rt::strings_appended(&[car(scope), str_lit!("/"), inner])
         }
     } else {
         car(named)
@@ -8724,7 +8724,7 @@ pub fn c_word_base(named: Strings, own: Strings, bound: Strings) -> Str {
 #[inline]
 pub fn c_word_symbol(base: Str, named: Strings, body: kayak_rt::data::DataAt<'static, Cx>) -> Str {
     if null_p(named) {
-        string_append(base, string_append(str_lit!("@"), filed_place_written(cx_start(body))))
+        kayak_rt::strings_appended(&[base, str_lit!("@"), filed_place_written(cx_start(body))])
     } else {
         car(named)
     }
@@ -10535,7 +10535,7 @@ pub fn entries_shown(mut es: List<kayak_rt::data::DataAt<'static, Tentry>>, mut 
                 let tagcase_ = car(es);
                 if Tentry::__is_Tentry(tagcase_) {
                     let (a, p,) = Tentry::__Tentry(tagcase_);
-                    string_append(i64_to_string(a), string_append(str_lit!(":"), i64_to_string(p)))
+                    kayak_rt::strings_appended(&[i64_to_string(a), str_lit!(":"), i64_to_string(p)])
                 } else { kayak_rt::data::no_variant() }
             }, out));
             continue;
@@ -10553,7 +10553,7 @@ pub fn line_table(xs: Citems) -> Str {
     if (null_p(es) || string_eq_p(get(cg_source()), str_lit!(""))) {
         str_lit!("")
     } else {
-        string_append(str_lit!("; at "), string_append(get(cg_source()), string_append(str_lit!(" "), string_append(spaced(es), str_lit!("\n")))))
+        kayak_rt::strings_appended(&[str_lit!("; at "), get(cg_source()), str_lit!(" "), spaced(es), str_lit!("\n")])
     }
 }
 

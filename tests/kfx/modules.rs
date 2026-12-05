@@ -14,7 +14,7 @@ pub fn words(xs: Strings) -> Str {
     } else if null_p(cdr(xs)) {
         car(xs)
     } else {
-        string_append(car(xs), string_append(str_lit!(" "), words(cdr(xs))))
+        kayak_rt::strings_appended(&[car(xs), str_lit!(" "), words(cdr(xs))])
     }
 }
 
@@ -104,7 +104,7 @@ pub mod stack {
         } else if null_p(cdr(xs)) {
             i64_to_string(car(xs))
         } else {
-            string_append(i64_to_string(car(xs)), string_append(str_lit!(","), shown(cdr(xs))))
+            kayak_rt::strings_appended(&[i64_to_string(car(xs)), str_lit!(","), shown(cdr(xs))])
         }
     }
 }

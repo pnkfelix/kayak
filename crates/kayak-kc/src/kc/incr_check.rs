@@ -346,7 +346,7 @@ pub mod incremental_check {
 
     #[inline]
     pub fn quoted_all(ss: Strings) -> Str {
-        string_append(str_lit!("("), string_append(words_of(map(kayak_rt::as_proc(quoted), ss)), str_lit!(")")))
+        kayak_rt::strings_appended(&[str_lit!("("), words_of(map(kayak_rt::as_proc(quoted), ss)), str_lit!(")")])
     }
 
     pub fn ty_code(t: kayak_rt::data::DataAt<'static, Ty>) -> Str {
@@ -371,44 +371,44 @@ pub mod incremental_check {
             str_lit!("(void)")
         } else if Ty::__is_TyList(tagcase_) {
             let (e, r,) = Ty::__TyList(tagcase_);
-            string_append(str_lit!("(list "), string_append(ty_code(e), string_append(str_lit!(" "), string_append(ty_code(r), str_lit!(")")))))
+            kayak_rt::strings_appended(&[str_lit!("(list "), ty_code(e), str_lit!(" "), ty_code(r), str_lit!(")")])
         } else if Ty::__is_TyData(tagcase_) {
             let (d, args,) = Ty::__TyData(tagcase_);
-            string_append(str_lit!("(data "), string_append(quoted(d), string_append(str_lit!(" "), string_append(tys_code(args), str_lit!(")")))))
+            kayak_rt::strings_appended(&[str_lit!("(data "), quoted(d), str_lit!(" "), tys_code(args), str_lit!(")")])
         } else if Ty::__is_TyFlat(tagcase_) {
             let (e, r,) = Ty::__TyFlat(tagcase_);
-            string_append(str_lit!("(flat "), string_append(ty_code(e), string_append(str_lit!(" "), string_append(ty_code(r), str_lit!(")")))))
+            kayak_rt::strings_appended(&[str_lit!("(flat "), ty_code(e), str_lit!(" "), ty_code(r), str_lit!(")")])
         } else if Ty::__is_TyRef(tagcase_) {
             let (e, r,) = Ty::__TyRef(tagcase_);
-            string_append(str_lit!("(ref "), string_append(ty_code(e), string_append(str_lit!(" "), string_append(ty_code(r), str_lit!(")")))))
+            kayak_rt::strings_appended(&[str_lit!("(ref "), ty_code(e), str_lit!(" "), ty_code(r), str_lit!(")")])
         } else if Ty::__is_TyRconst(tagcase_) {
             let (n,) = Ty::__TyRconst(tagcase_);
-            string_append(str_lit!("(rconst "), string_append(quoted(n), str_lit!(")")))
+            kayak_rt::strings_appended(&[str_lit!("(rconst "), quoted(n), str_lit!(")")])
         } else if Ty::__is_TyTag(tagcase_) {
             let (a, h, d, r,) = Ty::__TyTag(tagcase_);
-            string_append(str_lit!("(tag "), string_append(ty_code(a), string_append(str_lit!(" "), string_append(ty_code(h), string_append(str_lit!(" "), string_append(quoted_all(d), string_append(str_lit!(" "), string_append(ty_code(r), str_lit!(")")))))))))
+            kayak_rt::strings_appended(&[str_lit!("(tag "), ty_code(a), str_lit!(" "), ty_code(h), str_lit!(" "), quoted_all(d), str_lit!(" "), ty_code(r), str_lit!(")")])
         } else if Ty::__is_TyProc(tagcase_) {
             let (es, ps, r,) = Ty::__TyProc(tagcase_);
-            string_append(str_lit!("(proc "), string_append(quoted_all(es), string_append(str_lit!(" "), string_append(tys_code(ps), string_append(str_lit!(" "), string_append(ty_code(r), str_lit!(")")))))))
+            kayak_rt::strings_appended(&[str_lit!("(proc "), quoted_all(es), str_lit!(" "), tys_code(ps), str_lit!(" "), ty_code(r), str_lit!(")")])
         } else if Ty::__is_TyShape(tagcase_) {
             let (p, ls, ts,) = Ty::__TyShape(tagcase_);
-            string_append(if p {
+            kayak_rt::strings_appended(&[if p {
                 str_lit!("(shape 1 ")
             } else {
                 str_lit!("(shape 0 ")
-            }, string_append(quoted_all(ls), string_append(str_lit!(" "), string_append(tys_code(ts), str_lit!(")")))))
+            }, quoted_all(ls), str_lit!(" "), tys_code(ts), str_lit!(")")])
         } else if Ty::__is_TyVar(tagcase_) {
             let (n,) = Ty::__TyVar(tagcase_);
-            string_append(str_lit!("(var "), string_append(quoted(n), str_lit!(")")))
+            kayak_rt::strings_appended(&[str_lit!("(var "), quoted(n), str_lit!(")")])
         } else if Ty::__is_TyMeta(tagcase_) {
             let (k,) = Ty::__TyMeta(tagcase_);
-            string_append(str_lit!("(meta "), string_append(i64_to_string(k), str_lit!(")")))
+            kayak_rt::strings_appended(&[str_lit!("(meta "), i64_to_string(k), str_lit!(")")])
         } else { kayak_rt::data::no_variant() }
     }
 
     #[inline]
     pub fn tys_code(ts: Tys) -> Str {
-        string_append(str_lit!("("), string_append(words_of(map(kayak_rt::as_proc(ty_code), ts)), str_lit!(")")))
+        kayak_rt::strings_appended(&[str_lit!("("), words_of(map(kayak_rt::as_proc(ty_code), ts)), str_lit!(")")])
     }
 
     #[inline]
@@ -499,7 +499,7 @@ pub mod incremental_check {
             let tagcase_ = sc;
             if Scheme::__is_Scheme(tagcase_) {
                 let (tvs, t,) = Scheme::__Scheme(tagcase_);
-                string_append(str_lit!("("), string_append(quoted(n), string_append(str_lit!(" "), string_append(quoted_all(tvs), string_append(str_lit!(" "), string_append(ty_code(t), string_append(str_lit!(" "), string_append(quoted(w), str_lit!(")")))))))))
+                kayak_rt::strings_appended(&[str_lit!("("), quoted(n), str_lit!(" "), quoted_all(tvs), str_lit!(" "), ty_code(t), str_lit!(" "), quoted(w), str_lit!(")")])
             } else { kayak_rt::data::no_variant() }
         } else { kayak_rt::data::no_variant() }
     }
@@ -513,7 +513,7 @@ pub mod incremental_check {
         let tagcase_ = d;
         if Effdef::__is_Effdef(tagcase_) {
             let (n, atoms,) = Effdef::__Effdef(tagcase_);
-            string_append(str_lit!("("), string_append(quoted(n), string_append(str_lit!(" "), string_append(quoted_all(atoms), str_lit!(")")))))
+            kayak_rt::strings_appended(&[str_lit!("("), quoted(n), str_lit!(" "), quoted_all(atoms), str_lit!(")")])
         } else { kayak_rt::data::no_variant() }
     }
 
@@ -677,7 +677,7 @@ pub mod incremental_check {
         let tagcase_ = x;
         if Typed::__is_Typed(tagcase_) {
             let (n, t,) = Typed::__Typed(tagcase_);
-            string_append(str_lit!("("), string_append(quoted(n), string_append(str_lit!(" "), string_append(show_sexp(t), str_lit!(")")))))
+            kayak_rt::strings_appended(&[str_lit!("("), quoted(n), str_lit!(" "), show_sexp(t), str_lit!(")")])
         } else { kayak_rt::data::no_variant() }
     }
 
@@ -1088,19 +1088,19 @@ pub mod incremental_check {
                 let tagcase_ = d;
                 if Dt::__is_Dt(tagcase_) {
                     let (n, ps, vs,) = Dt::__Dt(tagcase_);
-                    string_append(quoted(n), string_append(quoted_all(ps), words_of(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Variant>| {
+                    kayak_rt::strings_appended(&[quoted(n), quoted_all(ps), words_of(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Variant>| {
                         let tagcase_ = x;
                         if Variant::__is_Variant(tagcase_) {
                             let (t, ts,) = Variant::__Variant(tagcase_);
                             string_append(quoted(t), tys_code(ts))
                         } else { kayak_rt::data::no_variant() }
-                    })), vs))))
+                    })), vs))])
                 } else { kayak_rt::data::no_variant() }
             })), ds)), kayak_rt::heap_cons(kayak_rt::heap_cons(str_lit!("aliases"), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), a: kayak_rt::data::DataAt<'static, Alias>| {
                 let tagcase_ = a;
                 if Alias::__is_Alias(tagcase_) {
                     let (n, ps, body,) = Alias::__Alias(tagcase_);
-                    string_append(quoted(n), string_append(quoted_all(ps), show_sexp(body)))
+                    kayak_rt::strings_appended(&[quoted(n), quoted_all(ps), show_sexp(body)])
                 } else { kayak_rt::data::no_variant() }
             })), als)), kayak_rt::heap_cons(kayak_rt::heap_cons(str_lit!("effects"), map(kayak_rt::as_proc(effdef_code), es)), kayak_rt::heap_cons(kayak_rt::heap_cons(here, kayak_rt::nil()), kayak_rt::heap_cons(group, kayak_rt::heap_cons(tv, kayak_rt::nil())))))))), fnv_offset())
         } else { kayak_rt::data::no_variant() }
@@ -1120,13 +1120,13 @@ pub mod incremental_check {
                 let tagcase_ = d;
                 if Dt::__is_Dt(tagcase_) {
                     let (n, ps, vs,) = Dt::__Dt(tagcase_);
-                    string_append(quoted(n), string_append(quoted_all(ps), words_of(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Variant>| {
+                    kayak_rt::strings_appended(&[quoted(n), quoted_all(ps), words_of(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Variant>| {
                         let tagcase_ = x;
                         if Variant::__is_Variant(tagcase_) {
                             let (t, ts,) = Variant::__Variant(tagcase_);
                             string_append(quoted(t), tys_code(ts))
                         } else { kayak_rt::data::no_variant() }
-                    })), vs))))
+                    })), vs))])
                 } else { kayak_rt::data::no_variant() }
             })), ds)), kayak_rt::heap_cons(kayak_rt::heap_cons(str_lit!("effects"), map(kayak_rt::as_proc(effdef_code), es)), kayak_rt::heap_cons(kayak_rt::heap_cons(here, kayak_rt::nil()), kayak_rt::heap_cons(group, kayak_rt::heap_cons(tv, kayak_rt::nil())))))), fnv_offset())
         } else { kayak_rt::data::no_variant() }
@@ -1574,7 +1574,7 @@ pub mod incremental_check {
             let tagcase_ = a;
             if Alias::__is_Alias(tagcase_) {
                 let (n, ps, body,) = Alias::__Alias(tagcase_);
-                string_append(quoted(n), string_append(quoted_all(ps), show_sexp(body)))
+                kayak_rt::strings_appended(&[quoted(n), quoted_all(ps), show_sexp(body)])
             } else { kayak_rt::data::no_variant() }
         })), cv_aliases(v)), cv_unnamed_fingerprint(v))
     }

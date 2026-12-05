@@ -1236,7 +1236,7 @@ pub fn y_far_p(l: Int) -> bool {
 pub fn export_slot(l: Int) -> Int {
     let i = export_at(get(y_exports()), l, int_lit(0));
     if _lt(i, int_lit(0)) {
-        error(string_append(str_lit!("kayak-cells: a word's code goes to the machine's label "), string_append(int_to_string(l), str_lit!(", which it does not export"))));
+        error(kayak_rt::strings_appended(&[str_lit!("kayak-cells: a word's code goes to the machine's label "), int_to_string(l), str_lit!(", which it does not export")]));
         int_lit(0)
     } else {
         _plus(st_exports(), i)

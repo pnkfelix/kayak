@@ -6012,7 +6012,7 @@ pub mod made__load__1__expand {
 
     pub fn mx_phase1_key(r: Str) -> Str {
         if (_gt(string_length(r), int_lit(9)) && (string_eq_p(substring(r, int_lit(0), int_lit(9)), str_lit!("%apply 1 ")) || string_eq_p(substring(r, int_lit(0), int_lit(9)), str_lit!("%apply 2 ")))) {
-            string_append(substring(r, int_lit(0), int_lit(9)), string_append(str_lit!("0"), substring(r, mx_phase1_tag_end(r, int_lit(9)), string_length(r))))
+            kayak_rt::strings_appended(&[substring(r, int_lit(0), int_lit(9)), str_lit!("0"), substring(r, mx_phase1_tag_end(r, int_lit(9)), string_length(r))])
         } else {
             r
         }
@@ -6085,7 +6085,7 @@ pub mod made__load__1__expand {
         } else if string_eq_p(name, str_lit!("CONTRACTS")) {
             str_lit!("=1")
         } else {
-            string_append(str_lit!("!no limit of macro expansion is named `"), string_append(name, str_lit!("`")))
+            kayak_rt::strings_appended(&[str_lit!("!no limit of macro expansion is named `"), name, str_lit!("`")])
         }
     }
 
@@ -6153,7 +6153,7 @@ pub mod made__load__1__expand {
         let go = kayak_rt::as_proc(kayak_rt::closure3s((text, at,), |(text, at,), mut i: Int, mut line: Int, mut col: Int| {
             loop {
                 if (_gt_eq(i, at) || _gt_eq(i, string_length(text))) {
-                    return string_append(int_to_string(line), string_append(str_lit!(":"), int_to_string(col)));
+                    return kayak_rt::strings_appended(&[int_to_string(line), str_lit!(":"), int_to_string(col)]);
                 } else if char_eq_p(string_ref(text, i), '\n') {
                     (i, line, col) = (_plus(i, int_lit(1)), _plus(line, int_lit(1)), int_lit(1));
                     continue;
@@ -6172,7 +6172,7 @@ pub mod made__load__1__expand {
         if (null_p(f) || _lt(at, base) || _gt_eq(at, _plus(base, maker_st.load_base.get().unwrap()))) {
             m
         } else {
-            string_append(str_lit!("in `"), string_append(path, string_append(str_lit!("`, "), string_append(text_place(car(f).5, _minus(at, base)), string_append(str_lit!(": "), m)))))
+            kayak_rt::strings_appended(&[str_lit!("in `"), path, str_lit!("`, "), text_place(car(f).5, _minus(at, base)), str_lit!(": "), m])
         }
     }
 
@@ -6539,7 +6539,7 @@ pub mod made__load__1__expand {
                 };
                 if (syn_symbol_p(tag) && dt_in_p(syn_symbol(mxp, maker_st, tag)?, maker_st.dt_type_forms.get().unwrap())) {
                     let t = syn_name(tag);
-                    return Ok(match pfail(mxp, maker_st, string_append(str_lit!("`"), string_append(t, string_append(str_lit!("` is a type form: this would be a variant named `"), string_append(t, string_append(str_lit!("`, not the type; to name a type, write `(define-type "), string_append(syn_name(name), string_append(str_lit!(" ("), string_append(t, str_lit!(" …))`"))))))))), car(vs))? {});
+                    return Ok(match pfail(mxp, maker_st, kayak_rt::strings_appended(&[str_lit!("`"), t, str_lit!("` is a type form: this would be a variant named `"), t, str_lit!("`, not the type; to name a type, write `(define-type "), syn_name(name), str_lit!(" ("), t, str_lit!(" …))`")]), car(vs))? {});
                 } else {
                     vs = cdr(vs);
                     continue;
@@ -6721,7 +6721,7 @@ pub mod made__load__1__expand {
     pub fn tagged_text(h: Str, u: Utf8) -> Str {
         let n = string_length(h);
         if (_gt(n, int_lit(8)) && string_eq_p(substring(h, int_lit(0), int_lit(8)), str_lit!("literal:")) && mx_syntax_tag_chars_p(h, int_lit(8))) {
-            string_append(str_lit!("#L"), string_append(substring(h, int_lit(8), n), _pctwritten(kayak_rt::value::ToValue::to_value(utf8_to_string(u)))))
+            kayak_rt::strings_appended(&[str_lit!("#L"), substring(h, int_lit(8), n), _pctwritten(kayak_rt::value::ToValue::to_value(utf8_to_string(u)))])
         } else {
             str_lit!("")
         }
@@ -6774,7 +6774,7 @@ pub mod made__load__1__expand {
         } else if (symbol_p(d) || mx_keyword_p(d) || string_p(d) || utf8_p(d) || char_p(d)) {
             _pctwritten(d)
         } else if bytevector_p(d) {
-            string_append(str_lit!("#u8("), string_append(show_bytes(kayak_rt::value::unbox_other::<Bytes>(d), _minus(bytevector_length(kayak_rt::value::unbox_other::<Bytes>(d)), int_lit(1)), str_lit!("")), str_lit!(")")))
+            kayak_rt::strings_appended(&[str_lit!("#u8("), show_bytes(kayak_rt::value::unbox_other::<Bytes>(d), _minus(bytevector_length(kayak_rt::value::unbox_other::<Bytes>(d)), int_lit(1)), str_lit!("")), str_lit!(")")])
         } else if int_p(d) {
             int_to_string(kayak_rt::value::unbox::<Int>(d))
         } else if f64_p(d) {
@@ -6797,10 +6797,10 @@ pub mod made__load__1__expand {
             show_list(mxp, maker_st, items)
         } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
             let (items, tail, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
-            string_append(str_lit!("("), string_append(mx_syntax_show_each(mxp, maker_st, items), string_append(str_lit!(" . "), string_append(show_syn(mxp, maker_st, tail), str_lit!(")")))))
+            kayak_rt::strings_appended(&[str_lit!("("), mx_syntax_show_each(mxp, maker_st, items), str_lit!(" . "), show_syn(mxp, maker_st, tail), str_lit!(")")])
         } else if made__load__0__expander_kc::Syn::__is_Vec(tagcase_) {
             let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__Vec(tagcase_);
-            string_append(str_lit!("#("), string_append(mx_syntax_show_each(mxp, maker_st, items), str_lit!(")")))
+            kayak_rt::strings_appended(&[str_lit!("#("), mx_syntax_show_each(mxp, maker_st, items), str_lit!(")")])
         } else if made__load__0__expander_kc::Syn::__is_Atom(tagcase_) {
             let (d, a, b, x,) = made__load__0__expander_kc::Syn::__Atom(tagcase_);
             show_datum(d)
@@ -6813,7 +6813,7 @@ pub mod made__load__1__expand {
         } else if null_p(cdr(xs)) {
             show_syn(mxp, maker_st, car(xs))
         } else {
-            string_append(show_syn(mxp, maker_st, car(xs)), string_append(str_lit!(" "), mx_syntax_show_each(mxp, maker_st, cdr(xs))))
+            kayak_rt::strings_appended(&[show_syn(mxp, maker_st, car(xs)), str_lit!(" "), mx_syntax_show_each(mxp, maker_st, cdr(xs))])
         }
     }
 
@@ -6828,7 +6828,7 @@ pub mod made__load__1__expand {
         } else if null_p(items) {
             str_lit!("()")
         } else {
-            string_append(str_lit!("("), string_append(mx_syntax_show_each(mxp, maker_st, items), str_lit!(")")))
+            kayak_rt::strings_appended(&[str_lit!("("), mx_syntax_show_each(mxp, maker_st, items), str_lit!(")")])
         }
     }
 
@@ -7302,7 +7302,7 @@ pub mod made__load__1__expand {
 
     #[inline]
     pub fn no_trailmark(n: Str) -> Str {
-        string_append(str_lit!("`"), string_append(n, string_append(str_lit!("` names no trailmark here: `(define-syntax "), string_append(n, str_lit!(" (trailmark))`")))))
+        kayak_rt::strings_appended(&[str_lit!("`"), n, str_lit!("` names no trailmark here: `(define-syntax "), n, str_lit!(" (trailmark))`")])
     }
 
     pub fn pure_hole_p(h: List<Hole>) -> bool {
@@ -7767,11 +7767,11 @@ pub mod made__load__1__expand {
                         Ok(s_leaf(leaf_named(mxp, maker_st, symbol_to_string(n))))
                     }
                     case_ if kayak_rt::symbol_eq_p(case_, kayak_rt::sym_lit!("type")) => {
-                        match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("a syntax type: a part that is a "), string_append(str_lit!("description is written `desc`, not "), str_lit!("`type`"))), s)? {};
+                        match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("a syntax type: a part that is a "), str_lit!("description is written `desc`, not "), str_lit!("`type`")]), s)? {};
                         Ok(s_nil())
                     }
                     _ => {
-                        match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("a syntax type: `"), string_append(symbol_to_string(n), string_append(str_lit!("` is "), string_append(str_lit!("none (`expr`, `bvar`, `id`, `data`, `desc`, "), string_append(str_lit!("`label`, `lambda`, `dvar`, `kind`, `item`, "), string_append(str_lit!("a literal's kind, `symbol`, `keyword`, "), string_append(str_lit!("`string`, `utf8`, `bytevector`, `char`, "), string_append(str_lit!("`boolean`, `integer` or `real`, or a `mu`'s "), str_lit!("variable)"))))))))), s)? {};
+                        match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("a syntax type: `"), symbol_to_string(n), str_lit!("` is "), str_lit!("none (`expr`, `bvar`, `id`, `data`, `desc`, "), str_lit!("`label`, `lambda`, `dvar`, `kind`, `item`, "), str_lit!("a literal's kind, `symbol`, `keyword`, "), str_lit!("`string`, `utf8`, `bytevector`, `char`, "), str_lit!("`boolean`, `integer` or `real`, or a `mu`'s "), str_lit!("variable)")]), s)? {};
                         Ok(s_nil())
                     }
                 }
@@ -7850,7 +7850,7 @@ pub mod made__load__1__expand {
             let usage = string_append(str_lit!("a syntax type: "), if expr_p {
                 str_lit!("`(expr #:type T #:effect E)`, either left out")
             } else {
-                string_append(str_lit!("`("), string_append(kind, str_lit!(" #:type T)`")))
+                kayak_rt::strings_appended(&[str_lit!("`("), kind, str_lit!(" #:type T)`")])
             });
             if null_p(parts) {
                 return Ok(Product_11_12(ty, eff));
@@ -7907,7 +7907,7 @@ pub mod made__load__1__expand {
             match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("a macro's binder is written with its signature, "), str_lit!("`(macro …)`, not `(syntax …)`")), d)? {};
             Ok(int_lit(0))
         } else {
-            match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("δ is `none`, `var`, `dvar`, `place`, "), string_append(str_lit!("`rib`, `env` or a macro's signature, "), str_lit!("`(macro σ made)`"))), d)? {};
+            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("δ is `none`, `var`, `dvar`, `place`, "), str_lit!("`rib`, `env` or a macro's signature, "), str_lit!("`(macro σ made)`")]), d)? {};
             Ok(int_lit(0))
         }
     }
@@ -8062,7 +8062,7 @@ pub mod made__load__1__expand {
                             false
                         }
                     } {
-                        match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("a syntax type: a macro's "), string_append(str_lit!("binder, `(macro …)`, says what a "), string_append(str_lit!("use defines, in what its "), str_lit!("signature makes, `(defn D …)`")))), s)? {};
+                        match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("a syntax type: a macro's "), str_lit!("binder, `(macro …)`, says what a "), str_lit!("use defines, in what its "), str_lit!("signature makes, `(defn D …)`")]), s)? {};
                         Ok(s_import(body, b))
                     } else {
                         Ok(s_import(body, b))
@@ -8096,7 +8096,7 @@ pub mod made__load__1__expand {
                     match fail_at(mxp, maker_st, mx_fail, str_lit!("a syntax type: `(literal name)`"), s)? {};
                     Ok(s_nil())
                 } else if (null_p(mx_types_named) && not(reserved_syn_p(mxp, maker_st, n)?)) {
-                    match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("a syntax type: `(literal "), string_append(syn_name(n), string_append(str_lit!(")` is a kernel form's word; a name a "), string_append(str_lit!("macro's pattern matches is a "), string_append(str_lit!("trailmark's, `(trailmark "), string_append(syn_name(n), str_lit!(")`"))))))), s)? {};
+                    match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("a syntax type: `(literal "), syn_name(n), str_lit!(")` is a kernel form's word; a name a "), str_lit!("macro's pattern matches is a "), str_lit!("trailmark's, `(trailmark "), syn_name(n), str_lit!(")`")]), s)? {};
                     Ok(s_nil())
                 } else {
                     Ok(s_literal(syn_symbol(mxp, maker_st, n)?))
@@ -8147,7 +8147,7 @@ pub mod made__load__1__expand {
             if guarded_p(body, int_lit(0)) {
                 ()
             } else {
-                match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("a syntax type: a `mu`'s variable is used where no "), string_append(str_lit!("pair is around it (Herman's types are "), str_lit!("contractive)"))), s)? {}
+                match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("a syntax type: a `mu`'s variable is used where no "), str_lit!("pair is around it (Herman's types are "), str_lit!("contractive)")]), s)? {}
             };
             Ok(mu_read(mxp, maker_st, mx_fail, s_mu(body, int_lit(-1), int_lit(-1)), s, scope)?)
         } else {
@@ -9370,7 +9370,7 @@ pub mod made__load__1__expand {
         if null_p(cdr(ss)) {
             car(ss)
         } else {
-            string_append(car(ss), string_append(str_lit!(", "), mx_nodes_joined(cdr(ss))))
+            kayak_rt::strings_appended(&[car(ss), str_lit!(", "), mx_nodes_joined(cdr(ss))])
         }
     }
 
@@ -10338,11 +10338,11 @@ pub mod made__load__1__expand {
 
     pub fn align_leaf<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, s: kayak_rt::data::DataAt<'static, Syn>, c: Int) -> Result<(), Unwind> {
         if (_eq(c, int_lit(0)) && syn_symbol_p(s) && not(_eq(mark_now(mxp, maker_st, syn_symbol(mxp, maker_st, s)?), int_lit(0)))) {
-            Ok(match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(syn_name(s), string_append(str_lit!("` is a trailmark, which is no symbol "), str_lit!("a literal may be")))), s)? {})
+            Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), syn_name(s), str_lit!("` is a trailmark, which is no symbol "), str_lit!("a literal may be")]), s)? {})
         } else if _eq(syn_leaf(s), c) {
             Ok(())
         } else {
-            Ok(match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(show_syn(mxp, maker_st, s), string_append(str_lit!("` is not "), leaf_said(mxp, maker_st, c)))), s)? {})
+            Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), show_syn(mxp, maker_st, s), str_lit!("` is not "), leaf_said(mxp, maker_st, c)]), s)? {})
         }
     }
 
@@ -10638,11 +10638,11 @@ pub mod made__load__1__expand {
                         match fail_at(mxp, maker_st, mx_fail, str_lit!("a typed part under an ellipsis: not yet"), node_syn(mxp, maker_st, at))? {};
                         return Ok(ps);
                     } else if pvar_p(n, ps) {
-                        match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(symbol_to_string(n), string_append(str_lit!("` is a pattern "), str_lit!("variable twice")))), node_syn(mxp, maker_st, at))? {};
+                        match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(n), str_lit!("` is a pattern "), str_lit!("variable twice")]), node_syn(mxp, maker_st, at))? {};
                         return Ok(ps);
                     } else {
                         if (_eq(defn, int_lit(1)) && not(null_p(node_hole(mxp, maker_st, at)))) {
-                            match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("a macro that makes definitions has no "), string_append(str_lit!("typed parts, not yet: what each use "), str_lit!("defines is checked where it is"))), node_syn(mxp, maker_st, at))? {};
+                            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("a macro that makes definitions has no "), str_lit!("typed parts, not yet: what each use "), str_lit!("defines is checked where it is")]), node_syn(mxp, maker_st, at))? {};
                             return Ok(ps);
                         } else if (_eq(defn, int_lit(2)) && not(null_p(node_hole(mxp, maker_st, at)))) {
                             match fail_at(mxp, maker_st, mx_fail, str_lit!("a macro that makes a description has no typed parts"), node_syn(mxp, maker_st, at))? {};
@@ -10698,11 +10698,11 @@ pub mod made__load__1__expand {
 
     pub fn fill_binder<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, mode: Int, at: Int, s: kayak_rt::data::DataAt<'static, Syn>, d: bool) -> Result<(), Unwind> {
         if (syn_symbol_p(s) && _eq(mode, int_lit(1)) && macro_p(mxp, maker_st, syn_symbol(mxp, maker_st, s)?)) {
-            Ok(match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(syn_name(s), str_lit!("` is a macro's name, which is not bound"))), s)? {})
+            Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), syn_name(s), str_lit!("` is a macro's name, which is not bound")]), s)? {})
         } else if (syn_symbol_p(s) && _eq(mode, int_lit(3))) {
             Ok(with_kids(mxp, maker_st, at, k_binder(syn_symbol(mxp, maker_st, s)?, d)))
         } else if (syn_symbol_p(s) && _gt(mark_now(mxp, maker_st, syn_symbol(mxp, maker_st, s)?), int_lit(0))) {
-            Ok(match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(syn_name(s), str_lit!("` is a trailmark, which is not bound"))), s)? {})
+            Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), syn_name(s), str_lit!("` is a trailmark, which is not bound")]), s)? {})
         } else if (syn_symbol_p(s) && _eq(mode, int_lit(2)) && not(d)) {
             Ok(())
         } else if (syn_symbol_p(s) && not(reserved_syn_p(mxp, maker_st, s)?) && not((d && desc_word_p(mxp, maker_st, syn_name(s), false)))) {
@@ -10712,13 +10712,13 @@ pub mod made__load__1__expand {
                 Ok(())
             }
         } else {
-            Ok(match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(show_syn(mxp, maker_st, s), str_lit!("` is not a name that may be bound"))), s)? {})
+            Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), show_syn(mxp, maker_st, s), str_lit!("` is not a name that may be bound")]), s)? {})
         }
     }
 
     #[inline]
     pub fn not_definition<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, s: kayak_rt::data::DataAt<'static, Syn>, what: Str) -> Result<(), Unwind> {
-        Ok(match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(show_syn(mxp, maker_st, s), string_append(str_lit!("` is not a definition: a macro that makes "), string_append(str_lit!("definitions makes "), what)))), s)? {})
+        Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), show_syn(mxp, maker_st, s), str_lit!("` is not a definition: a macro that makes "), str_lit!("definitions makes "), what]), s)? {})
     }
 
     #[inline]
@@ -10784,7 +10784,7 @@ pub mod made__load__1__expand {
             with_kids(mxp, maker_st, at, k_binder(syn_symbol(mxp, maker_st, n)?, d));
             Ok(atm_lit(at, d))
         } else {
-            match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(show_syn(mxp, maker_st, n), string_append(str_lit!("` is not a name that may "), str_lit!("be bound")))), n)? {};
+            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), show_syn(mxp, maker_st, n), str_lit!("` is not a name that may "), str_lit!("be bound")]), n)? {};
             Ok(atm_lit(at, d))
         }
     }
@@ -11034,7 +11034,7 @@ pub mod made__load__1__expand {
     pub fn fill_core<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, mode: Int, ps: Pvars, at: Int, t: kayak_rt::data::DataAt<'static, Sty>, s: kayak_rt::data::DataAt<'static, Syn>, root: Int) -> Result<(), Unwind> {
         with_core(mxp, maker_st, at, t);
         if (_eq(mode, int_lit(0)) && syn_symbol_p(s) && _gt(mark_now(mxp, maker_st, syn_symbol(mxp, maker_st, s)?), int_lit(0)) && not((_eq(mx_types_kind_of(unfold(mxp, maker_st, t)), int_lit(15)) || mx_nodes_union_p(unfold(mxp, maker_st, t))))) {
-            Ok(match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(syn_name(s), string_append(str_lit!("` is a trailmark, which a pattern "), string_append(str_lit!("matches where its signature writes `(trailmark "), string_append(syn_name(s), str_lit!(")`, and no pattern variable")))))), s)? {})
+            Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), syn_name(s), str_lit!("` is a trailmark, which a pattern "), str_lit!("matches where its signature writes `(trailmark "), syn_name(s), str_lit!(")`, and no pattern variable")]), s)? {})
         } else if (syn_symbol_p(s) && ((_eq(mode, int_lit(0)) && not(_eq(mx_types_kind_of(unfold(mxp, maker_st, t)), int_lit(7))) && not(_eq(mx_types_kind_of(unfold(mxp, maker_st, t)), int_lit(15))) && _eq(mark_now(mxp, maker_st, syn_symbol(mxp, maker_st, s)?), int_lit(0)) && not(string_eq_p(syn_name(s), str_lit!("_"))) && not(ellipsis_p(s))) || (_eq(mode, int_lit(1)) && pvar_p(syn_symbol(mxp, maker_st, s)?, ps)))) {
             let one = if _eq(mode, int_lit(0)) {
                 pvar_fit(mxp, maker_st, at, t, root)?
@@ -11096,7 +11096,7 @@ pub mod made__load__1__expand {
     pub fn fill_seq<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, mode: Int, ps: Pvars, at: Int, t: kayak_rt::data::DataAt<'static, Sty>, s: kayak_rt::data::DataAt<'static, Syn>, x: kayak_rt::data::DataAt<'static, Syn>) -> Result<(), Unwind> {
         let elem = seq_elem(mxp, maker_st, t);
         if null_p(elem) {
-            Ok(match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(show_syn(mxp, maker_st, s), string_append(str_lit!("` repeats a part by `...` where the form "), str_lit!("takes no list of them")))), s)? {})
+            Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), show_syn(mxp, maker_st, s), str_lit!("` repeats a part by `...` where the form "), str_lit!("takes no list of them")]), s)? {})
         } else {
             let e = align(mxp, maker_st, mx_fail, mode, ps, car(elem), x, int_lit(-1), path_plus(mxp, maker_st, node_path(mxp, maker_st, at), true))?;
             repeated_x(mxp, maker_st, e);
@@ -11129,7 +11129,7 @@ pub mod made__load__1__expand {
         let (said, shown) = (kayak_rt::closure1((mxp, maker_st, mx_fail, s,), |(mxp, maker_st, mx_fail, s,), why: Str| {
             Ok(match fail_at(mxp, maker_st, mx_fail, why, s)? {})
         }), the::<kayak_rt::Proc0<'mxp, Str>>(kayak_rt::closure0((mxp, maker_st, s,), |(mxp, maker_st, s,)| {
-            string_append(str_lit!("`"), string_append(show_syn(mxp, maker_st, s), str_lit!("`")))
+            kayak_rt::strings_appended(&[str_lit!("`"), show_syn(mxp, maker_st, s), str_lit!("`")])
         })));
         let tagcase_ = t;
         if made__load__0__expander_kc::Sty::__is_SMu(tagcase_) {
@@ -11144,11 +11144,11 @@ pub mod made__load__1__expand {
                 all
             };
             if null_p(fit) {
-                Ok(match said.call(string_append(shown.call(), string_append(str_lit!(" is of none of the shapes this part "), str_lit!("may have"))))? {})
+                Ok(match said.call(kayak_rt::strings_appended(&[shown.call(), str_lit!(" is of none of the shapes this part "), str_lit!("may have")]))? {})
             } else if null_p(cdr(fit)) {
                 Ok(fill(mxp, maker_st, mx_fail, mode, ps, at, car(fit), s, at)?)
             } else {
-                Ok(match said.call(string_append(shown.call(), string_append(str_lit!(" could be of more than one of this part's "), str_lit!("shapes"))))? {})
+                Ok(match said.call(kayak_rt::strings_appended(&[shown.call(), str_lit!(" could be of more than one of this part's "), str_lit!("shapes")]))? {})
             }
         } else if made__load__0__expander_kc::Sty::__is_SPair(tagcase_) {
             let (a, d,) = made__load__0__expander_kc::Sty::__SPair(tagcase_);
@@ -11181,14 +11181,14 @@ pub mod made__load__1__expand {
             if (syn_symbol_p(s) && symbol_eq_p(syn_symbol(mxp, maker_st, s)?, n)) {
                 Ok(())
             } else {
-                Ok(match said.call(string_append(shown.call(), string_append(str_lit!(" where `"), string_append(symbol_to_string(n), str_lit!("` is written")))))? {})
+                Ok(match said.call(kayak_rt::strings_appended(&[shown.call(), str_lit!(" where `"), symbol_to_string(n), str_lit!("` is written")]))? {})
             }
         } else if made__load__0__expander_kc::Sty::__is_SMark(tagcase_) {
             let (n, i,) = made__load__0__expander_kc::Sty::__SMark(tagcase_);
             if (syn_symbol_p(s) && _eq(mark_now(mxp, maker_st, syn_symbol(mxp, maker_st, s)?), i)) {
                 Ok(())
             } else {
-                Ok(match said.call(string_append(shown.call(), string_append(str_lit!(" where the trailmark `"), string_append(symbol_to_string(n), str_lit!("` is written")))))? {})
+                Ok(match said.call(kayak_rt::strings_appended(&[shown.call(), str_lit!(" where the trailmark `"), symbol_to_string(n), str_lit!("` is written")]))? {})
             }
         } else if made__load__0__expander_kc::Sty::__is_SBvar(tagcase_) {
             Ok(fill_binder(mxp, maker_st, mx_fail, mode, at, s, false)?)
@@ -11217,9 +11217,9 @@ pub mod made__load__1__expand {
             } else if (_eq(mode, int_lit(3)) && syn_number_p(s)) {
                 Ok(())
             } else if (syn_symbol_p(s) && _eq(mode, int_lit(2))) {
-                Ok(match said.call(string_append(str_lit!("`"), string_append(syn_name(s), str_lit!("` is a reserved word, not a tag or label"))))? {})
+                Ok(match said.call(kayak_rt::strings_appended(&[str_lit!("`"), syn_name(s), str_lit!("` is a reserved word, not a tag or label")]))? {})
             } else if syn_symbol_p(s) {
-                Ok(match said.call(string_append(str_lit!("a tag or label in a template is a keyword: `#:"), string_append(syn_name(s), string_append(str_lit!("`, not `"), string_append(syn_name(s), str_lit!("`"))))))? {})
+                Ok(match said.call(kayak_rt::strings_appended(&[str_lit!("a tag or label in a template is a keyword: `#:"), syn_name(s), str_lit!("`, not `"), syn_name(s), str_lit!("`")]))? {})
             } else {
                 Ok(match said.call(string_append(shown.call(), str_lit!(" is not a tag or label")))? {})
             }
@@ -11237,7 +11237,7 @@ pub mod made__load__1__expand {
             if _eq(mode, int_lit(3)) {
                 Ok(program_expr(mxp, maker_st, mx_fail, ps, at, s)?)
             } else if reserved_syn_p(mxp, maker_st, s)? {
-                Ok(match said.call(string_append(str_lit!("`"), string_append(syn_name(s), str_lit!("` is a form's name, not an expression"))))? {})
+                Ok(match said.call(kayak_rt::strings_appended(&[str_lit!("`"), syn_name(s), str_lit!("` is a form's name, not an expression")]))? {})
             } else if (syn_symbol_p(s) && string_eq_p(syn_name(s), str_lit!("#u"))) {
                 Ok(())
             } else if (syn_symbol_p(s) && _eq(mode, int_lit(1))) {
@@ -11279,7 +11279,7 @@ pub mod made__load__1__expand {
             let z = tagcase_;
             let inside = pvar_inside(mxp, maker_st, s, ps)?;
             if (_eq(mode, int_lit(1)) && not(null_p(inside))) {
-                Ok(match said.call(string_append(str_lit!("pattern variable `"), string_append(symbol_to_string(car(inside)), str_lit!("` inside a quoted datum: only a whole one is placed"))))? {})
+                Ok(match said.call(kayak_rt::strings_appended(&[str_lit!("pattern variable `"), symbol_to_string(car(inside)), str_lit!("` inside a quoted datum: only a whole one is placed")]))? {})
             } else {
                 Ok(())
             }
@@ -11309,17 +11309,17 @@ pub mod made__load__1__expand {
         if (get(maker_st.heads_on.get().unwrap()) && syn_symbol_p(hd) && unknown_head_p(mxp, maker_st, mx_fail, syn_symbol(mxp, maker_st, hd)?, ps)?) {
             Ok(pending_form(mxp, maker_st, mx_fail, ps, at, s, defn)?)
         } else if (r#macro && _eq(makes(mxp, maker_st, syn_symbol(mxp, maker_st, hd)?), int_lit(3))) {
-            Ok(match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(head, string_append(str_lit!("` is a procedural macro, whose binding structure "), str_lit!("no signature says: not in a template")))), s)? {})
+            Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), head, str_lit!("` is a procedural macro, whose binding structure "), str_lit!("no signature says: not in a template")]), s)? {})
         } else if defn {
             Ok(defn_form(mxp, maker_st, mx_fail, ps, at, s, int_lit(1))?)
         } else if constructs_p(mxp, maker_st, hd, ps)? {
             Ok(with_kids(mxp, maker_st, at, k_form(align(mxp, maker_st, mx_fail, int_lit(1), ps, car(sig_of(kayak_rt::sym_lit!("%construct"), kernel)), s, int_lit(-1), node_path(mxp, maker_st, at))?)))
         } else if (r#macro && makes_defns_p(mxp, maker_st, syn_symbol(mxp, maker_st, hd)?)) {
-            Ok(match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(head, string_append(str_lit!("` makes definitions, which are made at the top "), str_lit!("level, not where an expression is")))), s)? {})
+            Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), head, str_lit!("` makes definitions, which are made at the top "), str_lit!("level, not where an expression is")]), s)? {})
         } else if (r#macro && makes_desc_p(mxp, maker_st, syn_symbol(mxp, maker_st, hd)?)) {
-            Ok(match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(head, str_lit!("` makes a description, not an expression"))), s)? {})
+            Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), head, str_lit!("` makes a description, not an expression")]), s)? {})
         } else if (not(string_eq_p(head, str_lit!(""))) && not(null_p(sig_of(string_to_symbol(head), defs))) && null_p(sig_of(string_to_symbol(head), kernel))) {
-            Ok(match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(head, string_append(str_lit!("` makes a definition, made at the top level by a "), str_lit!("macro that makes definitions, not where an expression is")))), s)? {})
+            Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), head, str_lit!("` makes a definition, made at the top level by a "), str_lit!("macro that makes definitions, not where an expression is")]), s)? {})
         } else if string_eq_p(head, str_lit!("with")) {
             if standard_with_p(s) {
                 Ok(())
@@ -11344,7 +11344,7 @@ pub mod made__load__1__expand {
                 };
                 Ok(with_kids(mxp, maker_st, at, k_form(x)))
             } else {
-                Ok(match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("a template's `with` is `(with module name)`, the "), string_append(str_lit!("value `name` of the module, or `(with #%fx name)` or "), string_append(str_lit!("`(with #%toplevel name)` (one opening a module over "), str_lit!("a body waits for scopes of a module's names)")))), s)? {})
+                Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("a template's `with` is `(with module name)`, the "), str_lit!("value `name` of the module, or `(with #%fx name)` or "), str_lit!("`(with #%toplevel name)` (one opening a module over "), str_lit!("a body waits for scopes of a module's names)")]), s)? {})
             }
         } else if r#macro {
             Ok(operands_as(mxp, maker_st, mx_fail, int_lit(1), ps, at, car(macro_of(syn_symbol(mxp, maker_st, hd)?, get(maker_st.defined.get().unwrap()))).0, nth(parts, int_lit(1)))?)
@@ -11356,7 +11356,7 @@ pub mod made__load__1__expand {
         }) {
             Ok(operands(mxp, maker_st, mx_fail, ps, at, car(sig_of(string_to_symbol(head), scope_sigs(mxp, maker_st, mx_fail)?)), nth(parts, int_lit(1)))?)
         } else if (not(string_eq_p(head, str_lit!(""))) && reserved_p(mxp, maker_st, head)) {
-            Ok(match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("the prototype does not know `"), string_append(head, string_append(str_lit!("`'s binding "), str_lit!("structure: not yet in a template")))), s)? {})
+            Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("the prototype does not know `"), head, str_lit!("`'s binding "), str_lit!("structure: not yet in a template")]), s)? {})
         } else {
             Ok(with_kids(mxp, maker_st, at, k_form(align(mxp, maker_st, mx_fail, int_lit(1), ps, car(sig_of(kayak_rt::sym_lit!("%app"), kernel)), s, int_lit(-1), node_path(mxp, maker_st, at))?)))
         }
@@ -11369,9 +11369,9 @@ pub mod made__load__1__expand {
             let t = car(syntax_sig_read(mxp, maker_st, car(read)));
             let made = t.1;
             if (not(defn) && _eq(made, int_lit(1))) {
-                Ok(match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(n, string_append(str_lit!("` makes definitions, which are made "), string_append(str_lit!("at the top level, not where an expression "), str_lit!("is"))))), s)? {})
+                Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), n, str_lit!("` makes definitions, which are made "), str_lit!("at the top level, not where an expression "), str_lit!("is")]), s)? {})
             } else if (not(defn) && _eq(made, int_lit(2))) {
-                Ok(match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(n, string_append(str_lit!("` makes a description, not an "), str_lit!("expression")))), s)? {})
+                Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), n, str_lit!("` makes a description, not an "), str_lit!("expression")]), s)? {})
             } else if (defn && _eq(made, int_lit(2))) {
                 Ok(not_definition(mxp, maker_st, mx_fail, s, string_append(str_lit!("them by a macro that makes "), str_lit!("definitions, not a description's")))?)
             } else if (defn && _eq(made, int_lit(0))) {
@@ -11420,7 +11420,7 @@ pub mod made__load__1__expand {
         if (get(maker_st.scoped_on.get().unwrap()) && macro_p(mxp, maker_st, n) && scoped_read_x(mxp, maker_st, mx_fail, ps, at, s, defn)?) {
             Ok(())
         } else if (macro_p(mxp, maker_st, n) && _eq(makes(mxp, maker_st, n), int_lit(3))) {
-            Ok(match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(symbol_to_string(n), string_append(str_lit!("` is a procedural macro, whose "), str_lit!("binding structure no signature says: not in a template")))), s)? {})
+            Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(n), str_lit!("` is a procedural macro, whose "), str_lit!("binding structure no signature says: not in a template")]), s)? {})
         } else if defn {
             Ok(defn_form(mxp, maker_st, mx_fail, ps, at, s, int_lit(3))?)
         } else if syn_keyword_p(hd) {
@@ -11430,9 +11430,9 @@ pub mod made__load__1__expand {
         } else if (symbol_eq_p(n, kayak_rt::sym_lit!("with")) && standard_with_p(s)) {
             Ok(())
         } else if (macro_p(mxp, maker_st, n) && makes_defns_p(mxp, maker_st, n)) {
-            Ok(match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(symbol_to_string(n), string_append(str_lit!("` makes definitions, which are made "), str_lit!("at the top level, not where an expression is")))), s)? {})
+            Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(n), str_lit!("` makes definitions, which are made "), str_lit!("at the top level, not where an expression is")]), s)? {})
         } else if (macro_p(mxp, maker_st, n) && makes_desc_p(mxp, maker_st, n)) {
-            Ok(match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(symbol_to_string(n), string_append(str_lit!("` makes a description, not an "), str_lit!("expression")))), s)? {})
+            Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(n), str_lit!("` makes a description, not an "), str_lit!("expression")]), s)? {})
         } else if macro_p(mxp, maker_st, n) {
             Ok(operands_as(mxp, maker_st, mx_fail, int_lit(3), ps, at, car(macro_of(n, get(maker_st.defined.get().unwrap()))).0, nth(parts, int_lit(1)))?)
         } else if not(null_p(sig_of(n, sforms))) {
@@ -11616,11 +11616,11 @@ pub mod made__load__1__expand {
         } else if makes_desc_p(mxp, maker_st, n) {
             Ok(with_kids(mxp, maker_st, at, k_form(align(mxp, maker_st, mx_fail, int_lit(1), ps, car(macro_of(n, get(maker_st.defined.get().unwrap()))).0, nth(split(s), int_lit(1)), int_lit(-1), path_plus(mxp, maker_st, node_path(mxp, maker_st, at), false))?)))
         } else {
-            Ok(match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(symbol_to_string(n), string_append(str_lit!("` makes "), string_append(if makes_defns_p(mxp, maker_st, n) {
+            Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(n), str_lit!("` makes "), if makes_defns_p(mxp, maker_st, n) {
                 str_lit!("definitions")
             } else {
                 str_lit!("an expression")
-            }, str_lit!(", not a description"))))), s)? {})
+            }, str_lit!(", not a description")]), s)? {})
         }
     }
 
@@ -11638,7 +11638,7 @@ pub mod made__load__1__expand {
             if _eq(len(items), int_lit(3)) {
                 Ok(desc_scoped(mxp, maker_st, mx_fail, ps, kid(mx_nodes_kids, int_lit(2)), nth(items, int_lit(2)), desc_binders(mxp, maker_st, mx_fail, ps, kid(mx_nodes_kids, int_lit(1)), nth(items, int_lit(1)))?)?)
             } else {
-                Ok(match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`("), string_append(head, str_lit!(" ((name kind) …) description)`"))), s)? {})
+                Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`("), head, str_lit!(" ((name kind) …) description)`")]), s)? {})
             }
         } else if string_eq_p(head, str_lit!("mu")) {
             if _eq(len(items), int_lit(3)) {
@@ -11817,7 +11817,7 @@ pub mod made__load__1__expand {
                     } else if not(syn_symbol_p(n)) {
                         match fail_at(mxp, maker_st, mx_fail, str_lit!("a list of names in a template's `moduleof`: not yet"), n)? {}
                     } else if binds {
-                        match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("a template's `abs` or `desc` writes "), string_append(str_lit!("its label as a keyword, its binder "), str_lit!("after it: `(abs #:t t type)`"))), n)? {}
+                        match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("a template's `abs` or `desc` writes "), str_lit!("its label as a keyword, its binder "), str_lit!("after it: `(abs #:t t type)`")]), n)? {}
                     } else {
                         match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("a template's `val` writes its label "), str_lit!("as a keyword: `(val #:x type)`")), n)? {}
                     };
@@ -11930,7 +11930,7 @@ pub mod made__load__1__expand {
             if null_p(inside) {
                 Ok(())
             } else {
-                Ok(match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("pattern variable `"), string_append(symbol_to_string(car(inside)), str_lit!("` in a `(bool …)` result's propositions: not yet"))), r)? {})
+                Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("pattern variable `"), symbol_to_string(car(inside)), str_lit!("` in a `(bool …)` result's propositions: not yet")]), r)? {})
             }
         } else {
             Ok(desc_scoped(mxp, maker_st, mx_fail, ps, at, r, r#as)?)
@@ -12018,11 +12018,11 @@ pub mod made__load__1__expand {
         if mx_eq_p(desc_p, d) {
             ()
         } else {
-            match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("the signature says a "), string_append(if d {
+            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("the signature says a "), if d {
                 str_lit!("description's")
             } else {
                 str_lit!("value's")
-            }, str_lit!(" binder is here"))), node_syn(mxp, maker_st, t))? {}
+            }, str_lit!(" binder is here")]), node_syn(mxp, maker_st, t))? {}
         };
         if _eq(delta, int_lit(5)) {
             Ok(kayak_rt::cons(one.call(true), kayak_rt::cons(one.call(false), kayak_rt::nil())))
@@ -12109,7 +12109,7 @@ pub mod made__load__1__expand {
                     continue;
                 } else if made__load__0__expander_kc::MxNodesKids::__is_KPvar(tagcase_) {
                     let (n,) = made__load__0__expander_kc::MxNodesKids::__KPvar(tagcase_);
-                    match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("an address into pattern variable `"), string_append(symbol_to_string(n), string_append(str_lit!("`: the prototype names a part "), str_lit!("only where the pattern names it")))), s)? {};
+                    match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("an address into pattern variable `"), symbol_to_string(n), str_lit!("`: the prototype names a part "), str_lit!("only where the pattern names it")]), s)? {};
                     return Ok(root);
                 } else {
                     let y = tagcase_;
@@ -12405,7 +12405,7 @@ pub mod made__load__1__expand {
         if null_p(ls) {
             str_lit!("")
         } else {
-            string_append(str_lit!(", and inside that of "), string_append(car(ls), mx_scopes_inside_said(cdr(ls))))
+            kayak_rt::strings_appended(&[str_lit!(", and inside that of "), car(ls), mx_scopes_inside_said(cdr(ls))])
         }
     }
 
@@ -12414,7 +12414,7 @@ pub mod made__load__1__expand {
             if _lt_eq(k, int_lit(0)) {
                 return s;
             } else {
-                (s, k) = (string_append(str_lit!("("), string_append(s, str_lit!(" ...)"))), _minus(k, int_lit(1)));
+                (s, k) = (kayak_rt::strings_appended(&[str_lit!("("), s, str_lit!(" ...)")]), _minus(k, int_lit(1)));
                 continue;
             }
         }
@@ -12428,7 +12428,7 @@ pub mod made__load__1__expand {
             let tagcase_ = car(r#as);
             if made__load__0__expander_kc::Atm::__is_AtmVar(tagcase_) {
                 let (n, d, k,) = made__load__0__expander_kc::Atm::__AtmVar(tagcase_);
-                let s = string_append(str_lit!("`"), string_append(with_lists(symbol_to_string(n), k), str_lit!("`")));
+                let s = kayak_rt::strings_appended(&[str_lit!("`"), with_lists(symbol_to_string(n), k), str_lit!("`")]);
                 kayak_rt::heap_cons(if d {
                     string_append(s, str_lit!(", a description"))
                 } else {
@@ -12436,7 +12436,7 @@ pub mod made__load__1__expand {
                 }, rest)
             } else if made__load__0__expander_kc::Atm::__is_AtmRibOf(tagcase_) {
                 let (n,) = made__load__0__expander_kc::Atm::__AtmRibOf(tagcase_);
-                kayak_rt::heap_cons(string_append(str_lit!("`("), string_append(symbol_to_string(n), str_lit!(" ...)`"))), rest)
+                kayak_rt::heap_cons(kayak_rt::strings_appended(&[str_lit!("`("), symbol_to_string(n), str_lit!(" ...)`")]), rest)
             } else if made__load__0__expander_kc::Atm::__is_AtmLit(tagcase_) {
                 let (t, d,) = made__load__0__expander_kc::Atm::__AtmLit(tagcase_);
                 rest
@@ -12450,7 +12450,7 @@ pub mod made__load__1__expand {
         } else if null_p(cdr(ss)) {
             car(ss)
         } else {
-            string_append(car(ss), string_append(str_lit!(" and "), and_joined(cdr(ss))))
+            kayak_rt::strings_appended(&[car(ss), str_lit!(" and "), and_joined(cdr(ss))])
         }
     }
 
@@ -12473,7 +12473,7 @@ pub mod made__load__1__expand {
                 kayak_rt::heap_cons(string_append(str_lit!("the earlier repetitions' "), atms_said(r#as)), rest)
             } else if made__load__0__expander_kc::MxEnvTypesLevel::__is_LvCage(tagcase_) {
                 let (n,) = made__load__0__expander_kc::MxEnvTypesLevel::__LvCage(tagcase_);
-                kayak_rt::heap_cons(string_append(str_lit!("what `"), string_append(symbol_to_string(n), str_lit!("` gives"))), rest)
+                kayak_rt::heap_cons(kayak_rt::strings_appended(&[str_lit!("what `"), symbol_to_string(n), str_lit!("` gives")]), rest)
             } else if made__load__0__expander_kc::MxEnvTypesLevel::__is_LvShape(tagcase_) {
                 let (m,) = made__load__0__expander_kc::MxEnvTypesLevel::__LvShape(tagcase_);
                 rest
@@ -12544,7 +12544,7 @@ pub mod made__load__1__expand {
         if null_p(ls) {
             str_lit!("no scope of the pattern's binders")
         } else {
-            string_append(str_lit!("the scope of "), string_append(car(ls), mx_scopes_inside_said(cdr(ls))))
+            kayak_rt::strings_appended(&[str_lit!("the scope of "), car(ls), mx_scopes_inside_said(cdr(ls))])
         }
     }
 
@@ -12803,7 +12803,7 @@ pub mod made__load__1__expand {
         let kh = mx_types_kind_of(have);
         let kw = mx_types_kind_of(unfold(mxp, maker_st, want));
         let said = kayak_rt::closure1((mxp, maker_st, mx_fail, s, name,), |(mxp, maker_st, mx_fail, s, name,), why: Str| {
-            Ok(match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(name, string_append(str_lit!("` "), why))), s)? {})
+            Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), name, str_lit!("` "), why]), s)? {})
         });
         let simple_p = kayak_rt::closure1s((), |(), k: Int| {
             simple_kind_p(k)
@@ -12827,7 +12827,7 @@ pub mod made__load__1__expand {
             } {
                 Ok(match said.call(maker_st.mx_scopes_repeats_said.get().unwrap())? {})
             } else if shadowing_p(mx_env_indexed_env, i, ps, d) {
-                Ok(match said.call(string_append(str_lit!("is referred to where another of the pattern's binders "), string_append(str_lit!("may shadow it (Herman's shadow restriction): a use "), str_lit!("giving both one name would change what it refers to"))))? {})
+                Ok(match said.call(kayak_rt::strings_appended(&[str_lit!("is referred to where another of the pattern's binders "), str_lit!("may shadow it (Herman's shadow restriction): a use "), str_lit!("giving both one name would change what it refers to")]))? {})
             } else {
                 Ok(())
             }
@@ -12856,7 +12856,7 @@ pub mod made__load__1__expand {
             if not(fits) {
                 Ok(match said.call(str_lit!("is placed where its syntax type is not one the form takes there"))? {})
             } else if not(levels_eq_p(normal(mx_env_indexed_env), normal(info.1))) {
-                Ok(match said.call(string_append(str_lit!("is placed in "), string_append(scope_said(mx_env_indexed_env), string_append(str_lit!(", but its signature says it is in "), scope_said(info.1)))))? {})
+                Ok(match said.call(kayak_rt::strings_appended(&[str_lit!("is placed in "), scope_said(mx_env_indexed_env), str_lit!(", but its signature says it is in "), scope_said(info.1)]))? {})
             } else {
                 Ok(())
             }
@@ -12911,7 +12911,7 @@ pub mod made__load__1__expand {
                         mx_env_indexed_env = cdr(mx_env_indexed_env);
                         continue;
                     } else {
-                        match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(symbol_to_string(n), string_append(str_lit!("` "), maker_st.mx_scopes_repeats_said.get().unwrap()))), s)? {};
+                        match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(n), str_lit!("` "), maker_st.mx_scopes_repeats_said.get().unwrap()]), s)? {};
                         return Ok(nil::<Int>());
                     }
                 } else {
@@ -12960,7 +12960,7 @@ pub mod made__load__1__expand {
             } else if (not(null_p(now)) && _eq(car(was), car(now))) {
                 Ok(rest)
             } else {
-                match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("this template's scopes have no one reading: `"), string_append(show_syn(mxp, maker_st, s), string_append(str_lit!("`, headed by `"), string_append(symbol_to_string(syn_symbol(mxp, maker_st, car(split(s)))?), string_append(str_lit!("`, is read as "), string_append(said.call(was), string_append(str_lit!(" and then as "), said.call(now)))))))), s)? {};
+                match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("this template's scopes have no one reading: `"), show_syn(mxp, maker_st, s), str_lit!("`, headed by `"), symbol_to_string(syn_symbol(mxp, maker_st, car(split(s)))?), str_lit!("`, is read as "), said.call(was), str_lit!(" and then as "), said.call(now)]), s)? {};
                 Ok(rest)
             }
         }
@@ -13363,7 +13363,7 @@ pub mod made__load__1__expand {
                     } else if made__load__0__expander_kc::MxNodesKids::__is_KBinder(tagcase_) {
                         let (x, d,) = made__load__0__expander_kc::MxNodesKids::__KBinder(tagcase_);
                         if path_named_p(symbol_to_string(x)) {
-                            match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(symbol_to_string(x), string_append(str_lit!("` is a path, "), string_append(str_lit!("`module::name`, not a name that may "), str_lit!("be bound"))))), node_syn(mxp, maker_st, i))? {};
+                            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(x), str_lit!("` is a path, "), str_lit!("`module::name`, not a name that may "), str_lit!("be bound")]), node_syn(mxp, maker_st, i))? {};
                             out
                         } else {
                             out
@@ -14034,10 +14034,10 @@ pub mod made__load__1__expand {
             let tagcase_ = car(r#as);
             if made__load__0__expander_kc::Atm::__is_AtmVar(tagcase_) {
                 let (n, d, g,) = made__load__0__expander_kc::Atm::__AtmVar(tagcase_);
-                kayak_rt::heap_cons(string_append(str_lit!("`"), string_append(symbol_to_string(n), str_lit!("`"))), rest)
+                kayak_rt::heap_cons(kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(n), str_lit!("`")]), rest)
             } else if made__load__0__expander_kc::Atm::__is_AtmRibOf(tagcase_) {
                 let (n,) = made__load__0__expander_kc::Atm::__AtmRibOf(tagcase_);
-                kayak_rt::heap_cons(string_append(str_lit!("what `"), string_append(symbol_to_string(n), str_lit!("` defines"))), rest)
+                kayak_rt::heap_cons(kayak_rt::strings_appended(&[str_lit!("what `"), symbol_to_string(n), str_lit!("` defines")]), rest)
             } else if made__load__0__expander_kc::Atm::__is_AtmLit(tagcase_) {
                 let (t, d,) = made__load__0__expander_kc::Atm::__AtmLit(tagcase_);
                 rest
@@ -14050,7 +14050,7 @@ pub mod made__load__1__expand {
         if null_p(ns) {
             nil::<Str>()
         } else {
-            kayak_rt::heap_cons(string_append(str_lit!("what `"), string_append(symbol_to_string(car(ns)), str_lit!("` defines"))), cage_strings(cdr(ns)))
+            kayak_rt::heap_cons(kayak_rt::strings_appended(&[str_lit!("what `"), symbol_to_string(car(ns)), str_lit!("` defines")]), cage_strings(cdr(ns)))
         }
     }
 
@@ -14156,7 +14156,7 @@ pub mod made__load__1__expand {
         let m = nested_of(n, nested);
         if (null_p(b) && not(null_p(m))) {
             let n = symbol_to_string(n);
-            Ok(match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(n, string_append(str_lit!("` is bound in a use of `"), string_append(symbol_to_string(car(m)), string_append(str_lit!("`, whose signature does not say its uses define it: "), string_append(str_lit!("say so (`(macro σ (defn (ℓ δ) …))`), or write `(with "), string_append(str_lit!("#%toplevel "), string_append(n, str_lit!(")` for the top level's"))))))))), s)? {})
+            Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), n, str_lit!("` is bound in a use of `"), symbol_to_string(car(m)), str_lit!("`, whose signature does not say its uses define it: "), str_lit!("say so (`(macro σ (defn (ℓ δ) …))`), or write `(with "), str_lit!("#%toplevel "), n, str_lit!(")` for the top level's")]), s)? {})
         } else {
             Ok(())
         }
@@ -14222,7 +14222,7 @@ pub mod made__load__1__expand {
 
     #[inline]
     pub fn path_refused<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, s: kayak_rt::data::DataAt<'static, Syn>) -> Result<kayak_rt::data::DataAt<'static, Syn>, Unwind> {
-        match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(syn_name(s), string_append(str_lit!("` is not a path: a path is names joined "), str_lit!("by `::`, `module::name`")))), s)? {};
+        match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), syn_name(s), str_lit!("` is not a path: a path is names joined "), str_lit!("by `::`, `module::name`")]), s)? {};
         Ok(s)
     }
 
@@ -14310,7 +14310,7 @@ pub mod made__load__1__expand {
 
     pub fn repeated_ref<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, n: Symbol, b: List<Int>, depth: Int, bd: Depths, s: kayak_rt::data::DataAt<'static, Syn>) -> Result<(), Unwind> {
         if (not(null_p(b)) && _gt(depth_of(car(b), bd), depth)) {
-            Ok(match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(symbol_to_string(n), string_append(str_lit!("` is bound in each repetition of a "), string_append(str_lit!("part, and referred to under fewer ellipses than it is "), str_lit!("bound: which repetition's it is is not said"))))), s)? {})
+            Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(n), str_lit!("` is bound in each repetition of a "), str_lit!("part, and referred to under fewer ellipses than it is "), str_lit!("bound: which repetition's it is is not said")]), s)? {})
         } else {
             Ok(())
         }
@@ -14340,7 +14340,7 @@ pub mod made__load__1__expand {
                 let s = node_syn(mxp, maker_st, at);
                 let b = car(rs).2;
                 if (null_p(car(rs).1) && pending_defn_p(at, get(maker_st.pending.get().unwrap()))) {
-                    not_definition(mxp, maker_st, mx_fail, s, string_append(str_lit!("`define`, `define*`, `define-rec`, "), string_append(str_lit!("a `begin` of them, or a use of "), str_lit!("another such"))))?;
+                    not_definition(mxp, maker_st, mx_fail, s, kayak_rt::strings_appended(&[str_lit!("`define`, `define*`, `define-rec`, "), str_lit!("a `begin` of them, or a use of "), str_lit!("another such")]))?;
                     return Ok(nil::<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>());
                 } else if null_p(car(rs).1) {
                     rs = cdr(rs);
@@ -14442,7 +14442,7 @@ pub mod made__load__1__expand {
                 if (not(_eq(len(d), int_lit(2))) || not(syn_symbol_p(car(d)))) {
                     return Ok(match fail_at(mxp, maker_st, mx_fail, maker_st.shape_usage.get().unwrap(), car(ds))? {});
                 } else if not(null_p(mx_facts_named_of(syn_symbol(mxp, maker_st, car(d))?, get(maker_st.mx_facts_named.get().unwrap())))) {
-                    return Ok(match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(syn_name(car(d)), str_lit!("` is a shape's name twice"))), car(d))? {});
+                    return Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), syn_name(car(d)), str_lit!("` is a shape's name twice")]), car(d))? {});
                 } else {
                     set(maker_st.mx_facts_named.get().unwrap(), cons(Product_11_12_13(syn_symbol(mxp, maker_st, car(d))?, nth(d, int_lit(1)), int_lit(0)), get(maker_st.mx_facts_named.get().unwrap())));
                     ds = cdr(ds);
@@ -14552,7 +14552,7 @@ pub mod made__load__1__expand {
 
     pub fn labelled_name<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, n: Symbol, l: Product_11_12_13_14<Int, MxFactsSteps, MxFactsSteps, Int>, ls: MxFactsLabels, at: kayak_rt::data::DataAt<'static, Syn>) -> Result<MxFactsLabels, Unwind> {
         if not(null_p(mx_facts_label_of(n, ls))) {
-            match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(symbol_to_string(n), str_lit!("` labels two parts"))), at)? {};
+            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(n), str_lit!("` labels two parts")]), at)? {};
             Ok(ls)
         } else {
             Ok(cons(Product_11_12_13_14_15(n, l.0, l.1, l.2, l.3), ls))
@@ -14620,7 +14620,7 @@ pub mod made__load__1__expand {
 
     #[inline]
     pub fn deep_said(n: Str) -> Str {
-        string_append(str_lit!("`"), string_append(n, str_lit!("` is a part repeated in a repeated part, which no fact names yet")))
+        kayak_rt::strings_appended(&[str_lit!("`"), n, str_lit!("` is a part repeated in a repeated part, which no fact names yet")])
     }
 
     pub fn mx_facts_path_keys(p: MxFactsSteps, a: Int, b: Int) -> SynsA {
@@ -14677,7 +14677,7 @@ pub mod made__load__1__expand {
     pub fn each_bound<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, f: kayak_rt::data::DataAt<'static, Syn>, ls: MxFactsLabels) -> Result<Eaches, Unwind> {
         let (items, a, b, outside) = (proper_items(f), syn_start(f), syn_end(f), string_append(str_lit!("a fact under `...` that names what is outside its "), str_lit!("repetition: not yet (TODO §289)")));
         if not((mx_facts_head_is_p(f, str_lit!("bind")) && _eq(len(items), int_lit(4)) && mx_facts_sym_is_p(nth(items, int_lit(2)), str_lit!("in")))) {
-            match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("a fact under `...` is a `bind`, each repetition's: "), string_append(str_lit!("what a list exports is every repetition's, `(export "), str_lit!("(x ...))`"))), f)? {};
+            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("a fact under `...` is a `bind`, each repetition's: "), str_lit!("what a list exports is every repetition's, `(export "), str_lit!("(x ...))`")]), f)? {};
             Ok(nil::<Product_11_12_13<List<bool>, List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>())
         } else {
             let l = nth(items, int_lit(1));
@@ -14693,7 +14693,7 @@ pub mod made__load__1__expand {
                 nil::<Product_11_12_13_14_15<Symbol, Int, List<bool>, List<bool>, Int>>()
             };
             if (syn_symbol_p(l) && null_p(ll)) {
-                match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(syn_name(l), string_append(str_lit!("` labels no part of this "), str_lit!("node")))), l)? {};
+                match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), syn_name(l), str_lit!("` labels no part of this "), str_lit!("node")]), l)? {};
                 Ok(nil::<Product_11_12_13<List<bool>, List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>())
             } else if (not(null_p(ll)) && _eq(car(ll).1, int_lit(2))) {
                 match fail_at(mxp, maker_st, mx_fail, deep_said(syn_name(l)), l)? {};
@@ -14702,7 +14702,7 @@ pub mod made__load__1__expand {
                 match fail_at(mxp, maker_st, mx_fail, outside, l)? {};
                 Ok(nil::<Product_11_12_13<List<bool>, List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>())
             } else if (syn_symbol_p(m) && null_p(ml)) {
-                match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(syn_name(m), string_append(str_lit!("` labels no part of this "), str_lit!("node")))), m)? {};
+                match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), syn_name(m), str_lit!("` labels no part of this "), str_lit!("node")]), m)? {};
                 Ok(nil::<Product_11_12_13<List<bool>, List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>())
             } else if (not(null_p(ml)) && _eq(car(ml).1, int_lit(2))) {
                 match fail_at(mxp, maker_st, mx_fail, deep_said(syn_name(m)), m)? {};
@@ -14714,7 +14714,7 @@ pub mod made__load__1__expand {
                 match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("a fact under `...` names one list's "), str_lit!("repetition: these are of two lists")), f)? {};
                 Ok(nil::<Product_11_12_13<List<bool>, List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>())
             } else if _eq(car(ll).4, int_lit(0)) {
-                match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(syn_name(l), string_append(str_lit!("` labels a part that binds "), str_lit!("nothing")))), l)? {};
+                match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), syn_name(l), str_lit!("` labels a part that binds "), str_lit!("nothing")]), l)? {};
                 Ok(nil::<Product_11_12_13<List<bool>, List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>())
             } else {
                 let g = car(ll).4;
@@ -14818,16 +14818,16 @@ pub mod made__load__1__expand {
         } else {
             let (found, name) = (mx_facts_label_of(syn_symbol(mxp, maker_st, n)?, ls), syn_name(n));
             if null_p(found) {
-                match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(name, str_lit!("` labels no part of this node"))), l)? {};
+                match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), name, str_lit!("` labels no part of this node")]), l)? {};
                 Ok(none)
             } else if _eq(car(found).1, int_lit(2)) {
                 match fail_at(mxp, maker_st, mx_fail, deep_said(name), l)? {};
                 Ok(none)
             } else if (_eq(car(found).1, int_lit(0)) && rep) {
-                match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(name, string_append(str_lit!("` is not repeated: named alone, not `("), string_append(name, str_lit!(" ...)`"))))), l)? {};
+                match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), name, str_lit!("` is not repeated: named alone, not `("), name, str_lit!(" ...)`")]), l)? {};
                 Ok(none)
             } else if (_eq(car(found).1, int_lit(1)) && not(rep)) {
-                match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(name, string_append(str_lit!("` is a repeated part's: `("), string_append(name, string_append(str_lit!(" ...)`, every repetition's, or a fact under "), str_lit!("`...`, each repetition's")))))), l)? {};
+                match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), name, str_lit!("` is a repeated part's: `("), name, str_lit!(" ...)`, every repetition's, or a fact under "), str_lit!("`...`, each repetition's")]), l)? {};
                 Ok(none)
             } else {
                 let lab = car(found);
@@ -14843,7 +14843,7 @@ pub mod made__load__1__expand {
                     nil::<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>()
                 };
                 if _eq(g, int_lit(0)) {
-                    match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(name, string_append(str_lit!("` labels a part that binds "), str_lit!("nothing")))), l)? {};
+                    match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), name, str_lit!("` labels a part that binds "), str_lit!("nothing")]), l)? {};
                     Ok(none)
                 } else if _eq(g, int_lit(5)) {
                     Ok(Product_11_12(mk_list(kayak_rt::cons(mk_symbol(str_lit!("at"), a, b), kayak_rt::cons(path_syn(p, a, b), kayak_rt::nil())), a, b), adds))
@@ -14901,7 +14901,7 @@ pub mod made__load__1__expand {
         let b = syn_end(l);
         let rep = (_eq(len(items), int_lit(2)) && mx_facts_sym_is_p(nth(items, int_lit(1)), str_lit!("...")));
         if mx_facts_sym_is_p(l, str_lit!("...")) {
-            match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("a level is a label, `(x ...)` (every "), string_append(str_lit!("repetition's, together), or a list of them: for "), string_append(str_lit!("each repetition inside the one before, a "), string_append(str_lit!("`letrec-shape` whose node says `export*`, as "), str_lit!("`my-let*`'s does"))))), l)? {};
+            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("a level is a label, `(x ...)` (every "), str_lit!("repetition's, together), or a list of them: for "), str_lit!("each repetition inside the one before, a "), str_lit!("`letrec-shape` whose node says `export*`, as "), str_lit!("`my-let*`'s does")]), l)? {};
             Ok(Product_11_12(mk_list(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>(), a, b), the::<Adds>(nil::<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>())))
         } else if (syn_symbol_p(l) || rep) {
             Ok(mx_facts_bound(mxp, maker_st, mx_fail, l, ls)?)
@@ -14998,7 +14998,7 @@ pub mod made__load__1__expand {
                     (fs, rings, star, elems) = (cdr(fs), r.0, kayak_rt::cons(f, kayak_rt::nil()), r.1);
                     continue;
                 } else if (mx_facts_head_is_p(f, str_lit!("export")) || mx_facts_head_is_p(f, str_lit!("export*"))) {
-                    match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("what a use defines is said in what its "), string_append(str_lit!("signature makes, `(defn label …)`: the top node "), str_lit!("exports nothing"))), f)? {};
+                    match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("what a use defines is said in what its "), str_lit!("signature makes, `(defn label …)`: the top node "), str_lit!("exports nothing")]), f)? {};
                     return Ok(Product_11_12_13_14_15(imports, rib, rings, star, elems));
                 } else {
                     match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("a fact is `(bind L … in name)`, `(export L …)` "), str_lit!("or `(export* L …)`")), f)? {};
@@ -15218,7 +15218,7 @@ pub mod made__load__1__expand {
             if null_p(r.1) {
                 ()
             } else {
-                match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("a label in a union's member that has no name: name "), string_append(str_lit!("the member, a node in a `letrec-shape`, whose facts "), str_lit!("may say it"))), car(ms))? {}
+                match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("a label in a union's member that has no name: name "), str_lit!("the member, a node in a `letrec-shape`, whose facts "), str_lit!("may say it")]), car(ms))? {}
             };
             Ok(cons(r.0, unlabelled_members(mxp, maker_st, mx_fail, cdr(ms))?))
         }
@@ -15309,7 +15309,7 @@ pub mod made__load__1__expand {
                     ds = cdr(ds);
                     continue;
                 } else if null_p(found) {
-                    match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(syn_name(n), string_append(str_lit!("` labels no part of this "), str_lit!("signature's top")))), n)? {};
+                    match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), syn_name(n), str_lit!("` labels no part of this "), str_lit!("signature's top")]), n)? {};
                     ds = cdr(ds);
                     continue;
                 } else if _eq(car(found).1, int_lit(2)) {
@@ -15317,7 +15317,7 @@ pub mod made__load__1__expand {
                     ds = cdr(ds);
                     continue;
                 } else if _eq(car(found).1, int_lit(1)) {
-                    match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(syn_name(n), string_append(str_lit!("` is a repeated part's: `("), string_append(syn_name(n), str_lit!(" ...)`, every repetition's"))))), n)? {};
+                    match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), syn_name(n), str_lit!("` is a repeated part's: `("), syn_name(n), str_lit!(" ...)`, every repetition's")]), n)? {};
                     ds = cdr(ds);
                     continue;
                 } else if pair {
@@ -15561,7 +15561,7 @@ pub mod made__load__1__expand {
             if string_eq_p(m, str_lit!("")) {
                 str_lit!("")
             } else {
-                string_append(m, string_append(str_lit!("::"), syn_name(nth(items, int_lit(2)))))
+                kayak_rt::strings_appended(&[m, str_lit!("::"), syn_name(nth(items, int_lit(2)))])
             }
         }
     }
@@ -15857,7 +15857,7 @@ pub mod made__load__1__expand {
         if null_p(ns) {
             nil::<Product_11_12<Symbol, Symbol>>()
         } else {
-            kayak_rt::heap_cons(Product_11_12(car(ns), string_to_symbol(string_append(str_lit!("%syntax:"), string_append(key, string_append(str_lit!(":"), symbol_to_string(car(ns))))))), internal_names(key, cdr(ns)))
+            kayak_rt::heap_cons(Product_11_12(car(ns), string_to_symbol(kayak_rt::strings_appended(&[str_lit!("%syntax:"), key, str_lit!(":"), symbol_to_string(car(ns))]))), internal_names(key, cdr(ns)))
         }
     }
 
@@ -16127,7 +16127,7 @@ pub mod made__load__1__expand {
                     let lit = (_eq(k, int_lit(7)) || _eq(k, int_lit(15)));
                     let n = syn_symbol(mxp, maker_st, s)?;
                     if (_eq(k, int_lit(15)) && not(mx_files_name_in_p(n, lits))) {
-                        match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(syn_name(s), string_append(str_lit!("` is the trailmark the "), string_append(str_lit!("signature writes here, `(trailmark "), string_append(syn_name(s), string_append(str_lit!(")`, and is not among the `syntax-rules`' "), str_lit!("`#:trailmarks`"))))))), s)? {}
+                        match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), syn_name(s), str_lit!("` is the trailmark the "), str_lit!("signature writes here, `(trailmark "), syn_name(s), str_lit!(")`, and is not among the `syntax-rules`' "), str_lit!("`#:trailmarks`")]), s)? {}
                     } else if (not(lit) && {
                         let tagcase_ = node_kids(mxp, maker_st, i);
                         if made__load__0__expander_kc::MxNodesKids::__is_KPvar(tagcase_) {
@@ -16138,7 +16138,7 @@ pub mod made__load__1__expand {
                             false
                         }
                     } && mx_files_name_in_p(n, lits)) {
-                        match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(syn_name(s), string_append(str_lit!("` is among the `syntax-rules`' "), string_append(str_lit!("`#:trailmarks`, and the signature has a part "), string_append(str_lit!("here, not `(trailmark "), string_append(syn_name(s), str_lit!(")`"))))))), s)? {}
+                        match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), syn_name(s), str_lit!("` is among the `syntax-rules`' "), str_lit!("`#:trailmarks`, and the signature has a part "), str_lit!("here, not `(trailmark "), syn_name(s), str_lit!(")`")]), s)? {}
                     } else {
                         ()
                     }
@@ -16225,10 +16225,10 @@ pub mod made__load__1__expand {
             match fail_at(mxp, maker_st, mx_fail, maker_st.rules_usage.get().unwrap(), car(parts))? {};
             Ok(none)
         } else if syn_nil_p(car(parts)) {
-            match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("a `syntax-rules` has no list of literals: drop the "), string_append(str_lit!("`()` (names its patterns match are written "), str_lit!("`#:trailmarks (name …)`)"))), car(parts))? {};
+            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("a `syntax-rules` has no list of literals: drop the "), str_lit!("`()` (names its patterns match are written "), str_lit!("`#:trailmarks (name …)`)")]), car(parts))? {};
             Ok(none)
         } else if (not(null_p(proper(car(parts)))) && all_names_p(proper(car(parts)))) {
-            match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("a `syntax-rules`' names its patterns match are its "), string_append(str_lit!("trailmarks: `#:trailmarks "), string_append(show_syn(mxp, maker_st, car(parts)), str_lit!("`, each defined `(define-syntax name (trailmark))`")))), car(parts))? {};
+            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("a `syntax-rules`' names its patterns match are its "), str_lit!("trailmarks: `#:trailmarks "), show_syn(mxp, maker_st, car(parts)), str_lit!("`, each defined `(define-syntax name (trailmark))`")]), car(parts))? {};
             Ok(none)
         } else {
             Ok(Product_11_12(the::<MxParserTypesNames>(nil::<Symbol>()), parts))
@@ -16276,7 +16276,7 @@ pub mod made__load__1__expand {
         } else if (_eq(len(rest), int_lit(2)) && rules_p(nth(rest, int_lit(1)))) {
             Ok(rules_written(mxp, maker_st, mx_fail, syn_symbol(mxp, maker_st, name)?, kayak_rt::cons(car(rest), kayak_rt::nil()), nth(rest, int_lit(1)), at)?)
         } else if (_gt_eq(len(rest), int_lit(2)) && _eq(len(proper(nth(rest, int_lit(1)))), int_lit(2))) {
-            match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("a macro's clauses are a transformer's: "), string_append(maker_st.rules_usage.get().unwrap(), str_lit!(", after its signature if it is written"))), nth(rest, int_lit(1)))? {};
+            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("a macro's clauses are a transformer's: "), maker_st.rules_usage.get().unwrap(), str_lit!(", after its signature if it is written")]), nth(rest, int_lit(1)))? {};
             Ok(none)
         } else {
             match fail_at(mxp, maker_st, mx_fail, usage, at)? {};
@@ -16296,7 +16296,7 @@ pub mod made__load__1__expand {
                 } else {
                     let w = written_one(mxp, maker_st, mx_fail, car(parts), cdr(parts), car(ms), maker_st.rec_usage.get().unwrap())?;
                     if written_in_p(w.0, out) {
-                        match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(symbol_to_string(w.0), string_append(str_lit!("` is defined twice in this "), str_lit!("`define-syntax-rec`")))), car(parts))? {};
+                        match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(w.0), str_lit!("` is defined twice in this "), str_lit!("`define-syntax-rec`")]), car(parts))? {};
                         return Ok(nil::<Product_11_12_13_14_15<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<Symbol>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>());
                     } else {
                         (ms, out) = (cdr(ms), cons(w, out));
@@ -16403,7 +16403,7 @@ pub mod made__load__1__expand {
             match fail_at(mxp, maker_st, mx_fail, str_lit!("`(syntax-type σ)`"), t)? {};
             Ok(nil::<Symbol>())
         } else if builtin_sty_p(mxp, maker_st, syn_name(name)) {
-            match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(syn_name(name), string_append(str_lit!("` is a syntax type already, "), str_lit!("which a definition does not name again")))), form)? {};
+            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), syn_name(name), str_lit!("` is a syntax type already, "), str_lit!("which a definition does not name again")]), form)? {};
             Ok(nil::<Symbol>())
         } else {
             let ty = read_sty(mxp, maker_st, mx_fail, car(parts), nil::<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>>>(), nil::<Product_11_12<Symbol, bool>>())?;
@@ -16516,7 +16516,7 @@ pub mod made__load__1__expand {
         if null_p(entries) {
             Ok(body)
         } else if (pair_p(bs) && syn_symbol_p(car(bs)) && string_eq_p(syn_name(car(bs)), str_lit!("export"))) {
-            match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("what a use defines is said once, in what it "), string_append(str_lit!("makes, `(defn (ℓ δ) …)`, not by an `export` "), str_lit!("around its parts too"))), body)? {};
+            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("what a use defines is said once, in what it "), str_lit!("makes, `(defn (ℓ δ) …)`, not by an `export` "), str_lit!("around its parts too")]), body)? {};
             Ok(body)
         } else {
             let rho = mk_list(cons(mk_symbol(str_lit!("rho"), a, b), entries), a, b);
@@ -16545,7 +16545,7 @@ pub mod made__load__1__expand {
                 str_lit!("")
             };
             if (string_eq_p(made, str_lit!("defn")) && old_defn_export_p(nth(items, int_lit(1)))) {
-                match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("what a use defines is said in what it makes, "), string_append(str_lit!("`(macro/addressed σ (defn (ℓ δ) …))`, not by "), string_append(str_lit!("`(export σ (rho (ℓ δ) …))` around its parts: the "), str_lit!("`rho`'s entries go in the `defn`")))), nth(items, int_lit(1)))? {};
+                match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("what a use defines is said in what it makes, "), str_lit!("`(macro/addressed σ (defn (ℓ δ) …))`, not by "), str_lit!("`(export σ (rho (ℓ δ) …))` around its parts: the "), str_lit!("`rho`'s entries go in the `defn`")]), nth(items, int_lit(1)))? {};
                 Ok(Product_11_12(nth(items, int_lit(1)), int_lit(1)))
             } else if string_eq_p(made, str_lit!("defn")) {
                 Ok(Product_11_12(nth(items, int_lit(1)), int_lit(1)))
@@ -16556,7 +16556,7 @@ pub mod made__load__1__expand {
             } else if string_eq_p(made, str_lit!("expr")) {
                 Ok(Product_11_12(nth(items, int_lit(1)), int_lit(0)))
             } else {
-                match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("what a signature's uses make is "), string_append(str_lit!("`expr`, `defn`, `(defn D …)` or "), str_lit!("`desc`"))), nth(items, int_lit(2)))? {};
+                match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("what a signature's uses make is "), str_lit!("`expr`, `defn`, `(defn D …)` or "), str_lit!("`desc`")]), nth(items, int_lit(2)))? {};
                 Ok(Product_11_12(s, int_lit(0)))
             }
         } else {
@@ -16568,9 +16568,9 @@ pub mod made__load__1__expand {
             match fail_at(mxp, maker_st, mx_fail, if string_eq_p(h, str_lit!("->")) {
                 string_append(str_lit!("a macro's signature is `(macro (_ part …) "), str_lit!("made fact …)`: `->` is a procedure's type"))
             } else if string_eq_p(h, str_lit!("macro")) {
-                string_append(str_lit!("a signature in shapes and facts is `(macro "), string_append(str_lit!("(_ part …) made fact …)`; Herman's, "), str_lit!("`(macro/addressed σ made)`")))
+                kayak_rt::strings_appended(&[str_lit!("a signature in shapes and facts is `(macro "), str_lit!("(_ part …) made fact …)`; Herman's, "), str_lit!("`(macro/addressed σ made)`")])
             } else {
-                string_append(str_lit!("a signature is `(macro (_ part …) made "), string_append(str_lit!("fact …)`, what its uses make written: "), str_lit!("`expr`, `defn`, `(defn D …)` or `desc`")))
+                kayak_rt::strings_appended(&[str_lit!("a signature is `(macro (_ part …) made "), str_lit!("fact …)`, what its uses make written: "), str_lit!("`expr`, `defn`, `(defn D …)` or `desc`")])
             }, s)? {};
             Ok(Product_11_12(s, int_lit(0)))
         }
@@ -16593,7 +16593,7 @@ pub mod made__load__1__expand {
         let said = if null_p(lettered) {
             ()
         } else {
-            match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(show_syn(mxp, maker_st, car(lettered)), string_append(str_lit!("` is an address "), string_append(str_lit!("in Herman's letters: "), maker_st.path_usage.get().unwrap())))), car(lettered))? {}
+            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), show_syn(mxp, maker_st, car(lettered)), str_lit!("` is an address "), str_lit!("in Herman's letters: "), maker_st.path_usage.get().unwrap()]), car(lettered))? {}
         };
         let made = signature_made(mxp, maker_st, mx_fail, poly.1)?;
         let t = read_sty(mxp, maker_st, mx_fail, made.0, nil::<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>>>(), nil::<Product_11_12<Symbol, bool>>())?;
@@ -16693,7 +16693,7 @@ pub mod made__load__1__expand {
 
     pub fn said_fail<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, n: Str, shown: Str) -> kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>> {
         kayak_rt::closure3((mx_fail, n, shown,), |(mx_fail, n, shown,), m: Str, a: Int, b: Int| {
-            Ok(match mx_fail.call(string_append(str_lit!("`"), string_append(n, string_append(str_lit!("` is refused: no signature is written, and the one inferred "), string_append(str_lit!("from its clauses does not fit them: "), string_append(m, string_append(str_lit!("\n  inferred: "), string_append(shown, string_append(str_lit!("\n  write one: (define-syntax "), string_append(n, str_lit!(" SIGNATURE (syntax-rules …))")))))))))), a, b)? {})
+            Ok(match mx_fail.call(kayak_rt::strings_appended(&[str_lit!("`"), n, str_lit!("` is refused: no signature is written, and the one inferred "), str_lit!("from its clauses does not fit them: "), m, str_lit!("\n  inferred: "), shown, str_lit!("\n  write one: (define-syntax "), n, str_lit!(" SIGNATURE (syntax-rules …))")]), a, b)? {})
         })
     }
 
@@ -17496,7 +17496,7 @@ pub mod made__load__1__expand {
         if null_p(is) {
             str_lit!(".")
         } else {
-            string_append(int_to_string(car(is)), string_append(str_lit!(" "), ints_text(cdr(is))))
+            kayak_rt::strings_appended(&[int_to_string(car(is)), str_lit!(" "), ints_text(cdr(is))])
         }
     }
 
@@ -17506,7 +17506,7 @@ pub mod made__load__1__expand {
             str_lit!("n")
         } else if made__load__0__expander_kc::MxInferShape::__is_ShPair(tagcase_) {
             let (a, d,) = made__load__0__expander_kc::MxInferShape::__ShPair(tagcase_);
-            string_append(str_lit!("p"), string_append(int_to_string(a), string_append(str_lit!(","), int_to_string(d))))
+            kayak_rt::strings_appended(&[str_lit!("p"), int_to_string(a), str_lit!(","), int_to_string(d)])
         } else if made__load__0__expander_kc::MxInferShape::__is_ShSeq(tagcase_) {
             let (e,) = made__load__0__expander_kc::MxInferShape::__ShSeq(tagcase_);
             string_append(str_lit!("s"), int_to_string(e))
@@ -17539,7 +17539,7 @@ pub mod made__load__1__expand {
             if _lt(i, int_lit(0)) {
                 return out;
             } else {
-                (i, out) = (_minus(i, int_lit(1)), string_append(shape_text(mx_infer_shape_of(mxp, maker_st, i)), string_append(addr_text(path_of(mxp, maker_st, i)), string_append(int_to_string(mx_infer_region(mxp, maker_st, i)), string_append(str_lit!(";"), out)))));
+                (i, out) = (_minus(i, int_lit(1)), kayak_rt::strings_appended(&[shape_text(mx_infer_shape_of(mxp, maker_st, i)), addr_text(path_of(mxp, maker_st, i)), int_to_string(mx_infer_region(mxp, maker_st, i)), str_lit!(";"), out]));
                 continue;
             }
         }
@@ -17967,7 +17967,7 @@ pub mod made__load__1__expand {
                 } else {
                     let j = nth_known(next, mi);
                     if (not(null_p(j)) && not(_eq(car(j), car(k)))) {
-                        match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("this template makes "), string_append(made_said(car(k)), string_append(str_lit!(", and another of `"), string_append(symbol_to_string(u.0), string_append(str_lit!("`'s "), made_said(car(j))))))), t)? {};
+                        match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("this template makes "), made_said(car(k)), str_lit!(", and another of `"), symbol_to_string(u.0), str_lit!("`'s "), made_said(car(j))]), t)? {};
                         return Ok(next);
                     } else {
                         (rs, next) = (cdr(rs), set_known(next, mi, k));
@@ -18784,11 +18784,11 @@ pub mod made__load__1__expand {
             if null_p(items) {
                 str_lit!("()")
             } else {
-                string_append(str_lit!("("), string_append(sig_items(mxp, maker_st, items, true, a, b), str_lit!(")")))
+                kayak_rt::strings_appended(&[str_lit!("("), sig_items(mxp, maker_st, items, true, a, b), str_lit!(")")])
             }
         } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
             let (items, tl, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
-            string_append(str_lit!("("), string_append(sig_items(mxp, maker_st, items, false, a, b), string_append(str_lit!(" . "), string_append(sig_text(mxp, maker_st, tl), str_lit!(")")))))
+            kayak_rt::strings_appended(&[str_lit!("("), sig_items(mxp, maker_st, items, false, a, b), str_lit!(" . "), sig_text(mxp, maker_st, tl), str_lit!(")")])
         } else {
             let y = tagcase_;
             show_syn(mxp, maker_st, s)
@@ -18806,11 +18806,11 @@ pub mod made__load__1__expand {
         } else if (not(first) && proper && sig_word_p(car(xs))) {
             string_append(str_lit!(" . "), sig_text(mxp, maker_st, mk_list(xs, a, b)))
         } else {
-            string_append(if first {
+            kayak_rt::strings_appended(&[if first {
                 str_lit!("")
             } else {
                 str_lit!(" ")
-            }, string_append(sig_text(mxp, maker_st, car(xs)), sig_items_from(mxp, maker_st, cdr(xs), false, proper, a, b)))
+            }, sig_text(mxp, maker_st, car(xs)), sig_items_from(mxp, maker_st, cdr(xs), false, proper, a, b)])
         }
     }
 
@@ -18855,14 +18855,14 @@ pub mod made__load__1__expand {
             let tagcase_ = s;
             if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
                 let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
-                return string_append(str_lit!("("), string_append(flat_items(mxp, maker_st, items, true), str_lit!(")")));
+                return kayak_rt::strings_appended(&[str_lit!("("), flat_items(mxp, maker_st, items, true), str_lit!(")")]);
             } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
                 let (items, tl, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
                 if (syn_nil_p(tl) || not(null_p(split(tl)))) {
                     s = list_with(items, kayak_rt::cons(tl, kayak_rt::nil()), a, b);
                     continue;
                 } else {
-                    return string_append(str_lit!("("), string_append(flat_items(mxp, maker_st, items, true), string_append(str_lit!(" . "), string_append(flat(mxp, maker_st, tl), str_lit!(")")))));
+                    return kayak_rt::strings_appended(&[str_lit!("("), flat_items(mxp, maker_st, items, true), str_lit!(" . "), flat(mxp, maker_st, tl), str_lit!(")")]);
                 }
             } else {
                 let y = tagcase_;
@@ -18875,11 +18875,11 @@ pub mod made__load__1__expand {
         if null_p(xs) {
             str_lit!("")
         } else {
-            string_append(if first {
+            kayak_rt::strings_appended(&[if first {
                 str_lit!("")
             } else {
                 str_lit!(" ")
-            }, string_append(flat(mxp, maker_st, car(xs)), flat_items(mxp, maker_st, cdr(xs), false)))
+            }, flat(mxp, maker_st, car(xs)), flat_items(mxp, maker_st, cdr(xs), false)])
         }
     }
 
@@ -21583,11 +21583,11 @@ pub mod made__load__1__expand {
         let h = syn_hash(mxp, maker_st, s);
         let n = seen_count(h, get(maker_st.keys_seen.get().unwrap()));
         set(maker_st.keys_seen.get().unwrap(), cons(Product_11_12(h, _plus(n, int_lit(1))), get(maker_st.keys_seen.get().unwrap())));
-        set(maker_st.form_key.get().unwrap(), string_append(get(maker_st.module_prefix.get().unwrap()), string_append(int_to_string(h), if _eq(n, int_lit(0)) {
+        set(maker_st.form_key.get().unwrap(), kayak_rt::strings_appended(&[get(maker_st.module_prefix.get().unwrap()), int_to_string(h), if _eq(n, int_lit(0)) {
             str_lit!("")
         } else {
             string_append(str_lit!("-"), int_to_string(n))
-        })));
+        }]));
         set(maker_st.fresh_count.get().unwrap(), int_lit(0));
         set(maker_st.captors_made.get().unwrap(), int_lit(0));
         set(maker_st.mx_fresh_expanded.get().unwrap(), int_lit(0));
@@ -21597,18 +21597,18 @@ pub mod made__load__1__expand {
     #[inline]
     pub fn fresh_tag<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>) -> Str {
         set(maker_st.fresh_count.get().unwrap(), _plus(get(maker_st.fresh_count.get().unwrap()), int_lit(1)));
-        string_append(get(maker_st.form_key.get().unwrap()), string_append(str_lit!("."), int_to_string(get(maker_st.fresh_count.get().unwrap()))))
+        kayak_rt::strings_appended(&[get(maker_st.form_key.get().unwrap()), str_lit!("."), int_to_string(get(maker_st.fresh_count.get().unwrap()))])
     }
 
     #[inline]
     pub fn captor_tag<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>) -> Str {
         set(maker_st.captors_made.get().unwrap(), _plus(get(maker_st.captors_made.get().unwrap()), int_lit(1)));
-        string_append(get(maker_st.form_key.get().unwrap()), string_append(str_lit!("."), int_to_string(get(maker_st.captors_made.get().unwrap()))))
+        kayak_rt::strings_appended(&[get(maker_st.form_key.get().unwrap()), str_lit!("."), int_to_string(get(maker_st.captors_made.get().unwrap()))])
     }
 
     pub fn expansion_begun_x<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, made: Int) -> Str {
         set(maker_st.mx_fresh_expanded.get().unwrap(), _plus(get(maker_st.mx_fresh_expanded.get().unwrap()), int_lit(1)));
-        let t = string_append(get(maker_st.form_key.get().unwrap()), string_append(str_lit!("."), int_to_string(get(maker_st.mx_fresh_expanded.get().unwrap()))));
+        let t = kayak_rt::strings_appended(&[get(maker_st.form_key.get().unwrap()), str_lit!("."), int_to_string(get(maker_st.mx_fresh_expanded.get().unwrap()))]);
         set(maker_st.form_tags.get().unwrap(), cons(Product_11_12(made, t), get(maker_st.form_tags.get().unwrap())));
         t
     }
@@ -21656,11 +21656,11 @@ pub mod made__load__1__expand {
             };
             if (_gt_eq(c, int_lit(0)) && _lt(c, string_length(n)) && char_eq_p(string_ref(n, c), ':')) {
                 let t = substring(n, _plus(i, int_lit(2)), c);
-                let seg = string_append(str_lit!("%~"), string_append(if string_eq_p(t, str_lit!("")) {
+                let seg = kayak_rt::strings_appended(&[str_lit!("%~"), if string_eq_p(t, str_lit!("")) {
                     tag
                 } else {
                     t
-                }, str_lit!(":")));
+                }, str_lit!(":")]);
                 (i, out, any) = (_plus(c, int_lit(1)), string_append(out, seg), (any || string_eq_p(t, str_lit!(""))));
                 continue;
             } else {
@@ -21717,16 +21717,16 @@ pub mod made__load__1__expand {
             key
         };
         let f = mix(mxp, maker_st, int_lit(2), remainder(string_hash(path), maker_st.hash_p.get().unwrap()));
-        string_append(str_lit!("m"), string_append(int_to_string(f), if imported {
+        kayak_rt::strings_appended(&[str_lit!("m"), int_to_string(f), if imported {
             str_lit!("mm")
         } else {
             str_lit!("m")
-        }))
+        }])
     }
 
     #[inline]
     pub fn instance_prefix<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, prefix: Str, lib: Symbol) -> Str {
-        string_append(prefix, string_append(int_to_string(mix(mxp, maker_st, int_lit(1), text_hash(mxp, maker_st, symbol_to_string(lib)))), str_lit!("m")))
+        kayak_rt::strings_appended(&[prefix, int_to_string(mix(mxp, maker_st, int_lit(1), text_hash(mxp, maker_st, symbol_to_string(lib)))), str_lit!("m")])
     }
 
     pub fn fresh_scope_begin_x<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, prefix: Str) -> FreshSaved {
@@ -21949,7 +21949,7 @@ pub mod made__load__1__expand {
                     continue;
                 } else {
                     let y = tagcase_;
-                    match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("a part in the scope of the binders another "), string_append(str_lit!("part exports: not yet in a procedural "), str_lit!("macro's contract"))), part)? {};
+                    match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("a part in the scope of the binders another "), str_lit!("part exports: not yet in a procedural "), str_lit!("macro's contract")]), part)? {};
                     return Ok(out);
                 }
             }
@@ -21972,7 +21972,7 @@ pub mod made__load__1__expand {
                     continue;
                 } else {
                     let y = tagcase_;
-                    match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("a part in the scope of a ribcage or a "), string_append(str_lit!("module: not yet in a procedural macro's "), str_lit!("contract"))), part)? {};
+                    match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("a part in the scope of a ribcage or a "), str_lit!("module: not yet in a procedural macro's "), str_lit!("contract")]), part)? {};
                     return Ok(out);
                 }
             }
@@ -22038,7 +22038,7 @@ pub mod made__load__1__expand {
         if null_p(bs) {
             nil::<Product_11_12<Int, Symbol>>()
         } else {
-            kayak_rt::heap_cons(Product_11_12(car(bs).0, string_to_symbol(string_append(str_lit!("%contract:"), string_append(int_to_string(car(bs).0), string_append(str_lit!(":"), symbol_to_string(car(bs).1)))))), fresh_names(cdr(bs)))
+            kayak_rt::heap_cons(Product_11_12(car(bs).0, string_to_symbol(kayak_rt::strings_appended(&[str_lit!("%contract:"), int_to_string(car(bs).0), str_lit!(":"), symbol_to_string(car(bs).1)]))), fresh_names(cdr(bs)))
         }
     }
 
@@ -22566,7 +22566,7 @@ pub mod made__load__1__expand {
         loop {
             if null_p(fresh) {
                 return nil::<Symbol>();
-            } else if (symbol_eq_p(n, car(fresh).0) || string_eq_p(symbol_to_string(n), string_append(str_lit!("%~"), string_append(mx_fresh_tag_of(mxp, maker_st, made), string_append(str_lit!(":"), symbol_to_string(car(fresh).0)))))) {
+            } else if (symbol_eq_p(n, car(fresh).0) || string_eq_p(symbol_to_string(n), kayak_rt::strings_appended(&[str_lit!("%~"), mx_fresh_tag_of(mxp, maker_st, made), str_lit!(":"), symbol_to_string(car(fresh).0)]))) {
                 return kayak_rt::cons(car(fresh).1, kayak_rt::nil());
             } else {
                 fresh = cdr(fresh);
@@ -22608,7 +22608,7 @@ pub mod made__load__1__expand {
             Ok(match in_use.call(if null_p(x) {
                 str_lit!("its expansion depends on how its use's bound names are spelled")
             } else {
-                string_append(str_lit!("its expansion places `"), string_append(symbol_to_string(car(x)), string_append(str_lit!("` where its contract does not put it in `"), string_append(symbol_to_string(car(x)), str_lit!("`'s scope")))))
+                kayak_rt::strings_appended(&[str_lit!("its expansion places `"), symbol_to_string(car(x)), str_lit!("` where its contract does not put it in `"), symbol_to_string(car(x)), str_lit!("`'s scope")])
             }, syn_start(s), syn_end(s))? {})
         }
     }
@@ -22806,13 +22806,13 @@ pub mod made__load__1__expand {
             Ok(match mx_fail.call(string_append(str_lit!("its expansion: "), m), a, b)? {})
         });
         let defines = expansion_defines(mxp, maker_st, ours, out)?;
-        let own = string_append(str_lit!("%~"), string_append(mx_fresh_tag_of(mxp, maker_st, made), str_lit!(":")));
+        let own = kayak_rt::strings_appended(&[str_lit!("%~"), mx_fresh_tag_of(mxp, maker_st, made), str_lit!(":")]);
         let extra = named_not_in(defines, said, own);
         let missing = named_not_in(said, defines, str_lit!(""));
         if not(null_p(extra)) {
-            Ok(match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("its expansion defines `"), string_append(symbol_to_string(car(extra)), string_append(str_lit!("`, which its contract does not say a use defines, "), str_lit!("nor is it its own (an alias, as `rename` makes one)")))), out)? {})
+            Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("its expansion defines `"), symbol_to_string(car(extra)), str_lit!("`, which its contract does not say a use defines, "), str_lit!("nor is it its own (an alias, as `rename` makes one)")]), out)? {})
         } else if not(null_p(missing)) {
-            Ok(match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("its contract says a use defines `"), string_append(symbol_to_string(car(missing)), str_lit!("`, and its expansion does not"))), out)? {})
+            Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("its contract says a use defines `"), symbol_to_string(car(missing)), str_lit!("`, and its expansion does not")]), out)? {})
         } else {
             Ok(())
         }
@@ -22899,14 +22899,14 @@ pub mod made__load__1__expand {
                         str_lit!("")
                     };
                     let refused = kayak_rt::closure1((mx_fail, name, s,), |(mx_fail, name, s,), m: Str| {
-                        Ok(match mx_fail.call(string_append(str_lit!("a use of `"), string_append(symbol_to_string(name), string_append(str_lit!("`: "), m))), syn_start(s), syn_end(s))? {})
+                        Ok(match mx_fail.call(kayak_rt::strings_appended(&[str_lit!("a use of `"), symbol_to_string(name), str_lit!("`: "), m]), syn_start(s), syn_end(s))? {})
                     });
                     if string_eq_p(x, str_lit!("")) {
-                        return Ok(match refused.call(string_append(str_lit!("its signature says a macro of `"), string_append(shown, string_append(str_lit!("` is "), str_lit!("defined at a part that is not a name")))))? {});
+                        return Ok(match refused.call(kayak_rt::strings_appended(&[str_lit!("its signature says a macro of `"), shown, str_lit!("` is "), str_lit!("defined at a part that is not a name")]))? {});
                     } else if not(name_in_from_p(string_to_symbol(x), get(maker_st.made_syntax.get().unwrap()), from)) {
-                        return Ok(match refused.call(string_append(str_lit!("its signature says it defines `"), string_append(x, string_append(str_lit!("`, a macro "), string_append(str_lit!("of `"), string_append(shown, str_lit!("`, and its expansion does not")))))))? {});
+                        return Ok(match refused.call(kayak_rt::strings_appended(&[str_lit!("its signature says it defines `"), x, str_lit!("`, a macro "), str_lit!("of `"), shown, str_lit!("`, and its expansion does not")]))? {});
                     } else if not(same_signature_p(mxp, maker_st, mx_fail, string_to_symbol(x), said)?) {
-                        return Ok(match refused.call(string_append(str_lit!("its signature says `"), string_append(x, string_append(str_lit!("` is a macro of `"), string_append(shown, string_append(str_lit!("`, and its expansion defines one of "), str_lit!("another signature")))))))? {});
+                        return Ok(match refused.call(kayak_rt::strings_appended(&[str_lit!("its signature says `"), x, str_lit!("` is a macro of `"), shown, str_lit!("`, and its expansion defines one of "), str_lit!("another signature")]))? {});
                     } else {
                         es = cdr(es);
                         continue;
@@ -22943,7 +22943,7 @@ pub mod made__load__1__expand {
         loop {
             if null_p(internal) {
                 return nil::<Symbol>();
-            } else if string_eq_p(n, string_append(str_lit!("%~"), string_append(mx_fresh_tag_of(mxp, maker_st, tag), string_append(str_lit!(":"), symbol_to_string(car(internal).0))))) {
+            } else if string_eq_p(n, kayak_rt::strings_appended(&[str_lit!("%~"), mx_fresh_tag_of(mxp, maker_st, tag), str_lit!(":"), symbol_to_string(car(internal).0)])) {
                 return kayak_rt::cons(car(internal).1, kayak_rt::nil());
             } else {
                 internal = cdr(internal);
@@ -23019,13 +23019,13 @@ pub mod made__load__1__expand {
             mx_written_datum_text(d)
         } else if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
             let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
-            string_append(str_lit!("("), string_append(syns_text(items), str_lit!(")")))
+            kayak_rt::strings_appended(&[str_lit!("("), syns_text(items), str_lit!(")")])
         } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
             let (items, tail, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
-            string_append(str_lit!("("), string_append(syns_text(items), string_append(str_lit!(" . "), string_append(syn_text(tail), str_lit!(")")))))
+            kayak_rt::strings_appended(&[str_lit!("("), syns_text(items), str_lit!(" . "), syn_text(tail), str_lit!(")")])
         } else if made__load__0__expander_kc::Syn::__is_Vec(tagcase_) {
             let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__Vec(tagcase_);
-            string_append(str_lit!("#("), string_append(syns_text(items), str_lit!(")")))
+            kayak_rt::strings_appended(&[str_lit!("#("), syns_text(items), str_lit!(")")])
         } else { kayak_rt::data::no_variant() }
     }
 
@@ -23035,7 +23035,7 @@ pub mod made__load__1__expand {
         } else if null_p(cdr(xs)) {
             syn_text(car(xs))
         } else {
-            string_append(syn_text(car(xs)), string_append(str_lit!(" "), syns_text(cdr(xs))))
+            kayak_rt::strings_appended(&[syn_text(car(xs)), str_lit!(" "), syns_text(cdr(xs))])
         }
     }
 
@@ -23064,7 +23064,7 @@ pub mod made__load__1__expand {
 
     #[inline]
     pub fn phase1_form(dir: Str, text: Str) -> Str {
-        string_append(int_to_string(string_length(dir)), string_append(str_lit!(":"), string_append(dir, text)))
+        kayak_rt::strings_appended(&[int_to_string(string_length(dir)), str_lit!(":"), dir, text])
     }
 
     pub fn mx_written_digits_end(mut s: Str, mut i: Int) -> Int {
@@ -23218,21 +23218,21 @@ pub mod made__load__1__expand {
         if null_p(fs) {
             str_lit!("")
         } else {
-            string_append(int_to_string(string_length(car(fs))), string_append(str_lit!("\n"), string_append(car(fs), forms_given(cdr(fs)))))
+            kayak_rt::strings_appended(&[int_to_string(string_length(car(fs))), str_lit!("\n"), car(fs), forms_given(cdr(fs))])
         }
     }
 
     pub fn checked_text(s: Int, code: Str, fs: List<Str>) -> Str {
-        string_append(str_lit!("%define "), string_append(int_to_string(s), string_append(str_lit!(" "), string_append(int_to_string(length(fs)), string_append(str_lit!("\n"), string_append(forms_given(fs), code))))))
+        kayak_rt::strings_appended(&[str_lit!("%define "), int_to_string(s), str_lit!(" "), int_to_string(length(fs)), str_lit!("\n"), forms_given(fs), code])
     }
 
     #[inline]
     pub fn forms_text(fs: List<Str>) -> Str {
-        string_append(str_lit!("%forms "), string_append(int_to_string(length(fs)), string_append(str_lit!("\n"), forms_given(fs))))
+        kayak_rt::strings_appended(&[str_lit!("%forms "), int_to_string(length(fs)), str_lit!("\n"), forms_given(fs)])
     }
 
     pub fn applied_text(s: Int, code: Str, form: Str, made: Int, fs: List<Str>) -> Str {
-        string_append(str_lit!("%apply "), string_append(int_to_string(s), string_append(str_lit!(" 0 "), string_append(int_to_string(string_length(code)), string_append(str_lit!(" "), string_append(int_to_string(length(fs)), string_append(str_lit!("\n"), string_append(forms_given(fs), string_append(code, form)))))))))
+        kayak_rt::strings_appended(&[str_lit!("%apply "), int_to_string(s), str_lit!(" 0 "), int_to_string(string_length(code)), str_lit!(" "), int_to_string(length(fs)), str_lit!("\n"), forms_given(fs), code, form])
     }
 
     pub fn mx_procedural_run<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, code: Str) -> kayak_rt::Sum {
@@ -23480,7 +23480,7 @@ pub mod made__load__1__expand {
 
     #[inline]
     pub fn mx_procedural_alias<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, n: Str, made: Int) -> Str {
-        string_append(str_lit!("%~"), string_append(mx_fresh_tag_of(mxp, maker_st, made), string_append(str_lit!(":"), n)))
+        kayak_rt::strings_appended(&[str_lit!("%~"), mx_fresh_tag_of(mxp, maker_st, made), str_lit!(":"), n])
     }
 
     #[inline]
@@ -23817,7 +23817,7 @@ pub mod made__load__1__expand {
         let a = syn_start(s);
         let b = syn_end(s);
         let in_use = kayak_rt::closure1((mx_fail, name, a, b,), |(mx_fail, name, a, b,), m: Str| {
-            Ok(match mx_fail.call(string_append(str_lit!("a use of `"), string_append(symbol_to_string(name), string_append(str_lit!("`: "), m))), a, b)? {})
+            Ok(match mx_fail.call(kayak_rt::strings_appended(&[str_lit!("a use of `"), symbol_to_string(name), str_lit!("`: "), m]), a, b)? {})
         });
         let opened = kayak_rt::closure1((mxp, maker_st, mx_fail, made, p, style,), |(mxp, maker_st, mx_fail, made, p, style,), at: kayak_rt::data::DataAt<'static, Syn>| {
             Ok(keywords(mxp, maker_st, mx_fail, file_macros(mxp, maker_st, if _eq(style, int_lit(1)) {
@@ -23849,7 +23849,7 @@ pub mod made__load__1__expand {
                 let out: Str = kayak_rt::sum_payload::<Str>(tagcase_);
                 let read = read_answer(out, new_source_key(mxp, maker_st, a, made), new_source_key(mxp, maker_st, b, made), made);
                 if null_p(read) {
-                    match in_use.call(string_append(str_lit!("its transformer gave `"), string_append(out, str_lit!("`, not one form"))))? {};
+                    match in_use.call(kayak_rt::strings_appended(&[str_lit!("its transformer gave `"), out, str_lit!("`, not one form")]))? {};
                     Ok(s)
                 } else {
                     Ok(opened.call(car(read))?)
@@ -23859,7 +23859,7 @@ pub mod made__load__1__expand {
     }
 
     pub fn procedural_expanded<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, name: Symbol, s: kayak_rt::data::DataAt<'static, Syn>, made: Int) -> Result<kayak_rt::data::DataAt<'static, Syn>, Unwind> {
-        let shown = string_append(str_lit!("a use of `"), string_append(symbol_to_string(name), str_lit!("`: ")));
+        let shown = kayak_rt::strings_appended(&[str_lit!("a use of `"), symbol_to_string(name), str_lit!("`: ")]);
         let in_use = kayak_rt::closure3((mx_fail, shown,), |(mx_fail, shown,), m: Str, a: Int, b: Int| {
             Ok(match mx_fail.call(string_append(shown, m), a, b)? {})
         });
@@ -24028,7 +24028,7 @@ pub mod made__load__1__expand {
         } else {
             align(mxp, maker_st, if trusted {
                 kayak_rt::closure3((in_use,), |(in_use,), msg: Str, a: Int, b: Int| {
-                    Ok(match in_use.call(string_append(msg, string_append(str_lit!(" (a use a template made, which its macro's "), string_append(str_lit!("definition found fits: a fault in the "), str_lit!("binding-shape check, not in the program)")))), a, b)? {})
+                    Ok(match in_use.call(kayak_rt::strings_appended(&[msg, str_lit!(" (a use a template made, which its macro's "), str_lit!("definition found fits: a fault in the "), str_lit!("binding-shape check, not in the program)")]), a, b)? {})
                 })
             } else {
                 in_use
@@ -24157,7 +24157,7 @@ pub mod made__load__1__expand {
             match mx_fail.call(str_lit!("a macro's name, not a form's"), syn_start(name), syn_end(name))? {};
             Ok(nil::<Symbol>())
         } else if (not(null_p(signed)) && (not(null_p(car(signed).0)) || _eq(car(signed).2, int_lit(2)))) {
-            match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(syn_name(name), string_append(str_lit!("`'s contract: a procedural "), string_append(str_lit!("macro's is an expression's or definitions', of "), str_lit!("untyped parts, not yet another"))))), car(p.3))? {};
+            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), syn_name(name), str_lit!("`'s contract: a procedural "), str_lit!("macro's is an expression's or definitions', of "), str_lit!("untyped parts, not yet another")]), car(p.3))? {};
             Ok(nil::<Symbol>())
         } else {
             let tagcase_ = mx_procedural_run(mxp, maker_st, checked_text(p.1, text, get(maker_st.phase1_forms.get().unwrap())));
@@ -24173,7 +24173,7 @@ pub mod made__load__1__expand {
                 Ok(kayak_rt::cons(syn_symbol(mxp, maker_st, name)?, kayak_rt::nil()))
             } else if tag_ == const { kayak_rt::tag_hash("failed") } {
                 let why: Str = kayak_rt::sum_payload::<Str>(tagcase_);
-                match mx_fail.call(string_append(str_lit!("`"), string_append(syn_name(name), string_append(str_lit!("`'s transformer: "), why))), syn_start(code), syn_end(code))? {};
+                match mx_fail.call(kayak_rt::strings_appended(&[str_lit!("`"), syn_name(name), str_lit!("`'s transformer: "), why]), syn_start(code), syn_end(code))? {};
                 Ok(nil::<Symbol>())
             } else { unreachable!() }
         }
@@ -24487,9 +24487,9 @@ pub mod made__load__1__expand {
 
     pub fn names_said(ns: MxParserTypesNames) -> Str {
         if null_p(cdr(ns)) {
-            string_append(str_lit!("`"), string_append(symbol_to_string(car(ns)), str_lit!("`")))
+            kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(car(ns)), str_lit!("`")])
         } else {
-            string_append(str_lit!("`"), string_append(symbol_to_string(car(ns)), string_append(str_lit!("`, "), names_said(cdr(ns)))))
+            kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(car(ns)), str_lit!("`, "), names_said(cdr(ns))])
         }
     }
 
@@ -24507,7 +24507,7 @@ pub mod made__load__1__expand {
         if null_p(r) {
             match fail_at(mxp, maker_st, mx_fail, why, s)? {}
         } else {
-            match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("this use of `"), string_append(symbol_to_string(car(r).1), string_append(str_lit!("` is one it was expanded from, unchanged"), string_append(through_said(car(r).2), str_lit!(": its expansion would never end"))))), car(r).0)? {}
+            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("this use of `"), symbol_to_string(car(r).1), str_lit!("` is one it was expanded from, unchanged"), through_said(car(r).2), str_lit!(": its expansion would never end")]), car(r).0)? {}
         };
         Ok(false)
     }
@@ -24517,22 +24517,22 @@ pub mod made__load__1__expand {
             if (null_p(ls) || _eq(k, int_lit(0))) {
                 return out;
             } else {
-                (ls, k, out) = (cdr(ls), _minus(k, int_lit(1)), string_append(out, string_append(if string_eq_p(out, str_lit!("")) {
+                (ls, k, out) = (cdr(ls), _minus(k, int_lit(1)), kayak_rt::strings_appended(&[out, if string_eq_p(out, str_lit!("")) {
                     str_lit!(", inside ")
                 } else {
                     str_lit!(", ")
-                }, string_append(str_lit!("`"), string_append(symbol_to_string(car(ls).0), str_lit!("`"))))));
+                }, str_lit!("`"), symbol_to_string(car(ls).0), str_lit!("`")]));
                 continue;
             }
         }
     }
 
     pub fn use_entered_p<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, n: Symbol, s: kayak_rt::data::DataAt<'static, Syn>, fuel: Int) -> Result<bool, Unwind> {
-        let (ls, shown) = (get(maker_st.chain.get().unwrap()), string_append(str_lit!("`"), string_append(symbol_to_string(n), str_lit!("`"))));
+        let (ls, shown) = (get(maker_st.chain.get().unwrap()), kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(n), str_lit!("`")]));
         if _eq(fuel, int_lit(0)) {
-            Ok(limit_failed(mxp, maker_st, mx_fail, n, s, ls, string_append(str_lit!("this macro's expansion does not end: "), string_append(int_to_string(get(maker_st.max_uses.get().unwrap())), string_append(str_lit!(" uses expanded in one form, the last of "), string_append(shown, mx_procedural_inside_said(ls, int_lit(4), str_lit!("")))))))?)
+            Ok(limit_failed(mxp, maker_st, mx_fail, n, s, ls, kayak_rt::strings_appended(&[str_lit!("this macro's expansion does not end: "), int_to_string(get(maker_st.max_uses.get().unwrap())), str_lit!(" uses expanded in one form, the last of "), shown, mx_procedural_inside_said(ls, int_lit(4), str_lit!(""))]))?)
         } else if _eq(get(maker_st.chain_depth.get().unwrap()), get(maker_st.max_depth.get().unwrap())) {
-            Ok(limit_failed(mxp, maker_st, mx_fail, n, s, ls, string_append(str_lit!("this macro's expansion does not end: its uses are "), string_append(int_to_string(get(maker_st.max_depth.get().unwrap())), string_append(str_lit!(" deep, each in the "), string_append(str_lit!("expansion of the one before, the last of "), string_append(shown, mx_procedural_inside_said(ls, int_lit(4), str_lit!(""))))))))?)
+            Ok(limit_failed(mxp, maker_st, mx_fail, n, s, ls, kayak_rt::strings_appended(&[str_lit!("this macro's expansion does not end: its uses are "), int_to_string(get(maker_st.max_depth.get().unwrap())), str_lit!(" deep, each in the "), str_lit!("expansion of the one before, the last of "), shown, mx_procedural_inside_said(ls, int_lit(4), str_lit!(""))]))?)
         } else {
             set(maker_st.chain.get().unwrap(), cons(Product_11_12_13(n, s, int_lit(-1)), ls));
             set(maker_st.chain_depth.get().unwrap(), _plus(get(maker_st.chain_depth.get().unwrap()), int_lit(1)));
@@ -24574,7 +24574,7 @@ pub mod made__load__1__expand {
     pub fn clause_def_env<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, c: kayak_rt::data::DataAt<'static, Syn>, ps: Pvars, poly: SynsA, file: Scopes) -> Result<DefEnv, Unwind> {
         let (e, cs) = (def_env_of_file(mxp, maker_st, file), contracts_of(mxp, maker_st, ps, binder_names(mxp, maker_st, poly)?, file)?);
         if (_eq(e.0, int_lit(2)) && not(null_p(cs))) {
-            match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(symbol_to_string(car(cs).0), string_append(str_lit!("`: a typed "), str_lit!("hole in a macro a file uses itself, not yet")))), c)? {}
+            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(car(cs).0), str_lit!("`: a typed "), str_lit!("hole in a macro a file uses itself, not yet")]), c)? {}
         } else {
             ()
         };
@@ -24660,7 +24660,7 @@ pub mod made__load__1__expand {
                 rs = cdr(rs);
                 continue;
             } else {
-                return Ok(match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`...` follows a part with no pattern variable in "), string_append(str_lit!("it under as many ellipses in the pattern, nor a "), str_lit!("binder repeated as deep, to say how many times"))), node_syn(mxp, maker_st, car(rs).0))? {});
+                return Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`...` follows a part with no pattern variable in "), str_lit!("it under as many ellipses in the pattern, nor a "), str_lit!("binder repeated as deep, to say how many times")]), node_syn(mxp, maker_st, car(rs).0))? {});
             }
         }
     }
@@ -24675,7 +24675,7 @@ pub mod made__load__1__expand {
         } else if _eq(free, int_lit(4)) {
             Ok(kayak_rt::cons(act_alias(), kayak_rt::nil()))
         } else if _eq(free, int_lit(3)) {
-            match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(symbol_to_string(n), string_append(str_lit!("`, the module a template's "), string_append(str_lit!("`(with module name)` takes from, is bound by the "), str_lit!("template or given by a use: a top level's, not yet"))))), s)? {};
+            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(n), str_lit!("`, the module a template's "), str_lit!("`(with module name)` takes from, is bound by the "), str_lit!("template or given by a use: a top level's, not yet")]), s)? {};
             Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>())
         } else if _eq(free, int_lit(1)) {
             if null_p(file) {
@@ -24694,7 +24694,7 @@ pub mod made__load__1__expand {
         } else if (null_p(file) || mx_files_name_in_p(n, car(file).1) || mx_files_name_in_p(n, car(file).6) || mx_files_name_in_p(n, car(file).4)) {
             Ok(kayak_rt::cons(act_alias(), kayak_rt::nil()))
         } else {
-            match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(symbol_to_string(n), string_append(str_lit!("` is neither a value the file "), string_append(str_lit!("defines nor a standard binding: a file's macro "), str_lit!("names only those, as they are where it is imported"))))), s)? {};
+            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(n), str_lit!("` is neither a value the file "), str_lit!("defines nor a standard binding: a file's macro "), str_lit!("names only those, as they are where it is imported")]), s)? {};
             Ok(kayak_rt::cons(act_alias(), kayak_rt::nil()))
         }
     }
@@ -24718,22 +24718,22 @@ pub mod made__load__1__expand {
                     let affine = (not(info.2) && not(pure_hole_p(info.3)) && affine_kind_p(info.0));
                     mx_scopes_placed(mxp, maker_st, mx_fail, n, info, node_core(mxp, maker_st, at), mx_env_indexed_env, s, ps)?;
                     if _lt(depth, info.4) {
-                        match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(name, string_append(str_lit!("` is placed under "), string_append(int_to_string(depth), string_append(str_lit!(" ellipses, and the pattern has it under "), int_to_string(info.4)))))), s)? {}
+                        match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), name, str_lit!("` is placed under "), int_to_string(depth), str_lit!(" ellipses, and the pattern has it under "), int_to_string(info.4)]), s)? {}
                     } else {
                         ()
                     };
                     if (affine && _gt(depth, info.4)) {
-                        match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(name, string_append(str_lit!("` is placed under more ellipses than "), string_append(str_lit!("the pattern has it, so in each repetition, and "), string_append(str_lit!("an expression in it may do something each "), string_append(str_lit!("time it runs: its signature says `(many …)` "), str_lit!("if it may"))))))), s)? {}
+                        match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), name, str_lit!("` is placed under more ellipses than "), str_lit!("the pattern has it, so in each repetition, and "), str_lit!("an expression in it may do something each "), str_lit!("time it runs: its signature says `(many …)` "), str_lit!("if it may")]), s)? {}
                     } else {
                         ()
                     };
                     if (affine && many) {
-                        match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(name, string_append(str_lit!("` is placed where it may be placed "), string_append(str_lit!("more than once (a `many` part), and an "), string_append(str_lit!("expression in it may do something each time "), string_append(str_lit!("it runs: its signature says `(many …)` if it "), str_lit!("may"))))))), s)? {}
+                        match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), name, str_lit!("` is placed where it may be placed "), str_lit!("more than once (a `many` part), and an "), str_lit!("expression in it may do something each time "), str_lit!("it runs: its signature says `(many …)` if it "), str_lit!("may")]), s)? {}
                     } else {
                         ()
                     };
                     if (affine && mx_files_name_in_p(n, mx_scopes_uses)) {
-                        match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(name, string_append(str_lit!("` is placed twice, and an expression "), string_append(str_lit!("in it may do something each time it runs: its "), str_lit!("signature says `(many …)` if it may"))))), s)? {}
+                        match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), name, str_lit!("` is placed twice, and an expression "), str_lit!("in it may do something each time it runs: its "), str_lit!("signature says `(many …)` if it may")]), s)? {}
                     } else {
                         ()
                     };
@@ -24842,7 +24842,7 @@ pub mod made__load__1__expand {
             if exports_eq_p(made, car(declared)) {
                 ()
             } else {
-                match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("this template defines "), string_append(shown_exports(made), string_append(str_lit!(", and its signature says its uses define "), shown_exports(car(declared))))), template)? {}
+                match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("this template defines "), shown_exports(made), str_lit!(", and its signature says its uses define "), shown_exports(car(declared))]), template)? {}
             }
         };
         Ok(type_actions(mxp, maker_st, mx_fail, int_lit(0), get(maker_st.nnodes.get().unwrap()), file, named)?)
@@ -25292,7 +25292,7 @@ pub mod made__load__1__expand {
         let is = ints_prefix(get(maker_st.iters.get().unwrap()), d);
         let known = mx_top_fresh_of(binder, is, get(maker_st.mx_top_fresh.get().unwrap()));
         if null_p(known) {
-            let f = string_to_symbol(string_append(str_lit!("%"), string_append(symbol_to_string(n), string_append(str_lit!(":"), fresh_tag(mxp, maker_st)))));
+            let f = string_to_symbol(kayak_rt::strings_appended(&[str_lit!("%"), symbol_to_string(n), str_lit!(":"), fresh_tag(mxp, maker_st)]));
             set(maker_st.mx_top_fresh.get().unwrap(), cons(Product_11_12_13(binder, is, f), get(maker_st.mx_top_fresh.get().unwrap())));
             f
         } else {
@@ -25472,7 +25472,7 @@ pub mod made__load__1__expand {
             kayak_rt::cons(len(car(lists)), kayak_rt::nil())
         });
         if _gt_eq(odd, int_lit(0)) {
-            match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(symbol_to_string(car(drivers)), string_append(str_lit!("` and `"), string_append(symbol_to_string(mx_match_nth_name(drivers, odd)), string_append(str_lit!("`, repeated together, are given "), string_append(int_to_string(len(car(lists))), string_append(str_lit!(" and "), string_append(int_to_string(len(nth_list(lists, odd))), str_lit!(" times"))))))))), x)? {};
+            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(car(drivers)), str_lit!("` and `"), symbol_to_string(mx_match_nth_name(drivers, odd)), str_lit!("`, repeated together, are given "), int_to_string(len(car(lists))), str_lit!(" and "), int_to_string(len(nth_list(lists, odd))), str_lit!(" times")]), x)? {};
             Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
         } else if null_p(known) {
             match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("this part is repeated before the repetition that "), str_lit!("binds what it refers to")), x)? {};
@@ -25500,7 +25500,7 @@ pub mod made__load__1__expand {
     pub fn first_match<'mxp, Place_Mxp: kayak_rt::Visit>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, mut mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, mut name: Symbol, mut s: kayak_rt::data::DataAt<'static, Syn>, mut operands: kayak_rt::data::DataAt<'static, Syn>, mut cs: Clauses) -> Result<kayak_rt::data::DataAt<'static, Syn>, Unwind> {
         loop {
             if null_p(cs) {
-                match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("a use of `"), string_append(symbol_to_string(name), string_append(str_lit!("` that no clause "), str_lit!("of it matches")))), s)? {};
+                match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("a use of `"), symbol_to_string(name), str_lit!("` that no clause "), str_lit!("of it matches")]), s)? {};
                 return Ok(s);
             } else {
                 let mx_match_binds = matched(mxp, maker_st, car(cs).0, operands, name_pvars(car(cs).3), car(cs).6, nil::<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>())?;
@@ -25512,7 +25512,7 @@ pub mod made__load__1__expand {
                     let shown = symbol_to_string(name);
                     let noted = def_env_x(mxp, maker_st, made, car(cs).5);
                     let in_use = kayak_rt::closure3((mx_fail, s, shown,), |(mx_fail, s, shown,), msg: Str, a: Int, b: Int| {
-                        Ok(match mx_fail.call(string_append(str_lit!("a use of `"), string_append(shown, string_append(str_lit!("`: "), msg))), syn_start(s), syn_end(s))? {})
+                        Ok(match mx_fail.call(kayak_rt::strings_appended(&[str_lit!("a use of `"), shown, str_lit!("`: "), msg]), syn_start(s), syn_end(s))? {})
                     });
                     return Ok(transcribe(mxp, maker_st, in_use, car(cs), car(cs).1, nil::<bool>(), car(mx_match_binds), made)?);
                 }
@@ -25525,7 +25525,7 @@ pub mod made__load__1__expand {
         let operands = nth(split(s), int_lit(1));
         let shown = symbol_to_string(name);
         let in_use = kayak_rt::closure3((mx_fail, shown,), |(mx_fail, shown,), msg: Str, a: Int, b: Int| {
-            Ok(match mx_fail.call(string_append(str_lit!("a use of `"), string_append(shown, string_append(str_lit!("`: "), msg))), a, b)? {})
+            Ok(match mx_fail.call(kayak_rt::strings_appended(&[str_lit!("a use of `"), shown, str_lit!("`: "), msg]), a, b)? {})
         });
         if not(null_p(procedural_of(mxp, maker_st, name))) {
             let made = record_expansion(mxp, maker_st, name, s, false);
@@ -25578,7 +25578,7 @@ pub mod made__load__1__expand {
         } else if string_eq_p(head, str_lit!("quote")) {
             Ok(s)
         } else if ((string_eq_p(head, str_lit!("define")) || string_eq_p(head, str_lit!("define*"))) && not(null_p(cdr(items))) && syn_symbol_p(nth(items, int_lit(1))) && macro_p(mxp, maker_st, syn_symbol(mxp, maker_st, nth(items, int_lit(1)))?)) {
-            match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(syn_name(nth(items, int_lit(1))), string_append(str_lit!("` is a macro's name, "), str_lit!("which is not defined again")))), nth(items, int_lit(1)))? {};
+            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), syn_name(nth(items, int_lit(1))), str_lit!("` is a macro's name, "), str_lit!("which is not defined again")]), nth(items, int_lit(1)))? {};
             Ok(s)
         } else {
             Ok(rebuilt(s, expand_items(mxp, maker_st, mx_fail, items, int_lit(0), us, string_eq_p(head, str_lit!("with")), s, withs)?, expand_tail(mxp, maker_st, mx_fail, s, len(items), us, withs)?))
@@ -25588,7 +25588,7 @@ pub mod made__load__1__expand {
     pub fn expand_one<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, s: kayak_rt::data::DataAt<'static, Syn>, h: Symbol, bound: MxParserTypesNames, withs: MxFilesPlaces) -> Result<kayak_rt::data::DataAt<'static, Syn>, Unwind> {
         let hd = car(list_items(s));
         if makes_defns_p(mxp, maker_st, h) {
-            match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(syn_name(hd), string_append(str_lit!("` makes definitions, which are "), str_lit!("made at the top level, not where an expression is")))), s)? {};
+            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), syn_name(hd), str_lit!("` makes definitions, which are "), str_lit!("made at the top level, not where an expression is")]), s)? {};
             Ok(s)
         } else if use_entered_p(mxp, maker_st, mx_fail, h, s, get(maker_st.budget.get().unwrap()))? {
             set(maker_st.budget.get().unwrap(), _minus(get(maker_st.budget.get().unwrap()), int_lit(1)));
@@ -25779,11 +25779,11 @@ pub mod made__load__1__expand {
                     ps = cdr(ps);
                     continue;
                 } else if _eq(k, int_lit(1)) {
-                    let f = fresh_symbol(mxp, maker_st, string_append(str_lit!("%"), string_append(symbol_to_string(n), str_lit!(":"))));
+                    let f = fresh_symbol(mxp, maker_st, kayak_rt::strings_appended(&[str_lit!("%"), symbol_to_string(n), str_lit!(":")]));
                     (ps, out) = (cdr(ps), append(out, the::<MxMatchBinds>(kayak_rt::cons(Product_11_12(n, mk_symbol(symbol_to_string(f), int_lit(0), int_lit(0))), kayak_rt::nil()))));
                     continue;
                 } else {
-                    match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(symbol_to_string(n), string_append(str_lit!("` is not an `expr`, a "), string_append(str_lit!("`lambda` or a `bvar`: a macro whose parts are "), str_lit!("typed is checked once, of those alone, not yet"))))), pattern_place(mxp, maker_st, c, n)?)? {};
+                    match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(n), str_lit!("` is not an `expr`, a "), str_lit!("`lambda` or a `bvar`: a macro whose parts are "), str_lit!("typed is checked once, of those alone, not yet")]), pattern_place(mxp, maker_st, c, n)?)? {};
                     return Ok(out);
                 }
             }
@@ -25811,7 +25811,7 @@ pub mod made__load__1__expand {
         if (_eq(len(items), int_lit(4)) && syn_symbol_p(car(items)) && string_eq_p(syn_name(car(items)), str_lit!("subr")) && (not(null_p(proper_of(nth(items, int_lit(2))))) || syn_nil_p(nth(items, int_lit(2))))) {
             Ok(kayak_rt::cons(car(ty), kayak_rt::nil()))
         } else {
-            match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(symbol_to_string(n), string_append(str_lit!("` is a `lambda` part: its "), string_append(str_lit!("type is written, `(lambda #:type (subr E (A …) "), str_lit!("R))`, which its stand-in in the check is made of"))))), pattern_place(mxp, maker_st, c, n)?)? {};
+            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(n), str_lit!("` is a `lambda` part: its "), str_lit!("type is written, `(lambda #:type (subr E (A …) "), str_lit!("R))`, which its stand-in in the check is made of")]), pattern_place(mxp, maker_st, c, n)?)? {};
             Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
         }
     }
@@ -25851,7 +25851,7 @@ pub mod made__load__1__expand {
         if not(null_p(given)) {
             kayak_rt::heap_cons(car(given), kayak_rt::nil())
         } else {
-            let v = mk_symbol(string_append(str_lit!("%"), string_append(kind, string_append(str_lit!("-of-"), n))), a, b);
+            let v = mk_symbol(kayak_rt::strings_appended(&[str_lit!("%"), kind, str_lit!("-of-"), n]), a, b);
             kayak_rt::heap_cons(v, kayak_rt::heap_cons(mk_list(kayak_rt::heap_cons(v, kayak_rt::heap_cons(mk_symbol(kind, a, b), kayak_rt::nil())), a, b), kayak_rt::nil()))
         }
     }
@@ -25870,14 +25870,14 @@ pub mod made__load__1__expand {
                     car(info).3
                 };
                 if (null_p(h) || null_p(car(h).0)) {
-                    match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(symbol_to_string(v), string_append(str_lit!("` binds a variable `"), string_append(symbol_to_string(n), string_append(str_lit!("` is in the scope of: its type is written, "), string_append(str_lit!("`(bvar #:type T)`, where a macro's parts "), str_lit!("are typed"))))))), pattern_place(mxp, maker_st, c, v)?)? {};
+                    match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(v), str_lit!("` binds a variable `"), symbol_to_string(n), str_lit!("` is in the scope of: its type is written, "), str_lit!("`(bvar #:type T)`, where a macro's parts "), str_lit!("are typed")]), pattern_place(mxp, maker_st, c, v)?)? {};
                     Ok(the::<ScopeVars>(nil::<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>()))
                 } else {
                     Ok(cons(Product_11_12(v, car(car(h).0)), rib_scope(mxp, maker_st, mx_fail, c, n, cdr(r#as), ps)?))
                 }
             } else {
                 let y = tagcase_;
-                match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(symbol_to_string(n), string_append(str_lit!("` is in the scope of the "), string_append(str_lit!("binders a part exports: not yet where a macro's "), str_lit!("parts are typed"))))), pattern_place(mxp, maker_st, c, n)?)? {};
+                match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(n), str_lit!("` is in the scope of the "), str_lit!("binders a part exports: not yet where a macro's "), str_lit!("parts are typed")]), pattern_place(mxp, maker_st, c, n)?)? {};
                 Ok(the::<ScopeVars>(nil::<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>()))
             }
         }
@@ -25893,7 +25893,7 @@ pub mod made__load__1__expand {
                 Ok(append(rib_scope(mxp, maker_st, mx_fail, c, n, r#as, ps)?, hole_scope(mxp, maker_st, mx_fail, c, n, cdr(mx_env_types_levels), ps)?))
             } else {
                 let y = tagcase_;
-                match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(symbol_to_string(n), string_append(str_lit!("` is in the scope of a "), string_append(str_lit!("part's ribcage: not yet where a macro's parts "), str_lit!("are typed"))))), pattern_place(mxp, maker_st, c, n)?)? {};
+                match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(n), str_lit!("` is in the scope of a "), str_lit!("part's ribcage: not yet where a macro's parts "), str_lit!("are typed")]), pattern_place(mxp, maker_st, c, n)?)? {};
                 Ok(the::<ScopeVars>(nil::<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>()))
             }
         }
@@ -25931,7 +25931,7 @@ pub mod made__load__1__expand {
                     ps = cdr(ps);
                     continue;
                 } else if null_p(h) {
-                    match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(shown, string_append(str_lit!("` has no type or effect, and another "), string_append(str_lit!("part of this macro does: a macro whose parts "), string_append(str_lit!("are typed is checked once, each `expr` and "), str_lit!("`lambda` part typed")))))), pattern_place(mxp, maker_st, c, n)?)? {};
+                    match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), shown, str_lit!("` has no type or effect, and another "), str_lit!("part of this macro does: a macro whose parts "), str_lit!("are typed is checked once, each `expr` and "), str_lit!("`lambda` part typed")]), pattern_place(mxp, maker_st, c, n)?)? {};
                     return Ok(acc);
                 } else {
                     let scope = hole_scope(mxp, maker_st, mx_fail, c, n, reverse(info.1), c.3)?;
@@ -25946,7 +25946,7 @@ pub mod made__load__1__expand {
                     } else {
                         hole_part(car(h).1, str_lit!("effect"), shown, a, b)
                     };
-                    let hole = mk_symbol(symbol_to_string(fresh_symbol(mxp, maker_st, string_append(str_lit!("%h:"), string_append(shown, str_lit!(":"))))), a, b);
+                    let hole = mk_symbol(symbol_to_string(fresh_symbol(mxp, maker_st, kayak_rt::strings_appended(&[str_lit!("%h:"), shown, str_lit!(":")]))), a, b);
                     let subr = mk_list(kayak_rt::cons(mk_symbol(str_lit!("subr"), a, b), kayak_rt::cons(car(eff), kayak_rt::cons(list_at(a, b, int_lit(0), scope_types(scope), nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()), kayak_rt::cons(car(ty), kayak_rt::nil())))), a, b);
                     let call = list_at(a, b, int_lit(0), cons(hole, scope_calls(scope, acc.1)), nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>());
                     let stand_in = if null_p(lambda_ty) {
@@ -25983,7 +25983,7 @@ pub mod made__load__1__expand {
         } else {
             mk_list(kayak_rt::cons(mk_symbol(str_lit!("plambda"), a, b), kayak_rt::cons(mk_list(poly, a, b), kayak_rt::cons(lam, kayak_rt::nil()))), a, b)
         };
-        let hidden = fresh_symbol(mxp, maker_st, string_append(str_lit!("%template:"), string_append(symbol_to_string(n), str_lit!(":"))));
+        let hidden = fresh_symbol(mxp, maker_st, kayak_rt::strings_appended(&[str_lit!("%template:"), symbol_to_string(n), str_lit!(":")]));
         Ok(mk_list(kayak_rt::cons(mk_symbol(str_lit!("define"), a, b), kayak_rt::cons(atom(kayak_rt::value::ToValue::to_value(hidden), a, b, int_lit(0)), kayak_rt::cons(proc, kayak_rt::nil()))), a, b))
     }
 
@@ -26109,7 +26109,7 @@ pub mod made__load__1__expand {
     }
 
     pub fn no_step(lib: Str, path: Str, step: Str) -> Str {
-        string_append(str_lit!("`"), string_append(lib, string_append(str_lit!("`: `"), string_append(path, string_append(str_lit!("` defines no `"), string_append(step, string_append(str_lit!("` as `(load-module \"path\")` or an "), string_append(str_lit!("instance of one, `((load-module \"path\") arg …)`, which `import-with-syntax` "), str_lit!("of a path reads the macros of")))))))))
+        kayak_rt::strings_appended(&[str_lit!("`"), lib, str_lit!("`: `"), path, str_lit!("` defines no `"), step, str_lit!("` as `(load-module \"path\")` or an "), str_lit!("instance of one, `((load-module \"path\") arg …)`, which `import-with-syntax` "), str_lit!("of a path reads the macros of")])
     }
 
     pub fn path_file<'mxp, Place_Mxp: kayak_rt::Visit>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, mut mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, mut form: kayak_rt::data::DataAt<'static, Syn>, mut lib: Str, mut f: LoadedFile, mut start: Int, mut fs: Files) -> Result<Files, Unwind> {
@@ -26131,7 +26131,7 @@ pub mod made__load__1__expand {
                 match fail_at(mxp, maker_st, mx_fail, no_step(lib, f.3, step), form)? {};
                 return Ok(nil::<Product_11_12_13_14_15_16_17_18<Int, Int, Str, Str, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Str, Str, bool>>());
             } else if null_p(g) {
-                match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("cannot read `"), string_append(step, str_lit!("`'s file"))), form)? {};
+                match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("cannot read `"), step, str_lit!("`'s file")]), form)? {};
                 return Ok(nil::<Product_11_12_13_14_15_16_17_18<Int, Int, Str, Str, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Str, Str, bool>>());
             } else if _lt(k, int_lit(0)) {
                 return Ok(g);
@@ -26157,7 +26157,7 @@ pub mod made__load__1__expand {
 
     #[inline]
     pub fn not_load(lib: Symbol) -> Str {
-        string_append(str_lit!("`import-with-syntax` takes a name defined as `(load-module \"path\")`, "), string_append(str_lit!("and `"), string_append(symbol_to_string(lib), str_lit!("` is not one"))))
+        kayak_rt::strings_appended(&[str_lit!("`import-with-syntax` takes a name defined as `(load-module \"path\")`, "), str_lit!("and `"), symbol_to_string(lib), str_lit!("` is not one")])
     }
 
     pub fn include_of<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, lib: kayak_rt::data::DataAt<'static, Syn>, mx_files_filter: List<MxFilesFilter>, exported: MxParserTypesNames, a: Int, b: Int) -> Result<SynsA, Unwind> {
@@ -26238,7 +26238,7 @@ pub mod made__load__1__expand {
 
     #[inline]
     pub fn instance_in_file(lib: Symbol) -> Str {
-        string_append(str_lit!("`"), string_append(symbol_to_string(lib), string_append(str_lit!("` is an instance of a file with module parameters: "), str_lit!("a module file cannot import its macros, not yet"))))
+        kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(lib), str_lit!("` is an instance of a file with module parameters: "), str_lit!("a module file cannot import its macros, not yet")])
     }
 
     #[inline]
@@ -26381,13 +26381,13 @@ pub mod made__load__1__expand {
         if taken_p(mxp, maker_st, n, mx_files_filter)? {
             if _gt(k, int_lit(0)) {
                 if (macro_p(mxp, maker_st, n) || _gt(own_mark(n, get(maker_st.marks.get().unwrap())), int_lit(0))) {
-                    match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(symbol_to_string(n), string_append(str_lit!("` is defined already: "), str_lit!("a file's trailmark may not be defined again")))), first)? {}
+                    match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(n), str_lit!("` is defined already: "), str_lit!("a file's trailmark may not be defined again")]), first)? {}
                 } else {
                     set(maker_st.marks.get().unwrap(), cons(Product_11_12(n, k), get(maker_st.marks.get().unwrap())))
                 }
             } else {
                 if macro_p(mxp, maker_st, n) {
-                    match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(symbol_to_string(n), string_append(str_lit!("` is a macro defined "), str_lit!("already: a file's may not be defined again")))), first)? {}
+                    match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(n), str_lit!("` is a macro defined "), str_lit!("already: a file's may not be defined again")]), first)? {}
                 } else {
                     set(maker_st.defined.get().unwrap(), cons(Product_11_12(n, car(macro_of(n, own))), get(maker_st.defined.get().unwrap())))
                 }
@@ -26404,7 +26404,7 @@ pub mod made__load__1__expand {
         } else {
             let n = car(made).0;
             let twice = if mx_files_name_in_p(n, seen) {
-                match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(symbol_to_string(n), string_append(str_lit!("` is a macro this "), str_lit!("file gives twice")))), first)? {}
+                match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(n), str_lit!("` is a macro this "), str_lit!("file gives twice")]), first)? {}
             } else {
                 ()
             };
@@ -26420,7 +26420,7 @@ pub mod made__load__1__expand {
     pub fn file_macros_of<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, form: kayak_rt::data::DataAt<'static, Syn>, f: LoadedFile, mx_files_filter: List<MxFilesFilter>, fs: Files, inst: MxParserTypesNames) -> Result<MxImportsGiven, Unwind> {
         let (forms, path) = (raw_forms(mxp, maker_st, f), f.3);
         if (null_p(inst) && not(null_p(forms)) && string_eq_p(mx_files_head_name(car(forms)), str_lit!("module-parameters"))) {
-            match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(path, string_append(str_lit!("` takes module parameters: import the "), string_append(str_lit!("macros of an instance of it, `(define name ((proj "), string_append(str_lit!("(load-module \""), string_append(path, str_lit!("\") arg …)))`"))))))), form)? {};
+            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), path, str_lit!("` takes module parameters: import the "), str_lit!("macros of an instance of it, `(define name ((proj "), str_lit!("(load-module \""), path, str_lit!("\") arg …)))`")]), form)? {};
             Ok(nil::<Product_11_12<Symbol, Symbol>>())
         } else {
             let key = f.6;
@@ -26438,7 +26438,7 @@ pub mod made__load__1__expand {
             let ikey = if null_p(inst) {
                 key
             } else {
-                string_append(key, string_append(str_lit!("@"), symbol_to_string(car(inst))))
+                kayak_rt::strings_appended(&[key, str_lit!("@"), symbol_to_string(car(inst))])
             };
             let prefix = if null_p(inst) {
                 file_prefix(mxp, maker_st, key, true)
@@ -26584,7 +26584,7 @@ pub mod made__load__1__expand {
                     path_file(mxp, maker_st, mx_fail, form, named, car(f0), _plus(path_at(named), int_lit(2)), fs)?
                 };
                 if null_p(f0) {
-                    match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("cannot read `"), string_append(car(path), str_lit!("`"))), form)? {};
+                    match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("cannot read `"), car(path), str_lit!("`")]), form)? {};
                     Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
                 } else if null_p(f) {
                     Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
@@ -26609,7 +26609,7 @@ pub mod made__load__1__expand {
 
     #[inline]
     pub fn path_not_param(lib: Str, root: Symbol) -> Str {
-        string_append(str_lit!("`"), string_append(lib, string_append(str_lit!("`: `import-with-syntax` of a path in a module file takes one from a "), string_append(str_lit!("module parameter, `(m (load-moduleof \"path\"))`, and `"), string_append(symbol_to_string(root), str_lit!("` is not one"))))))
+        kayak_rt::strings_appended(&[str_lit!("`"), lib, str_lit!("`: `import-with-syntax` of a path in a module file takes one from a "), str_lit!("module parameter, `(m (load-moduleof \"path\"))`, and `"), symbol_to_string(root), str_lit!("` is not one")])
     }
 
     pub fn import_path_in_file<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, form: kayak_rt::data::DataAt<'static, Syn>, lib: Str, ls: FileLoads, fs: Files, ps: FileLoads, hidden: bool) -> Result<(), Unwind> {
@@ -26638,7 +26638,7 @@ pub mod made__load__1__expand {
         if null_p(param) {
             Ok(match fail_at(mxp, maker_st, mx_fail, path_not_param(lib, root), form)? {})
         } else if not(hidden) {
-            Ok(match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(lib, string_append(str_lit!("` is of a module parameter of this file, which "), string_append(str_lit!("no importer of it sees: import its macros in a `hide`, "), string_append(str_lit!("`(hide (import-with-syntax "), string_append(lib, str_lit!("))`"))))))), form)? {})
+            Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), lib, str_lit!("` is of a module parameter of this file, which "), str_lit!("no importer of it sees: import its macros in a `hide`, "), str_lit!("`(hide (import-with-syntax "), lib, str_lit!("))`")]), form)? {})
         } else if null_p(f) {
             Ok(match fail_at(mxp, maker_st, mx_fail, not_load(root), form)? {})
         } else if null_p(g) {
@@ -26652,7 +26652,7 @@ pub mod made__load__1__expand {
     #[inline]
     pub fn param_not_hidden(m: Symbol) -> Str {
         let s = symbol_to_string(m);
-        string_append(str_lit!("`"), string_append(s, string_append(str_lit!("` is a module parameter of this file, which no importer of it "), string_append(str_lit!("sees: import its macros in a `hide`, `(hide (import-with-syntax "), string_append(s, str_lit!("))`"))))))
+        kayak_rt::strings_appended(&[str_lit!("`"), s, str_lit!("` is a module parameter of this file, which no importer of it "), str_lit!("sees: import its macros in a `hide`, `(hide (import-with-syntax "), s, str_lit!("))`")])
     }
 
     pub fn import_in_file<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, form: kayak_rt::data::DataAt<'static, Syn>, ls: FileLoads, fs: Files, ps: FileLoads, hidden: bool) -> Result<SynsA, Unwind> {
@@ -26991,7 +26991,7 @@ pub mod made__load__1__expand {
             if null_p(bs) {
                 return out;
             } else {
-                (bs, k, out) = (cdr(bs), _plus(k, int_lit(1)), cons(Product_11_12(node_path(mxp, maker_st, car(bs)), string_append(syn_name(node_syn(mxp, maker_st, car(bs))), string_append(str_lit!("%"), int_to_string(k)))), out));
+                (bs, k, out) = (cdr(bs), _plus(k, int_lit(1)), cons(Product_11_12(node_path(mxp, maker_st, car(bs)), kayak_rt::strings_appended(&[syn_name(node_syn(mxp, maker_st, car(bs))), str_lit!("%"), int_to_string(k)])), out));
                 continue;
             }
         }
@@ -29880,7 +29880,7 @@ pub mod made__load__1__expand {
             if (symbol_eq_p(h, kayak_rt::sym_lit!("quote")) || symbol_eq_p(h, kayak_rt::sym_lit!("quasiquote")) || symbol_eq_p(h, kayak_rt::sym_lit!("%datum"))) {
                 Ok(s)
             } else if (not(symbol_eq_p(h, maker_st.no_head.get().unwrap())) && not(null_p(shape_named(mxp, maker_st, h)))) {
-                match mx_fail.call(string_append(str_lit!("`"), string_append(symbol_to_string(h), string_append(str_lit!("` is a shape, not a macro: it is "), str_lit!("written as a `define`'s or `the`'s type")))), a, b)? {};
+                match mx_fail.call(kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(h), str_lit!("` is a shape, not a macro: it is "), str_lit!("written as a `define`'s or `the`'s type")]), a, b)? {};
                 Ok(s)
             } else {
                 let xs = sealed_each(mxp, maker_st, mx_fail, items)?;
@@ -30392,14 +30392,14 @@ pub mod made__load__1__expand {
         if _eq(c, int_lit(-1)) {
             Ok(cs)
         } else if (_gt_eq(c, int_lit(0)) && not(mx_shapes_int_in_p(c, top)) && within_module_p(x, reverse(node_path(mxp, maker_st, c)))) {
-            match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(base, string_append(str_lit!("`, which an expansion here names as its "), string_append(str_lit!("macro has it, is bound inside a `module` around "), string_append(str_lit!("the use, where renaming it may change what the "), str_lit!("module gives: not yet")))))), s)? {};
+            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), base, str_lit!("`, which an expansion here names as its "), str_lit!("macro has it, is bound inside a `module` around "), str_lit!("the use, where renaming it may change what the "), str_lit!("module gives: not yet")]), s)? {};
             Ok(cs)
         } else if _eq(c, int_lit(-2)) {
-            match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(base, string_append(if inst {
+            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), base, if inst {
                 str_lit!("`, the instance an imported macro names, ")
             } else {
                 str_lit!("`, which a macro of this file names, ")
-            }, string_append(str_lit!("where a `with` or `include` around its use may "), str_lit!("give it: not yet"))))), s)? {};
+            }, str_lit!("where a `with` or `include` around its use may "), str_lit!("give it: not yet")]), s)? {};
             Ok(cs)
         } else if (mx_shapes_int_in_p(c, top) || mx_shapes_int_in_p(c, cs)) {
             Ok(cs)
@@ -30441,7 +30441,7 @@ pub mod made__load__1__expand {
                 } else if _eq(free, int_lit(2)) {
                     Ok(mk_symbol(base, a, b))
                 } else {
-                    match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("`"), string_append(base, string_append(str_lit!("`: a file's macro's description "), str_lit!("named apart from its module, not yet")))), s)? {};
+                    match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), base, str_lit!("`: a file's macro's description "), str_lit!("named apart from its module, not yet")]), s)? {};
                     Ok(s)
                 }
             }
@@ -30611,7 +30611,7 @@ pub mod made__load__1__expand {
                 let tagcase_ = node_kids(mxp, maker_st, car(cs));
                 if made__load__0__expander_kc::MxNodesKids::__is_KBinder(tagcase_) {
                     let (n, e,) = made__load__0__expander_kc::MxNodesKids::__KBinder(tagcase_);
-                    (cs, out) = (cdr(cs), cons(Product_11_12(car(cs), string_to_symbol(string_append(str_lit!("%"), string_append(symbol_to_string(n), string_append(str_lit!("~"), tag.call()?))))), out));
+                    (cs, out) = (cdr(cs), cons(Product_11_12(car(cs), string_to_symbol(kayak_rt::strings_appended(&[str_lit!("%"), symbol_to_string(n), str_lit!("~"), tag.call()?]))), out));
                     continue;
                 } else {
                     let y = tagcase_;
@@ -31292,7 +31292,7 @@ pub mod made__load__1__expand {
             if null_p(ns) {
                 return Ok(());
             } else if macro_p(mxp, maker_st, car(ns)) {
-                return Ok(match pfail_at(mxp, maker_st, string_append(str_lit!("`"), string_append(symbol_to_string(car(ns)), str_lit!("` is a macro's name, which is not defined again"))), syn_start(s), syn_end(s))? {});
+                return Ok(match pfail_at(mxp, maker_st, kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(car(ns)), str_lit!("` is a macro's name, which is not defined again")]), syn_start(s), syn_end(s))? {});
             } else {
                 globals_x(mxp, maker_st, kayak_rt::cons(car(ns), kayak_rt::nil()));
                 ns = cdr(ns);
@@ -31318,7 +31318,7 @@ pub mod made__load__1__expand {
             if null_p(ns) {
                 return Ok(());
             } else if global_now_p(mxp, maker_st, car(ns)) {
-                return Ok(match pfail_at(mxp, maker_st, string_append(str_lit!("`"), string_append(symbol_to_string(car(ns)), str_lit!("` is defined already: a macro may not take its name"))), syn_start(s), syn_end(s))? {});
+                return Ok(match pfail_at(mxp, maker_st, kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(car(ns)), str_lit!("` is defined already: a macro may not take its name")]), syn_start(s), syn_end(s))? {});
             } else {
                 ns = cdr(ns);
                 continue;
@@ -31436,7 +31436,7 @@ pub mod made__load__1__expand {
 
     pub fn drive_refused<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, m: Str, a: Int) -> Void {
         let w = drive_placed(mxp, maker_st, a);
-        error(string_append(str_lit!("kfx: "), string_append(w.0, string_append(str_lit!(":"), string_append(int_to_string(i64_to_int(w.1)), string_append(str_lit!(": "), m))))))
+        error(kayak_rt::strings_appended(&[str_lit!("kfx: "), w.0, str_lit!(":"), int_to_string(i64_to_int(w.1)), str_lit!(": "), m]))
     }
 
     pub fn drive_each<'mxp, Place_Mxp: kayak_rt::Visit>(mxp: &'mxp Place_Mxp, maker_st: &'mxp MadeLoad1ExpandFaceState<'mxp, Place_Mxp>, xs: SynsA) -> Result<List<kayak_rt::value::Value>, Unwind> {
@@ -31512,7 +31512,7 @@ pub mod made__load__1__expand {
                 if made__load__0__expander_kc::Presult::__is_PErr(tagcase_) {
                     let (m, a, b,) = made__load__0__expander_kc::Presult::__PErr(tagcase_);
                     let w = drive_placed(mxp, maker_st, a);
-                    return Ok(Product_11_12(nil::<kayak_rt::value::Value>(), string_append(str_lit!("kfx: "), string_append(w.0, string_append(str_lit!(":"), string_append(int_to_string(i64_to_int(w.1)), string_append(str_lit!(": "), m)))))));
+                    return Ok(Product_11_12(nil::<kayak_rt::value::Value>(), kayak_rt::strings_appended(&[str_lit!("kfx: "), w.0, str_lit!(":"), int_to_string(i64_to_int(w.1)), str_lit!(": "), m])));
                 } else if made__load__0__expander_kc::Presult::__is_POk(tagcase_) {
                     let (ts,) = made__load__0__expander_kc::Presult::__POk(tagcase_);
                     (xs, out) = (cdr(xs), drive_rev_onto(drive_locs(mxp, maker_st, get(maker_st.drive_out.get().unwrap())), out));
@@ -31734,7 +31734,7 @@ pub mod made__load__1__expand {
         if made__load__0__expander_kc::Presult::__is_PErr(tagcase_) {
             let (m, a, b,) = made__load__0__expander_kc::Presult::__PErr(tagcase_);
             let w = drive_placed(mxp, maker_st, a);
-            Ok(Product_11_12(nil::<kayak_rt::value::Value>(), string_append(str_lit!("kfx: "), string_append(w.0, string_append(str_lit!(":"), string_append(int_to_string(i64_to_int(w.1)), string_append(str_lit!(": "), m)))))))
+            Ok(Product_11_12(nil::<kayak_rt::value::Value>(), kayak_rt::strings_appended(&[str_lit!("kfx: "), w.0, str_lit!(":"), int_to_string(i64_to_int(w.1)), str_lit!(": "), m])))
         } else if made__load__0__expander_kc::Presult::__is_POk(tagcase_) {
             let (ts,) = made__load__0__expander_kc::Presult::__POk(tagcase_);
             Ok(Product_11_12(drive_locs(mxp, maker_st, get(maker_st.drive_out.get().unwrap())), str_lit!("")))
@@ -32501,7 +32501,7 @@ pub mod made__load__1__expand {
         maker_st.mx_facts_named.set(Some(new(nil::<Product_11_12_13<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, Int>>())));
         maker_st.open.set(Some(new(nil::<Symbol>())));
         maker_st.shape_usage.set(Some(string_append(str_lit!("`(letrec-shape ((name node) …) (_ part …))`, a node `(node-name tree fact "), str_lit!("…)` or `(union node …)`"))));
-        maker_st.import_usage.set(Some(string_append(str_lit!("`(import-with-syntax name)`, the name a module loaded by `load-module`, or "), string_append(str_lit!("a path to one, `env::name`, or "), str_lit!("`(import-with-syntax name (only name …))` or `(except name …)`")))));
+        maker_st.import_usage.set(Some(kayak_rt::strings_appended(&[str_lit!("`(import-with-syntax name)`, the name a module loaded by `load-module`, or "), str_lit!("a path to one, `env::name`, or "), str_lit!("`(import-with-syntax name (only name …))` or `(except name …)`")])));
         maker_st.define_usage.set(Some(string_append(str_lit!("`(define-syntax name [signature] (syntax-rules [#:trailmarks (name …)] "), str_lit!("((_ . pattern) template) …))`"))));
         maker_st.rec_usage.set(Some(str_lit!("`(define-syntax-rec (name [signature] (syntax-rules [#:trailmarks (name …)] clause …)) …)`")));
         maker_st.rules_usage.set(Some(str_lit!("`(syntax-rules [#:trailmarks (name …)] ((_ . pattern) template) …)`")));
@@ -33112,7 +33112,7 @@ pub mod kc_expand {
             } else {
                 nil::<kayak_rt::data::DataAt<'static, Sexp>>()
             };
-            string_append(str_lit!("("), string_append(words_of(map(kc_datum(), onto(mine, before))), str_lit!(")")))
+            kayak_rt::strings_appended(&[str_lit!("("), words_of(map(kc_datum(), onto(mine, before))), str_lit!(")")])
         }
     }
 
@@ -33127,9 +33127,9 @@ pub mod kc_expand {
     pub fn q_entry(d: Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>>, run: kayak_rt::Proc2<'static, Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>>, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::data::DataAt<'static, Qresult>>, path: Str, key: Str, name: Str) -> Str {
         let v = db_get_data(d, run, key2(str_lit!("expansion"), path, key));
         if sym_is_p(car(items(v)), str_lit!("ok")) {
-            string_append(str_lit!("("), string_append(words_of(map(kc_datum(), filter(kayak_rt::as_proc(kayak_rt::closure1s((name,), |(name,), e: kayak_rt::data::DataAt<'static, Sexp>| {
+            kayak_rt::strings_appended(&[str_lit!("("), words_of(map(kc_datum(), filter(kayak_rt::as_proc(kayak_rt::closure1s((name,), |(name,), e: kayak_rt::data::DataAt<'static, Sexp>| {
                 sym_is_p(car(items(e)), name)
-            })), items(third(items(v)))))), str_lit!(")")))
+            })), items(third(items(v)))))), str_lit!(")")])
         } else {
             str_lit!("()")
         }
@@ -33586,7 +33586,7 @@ pub mod kc_expand {
         let tagcase_ = kx_file_packed(d, run, path);
         if KxPack::__is_KxPack(tagcase_) {
             let (xs, ps,) = KxPack::__KxPack(tagcase_);
-            string_append(str_lit!("("), string_append(words_of(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, KxPacked>| {
+            kayak_rt::strings_appended(&[str_lit!("("), words_of(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, KxPacked>| {
                 let tagcase_ = x;
                 if KxPacked::__is_KxPacked(tagcase_) {
                     let (a, b, c, e, f, g, k,) = KxPacked::__KxPacked(tagcase_);
@@ -33596,7 +33596,7 @@ pub mod kc_expand {
                         str_lit!("#f")
                     }, kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))))))))))))))
                 } else { kayak_rt::data::no_variant() }
-            })), ps)), str_lit!(")")))
+            })), ps)), str_lit!(")")])
         } else { kayak_rt::data::no_variant() }
     }
 
@@ -33725,7 +33725,7 @@ pub mod kc_expand {
             } else {
                 let at = car(todo).0;
                 let n = car(todo).1;
-                let ask = string_append(at, string_append(str_lit!(" "), n));
+                let ask = kayak_rt::strings_appended(&[at, str_lit!(" "), n]);
                 if string_member_p(ask, asked) {
                     todo = cdr(todo);
                     continue;
@@ -34015,7 +34015,7 @@ pub mod kc_expand {
             db_get(d, run, key1(str_lit!("phase1"), request))
         }));
         if pair_p(r.1) {
-            string_append(str_lit!("(refused "), string_append(kc_data().call(items(datum_sexp(r.1, str_lit!(""), 0i64, 0i64))), str_lit!(")")))
+            kayak_rt::strings_appended(&[str_lit!("(refused "), kc_data().call(items(datum_sexp(r.1, str_lit!(""), 0i64, 0i64))), str_lit!(")")])
         } else {
             string_list_append(kayak_rt::heap_cons(str_lit!("(ok ("), kayak_rt::heap_cons(words_of(map(kc_located(), located_sexps(r.0))), kayak_rt::heap_cons(str_lit!(") ("), kayak_rt::heap_cons(words_of(map(kc_datum(), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), e: kayak_rt::value::Value| {
                 datum_sexp(e, str_lit!(""), 0i64, 0i64)
@@ -34122,7 +34122,7 @@ pub mod kc_expand {
             let k = if i64_eq(n, 1i64) {
                 b
             } else {
-                string_append(b, string_append(str_lit!("~"), i64_to_string(n)))
+                kayak_rt::strings_appended(&[b, str_lit!("~"), i64_to_string(n)])
             };
             if string_member_p(k, ks) {
                 n = i64_plus(n, 1i64);
@@ -34330,9 +34330,9 @@ pub mod kc_expand {
 
     #[inline]
     pub fn named_text(ks: Strings) -> Str {
-        string_append(str_lit!("("), string_append(words_of(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), k: Str| {
+        kayak_rt::strings_appended(&[str_lit!("("), words_of(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), k: Str| {
             kc_datum().call(str(k, str_lit!(""), 0i64))
-        })), ks)), str_lit!(")")))
+        })), ks)), str_lit!(")")])
     }
 
     // Each form's inputs, from the facts, the forms and their texts.
@@ -34345,7 +34345,7 @@ pub mod kc_expand {
                 if KxFact::__is_KxFact(tagcase_) {
                     let (hs, names, ms,) = KxFact::__KxFact(tagcase_);
                     db_set_x(d, key2(str_lit!("written"), path, car(ks)), car(texts), 0i64);
-                    db_set_x(d, key2(str_lit!("wseen"), path, car(ks)), string_append(str_lit!("("), string_append(words_of(seen_text(hs, cs, nil::<i64>(), nil::<Str>())), str_lit!(")"))), 0i64);
+                    db_set_x(d, key2(str_lit!("wseen"), path, car(ks)), kayak_rt::strings_appended(&[str_lit!("("), words_of(seen_text(hs, cs, nil::<i64>(), nil::<Str>())), str_lit!(")")]), 0i64);
                     db_set_x(d, key2(str_lit!("wpos"), path, car(ks)), i64_to_string(i), 0i64);
                     (ks, texts, fs, i, cs) = (cdr(ks), cdr(texts), cdr(fs), i64_plus(i, 1i64), counts_after(hs, cs));
                     continue;
@@ -35229,7 +35229,7 @@ pub mod kc_expand {
             let tagcase_ = x;
             if Filed::__is_Filed(tagcase_) {
                 let (n, t,) = Filed::__Filed(tagcase_);
-                string_append(kc_datum().call(str(n, str_lit!(""), 0i64)), string_append(str_lit!(" "), kc_datum().call(str(t, str_lit!(""), 0i64))))
+                kayak_rt::strings_appended(&[kc_datum().call(str(n, str_lit!(""), 0i64)), str_lit!(" "), kc_datum().call(str(t, str_lit!(""), 0i64))])
             } else { kayak_rt::data::no_variant() }
         })), loaded))
     }
@@ -35268,7 +35268,7 @@ pub mod kc_expand {
                 let ys = with_loads(includes_imported(xs, directory_of(path), ls, nil::<Product_11_12<Str, Str>>()), path, ls);
                 kc_load_forms_x().call(d, path, text, file_read, ys, words_of(map(kc_located(), ys)), loaded)
             } else {
-                kc_load_forms_x().call(d, path, text, file_read, nil::<kayak_rt::data::DataAt<'static, Sexp>>(), string_append(str_lit!("(refused "), string_append(kc_datum().call(str(loads_refusal(ls), str_lit!(""), 0i64)), str_lit!(")"))), nil::<kayak_rt::data::DataAt<'static, Filed>>())
+                kc_load_forms_x().call(d, path, text, file_read, nil::<kayak_rt::data::DataAt<'static, Sexp>>(), kayak_rt::strings_appended(&[str_lit!("(refused "), kc_datum().call(str(loads_refusal(ls), str_lit!(""), 0i64)), str_lit!(")")]), nil::<kayak_rt::data::DataAt<'static, Filed>>())
             }
         }
     }
@@ -35475,7 +35475,7 @@ pub mod kc_expand {
                 ()
             } else if KxExpanded::__is_ExpandedRefused(tagcase_) {
                 let (m,) = KxExpanded::__ExpandedRefused(tagcase_);
-                kc_load_forms_x().call(d, path, text, forms, nil::<kayak_rt::data::DataAt<'static, Sexp>>(), string_append(str_lit!("(refused "), string_append(kc_datum().call(str(m, str_lit!(""), 0i64)), str_lit!(")"))), nil::<kayak_rt::data::DataAt<'static, Filed>>());
+                kc_load_forms_x().call(d, path, text, forms, nil::<kayak_rt::data::DataAt<'static, Sexp>>(), kayak_rt::strings_appended(&[str_lit!("(refused "), kc_datum().call(str(m, str_lit!(""), 0i64)), str_lit!(")")]), nil::<kayak_rt::data::DataAt<'static, Filed>>());
                 ()
             } else { kayak_rt::data::no_variant() }
         }

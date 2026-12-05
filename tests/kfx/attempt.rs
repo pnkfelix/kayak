@@ -27,10 +27,10 @@ pub fn said(n: i64) -> Str {
 }
 
 pub fn main() -> Str {
-    string_append(i64_to_string(i64_plus(kayak_rt::attempt(|| { first(nil::<i64>()) }, |m: Str| {
+    kayak_rt::strings_appended(&[i64_to_string(i64_plus(kayak_rt::attempt(|| { first(nil::<i64>()) }, |m: Str| {
         the::<i64>(40i64)
     }), kayak_rt::attempt(|| { first(kayak_rt::heap_cons(2i64, kayak_rt::nil())) }, |m: Str| {
         the::<i64>(0i64)
-    }))), string_append(str_lit!(" "), string_append(said(7i64), string_append(str_lit!(" "), said(-1i64)))))
+    }))), str_lit!(" "), said(7i64), str_lit!(" "), said(-1i64)])
 }
 

@@ -26,7 +26,7 @@ pub fn words(xs: List<Str>) -> Str {
     } else if null_p(cdr(xs)) {
         car(xs)
     } else {
-        string_append(car(xs), string_append(str_lit!(" "), words(cdr(xs))))
+        kayak_rt::strings_appended(&[car(xs), str_lit!(" "), words(cdr(xs))])
     }
 }
 
@@ -43,7 +43,7 @@ pub fn reverse_log(mut xs: List<Str>, mut acc: List<Str>) -> List<Str> {
 
 #[inline]
 pub fn stamp(lp: Product_3tag_5ready_8sleeping_5clock<Tag<(), kayak_rt::Proc0<'static, kayak_rt::suspend::Body<()>>>, Ref<List<kayak_rt::Proc1<'static, (), kayak_rt::suspend::Body<()>>>>, Ref<List<Product_2at_1k<i64, kayak_rt::Proc1<'static, (), kayak_rt::suspend::Body<()>>>>>, Ref<i64>>, s: Str) -> Str {
-    string_append(s, string_append(str_lit!("@"), i64_to_string(now(lp))))
+    kayak_rt::strings_appended(&[s, str_lit!("@"), i64_to_string(now(lp))])
 }
 
 pub async fn main() -> Result<Str, Unwind> {

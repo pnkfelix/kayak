@@ -110,7 +110,7 @@ pub fn ints(ns: List<Int>) -> Str {
     if null_p(ns) {
         str_lit!("")
     } else {
-        string_append(int_to_string(car(ns)), string_append(str_lit!(" "), ints(cdr(ns))))
+        kayak_rt::strings_appended(&[int_to_string(car(ns)), str_lit!(" "), ints(cdr(ns))])
     }
 }
 

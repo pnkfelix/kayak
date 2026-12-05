@@ -1143,9 +1143,9 @@ pub fn number_x(e: kayak_rt::data::DataAt<'static, Ir>) -> i64 {
         let l = add_node_x(n_lambda(n, b));
         owned_x(start, l, l);
         array_set_x(get(wheres()), i64_to_int(l), if string_eq_p(name, str_lit!("")) {
-            string_append(str_lit!("a lambda ("), string_append(place, str_lit!(")")))
+            kayak_rt::strings_appended(&[str_lit!("a lambda ("), place, str_lit!(")")])
         } else {
-            string_append(name, string_append(str_lit!(" ("), string_append(place, str_lit!(")"))))
+            kayak_rt::strings_appended(&[name, str_lit!(" ("), place, str_lit!(")")])
         });
         l
     } else if Ir::__is_ICall(tagcase_) {

@@ -2329,7 +2329,7 @@ pub fn rp_hex_of(b: Bytes, i: Int) -> Str {
         str_lit!("")
     } else {
         let k = u8_to_int(bytevector_u8_ref(b, i));
-        string_append(substring(rp_hex_digits(), quotient(k, int_lit(16)), _plus(quotient(k, int_lit(16)), int_lit(1))), string_append(substring(rp_hex_digits(), remainder(k, int_lit(16)), _plus(remainder(k, int_lit(16)), int_lit(1))), rp_hex_of(b, _plus(i, int_lit(1)))))
+        kayak_rt::strings_appended(&[substring(rp_hex_digits(), quotient(k, int_lit(16)), _plus(quotient(k, int_lit(16)), int_lit(1))), substring(rp_hex_digits(), remainder(k, int_lit(16)), _plus(remainder(k, int_lit(16)), int_lit(1))), rp_hex_of(b, _plus(i, int_lit(1)))])
     }
 }
 
@@ -2408,7 +2408,7 @@ pub fn rp_op_text(mut ns: RpNodes, mut a: RpOperand) -> Str {
                 let h = symbol_to_string(car(n).1);
                 let args = car(n).4;
                 let words = kayak_rt::closure1s((ns, args,), |(ns, args,), name: Str| {
-                    string_append(str_lit!("("), string_append(name, string_append(rp_ops_text(ns, args), str_lit!(")"))))
+                    kayak_rt::strings_appended(&[str_lit!("("), name, rp_ops_text(ns, args), str_lit!(")")])
                 });
                 if string_eq_p(h, str_lit!("atom")) {
                     a = car(args);
@@ -2422,7 +2422,7 @@ pub fn rp_op_text(mut ns: RpNodes, mut a: RpOperand) -> Str {
                 } else if string_eq_p(h, str_lit!("nat")) {
                     return words.call(str_lit!("natp"));
                 } else if string_eq_p(h, str_lit!("rel")) {
-                    return string_append(str_lit!("(rel "), string_append(i64_to_string(rp_index_of(rp_rels(), {
+                    return kayak_rt::strings_appended(&[str_lit!("(rel "), i64_to_string(rp_index_of(rp_rels(), {
                         let tagcase_ = car(args);
                         let tag_ = kayak_rt::sum_tag(tagcase_);
                         if tag_ == const { kayak_rt::tag_hash("sym") } {
@@ -2432,9 +2432,9 @@ pub fn rp_op_text(mut ns: RpNodes, mut a: RpOperand) -> Str {
                             let other = tagcase_;
                             str_lit!("")
                         }
-                    }, 0i64)), string_append(rp_ops_text(ns, cdr(args)), str_lit!(")"))));
+                    }, 0i64)), rp_ops_text(ns, cdr(args)), str_lit!(")")]);
                 } else if string_eq_p(h, str_lit!("shape")) {
-                    return string_append(str_lit!("(shape "), string_append(rp_op_text(ns, car(args)), string_append(str_lit!(" "), string_append(rp_nth_string(rp_shapes(), {
+                    return kayak_rt::strings_appended(&[str_lit!("(shape "), rp_op_text(ns, car(args)), str_lit!(" "), rp_nth_string(rp_shapes(), {
                         let tagcase_ = car(cdr(args));
                         let tag_ = kayak_rt::sum_tag(tagcase_);
                         if tag_ == const { kayak_rt::tag_hash("int") } {
@@ -2444,7 +2444,7 @@ pub fn rp_op_text(mut ns: RpNodes, mut a: RpOperand) -> Str {
                             let other = tagcase_;
                             -1i64
                         }
-                    }), str_lit!(")")))));
+                    }), str_lit!(")")]);
                 } else {
                     return words.call(h);
                 }
@@ -2461,7 +2461,7 @@ pub fn rp_ops_text(ns: RpNodes, r#as: RpOperands) -> Str {
     if null_p(r#as) {
         str_lit!("")
     } else {
-        string_append(str_lit!(" "), string_append(rp_op_text(ns, car(r#as)), rp_ops_text(ns, cdr(r#as))))
+        kayak_rt::strings_appended(&[str_lit!(" "), rp_op_text(ns, car(r#as)), rp_ops_text(ns, cdr(r#as))])
     }
 }
 
@@ -2475,7 +2475,7 @@ pub fn rp_spec_text(ns: RpNodes, j: Int) -> Str {
         }
     })), n.3);
     let args = n.4;
-    string_append(str_lit!("(spec ("), string_append(words_of(reverse(cdr(reverse(bs)))), string_append(str_lit!(") "), string_append(last(bs), string_append(rp_ops_text(ns, args), str_lit!(")"))))))
+    kayak_rt::strings_appended(&[str_lit!("(spec ("), words_of(reverse(cdr(reverse(bs)))), str_lit!(") "), last(bs), rp_ops_text(ns, args), str_lit!(")")])
 }
 
 // What an import is in: the rep's nodes; its holes' names; the binders in
@@ -2588,7 +2588,7 @@ pub fn ri_kind_text(ns: RpNodes, n: RpNode) -> Str {
                 str_lit!("?")
             }
         })), r#as);
-        string_append(str_lit!("(=> ("), string_append(words_of(reverse(cdr(reverse(ks)))), string_append(str_lit!(") "), string_append(last(ks), str_lit!(")")))))
+        kayak_rt::strings_appended(&[str_lit!("(=> ("), words_of(reverse(cdr(reverse(ks)))), str_lit!(") "), last(ks), str_lit!(")")])
     } else {
         h
     }
@@ -2664,13 +2664,13 @@ pub fn ri_binders_spelt(ns: RpNodes, k: Int, bs: List<Symbol>, r#as: RpOperands)
                 false
             }
         });
-        kayak_rt::heap_cons(string_to_symbol(string_append(binder_named(kind, symbol_to_string(car(bs))), string_append(str_lit!("@r"), string_append(int_to_string(k), if distinct {
+        kayak_rt::heap_cons(string_to_symbol(kayak_rt::strings_appended(&[binder_named(kind, symbol_to_string(car(bs))), str_lit!("@r"), int_to_string(k), if distinct {
             str_lit!("%d")
         } else if string_eq_p(kind, str_lit!("place")) {
             str_lit!("%p")
         } else {
             str_lit!("")
-        })))), ri_binders_spelt(ns, k, cdr(bs), cdr(r#as)))
+        }])), ri_binders_spelt(ns, k, cdr(bs), cdr(r#as)))
     }
 }
 
@@ -2982,7 +2982,7 @@ pub fn ri_atom(c: kayak_rt::data::DataAt<'static, Ri>, a: RpOperand) -> Str {
                         str_lit!("?")
                     }
                 } else {
-                    string_append(head, string_append(str_lit!(":"), ri_region_string(c, car(args))))
+                    kayak_rt::strings_appended(&[head, str_lit!(":"), ri_region_string(c, car(args))])
                 }
             }
         } else {
@@ -3687,7 +3687,7 @@ pub fn ty_rep_in<'r>(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data::
 // reading.
 #[inline]
 pub fn rp_quoted(n: Str) -> Str {
-    string_append(str_lit!("\""), string_append(n, str_lit!("\"")))
+    kayak_rt::strings_appended(&[str_lit!("\""), n, str_lit!("\"")])
 }
 
 pub fn rp_words(ws: Strings) -> Str {
@@ -3696,7 +3696,7 @@ pub fn rp_words(ws: Strings) -> Str {
     } else if null_p(cdr(ws)) {
         car(ws)
     } else {
-        string_append(car(ws), string_append(str_lit!(" "), rp_words(cdr(ws))))
+        kayak_rt::strings_appended(&[car(ws), str_lit!(" "), rp_words(cdr(ws))])
     }
 }
 
@@ -3705,22 +3705,22 @@ pub fn rp_arg_text(a: RpOperand) -> Str {
     let tag_ = kayak_rt::sum_tag(tagcase_);
     if tag_ == const { kayak_rt::tag_hash("node") } {
         let k: Int = kayak_rt::sum_payload::<Int>(tagcase_);
-        string_append(str_lit!("(node "), string_append(int_to_string(k), str_lit!(")")))
+        kayak_rt::strings_appended(&[str_lit!("(node "), int_to_string(k), str_lit!(")")])
     } else if tag_ == const { kayak_rt::tag_hash("bound") } {
         let p: Product_11_12<Int, Int> = kayak_rt::sum_payload::<Product_11_12<Int, Int>>(tagcase_);
-        string_append(str_lit!("(bound "), string_append(int_to_string(p.0), string_append(str_lit!(" "), string_append(int_to_string(p.1), str_lit!(")")))))
+        kayak_rt::strings_appended(&[str_lit!("(bound "), int_to_string(p.0), str_lit!(" "), int_to_string(p.1), str_lit!(")")])
     } else if tag_ == const { kayak_rt::tag_hash("hole") } {
         let h: Int = kayak_rt::sum_payload::<Int>(tagcase_);
-        string_append(str_lit!("(hole "), string_append(int_to_string(h), str_lit!(")")))
+        kayak_rt::strings_appended(&[str_lit!("(hole "), int_to_string(h), str_lit!(")")])
     } else if tag_ == const { kayak_rt::tag_hash("const") } {
         let p: Product_11_12_13<Str, Int, Str> = kayak_rt::sum_payload::<Product_11_12_13<Str, Int, Str>>(tagcase_);
-        string_append(str_lit!("(const "), string_append(rp_quoted(p.0), string_append(str_lit!(" "), string_append(int_to_string(p.1), string_append(str_lit!(" "), string_append(rp_quoted(p.2), str_lit!(")")))))))
+        kayak_rt::strings_appended(&[str_lit!("(const "), rp_quoted(p.0), str_lit!(" "), int_to_string(p.1), str_lit!(" "), rp_quoted(p.2), str_lit!(")")])
     } else if tag_ == const { kayak_rt::tag_hash("sym") } {
         let n: Symbol = kayak_rt::sum_payload::<Symbol>(tagcase_);
-        string_append(str_lit!("(sym "), string_append(rp_quoted(symbol_to_string(n)), str_lit!(")")))
+        kayak_rt::strings_appended(&[str_lit!("(sym "), rp_quoted(symbol_to_string(n)), str_lit!(")")])
     } else if tag_ == const { kayak_rt::tag_hash("int") } {
         let k: Int = kayak_rt::sum_payload::<Int>(tagcase_);
-        string_append(str_lit!("(int "), string_append(int_to_string(k), str_lit!(")")))
+        kayak_rt::strings_appended(&[str_lit!("(int "), int_to_string(k), str_lit!(")")])
     } else if tag_ == const { kayak_rt::tag_hash("flag") } {
         let f: bool = kayak_rt::sum_payload::<bool>(tagcase_);
         if f {
@@ -3732,17 +3732,17 @@ pub fn rp_arg_text(a: RpOperand) -> Str {
 }
 
 pub fn rp_node_text(n: RpNode) -> Str {
-    string_append(str_lit!("("), string_append(int_to_string(n.0), string_append(str_lit!(" "), string_append(rp_quoted(symbol_to_string(n.1)), string_append(if n.2 {
+    kayak_rt::strings_appended(&[str_lit!("("), int_to_string(n.0), str_lit!(" "), rp_quoted(symbol_to_string(n.1)), if n.2 {
         str_lit!(" #t (")
     } else {
         str_lit!(" #f (")
-    }, string_append(rp_words(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), b: Symbol| {
+    }, rp_words(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), b: Symbol| {
         rp_quoted(symbol_to_string(b))
-    })), n.3)), string_append(str_lit!(") ("), string_append(rp_words(map(kayak_rt::as_proc(rp_arg_text), n.4)), str_lit!("))")))))))))
+    })), n.3)), str_lit!(") ("), rp_words(map(kayak_rt::as_proc(rp_arg_text), n.4)), str_lit!("))")])
 }
 
 pub fn rp_nodes_text(ns: RpNodes, hs: Strings, root: Int) -> Str {
-    string_append(str_lit!("("), string_append(int_to_string(root), string_append(str_lit!(" ("), string_append(rp_words(map(kayak_rt::as_proc(rp_quoted), hs)), string_append(str_lit!(") "), string_append(rp_words(map(kayak_rt::as_proc(rp_node_text), ns)), str_lit!(")")))))))
+    kayak_rt::strings_appended(&[str_lit!("("), int_to_string(root), str_lit!(" ("), rp_words(map(kayak_rt::as_proc(rp_quoted), hs)), str_lit!(") "), rp_words(map(kayak_rt::as_proc(rp_node_text), ns)), str_lit!(")")])
 }
 
 // The text back (C305): the nodes, the holes' names, the root.
@@ -3857,7 +3857,7 @@ pub fn scheme_rep_hex(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data:
             } else if string_eq_p(rp_hex_of(car(again), int_lit(0)), h1) {
                 string_append(h1, str_lit!(" same"))
             } else {
-                string_append(h1, string_append(str_lit!(" differs "), rp_hex_of(car(again), int_lit(0))))
+                kayak_rt::strings_appended(&[h1, str_lit!(" differs "), rp_hex_of(car(again), int_lit(0))])
             }
         }
     } else { kayak_rt::data::no_variant() }

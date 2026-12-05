@@ -111,7 +111,7 @@ pub fn kinds(xs: List<Wide>) -> Str {
     if null_p(xs) {
         str_lit!("")
     } else {
-        string_append(kind(car(xs)), string_append(str_lit!(";"), kinds(cdr(xs))))
+        kayak_rt::strings_appended(&[kind(car(xs)), str_lit!(";"), kinds(cdr(xs))])
     }
 }
 
@@ -164,6 +164,6 @@ pub fn seven() -> Int {
 }
 
 pub fn main() -> Str {
-    string_append(int_to_string(sizes(all())), string_append(str_lit!(" "), string_append(kinds(all()), string_append(str_lit!(" "), string_append(int_to_string(_plus(next(none()), next(kayak_rt::value::ToValue::to_value(int_lit(41))))), string_append(str_lit!(" "), string_append(kind(pick(false, the::<Wide>(kayak_rt::value::ToValue::to_value(int_lit(-3))), the::<Wide>(kayak_rt::value::ToValue::to_value(kayak_rt::sym_lit!("x"))))), string_append(str_lit!(" "), string_append(int_to_string(smalls(kayak_rt::value::boxed_list(some_ints()))), string_append(str_lit!(" "), int_to_string(_plus(apply_int(kayak_rt::as_proc(kayak_rt::closure1s((), |(), a__0| small_size(kayak_rt::value::ToValue::to_value(a__0)))), int_lit(5)), small_size(call_small(kayak_rt::as_proc(kayak_rt::closure0s((), |()| kayak_rt::value::ToValue::to_value(seven())))))))))))))))))
+    kayak_rt::strings_appended(&[int_to_string(sizes(all())), str_lit!(" "), kinds(all()), str_lit!(" "), int_to_string(_plus(next(none()), next(kayak_rt::value::ToValue::to_value(int_lit(41))))), str_lit!(" "), kind(pick(false, the::<Wide>(kayak_rt::value::ToValue::to_value(int_lit(-3))), the::<Wide>(kayak_rt::value::ToValue::to_value(kayak_rt::sym_lit!("x"))))), str_lit!(" "), int_to_string(smalls(kayak_rt::value::boxed_list(some_ints()))), str_lit!(" "), int_to_string(_plus(apply_int(kayak_rt::as_proc(kayak_rt::closure1s((), |(), a__0| small_size(kayak_rt::value::ToValue::to_value(a__0)))), int_lit(5)), small_size(call_small(kayak_rt::as_proc(kayak_rt::closure0s((), |()| kayak_rt::value::ToValue::to_value(seven())))))))])
 }
 
