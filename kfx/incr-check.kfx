@@ -605,8 +605,8 @@
                               (check-items-memo v2 m (cdr its) old (reads-after r v2 ambient) (onto more found) (cons (memo key text2) made) src from positions end sliced)))))))))))
 
       (define-rec
-        (check-tops-memo (subr kfx (cv sexps strings memos reads typeds memos bool) checked-memo)
-          (lambda (v0 forms texts old r found made sliced)
+        (check-tops-memo (subr kfx (cv sexps strings (listof i64 acyclic) memos reads typeds memos bool) checked-memo)
+          (lambda (v0 forms texts fps old r found made sliced)
             (if (null? forms)
                 (checked-memo v0 found made)
                 (let* ((v (toplevel-marked v0))
@@ -614,7 +614,9 @@
                        (file (datum-file form))
                        (start (datum-pos form))
                        (kd (reads-key v r form (fnv-string "check" fnv-offset)))
-                       (key (fnv-string (car texts) (keyed-key kd)))
+                       ;; Its text's fingerprint, `fps`' (C695), not its text,
+                       ;; which a caller need not make: kc's, of a module alone.
+                       (key (fnv-i64 (car fps) (keyed-key kd)))
                        (hit (memo-find old key)))
                   (cond ((module-def? form)
                          "A module (C91): its items each with a memo, on a chain begun
@@ -640,14 +642,14 @@
                                  (checked-memo (done items-found made2)
                                    (tagcase (module-finish p (elab done items-found))
                                      (elab (v2 more)
-                                       (check-tops-memo (at v2 "" nil) (cdr forms) (cdr texts) old (reads-anew r v2 (ambient-of v v2)) (onto more found) made2 sliced)))))))
-                           (else other (check-tops-memo v (cdr forms) (cdr texts) old r found made sliced))))
+                                       (check-tops-memo (at v2 "" nil) (cdr forms) (cdr texts) (cdr fps) old (reads-anew r v2 (ambient-of v v2)) (onto more found) made2 sliced)))))))
+                           (else other (check-tops-memo v (cdr forms) (cdr texts) (cdr fps) old r found made sliced))))
                         ((not (null? hit))
                          (tagcase (car hit)
                            (memo (h text)
                              (tagcase (change-applied v text (lambda ((e fact-rec)) (code-fact file start e)))
                                (redone (v2 more ambient)
-                                 (check-tops-memo v2 (cdr forms) (cdr texts) old (reads-after (keyed-reads kd) v2 ambient) (onto more found)
+                                 (check-tops-memo v2 (cdr forms) (cdr texts) (cdr fps) old (reads-after (keyed-reads kd) v2 ambient) (onto more found)
                                                   (cons (car hit) made) sliced))))))
                         (else
                          (let* ((done (if (untyped? form)
@@ -661,7 +663,7 @@
                              (elab (v2 more)
                                (tagcase (change-of v v2 more (lambda ((x fact)) (fact-code file start x)))
                                  (change (text ambient)
-                                   (check-tops-memo v2 (cdr forms) (cdr texts) old (reads-after (keyed-reads kd) v2 ambient) (onto more found)
+                                   (check-tops-memo v2 (cdr forms) (cdr texts) (cdr fps) old (reads-after (keyed-reads kd) v2 ambient) (onto more found)
                                                     (cons (memo key text) made) sliced))))))))))))))
 
     (hide
@@ -741,6 +743,13 @@
         "As `check-program-as` (check-defs.kfx), with memos; the passes before
          the forms' run always. `sliced`: whether `texts` are each form's text
          cut from its file's (kfx's), or a text of its own (kc's, C609)."
+        (check-program-memo-fps forms texts (map (lambda ((t string)) (fnv-string t fnv-offset)) texts) old runtime sliced)))
+
+    "`check-program-memo`, each form's memo keyed by `fps`, its text's
+     fingerprint (C695), the caller's: `texts` read only of a module (its
+     items' memos), so that kc makes no other form's text."
+    (define check-program-memo-fps (subr kfx (sexps strings (listof i64 acyclic) memos bool bool) checked-memo)
+      (lambda (forms texts fps old runtime sliced)
         (let* ((empty (cv nil nil nil nil "a type" nil "the program" 0 nil nil 0 (bempty) nil))
                (declared (declare-types empty forms nil))
                (start (cv nil nil (if runtime (cons (alias "%syscalls" nil (sym "#t" "" 0)) declared) declared) nil "a type" nil "the program" 0 nil nil 0 (bempty) nil))
@@ -748,4 +757,4 @@
                (named (tagcase start (cv (bs ds als es here group file line fs tv at ix mk) (cv bs (datatype-names start forms nil) als es here group file line fs tv at ix mk))))
                (typed (tagcase named (cv (bs ds als es here group file line fs tv at ix mk) (cv bs (declare-datatypes named forms nil) als es here group file line fs tv at ix mk))))
                (v (with-binds typed (prim-binds typed))))
-          (check-tops-memo v forms texts old (reads-start v (cv-unnamed-fingerprint v)) nil nil sliced))))))
+          (check-tops-memo v forms texts fps old (reads-start v (cv-unnamed-fingerprint v)) nil nil sliced))))))

@@ -22632,3 +22632,24 @@ it a quarter `db-set!`s of each form's place.
   every form (the whole-program passes that need them, `forms-keyed`'s);
   a text-diff to reuse unchanged forms' readings needs those passes
   made per form first.
+
+## C695. A form's check memo keyed by its fingerprint, not its text (2026-12-04)
+
+The user, of step 1 of the plan for load to skip unchanged forms (the
+check over forms' summaries, so that it needs no unchanged form's datum):
+"Okay, try that". First its part that pays alone.
+- **Measured first**: C694's forms handed to the check turned off, the
+  check reading each of `plain` 1000's forms back from the database: its
+  queries 129 → 157 ms. So load skipping forms gains nothing while the
+  check needs every datum; hence this step before load's.
+- **`check-program-memo-fps`** (kfx/incr-check.kfx): each top-level
+  form's memo keyed by `fps`, its text's fingerprint chained with its
+  reads' key (`fnv-i64`), where it was its text hashed onto that key;
+  `texts` read only of a module (its items' memos, its order's).
+  `check-program-memo`, kfx's, gives its texts' `fnv-string`s, as it was.
+- **kc's `checked`**: each form's fingerprint `located-fp`'s, a walk that
+  makes nothing, and its located text made only of a module: a thousand
+  texts not made each check. The memos' keys new, so the first check
+  after this one finds none (they are a cache).
+- **Measured**: `plain` 1000 body, queries ~129 → 118-135 ms (noisy);
+  kc-steps' query bodies as they were (54732).

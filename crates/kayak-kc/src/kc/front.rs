@@ -4142,8 +4142,8 @@ pub mod kc_front {
         kayak_rt::data::data_heap::<CheckOutcome, 0>((f0,))
     }
 
-    pub fn check_outcome_of(path: Str, forms: Sexps, texts: Strings, old: Memos) -> kayak_rt::data::DataAt<'static, CheckOutcome> {
-        let tagcase_ = incremental_check::check_program_memo(forms, texts, old, false, false);
+    pub fn check_outcome_of(path: Str, forms: Sexps, texts: Strings, fps: List<i64>, old: Memos) -> kayak_rt::data::DataAt<'static, CheckOutcome> {
+        let tagcase_ = incremental_check::check_program_memo_fps(forms, texts, fps, old, false, false);
         if CheckedMemo::__is_CheckedMemo(tagcase_) {
             let (done, found, made,) = CheckedMemo::__CheckedMemo(tagcase_);
             if string_eq_p(kc_language(path), str_lit!("kfx")) {
@@ -4197,11 +4197,20 @@ pub mod kc_front {
     // other does, its work kept, and a `kc serve` goes on.
     pub fn q_checked(d: Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, run: kayak_rt::Proc2<'static, Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::data::DataAt<'static, Qresult>>, path: Str, a_key: Str) -> Str {
         let forms = import_items(kc_program_forms(d, run, path));
-        let texts = map(kayak_rt::as_proc(kc_located_short), forms);
+        let texts = map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), f: kayak_rt::data::DataAt<'static, Sexp>| {
+            if module_def_p(f) {
+                kc_located_short(f)
+            } else {
+                str_lit!("")
+            }
+        })), forms);
+        let fps = map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), f: kayak_rt::data::DataAt<'static, Sexp>| {
+            located_fp(f, str_lit!(""), queries::fnv_offset())
+        })), forms);
         let side = string_append(str_lit!("check-memos "), path);
         let old = queries::memos_of_text(db_side(d, side), str_lit!("kc"));
         let tagcase_ = if string_eq_p(kc_expansion_refusal(d, run, path), str_lit!("")) {
-            kayak_rt::attempt(|| { check_outcome_of(path, forms, texts, old) }, |m: Str| {
+            kayak_rt::attempt(|| { check_outcome_of(path, forms, texts, fps, old) }, |m: Str| {
                 check_refused(m)
             })
         } else {

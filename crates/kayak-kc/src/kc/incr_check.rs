@@ -1334,7 +1334,7 @@ pub mod incremental_check {
         }
     }
 
-    pub fn check_tops_memo(mut v0: kayak_rt::data::DataAt<'static, Cv>, mut forms: Sexps, mut texts: Strings, mut old: Memos, mut r: kayak_rt::data::DataAt<'static, Reads>, mut found: Typeds, mut made: Memos, mut sliced: bool) -> kayak_rt::data::DataAt<'static, CheckedMemo> {
+    pub fn check_tops_memo(mut v0: kayak_rt::data::DataAt<'static, Cv>, mut forms: Sexps, mut texts: Strings, mut fps: List<i64>, mut old: Memos, mut r: kayak_rt::data::DataAt<'static, Reads>, mut found: Typeds, mut made: Memos, mut sliced: bool) -> kayak_rt::data::DataAt<'static, CheckedMemo> {
         loop {
             if null_p(forms) {
                 return checked_memo(v0, found, made);
@@ -1344,7 +1344,7 @@ pub mod incremental_check {
                 let file = datum_file(form);
                 let start = datum_pos(form);
                 let kd = reads_key(v, r, form, fnv_string(str_lit!("check"), fnv_offset()));
-                let key = fnv_string(car(texts), keyed_key(kd));
+                let key = fnv_i64(car(fps), keyed_key(kd));
                 let hit = memo_find(old, key);
                 if module_def_p(form) {
                     // A module (C91): its items each with a memo, on a chain begun
@@ -1375,13 +1375,13 @@ pub mod incremental_check {
                             let tagcase_ = module_finish(p, elab(done, items_found));
                             if Elab::__is_Elab(tagcase_) {
                                 let (v2, more,) = Elab::__Elab(tagcase_);
-                                (v0, forms, texts, r, found, made) = (at(v2, str_lit!(""), nil::<Str>()), cdr(forms), cdr(texts), reads_anew(r, v2, ambient_of(v, v2)), onto(more, found), made2);
+                                (v0, forms, texts, fps, r, found, made) = (at(v2, str_lit!(""), nil::<Str>()), cdr(forms), cdr(texts), cdr(fps), reads_anew(r, v2, ambient_of(v, v2)), onto(more, found), made2);
                                 continue;
                             } else { kayak_rt::data::no_variant() }
                         } else { kayak_rt::data::no_variant() }
                     } else {
                         let other = tagcase_;
-                        (v0, forms, texts) = (v, cdr(forms), cdr(texts));
+                        (v0, forms, texts, fps) = (v, cdr(forms), cdr(texts), cdr(fps));
                         continue;
                     }
                 } else if not(null_p(hit)) {
@@ -1393,7 +1393,7 @@ pub mod incremental_check {
                         })));
                         if Redone::__is_Redone(tagcase_) {
                             let (v2, more, ambient,) = Redone::__Redone(tagcase_);
-                            (v0, forms, texts, r, found, made) = (v2, cdr(forms), cdr(texts), reads_after(keyed_reads(kd), v2, ambient), onto(more, found), kayak_rt::heap_cons(car(hit), made));
+                            (v0, forms, texts, fps, r, found, made) = (v2, cdr(forms), cdr(texts), cdr(fps), reads_after(keyed_reads(kd), v2, ambient), onto(more, found), kayak_rt::heap_cons(car(hit), made));
                             continue;
                         } else { kayak_rt::data::no_variant() }
                     } else { kayak_rt::data::no_variant() }
@@ -1422,7 +1422,7 @@ pub mod incremental_check {
                         })));
                         if Change::__is_Change(tagcase_) {
                             let (text, ambient,) = Change::__Change(tagcase_);
-                            (v0, forms, texts, r, found, made) = (v2, cdr(forms), cdr(texts), reads_after(keyed_reads(kd), v2, ambient), onto(more, found), kayak_rt::heap_cons(memo(key, text), made));
+                            (v0, forms, texts, fps, r, found, made) = (v2, cdr(forms), cdr(texts), cdr(fps), reads_after(keyed_reads(kd), v2, ambient), onto(more, found), kayak_rt::heap_cons(memo(key, text), made));
                             continue;
                         } else { kayak_rt::data::no_variant() }
                     } else { kayak_rt::data::no_variant() }
@@ -1588,7 +1588,17 @@ pub mod incremental_check {
     /// As `check-program-as` (check-defs.kfx), with memos; the passes before
     /// the forms' run always. `sliced`: whether `texts` are each form's text
     /// cut from its file's (kfx's), or a text of its own (kc's, C609).
+    #[inline]
     pub fn check_program_memo(forms: Sexps, texts: Strings, old: Memos, runtime: bool, sliced: bool) -> kayak_rt::data::DataAt<'static, CheckedMemo> {
+        check_program_memo_fps(forms, texts, map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), t: Str| {
+            fnv_string(t, fnv_offset())
+        })), texts), old, runtime, sliced)
+    }
+
+    // `check-program-memo`, each form's memo keyed by `fps`, its text's
+    // fingerprint (C695), the caller's: `texts` read only of a module (its
+    // items' memos), so that kc makes no other form's text.
+    pub fn check_program_memo_fps(forms: Sexps, texts: Strings, fps: List<i64>, old: Memos, runtime: bool, sliced: bool) -> kayak_rt::data::DataAt<'static, CheckedMemo> {
         let empty = cv(nil::<kayak_rt::data::DataAt<'static, Bind>>(), nil::<kayak_rt::data::DataAt<'static, Dt>>(), nil::<kayak_rt::data::DataAt<'static, Alias>>(), nil::<kayak_rt::data::DataAt<'static, Effdef>>(), str_lit!("a type"), nil::<Str>(), str_lit!("the program"), 0i64, nil::<kayak_rt::data::DataAt<'static, Fact>>(), nil::<Str>(), 0i64, bempty(), nil::<kayak_rt::data::DataAt<'static, Bind>>());
         let declared = declare_types(empty, forms, nil::<kayak_rt::data::DataAt<'static, Alias>>());
         let start = cv(nil::<kayak_rt::data::DataAt<'static, Bind>>(), nil::<kayak_rt::data::DataAt<'static, Dt>>(), if runtime {
@@ -1612,7 +1622,7 @@ pub mod incremental_check {
             } else { kayak_rt::data::no_variant() }
         };
         let v = with_binds(typed, prim_binds(typed));
-        check_tops_memo(v, forms, texts, old, reads_start(v, cv_unnamed_fingerprint(v)), nil::<kayak_rt::data::DataAt<'static, Typed>>(), nil::<kayak_rt::data::DataAt<'static, Memo>>(), sliced)
+        check_tops_memo(v, forms, texts, fps, old, reads_start(v, cv_unnamed_fingerprint(v)), nil::<kayak_rt::data::DataAt<'static, Typed>>(), nil::<kayak_rt::data::DataAt<'static, Memo>>(), sliced)
     }
 }
 

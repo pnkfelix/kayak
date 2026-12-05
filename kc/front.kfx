@@ -1904,9 +1904,9 @@
        made; or a refusal's message."
       (define-datatype check-outcome (check-passed string memos) (check-refused string))
 
-      (define check-outcome-of (subr kfx (string sexps strings memos) check-outcome)
-        (lambda (path forms texts old)
-          (tagcase (with incremental-check (check-program-memo forms texts old #f #f))
+      (define check-outcome-of (subr kfx (string sexps strings (listof i64 acyclic) memos) check-outcome)
+        (lambda (path forms texts fps old)
+          (tagcase (with incremental-check (check-program-memo-fps forms texts fps old #f #f))
             (checked-memo (done found made)
               (begin
                 (if (string=? (kc-language path) "kfx") (with restrictions (restrict forms (cv-facts done))) #u)
@@ -1965,14 +1965,17 @@
                ;; its places relative to it (C609), so that a form moved is
                ;; found, and one laid out anew is not (its facts' places
                ;; are of its layout).
-               (texts (map kc-located-short forms))
+               ;; Its fingerprint, a walk (`located-fp`, C695), its text made
+               ;; only of a module, whose items' memos are of it.
+               (texts (map (lambda ((f sexp)) (if (module-def? f) (kc-located-short f) "")) forms))
+               (fps (map (lambda ((f sexp)) (located-fp f "" (with queries fnv-offset))) forms))
                (side (string-append "check-memos " path))
                (old ((with queries memos-of-text) (db-side d side) "kc")))
           ;; The checker's refusal, an `error`, caught (FX-26's `attempt`): the
           ;; check writes nothing, so a refusal half way leaves nothing to undo;
           ;; the memos are kept as they were.
           (tagcase (if (string=? (kc-expansion-refusal d run path) "")
-                       (attempt (check-outcome-of path forms texts old) (lambda ((m string)) (check-refused m)))
+                       (attempt (check-outcome-of path forms texts fps old) (lambda ((m string)) (check-refused m)))
                        ;; Refused as it was expanded (C445): not checked.
                        (check-refused (kc-expansion-refusal d run path)))
             (check-passed (t made)
