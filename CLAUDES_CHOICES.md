@@ -23081,3 +23081,32 @@ and the forms' queries are compared with it.
   every form read (the design's O(forms) index, to be made per form).
 - Not yet fast: a cold build makes `program-base` a form (~4.5 s of queries
   at plain 1000); to be made once.
+
+## C711. The check's forms by key: `cform` by fingerprint, the queries by a form's name (2026-12-05)
+
+The user's plan: the queries keyed by name and `pdefs` per form, then
+`program-base` made once, then the readers switched. C710's queries were
+by a form's index, so a form put in moved every key after it; and every
+`fcheck` read `pdefs`, a list of every form.
+- **`cform PATH FP`** (both loaders, `kc-cform`, the check's stubs'
+  `whole`): by the form's fingerprint, not its index. A form moved keeps
+  its node; `checks PATH` keeps their order. (Stale ones, of forms gone,
+  are not dropped yet.)
+- **The check's key of a form** (`kc-check-key`): the first name it
+  defines, as its text says (`defined-names`), else `#FP`. Both loaders
+  set, where new: `ck PATH K` (its fingerprint), `cpos PATH K` (its
+  place), and `cname PATH NAME` (the key of the form that defines
+  `NAME`); the full load `cnames PATH` too, a name no longer defined its
+  `cname` emptied. Inputs, `` where none was set.
+- **`fcheck PATH K`**: its form by `ck`, its scope the `fiface PATH K'` of
+  each name it mentions whose `cname` is `K'` and whose `cpos` is before
+  its own; **`ptypes PATH`** (the type-declaring forms' fingerprints) for
+  `program-base`, in `pdefs`' place. A body edited: its `ck` new, its
+  `fcheck` alone made again; its `fiface` as it was, no other.
+- **Measured** (plain 1000, `--scope-compare`): a body edit runs one
+  `fcheck`; kc-steps `--scope-compare` as C710's (no `%form-compare`;
+  modules, loads, imports, and the bodies-ran lists).
+- **Left**: `ptypes` reads every form each edit (its value the same, so
+  no `fcheck` again); a form put in moves the `cpos` of each after it,
+  whose `fcheck`s run again; two forms that define nothing and are alike
+  are one key; `program-base` made a form; stale `cform`s.

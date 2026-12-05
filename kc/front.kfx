@@ -442,7 +442,9 @@
     "`checks PATH` of a file loaded none of: ``."
     (define q-checks qbody (lambda (d run a-path a-key) ""))
 
-    "`cform PATH I` of a form `kc-load-forms!` set none of (C686): ``."
+    "`cform PATH FP` of a form `kc-load-forms!` set none of (C686): ``. Keyed
+     by the form's fingerprint (C711), not its index: a form moved keeps its
+     node, `checks PATH` their order."
     (define q-cform qbody (lambda (d run a-path a-key) ""))
 
     (hide
@@ -1715,6 +1717,35 @@
      where it is in its form, so that a form moved is a form unchanged; of
      the files `loaded` too, whose nodes a program's forms have."
     (define-rec
+  (kc-unset-cnames! (subr qe (db string (listof string acyclic)) unit)
+    (lambda (d path ns)
+      (if (null? ns) #u (begin (db-set! d (key2 "cname" path (car ns)) "" 0) (kc-unset-cnames! d path (cdr ns)))))))
+
+"The check's key of a form (C711): the first name it defines, as its
+ text says (`defined-names`), else `#FP`, its fingerprint's; its names,
+ none of a form not one item."
+(define kc-check-key (subr kfx (sexp i64) (tupleof string (listof string acyclic)))
+  (lambda (f fp)
+    (let* ((ys (import-items (list f)))
+           (ns (if (and (not (null? ys)) (null? (cdr ys))) (with incremental-check (defined-names (car ys))) nil)))
+      (tuple (if (null? ns) (string-append "#" (i64->string fp)) (car ns)) ns))))
+
+"A form's keys for the check as queries a form (C711): `ck PATH K` its
+ fingerprint, `cpos PATH K` its place, and `cname PATH NAME` of each name
+ it defines, its key: each set where new."
+(define kc-set-ckeys! (subr qe (db string sexp i64 i64) unit)
+  (lambda (d path f fp i)
+    (let* ((kn (kc-check-key f fp)) (k (extract kn 1)))
+      (begin
+        (db-set! d (key2 "ck" path k) (i64->string fp) 0)
+        (db-set! d (key2 "cpos" path k) (i64->string i) 0)
+        (kc-set-cnames! d path (extract kn 2) k)))))
+(define-rec
+  (kc-set-cnames! (subr qe (db string (listof string acyclic) string) unit)
+    (lambda (d path ns k)
+      (if (null? ns) #u (begin (db-set! d (key2 "cname" path (car ns)) k 0) (kc-set-cnames! d path (cdr ns) k))))))
+
+(define-rec
       (kc-set-cforms! (subr qe (db string sexps i64 sexps sexps) sexps)
         (lambda (d path forms i old acc)
           "Form `i` and those after it, each its located datum (C662), as
@@ -1731,8 +1762,9 @@
                 (begin
                   (if (and (not (null? old)) (i64= was fp))
                       #u
-                      (db-set-data-fp! d (key2 "cform" path (i64->string i)) (kc-located-short-datum (car forms)) fp 0))
+                      (db-set-data-fp! d (key2 "cform" path (i64->string fp)) (kc-located-short-datum (car forms)) fp 0))
                   (db-fresh-put! d fp (car forms))
+                  (kc-set-ckeys! d path (car forms) fp i)
                   (kc-set-cforms! d path (cdr forms) (i64+ i 1) (if (null? old) nil (cdr old))
                                   (cons (num fp "" 0) acc))))))))
 
@@ -1764,8 +1796,17 @@
                 (let* ((n (db-node d (key1 "checks" path)))
                        (was (if (null? n) nil (items (db-node-data d (car n)))))
                        (old (if (and (not (null? was)) (tagcase (car was) (num (v f p) #t) (else other #f))) (cdr was) nil))
-                       (fps (kc-set-cforms! d path forms 0 old nil)))
-                  (db-set-data! d (key1 "checks" path) (lst (cons (num (size forms) "" 0) fps) "" 0 0) 0)))
+                       (fps (kc-set-cforms! d path forms 0 old nil))
+                       ;; Every name the forms define (C711), a name no longer
+                       ;; defined its `cname` emptied.
+                       (names (concat (map (lambda ((f sexp)) (extract (kc-check-key f 0) 2)) forms)))
+                       (cn (db-node d (key1 "cnames" path)))
+                       (named (nset-of names))
+                       (gone (if (null? cn) nil (filter (lambda ((x string)) (not (in-nset? x named))) (text-split (node-value d (car cn)) #\space)))))
+                  (begin
+                    (kc-unset-cnames! d path gone)
+                    (db-set! d (key1 "cnames" path) (words-of names) 0)
+                    (db-set-data! d (key1 "checks" path) (lst (cons (num (size forms) "" 0) fps) "" 0 0) 0))))
             ;; Each form's inputs, where its summary changed (C665).
             ;; The last summaries as data (C685: as their bytes, read back).
             (let* ((n (db-node d (key1 "fsum" path)))
@@ -2109,8 +2150,9 @@
                 (begin
                   (if (and (not (null? old)) (i64= (car old) (car fps)))
                       #u
-                      (db-set-data-fp! d (key2 "cform" path (i64->string i)) (kc-located-short-datum (car rs)) (car fps) 0))
+                      (db-set-data-fp! d (key2 "cform" path (i64->string (car fps))) (kc-located-short-datum (car rs)) (car fps) 0))
                   (db-fresh-put! d (car fps) (car rs))
+                  (kc-set-ckeys! d path (car rs) (car fps) i)
                   (cforms-set-each! d path ms (cdr rs) (cdr fps) (i64+ i 1) (if (null? old) nil (cdr old))))))))
 
       (define-rec
@@ -2296,7 +2338,7 @@
       (define kc-cform (subr qe (db string i64 i64) sexp)
         (lambda (d path i fp)
           (let ((made (db-fresh-get d fp)))
-            (if (null? made) (kc-unlocated (db-data-known d (key2 "cform" path (i64->string i)) fp)) (car made)))))
+            (if (null? made) (kc-unlocated (db-data-known d (key2 "cform" path (i64->string fp)) fp)) (car made)))))
       (define-rec
         (kc-cforms (subr qe (db string i64 sexps sexps) sexps)
           (lambda (d path i fps acc)
@@ -2511,96 +2553,83 @@
     ;;; only under `--scope-compare`, the whole program's `checked` made of
     ;;; them and compared with the whole check's.
 
-    "Form `i`'s data as the check has it: its `cform`, its imports expanded."
+    "The data, as the check has them, of the form of fingerprint `fp`: its
+     `cform`, its imports expanded."
     (define kc-check-datums (subr qe (db runner string i64) sexps)
-      (lambda (d run path i)
-        (import-items (list (kc-unlocated (db-get-data d run (key2 "cform" path (i64->string i))))))))
+      (lambda (d run path fp)
+        (import-items (list (kc-unlocated (db-get-data d run (key2 "cform" path (i64->string fp))))))))
 
     (hide
       (define-rec
-        (pdefs-of (subr qe (db runner string i64 i64 sexps) sexps)
-          (lambda (d run path i n acc)
-            (if (i64>= i n)
+        (ptypes-of (subr qe (db runner string sexps sexps) sexps)
+          (lambda (d run path fps acc)
+            "Of the forms of fingerprints `fps`, those that declare a type."
+            (if (null? fps)
                 (reverse acc)
-                (let* ((ys (kc-check-datums d run path i))
-                       (one (and (not (null? ys)) (null? (cdr ys)))))
-                  (pdefs-of d run path (i64+ i 1) n
-                    (cons (lst (cons (num i "" 0)
-                                     (cons (sym (if (and one (with incremental-check (declares-types? (car ys)))) "T" "F") "" 0)
-                                           (map (lambda ((x string)) (str x "" 0)) (if one (with incremental-check (defined-names (car ys))) nil))))
-                               "" 0 0)
-                          acc)))))))
+                (let* ((fp (fp-of (car fps)))
+                       (ys (kc-check-datums d run path fp)))
+                  (ptypes-of d run path (cdr fps)
+                             (if (and (not (null? ys)) (null? (cdr ys)) (with incremental-check (declares-types? (car ys))))
+                                 (cons (num fp "" 0) acc)
+                                 acc)))))))
 
       (define-rec
-        (def-index (subr kfx (sexps string i64 i64) i64)
-          (lambda (es name i best)
-            "Of `es` (`pdefs`'), the last form before `i` that defines `name`; `best` if none."
-            (if (null? es)
-                best
-                (let* ((xs (items (car es)))
-                       (j (tagcase (car xs) (num (k f p) k) (else other (the i64 -1)))))
-                  (if (i64>= j i)
-                      best
-                      (def-index (cdr es) name i
-                        (if (any? (lambda ((x sexp)) (tagcase x (str (t f p) (string=? t name)) (else other #f))) (cdr (cdr xs))) j best))))))))
-
-      (define-rec
-        (i64s-inserted (subr kfx (i64 (listof i64 acyclic)) (listof i64 acyclic))
-          (lambda (x xs)
-            (cond ((null? xs) (list x))
-                  ((i64= x (car xs)) xs)
-                  ((i64< x (car xs)) (cons x xs))
-                  (else (cons (car xs) (i64s-inserted x (cdr xs))))))))
-      (define-rec
-        (defs-of (subr kfx (sexps (listof string acyclic) i64 (listof i64 acyclic)) (listof i64 acyclic))
-          (lambda (es names i acc)
-            "The forms before `i` defining each of `names`, in order, once each."
+        (scope-keys (subr qe (db runner string string i64 (listof string acyclic) (listof (tupleof i64 string) acyclic)) (listof (tupleof i64 string) acyclic))
+          (lambda (d run path me at names acc)
+            "Of `names`, the keys of the forms before form `me` (at place `at`)
+             that define them, with their places, ascending, once each."
             (if (null? names)
                 acc
-                (let ((j (def-index es (car names) i (the i64 -1))))
-                  (defs-of es (cdr names) i (if (i64< j 0) acc (i64s-inserted j acc))))))))
+                (let ((k (db-get d run (key2 "cname" path (car names)))))
+                  (if (or (string=? k "") (string=? k me) (any? (lambda ((x (tupleof i64 string))) (string=? (extract x 2) k)) acc))
+                      (scope-keys d run path me at (cdr names) acc)
+                      (let ((p (string->i64 (db-get d run (key2 "cpos" path k)))))
+                        (scope-keys d run path me at (cdr names) (if (i64< p at) (places-inserted (tuple p k) acc) acc)))))))))
+      (define-rec
+        (places-inserted (subr kfx ((tupleof i64 string) (listof (tupleof i64 string) acyclic)) (listof (tupleof i64 string) acyclic))
+          (lambda (x xs)
+            (cond ((null? xs) (list x))
+                  ((i64< (extract x 1) (extract (car xs) 1)) (cons x xs))
+                  (else (cons (car xs) (places-inserted x (cdr xs))))))))
 
       (define-rec
-        (ifaces-read (subr qe (db runner string (listof i64 acyclic)) (listof string acyclic))
-          (lambda (d run path js)
-            (if (null? js) nil (cons (db-get d run (key2 "fiface" path (i64->string (car js)))) (ifaces-read d run path (cdr js)))))))
+        (ifaces-read (subr qe (db runner string (listof (tupleof i64 string) acyclic)) (listof string acyclic))
+          (lambda (d run path ks)
+            (if (null? ks) nil (cons (db-get d run (key2 "fiface" path (extract (car ks) 2))) (ifaces-read d run path (cdr ks)))))))
 
       (define-rec
         (types-datums (subr qe (db runner string sexps) sexps)
-          (lambda (d run path es)
-            "Each form of `es` (`pdefs`') that declares a type, its data."
-            (if (null? es)
-                nil
-                (let ((xs (items (car es))))
-                  (if (sym-is? (second xs) "T")
-                      (onto (kc-check-datums d run path (tagcase (car xs) (num (k f p) k) (else other (the i64 0)))) (types-datums d run path (cdr es)))
-                      (types-datums d run path (cdr es)))))))))
+          (lambda (d run path fps)
+            (if (null? fps) nil (onto (kc-check-datums d run path (fp-of (car fps))) (types-datums d run path (cdr fps))))))))
 
-    "`pdefs PATH` (C710): each form's index, whether it declares a type (`T`),
-     and the names it defines, as its text says."
-    (define q-pdefs dbody
+    "`ptypes PATH` (C711): the fingerprints of the forms that declare a type,
+     in order: what the passes before the forms read."
+    (define q-ptypes dbody
       (lambda (d run a-path a-key)
-        (lst (pdefs-of d run a-path 0 (size (kc-checks-fps d run a-path)) nil) "" 0 0)))
+        (lst (ptypes-of d run a-path (kc-checks-fps d run a-path) nil) "" 0 0)))
 
-    "`fcheck PATH I` (C710): form `I` checked in the scope a query of it has:
-     the program's declarations and the standard scope, then the
-     interfaces (`fiface`) of the forms before it that define a name it
-     mentions. Its verdict; `%refused MESSAGE`; `%skip` of a form not one
-     the check of a form alone has yet (a module, imports)."
+    "`fcheck PATH K` (C710; by the check's key, C711: the first name a form
+     defines, or `#FP`): the form checked in the scope a query of it has:
+     the program's declarations and the standard scope, then the interfaces
+     (`fiface`) of the forms before it (`cpos`) that define a name it
+     mentions (`cname`). Its verdict; `%refused MESSAGE`; `%skip` of a form
+     not one the check of a form alone has yet (a module, imports)."
     (define q-fcheck qbody
       (lambda (d run a-path a-key)
-        (let* ((i (string->i64 a-key))
-               (ys (kc-check-datums d run a-path i)))
-          (if (or (null? ys) (not (null? (cdr ys))) (module-def? (car ys)))
+        (let ((fpt (db-get d run (key2 "ck" a-path a-key))))
+          (if (string=? fpt "")
               "%skip"
-              (let* ((f (car ys))
-                     (es (items (db-get-data d run (key1 "pdefs" a-path))))
-                     (js (defs-of es (with incremental-check (form-mentions f)) i nil))
-                     (ts (ifaces-read d run a-path js))
-                     (base (with incremental-check (program-base (types-datums d run a-path es)))))
-                (attempt (with incremental-check (scope-verdict base ts f)) (lambda ((m string)) (string-append "%refused " m))))))))
+              (let ((ys (kc-check-datums d run a-path (string->i64 fpt))))
+                (if (or (null? ys) (not (null? (cdr ys))) (module-def? (car ys)))
+                    "%skip"
+                    (let* ((f (car ys))
+                           (at (string->i64 (db-get d run (key2 "cpos" a-path a-key))))
+                           (ks (scope-keys d run a-path a-key at (with incremental-check (form-mentions f)) nil))
+                           (ts (ifaces-read d run a-path ks))
+                           (base (with incremental-check (program-base (types-datums d run a-path (items (db-get-data d run (key1 "ptypes" a-path))))))))
+                      (attempt (with incremental-check (scope-verdict base ts f)) (lambda ((m string)) (string-append "%refused " m))))))))))
 
-    "`fiface PATH I` (C710): what another form's check reads of form `I`:
+    "`fiface PATH K` (C710, C711): what another form's check reads of a form:
      its bindings, effects and the facts later forms read (`iface-of`)."
     (define q-fiface qbody
       (lambda (d run a-path a-key)
@@ -2609,34 +2638,38 @@
 
     (hide
       (define-rec
-        (fchecks-read (subr qe (db runner string i64 i64 (listof string acyclic)) (listof string acyclic))
-          (lambda (d run path i n acc)
+        (fchecks-read (subr qe (db runner string sexps (listof string acyclic)) (listof string acyclic))
+          (lambda (d run path fps acc)
             "Each form's `fcheck`, the last first."
-            (if (i64>= i n) acc (fchecks-read d run path (i64+ i 1) n (cons (db-get d run (key2 "fcheck" path (i64->string i))) acc))))))
+            (if (null? fps)
+                acc
+                (let ((f (car (kc-check-datums d run path (fp-of (car fps))))))
+                  (fchecks-read d run path (cdr fps)
+                                (cons (db-get d run (key2 "fcheck" path (extract (kc-check-key f (fp-of (car fps))) 1))) acc)))))))
       (define-rec
-        (forms-shown (subr qe (db runner string i64 (listof string acyclic) strings facts) string)
-          (lambda (d run path i vs found fs)
+        (forms-shown (subr qe (db runner string sexps (listof string acyclic) strings facts) string)
+          (lambda (d run path rfps vs found fs)
             "Of the forms' verdicts `vs`, the last first (`i` the last's
              index), the `checked` text the whole check makes: their found
              types, then their facts' indices, each the last form's first."
             (if (null? vs)
                 (words-of (append (reverse found) (check-indices (reverse fs) nil)))
-                (let ((f (car (kc-check-datums d run path i))))
-                  (forms-shown d run path (i64- i 1) (cdr vs)
+                (let ((f (car (kc-check-datums d run path (fp-of (car rfps))))))
+                  (forms-shown d run path (cdr rfps) (cdr vs)
                                (onto (reverse (map typed-shown (with incremental-check (verdict-found (car vs))))) found)
                                (onto (reverse (with incremental-check (verdict-facts (car vs) (datum-file f) (datum-pos f)))) fs)))))))
       "Under `--scope-compare` (C710): the `checked` text the forms' queries
        make, against the whole check's `t`; `` if the same, or if a form is
        one a query cannot check yet, else what differs."
-      (define forms-compared (subr qe (db runner string string i64) string)
-        (lambda (d run path t n)
-          (let* ((vs (fchecks-read d run path 0 n nil))
+      (define forms-compared (subr qe (db runner string string sexps) string)
+        (lambda (d run path t fps)
+          (let* ((vs (fchecks-read d run path fps nil))
                  (skip (any? (lambda ((v string)) (string=? v "%skip")) vs))
                  (refused (filter (lambda ((v string)) (has-prefix? v "%refused ")) vs)))
             (cond (skip "")
                   ((not (null? refused)) (string-append "%form-compare: a form refused alone: " (car refused)))
                   (else
-                   (let ((made (forms-shown d run path (i64- n 1) vs nil nil)))
+                   (let ((made (forms-shown d run path (reverse fps) vs nil nil)))
                      (if (string=? made t) "" (string-append "%form-compare: the whole check's\n" (string-append t (string-append "\nthe forms'\n" made)))))))))))
 
     "`checked PATH`: the file checked, as FX-26, or as KFX for a `.kfx` file:
@@ -2681,7 +2714,7 @@
                                (whole (lambda ((bs (listof dbytes acyclic)) (x sexp))
                                         (let* ((ys (items x))
                                                (fp (fp-of (second ys)))
-                                               (es (segs-datum bs (key-text (key2 "cform" path (i64->string (fp-of (third ys))))))))
+                                               (es (segs-datum bs (key-text (key2 "cform" path (i64->string fp))))))
                                           (if (and (not (null? es)) (i64= (db-datum-fingerprint (car es)) fp))
                                               (car (import-items (list (kc-unlocated (car es)))))
                                               (begin (error kc-stub-unread) (lst nil "" 0 0)))))))
@@ -2698,7 +2731,7 @@
                        ;; Refused as it was expanded (C445): not checked.
                        (check-refused (kc-expansion-refusal d run path)))
             (check-passed (t made)
-              (let ((differs (if compare (forms-compared d run path t (size cfps)) "")))
+              (let ((differs (if compare (forms-compared d run path t cfps) "")))
                 (if (not (string=? differs ""))
                     (string-append "(refused " (string-append (kc-datum (str differs "" 0)) ")"))
                     (begin

@@ -1081,7 +1081,9 @@ pub mod kc_front {
         str_lit!("")
     }
 
-    // `cform PATH I` of a form `kc-load-forms!` set none of (C686): ``.
+    // `cform PATH FP` of a form `kc-load-forms!` set none of (C686): ``. Keyed
+    // by the form's fingerprint (C711), not its index: a form moved keeps its
+    // node, `checks PATH` their order.
     #[inline]
     pub fn q_cform(d: Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>>, run: kayak_rt::Proc2<'static, Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>>, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::data::DataAt<'static, Qresult>>, a_path: Str, a_key: Str) -> Str {
         str_lit!("")
@@ -3741,6 +3743,58 @@ pub mod kc_front {
     // datum are of `forms` relocated (C609, `kc-forms-relocated!`): each node
     // where it is in its form, so that a form moved is a form unchanged; of
     // the files `loaded` too, whose nodes a program's forms have.
+    pub fn kc_unset_cnames_x(mut d: Db, mut path: Str, mut ns: List<Str>) -> () {
+        loop {
+            if null_p(ns) {
+                return ();
+            } else {
+                db_set_x(d, key2(str_lit!("cname"), path, car(ns)), str_lit!(""), 0i64);
+                ns = cdr(ns);
+                continue;
+            }
+        }
+    }
+
+    // The check's key of a form (C711): the first name it defines, as its
+    // text says (`defined-names`), else `#FP`, its fingerprint's; its names,
+    // none of a form not one item.
+    pub fn kc_check_key(f: kayak_rt::data::DataAt<'static, Sexp>, fp: i64) -> Product_11_12<Str, List<Str>> {
+        let ys = import_items(kayak_rt::heap_cons(f, kayak_rt::nil()));
+        let ns = if (not(null_p(ys)) && null_p(cdr(ys))) {
+            incremental_check::defined_names(car(ys))
+        } else {
+            nil::<Str>()
+        };
+        Product_11_12(if null_p(ns) {
+            string_append(str_lit!("#"), i64_to_string(fp))
+        } else {
+            car(ns)
+        }, ns)
+    }
+
+    // A form's keys for the check as queries a form (C711): `ck PATH K` its
+    // fingerprint, `cpos PATH K` its place, and `cname PATH NAME` of each name
+    // it defines, its key: each set where new.
+    pub fn kc_set_ckeys_x(d: Db, path: Str, f: kayak_rt::data::DataAt<'static, Sexp>, fp: i64, i: i64) -> () {
+        let kn = kc_check_key(f, fp);
+        let k = kn.0;
+        db_set_x(d, key2(str_lit!("ck"), path, k), i64_to_string(fp), 0i64);
+        db_set_x(d, key2(str_lit!("cpos"), path, k), i64_to_string(i), 0i64);
+        kc_set_cnames_x(d, path, kn.1, k)
+    }
+
+    pub fn kc_set_cnames_x(mut d: Db, mut path: Str, mut ns: List<Str>, mut k: Str) -> () {
+        loop {
+            if null_p(ns) {
+                return ();
+            } else {
+                db_set_x(d, key2(str_lit!("cname"), path, car(ns)), k, 0i64);
+                ns = cdr(ns);
+                continue;
+            }
+        }
+    }
+
     /// Form `i` and those after it, each its located datum (C662), as
     /// `cform PATH I` (C686), `old` the last load's fingerprints from `i`
     /// on: one of the fingerprint it had not set, nor its node looked
@@ -3769,9 +3823,10 @@ pub mod kc_front {
                 if (not(null_p(old)) && i64_eq(was, fp)) {
                     ()
                 } else {
-                    db_set_data_fp_x(d, key2(str_lit!("cform"), path, i64_to_string(i)), kc_located_short_datum(car(forms)), fp, 0i64)
+                    db_set_data_fp_x(d, key2(str_lit!("cform"), path, i64_to_string(fp)), kc_located_short_datum(car(forms)), fp, 0i64)
                 };
                 db_fresh_put_x(d, fp, car(forms));
+                kc_set_ckeys_x(d, path, car(forms), fp, i);
                 (forms, i, old, acc) = (cdr(forms), i64_plus(i, 1i64), if null_p(old) {
                     nil::<kayak_rt::data::DataAt<'static, Sexp>>()
                 } else {
@@ -3851,6 +3906,20 @@ pub mod kc_front {
                 nil::<kayak_rt::data::DataAt<'static, Sexp>>()
             };
             let fps = kc_set_cforms_x(d, path, forms, 0i64, old, nil::<kayak_rt::data::DataAt<'static, Sexp>>());
+            let names = concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), f: kayak_rt::data::DataAt<'static, Sexp>| {
+                kc_check_key(f, 0i64).1
+            })), forms));
+            let cn = db_node(d, key1(str_lit!("cnames"), path));
+            let named = nset_of(names);
+            let gone = if null_p(cn) {
+                nil::<Str>()
+            } else {
+                filter(kayak_rt::as_proc(kayak_rt::closure1s((named,), |(named,), x: Str| {
+                    not(in_nset_p(x, named))
+                })), text_split(node_value(d, car(cn)), ' '))
+            };
+            kc_unset_cnames_x(d, path, gone);
+            db_set_x(d, key1(str_lit!("cnames"), path), words_of(names), 0i64);
             db_set_data_x(d, key1(str_lit!("checks"), path), lst(kayak_rt::heap_cons(num(size(forms), str_lit!(""), 0i64), fps), str_lit!(""), 0i64, 0i64), 0i64)
         };
         {
@@ -4716,9 +4785,10 @@ pub mod kc_front {
                 if (not(null_p(old)) && i64_eq(car(old), car(fps))) {
                     ()
                 } else {
-                    db_set_data_fp_x(d, key2(str_lit!("cform"), path, i64_to_string(i)), kc_located_short_datum(car(rs)), car(fps), 0i64)
+                    db_set_data_fp_x(d, key2(str_lit!("cform"), path, i64_to_string(car(fps))), kc_located_short_datum(car(rs)), car(fps), 0i64)
                 };
                 db_fresh_put_x(d, car(fps), car(rs));
+                kc_set_ckeys_x(d, path, car(rs), car(fps), i);
                 (rs, fps, i, old) = (cdr(rs), cdr(fps), i64_plus(i, 1i64), if null_p(old) {
                     nil::<i64>()
                 } else {
@@ -5056,7 +5126,7 @@ pub mod kc_front {
     pub fn kc_cform(d: Db, path: Str, i: i64, fp: i64) -> kayak_rt::data::DataAt<'static, Sexp> {
         let made = db_fresh_get(d, fp);
         if null_p(made) {
-            kc_unlocated(db_data_known(d, key2(str_lit!("cform"), path, i64_to_string(i)), fp))
+            kc_unlocated(db_data_known(d, key2(str_lit!("cform"), path, i64_to_string(fp)), fp))
         } else {
             car(made)
         }
@@ -5427,68 +5497,50 @@ pub mod kc_front {
         str_lit!("%kc: a stub's form unread")
     }
 
-    // Form `i`'s data as the check has it: its `cform`, its imports expanded.
+    // The data, as the check has them, of the form of fingerprint `fp`: its
+    // `cform`, its imports expanded.
     #[inline]
-    pub fn kc_check_datums(d: Db, run: Runner, path: Str, i: i64) -> Sexps {
-        import_items(kayak_rt::heap_cons(kc_unlocated(db_get_data(d, run, key2(str_lit!("cform"), path, i64_to_string(i)))), kayak_rt::nil()))
+    pub fn kc_check_datums(d: Db, run: Runner, path: Str, fp: i64) -> Sexps {
+        import_items(kayak_rt::heap_cons(kc_unlocated(db_get_data(d, run, key2(str_lit!("cform"), path, i64_to_string(fp)))), kayak_rt::nil()))
     }
 
-    pub fn pdefs_of(mut d: Db, mut run: Runner, mut path: Str, mut i: i64, mut n: i64, mut acc: Sexps) -> Sexps {
+    /// Of the forms of fingerprints `fps`, those that declare a type.
+    pub fn ptypes_of(mut d: Db, mut run: Runner, mut path: Str, mut fps: Sexps, mut acc: Sexps) -> Sexps {
         loop {
-            if i64_gt_eq(i, n) {
+            if null_p(fps) {
                 return reverse(acc);
             } else {
-                let ys = kc_check_datums(d, run, path, i);
-                let one = (not(null_p(ys)) && null_p(cdr(ys)));
-                (i, acc) = (i64_plus(i, 1i64), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(num(i, str_lit!(""), 0i64), kayak_rt::heap_cons(sym(if (one && incremental_check::declares_types_p(car(ys))) {
-                    str_lit!("T")
+                let fp = fp_of(car(fps));
+                let ys = kc_check_datums(d, run, path, fp);
+                (fps, acc) = (cdr(fps), if (not(null_p(ys)) && null_p(cdr(ys)) && incremental_check::declares_types_p(car(ys))) {
+                    kayak_rt::heap_cons(num(fp, str_lit!(""), 0i64), acc)
                 } else {
-                    str_lit!("F")
-                }, str_lit!(""), 0i64), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: Str| {
-                    str(x, str_lit!(""), 0i64)
-                })), if one {
-                    incremental_check::defined_names(car(ys))
-                } else {
-                    nil::<Str>()
-                }))), str_lit!(""), 0i64, 0i64), acc));
+                    acc
+                });
                 continue;
             }
         }
     }
 
-    /// Of `es` (`pdefs`'), the last form before `i` that defines `name`; `best` if none.
-    pub fn def_index(mut es: Sexps, mut name: Str, mut i: i64, mut best: i64) -> i64 {
+    /// Of `names`, the keys of the forms before form `me` (at place `at`)
+    /// that define them, with their places, ascending, once each.
+    pub fn scope_keys(mut d: Db, mut run: Runner, mut path: Str, mut me: Str, mut at: i64, mut names: List<Str>, mut acc: List<Product_11_12<i64, Str>>) -> List<Product_11_12<i64, Str>> {
         loop {
-            if null_p(es) {
-                return best;
+            if null_p(names) {
+                return acc;
             } else {
-                let xs = items(car(es));
-                let j = {
-                    let tagcase_ = car(xs);
-                    if Sexp::__is_Num(tagcase_) {
-                        let (k, f, p,) = Sexp::__Num(tagcase_);
-                        k
-                    } else {
-                        let other = tagcase_;
-                        the::<i64>(-1i64)
-                    }
-                };
-                if i64_gt_eq(j, i) {
-                    return best;
+                let k = db_get(d, run, key2(str_lit!("cname"), path, car(names)));
+                if (string_eq_p(k, str_lit!("")) || string_eq_p(k, me) || any_p(kayak_rt::as_proc(kayak_rt::closure1s((k,), |(k,), x: Product_11_12<i64, Str>| {
+                    string_eq_p(x.1, k)
+                })), acc)) {
+                    names = cdr(names);
+                    continue;
                 } else {
-                    (es, best) = (cdr(es), if any_p(kayak_rt::as_proc(kayak_rt::closure1s((name,), |(name,), x: kayak_rt::data::DataAt<'static, Sexp>| {
-                        let tagcase_ = x;
-                        if Sexp::__is_Str(tagcase_) {
-                            let (t, f, p,) = Sexp::__Str(tagcase_);
-                            string_eq_p(t, name)
-                        } else {
-                            let other = tagcase_;
-                            false
-                        }
-                    })), cdr(cdr(xs))) {
-                        j
+                    let p = string_to_i64(db_get(d, run, key2(str_lit!("cpos"), path, k)));
+                    (names, acc) = (cdr(names), if i64_lt(p, at) {
+                        places_inserted(Product_11_12(p, k), acc)
                     } else {
-                        best
+                        acc
                     });
                     continue;
                 }
@@ -5496,99 +5548,67 @@ pub mod kc_front {
         }
     }
 
-    pub fn i64s_inserted(x: i64, xs: List<i64>) -> List<i64> {
+    pub fn places_inserted(x: Product_11_12<i64, Str>, xs: List<Product_11_12<i64, Str>>) -> List<Product_11_12<i64, Str>> {
         if null_p(xs) {
             kayak_rt::heap_cons(x, kayak_rt::nil())
-        } else if i64_eq(x, car(xs)) {
-            xs
-        } else if i64_lt(x, car(xs)) {
+        } else if i64_lt(x.0, car(xs).0) {
             kayak_rt::heap_cons(x, xs)
         } else {
-            kayak_rt::heap_cons(car(xs), i64s_inserted(x, cdr(xs)))
+            kayak_rt::heap_cons(car(xs), places_inserted(x, cdr(xs)))
         }
     }
 
-    /// The forms before `i` defining each of `names`, in order, once each.
-    pub fn defs_of(mut es: Sexps, mut names: List<Str>, mut i: i64, mut acc: List<i64>) -> List<i64> {
-        loop {
-            if null_p(names) {
-                return acc;
-            } else {
-                let j = def_index(es, car(names), i, the::<i64>(-1i64));
-                (names, acc) = (cdr(names), if i64_lt(j, 0i64) {
-                    acc
-                } else {
-                    i64s_inserted(j, acc)
-                });
-                continue;
-            }
-        }
-    }
-
-    pub fn ifaces_read(d: Db, run: Runner, path: Str, js: List<i64>) -> List<Str> {
-        if null_p(js) {
+    pub fn ifaces_read(d: Db, run: Runner, path: Str, ks: List<Product_11_12<i64, Str>>) -> List<Str> {
+        if null_p(ks) {
             nil::<Str>()
         } else {
-            kayak_rt::heap_cons(db_get(d, run, key2(str_lit!("fiface"), path, i64_to_string(car(js)))), ifaces_read(d, run, path, cdr(js)))
+            kayak_rt::heap_cons(db_get(d, run, key2(str_lit!("fiface"), path, car(ks).1)), ifaces_read(d, run, path, cdr(ks)))
         }
     }
 
-    /// Each form of `es` (`pdefs`') that declares a type, its data.
-    pub fn types_datums(mut d: Db, mut run: Runner, mut path: Str, mut es: Sexps) -> Sexps {
-        loop {
-            if null_p(es) {
-                return nil::<kayak_rt::data::DataAt<'static, Sexp>>();
+    pub fn types_datums(d: Db, run: Runner, path: Str, fps: Sexps) -> Sexps {
+        if null_p(fps) {
+            nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+        } else {
+            onto(kc_check_datums(d, run, path, fp_of(car(fps))), types_datums(d, run, path, cdr(fps)))
+        }
+    }
+
+    // `ptypes PATH` (C711): the fingerprints of the forms that declare a type,
+    // in order: what the passes before the forms read.
+    #[inline]
+    pub fn q_ptypes(d: Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>>, run: kayak_rt::Proc2<'static, Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>>, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::data::DataAt<'static, Qresult>>, a_path: Str, a_key: Str) -> kayak_rt::data::DataAt<'static, Sexp> {
+        lst(ptypes_of(d, run, a_path, kc_checks_fps(d, run, a_path), nil::<kayak_rt::data::DataAt<'static, Sexp>>()), str_lit!(""), 0i64, 0i64)
+    }
+
+    // `fcheck PATH K` (C710; by the check's key, C711: the first name a form
+    // defines, or `#FP`): the form checked in the scope a query of it has:
+    // the program's declarations and the standard scope, then the interfaces
+    // (`fiface`) of the forms before it (`cpos`) that define a name it
+    // mentions (`cname`). Its verdict; `%refused MESSAGE`; `%skip` of a form
+    // not one the check of a form alone has yet (a module, imports).
+    pub fn q_fcheck(d: Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>>, run: kayak_rt::Proc2<'static, Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>>, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::data::DataAt<'static, Qresult>>, a_path: Str, a_key: Str) -> Str {
+        let fpt = db_get(d, run, key2(str_lit!("ck"), a_path, a_key));
+        if string_eq_p(fpt, str_lit!("")) {
+            str_lit!("%skip")
+        } else {
+            let ys = kc_check_datums(d, run, a_path, string_to_i64(fpt));
+            if (null_p(ys) || not(null_p(cdr(ys))) || module_def_p(car(ys))) {
+                str_lit!("%skip")
             } else {
-                let xs = items(car(es));
-                if sym_is_p(second(xs), str_lit!("T")) {
-                    return onto(kc_check_datums(d, run, path, {
-                        let tagcase_ = car(xs);
-                        if Sexp::__is_Num(tagcase_) {
-                            let (k, f, p,) = Sexp::__Num(tagcase_);
-                            k
-                        } else {
-                            let other = tagcase_;
-                            the::<i64>(0i64)
-                        }
-                    }), types_datums(d, run, path, cdr(es)));
-                } else {
-                    es = cdr(es);
-                    continue;
-                }
+                let f = car(ys);
+                let at = string_to_i64(db_get(d, run, key2(str_lit!("cpos"), a_path, a_key)));
+                let ks = scope_keys(d, run, a_path, a_key, at, incremental_check::form_mentions(f), nil::<Product_11_12<i64, Str>>());
+                let ts = ifaces_read(d, run, a_path, ks);
+                let base = incremental_check::program_base(types_datums(d, run, a_path, items(db_get_data(d, run, key1(str_lit!("ptypes"), a_path)))));
+                kayak_rt::attempt(|| { incremental_check::scope_verdict(base, ts, f) }, |m: Str| {
+                    string_append(str_lit!("%refused "), m)
+                })
             }
         }
     }
 
-    // `pdefs PATH` (C710): each form's index, whether it declares a type (`T`),
-    // and the names it defines, as its text says.
-    #[inline]
-    pub fn q_pdefs(d: Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>>, run: kayak_rt::Proc2<'static, Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>>, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::data::DataAt<'static, Qresult>>, a_path: Str, a_key: Str) -> kayak_rt::data::DataAt<'static, Sexp> {
-        lst(pdefs_of(d, run, a_path, 0i64, size(kc_checks_fps(d, run, a_path)), nil::<kayak_rt::data::DataAt<'static, Sexp>>()), str_lit!(""), 0i64, 0i64)
-    }
-
-    // `fcheck PATH I` (C710): form `I` checked in the scope a query of it has:
-    // the program's declarations and the standard scope, then the
-    // interfaces (`fiface`) of the forms before it that define a name it
-    // mentions. Its verdict; `%refused MESSAGE`; `%skip` of a form not one
-    // the check of a form alone has yet (a module, imports).
-    pub fn q_fcheck(d: Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>>, run: kayak_rt::Proc2<'static, Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>>, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::data::DataAt<'static, Qresult>>, a_path: Str, a_key: Str) -> Str {
-        let i = string_to_i64(a_key);
-        let ys = kc_check_datums(d, run, a_path, i);
-        if (null_p(ys) || not(null_p(cdr(ys))) || module_def_p(car(ys))) {
-            str_lit!("%skip")
-        } else {
-            let f = car(ys);
-            let es = items(db_get_data(d, run, key1(str_lit!("pdefs"), a_path)));
-            let js = defs_of(es, incremental_check::form_mentions(f), i, nil::<i64>());
-            let ts = ifaces_read(d, run, a_path, js);
-            let base = incremental_check::program_base(types_datums(d, run, a_path, es));
-            kayak_rt::attempt(|| { incremental_check::scope_verdict(base, ts, f) }, |m: Str| {
-                string_append(str_lit!("%refused "), m)
-            })
-        }
-    }
-
-    // `fiface PATH I` (C710): what another form's check reads of form `I`:
+    // `fiface PATH K` (C710, C711): what another form's check reads of a form:
     // its bindings, effects and the facts later forms read (`iface-of`).
     pub fn q_fiface(d: Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>>, run: kayak_rt::Proc2<'static, Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>>, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::data::DataAt<'static, Qresult>>, a_path: Str, a_key: Str) -> Str {
         let v = db_get(d, run, key2(str_lit!("fcheck"), a_path, a_key));
@@ -5600,12 +5620,13 @@ pub mod kc_front {
     }
 
     /// Each form's `fcheck`, the last first.
-    pub fn fchecks_read(mut d: Db, mut run: Runner, mut path: Str, mut i: i64, mut n: i64, mut acc: List<Str>) -> List<Str> {
+    pub fn fchecks_read(mut d: Db, mut run: Runner, mut path: Str, mut fps: Sexps, mut acc: List<Str>) -> List<Str> {
         loop {
-            if i64_gt_eq(i, n) {
+            if null_p(fps) {
                 return acc;
             } else {
-                (i, acc) = (i64_plus(i, 1i64), kayak_rt::heap_cons(db_get(d, run, key2(str_lit!("fcheck"), path, i64_to_string(i))), acc));
+                let f = car(kc_check_datums(d, run, path, fp_of(car(fps))));
+                (fps, acc) = (cdr(fps), kayak_rt::heap_cons(db_get(d, run, key2(str_lit!("fcheck"), path, kc_check_key(f, fp_of(car(fps))).0)), acc));
                 continue;
             }
         }
@@ -5614,13 +5635,13 @@ pub mod kc_front {
     /// Of the forms' verdicts `vs`, the last first (`i` the last's
     /// index), the `checked` text the whole check makes: their found
     /// types, then their facts' indices, each the last form's first.
-    pub fn forms_shown(mut d: Db, mut run: Runner, mut path: Str, mut i: i64, mut vs: List<Str>, mut found: Strings, mut fs: Facts) -> Str {
+    pub fn forms_shown(mut d: Db, mut run: Runner, mut path: Str, mut rfps: Sexps, mut vs: List<Str>, mut found: Strings, mut fs: Facts) -> Str {
         loop {
             if null_p(vs) {
                 return words_of(append(reverse(found), check_indices(reverse(fs), nil::<Str>())));
             } else {
-                let f = car(kc_check_datums(d, run, path, i));
-                (i, vs, found, fs) = (i64_minus(i, 1i64), cdr(vs), onto(reverse(map(kayak_rt::as_proc(typed_shown), incremental_check::verdict_found(car(vs)))), found), onto(reverse(incremental_check::verdict_facts(car(vs), datum_file(f), datum_pos(f))), fs));
+                let f = car(kc_check_datums(d, run, path, fp_of(car(rfps))));
+                (rfps, vs, found, fs) = (cdr(rfps), cdr(vs), onto(reverse(map(kayak_rt::as_proc(typed_shown), incremental_check::verdict_found(car(vs)))), found), onto(reverse(incremental_check::verdict_facts(car(vs), datum_file(f), datum_pos(f))), fs));
                 continue;
             }
         }
@@ -5629,8 +5650,8 @@ pub mod kc_front {
     // Under `--scope-compare` (C710): the `checked` text the forms' queries
     // make, against the whole check's `t`; `` if the same, or if a form is
     // one a query cannot check yet, else what differs.
-    pub fn forms_compared(d: Db, run: Runner, path: Str, t: Str, n: i64) -> Str {
-        let vs = fchecks_read(d, run, path, 0i64, n, nil::<Str>());
+    pub fn forms_compared(d: Db, run: Runner, path: Str, t: Str, fps: Sexps) -> Str {
+        let vs = fchecks_read(d, run, path, fps, nil::<Str>());
         let skip = any_p(kayak_rt::as_proc(kayak_rt::closure1s((), |(), v: Str| {
             string_eq_p(v, str_lit!("%skip"))
         })), vs);
@@ -5642,7 +5663,7 @@ pub mod kc_front {
         } else if not(null_p(refused)) {
             string_append(str_lit!("%form-compare: a form refused alone: "), car(refused))
         } else {
-            let made = forms_shown(d, run, path, i64_minus(n, 1i64), vs, nil::<Str>(), nil::<kayak_rt::data::DataAt<'static, Fact>>());
+            let made = forms_shown(d, run, path, reverse(fps), vs, nil::<Str>(), nil::<kayak_rt::data::DataAt<'static, Fact>>());
             if string_eq_p(made, t) {
                 str_lit!("")
             } else {
@@ -5671,7 +5692,7 @@ pub mod kc_front {
             let whole = kayak_rt::closure2s((path,), |(path,), bs: List<Dbytes>, x: kayak_rt::data::DataAt<'static, Sexp>| {
                 let ys = items(x);
                 let fp = fp_of(second(ys));
-                let es = segs_datum(bs, key_text(key2(str_lit!("cform"), path, i64_to_string(fp_of(third(ys))))));
+                let es = segs_datum(bs, key_text(key2(str_lit!("cform"), path, i64_to_string(fp))));
                 if (not(null_p(es)) && i64_eq(db_datum_fingerprint(car(es)), fp)) {
                     car(import_items(kayak_rt::heap_cons(kc_unlocated(car(es)), kayak_rt::nil())))
                 } else {
@@ -5704,7 +5725,7 @@ pub mod kc_front {
         if CheckOutcome::__is_CheckPassed(tagcase_) {
             let (t, made,) = CheckOutcome::__CheckPassed(tagcase_);
             let differs = if compare {
-                forms_compared(d, run, path, t, size(cfps))
+                forms_compared(d, run, path, t, cfps)
             } else {
                 str_lit!("")
             };
