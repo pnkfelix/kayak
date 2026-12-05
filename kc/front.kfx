@@ -2598,9 +2598,32 @@
             (if (null? ks) nil (cons (db-get d run (key2 "fiface" path (extract (car ks) 2))) (ifaces-read d run path (cdr ks)))))))
 
       (define-rec
+        (fps-folded (subr kfx (sexps i64) i64)
+          (lambda (fps h) (if (null? fps) h (fps-folded (cdr fps) ((with queries fnv-i64) (fp-of (car fps)) h))))))
+      (define-rec
         (types-datums (subr qe (db runner string sexps) sexps)
           (lambda (d run path fps)
             (if (null? fps) nil (onto (kc-check-datums d run path (fp-of (car fps))) (types-datums d run path (cdr fps))))))))
+
+    "The scope every form of a program is checked in (`program-base`), made
+     once a process for the same type-declaring forms (C712), by their
+     fingerprints' (`ptypes`), not once a form: kc's own, a value of no
+     database."
+    (define-datatype base-memo (base-memo i64 cv))
+    (define base-memos (ref (listof base-memo acyclic) @io) (new nil))
+    (define-rec
+      (base-found (subr kfx ((listof base-memo acyclic) i64) (listof cv acyclic))
+        (lambda (ms k) (cond ((null? ms) nil) ((tagcase (car ms) (base-memo (h v) (i64= h k))) (list (tagcase (car ms) (base-memo (h v) v)))) (else (base-found (cdr ms) k))))))
+    (define kc-program-base (subr qe (db runner string) cv)
+      (lambda (d run path)
+        (let* ((ts (items (db-get-data d run (key1 "ptypes" path))))
+               (k ((with queries fnv-i64) (size ts) ((with queries fnv-string) path (with queries fnv-offset))))
+               (k (fps-folded ts k))
+               (had (base-found (get base-memos) k)))
+          (if (not (null? had))
+              (car had)
+              (let ((v (with incremental-check (program-base (types-datums d run path ts)))))
+                (begin (set base-memos (cons (base-memo k v) (get base-memos))) v))))))
 
     "`ptypes PATH` (C711): the fingerprints of the forms that declare a type,
      in order: what the passes before the forms read."
@@ -2626,7 +2649,7 @@
                            (at (string->i64 (db-get d run (key2 "cpos" a-path a-key))))
                            (ks (scope-keys d run a-path a-key at (with incremental-check (form-mentions f)) nil))
                            (ts (ifaces-read d run a-path ks))
-                           (base (with incremental-check (program-base (types-datums d run a-path (items (db-get-data d run (key1 "ptypes" a-path))))))))
+                           (base (kc-program-base d run a-path)))
                       (attempt (with incremental-check (scope-verdict base ts f)) (lambda ((m string)) (string-append "%refused " m))))))))))
 
     "`fiface PATH K` (C710, C711): what another form's check reads of a form:

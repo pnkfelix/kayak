@@ -23110,3 +23110,17 @@ by a form's index, so a form put in moved every key after it; and every
   no `fcheck` again); a form put in moves the `cpos` of each after it,
   whose `fcheck`s run again; two forms that define nothing and are alike
   are one key; `program-base` made a form; stale `cform`s.
+
+## C712. The scope every form is checked in, made once a process (2026-12-05)
+
+The plan's second step: `program-base` was made in each `fcheck`, ~3.5 ms
+a form (the standard scope read and taken in, the passes before the
+forms), which a cold build pays a form and an interface's change pays a
+form that mentions it.
+- **`kc-program-base`** (front.kfx): kc's own memo, a list in a global of
+  `@io` (`base-memos`), of a program's path and its type-declaring forms'
+  fingerprints (`ptypes`), folded: made once a process for the same, not
+  a value of the database (none of its readers' keys).
+- **Measured** (plain 1000, cold, `--scope-compare`): queries ~4.0 s →
+  ~0.9 s (the whole check, its own comparison, and every `fcheck`).
+  kc-steps 0 wrong; `--scope-compare` as before.

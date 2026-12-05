@@ -5566,11 +5566,122 @@ pub mod kc_front {
         }
     }
 
+    pub fn fps_folded(mut fps: Sexps, mut h: i64) -> i64 {
+        loop {
+            if null_p(fps) {
+                return h;
+            } else {
+                (fps, h) = (cdr(fps), queries::fnv_i64(fp_of(car(fps)), h));
+                continue;
+            }
+        }
+    }
+
     pub fn types_datums(d: Db, run: Runner, path: Str, fps: Sexps) -> Sexps {
         if null_p(fps) {
             nil::<kayak_rt::data::DataAt<'static, Sexp>>()
         } else {
             onto(kc_check_datums(d, run, path, fp_of(car(fps))), types_datums(d, run, path, cdr(fps)))
+        }
+    }
+
+    // The scope every form of a program is checked in (`program-base`), made
+    // once a process for the same type-declaring forms (C712), by their
+    // fingerprints' (`ptypes`), not once a form: kc's own, a value of no
+    // database.
+    #[derive(Clone, Copy)]
+    pub enum BaseMemo {
+        BaseMemo(i64, kayak_rt::data::DataAt<'static, Cv>),
+    }
+
+    impl kayak_rt::data::Variant<0> for BaseMemo {
+        type Fields = (i64, kayak_rt::data::DataAt<'static, Cv>,);
+        #[inline(always)]
+        fn tag() -> &'static kayak_rt::SymObj {
+            kayak_rt::tag_lit!("base-memo")
+        }
+    }
+
+    #[allow(non_snake_case)]
+    impl BaseMemo {
+        #[inline(always)]
+        pub fn __is_BaseMemo(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+            w.is::<0>()
+        }
+        #[inline(always)]
+        pub fn __BaseMemo(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
+            w.fields::<0>()
+        }
+    }
+
+    impl kayak_rt::data::Datatype for BaseMemo {
+        #[inline]
+        fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
+            if w.is::<0>() {
+                let (f0, f1,) = w.fields::<0>();
+                Self::BaseMemo(f0, f1)
+            } else {
+                kayak_rt::data::no_variant()
+            }
+        }
+        fn reach<'a>(w: kayak_rt::data::DataAt<'a, Self>, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
+            if w.is::<0>() { return t.reach(w.obj::<0>()); }
+        }
+        fn has(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+            if w.is::<0>() { return true; }
+            let _ = w;
+            false
+        }
+    }
+
+    pub fn base_memo(f0: i64, f1: kayak_rt::data::DataAt<'static, Cv>) -> kayak_rt::data::DataAt<'static, BaseMemo> {
+        kayak_rt::data::data_heap::<BaseMemo, 0>((f0, f1,))
+    }
+
+    #[inline]
+    pub fn base_memos() -> Ref<List<kayak_rt::data::DataAt<'static, BaseMemo>>> {
+        kayak_rt::kept_constant!(ONCE: Ref<List<kayak_rt::data::DataAt<'static, BaseMemo>>>);
+        once(&ONCE, || {
+            kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, kc_front::BaseMemo>>())
+        })
+    }
+
+    pub fn base_found(mut ms: List<kayak_rt::data::DataAt<'static, BaseMemo>>, mut k: i64) -> List<kayak_rt::data::DataAt<'static, Cv>> {
+        loop {
+            if null_p(ms) {
+                return nil::<kayak_rt::data::DataAt<'static, Cv>>();
+            } else if {
+                let tagcase_ = car(ms);
+                if BaseMemo::__is_BaseMemo(tagcase_) {
+                    let (h, v,) = BaseMemo::__BaseMemo(tagcase_);
+                    i64_eq(h, k)
+                } else { kayak_rt::data::no_variant() }
+            } {
+                return kayak_rt::heap_cons({
+                    let tagcase_ = car(ms);
+                    if BaseMemo::__is_BaseMemo(tagcase_) {
+                        let (h, v,) = BaseMemo::__BaseMemo(tagcase_);
+                        v
+                    } else { kayak_rt::data::no_variant() }
+                }, kayak_rt::nil());
+            } else {
+                ms = cdr(ms);
+                continue;
+            }
+        }
+    }
+
+    pub fn kc_program_base(d: Db, run: Runner, path: Str) -> kayak_rt::data::DataAt<'static, Cv> {
+        let ts = items(db_get_data(d, run, key1(str_lit!("ptypes"), path)));
+        let k = queries::fnv_i64(size(ts), queries::fnv_string(path, queries::fnv_offset()));
+        let k = fps_folded(ts, k);
+        let had = base_found(get(base_memos()), k);
+        if not(null_p(had)) {
+            car(had)
+        } else {
+            let v = incremental_check::program_base(types_datums(d, run, path, ts));
+            set(base_memos(), kayak_rt::heap_cons(base_memo(k, v), get(base_memos())));
+            v
         }
     }
 
@@ -5600,7 +5711,7 @@ pub mod kc_front {
                 let at = string_to_i64(db_get(d, run, key2(str_lit!("cpos"), a_path, a_key)));
                 let ks = scope_keys(d, run, a_path, a_key, at, incremental_check::form_mentions(f), nil::<Product_11_12<i64, Str>>());
                 let ts = ifaces_read(d, run, a_path, ks);
-                let base = incremental_check::program_base(types_datums(d, run, a_path, items(db_get_data(d, run, key1(str_lit!("ptypes"), a_path)))));
+                let base = kc_program_base(d, run, a_path);
                 kayak_rt::attempt(|| { incremental_check::scope_verdict(base, ts, f) }, |m: Str| {
                     string_append(str_lit!("%refused "), m)
                 })
