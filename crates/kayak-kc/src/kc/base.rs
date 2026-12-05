@@ -502,3 +502,25 @@ pub fn in_nset_p(mut x: Str, mut s: kayak_rt::data::DataAt<'static, Nset>) -> bo
     }
 }
 
+// `s` split at each `c` (C698): its pieces, in order, an empty one kept
+// (two `c`s together, or one at an end); by index, a `substring` each, no
+// list of characters made.
+pub fn text_split_from(mut s: Str, mut c: char, mut from: i64, mut i: i64, mut acc: List<Str>) -> List<Str> {
+    loop {
+        if i64_gt_eq(i, string_length_i64(s)) {
+            return reverse(kayak_rt::heap_cons(substring(s, i64_to_int(from), i64_to_int(i)), acc));
+        } else if char_eq_p(string_ref_i64(s, i), c) {
+            (from, i, acc) = (i64_plus(i, 1i64), i64_plus(i, 1i64), kayak_rt::heap_cons(substring(s, i64_to_int(from), i64_to_int(i)), acc));
+            continue;
+        } else {
+            i = i64_plus(i, 1i64);
+            continue;
+        }
+    }
+}
+
+#[inline]
+pub fn text_split(s: Str, c: char) -> List<Str> {
+    text_split_from(s, c, 0i64, 0i64, nil::<Str>())
+}
+

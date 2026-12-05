@@ -5,7 +5,7 @@ pinned Fixpt's `eval`, on the fx-cells-rsinterp machine).
 
 usage: python3 -I scripts/kc-steps.py [--edits]
 
-  --edits  the edits alone (`cutoff`, `moves`, `expansions`): what runs
+  --edits  the edits alone (`cutoff`, `moves`, `expansions`, `plains`): what runs
            again as programs are edited, each its own database, cold; no
            sweep, no Fixpt, no Rust (scripts/pre-check.sh runs it, C664,
            the user: "especially while we are doing surgery on the
@@ -55,6 +55,7 @@ heap many times over.
 import concurrent.futures
 import os
 import queue
+import re
 import shutil
 import subprocess
 import sys
@@ -546,6 +547,74 @@ def fixpt_gives(fx, p):
     return got
 
 
+PLAIN = """;; a plain program (C698)%(lead)s
+(define-datatype shape (circle int) (square int))
+(define area (subr pure (shape) int)
+  (lambda (s) (tagcase s (circle r (* 3 r)) (square w %(sq)s))))
+(define a int 1)
+(define-rec
+  (ev? (subr pure (int) bool) (lambda (n) (if (= n 0) #t (od? (- n 1)))))
+  (od? (subr pure (int) bool) (lambda (n) (if (= n 0) #f (ev? (- n 1))))))
+%(e0)s(+ a 1)
+(define %(b)s int 2)%(mid)s
+%(dup)s%(ins)s(define c int (+ %(b)s (area (square %(k)s))))
+(+ a 1)%(gap)s
+(if (ev? 4) c 0)%(tail)s
+"""
+
+PLAIN_BASE = {"lead": "", "sq": "(* w w)", "e0": "", "b": "b", "mid": "", "dup": "", "ins": "", "k": "3", "gap": "", "tail": ""}
+
+
+def plains():
+    """A plain program's load of the forms an edit touched alone (C698):
+    each edit's build, from the last one's database, as a cold build of the
+    same text gives (its refusal and its places, or its answer)."""
+    wrong = []
+    p = os.path.join(WORK, "plains.fx")
+    db = os.path.join(WORK, "plains.db")
+    cold = os.path.join(WORK, "plains-cold.db")
+    exe = os.path.join(WORK, "plains.exe")
+    fresh(db)
+
+    def outcome(d):
+        r = run([KC, "--db", d, "--rt", RT, "build", p, exe])
+        if r.returncode != 0:
+            # A panic's thread's number, each run's own.
+            return ("refused", r.returncode, re.sub(r"\(\d+\) panicked", "panicked", r.stderr.strip()))
+        x = run([exe])
+        return ("ran", x.returncode, x.stdout)
+
+    steps = [("cold", {}),
+             ("a body", {"k": "4"}),
+             ("a body's lines", {"sq": "(* w\n                 w)"}),
+             ("a comment between forms", {"mid": "\n;; between\n"}),
+             ("a comment first", {"lead": "\n;; first\n"}),
+             ("a name", {"b": "bb"}),
+             ("a definition put between", {"ins": "(define d int 5)\n"}),
+             ("an expression put first", {"e0": "(+ a 2)\n"}),
+             ("a form alike another", {"dup": "(+ a 1)\n"}),
+             ("it taken out", {"dup": ""}),
+             ("a parenthesis taken out", {"b": "b int 2 (define x"}),
+             ("put back", {}),
+             ("a type wrong", {"k": "#t"}),
+             ("lines above it", {"lead": "\n\n\n", "k": "#t"}),
+             ("right again", {}),
+             ("the last form", {"tail": "\n(+ c 7)"}),
+             ("a form after it", {"tail": "\n(+ c 7)\n(define z int 9)"}),
+             ("a macro", {"tail": "\n(define-syntax m (syntax-rules () ((m x) x)))"}),
+             ("none again", {})]
+    for why, edit in steps:
+        args = dict(PLAIN_BASE)
+        args.update(edit)
+        open(p, "w").write(PLAIN % args)
+        got = outcome(db)
+        fresh(cold)
+        want = outcome(cold)
+        if got != want:
+            wrong.append("plains: %s: %s, a cold build %s" % (why, said(repr(got)), said(repr(want))))
+    return wrong
+
+
 def fresh(db):
     """Database `db` removed, its head and its files (`DB.d`), so that a
     worker begins cold."""
@@ -750,7 +819,7 @@ def rust(ps):
 def edits_only():
     """The edits alone, at once (`--edits`)."""
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex:
-        fs = [ex.submit(f) for f in (cutoff, moves, expansions)]
+        fs = [ex.submit(f) for f in (cutoff, moves, expansions, plains)]
         wrong = [w for f in fs for w in f.result()]
     for w in wrong:
         print("kc-steps: " + w)
@@ -771,7 +840,7 @@ def main():
         # Beside the sweep: Fixpt's answers, the edits, the convention, the
         # crate, none sharing a database with another.
         said = [ex.submit(fixpt_gives, fx, p) for p in ps] if fx else []
-        edits = [ex.submit(f) for f in (cutoff, moves, expansions, convention)]
+        edits = [ex.submit(f) for f in (cutoff, moves, expansions, plains, convention)]
         crate = ex.submit(rust, ps)
         totals = sweep(ps)
         wrong = totals["wrong"]

@@ -1782,6 +1782,506 @@
       (lambda (d run path text)
         (if (kc-text-as-was? d path text) #u (let ((as-read (read-all text path 1))) (kc-load-forms! d path text as-read as-read "" nil)))))
 
+    ;;; ------------------------------------------------------------ a plain program's load, form by form
+    "A plain program's load (C698): each top-level form's inputs made of the
+     form alone, so that a load reads and makes only the forms an edit
+     touched. A program is plain if no form names a macro's head, a path
+     (`a::b`), a process's head or a load, and none makes a module or an
+     interface (`--face`): then `with-loads` (no loads), `modules-expanded`
+     (no module, no instance, no face) and the rest are each form's alone,
+     but for `forms-keyed`'s count of expressions (`#exprN`) and the forms'
+     names' numbers (`~2`, `kc-tops-of`). What each form made is kept, as
+     `lsum PATH`, `plain TEXTFP` and a line each (`lent-text`): of each form its name's base,
+     its name, start and line, its `cform`s' fingerprints, and its keyed
+     forms' keys (`` for an expression's), whether each is a `define-rec`'s
+     member after the first, and its fingerprint. A load whose text has the
+     forms of the last one but some (`kc-load-plain!`: the longest prefix
+     and suffix it shares with the last load's text) reads and makes only
+     the forms between; one an edit made other than plain, or that names,
+     numbers or places other forms otherwise than they were, is loaded as
+     any is (`kc-load-file!`), and kept so (`kc-plain-summary!`) only if
+     its forms made one by one are what it set."
+    (hide
+      (define plain-refused-heads strings (list "define-syntax" "define-syntax-rec" "begin-for-syntax" "import-with-syntax"))
+
+      (define-rec
+        (kc-heads-in? (subr kfx (sexps strings) bool)
+          (lambda (es heads)
+            "Whether any of `es` is, or holds, a form whose head is one of `heads`
+             (expand.kfx's `mentions?`)."
+            (if (null? es)
+                #f
+                (or (tagcase (car es)
+                      (lst (xs f l p)
+                        (or (and (not (null? xs)) (tagcase (car xs) (sym (n f2 p2) (string-member? n heads)) (else other #f)))
+                            (kc-heads-in? xs heads)))
+                      (else other #f))
+                    (kc-heads-in? (cdr es) heads))))))
+
+      "Whether form `f`, as read, is a plain program's (above)."
+      (define kc-plain-read? (subr kfx (sexp string) bool)
+        (lambda (f path)
+          (and (not (kc-heads-in? (list f) plain-refused-heads))
+               (not (forms-pathed? (list f)))
+               (not (kc-heads-in? (list f) process-heads))
+               (not (loads? f))
+               (null? (load-paths f (directory-of path))))))
+
+      "Whether `ws`, a plain form's after `with-loads`, are: no module, no
+       interface, no program of processes."
+      (define kc-plain-made? (subr kfx (sexps) bool)
+        (lambda (ws)
+          (all? (lambda ((g sexp))
+                  (and (not (module-form? g))
+                       (null? (faces-of (list g)))
+                       (not (and (head-is? g "define") (i64>= (size (items g)) 2) (sym-is? (second (items g)) "%processes")))))
+                ws)))
+
+      "A keyed form's key, whether it is a `define-rec`'s member after the
+       first (at the position of the one before), its fingerprint."
+      (define-datatype lkey (lkey string bool i64))
+      "A form's entry: its name's base, its name, start, line, its `cform`s'
+       fingerprints, its keyed forms."
+      (define-datatype lent (lent string string i64 i64 (listof i64 acyclic) (listof lkey acyclic)))
+      "A form made this run: its entry, its forms relocated (`cform`s), and
+       its keyed forms, `(KEY DATUM)` or `(KEY DATUM same)`."
+      (define-datatype lmade (lmade lent sexps sexps))
+
+      (define lent-base (subr kfx (lent) string) (lambda (e) (tagcase e (lent (b k s l cs ks) b))))
+      (define lent-name (subr kfx (lent) string) (lambda (e) (tagcase e (lent (b k s l cs ks) k))))
+      (define lent-start (subr kfx (lent) i64) (lambda (e) (tagcase e (lent (b k s l cs ks) s))))
+      (define lent-line (subr kfx (lent) i64) (lambda (e) (tagcase e (lent (b k s l cs ks) l))))
+      (define lent-cfps (subr kfx (lent) (listof i64 acyclic)) (lambda (e) (tagcase e (lent (b k s l cs ks) cs))))
+      (define lent-keys (subr kfx (lent) (listof lkey acyclic)) (lambda (e) (tagcase e (lent (b k s l cs ks) ks))))
+      (define lmade-ent (subr kfx (lmade) lent) (lambda (m) (tagcase m (lmade (e rs xs) e))))
+
+      "An entry as a line of `lsum`'s text (its words a space apart, which
+       no name has): its base, name, start, line, its `cform`s' count and
+       fingerprints, its keys' count and each key (`#` an expression's),
+       `1` if it is a `define-rec`'s member after the first, and its
+       fingerprint. Text, not data: a thousand forms' entries written as
+       data each load cost more than the forms they spare (C698)."
+      (define lent-text (subr kfx (lent) string)
+        (lambda (e)
+          (tagcase e
+            (lent (b k s l cs ks)
+              (string-list-append
+                (onto (list b " " k " " (i64->string s) " " (i64->string l) " " (i64->string (size cs)))
+                      (onto (concat (map (lambda ((c i64)) (the strings (list " " (i64->string c)))) cs))
+                            (cons " " (cons (i64->string (size ks))
+                                            (concat (map (lambda ((x lkey))
+                                                           (tagcase x (lkey (n same fp) (the strings (list " " (if (string=? n "") "#" n) " " (if same "1" "0") " " (i64->string fp))))))
+                                                         ks)))))))))))
+
+      (define-rec
+        (words-fps (subr kfx (strings i64 (listof i64 acyclic)) (tupleof (listof i64 acyclic) strings))
+          (lambda (ws n acc) (if (i64<= n 0) (tuple (reverse acc) ws) (words-fps (cdr ws) (i64- n 1) (cons (string->i64 (car ws)) acc))))))
+      (define-rec
+        (words-lkeys (subr kfx (strings i64 (listof lkey acyclic)) (listof lkey acyclic))
+          (lambda (ws n acc)
+            (if (i64<= n 0)
+                (reverse acc)
+                (words-lkeys (cdr (cdr (cdr ws))) (i64- n 1)
+                             (cons (lkey (if (string=? (car ws) "#") "" (car ws)) (string=? (car (cdr ws)) "1") (string->i64 (car (cdr (cdr ws))))) acc))))))
+
+      (define lent-of-text (subr kfx (string) lent)
+        (lambda (t)
+          (let* ((ws (text-split t #\space))
+                 (r (cdr (cdr (cdr (cdr ws)))))
+                 (cf (words-fps (cdr r) (string->i64 (car r)) nil))
+                 (rest (extract cf 2)))
+            (lent (car ws) (car (cdr ws)) (string->i64 (car (cdr (cdr ws)))) (string->i64 (car (cdr (cdr (cdr ws)))))
+                  (extract cf 1)
+                  (words-lkeys (cdr rest) (string->i64 (car rest)) nil)))))
+
+      "Form `f`'s name's base, as `kc-tops-of` makes it: the name it defines,
+       escaped, or `#` and its datum's fingerprint."
+      (define kc-name-base (subr kfx (sexp) string)
+        (lambda (f)
+          (let ((n (kc-top-name f)))
+            (if (string=? n "")
+                (string-append "#" (i64->string ((with queries fnv-string) (kc-datum f) (with queries fnv-offset))))
+                (kc-name-part n)))))
+
+      (define-rec
+        (kc-names-of (subr kfx ((listof string acyclic) fmap (listof string acyclic)) (listof string acyclic))
+          (lambda (bases seen acc)
+            "Each base's name, numbered after the first of it (`~2`), as
+             `kc-tops-of` names them."
+            (if (null? bases)
+                (reverse acc)
+                (let ((c ((with queries fmap-get) seen (car bases))))
+                  (kc-names-of (cdr bases) ((with queries fmap-put) seen (car bases) (i64+ c 1))
+                               (cons (if (i64= c 0) (car bases) (string-append (car bases) (string-append "~" (i64->string (i64+ c 1))))) acc)))))))
+
+      "A `cform`'s fingerprint, `kc-set-cforms!`'s."
+      (define cform-fp (subr kfx (sexp) i64)
+        (lambda (r) (located-fp r "" (i64* (i64-xor (with queries fnv-offset) 31) 1099511628211))))
+
+      (define expr-key? (subr kfx (string) bool) (lambda (k) (has-prefix? k "#expr")))
+
+      "Form `f` of `path`, as read, made (above): `t` its top, `ts` all the
+       file's, `cursor` its from `t` on; `k` the expressions before it. Its
+       made form, and the expressions with it."
+      (define kc-lmade (subr kfx (sexp string string (listof kc-tops acyclic) (listof kc-top acyclic) i64) (tupleof lmade i64))
+        (lambda (f base path ts cursor k)
+          (let* ((ws (with-loads (list f) path nil))
+                 (rs (kc-relocated-tops ws path ts cursor nil))
+                 (kd (reverse (forms-keyed (map extracts-placed (modules-expanded rs nil nil nil)) k nil)))
+                 (keys (map (lambda ((x sexp))
+                              (let* ((ys (items x)) (n (tagcase (car ys) (sym (s f2 p2) s) (else other ""))))
+                                (lkey (if (expr-key? n) "" n) (i64= (size ys) 3) (located-fp (second ys) "" (with queries fnv-offset)))))
+                            kd))
+                 (t (car cursor)))
+            (tuple (lmade (tagcase t (kc-top (n s l e) (lent base n s l (map cform-fp rs) keys))) rs kd)
+                   (i64+ k (size (filter (lambda ((x lkey)) (tagcase x (lkey (n same fp) (string=? n "")))) keys)))))))
+
+      (define-rec
+        (kc-lmades (subr kfx (sexps (listof string acyclic) string (listof kc-tops acyclic) (listof kc-top acyclic) i64 (listof lmade acyclic)) (tupleof (listof lmade acyclic) i64))
+          (lambda (fs bases path ts cursor k acc)
+            "Each of `fs` made, `cursor` the tops from the first's."
+            (if (null? fs)
+                (tuple (reverse acc) k)
+                (let ((m (kc-lmade (car fs) (car bases) path ts cursor k)))
+                  (kc-lmades (cdr fs) (cdr bases) path ts (cdr cursor) (extract m 2) (cons (extract m 1) acc)))))))
+
+      (define-rec
+        (kc-newlines (subr kfx (string i64 i64 i64) i64)
+          (lambda (t i j n) (if (i64>= i j) n (kc-newlines t (i64+ i 1) j (if (char=? (string-ref-i64 t i) #\newline) (i64+ n 1) n))))))
+
+      (define-rec
+        (kc-prefix-len (subr kfx (string string i64 i64) i64)
+          (lambda (a b i m) (if (and (i64< i m) (char=? (string-ref-i64 a i) (string-ref-i64 b i))) (kc-prefix-len a b (i64+ i 1) m) i))))
+      (define-rec
+        (kc-suffix-len (subr kfx (string string i64 i64 i64 i64) i64)
+          (lambda (a b na nb j m)
+            (if (and (i64< j m) (char=? (string-ref-i64 a (i64- na (i64+ j 1))) (string-ref-i64 b (i64- nb (i64+ j 1)))))
+                (kc-suffix-len a b na nb (i64+ j 1) m)
+                j))))
+
+      (define-rec
+        (kc-read-between (subr kfx (string string i64 i64 i64 i64 sexps) (listof sexps acyclic))
+          (lambda (text path line pos b bline acc)
+            "The datums of `text` from `pos` (at `line`) to `b`, where a datum
+             must start, at `bline` (or the text's end, `b` -1): `(DATUMS)`;
+             `()` if a datum goes past it, or reading reaches it elsewhere."
+            (let* ((h (skip-at text line pos)) (q (extract h pos)) (ql (extract h line)))
+              (cond ((i64< b 0) (if (text-end? text q) (list (reverse acc)) (kc-read-between-one text path ql q b bline acc)))
+                    ((i64= q b) (if (i64= ql bline) (list (reverse acc)) nil))
+                    ((i64> q b) nil)
+                    (else (kc-read-between-one text path ql q b bline acc))))))
+        (kc-read-between-one (subr kfx (string string i64 i64 i64 i64 sexps) (listof sexps acyclic))
+          (lambda (text path line pos b bline acc)
+            (tagcase (read-datum (at-here line pos) text path)
+              (got (x l2 p2)
+                (if (and (i64>= b 0) (i64> p2 b))
+                    nil
+                    (kc-read-between text path l2 p2 b bline (cons x acc))))))))
+
+      (define-rec
+        (lents-take (subr kfx ((listof lent acyclic) i64 (listof lent acyclic)) (listof lent acyclic))
+          (lambda (es n acc) (if (or (i64<= n 0) (null? es)) (reverse acc) (lents-take (cdr es) (i64- n 1) (cons (car es) acc))))))
+      (define-rec
+        (lents-drop (subr kfx ((listof lent acyclic) i64) (listof lent acyclic))
+          (lambda (es n) (if (or (i64<= n 0) (null? es)) es (lents-drop (cdr es) (i64- n 1))))))
+      (define-rec
+        (lents-first-past (subr kfx ((listof lent acyclic) i64 i64 i64) i64)
+          (lambda (es i p oldlen)
+            "The first entry, from `i`, whose span (to the next's start, or the
+             text's end) reaches `p`."
+            (cond ((null? es) i)
+                  ((i64>= (if (null? (cdr es)) oldlen (lent-start (car (cdr es)))) p) i)
+                  (else (lents-first-past (cdr es) (i64+ i 1) p oldlen))))))
+      (define-rec
+        (lents-first-from (subr kfx ((listof lent acyclic) i64 i64) i64)
+          (lambda (es i p)
+            "The first entry, from `i`, that starts at `p` or after."
+            (cond ((null? es) i)
+                  ((i64>= (lent-start (car es)) p) i)
+                  (else (lents-first-from (cdr es) (i64+ i 1) p))))))
+
+      (define-rec
+        (kc-tops-made (subr kfx ((listof string acyclic) (listof i64 acyclic) (listof i64 acyclic) (listof kc-top acyclic)) (listof kc-top acyclic))
+          (lambda (names starts lines acc)
+            "The tops of forms of these names, starts and lines: each to the
+             next's start, the last to the end (`kc-tops-of`)."
+            (if (null? names)
+                (reverse acc)
+                (kc-tops-made (cdr names) (cdr starts) (cdr lines)
+                              (cons (kc-top (car names) (car starts) (car lines) (if (null? (cdr starts)) (the i64 9223372036854775807) (car (cdr starts)))) acc))))))
+
+      (define-rec
+        (lents-sum (subr kfx ((listof lent acyclic) i64) i64)
+          (lambda (es n) (if (null? es) n (lents-sum (cdr es) (i64+ n (size (lent-cfps (car es)))))))))
+      (define-rec
+        (lents-exprs (subr kfx ((listof lent acyclic) i64) i64)
+          (lambda (es n) (if (null? es) n (lents-exprs (cdr es) (i64+ n (size (filter (lambda ((x lkey)) (tagcase x (lkey (k s f) (string=? k "")))) (lent-keys (car es))))))))))
+
+      "A key in order, its key as set (`#exprN` numbered), its datum if made."
+      (define-datatype lset (lset string bool i64 (listof sexp acyclic)))
+
+      (define-rec
+        (lsets-of (subr kfx ((listof lkey acyclic) sexps i64 (listof lset acyclic)) (tupleof (listof lset acyclic) i64))
+          (lambda (ks datums k acc)
+            "Keys `ks`, the expressions numbered from `k`, each with its keyed
+             form of `datums` if made."
+            (if (null? ks)
+                (tuple acc k)
+                (tagcase (car ks)
+                  (lkey (n same fp)
+                    (lsets-of (cdr ks) (if (null? datums) nil (cdr datums))
+                              (if (string=? n "") (i64+ k 1) k)
+                              (cons (lset (if (string=? n "") (string-append "#expr" (i64->string k)) n) same fp
+                                          (if (null? datums) nil (list (second (items (car datums))))))
+                                    acc)))))))
+        (lsets-all (subr kfx ((listof lent acyclic) (listof lmade acyclic) (listof lent acyclic) i64 (listof lset acyclic)) (listof lset acyclic))
+          (lambda (pre mid post k acc)
+            "Every key in order, of the entries before, made, and after."
+            (cond ((not (null? pre))
+                   (let ((r (lsets-of (lent-keys (car pre)) nil k acc))) (lsets-all (cdr pre) mid post (extract r 2) (extract r 1))))
+                  ((not (null? mid))
+                   (tagcase (car mid)
+                     (lmade (e rs xs) (let ((r (lsets-of (lent-keys e) xs k acc))) (lsets-all pre (cdr mid) post (extract r 2) (extract r 1))))))
+                  ((not (null? post))
+                   (let ((r (lsets-of (lent-keys (car post)) nil k acc))) (lsets-all pre mid (cdr post) (extract r 2) (extract r 1))))
+                  (else (reverse acc))))))
+
+      "The last load's keys: each key's fingerprint, and its position and
+       one (`fmap`s, 0 none)."
+      (define-rec
+        (old-keyed (subr kfx ((listof lset acyclic) i64 fmap fmap) (tupleof fmap fmap))
+          (lambda (ss i fps ats)
+            (if (null? ss)
+                (tuple fps ats)
+                (tagcase (car ss)
+                  (lset (k same fp ds)
+                    (let ((at (if same (i64- i 1) i)))
+                      (old-keyed (cdr ss) (i64+ at 1) ((with queries fmap-put) fps k fp) ((with queries fmap-put) ats k (i64+ at 1))))))))))
+
+      "Whether each key not made this run is as it was: its fingerprint the
+       last load's for its key (else its form, `form PATH K`, would be set,
+       of a datum not made)."
+      (define-rec
+        (lsets-as-were? (subr kfx ((listof lset acyclic) fmap) bool)
+          (lambda (ss fps)
+            (cond ((null? ss) #t)
+                  ((tagcase (car ss) (lset (k same fp ds) (and (null? ds) (not (i64= ((with queries fmap-get) fps k) fp))))) #f)
+                  (else (lsets-as-were? (cdr ss) fps))))))
+
+      (define-rec
+        (lsets-set! (subr qe (db string (listof lset acyclic) i64 fmap fmap sexps) sexps)
+          (lambda (d path ss i fps ats acc)
+            "As `kc-set-forms!`, of keys whose last fingerprints and positions
+             are `fps` and `ats`: a form made, its `form` and `lform` if its
+             fingerprint is new; each its position if it moved. The summary
+             (`fsum PATH`) given back."
+            (if (null? ss)
+                (reverse acc)
+                (tagcase (car ss)
+                  (lset (k same fp ds)
+                    (let ((at (if same (i64- i 1) i)))
+                      (begin
+                        (if (and (not (null? ds)) (not (i64= ((with queries fmap-get) fps k) fp)))
+                            (begin
+                              (db-set! d (key2 "form" path k) (kc-datum (car ds)) 0)
+                              (db-set! d (key2 "lform" path k) (kc-located-short (car ds)) 0))
+                            #u)
+                        (if (not (i64= ((with queries fmap-get) ats k) (i64+ at 1)))
+                            (db-set! d (key2 "position" path k) (i64->string at) 0)
+                            #u)
+                        (lsets-set! d path (cdr ss) (i64+ at 1) fps ats
+                                    (cons (lst (list (str k "" 0) (num at "" 0) (num fp "" 0)) "" 0 0) acc))))))))))
+
+      (define-rec
+        (cforms-set! (subr qe (db string (listof lmade acyclic) i64 (listof i64 acyclic)) unit)
+          (lambda (d path ms i old)
+            "Each made form's `cform`s from index `i`, `old` the last
+             fingerprints there: set where new (`kc-set-cforms!`), each kept
+             for the check as made (`db-fresh-put!`)."
+            (if (null? ms)
+                #u
+                (tagcase (car ms)
+                  (lmade (e rs xs) (cforms-set-each! d path ms rs (lent-cfps e) i old))))))
+        (cforms-set-each! (subr qe (db string (listof lmade acyclic) sexps (listof i64 acyclic) i64 (listof i64 acyclic)) unit)
+          (lambda (d path ms rs fps i old)
+            (if (null? rs)
+                (cforms-set! d path (cdr ms) i old)
+                (begin
+                  (if (and (not (null? old)) (i64= (car old) (car fps)))
+                      #u
+                      (db-set-data-fp! d (key2 "cform" path (i64->string i)) (kc-located-short-datum (car rs)) (car fps) 0))
+                  (db-fresh-put! d (car fps) (car rs))
+                  (cforms-set-each! d path ms (cdr rs) (cdr fps) (i64+ i 1) (if (null? old) nil (cdr old))))))))
+
+      (define-rec
+        (lents-drop-fps (subr kfx ((listof i64 acyclic) i64) (listof i64 acyclic))
+          (lambda (xs n) (if (or (i64<= n 0) (null? xs)) xs (lents-drop-fps (cdr xs) (i64- n 1))))))
+
+      (define lents-cfps (subr kfx ((listof lent acyclic)) (listof i64 acyclic))
+        (lambda (es) (concat (map lent-cfps es))))
+
+      "The summary of a plain program's entries, of its text's fingerprint:
+       `plain TEXTFP`, then a line each (`lent-text`)."
+      (define lsum-text (subr kfx (i64 (listof lent acyclic)) string)
+        (lambda (tfp es)
+          (string-list-append (cons "plain " (cons (i64->string tfp) (concat (map (lambda ((e lent)) (the strings (list "\n" (lent-text e)))) es)))))))
+
+      (define text-fp (subr kfx (string) i64)
+        (lambda (t) ((with queries fnv-string) t (with queries fnv-offset))))
+
+      "The inputs of a plain program's forms (`kc-load-forms!`'s), its
+       entries `pre`, `made`, `post` (those not made as they were, but where
+       they are), the last load's `old`; `#f`, nothing set, if a form not
+       made would need its datum (a key's fingerprint not as it was, a
+       `cform` at another index)."
+      (define kc-plain-set! (subr qe (db string string (listof lent acyclic) (listof lmade acyclic) (listof lent acyclic) (listof lent acyclic)) bool)
+        (lambda (d path text pre made post old)
+          (let* ((ents (onto pre (onto (map lmade-ent made) post)))
+                 (sets (lsets-all pre made post 0 nil))
+                 (olds (lsets-all old nil nil 0 nil))
+                 (ok (old-keyed olds 0 (fm-none) (fm-none)))
+                 (cfps (lents-cfps ents))
+                 (ocfps (lents-cfps old)))
+            (if (or (not (lsets-as-were? sets (extract ok 1)))
+                    ;; A `cform` not made at an index of another fingerprint:
+                    ;; one after those made, if they are more or fewer.
+                    (and (not (null? post)) (not (i64= (lents-sum (map lmade-ent made) 0) (i64- (size ocfps) (i64+ (lents-sum pre 0) (lents-sum post 0)))))))
+                #f
+                (let ((keys (map (lambda ((s lset)) (tagcase s (lset (k same fp ds) k))) sets))
+                      (okeys (map (lambda ((s lset)) (tagcase s (lset (k same fp ds) k))) olds)))
+                  (begin
+                    (db-set! d (key1 "text" path) text 0)
+                    (kc-fplaces-set! d path (list (kc-tops path (kc-tops-made (map lent-name ents) (map lent-start ents) (map lent-line ents) nil))))
+                    (cforms-set! d path made (lents-sum pre 0) (lents-drop-fps ocfps (lents-sum pre 0)))
+                    (db-set-data! d (key1 "checks" path) (lst (cons (num (size cfps) "" 0) (map (lambda ((c i64)) (num c "" 0)) cfps)) "" 0 0) 0)
+                    (db-set-data! d (key1 "fsum" path) (lst (lsets-set! d path sets 0 (extract ok 1) (extract ok 2) nil) "" 0 0) 0)
+                    (kc-unset-forms! d path (filter (lambda ((k string)) (not (string-member? k keys))) okeys))
+                    (db-set! d (key1 "keys" path) (string-append "(" (string-append (words-of keys) ")")) 0)
+                    (db-set! d (key1 "lsum" path) (lsum-text (text-fp text) ents) 0)
+                    #t))))))
+
+      (define-rec
+        (lents-names-drop (subr kfx ((listof string acyclic) i64) (listof string acyclic))
+          (lambda (xs n) (if (or (i64<= n 0) (null? xs)) xs (lents-names-drop (cdr xs) (i64- n 1))))))
+      (define-rec
+        (lents-tops-drop (subr kfx ((listof kc-top acyclic) i64) (listof kc-top acyclic))
+          (lambda (xs n) (if (or (i64<= n 0) (null? xs)) xs (lents-tops-drop (cdr xs) (i64- n 1))))))
+
+      "The summary `fsum PATH` of keys `ss` (`kc-set-forms!`'s)."
+      (define-rec
+        (fsum-of (subr kfx ((listof lset acyclic) i64 sexps) sexps)
+          (lambda (ss i acc)
+            (if (null? ss)
+                (reverse acc)
+                (tagcase (car ss)
+                  (lset (k same fp ds)
+                    (let ((at (if same (i64- i 1) i)))
+                      (fsum-of (cdr ss) (i64+ at 1) (cons (lst (list (str k "" 0) (num at "" 0) (num fp "" 0)) "" 0 0) acc)))))))))
+
+      (define lent-shifted (subr kfx (lent i64 i64) lent)
+        (lambda (e dp dl) (tagcase e (lent (b k s l cs ks) (lent b k (i64+ s dp) (i64+ l dl) cs ks)))))
+
+      (define form-line (subr kfx (string sexp) i64)
+        (lambda (text f) (tagcase f (lst (xs fl l p) l) (else other (kc-lines-before text 0 (datum-pos f) 1)))))
+
+      (define-rec
+        (names-as-were? (subr kfx ((listof lent acyclic) (listof string acyclic)) bool)
+          (lambda (es ns)
+            (cond ((null? es) #t)
+                  ((null? ns) #f)
+                  ((string=? (lent-name (car es)) (car ns)) (names-as-were? (cdr es) (cdr ns)))
+                  (else #f)))))
+
+      "A plain program's load of `text` (above), its last `otext`, its
+       entries `es`: `#f`, nothing set, if it cannot be made of the forms
+       between the shared prefix and suffix alone."
+      (define kc-load-between! (subr qe (db string string string (listof lent acyclic)) bool)
+        (lambda (d path text otext es)
+          (let* ((on (string-length-i64 otext)) (nn (string-length-i64 text))
+                 (m (if (i64< on nn) on nn))
+                 (pl (kc-prefix-len otext text 0 m))
+                 (sl (kc-suffix-len otext text on nn 0 (i64- m pl)))
+                 (delta (i64- nn on))
+                 (n (size es))
+                 (c (if (i64= n 0) (the i64 0) (lents-first-past es 0 pl on)))
+                 (z (lents-first-from (lents-drop es c) c (i64- on sl)))
+                 (pre (lents-take es c nil))
+                 (post0 (lents-drop es z))
+                 (ldelta (i64- (kc-newlines text pl (i64- nn sl) 0) (kc-newlines otext pl (i64- on sl) 0)))
+                 (a (if (i64= c 0) (the i64 0) (lent-start (car (lents-drop es c)))))
+                 (la (if (i64= c 0) (the i64 1) (lent-line (car (lents-drop es c)))))
+                 (b (if (null? post0) (the i64 -1) (i64+ (lent-start (car post0)) delta)))
+                 (bl (if (null? post0) (the i64 0) (i64+ (lent-line (car post0)) ldelta)))
+                 (got (kc-read-between text path la a b bl nil)))
+            (if (null? got)
+                #f
+                (let ((fs (car got)))
+                  (if (not (all? (lambda ((f sexp)) (and (kc-plain-read? f path) (kc-plain-made? (with-loads (list f) path nil)))) fs))
+                      #f
+                      (let* ((post (map (lambda ((e lent)) (lent-shifted e delta ldelta)) post0))
+                             (mbases (map kc-name-base fs))
+                             (names (kc-names-of (onto (map lent-base pre) (onto mbases (map lent-base post))) (fm-none) nil))
+                             (mnames (lents-names-drop names (size pre))))
+                        (if (not (and (names-as-were? pre names) (names-as-were? post (lents-names-drop mnames (size fs)))))
+                            #f
+                            (let* ((tops (kc-tops-made names
+                                                       (onto (map lent-start pre) (onto (map datum-pos fs) (map lent-start post)))
+                                                       (onto (map lent-line pre) (onto (map (lambda ((f sexp)) (form-line text f)) fs) (map lent-line post)))
+                                                       nil))
+                                   (ts (list (kc-tops path tops)))
+                                   (made (extract (kc-lmades fs mbases path ts (lents-tops-drop tops (size pre)) (lents-exprs pre 0) nil) 1)))
+                              (kc-plain-set! d path text pre made post es))))))))))
+)
+
+    "`kc-load-plain! PATH TEXT` (C698): the file `PATH`'s text loaded as a
+     plain program's, of the forms an edit touched alone, if the last load
+     was one's (`lsum PATH`, of the text `text PATH` is); whether it was.
+     The text as it was, `#t`, as `kc-load-file!` sets nothing then."
+    (define kc-load-plain! (subr qe (db string string) bool)
+      (lambda (d path text)
+        (let* ((n (db-node d (key1 "lsum" path)))
+               (ls (if (null? n) nil (text-split (node-value d (car n)) #\newline)))
+               (head (if (null? ls) nil (text-split (car ls) #\space)))
+               (tn (db-node d (key1 "text" path))))
+          (if (or (null? head) (null? (cdr head)) (not (string=? (car head) "plain")) (null? tn) (not (i64= (node-fp (car tn)) (string->i64 (car (cdr head))))))
+              #f
+              (let ((otext (node-value d (car tn))))
+                (if (string=? otext text)
+                    #t
+                    (kc-load-between! d path text otext (map lent-of-text (cdr ls)))))))))
+
+    "After a load as any is (`kc-load-file!`) of `text`, its forms `as-read`
+     (C698): `lsum PATH`, its forms' entries, if the program is plain and its
+     forms, made one by one, are what the load set (`checks PATH` and `fsum
+     PATH` of their fingerprints); else `other TEXTFP`, so that the next
+     load is as any too. Nothing if `lsum` is of this text already."
+    (define kc-plain-summary! (subr qe (db string string sexps) unit)
+      (lambda (d path text as-read)
+        (let* ((tfp (text-fp text))
+               (n (db-node d (key1 "lsum" path)))
+               (head (if (null? n) nil (text-split (car (text-split (node-value d (car n)) #\newline)) #\space))))
+          (if (and (not (null? head)) (not (null? (cdr head))) (i64= (string->i64 (car (cdr head))) tfp))
+              #u
+              (let ((other (string-append "other " (i64->string tfp))))
+                (if (not (all? (lambda ((f sexp)) (and (kc-plain-read? f path) (kc-plain-made? (with-loads (list f) path nil)))) as-read))
+                    (db-set! d (key1 "lsum" path) other 0)
+                    (let* ((tops (tagcase (kc-file-tops-read path "" text as-read) (kc-tops (f xs) xs)))
+                           (ts (list (kc-tops path tops)))
+                           (made (extract (kc-lmades as-read (map kc-name-base as-read) path ts tops 0 nil) 1))
+                           (ents (map lmade-ent made))
+                           (cfps (lents-cfps ents))
+                           (checks (lst (cons (num (size cfps) "" 0) (map (lambda ((c i64)) (num c "" 0)) cfps)) "" 0 0))
+                           (fsum (lst (fsum-of (lsets-all nil made nil 0 nil) 0 nil) "" 0 0))
+                           (cn (db-node d (key1 "checks" path)))
+                           (fn (db-node d (key1 "fsum" path))))
+                      (db-set! d (key1 "lsum" path)
+                               (if (and (not (null? cn)) (not (null? fn))
+                                        (i64= (node-fp (car cn)) (db-datum-fingerprint checks))
+                                        (i64= (node-fp (car fn)) (db-datum-fingerprint fsum)))
+                                   (lsum-text tfp ents)
+                                   other)
+                               0))))))))
+
     "`expanded PATH` of a file `kc-load-forms!` set none of: ``."
     (define q-expanded qbody (lambda (d run a-path a-key) ""))
 

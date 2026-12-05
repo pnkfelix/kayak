@@ -1346,7 +1346,7 @@ pub mod incremental_check {
     // `define`, a `define*`, a `define-rec`, none a module's).
     #[inline]
     pub fn summary_key(fp: i64) -> i64 {
-        fnv_i64(fp, fnv_string(str_lit!("summary"), fnv_offset()))
+        fnv_i64(fp, fnv_string(str_lit!("summary lines"), fnv_offset()))
     }
 
     #[inline]
@@ -1383,8 +1383,20 @@ pub mod incremental_check {
         }
     }
 
+    // A summary's text (C698: lines, not a datum, read by `text-split`, not
+    // the reader): its file, its start, its names, each label list; words
+    // a space apart, which no name has.
     pub fn summary_text(f: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
-        string_list_append(kayak_rt::heap_cons(str_lit!("("), kayak_rt::heap_cons(quoted(datum_file(f)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(datum_pos(f)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(quoted_all(reverse(names_onto(kayak_rt::heap_cons(f, kayak_rt::nil()), nil::<Str>()))), kayak_rt::heap_cons(str_lit!(" ("), kayak_rt::heap_cons(words_of(map(kayak_rt::as_proc(quoted_all), label_lists(kayak_rt::heap_cons(f, kayak_rt::nil())))), kayak_rt::heap_cons(str_lit!("))"), kayak_rt::nil()))))))))))
+        string_list_append(onto(kayak_rt::heap_cons(datum_file(f), kayak_rt::heap_cons(str_lit!("\n"), kayak_rt::heap_cons(i64_to_string(datum_pos(f)), kayak_rt::heap_cons(str_lit!("\n"), kayak_rt::heap_cons(words_of(reverse(names_onto(kayak_rt::heap_cons(f, kayak_rt::nil()), nil::<Str>()))), kayak_rt::nil()))))), concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), ls: Strings| {
+            the::<Strings>(kayak_rt::heap_cons(str_lit!("\n"), kayak_rt::heap_cons(words_of(ls), kayak_rt::nil())))
+        })), label_lists(kayak_rt::heap_cons(f, kayak_rt::nil()))))))
+    }
+
+    #[inline]
+    pub fn summary_words(t: Str) -> Strings {
+        filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), w: Str| {
+            not(string_eq_p(w, str_lit!("")))
+        })), text_split(t, ' '))
     }
 
     // `made`, with form `f`'s summary, of fingerprint `fp`: the last check's
@@ -1416,12 +1428,10 @@ pub mod incremental_check {
             let tagcase_ = car(had);
             if Memo::__is_Memo(tagcase_) {
                 let (h, t,) = Memo::__Memo(tagcase_);
-                let xs = items(car(read_all(t, str_lit!("summary"), 1i64)));
-                kayak_rt::heap_cons(Product_11_12(lst(kayak_rt::heap_cons(car(ys), kayak_rt::heap_cons(second(ys), kayak_rt::heap_cons(third(ys), kayak_rt::heap_cons(lst(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), n: kayak_rt::data::DataAt<'static, Sexp>| {
-                    sym(code_text(n), str_lit!(""), 0i64)
-                })), items(third(xs))), str_lit!(""), 0i64, 0i64), kayak_rt::nil())))), code_text(car(xs)), 0i64, code_number(second(xs))), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), l: kayak_rt::data::DataAt<'static, Sexp>| {
-                    map(kayak_rt::as_proc(code_text), items(l))
-                })), items(fourth(xs)))), kayak_rt::nil())
+                let ls = text_split(t, '\n');
+                kayak_rt::heap_cons(Product_11_12(lst(kayak_rt::heap_cons(car(ys), kayak_rt::heap_cons(second(ys), kayak_rt::heap_cons(third(ys), kayak_rt::heap_cons(lst(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), n: Str| {
+                    sym(n, str_lit!(""), 0i64)
+                })), summary_words(car(cdr(cdr(ls))))), str_lit!(""), 0i64, 0i64), kayak_rt::nil())))), car(ls), 0i64, string_to_i64(car(cdr(ls)))), map(kayak_rt::as_proc(summary_words), cdr(cdr(cdr(ls))))), kayak_rt::nil())
             } else { kayak_rt::data::no_variant() }
         }
     }

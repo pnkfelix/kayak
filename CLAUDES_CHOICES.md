@@ -22715,3 +22715,57 @@ unchanged forms: the check needs no datum of a form whose memo it finds.
 - **Measured**: `plain` 1000 body, queries ~120 (118-126 ms), as before:
   a run that loads the file made every form, so gives no stub. What it
   spares comes with load's skipping of forms (steps 2, 3).
+
+## C698. A plain program's load, of the forms an edit touched alone (2026-12-04)
+
+The user: "start on step 2 (per-form modules-expanded and keying) and step
+3 (load reads only what changed)". Both at once: per-form passes alone
+spare nothing while every form is still read and made.
+- **A plain program**: no form names a macro's head, a path, a process's
+  head or a load, nor makes a module or an interface (`kc-plain-read?`,
+  `kc-plain-made?`). Then `with-loads` (no loads), `modules-expanded` (no
+  module, instance or face), `extracts-placed` and `forms-keyed` are each
+  form's alone (`kc-lmade`), but for the expressions' count (`#exprN`)
+  and the names' numbers (`~2`).
+- **`lsum PATH`**, text (`plain TEXTFP`, then a line a form): of each its
+  name's base, name, start, line, its `cform`s' fingerprints, its keys
+  (`#` an expression's), whether a `define-rec`'s member after the first,
+  and their fingerprints; of the text whose fingerprint `text PATH` has,
+  else ignored. Text, not data: as data it cost the save ~10 ms a load.
+- **`kc-load-plain!`** (kc-read-file!, first): the last text (`text
+  PATH`) and the new one's shared prefix and suffix; the forms between
+  read alone (`kc-read-between`, the reader from a form's start, whose
+  state there is its line alone; a datum past the suffix's first form, or
+  reading reaching it elsewhere, and it is not); those after it moved by
+  the length's and the lines' difference. Only the forms read are made,
+  their `cform`s set and kept for the check (`db-fresh-put!`), the rest
+  the check's stubs (C697). Not taken (the load as before) if a form read
+  is not plain, a form's name is other than it was (a name's number
+  moved), a key not made has another fingerprint (an expression's number
+  moved), or the `cform`s after those made move to other indices (a form
+  put in or taken out before others).
+- **`kc-plain-summary!`** (after a load as before): `lsum`, if the
+  program is plain and its forms made one by one give the `checks` and
+  `fsum` that load set, fingerprint for fingerprint; else `other TEXTFP`.
+  So the path is taken only where the per-form passes are shown to be
+  the whole-program ones for the program.
+- **Summaries as lines** (C697's, kfx/incr-check.kfx): file, start, names,
+  label lists, a space between words (no name has one), read by
+  `text-split` (kfx/base.kfx, new: by index, a `substring` each), not the
+  reader, which was a quarter of the check; their key's seed new.
+- **Tested**: kc-steps' `plains` (new, in `--edits`): nineteen edits of a
+  plain program (a body, its lines, comments, a name, a definition and an
+  expression put in, a form like another and taken out, a parenthesis
+  taken out and put back, a type wrong and lines above it, the last form,
+  one after it, a macro and none), each build as a cold build of the
+  same text, its refusal and places or its answer. Of them the fast path
+  takes the bodies, comments, the name, the refusals; not the forms put
+  in or taken out, nor the macro.
+- **Measured**, kc-bench against C697: 1000 same 15.3 → 9.1, comment 76.9
+  → 50.4, body 175 → 163, error 75.6 → 49.9, undo 126 → 94, fix-forward
+  181 → 151, add 201 → 176 ms; variadic-300 comment −29%, error −19%;
+  modules-300 and macros-300, not plain, as they were; cold +1%.
+- **Not yet**: a form put in or taken out before others (the `cform`s by
+  index, C686: by name would leave them), a non-plain program (modules,
+  macros); the check's own replay of each form's memo (`change-applied`
+  reading its text, the memos' index of twice as many memos, §74).

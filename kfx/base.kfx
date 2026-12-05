@@ -218,3 +218,15 @@
       (tagcase s
         (nempty () #f)
         (nnode (l k r) (cond ((string=? x k) #t) ((string<? x k) (in-nset? x l)) (else (in-nset? x r))))))))
+
+"`s` split at each `c` (C698): its pieces, in order, an empty one kept
+ (two `c`s together, or one at an end); by index, a `substring` each, no
+ list of characters made."
+(define-rec
+  (text-split-from (subr kfx (string char i64 i64 (listof string acyclic)) (listof string acyclic))
+    (lambda (s c from i acc)
+      (cond ((i64>= i (string-length-i64 s)) (reverse (cons (substring s (i64->int from) (i64->int i)) acc)))
+            ((char=? (string-ref-i64 s i) c) (text-split-from s c (i64+ i 1) (i64+ i 1) (cons (substring s (i64->int from) (i64->int i)) acc)))
+            (else (text-split-from s c from (i64+ i 1) acc))))))
+(define text-split (subr kfx (string char) (listof string acyclic))
+  (lambda (s c) (text-split-from s c 0 0 nil)))

@@ -615,7 +615,7 @@
        of a form the passes before the forms' run look at no more of (a
        `define`, a `define*`, a `define-rec`, none a module's)."
       (define summary-key (subr kfx (i64) i64)
-        (lambda (fp) (fnv-i64 fp (fnv-string "summary" fnv-offset))))
+        (lambda (fp) (fnv-i64 fp (fnv-string "summary lines" fnv-offset))))
 
       (define summable? (subr kfx (sexp) bool)
         (lambda (f) (and (not (module-def? f)) (or (head-is? f "define") (head-is? f "define*") (head-is? f "define-rec")))))
@@ -635,11 +635,17 @@
                               (lst (xs f l p) (names-onto xs acc))
                               (else other acc)))))))
 
+      "A summary's text (C698: lines, not a datum, read by `text-split`, not
+       the reader): its file, its start, its names, each label list; words
+       a space apart, which no name has."
       (define summary-text (subr kfx (sexp) string)
         (lambda (f)
           (string-list-append
-            (list "(" (quoted (datum-file f)) " " (i64->string (datum-pos f)) " " (quoted-all (reverse (names-onto (list f) nil)))
-                  " (" (words-of (map quoted-all (label-lists (list f)))) "))"))))
+            (onto (list (datum-file f) "\n" (i64->string (datum-pos f)) "\n" (words-of (reverse (names-onto (list f) nil))))
+                  (concat (map (lambda ((ls strings)) (the strings (list "\n" (words-of ls)))) (label-lists (list f))))))))
+
+      (define summary-words (subr kfx (string) strings)
+        (lambda (t) (filter (lambda ((w string)) (not (string=? w ""))) (text-split t #\space))))
 
       "`made`, with form `f`'s summary, of fingerprint `fp`: the last check's
        kept, else made; none of a form that has none, nor of a check of texts
@@ -662,11 +668,11 @@
                 nil
                 (tagcase (car had)
                   (memo (h t)
-                    (let ((xs (items (car (read-all t "summary" 1)))))
+                    (let ((ls (text-split t #\newline)))
                       (list (tuple (lst (list (car ys) (second ys) (third ys)
-                                              (lst (map (lambda ((n sexp)) (sym (code-text n) "" 0)) (items (third xs))) "" 0 0))
-                                        (code-text (car xs)) 0 (code-number (second xs)))
-                                   (map (lambda ((l sexp)) (map code-text (items l))) (items (fourth xs))))))))))))
+                                              (lst (map (lambda ((n string)) (sym n "" 0)) (summary-words (car (cdr (cdr ls))))) "" 0 0))
+                                        (car ls) 0 (string->i64 (car (cdr ls))))
+                                   (map summary-words (cdr (cdr (cdr ls)))))))))))))
 
       (define-rec
         (stubs-read (poly ((e effect) (c type)) (subr (maxeff kfx e) (sexps mindex c (subr e (c sexp) sexp) sexps (listof strings acyclic)) (tupleof sexps (listof strings acyclic))))

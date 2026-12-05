@@ -44,7 +44,7 @@
 (define kc-driver
   (module
     (hide
-      (import kc-front kc-refusal kc-placed q-fplaces q-checks q-cform q-seen q-form q-position q-lform q-interface q-checked q-type q-index q-mfacts q-mfacts-all q-ffiles q-kfx)
+      (import kc-front kc-refusal kc-placed kc-load-plain! kc-plain-summary! q-fplaces q-checks q-cform q-seen q-form q-position q-lform q-interface q-checked q-type q-index q-mfacts q-mfacts-all q-ffiles q-kfx)
       (import kc-l0 q-l0-item)
       (import kc-rust q-rust-item q-rust)
       (import kc-x64 q-asm-item q-asm-quotes q-asm q-asm-entry q-objects x64-object-text x64-run-support x64-services)
@@ -105,8 +105,15 @@
         (lambda (d run file)
           ;; Read once (C688): its datums what `kc-load-file!` takes, not read
           ;; again there, nor for its forms' places.
-          (let* ((text (read-text file)) (as-read (read-all text file 1)))
-            (kc-load-file! d run file text as-read (loads-read (load-paths-all as-read (directory-of file)) nil)))))
+          ;; A plain program's, of the forms an edit touched alone (C698);
+          ;; else read whole, and its forms' entries kept if it is plain.
+          (let ((text (read-text file)))
+            (if (kc-load-plain! d file text)
+                #u
+                (let ((as-read (read-all text file 1)))
+                  (begin
+                    (kc-load-file! d run file text as-read (loads-read (load-paths-all as-read (directory-of file)) nil))
+                    (kc-plain-summary! d file text as-read)))))))
 
       (define read-text-or-none (subr qe (string) string)
         (lambda (path)
@@ -743,6 +750,8 @@
           (db-guard! d "expanded" nil)
           (db-guard! d "ltext" (list "file-macros" "file-places"))
           (db-guard! d "fplaces" (list "phase1"))
+          ;; A plain program's forms' entries (C698): load's alone.
+          (db-guard! d "lsum" nil)
           (db-guard! d "file-places" nil))))
 
     (define kc-main (subr driving () int)

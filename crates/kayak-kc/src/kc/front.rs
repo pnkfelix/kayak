@@ -3883,6 +3883,1154 @@ pub mod kc_front {
         }
     }
 
+    // A plain program's load (C698): each top-level form's inputs made of the
+    // form alone, so that a load reads and makes only the forms an edit
+    // touched. A program is plain if no form names a macro's head, a path
+    // (`a::b`), a process's head or a load, and none makes a module or an
+    // interface (`--face`): then `with-loads` (no loads), `modules-expanded`
+    // (no module, no instance, no face) and the rest are each form's alone,
+    // but for `forms-keyed`'s count of expressions (`#exprN`) and the forms'
+    // names' numbers (`~2`, `kc-tops-of`). What each form made is kept, as
+    // `lsum PATH`, `plain TEXTFP` and a line each (`lent-text`): of each form its name's base,
+    // its name, start and line, its `cform`s' fingerprints, and its keyed
+    // forms' keys (`` for an expression's), whether each is a `define-rec`'s
+    // member after the first, and its fingerprint. A load whose text has the
+    // forms of the last one but some (`kc-load-plain!`: the longest prefix
+    // and suffix it shares with the last load's text) reads and makes only
+    // the forms between; one an edit made other than plain, or that names,
+    // numbers or places other forms otherwise than they were, is loaded as
+    // any is (`kc-load-file!`), and kept so (`kc-plain-summary!`) only if
+    // its forms made one by one are what it set.
+    #[inline]
+    pub fn plain_refused_heads() -> Strings {
+        static ONCE: std::sync::OnceLock<Strings> = std::sync::OnceLock::new();
+        once(&ONCE, || {
+            kayak_rt::heap_cons(str_lit!("define-syntax"), kayak_rt::heap_cons(str_lit!("define-syntax-rec"), kayak_rt::heap_cons(str_lit!("begin-for-syntax"), kayak_rt::heap_cons(str_lit!("import-with-syntax"), kayak_rt::nil()))))
+        })
+    }
+
+    /// Whether any of `es` is, or holds, a form whose head is one of `heads`
+    /// (expand.kfx's `mentions?`).
+    pub fn kc_heads_in_p(mut es: Sexps, mut heads: Strings) -> bool {
+        loop {
+            if null_p(es) {
+                return false;
+            } else {
+                if {
+                    let tagcase_ = car(es);
+                    if Sexp::__is_Lst(tagcase_) {
+                        let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
+                        ((not(null_p(xs)) && {
+                            let tagcase_ = car(xs);
+                            if Sexp::__is_Sym(tagcase_) {
+                                let (n, f2, p2,) = Sexp::__Sym(tagcase_);
+                                string_member_p(n, heads)
+                            } else {
+                                let other = tagcase_;
+                                false
+                            }
+                        }) || kc_heads_in_p(xs, heads))
+                    } else {
+                        let other = tagcase_;
+                        false
+                    }
+                } {
+                    return true;
+                } else {
+                    es = cdr(es);
+                    continue;
+                }
+            }
+        }
+    }
+
+    // Whether form `f`, as read, is a plain program's (above).
+    pub fn kc_plain_read_p(f: kayak_rt::data::DataAt<'static, Sexp>, path: Str) -> bool {
+        (not(kc_heads_in_p(kayak_rt::heap_cons(f, kayak_rt::nil()), plain_refused_heads())) && not(forms_pathed_p(kayak_rt::heap_cons(f, kayak_rt::nil()))) && not(kc_heads_in_p(kayak_rt::heap_cons(f, kayak_rt::nil()), process_heads())) && not(loads_p(f)) && null_p(load_paths(f, directory_of(path))))
+    }
+
+    // Whether `ws`, a plain form's after `with-loads`, are: no module, no
+    // interface, no program of processes.
+    pub fn kc_plain_made_p(ws: Sexps) -> bool {
+        all_p(kayak_rt::as_proc(kayak_rt::closure1s((), |(), g: kayak_rt::data::DataAt<'static, Sexp>| {
+            (not(module_form_p(g)) && null_p(faces_of(kayak_rt::heap_cons(g, kayak_rt::nil()))) && not((head_is_p(g, str_lit!("define")) && i64_gt_eq(size(items(g)), 2i64) && sym_is_p(second(items(g)), str_lit!("%processes")))))
+        })), ws)
+    }
+
+    // A keyed form's key, whether it is a `define-rec`'s member after the
+    // first (at the position of the one before), its fingerprint.
+    #[derive(Clone, Copy)]
+    pub enum Lkey {
+        Lkey(Str, bool, i64),
+    }
+
+    impl kayak_rt::data::Variant<0> for Lkey {
+        type Fields = (Str, bool, i64,);
+        #[inline(always)]
+        fn tag() -> &'static kayak_rt::SymObj {
+            kayak_rt::tag_lit!("lkey")
+        }
+    }
+
+    #[allow(non_snake_case)]
+    impl Lkey {
+        #[inline(always)]
+        pub fn __is_Lkey(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+            w.is::<0>()
+        }
+        #[inline(always)]
+        pub fn __Lkey(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
+            w.fields::<0>()
+        }
+    }
+
+    impl kayak_rt::data::Datatype for Lkey {
+        #[inline]
+        fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
+            if w.is::<0>() {
+                let (f0, f1, f2,) = w.fields::<0>();
+                Self::Lkey(f0, f1, f2)
+            } else {
+                kayak_rt::data::no_variant()
+            }
+        }
+        fn reach<'a>(w: kayak_rt::data::DataAt<'a, Self>, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
+            if w.is::<0>() { return t.reach(w.obj::<0>()); }
+        }
+        fn has(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+            if w.is::<0>() { return true; }
+            let _ = w;
+            false
+        }
+    }
+
+    pub fn lkey(f0: Str, f1: bool, f2: i64) -> kayak_rt::data::DataAt<'static, Lkey> {
+        kayak_rt::data::data_heap::<Lkey, 0>((f0, f1, f2,))
+    }
+
+    // A form's entry: its name's base, its name, start, line, its `cform`s'
+    // fingerprints, its keyed forms.
+    #[derive(Clone, Copy)]
+    pub enum Lent {
+        Lent(Str, Str, i64, i64, List<i64>, List<kayak_rt::data::DataAt<'static, Lkey>>),
+    }
+
+    impl kayak_rt::data::Variant<0> for Lent {
+        type Fields = (Str, Str, i64, i64, List<i64>, List<kayak_rt::data::DataAt<'static, Lkey>>,);
+        #[inline(always)]
+        fn tag() -> &'static kayak_rt::SymObj {
+            kayak_rt::tag_lit!("lent")
+        }
+    }
+
+    #[allow(non_snake_case)]
+    impl Lent {
+        #[inline(always)]
+        pub fn __is_Lent(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+            w.is::<0>()
+        }
+        #[inline(always)]
+        pub fn __Lent(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
+            w.fields::<0>()
+        }
+    }
+
+    impl kayak_rt::data::Datatype for Lent {
+        #[inline]
+        fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
+            if w.is::<0>() {
+                let (f0, f1, f2, f3, f4, f5,) = w.fields::<0>();
+                Self::Lent(f0, f1, f2, f3, f4, f5)
+            } else {
+                kayak_rt::data::no_variant()
+            }
+        }
+        fn reach<'a>(w: kayak_rt::data::DataAt<'a, Self>, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
+            if w.is::<0>() { return t.reach(w.obj::<0>()); }
+        }
+        fn has(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+            if w.is::<0>() { return true; }
+            let _ = w;
+            false
+        }
+    }
+
+    pub fn lent(f0: Str, f1: Str, f2: i64, f3: i64, f4: List<i64>, f5: List<kayak_rt::data::DataAt<'static, Lkey>>) -> kayak_rt::data::DataAt<'static, Lent> {
+        kayak_rt::data::data_heap::<Lent, 0>((f0, f1, f2, f3, f4, f5,))
+    }
+
+    // A form made this run: its entry, its forms relocated (`cform`s), and
+    // its keyed forms, `(KEY DATUM)` or `(KEY DATUM same)`.
+    #[derive(Clone, Copy)]
+    pub enum Lmade {
+        Lmade(kayak_rt::data::DataAt<'static, Lent>, Sexps, Sexps),
+    }
+
+    impl kayak_rt::data::Variant<0> for Lmade {
+        type Fields = (kayak_rt::data::DataAt<'static, Lent>, Sexps, Sexps,);
+        #[inline(always)]
+        fn tag() -> &'static kayak_rt::SymObj {
+            kayak_rt::tag_lit!("lmade")
+        }
+    }
+
+    #[allow(non_snake_case)]
+    impl Lmade {
+        #[inline(always)]
+        pub fn __is_Lmade(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+            w.is::<0>()
+        }
+        #[inline(always)]
+        pub fn __Lmade(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
+            w.fields::<0>()
+        }
+    }
+
+    impl kayak_rt::data::Datatype for Lmade {
+        #[inline]
+        fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
+            if w.is::<0>() {
+                let (f0, f1, f2,) = w.fields::<0>();
+                Self::Lmade(f0, f1, f2)
+            } else {
+                kayak_rt::data::no_variant()
+            }
+        }
+        fn reach<'a>(w: kayak_rt::data::DataAt<'a, Self>, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
+            if w.is::<0>() { return t.reach(w.obj::<0>()); }
+        }
+        fn has(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+            if w.is::<0>() { return true; }
+            let _ = w;
+            false
+        }
+    }
+
+    pub fn lmade(f0: kayak_rt::data::DataAt<'static, Lent>, f1: Sexps, f2: Sexps) -> kayak_rt::data::DataAt<'static, Lmade> {
+        kayak_rt::data::data_heap::<Lmade, 0>((f0, f1, f2,))
+    }
+
+    #[inline]
+    pub fn lent_base(e: kayak_rt::data::DataAt<'static, Lent>) -> Str {
+        let tagcase_ = e;
+        if Lent::__is_Lent(tagcase_) {
+            let (b, k, s, l, cs, ks,) = Lent::__Lent(tagcase_);
+            b
+        } else { kayak_rt::data::no_variant() }
+    }
+
+    #[inline]
+    pub fn lent_name(e: kayak_rt::data::DataAt<'static, Lent>) -> Str {
+        let tagcase_ = e;
+        if Lent::__is_Lent(tagcase_) {
+            let (b, k, s, l, cs, ks,) = Lent::__Lent(tagcase_);
+            k
+        } else { kayak_rt::data::no_variant() }
+    }
+
+    #[inline]
+    pub fn lent_start(e: kayak_rt::data::DataAt<'static, Lent>) -> i64 {
+        let tagcase_ = e;
+        if Lent::__is_Lent(tagcase_) {
+            let (b, k, s, l, cs, ks,) = Lent::__Lent(tagcase_);
+            s
+        } else { kayak_rt::data::no_variant() }
+    }
+
+    #[inline]
+    pub fn lent_line(e: kayak_rt::data::DataAt<'static, Lent>) -> i64 {
+        let tagcase_ = e;
+        if Lent::__is_Lent(tagcase_) {
+            let (b, k, s, l, cs, ks,) = Lent::__Lent(tagcase_);
+            l
+        } else { kayak_rt::data::no_variant() }
+    }
+
+    #[inline]
+    pub fn lent_cfps(e: kayak_rt::data::DataAt<'static, Lent>) -> List<i64> {
+        let tagcase_ = e;
+        if Lent::__is_Lent(tagcase_) {
+            let (b, k, s, l, cs, ks,) = Lent::__Lent(tagcase_);
+            cs
+        } else { kayak_rt::data::no_variant() }
+    }
+
+    #[inline]
+    pub fn lent_keys(e: kayak_rt::data::DataAt<'static, Lent>) -> List<kayak_rt::data::DataAt<'static, Lkey>> {
+        let tagcase_ = e;
+        if Lent::__is_Lent(tagcase_) {
+            let (b, k, s, l, cs, ks,) = Lent::__Lent(tagcase_);
+            ks
+        } else { kayak_rt::data::no_variant() }
+    }
+
+    #[inline]
+    pub fn lmade_ent(m: kayak_rt::data::DataAt<'static, Lmade>) -> kayak_rt::data::DataAt<'static, Lent> {
+        let tagcase_ = m;
+        if Lmade::__is_Lmade(tagcase_) {
+            let (e, rs, xs,) = Lmade::__Lmade(tagcase_);
+            e
+        } else { kayak_rt::data::no_variant() }
+    }
+
+    // An entry as a line of `lsum`'s text (its words a space apart, which
+    // no name has): its base, name, start, line, its `cform`s' count and
+    // fingerprints, its keys' count and each key (`#` an expression's),
+    // `1` if it is a `define-rec`'s member after the first, and its
+    // fingerprint. Text, not data: a thousand forms' entries written as
+    // data each load cost more than the forms they spare (C698).
+    pub fn lent_text(e: kayak_rt::data::DataAt<'static, Lent>) -> Str {
+        let tagcase_ = e;
+        if Lent::__is_Lent(tagcase_) {
+            let (b, k, s, l, cs, ks,) = Lent::__Lent(tagcase_);
+            string_list_append(onto(kayak_rt::heap_cons(b, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(k, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(s), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(l), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(size(cs)), kayak_rt::nil()))))))))), onto(concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), c: i64| {
+                the::<Strings>(kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(c), kayak_rt::nil())))
+            })), cs)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(size(ks)), concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Lkey>| {
+                let tagcase_ = x;
+                if Lkey::__is_Lkey(tagcase_) {
+                    let (n, same, fp,) = Lkey::__Lkey(tagcase_);
+                    the::<Strings>(kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(if string_eq_p(n, str_lit!("")) {
+                        str_lit!("#")
+                    } else {
+                        n
+                    }, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(if same {
+                        str_lit!("1")
+                    } else {
+                        str_lit!("0")
+                    }, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(fp), kayak_rt::nil())))))))
+                } else { kayak_rt::data::no_variant() }
+            })), ks)))))))
+        } else { kayak_rt::data::no_variant() }
+    }
+
+    pub fn words_fps(mut ws: Strings, mut n: i64, mut acc: List<i64>) -> Product_11_12<List<i64>, Strings> {
+        loop {
+            if i64_lt_eq(n, 0i64) {
+                return Product_11_12(reverse(acc), ws);
+            } else {
+                (ws, n, acc) = (cdr(ws), i64_minus(n, 1i64), kayak_rt::heap_cons(string_to_i64(car(ws)), acc));
+                continue;
+            }
+        }
+    }
+
+    pub fn words_lkeys(mut ws: Strings, mut n: i64, mut acc: List<kayak_rt::data::DataAt<'static, Lkey>>) -> List<kayak_rt::data::DataAt<'static, Lkey>> {
+        loop {
+            if i64_lt_eq(n, 0i64) {
+                return reverse(acc);
+            } else {
+                (ws, n, acc) = (cdr(cdr(cdr(ws))), i64_minus(n, 1i64), kayak_rt::heap_cons(lkey(if string_eq_p(car(ws), str_lit!("#")) {
+                    str_lit!("")
+                } else {
+                    car(ws)
+                }, string_eq_p(car(cdr(ws)), str_lit!("1")), string_to_i64(car(cdr(cdr(ws))))), acc));
+                continue;
+            }
+        }
+    }
+
+    pub fn lent_of_text(t: Str) -> kayak_rt::data::DataAt<'static, Lent> {
+        let ws = text_split(t, ' ');
+        let r = cdr(cdr(cdr(cdr(ws))));
+        let cf = words_fps(cdr(r), string_to_i64(car(r)), nil::<i64>());
+        let rest = cf.1;
+        lent(car(ws), car(cdr(ws)), string_to_i64(car(cdr(cdr(ws)))), string_to_i64(car(cdr(cdr(cdr(ws))))), cf.0, words_lkeys(cdr(rest), string_to_i64(car(rest)), nil::<kayak_rt::data::DataAt<'static, kc_front::Lkey>>()))
+    }
+
+    // Form `f`'s name's base, as `kc-tops-of` makes it: the name it defines,
+    // escaped, or `#` and its datum's fingerprint.
+    pub fn kc_name_base(f: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
+        let n = kc_top_name(f);
+        if string_eq_p(n, str_lit!("")) {
+            string_append(str_lit!("#"), i64_to_string(queries::fnv_string(kc_datum(f), queries::fnv_offset())))
+        } else {
+            kc_name_part(n)
+        }
+    }
+
+    /// Each base's name, numbered after the first of it (`~2`), as
+    /// `kc-tops-of` names them.
+    pub fn kc_names_of(mut bases: List<Str>, mut seen: kayak_rt::data::DataAt<'static, Fmap>, mut acc: List<Str>) -> List<Str> {
+        loop {
+            if null_p(bases) {
+                return reverse(acc);
+            } else {
+                let c = queries::fmap_get(seen, car(bases));
+                (bases, seen, acc) = (cdr(bases), queries::fmap_put(seen, car(bases), i64_plus(c, 1i64)), kayak_rt::heap_cons(if i64_eq(c, 0i64) {
+                    car(bases)
+                } else {
+                    string_append(car(bases), string_append(str_lit!("~"), i64_to_string(i64_plus(c, 1i64))))
+                }, acc));
+                continue;
+            }
+        }
+    }
+
+    // A `cform`'s fingerprint, `kc-set-cforms!`'s.
+    #[inline]
+    pub fn cform_fp(r: kayak_rt::data::DataAt<'static, Sexp>) -> i64 {
+        located_fp(r, str_lit!(""), i64_star(i64_xor(queries::fnv_offset(), 31i64), 1099511628211i64))
+    }
+
+    #[inline]
+    pub fn expr_key_p(k: Str) -> bool {
+        has_prefix_p(k, str_lit!("#expr"))
+    }
+
+    // Form `f` of `path`, as read, made (above): `t` its top, `ts` all the
+    // file's, `cursor` its from `t` on; `k` the expressions before it. Its
+    // made form, and the expressions with it.
+    pub fn kc_lmade(f: kayak_rt::data::DataAt<'static, Sexp>, base: Str, path: Str, ts: List<kayak_rt::data::DataAt<'static, KcTops>>, cursor: List<kayak_rt::data::DataAt<'static, KcTop>>, k: i64) -> Product_11_12<kayak_rt::data::DataAt<'static, Lmade>, i64> {
+        let ws = with_loads(kayak_rt::heap_cons(f, kayak_rt::nil()), path, nil::<kayak_rt::data::DataAt<'static, Filed>>());
+        let rs = kc_relocated_tops(ws, path, ts, cursor, nil::<kayak_rt::data::DataAt<'static, Sexp>>());
+        let kd = reverse(forms_keyed(map(kayak_rt::as_proc(extracts_placed), modules_expanded(rs, nil::<kayak_rt::data::DataAt<'static, kc_front::Kmod>>(), nil::<kayak_rt::data::DataAt<'static, Sexp>>(), nil::<kayak_rt::data::DataAt<'static, kc_front::Kface>>())), k, nil::<kayak_rt::data::DataAt<'static, Sexp>>()));
+        let keys = map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
+            let ys = items(x);
+            let n = {
+                let tagcase_ = car(ys);
+                if Sexp::__is_Sym(tagcase_) {
+                    let (s, f2, p2,) = Sexp::__Sym(tagcase_);
+                    s
+                } else {
+                    let other = tagcase_;
+                    str_lit!("")
+                }
+            };
+            lkey(if expr_key_p(n) {
+                str_lit!("")
+            } else {
+                n
+            }, i64_eq(size(ys), 3i64), located_fp(second(ys), str_lit!(""), queries::fnv_offset()))
+        })), kd);
+        let t = car(cursor);
+        Product_11_12(lmade({
+            let tagcase_ = t;
+            if KcTop::__is_KcTop(tagcase_) {
+                let (n, s, l, e,) = KcTop::__KcTop(tagcase_);
+                lent(base, n, s, l, map(kayak_rt::as_proc(cform_fp), rs), keys)
+            } else { kayak_rt::data::no_variant() }
+        }, rs, kd), i64_plus(k, size(filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Lkey>| {
+            let tagcase_ = x;
+            if Lkey::__is_Lkey(tagcase_) {
+                let (n, same, fp,) = Lkey::__Lkey(tagcase_);
+                string_eq_p(n, str_lit!(""))
+            } else { kayak_rt::data::no_variant() }
+        })), keys))))
+    }
+
+    /// Each of `fs` made, `cursor` the tops from the first's.
+    pub fn kc_lmades(mut fs: Sexps, mut bases: List<Str>, mut path: Str, mut ts: List<kayak_rt::data::DataAt<'static, KcTops>>, mut cursor: List<kayak_rt::data::DataAt<'static, KcTop>>, mut k: i64, mut acc: List<kayak_rt::data::DataAt<'static, Lmade>>) -> Product_11_12<List<kayak_rt::data::DataAt<'static, Lmade>>, i64> {
+        loop {
+            if null_p(fs) {
+                return Product_11_12(reverse(acc), k);
+            } else {
+                let m = kc_lmade(car(fs), car(bases), path, ts, cursor, k);
+                (fs, bases, cursor, k, acc) = (cdr(fs), cdr(bases), cdr(cursor), m.1, kayak_rt::heap_cons(m.0, acc));
+                continue;
+            }
+        }
+    }
+
+    pub fn kc_newlines(mut t: Str, mut i: i64, mut j: i64, mut n: i64) -> i64 {
+        loop {
+            if i64_gt_eq(i, j) {
+                return n;
+            } else {
+                (i, n) = (i64_plus(i, 1i64), if char_eq_p(string_ref_i64(t, i), '\n') {
+                    i64_plus(n, 1i64)
+                } else {
+                    n
+                });
+                continue;
+            }
+        }
+    }
+
+    pub fn kc_prefix_len(mut a: Str, mut b: Str, mut i: i64, mut m: i64) -> i64 {
+        loop {
+            if (i64_lt(i, m) && char_eq_p(string_ref_i64(a, i), string_ref_i64(b, i))) {
+                i = i64_plus(i, 1i64);
+                continue;
+            } else {
+                return i;
+            }
+        }
+    }
+
+    pub fn kc_suffix_len(mut a: Str, mut b: Str, mut na: i64, mut nb: i64, mut j: i64, mut m: i64) -> i64 {
+        loop {
+            if (i64_lt(j, m) && char_eq_p(string_ref_i64(a, i64_minus(na, i64_plus(j, 1i64))), string_ref_i64(b, i64_minus(nb, i64_plus(j, 1i64))))) {
+                j = i64_plus(j, 1i64);
+                continue;
+            } else {
+                return j;
+            }
+        }
+    }
+
+    /// The datums of `text` from `pos` (at `line`) to `b`, where a datum
+    /// must start, at `bline` (or the text's end, `b` -1): `(DATUMS)`;
+    /// `()` if a datum goes past it, or reading reaches it elsewhere.
+    pub fn kc_read_between(text: Str, path: Str, line: i64, pos: i64, b: i64, bline: i64, acc: Sexps) -> List<Sexps> {
+        let h = skip_at(text, line, pos);
+        let q = h.1;
+        let ql = h.0;
+        if i64_lt(b, 0i64) {
+            if text_end_p(text, q) {
+                kayak_rt::heap_cons(reverse(acc), kayak_rt::nil())
+            } else {
+                kc_read_between_one(text, path, ql, q, b, bline, acc)
+            }
+        } else if i64_eq(q, b) {
+            if i64_eq(ql, bline) {
+                kayak_rt::heap_cons(reverse(acc), kayak_rt::nil())
+            } else {
+                nil::<List<kayak_rt::data::DataAt<'static, Sexp>>>()
+            }
+        } else if i64_gt(q, b) {
+            nil::<List<kayak_rt::data::DataAt<'static, Sexp>>>()
+        } else {
+            kc_read_between_one(text, path, ql, q, b, bline, acc)
+        }
+    }
+
+    pub fn kc_read_between_one(text: Str, path: Str, line: i64, pos: i64, b: i64, bline: i64, acc: Sexps) -> List<Sexps> {
+        let tagcase_ = read_datum(at_here(line, pos), text, path);
+        if Got::__is_Got(tagcase_) {
+            let (x, l2, p2,) = Got::__Got(tagcase_);
+            if (i64_gt_eq(b, 0i64) && i64_gt(p2, b)) {
+                nil::<List<kayak_rt::data::DataAt<'static, Sexp>>>()
+            } else {
+                kc_read_between(text, path, l2, p2, b, bline, kayak_rt::heap_cons(x, acc))
+            }
+        } else { kayak_rt::data::no_variant() }
+    }
+
+    pub fn lents_take(mut es: List<kayak_rt::data::DataAt<'static, Lent>>, mut n: i64, mut acc: List<kayak_rt::data::DataAt<'static, Lent>>) -> List<kayak_rt::data::DataAt<'static, Lent>> {
+        loop {
+            if (i64_lt_eq(n, 0i64) || null_p(es)) {
+                return reverse(acc);
+            } else {
+                (es, n, acc) = (cdr(es), i64_minus(n, 1i64), kayak_rt::heap_cons(car(es), acc));
+                continue;
+            }
+        }
+    }
+
+    pub fn lents_drop(mut es: List<kayak_rt::data::DataAt<'static, Lent>>, mut n: i64) -> List<kayak_rt::data::DataAt<'static, Lent>> {
+        loop {
+            if (i64_lt_eq(n, 0i64) || null_p(es)) {
+                return es;
+            } else {
+                (es, n) = (cdr(es), i64_minus(n, 1i64));
+                continue;
+            }
+        }
+    }
+
+    /// The first entry, from `i`, whose span (to the next's start, or the
+    /// text's end) reaches `p`.
+    pub fn lents_first_past(mut es: List<kayak_rt::data::DataAt<'static, Lent>>, mut i: i64, mut p: i64, mut oldlen: i64) -> i64 {
+        loop {
+            if null_p(es) {
+                return i;
+            } else if i64_gt_eq(if null_p(cdr(es)) {
+                oldlen
+            } else {
+                lent_start(car(cdr(es)))
+            }, p) {
+                return i;
+            } else {
+                (es, i) = (cdr(es), i64_plus(i, 1i64));
+                continue;
+            }
+        }
+    }
+
+    /// The first entry, from `i`, that starts at `p` or after.
+    pub fn lents_first_from(mut es: List<kayak_rt::data::DataAt<'static, Lent>>, mut i: i64, mut p: i64) -> i64 {
+        loop {
+            if null_p(es) {
+                return i;
+            } else if i64_gt_eq(lent_start(car(es)), p) {
+                return i;
+            } else {
+                (es, i) = (cdr(es), i64_plus(i, 1i64));
+                continue;
+            }
+        }
+    }
+
+    /// The tops of forms of these names, starts and lines: each to the
+    /// next's start, the last to the end (`kc-tops-of`).
+    pub fn kc_tops_made(mut names: List<Str>, mut starts: List<i64>, mut lines: List<i64>, mut acc: List<kayak_rt::data::DataAt<'static, KcTop>>) -> List<kayak_rt::data::DataAt<'static, KcTop>> {
+        loop {
+            if null_p(names) {
+                return reverse(acc);
+            } else {
+                (names, starts, lines, acc) = (cdr(names), cdr(starts), cdr(lines), kayak_rt::heap_cons(kc_top(car(names), car(starts), car(lines), if null_p(cdr(starts)) {
+                    the::<i64>(9223372036854775807i64)
+                } else {
+                    car(cdr(starts))
+                }), acc));
+                continue;
+            }
+        }
+    }
+
+    pub fn lents_sum(mut es: List<kayak_rt::data::DataAt<'static, Lent>>, mut n: i64) -> i64 {
+        loop {
+            if null_p(es) {
+                return n;
+            } else {
+                (es, n) = (cdr(es), i64_plus(n, size(lent_cfps(car(es)))));
+                continue;
+            }
+        }
+    }
+
+    pub fn lents_exprs(mut es: List<kayak_rt::data::DataAt<'static, Lent>>, mut n: i64) -> i64 {
+        loop {
+            if null_p(es) {
+                return n;
+            } else {
+                (es, n) = (cdr(es), i64_plus(n, size(filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Lkey>| {
+                    let tagcase_ = x;
+                    if Lkey::__is_Lkey(tagcase_) {
+                        let (k, s, f,) = Lkey::__Lkey(tagcase_);
+                        string_eq_p(k, str_lit!(""))
+                    } else { kayak_rt::data::no_variant() }
+                })), lent_keys(car(es))))));
+                continue;
+            }
+        }
+    }
+
+    // A key in order, its key as set (`#exprN` numbered), its datum if made.
+    #[derive(Clone, Copy)]
+    pub enum Lset {
+        Lset(Str, bool, i64, List<kayak_rt::data::DataAt<'static, Sexp>>),
+    }
+
+    impl kayak_rt::data::Variant<0> for Lset {
+        type Fields = (Str, bool, i64, List<kayak_rt::data::DataAt<'static, Sexp>>,);
+        #[inline(always)]
+        fn tag() -> &'static kayak_rt::SymObj {
+            kayak_rt::tag_lit!("lset")
+        }
+    }
+
+    #[allow(non_snake_case)]
+    impl Lset {
+        #[inline(always)]
+        pub fn __is_Lset(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+            w.is::<0>()
+        }
+        #[inline(always)]
+        pub fn __Lset(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
+            w.fields::<0>()
+        }
+    }
+
+    impl kayak_rt::data::Datatype for Lset {
+        #[inline]
+        fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
+            if w.is::<0>() {
+                let (f0, f1, f2, f3,) = w.fields::<0>();
+                Self::Lset(f0, f1, f2, f3)
+            } else {
+                kayak_rt::data::no_variant()
+            }
+        }
+        fn reach<'a>(w: kayak_rt::data::DataAt<'a, Self>, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
+            if w.is::<0>() { return t.reach(w.obj::<0>()); }
+        }
+        fn has(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+            if w.is::<0>() { return true; }
+            let _ = w;
+            false
+        }
+    }
+
+    pub fn lset(f0: Str, f1: bool, f2: i64, f3: List<kayak_rt::data::DataAt<'static, Sexp>>) -> kayak_rt::data::DataAt<'static, Lset> {
+        kayak_rt::data::data_heap::<Lset, 0>((f0, f1, f2, f3,))
+    }
+
+    /// Keys `ks`, the expressions numbered from `k`, each with its keyed
+    /// form of `datums` if made.
+    pub fn lsets_of(mut ks: List<kayak_rt::data::DataAt<'static, Lkey>>, mut datums: Sexps, mut k: i64, mut acc: List<kayak_rt::data::DataAt<'static, Lset>>) -> Product_11_12<List<kayak_rt::data::DataAt<'static, Lset>>, i64> {
+        loop {
+            if null_p(ks) {
+                return Product_11_12(acc, k);
+            } else {
+                let tagcase_ = car(ks);
+                if Lkey::__is_Lkey(tagcase_) {
+                    let (n, same, fp,) = Lkey::__Lkey(tagcase_);
+                    (ks, datums, k, acc) = (cdr(ks), if null_p(datums) {
+                        nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+                    } else {
+                        cdr(datums)
+                    }, if string_eq_p(n, str_lit!("")) {
+                        i64_plus(k, 1i64)
+                    } else {
+                        k
+                    }, kayak_rt::heap_cons(lset(if string_eq_p(n, str_lit!("")) {
+                        string_append(str_lit!("#expr"), i64_to_string(k))
+                    } else {
+                        n
+                    }, same, fp, if null_p(datums) {
+                        nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+                    } else {
+                        kayak_rt::heap_cons(second(items(car(datums))), kayak_rt::nil())
+                    }), acc));
+                    continue;
+                } else { kayak_rt::data::no_variant() }
+            }
+        }
+    }
+
+    /// Every key in order, of the entries before, made, and after.
+    pub fn lsets_all(mut pre: List<kayak_rt::data::DataAt<'static, Lent>>, mut mid: List<kayak_rt::data::DataAt<'static, Lmade>>, mut post: List<kayak_rt::data::DataAt<'static, Lent>>, mut k: i64, mut acc: List<kayak_rt::data::DataAt<'static, Lset>>) -> List<kayak_rt::data::DataAt<'static, Lset>> {
+        loop {
+            if not(null_p(pre)) {
+                let r = lsets_of(lent_keys(car(pre)), nil::<kayak_rt::data::DataAt<'static, Sexp>>(), k, acc);
+                (pre, k, acc) = (cdr(pre), r.1, r.0);
+                continue;
+            } else if not(null_p(mid)) {
+                let tagcase_ = car(mid);
+                if Lmade::__is_Lmade(tagcase_) {
+                    let (e, rs, xs,) = Lmade::__Lmade(tagcase_);
+                    let r = lsets_of(lent_keys(e), xs, k, acc);
+                    (mid, k, acc) = (cdr(mid), r.1, r.0);
+                    continue;
+                } else { kayak_rt::data::no_variant() }
+            } else if not(null_p(post)) {
+                let r = lsets_of(lent_keys(car(post)), nil::<kayak_rt::data::DataAt<'static, Sexp>>(), k, acc);
+                (post, k, acc) = (cdr(post), r.1, r.0);
+                continue;
+            } else {
+                return reverse(acc);
+            }
+        }
+    }
+
+    // The last load's keys: each key's fingerprint, and its position and
+    // one (`fmap`s, 0 none).
+    pub fn old_keyed(mut ss: List<kayak_rt::data::DataAt<'static, Lset>>, mut i: i64, mut fps: kayak_rt::data::DataAt<'static, Fmap>, mut ats: kayak_rt::data::DataAt<'static, Fmap>) -> Product_11_12<kayak_rt::data::DataAt<'static, Fmap>, kayak_rt::data::DataAt<'static, Fmap>> {
+        loop {
+            if null_p(ss) {
+                return Product_11_12(fps, ats);
+            } else {
+                let tagcase_ = car(ss);
+                if Lset::__is_Lset(tagcase_) {
+                    let (k, same, fp, ds,) = Lset::__Lset(tagcase_);
+                    let at = if same {
+                        i64_minus(i, 1i64)
+                    } else {
+                        i
+                    };
+                    (ss, i, fps, ats) = (cdr(ss), i64_plus(at, 1i64), queries::fmap_put(fps, k, fp), queries::fmap_put(ats, k, i64_plus(at, 1i64)));
+                    continue;
+                } else { kayak_rt::data::no_variant() }
+            }
+        }
+    }
+
+    // Whether each key not made this run is as it was: its fingerprint the
+    // last load's for its key (else its form, `form PATH K`, would be set,
+    // of a datum not made).
+    pub fn lsets_as_were_p(mut ss: List<kayak_rt::data::DataAt<'static, Lset>>, mut fps: kayak_rt::data::DataAt<'static, Fmap>) -> bool {
+        loop {
+            if null_p(ss) {
+                return true;
+            } else if {
+                let tagcase_ = car(ss);
+                if Lset::__is_Lset(tagcase_) {
+                    let (k, same, fp, ds,) = Lset::__Lset(tagcase_);
+                    (null_p(ds) && not(i64_eq(queries::fmap_get(fps, k), fp)))
+                } else { kayak_rt::data::no_variant() }
+            } {
+                return false;
+            } else {
+                ss = cdr(ss);
+                continue;
+            }
+        }
+    }
+
+    /// As `kc-set-forms!`, of keys whose last fingerprints and positions
+    /// are `fps` and `ats`: a form made, its `form` and `lform` if its
+    /// fingerprint is new; each its position if it moved. The summary
+    /// (`fsum PATH`) given back.
+    pub fn lsets_set_x(mut d: Db, mut path: Str, mut ss: List<kayak_rt::data::DataAt<'static, Lset>>, mut i: i64, mut fps: kayak_rt::data::DataAt<'static, Fmap>, mut ats: kayak_rt::data::DataAt<'static, Fmap>, mut acc: Sexps) -> Sexps {
+        loop {
+            if null_p(ss) {
+                return reverse(acc);
+            } else {
+                let tagcase_ = car(ss);
+                if Lset::__is_Lset(tagcase_) {
+                    let (k, same, fp, ds,) = Lset::__Lset(tagcase_);
+                    let at = if same {
+                        i64_minus(i, 1i64)
+                    } else {
+                        i
+                    };
+                    if (not(null_p(ds)) && not(i64_eq(queries::fmap_get(fps, k), fp))) {
+                        db_set_x(d, key2(str_lit!("form"), path, k), kc_datum(car(ds)), 0i64);
+                        db_set_x(d, key2(str_lit!("lform"), path, k), kc_located_short(car(ds)), 0i64)
+                    } else {
+                        ()
+                    };
+                    if not(i64_eq(queries::fmap_get(ats, k), i64_plus(at, 1i64))) {
+                        db_set_x(d, key2(str_lit!("position"), path, k), i64_to_string(at), 0i64)
+                    } else {
+                        ()
+                    };
+                    (ss, i, acc) = (cdr(ss), i64_plus(at, 1i64), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(str(k, str_lit!(""), 0i64), kayak_rt::heap_cons(num(at, str_lit!(""), 0i64), kayak_rt::heap_cons(num(fp, str_lit!(""), 0i64), kayak_rt::nil()))), str_lit!(""), 0i64, 0i64), acc));
+                    continue;
+                } else { kayak_rt::data::no_variant() }
+            }
+        }
+    }
+
+    /// Each made form's `cform`s from index `i`, `old` the last
+    /// fingerprints there: set where new (`kc-set-cforms!`), each kept
+    /// for the check as made (`db-fresh-put!`).
+    pub fn cforms_set_x(d: Db, path: Str, ms: List<kayak_rt::data::DataAt<'static, Lmade>>, i: i64, old: List<i64>) -> () {
+        if null_p(ms) {
+            ()
+        } else {
+            let tagcase_ = car(ms);
+            if Lmade::__is_Lmade(tagcase_) {
+                let (e, rs, xs,) = Lmade::__Lmade(tagcase_);
+                cforms_set_each_x(d, path, ms, rs, lent_cfps(e), i, old)
+            } else { kayak_rt::data::no_variant() }
+        }
+    }
+
+    pub fn cforms_set_each_x(mut d: Db, mut path: Str, mut ms: List<kayak_rt::data::DataAt<'static, Lmade>>, mut rs: Sexps, mut fps: List<i64>, mut i: i64, mut old: List<i64>) -> () {
+        loop {
+            if null_p(rs) {
+                return cforms_set_x(d, path, cdr(ms), i, old);
+            } else {
+                if (not(null_p(old)) && i64_eq(car(old), car(fps))) {
+                    ()
+                } else {
+                    db_set_data_fp_x(d, key2(str_lit!("cform"), path, i64_to_string(i)), kc_located_short_datum(car(rs)), car(fps), 0i64)
+                };
+                db_fresh_put_x(d, car(fps), car(rs));
+                (rs, fps, i, old) = (cdr(rs), cdr(fps), i64_plus(i, 1i64), if null_p(old) {
+                    nil::<i64>()
+                } else {
+                    cdr(old)
+                });
+                continue;
+            }
+        }
+    }
+
+    pub fn lents_drop_fps(mut xs: List<i64>, mut n: i64) -> List<i64> {
+        loop {
+            if (i64_lt_eq(n, 0i64) || null_p(xs)) {
+                return xs;
+            } else {
+                (xs, n) = (cdr(xs), i64_minus(n, 1i64));
+                continue;
+            }
+        }
+    }
+
+    #[inline]
+    pub fn lents_cfps(es: List<kayak_rt::data::DataAt<'static, Lent>>) -> List<i64> {
+        concat(map(kayak_rt::as_proc(lent_cfps), es))
+    }
+
+    // The summary of a plain program's entries, of its text's fingerprint:
+    // `plain TEXTFP`, then a line each (`lent-text`).
+    pub fn lsum_text(tfp: i64, es: List<kayak_rt::data::DataAt<'static, Lent>>) -> Str {
+        string_list_append(kayak_rt::heap_cons(str_lit!("plain "), kayak_rt::heap_cons(i64_to_string(tfp), concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), e: kayak_rt::data::DataAt<'static, Lent>| {
+            the::<Strings>(kayak_rt::heap_cons(str_lit!("\n"), kayak_rt::heap_cons(lent_text(e), kayak_rt::nil())))
+        })), es)))))
+    }
+
+    #[inline]
+    pub fn text_fp(t: Str) -> i64 {
+        queries::fnv_string(t, queries::fnv_offset())
+    }
+
+    // The inputs of a plain program's forms (`kc-load-forms!`'s), its
+    // entries `pre`, `made`, `post` (those not made as they were, but where
+    // they are), the last load's `old`; `#f`, nothing set, if a form not
+    // made would need its datum (a key's fingerprint not as it was, a
+    // `cform` at another index).
+    pub fn kc_plain_set_x(d: Db, path: Str, text: Str, pre: List<kayak_rt::data::DataAt<'static, Lent>>, made: List<kayak_rt::data::DataAt<'static, Lmade>>, post: List<kayak_rt::data::DataAt<'static, Lent>>, old: List<kayak_rt::data::DataAt<'static, Lent>>) -> bool {
+        let ents = onto(pre, onto(map(kayak_rt::as_proc(lmade_ent), made), post));
+        let sets = lsets_all(pre, made, post, 0i64, nil::<kayak_rt::data::DataAt<'static, kc_front::Lset>>());
+        let olds = lsets_all(old, nil::<kayak_rt::data::DataAt<'static, kc_front::Lmade>>(), nil::<kayak_rt::data::DataAt<'static, kc_front::Lent>>(), 0i64, nil::<kayak_rt::data::DataAt<'static, kc_front::Lset>>());
+        let ok = old_keyed(olds, 0i64, fm_none(), fm_none());
+        let cfps = lents_cfps(ents);
+        let ocfps = lents_cfps(old);
+        if (not(lsets_as_were_p(sets, ok.0)) || (not(null_p(post)) && not(i64_eq(lents_sum(map(kayak_rt::as_proc(lmade_ent), made), 0i64), i64_minus(size(ocfps), i64_plus(lents_sum(pre, 0i64), lents_sum(post, 0i64))))))) {
+            false
+        } else {
+            let (keys, okeys) = (map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), s: kayak_rt::data::DataAt<'static, Lset>| {
+                let tagcase_ = s;
+                if Lset::__is_Lset(tagcase_) {
+                    let (k, same, fp, ds,) = Lset::__Lset(tagcase_);
+                    k
+                } else { kayak_rt::data::no_variant() }
+            })), sets), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), s: kayak_rt::data::DataAt<'static, Lset>| {
+                let tagcase_ = s;
+                if Lset::__is_Lset(tagcase_) {
+                    let (k, same, fp, ds,) = Lset::__Lset(tagcase_);
+                    k
+                } else { kayak_rt::data::no_variant() }
+            })), olds));
+            db_set_x(d, key1(str_lit!("text"), path), text, 0i64);
+            kc_fplaces_set_x(d, path, kayak_rt::heap_cons(kc_tops(path, kc_tops_made(map(kayak_rt::as_proc(lent_name), ents), map(kayak_rt::as_proc(lent_start), ents), map(kayak_rt::as_proc(lent_line), ents), nil::<kayak_rt::data::DataAt<'static, kc_front::KcTop>>())), kayak_rt::nil()));
+            cforms_set_x(d, path, made, lents_sum(pre, 0i64), lents_drop_fps(ocfps, lents_sum(pre, 0i64)));
+            db_set_data_x(d, key1(str_lit!("checks"), path), lst(kayak_rt::heap_cons(num(size(cfps), str_lit!(""), 0i64), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), c: i64| {
+                num(c, str_lit!(""), 0i64)
+            })), cfps)), str_lit!(""), 0i64, 0i64), 0i64);
+            db_set_data_x(d, key1(str_lit!("fsum"), path), lst(lsets_set_x(d, path, sets, 0i64, ok.0, ok.1, nil::<kayak_rt::data::DataAt<'static, Sexp>>()), str_lit!(""), 0i64, 0i64), 0i64);
+            kc_unset_forms_x(d, path, filter(kayak_rt::as_proc(kayak_rt::closure1s((keys,), |(keys,), k: Str| {
+                not(string_member_p(k, keys))
+            })), okeys));
+            db_set_x(d, key1(str_lit!("keys"), path), string_append(str_lit!("("), string_append(words_of(keys), str_lit!(")"))), 0i64);
+            db_set_x(d, key1(str_lit!("lsum"), path), lsum_text(text_fp(text), ents), 0i64);
+            true
+        }
+    }
+
+    pub fn lents_names_drop(mut xs: List<Str>, mut n: i64) -> List<Str> {
+        loop {
+            if (i64_lt_eq(n, 0i64) || null_p(xs)) {
+                return xs;
+            } else {
+                (xs, n) = (cdr(xs), i64_minus(n, 1i64));
+                continue;
+            }
+        }
+    }
+
+    pub fn lents_tops_drop(mut xs: List<kayak_rt::data::DataAt<'static, KcTop>>, mut n: i64) -> List<kayak_rt::data::DataAt<'static, KcTop>> {
+        loop {
+            if (i64_lt_eq(n, 0i64) || null_p(xs)) {
+                return xs;
+            } else {
+                (xs, n) = (cdr(xs), i64_minus(n, 1i64));
+                continue;
+            }
+        }
+    }
+
+    // The summary `fsum PATH` of keys `ss` (`kc-set-forms!`'s).
+    pub fn fsum_of(mut ss: List<kayak_rt::data::DataAt<'static, Lset>>, mut i: i64, mut acc: Sexps) -> Sexps {
+        loop {
+            if null_p(ss) {
+                return reverse(acc);
+            } else {
+                let tagcase_ = car(ss);
+                if Lset::__is_Lset(tagcase_) {
+                    let (k, same, fp, ds,) = Lset::__Lset(tagcase_);
+                    let at = if same {
+                        i64_minus(i, 1i64)
+                    } else {
+                        i
+                    };
+                    (ss, i, acc) = (cdr(ss), i64_plus(at, 1i64), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(str(k, str_lit!(""), 0i64), kayak_rt::heap_cons(num(at, str_lit!(""), 0i64), kayak_rt::heap_cons(num(fp, str_lit!(""), 0i64), kayak_rt::nil()))), str_lit!(""), 0i64, 0i64), acc));
+                    continue;
+                } else { kayak_rt::data::no_variant() }
+            }
+        }
+    }
+
+    pub fn lent_shifted(e: kayak_rt::data::DataAt<'static, Lent>, dp: i64, dl: i64) -> kayak_rt::data::DataAt<'static, Lent> {
+        let tagcase_ = e;
+        if Lent::__is_Lent(tagcase_) {
+            let (b, k, s, l, cs, ks,) = Lent::__Lent(tagcase_);
+            lent(b, k, i64_plus(s, dp), i64_plus(l, dl), cs, ks)
+        } else { kayak_rt::data::no_variant() }
+    }
+
+    #[inline]
+    pub fn form_line(text: Str, f: kayak_rt::data::DataAt<'static, Sexp>) -> i64 {
+        let tagcase_ = f;
+        if Sexp::__is_Lst(tagcase_) {
+            let (xs, fl, l, p,) = Sexp::__Lst(tagcase_);
+            l
+        } else {
+            let other = tagcase_;
+            kc_lines_before(text, 0i64, datum_pos(f), 1i64)
+        }
+    }
+
+    pub fn names_as_were_p(mut es: List<kayak_rt::data::DataAt<'static, Lent>>, mut ns: List<Str>) -> bool {
+        loop {
+            if null_p(es) {
+                return true;
+            } else if null_p(ns) {
+                return false;
+            } else if string_eq_p(lent_name(car(es)), car(ns)) {
+                (es, ns) = (cdr(es), cdr(ns));
+                continue;
+            } else {
+                return false;
+            }
+        }
+    }
+
+    // A plain program's load of `text` (above), its last `otext`, its
+    // entries `es`: `#f`, nothing set, if it cannot be made of the forms
+    // between the shared prefix and suffix alone.
+    pub fn kc_load_between_x(d: Db, path: Str, text: Str, otext: Str, es: List<kayak_rt::data::DataAt<'static, Lent>>) -> bool {
+        let on = string_length_i64(otext);
+        let nn = string_length_i64(text);
+        let m = if i64_lt(on, nn) {
+            on
+        } else {
+            nn
+        };
+        let pl = kc_prefix_len(otext, text, 0i64, m);
+        let sl = kc_suffix_len(otext, text, on, nn, 0i64, i64_minus(m, pl));
+        let delta = i64_minus(nn, on);
+        let n = size(es);
+        let c = if i64_eq(n, 0i64) {
+            the::<i64>(0i64)
+        } else {
+            lents_first_past(es, 0i64, pl, on)
+        };
+        let z = lents_first_from(lents_drop(es, c), c, i64_minus(on, sl));
+        let pre = lents_take(es, c, nil::<kayak_rt::data::DataAt<'static, kc_front::Lent>>());
+        let post0 = lents_drop(es, z);
+        let ldelta = i64_minus(kc_newlines(text, pl, i64_minus(nn, sl), 0i64), kc_newlines(otext, pl, i64_minus(on, sl), 0i64));
+        let a = if i64_eq(c, 0i64) {
+            the::<i64>(0i64)
+        } else {
+            lent_start(car(lents_drop(es, c)))
+        };
+        let la = if i64_eq(c, 0i64) {
+            the::<i64>(1i64)
+        } else {
+            lent_line(car(lents_drop(es, c)))
+        };
+        let b = if null_p(post0) {
+            the::<i64>(-1i64)
+        } else {
+            i64_plus(lent_start(car(post0)), delta)
+        };
+        let bl = if null_p(post0) {
+            the::<i64>(0i64)
+        } else {
+            i64_plus(lent_line(car(post0)), ldelta)
+        };
+        let got = kc_read_between(text, path, la, a, b, bl, nil::<kayak_rt::data::DataAt<'static, Sexp>>());
+        if null_p(got) {
+            false
+        } else {
+            let fs = car(got);
+            if not(all_p(kayak_rt::as_proc(kayak_rt::closure1s((path,), |(path,), f: kayak_rt::data::DataAt<'static, Sexp>| {
+                (kc_plain_read_p(f, path) && kc_plain_made_p(with_loads(kayak_rt::heap_cons(f, kayak_rt::nil()), path, nil::<kayak_rt::data::DataAt<'static, Filed>>())))
+            })), fs)) {
+                false
+            } else {
+                let post = map(kayak_rt::as_proc(kayak_rt::closure1s((delta, ldelta,), |(delta, ldelta,), e: kayak_rt::data::DataAt<'static, Lent>| {
+                    lent_shifted(e, delta, ldelta)
+                })), post0);
+                let mbases = map(kayak_rt::as_proc(kc_name_base), fs);
+                let names = kc_names_of(onto(map(kayak_rt::as_proc(lent_base), pre), onto(mbases, map(kayak_rt::as_proc(lent_base), post))), fm_none(), nil::<Str>());
+                let mnames = lents_names_drop(names, size(pre));
+                if not((names_as_were_p(pre, names) && names_as_were_p(post, lents_names_drop(mnames, size(fs))))) {
+                    false
+                } else {
+                    let tops = kc_tops_made(names, onto(map(kayak_rt::as_proc(lent_start), pre), onto(map(kayak_rt::as_proc(datum_pos), fs), map(kayak_rt::as_proc(lent_start), post))), onto(map(kayak_rt::as_proc(lent_line), pre), onto(map(kayak_rt::as_proc(kayak_rt::closure1s((text,), |(text,), f: kayak_rt::data::DataAt<'static, Sexp>| {
+                        form_line(text, f)
+                    })), fs), map(kayak_rt::as_proc(lent_line), post))), nil::<kayak_rt::data::DataAt<'static, kc_front::KcTop>>());
+                    let ts = kayak_rt::heap_cons(kc_tops(path, tops), kayak_rt::nil());
+                    let made = kc_lmades(fs, mbases, path, ts, lents_tops_drop(tops, size(pre)), lents_exprs(pre, 0i64), nil::<kayak_rt::data::DataAt<'static, kc_front::Lmade>>()).0;
+                    kc_plain_set_x(d, path, text, pre, made, post, es)
+                }
+            }
+        }
+    }
+
+    // `kc-load-plain! PATH TEXT` (C698): the file `PATH`'s text loaded as a
+    // plain program's, of the forms an edit touched alone, if the last load
+    // was one's (`lsum PATH`, of the text `text PATH` is); whether it was.
+    // The text as it was, `#t`, as `kc-load-file!` sets nothing then.
+    pub fn kc_load_plain_x(d: Db, path: Str, text: Str) -> bool {
+        let n = db_node(d, key1(str_lit!("lsum"), path));
+        let ls = if null_p(n) {
+            nil::<Str>()
+        } else {
+            text_split(node_value(d, car(n)), '\n')
+        };
+        let head = if null_p(ls) {
+            nil::<Str>()
+        } else {
+            text_split(car(ls), ' ')
+        };
+        let tn = db_node(d, key1(str_lit!("text"), path));
+        if (null_p(head) || null_p(cdr(head)) || not(string_eq_p(car(head), str_lit!("plain"))) || null_p(tn) || not(i64_eq(node_fp(car(tn)), string_to_i64(car(cdr(head)))))) {
+            false
+        } else {
+            let otext = node_value(d, car(tn));
+            if string_eq_p(otext, text) {
+                true
+            } else {
+                kc_load_between_x(d, path, text, otext, map(kayak_rt::as_proc(lent_of_text), cdr(ls)))
+            }
+        }
+    }
+
+    // After a load as any is (`kc-load-file!`) of `text`, its forms `as-read`
+    // (C698): `lsum PATH`, its forms' entries, if the program is plain and its
+    // forms, made one by one, are what the load set (`checks PATH` and `fsum
+    // PATH` of their fingerprints); else `other TEXTFP`, so that the next
+    // load is as any too. Nothing if `lsum` is of this text already.
+    pub fn kc_plain_summary_x(d: Db, path: Str, text: Str, as_read: Sexps) -> () {
+        let tfp = text_fp(text);
+        let n = db_node(d, key1(str_lit!("lsum"), path));
+        let head = if null_p(n) {
+            nil::<Str>()
+        } else {
+            text_split(car(text_split(node_value(d, car(n)), '\n')), ' ')
+        };
+        if (not(null_p(head)) && not(null_p(cdr(head))) && i64_eq(string_to_i64(car(cdr(head))), tfp)) {
+            ()
+        } else {
+            let other = string_append(str_lit!("other "), i64_to_string(tfp));
+            if not(all_p(kayak_rt::as_proc(kayak_rt::closure1s((path,), |(path,), f: kayak_rt::data::DataAt<'static, Sexp>| {
+                (kc_plain_read_p(f, path) && kc_plain_made_p(with_loads(kayak_rt::heap_cons(f, kayak_rt::nil()), path, nil::<kayak_rt::data::DataAt<'static, Filed>>())))
+            })), as_read)) {
+                db_set_x(d, key1(str_lit!("lsum"), path), other, 0i64)
+            } else {
+                let tops = {
+                    let tagcase_ = kc_file_tops_read(path, str_lit!(""), text, as_read);
+                    if KcTops::__is_KcTops(tagcase_) {
+                        let (f, xs,) = KcTops::__KcTops(tagcase_);
+                        xs
+                    } else { kayak_rt::data::no_variant() }
+                };
+                let ts = kayak_rt::heap_cons(kc_tops(path, tops), kayak_rt::nil());
+                let made = kc_lmades(as_read, map(kayak_rt::as_proc(kc_name_base), as_read), path, ts, tops, 0i64, nil::<kayak_rt::data::DataAt<'static, kc_front::Lmade>>()).0;
+                let ents = map(kayak_rt::as_proc(lmade_ent), made);
+                let cfps = lents_cfps(ents);
+                let checks = lst(kayak_rt::heap_cons(num(size(cfps), str_lit!(""), 0i64), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), c: i64| {
+                    num(c, str_lit!(""), 0i64)
+                })), cfps)), str_lit!(""), 0i64, 0i64);
+                let fsum = lst(fsum_of(lsets_all(nil::<kayak_rt::data::DataAt<'static, kc_front::Lent>>(), made, nil::<kayak_rt::data::DataAt<'static, kc_front::Lent>>(), 0i64, nil::<kayak_rt::data::DataAt<'static, kc_front::Lset>>()), 0i64, nil::<kayak_rt::data::DataAt<'static, Sexp>>()), str_lit!(""), 0i64, 0i64);
+                let cn = db_node(d, key1(str_lit!("checks"), path));
+                let r#fn = db_node(d, key1(str_lit!("fsum"), path));
+                db_set_x(d, key1(str_lit!("lsum"), path), if (not(null_p(cn)) && not(null_p(r#fn)) && i64_eq(node_fp(car(cn)), db_datum_fingerprint(checks)) && i64_eq(node_fp(car(r#fn)), db_datum_fingerprint(fsum))) {
+                    lsum_text(tfp, ents)
+                } else {
+                    other
+                }, 0i64)
+            }
+        }
+    }
+
     // `expanded PATH` of a file `kc-load-forms!` set none of: ``.
     #[inline]
     pub fn q_expanded(d: Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, run: kayak_rt::Proc2<'static, Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::data::DataAt<'static, Qresult>>, a_path: Str, a_key: Str) -> Str {
