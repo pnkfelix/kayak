@@ -2,5 +2,6 @@
 ../../kfx/base.kfx
 ../../kfx/read.kfx
 ../../lib/query.kfx
+../../lib/segs.kfx
 ../../lib/db.kfx
 db-verify/app.kfx

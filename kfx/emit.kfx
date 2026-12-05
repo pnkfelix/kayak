@@ -2568,6 +2568,27 @@
      readers, each value made as kfx's Rust makes one (a datatype's by its
      constructor, a sum at its payload's type, a product its struct); a
      recursive part a function of its own (`fxd_N`, hoisted: `put-dec-fns`)."
+    "The kayak-rt function of a little-endian read kfx writes as one
+     (C701): `bytes_s64_le_i64` of `(int->i64 (bytes-s64-ref B (i64->int I)
+     'little))`, `bytes_u32_le_i64` of `bytes-u32-ref`'s; `` if `xs` is no
+     such call, or a name in it is a local's."
+    (define le-read-fn (subr kfx (ctx sexps) string)
+      (lambda (c xs)
+        (let ((plain (lambda ((n string)) (string=? (local-kind n (ctx-locals c)) ""))))
+          (if (and (i64= (size xs) 2) (sym-is? (car xs) "int->i64") (plain "int->i64"))
+              (tagcase (second xs)
+                (lst (ys f l p)
+                  (if (and (i64= (size ys) 4)
+                           (or (sym-is? (car ys) "bytes-s64-ref") (sym-is? (car ys) "bytes-u32-ref"))
+                           (plain (sym-name (car ys)))
+                           (head-is? (third ys) "i64->int") (i64= (size (items (third ys))) 2) (plain "i64->int")
+                           (head-is? (fourth ys) "quote") (i64= (size (items (fourth ys))) 2)
+                           (sym-is? (second (items (fourth ys))) "little"))
+                      (if (sym-is? (car ys) "bytes-s64-ref") "bytes_s64_le_i64" "bytes_u32_le_i64")
+                      ""))
+                (else other ""))
+              ""))))
+
     (define dec-int-of (subr kfx (sexp) i64)
       (lambda (x) (tagcase x (num (k f p) k) (sym (n f p) (string->i64 n)) (else other -1))))
     (define dec-kind-name (subr kfx (i64) string)
@@ -2924,6 +2945,16 @@
                      "FX-26's `string-append` and `append` of more than two (C116):
                       each onto the rest's."
                      (put-call c e (list (car xs) (second xs) (lst (cons (car xs) (cdr (cdr xs))) "" 0 0)) n t acc))
+                    ((not (string=? (le-read-fn c xs) ""))
+                     "`(int->i64 (bytes-s64-ref B (i64->int I) 'little))`, or of
+                      `bytes-u32-ref` (C701): kayak-rt's `i64` read, the same
+                      value, no `int` made between (a segment's reads, lib/db.kfx)."
+                     (let* ((r (items (second xs)))
+                            (acc (put (string-append "kayak_rt::" (string-append (le-read-fn c xs) "(")) acc))
+                            (acc (put-exp c (second r) n (value) acc))
+                            (acc (put ", " acc))
+                            (acc (put-exp c (second (items (third r))) n (value) acc)))
+                       (put ")" acc)))
                     ((not (string=? (fact-with c e "head-unbox ") ""))
                      "A call of a union narrowed to its procedure (C75)."
                      (let* ((acc (put "(kayak_rt::value::unbox_other::<" acc))

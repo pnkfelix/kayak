@@ -881,15 +881,6 @@ pub fn db_guard(f0: Str, f1: List<Str>) -> kayak_rt::data::DataAt<'static, DbGua
     kayak_rt::data::data_heap::<DbGuard, 0>((f0, f1,))
 }
 
-// A file of the database as read and written (kayak-db 9,
-// `docs/research/db-binary.md`): its bytes. A head's and a value's own file
-// are text, decoded where read; a segment's are read where they are, a
-// record a few loads (C674's multi-byte integers), nothing widened. Frozen
-// bytes, a view (C690): a file mapped (`mmap-file`), only the pages read
-// that are touched; a segment built frozen (`letfreeze`); a datum's bytes
-// as `data->bytes` gives them; a slice of any, not copied.
-pub type Dbytes = Bytes;
-
 // A shard of the graph (C472): the keys of one group, a key's first
 // argument (a file's path, most) or its query's name, and their nodes. Its
 // group's hash, by which the head names it; where it is (kayak-db 5): its
@@ -1189,7 +1180,7 @@ pub type Reader = kayak_rt::Proc1<'static, Str, Dbytes>;
 // queries being run, the innermost first; for each durability, 0 to 3, the
 // revision an input of it or more last changed in; how many times a body
 // has run, and whose (for tests and measures).
-pub type Db = Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<Reader>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<Sexps>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>;
+pub type Db = Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<Reader>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<Sexps>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>>;
 
 // What runs a query: given the database and a key, its value.
 
@@ -2905,39 +2896,10 @@ pub fn bytes_none() -> Dbytes {
 }
 
 #[inline]
-pub fn bytes_count(b: Dbytes) -> i64 {
-    int_to_i64(bytes_length(b))
-}
-
-// Bytes as text (UTF-8); `` if they are none.
-#[inline]
-pub fn db_bytes_text(b: Dbytes) -> Str {
-    let tagcase_ = bytes_to_utf8(b);
-    let tag_ = kayak_rt::sum_tag(tagcase_);
-    if tag_ == const { kayak_rt::tag_hash("text") } {
-        let u: Utf8 = kayak_rt::sum_payload::<Utf8>(tagcase_);
-        utf8_to_string(u)
-    } else if tag_ == const { kayak_rt::tag_hash("bad") } {
-        let k: Int = kayak_rt::sum_payload::<Int>(tagcase_);
-        str_lit!("")
-    } else { unreachable!() }
-}
-
-#[inline]
 pub fn db_text_bytes(t: Str) -> Dbytes {
     the::<Dbytes>({
         the::<Bytes>(utf8_to_bytes(string_to_utf8(t)))
     })
-}
-
-#[inline]
-pub fn b_u32(b: Dbytes, at: i64) -> i64 {
-    int_to_i64(bytes_u32_ref(b, i64_to_int(at), kayak_rt::sym_lit!("little")))
-}
-
-#[inline]
-pub fn b_s64(b: Dbytes, at: i64) -> i64 {
-    int_to_i64(bytes_s64_ref(b, i64_to_int(at), kayak_rt::sym_lit!("little")))
 }
 
 // A segment's bytes as it is built (C690): at the region of a `letfreeze`,
@@ -2953,32 +2915,6 @@ pub fn b_s64_set_x<'w>(b: BytesAt<'w>, at: i64, x: i64) -> () {
     bytevector_s64_set_x(b, i64_to_int(at), i64_to_int(x), kayak_rt::sym_lit!("little"))
 }
 
-// The text of `len` bytes at `at`.
-#[inline]
-pub fn b_slice_text(b: Dbytes, at: i64, len: i64) -> Str {
-    db_bytes_text(bytes_slice(b, i64_to_int(at), i64_to_int(i64_plus(at, len))))
-}
-
-// `len` bytes at `at`, a view (C690: not copied).
-#[inline]
-pub fn b_slice(b: Dbytes, at: i64, len: i64) -> Dbytes {
-    bytes_slice(b, i64_to_int(at), i64_to_int(i64_plus(at, len)))
-}
-
-/// Where the first `\n` from `i` is; -1 if none.
-pub fn seg_nl(mut b: Dbytes, mut i: i64, mut n: i64) -> i64 {
-    loop {
-        if i64_gt_eq(i, n) {
-            return -1i64;
-        } else if i64_eq(int_to_i64(u8_to_int(bytes_u8_ref(b, i64_to_int(i)))), 10i64) {
-            return i;
-        } else {
-            i = i64_plus(i, 1i64);
-            continue;
-        }
-    }
-}
-
 // A segment's first line, as kayak-db 8's: `(kayak-shard 9 NEXT VLEN KIND
 // NAME ...)`, `VLEN` its values' bytes; `` if it is no shard's.
 #[inline]
@@ -2988,54 +2924,6 @@ pub fn seg_head_line(b: Dbytes) -> Str {
         str_lit!("")
     } else {
         b_slice_text(b, 0i64, e)
-    }
-}
-
-// Where a segment's directory is, past its first line: eight `s64`s, where
-// its values, keys, other groups' reads, records, reads and index begin,
-// where it ends, and its count of records.
-#[inline]
-pub fn seg_dir(b: Dbytes) -> i64 {
-    i64_plus(seg_nl(b, 0i64, bytes_count(b)), 1i64)
-}
-
-#[inline]
-pub fn seg_at(b: Dbytes, dir: i64, k: i64) -> i64 {
-    b_s64(b, i64_plus(dir, i64_star(8i64, k)))
-}
-
-#[inline]
-pub fn seg_count(b: Dbytes, dir: i64) -> i64 {
-    seg_at(b, dir, 7i64)
-}
-
-// Record `r`'s offset: 64 bytes each, by place (`db-binary.md`): place,
-// flags, verified, changed, fingerprint, its value's offset and length, its
-// key's, its first read's index and count.
-#[inline]
-pub fn rec_at(b: Dbytes, dir: i64, r: i64) -> i64 {
-    i64_plus(seg_at(b, dir, 3i64), i64_star(64i64, r))
-}
-
-/// The record of place `p` among records `lo` to `hi`, by halves; -1 if
-/// none.
-pub fn rec_of_place(mut b: Dbytes, mut dir: i64, mut lo: i64, mut hi: i64, mut p: i64) -> i64 {
-    loop {
-        if i64_gt_eq(lo, hi) {
-            return -1i64;
-        } else {
-            let mid = i64_plus(lo, i64_quotient(i64_minus(hi, lo), 2i64));
-            let q = b_u32(b, rec_at(b, dir, mid));
-            if i64_eq(q, p) {
-                return mid;
-            } else if i64_lt(q, p) {
-                lo = i64_plus(mid, 1i64);
-                continue;
-            } else {
-                hi = mid;
-                continue;
-            }
-        }
     }
 }
 
@@ -3049,48 +2937,11 @@ pub fn key_of_text(t: Str) -> kayak_rt::data::DataAt<'static, Sexp> {
     } else { kayak_rt::data::no_variant() }
 }
 
-// Record `r`'s key's text.
-pub fn rec_key_text(b: Dbytes, dir: i64, r: i64) -> Str {
-    let at = rec_at(b, dir, r);
-    b_slice_text(b, i64_plus(seg_at(b, dir, 1i64), b_u32(b, i64_plus(at, 40i64))), b_u32(b, i64_plus(at, 44i64)))
-}
-
 // Record `r`'s key and its text.
 #[inline]
 pub fn rec_key(b: Dbytes, dir: i64, r: i64) -> Product_11_12<kayak_rt::data::DataAt<'static, Sexp>, Str> {
     let t = rec_key_text(b, dir, r);
     Product_11_12(key_of_text(t), t)
-}
-
-/// The first index entry from `lo`, before `hi`, whose hash is at least
-/// `h` (16 bytes each, by hash).
-pub fn ix_first(mut b: Dbytes, mut ix: i64, mut lo: i64, mut hi: i64, mut h: i64) -> i64 {
-    loop {
-        if i64_gt_eq(lo, hi) {
-            return lo;
-        } else {
-            let mid = i64_plus(lo, i64_quotient(i64_minus(hi, lo), 2i64));
-            if i64_lt(b_s64(b, i64_plus(ix, i64_star(16i64, mid))), h) {
-                lo = i64_plus(mid, 1i64);
-                continue;
-            } else {
-                hi = mid;
-                continue;
-            }
-        }
-    }
-}
-
-/// The places of the entries from `j` whose hash is `h`.
-pub fn ix_places(mut b: Dbytes, mut ix: i64, mut j: i64, mut count: i64, mut h: i64, mut acc: List<i64>) -> List<i64> {
-    loop {
-        if (i64_gt_eq(j, count) || not(i64_eq(b_s64(b, i64_plus(ix, i64_star(16i64, j))), h))) {
-            return acc;
-        } else {
-            (j, acc) = (i64_plus(j, 1i64), kayak_rt::heap_cons(b_u32(b, i64_plus(i64_plus(ix, i64_star(16i64, j)), 8i64)), acc));
-            continue;
-        }
-    }
 }
 
 /// The other groups' keys a segment's records read (kayak-db 5's
@@ -3163,12 +3014,6 @@ pub fn rec_node(b: Dbytes, dir: i64, r: i64, key: kayak_rt::data::DataAt<'static
         v_none()
     };
     node(key, i64_eq(i64_and(flags, 1i64), 1i64), b_s64(b, i64_plus(at, 8i64)), b_s64(b, i64_plus(at, 16i64)), b_s64(b, i64_plus(at, 24i64)), rec_deps(b, seg_at(b, dir, 4i64), b_u32(b, i64_plus(at, 48i64)), b_u32(b, i64_plus(at, 52i64)), sh, foreign, nil::<kayak_rt::data::DataAt<'static, DbDep>>()), i64_and(i64_shr(flags, int_lit(4)), 15i64), val)
-}
-
-// A value in a segment's values: its text.
-#[inline]
-pub fn seg_value_text(b: Dbytes, o: i64, len: i64) -> Str {
-    b_slice_text(b, i64_plus(seg_at(b, seg_dir(b), 0i64), o), len)
 }
 
 // A datum's bytes (kayak-db 10, C685: `data->bytes` of a `sexp`) read
@@ -4341,13 +4186,6 @@ pub fn chain_names(mut gs: List<Str>, mut k: i64, mut acc: List<Str>) -> List<St
     }
 }
 
-// A key's hash in a segment's index (kayak-db 8): its text's FNV-1a, its
-// sign cleared.
-#[inline]
-pub fn key_hash(t: Str) -> i64 {
-    i64_and(queries::fnv_string(t, queries::fnv_offset()), 9223372036854775807i64)
-}
-
 // Segment `b` of shard `n` opened (kayak-db 9): its directory found, its
 // other groups' reads read; its keys and records not.
 #[inline]
@@ -4889,9 +4727,9 @@ pub fn db_node_read_x(d: Db, i: i64) -> () {
 }
 
 pub fn db_make() -> Db {
-    Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh(the::<Ref<i64>>(kayak_rt::heap_new(1i64)), the::<Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>>(kayak_rt::heap_new(the::<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>(make_array(int_lit(0), the::<Array<List<kayak_rt::data::DataAt<'static, Node>>>>(make_array(int_lit(0), nil::<kayak_rt::data::DataAt<'static, Node>>())))))), the::<Ref<kayak_rt::data::DataAt<'static, Imap>>>(kayak_rt::heap_new(im_none())), the::<Ref<kayak_rt::data::DataAt<'static, Ktab>>>(kayak_rt::heap_new(ktab_made(64i64))), the::<Ref<kayak_rt::data::DataAt<'static, Smap>>>(kayak_rt::heap_new(sm_none())), the::<Ref<kayak_rt::data::DataAt<'static, Kmap>>>(kayak_rt::heap_new(km_none())), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<Reader>>(kayak_rt::heap_new(kayak_rt::closure1((), |(), name: Str| {
+    Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos(the::<Ref<i64>>(kayak_rt::heap_new(1i64)), the::<Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>>(kayak_rt::heap_new(the::<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>(make_array(int_lit(0), the::<Array<List<kayak_rt::data::DataAt<'static, Node>>>>(make_array(int_lit(0), nil::<kayak_rt::data::DataAt<'static, Node>>())))))), the::<Ref<kayak_rt::data::DataAt<'static, Imap>>>(kayak_rt::heap_new(im_none())), the::<Ref<kayak_rt::data::DataAt<'static, Ktab>>>(kayak_rt::heap_new(ktab_made(64i64))), the::<Ref<kayak_rt::data::DataAt<'static, Smap>>>(kayak_rt::heap_new(sm_none())), the::<Ref<kayak_rt::data::DataAt<'static, Kmap>>>(kayak_rt::heap_new(km_none())), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<Reader>>(kayak_rt::heap_new(kayak_rt::closure1((), |(), name: Str| {
         bytes_none()
-    }))), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<List<kayak_rt::data::DataAt<'static, Frame>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, Frame>>())), the::<Ref<kayak_rt::data::DataAt<'static, Imap>>>(kayak_rt::heap_new(im_none())), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<Str>>(kayak_rt::heap_new(str_lit!(""))), the::<Ref<List<i64>>>(kayak_rt::heap_new(zeros(durabilities()))), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<Sexps>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, Sexp>>())), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, DbGuard>>())), the::<Ref<List<i64>>>(kayak_rt::heap_new(nil::<i64>())), the::<Ref<List<i64>>>(kayak_rt::heap_new(nil::<i64>())), the::<Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, ShardChain>>())), the::<Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, ShardSegs>>())), the::<Ref<kayak_rt::data::DataAt<'static, Pmap>>>(kayak_rt::heap_new(pm_none())), the::<Ref<kayak_rt::data::DataAt<'static, Pmap>>>(kayak_rt::heap_new(pm_none())))
+    }))), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<List<kayak_rt::data::DataAt<'static, Frame>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, Frame>>())), the::<Ref<kayak_rt::data::DataAt<'static, Imap>>>(kayak_rt::heap_new(im_none())), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<Str>>(kayak_rt::heap_new(str_lit!(""))), the::<Ref<List<i64>>>(kayak_rt::heap_new(zeros(durabilities()))), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<Sexps>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, Sexp>>())), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, DbGuard>>())), the::<Ref<List<i64>>>(kayak_rt::heap_new(nil::<i64>())), the::<Ref<List<i64>>>(kayak_rt::heap_new(nil::<i64>())), the::<Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, ShardChain>>())), the::<Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, ShardSegs>>())), the::<Ref<kayak_rt::data::DataAt<'static, Pmap>>>(kayak_rt::heap_new(pm_none())), the::<Ref<kayak_rt::data::DataAt<'static, Pmap>>>(kayak_rt::heap_new(pm_none())), the::<Ref<kayak_rt::data::DataAt<'static, Mindex>>>(kayak_rt::heap_new(mi_none())))
 }
 
 #[inline]
@@ -5211,6 +5049,44 @@ pub fn db_side(d: Db, k: Str) -> Str {
 pub fn db_side_put_x(d: Db, k: Str, text: Str) -> () {
     let key = key1(str_lit!("%side"), k);
     db_put_x(d, db_id(d, key), node(key, true, 0i64, 0i64, queries::fnv_string(text, queries::fnv_offset()), nil::<kayak_rt::data::DataAt<'static, DbDep>>(), 0i64, v_text(text)))
+}
+
+// The check's memos (C701), each a node of its file's group, `(%memo PATH
+// K)`, its text the memo's: an input no query reads, as `db-side-put!`'s,
+// read where it is by the check (`store-at`, lib/segs.kfx), so that a run
+// reads and writes only the memos it asks for and makes.
+#[inline]
+pub fn db_memo_prefix(path: Str) -> Str {
+    string_append(str_lit!("(%memo "), string_append(key_text(str(path, str_lit!(""), 0i64)), str_lit!(" ")))
+}
+
+#[inline]
+pub fn db_memo_path_hash(path: Str) -> i64 {
+    queries::fnv_string(path, queries::fnv_offset())
+}
+
+// The memos written since the database was opened (`mstore`'s).
+#[inline]
+pub fn db_memos_recent(d: Db) -> kayak_rt::data::DataAt<'static, Mindex> {
+    get(d.28)
+}
+
+pub fn db_memos_put_x(mut d: Db, mut path: Str, mut ms: List<kayak_rt::data::DataAt<'static, Memo>>) -> () {
+    loop {
+        if null_p(ms) {
+            return ();
+        } else {
+            let tagcase_ = car(ms);
+            if Memo::__is_Memo(tagcase_) {
+                let (k, text,) = Memo::__Memo(tagcase_);
+                let key = lst(kayak_rt::heap_cons(sym(str_lit!("%memo"), str_lit!(""), 0i64), kayak_rt::heap_cons(str(path, str_lit!(""), 0i64), kayak_rt::heap_cons(num(k, str_lit!(""), 0i64), kayak_rt::nil()))), str_lit!(""), 0i64, 0i64);
+                db_put_x(d, db_id(d, key), node(key, true, 0i64, 0i64, queries::fnv_string(text, queries::fnv_offset()), nil::<kayak_rt::data::DataAt<'static, DbDep>>(), 0i64, v_text(text)));
+                set(d.28, queries::memo_index_onto(kayak_rt::heap_cons(memo(queries::fnv_i64(k, db_memo_path_hash(path)), text), kayak_rt::nil()), get(d.28)));
+                ms = cdr(ms);
+                continue;
+            } else { kayak_rt::data::no_variant() }
+        }
+    }
 }
 
 // Input `k` set to `text`, of durability `du`: a new revision if its value

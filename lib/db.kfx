@@ -123,15 +123,6 @@
  TODO.md §62): `db-guard!`."
 (define-datatype db-guard (db-guard string (listof string acyclic)))
 
-"A file of the database as read and written (kayak-db 9,
- `docs/research/db-binary.md`): its bytes. A head's and a value's own file
- are text, decoded where read; a segment's are read where they are, a
- record a few loads (C674's multi-byte integers), nothing widened. Frozen
- bytes, a view (C690): a file mapped (`mmap-file`), only the pages read
- that are touched; a segment built frozen (`letfreeze`); a datum's bytes
- as `data->bytes` gives them; a slice of any, not copied."
-(define-type dbytes bytes)
-
 "A shard of the graph (C472): the keys of one group, a key's first
  argument (a file's path, most) or its query's name, and their nodes. Its
  group's hash, by which the head names it; where it is (kayak-db 5): its
@@ -212,7 +203,10 @@
              ;; Data the caller made this run of inputs it knows are as they
              ;; were, by their keys' hashes and fingerprints (C686,
              ;; `db-data-as-was!`, `db-data-known`): no node looked at.
-             (fresh (ref pmap @q))))
+             (fresh (ref pmap @q))
+             ;; The check's memos written since opened (C701), which the
+             ;; segments read then have not, by key and file (lib/segs.kfx).
+             (memos (ref mindex @q))))
 
 "What runs a query: given the database and a key, its value."
 "What a query's body gives (C661): its value as text, or as a datum.
@@ -889,13 +883,7 @@
 
 
 (define bytes-none (subr kfx () dbytes) (lambda () #u8()))
-(define bytes-count (subr kfx (dbytes) i64) (lambda (b) (int->i64 (bytes-length b))))
-"Bytes as text (UTF-8); `` if they are none."
-(define db-bytes-text (subr kfx (dbytes) string)
-  (lambda (b) (tagcase (bytes->utf8 b) (text u (utf8->string u)) (bad k ""))))
 (define db-text-bytes (subr qe (string) dbytes) (lambda (t) (the dbytes (letfreeze r (the (bytevectorof r) (utf8->bytes (string->utf8 t)))))))
-(define b-u32 (subr kfx (dbytes i64) i64) (lambda (b at) (int->i64 (bytes-u32-ref b (i64->int at) 'little))))
-(define b-s64 (subr kfx (dbytes i64) i64) (lambda (b at) (int->i64 (bytes-s64-ref b (i64->int at) 'little))))
 "A segment's bytes as it is built (C690): at the region of a `letfreeze`,
  frozen when it is whole."
 (define-effect bw (maxeff (read @globals) spin))
@@ -903,55 +891,12 @@
   (lambda (b at x) (bytevector-u32-set! b (i64->int at) (i64->int x) 'little)))
 (define b-s64-set! (poly ((w region)) (subr (maxeff bw (write w)) ((bytevectorof w) i64 i64) unit))
   (lambda (b at x) (bytevector-s64-set! b (i64->int at) (i64->int x) 'little)))
-"The text of `len` bytes at `at`."
-(define b-slice-text (subr kfx (dbytes i64 i64) string)
-  (lambda (b at len) (db-bytes-text (bytes-slice b (i64->int at) (i64->int (i64+ at len))))))
-"`len` bytes at `at`, a view (C690: not copied)."
-(define b-slice (subr kfx (dbytes i64 i64) dbytes)
-  (lambda (b at len) (bytes-slice b (i64->int at) (i64->int (i64+ at len)))))
-
-(define-rec
-  (seg-nl (subr kfx (dbytes i64 i64) i64)
-    (lambda (b i n)
-      "Where the first `\\n` from `i` is; -1 if none."
-      (cond ((i64>= i n) -1)
-            ((i64= (int->i64 (u8->int (bytes-u8-ref b (i64->int i)))) 10) i)
-            (else (seg-nl b (i64+ i 1) n))))))
-
 "A segment's first line, as kayak-db 8's: `(kayak-shard 9 NEXT VLEN KIND
  NAME ...)`, `VLEN` its values' bytes; `` if it is no shard's."
 (define seg-head-line (subr qe (dbytes) string)
   (lambda (b)
     (let ((e (seg-nl b 0 (bytes-count b))))
       (if (i64< e 0) "" (b-slice-text b 0 e)))))
-
-"Where a segment's directory is, past its first line: eight `s64`s, where
- its values, keys, other groups' reads, records, reads and index begin,
- where it ends, and its count of records."
-(define seg-dir (subr kfx (dbytes) i64)
-  (lambda (b) (i64+ (seg-nl b 0 (bytes-count b)) 1)))
-(define seg-at (subr kfx (dbytes i64 i64) i64)
-  (lambda (b dir k) (b-s64 b (i64+ dir (i64* 8 k)))))
-(define seg-count (subr kfx (dbytes i64) i64) (lambda (b dir) (seg-at b dir 7)))
-
-"Record `r`'s offset: 64 bytes each, by place (`db-binary.md`): place,
- flags, verified, changed, fingerprint, its value's offset and length, its
- key's, its first read's index and count."
-(define rec-at (subr kfx (dbytes i64 i64) i64)
-  (lambda (b dir r) (i64+ (seg-at b dir 3) (i64* 64 r))))
-
-(define-rec
-  (rec-of-place (subr kfx (dbytes i64 i64 i64 i64) i64)
-    (lambda (b dir lo hi p)
-      "The record of place `p` among records `lo` to `hi`, by halves; -1 if
-       none."
-      (if (i64>= lo hi)
-          -1
-          (let* ((mid (i64+ lo (i64-quotient (i64- hi lo) 2)))
-                 (q (b-u32 b (rec-at b dir mid))))
-            (cond ((i64= q p) mid)
-                  ((i64< q p) (rec-of-place b dir (i64+ mid 1) hi p))
-                  (else (rec-of-place b dir lo mid p))))))))
 
 "A key's text as a key (kayak-db 9 keeps each key's text whole): its
  parts, as `key-text` wrote them."
@@ -960,36 +905,11 @@
     (tagcase (sc-parts t 1 (string-length-i64 t) (am-none) nil nil)
       (parts (xs ts a e) (lst (reverse xs) "" 0 0)))))
 
-"Record `r`'s key's text."
-(define rec-key-text (subr kfx (dbytes i64 i64) string)
-  (lambda (b dir r)
-    (let ((at (rec-at b dir r)))
-      (b-slice-text b (i64+ (seg-at b dir 1) (b-u32 b (i64+ at 40))) (b-u32 b (i64+ at 44))))))
-
 "Record `r`'s key and its text."
 (define rec-key (subr kfx (dbytes i64 i64) (tupleof sexp string))
   (lambda (b dir r)
     (let ((t (rec-key-text b dir r)))
       (tuple (key-of-text t) t))))
-
-(define-rec
-  (ix-first (subr kfx (dbytes i64 i64 i64 i64) i64)
-    (lambda (b ix lo hi h)
-      "The first index entry from `lo`, before `hi`, whose hash is at least
-       `h` (16 bytes each, by hash)."
-      (if (i64>= lo hi)
-          lo
-          (let ((mid (i64+ lo (i64-quotient (i64- hi lo) 2))))
-            (if (i64< (b-s64 b (i64+ ix (i64* 16 mid))) h)
-                (ix-first b ix (i64+ mid 1) hi h)
-                (ix-first b ix lo mid h)))))))
-(define-rec
-  (ix-places (subr kfx (dbytes i64 i64 i64 i64 (listof i64 acyclic)) (listof i64 acyclic))
-    (lambda (b ix j count h acc)
-      "The places of the entries from `j` whose hash is `h`."
-      (if (or (i64>= j count) (not (i64= (b-s64 b (i64+ ix (i64* 16 j))) h)))
-          acc
-          (ix-places b ix (i64+ j 1) count h (cons (b-u32 b (i64+ (i64+ ix (i64* 16 j)) 8)) acc))))))
 
 (define-rec
   (foreign-into (subr qe (dbytes i64 i64 i64 i64 imap) imap)
@@ -1040,9 +960,6 @@
             (i64-and (i64-shr flags 4) 15)
             val))))
 
-"A value in a segment's values: its text."
-(define seg-value-text (subr kfx (dbytes i64 i64) string)
-  (lambda (b o len) (b-slice-text b (i64+ (seg-at b (seg-dir b) 0) o) len)))
 "A datum's bytes (kayak-db 10, C685: `data->bytes` of a `sexp`) read
  back, no text made; an empty list if they are not one, which its
  fingerprint would not have been."
@@ -1583,11 +1500,6 @@
       "The first `k` of `gs`, reversed (a chain's deltas' names)."
       (if (or (i64<= k 0) (null? gs)) acc (chain-names (cdr gs) (i64- k 1) (cons (car gs) acc))))))
 
-"A key's hash in a segment's index (kayak-db 8): its text's FNV-1a, its
- sign cleared."
-(define key-hash (subr kfx (string) i64)
-  (lambda (t) (i64-and ((with queries fnv-string) t (with queries fnv-offset)) 9223372036854775807)))
-
 "Segment `b` of shard `n` opened (kayak-db 9): its directory found, its
  other groups' reads read; its keys and records not."
 (define segment-opened (subr qe (dbytes i64 bool) seg)
@@ -1910,7 +1822,8 @@
              (chains (the (ref (listof shard-chain acyclic) @q) (new nil)))
              (segs (the (ref (listof shard-segs acyclic) @q) (new nil)))
              (parsed (the (ref pmap @q) (new (pm-none))))
-             (fresh (the (ref pmap @q) (new (pm-none)))))))
+             (fresh (the (ref pmap @q) (new (pm-none))))
+             (memos (the (ref mindex @q) (new (mi-none)))))))
 
 (define db-revision (subr qe (db) i64) (lambda (d) (get (extract d rev))))
 
@@ -2096,6 +2009,30 @@
       ;; Its fingerprint its text's (C473): a value read from a file is
       ;; believed only if its fingerprint is the graph's.
       (db-put! d (db-id d key) (node key #t 0 0 ((with queries fnv-string) text (with queries fnv-offset)) nil 0 (v-text text))))))
+
+"The check's memos (C701), each a node of its file's group, `(%memo PATH
+ K)`, its text the memo's: an input no query reads, as `db-side-put!`'s,
+ read where it is by the check (`store-at`, lib/segs.kfx), so that a run
+ reads and writes only the memos it asks for and makes."
+(define db-memo-prefix (subr kfx (string) string)
+  (lambda (path) (string-append "(%memo " (string-append (key-text (str path "" 0)) " "))))
+(define db-memo-path-hash (subr kfx (string) i64)
+  (lambda (path) ((with queries fnv-string) path (with queries fnv-offset))))
+"The memos written since the database was opened (`mstore`'s)."
+(define db-memos-recent (subr qe (db) mindex) (lambda (d) (get (extract d memos))))
+(define-rec
+  (db-memos-put! (subr qe (db string (listof memo acyclic)) unit)
+    (lambda (d path ms)
+      (if (null? ms)
+          #u
+          (tagcase (car ms)
+            (memo (k text)
+              (let ((key (lst (list (sym "%memo" "" 0) (str path "" 0) (num k "" 0)) "" 0 0)))
+                (begin
+                  (db-put! d (db-id d key) (node key #t 0 0 ((with queries fnv-string) text (with queries fnv-offset)) nil 0 (v-text text)))
+                  (set (extract d memos)
+                       ((with queries memo-index-onto) (list (memo ((with queries fnv-i64) k (db-memo-path-hash path)) text)) (get (extract d memos))))
+                  (db-memos-put! d path (cdr ms))))))))))
 
 "Input `k` set to `text`, of durability `du`: a new revision if its value
  is new. Of a key no node is of (C449), no new revision: nothing has read

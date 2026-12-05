@@ -191,6 +191,10 @@
     (define memo-index (subr kfx (memos) mindex)
       (lambda (ms) (mi-onto ms (mi-none))))
 
+    "Index `ix` with the memos `ms` too, the first of a key kept (C701)."
+    (define memo-index-onto (subr kfx (memos mindex) mindex)
+      (lambda (ms ix) (mi-onto ms ix)))
+
     "As `memo-find`, by the index: the memo of key `k`, or `()`."
     (define-rec
       (memo-at (subr kfx (mindex i64) memos)

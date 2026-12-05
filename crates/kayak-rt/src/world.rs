@@ -311,6 +311,35 @@ bytes_ints! {
     bytes_s64_ref 8 true "bytes-s64-ref";
 }
 
+/// A little-endian read of `n` bytes at `i`, as `i64` (C701): what kfx
+/// writes for `(int->i64 (bytes-s64-ref b (i64->int i) 'little))` and its
+/// `u32` kin, the value the same, no `int` made between.
+#[inline]
+fn le_read(b: BytesAt<'_>, i: i64, n: usize, what: &str) -> u64 {
+    let cs = b.cells();
+    let at = match usize::try_from(i) {
+        Ok(at) if at.checked_add(n).is_some_and(|end| end <= cs.len()) => at,
+        _ => fail(&format!("{what}: index out of range")),
+    };
+    let mut v = 0u64;
+    for k in (0..n).rev() {
+        v = v << 8 | u64::from(cs[at + k].get());
+    }
+    v
+}
+
+/// `(int->i64 (bytes-u32-ref b (i64->int i) 'little))`.
+#[inline]
+pub fn bytes_u32_le_i64(b: BytesAt<'_>, i: i64) -> i64 {
+    le_read(b, i, 4, "bytes-u32-ref") as i64
+}
+
+/// `(int->i64 (bytes-s64-ref b (i64->int i) 'little))`.
+#[inline]
+pub fn bytes_s64_le_i64(b: BytesAt<'_>, i: i64) -> i64 {
+    le_read(b, i, 8, "bytes-s64-ref") as i64
+}
+
 pub fn bytevector_copy(b: BytesAt<'_>, start: Int, end: Int) -> Bytes {
     let (s, e) = span(b, start, end, "bytevector-copy: a span that does not fit");
     bytes_of(b.cells()[s..e].iter().map(Cell::get).collect())

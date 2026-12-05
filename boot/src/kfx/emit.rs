@@ -4958,6 +4958,37 @@ pub mod emitter {
     // readers, each value made as kfx's Rust makes one (a datatype's by its
     // constructor, a sum at its payload's type, a product its struct); a
     // recursive part a function of its own (`fxd_N`, hoisted: `put-dec-fns`).
+
+    // The kayak-rt function of a little-endian read kfx writes as one
+    // (C701): `bytes_s64_le_i64` of `(int->i64 (bytes-s64-ref B (i64->int I)
+    // 'little))`, `bytes_u32_le_i64` of `bytes-u32-ref`'s; `` if `xs` is no
+    // such call, or a name in it is a local's.
+    pub fn le_read_fn(c: kayak_rt::data::DataAt<'static, Ctx>, xs: Sexps) -> Str {
+        let plain = kayak_rt::closure1s((c,), |(c,), n: Str| {
+            string_eq_p(local_kind(n, ctx_locals(c)), str_lit!(""))
+        });
+        if (i64_eq(size(xs), 2i64) && sym_is_p(car(xs), str_lit!("int->i64")) && plain.call(str_lit!("int->i64"))) {
+            let tagcase_ = second(xs);
+            if Sexp::__is_Lst(tagcase_) {
+                let (ys, f, l, p,) = Sexp::__Lst(tagcase_);
+                if (i64_eq(size(ys), 4i64) && (sym_is_p(car(ys), str_lit!("bytes-s64-ref")) || sym_is_p(car(ys), str_lit!("bytes-u32-ref"))) && plain.call(sym_name(car(ys))) && head_is_p(third(ys), str_lit!("i64->int")) && i64_eq(size(items(third(ys))), 2i64) && plain.call(str_lit!("i64->int")) && head_is_p(fourth(ys), str_lit!("quote")) && i64_eq(size(items(fourth(ys))), 2i64) && sym_is_p(second(items(fourth(ys))), str_lit!("little"))) {
+                    if sym_is_p(car(ys), str_lit!("bytes-s64-ref")) {
+                        str_lit!("bytes_s64_le_i64")
+                    } else {
+                        str_lit!("bytes_u32_le_i64")
+                    }
+                } else {
+                    str_lit!("")
+                }
+            } else {
+                let other = tagcase_;
+                str_lit!("")
+            }
+        } else {
+            str_lit!("")
+        }
+    }
+
     #[inline]
     pub fn dec_int_of(x: kayak_rt::data::DataAt<'static, Sexp>) -> i64 {
         let tagcase_ = x;
@@ -5556,6 +5587,16 @@ pub mod emitter {
                     // each onto the rest's.
                     xs = kayak_rt::heap_cons(car(xs), kayak_rt::heap_cons(second(xs), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(car(xs), cdr(cdr(xs))), str_lit!(""), 0i64, 0i64), kayak_rt::nil())));
                     continue;
+                } else if not(string_eq_p(le_read_fn(c, xs), str_lit!(""))) {
+                    // `(int->i64 (bytes-s64-ref B (i64->int I) 'little))`, or of
+                    // `bytes-u32-ref` (C701): kayak-rt's `i64` read, the same
+                    // value, no `int` made between (a segment's reads, lib/db.kfx).
+                    let r = items(second(xs));
+                    let acc = put(string_append(str_lit!("kayak_rt::"), string_append(le_read_fn(c, xs), str_lit!("("))), acc);
+                    let acc = put_exp(c, second(r), n, value(), acc);
+                    let acc = put(str_lit!(", "), acc);
+                    let acc = put_exp(c, second(items(third(r))), n, value(), acc);
+                    return put(str_lit!(")"), acc);
                 } else if not(string_eq_p(fact_with(c, e, str_lit!("head-unbox ")), str_lit!(""))) {
                     // A call of a union narrowed to its procedure (C75).
                     let acc = put(str_lit!("(kayak_rt::value::unbox_other::<"), acc);

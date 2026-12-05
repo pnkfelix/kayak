@@ -2316,7 +2316,7 @@
        `(%summary FP I)`, which the check asks for whole (`kc-cform`) only if
        its memo is not found; none if `stubs` is false."
       (define-rec
-        (kc-checked-forms (subr qe (db string mindex bool i64 sexps sexps (listof i64 acyclic)) (tupleof sexps (listof i64 acyclic)))
+        (kc-checked-forms (subr qe (db string mstore bool i64 sexps sexps (listof i64 acyclic)) (tupleof sexps (listof i64 acyclic)))
           (lambda (d path old stubs i cfps acc afps)
             (if (null? cfps)
                 (tuple (reverse acc) (reverse afps))
@@ -2453,7 +2453,7 @@
       (define typed-shown (subr kfx (typed) string)
         (lambda (t) (tagcase t (typed (n ty) (string-list-append (list "(" n " " (kc-datum ty) ")"))))))
 
-      (define check-outcome-of (subr kfx (string sexps strings (listof i64 acyclic) mindex (listof dbytes acyclic) (subr kfx ((listof dbytes acyclic) sexp) sexp)) check-outcome)
+      (define check-outcome-of (subr kfx (string sexps strings (listof i64 acyclic) mstore (listof dbytes acyclic) (subr kfx ((listof dbytes acyclic) sexp) sexp)) check-outcome)
         (lambda (path forms texts fps old gs whole)
           (if (string=? (kc-language path) "kfx")
               (tagcase (with incremental-check (check-program-memo-fps forms texts fps old gs whole #f #f))
@@ -2517,12 +2517,13 @@
         ;; forms before it, are as they were, is not checked again, its
         ;; change to the checker's state replayed. Content-addressed, the
         ;; memos are no input: they spare work, and change no value.
-        (let* ((side (string-append "check-memos " path))
-               (old ((with queries memo-index) ((with queries memos-of-text) (db-side d side) "kc")))
-               ;; The program's segments (C697), frozen: where a stub's form is
+        (let* (;; The program's segments (C697), frozen: where a stub's form is
                ;; read, by a pure procedure, as the check runs (an `attempt`'s
-               ;; body, which may do nothing another could see).
+               ;; body, which may do nothing another could see); and each
+               ;; memo, a node of the file's group (C701), read there too,
+               ;; only those the check asks for.
                (gs (db-group-segs d path))
+               (old (memo-store gs (db-memo-prefix path) (db-memos-recent d) (db-memo-path-hash path)))
                (cfps (kc-checks-fps d run path))
                (check (lambda ((stubs bool))
                         ;; Each form, its imports expanded (C425), a stub of one this
@@ -2561,7 +2562,8 @@
                        (check-refused (kc-expansion-refusal d run path)))
             (check-passed (t made)
               (begin
-                (db-side-put! d side ((with queries memos-text) made "kc"))
+                ;; Only the memos made anew (C701): the others are where they were.
+                (db-memos-put! d path made)
                 (string-append "(ok " (string-append t ")"))))
             (check-refused (m) (string-append "(refused " (string-append (kc-datum (str m "" 0)) ")")))))))
 

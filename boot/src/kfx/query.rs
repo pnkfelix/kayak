@@ -534,6 +534,12 @@ pub mod queries {
         mi_onto(ms, mi_none())
     }
 
+    // Index `ix` with the memos `ms` too, the first of a key kept (C701).
+    #[inline]
+    pub fn memo_index_onto(ms: Memos, ix: kayak_rt::data::DataAt<'static, Mindex>) -> kayak_rt::data::DataAt<'static, Mindex> {
+        mi_onto(ms, ix)
+    }
+
     // As `memo-find`, by the index: the memo of key `k`, or `()`.
     pub fn memo_at(mut t: kayak_rt::data::DataAt<'static, Mindex>, mut k: i64) -> Memos {
         loop {

@@ -22824,3 +22824,38 @@ shows.
 - **Measured**: a body edit's walk 9.8% → 6.3% of the run, `reads-key`
   3.1% → 1.1%; ~5 ms of a body edit, the prefix's replay left (stage 2).
   kc-steps: 414 programs, 0 wrong.
+
+## C701. The check's memos each a node of the database, and segments read as `i64`s (2026-12-05)
+
+The user, of C700's cost to the undo and add steps: "Is it dangerous to
+incrementality for us to allow the memos to grow large?"; then, offered a
+sorted blob or a node a memo, "Per-node memos now". A file's memos were
+one text, `check-memos PATH`, that every check read whole, parsed into an
+index (`memos-of-text`, `memo-index`) and wrote whole again (~7 ms of an
+add at plain 1000): a cost of the program, not of the edit.
+- **A memo a node**, `(%memo PATH K)`, of the file's group, its text the
+  memo's (`db-memos-put!`, lib/db.kfx): only the memos a check made anew
+  are written (`kept-onto`: one found is kept where it is).
+- **Read where it is** (`store-at`, lib/segs.kfx): an `mstore`, the
+  check's in place of C696's `mindex`, is either an index of memos read
+  whole (`ms-index`: kfx's `--cache` file) or, for kc, the group's
+  segments (C697's frozen bytes, read by a pure procedure in the check's
+  `attempt`) with an index of the memos the deltas hold and those written
+  since the database was opened (`db-memos-recent`, which a `kc serve`'s
+  segments, read at its opening, have not). So a lookup is an index's
+  and at most one search of the whole segment, not one a delta.
+- **lib/segs.kfx**: the segment readers (`seg-dir`, `rec-key-text`,
+  `ix-first` and the rest) moved from lib/db.kfx, which kfx's unit has
+  not, into a file both units have, after lib/query.kfx.
+- **A segment's numbers read as `i64`s** (kfx/emit.kfx, `le-read-fn`;
+  kayak-rt's `bytes_u32_le_i64`, `bytes_s64_le_i64`): `(int->i64
+  (bytes-s64-ref B (i64->int I) 'little))`, and `bytes-u32-ref`'s, written
+  as one read of an `i64`. Through an `int`, an index's hashes, past a
+  fixnum's range, were bignums, each read an allocation: the store's
+  lookups cost 16% of a body edit, and every lazy node's read paid it too.
+  The user's standing rule: what KFX compiles badly, fix in KFX.
+- **Measured** (plain 1000, body/fix-forward/add alternated over a delta
+  chain's 9 runs): queries body 109–116 → 96–105 ms, add 148–167 →
+  116–118, no longer growing with the chain. kc-steps: 414, 0 wrong.
+- **Left**: stale memos are not pruned; a form edited leaves its old
+  memo, link and summary nodes behind (TODO §75).

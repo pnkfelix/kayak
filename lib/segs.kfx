@@ -1,0 +1,220 @@
+"lib/segs.kfx: a database segment's bytes, read (kayak-db 9's format,
+ docs/research/db-binary.md), by procedures that touch nothing but the
+ bytes, which are frozen, so that a pure procedure may read them: the
+ check's (C701, moved from lib/db.kfx, which kfx's unit does not have).
+ And the check's memos' store (TODO §75): an index of memos made in
+ memory (kfx's `--cache` file), or the database's own nodes, `(%memo
+ PATH K)`, each memo a node, read from the segments of its file's group."
+
+"A file of the database as read and written (kayak-db 9,
+ `docs/research/db-binary.md`): its bytes. A head's and a value's own file
+ are text, decoded where read; a segment's are read where they are, a
+ record a few loads (C674's multi-byte integers), nothing widened. Frozen
+ bytes, a view (C690): a file mapped (`mmap-file`), only the pages read
+ that are touched; a segment built frozen (`letfreeze`); a datum's bytes
+ as `data->bytes` gives them; a slice of any, not copied."
+(define-type dbytes bytes)
+
+(define bytes-count (subr kfx (dbytes) i64) (lambda (b) (int->i64 (bytes-length b))))
+
+"Bytes as text (UTF-8); `` if they are none."
+(define db-bytes-text (subr kfx (dbytes) string)
+  (lambda (b) (tagcase (bytes->utf8 b) (text u (utf8->string u)) (bad k ""))))
+
+(define b-u32 (subr kfx (dbytes i64) i64) (lambda (b at) (int->i64 (bytes-u32-ref b (i64->int at) 'little))))
+
+(define b-s64 (subr kfx (dbytes i64) i64) (lambda (b at) (int->i64 (bytes-s64-ref b (i64->int at) 'little))))
+
+"The text of `len` bytes at `at`."
+(define b-slice-text (subr kfx (dbytes i64 i64) string)
+  (lambda (b at len) (db-bytes-text (bytes-slice b (i64->int at) (i64->int (i64+ at len))))))
+
+"`len` bytes at `at`, a view (C690: not copied)."
+(define b-slice (subr kfx (dbytes i64 i64) dbytes)
+  (lambda (b at len) (bytes-slice b (i64->int at) (i64->int (i64+ at len)))))
+
+(define-rec
+  (seg-nl (subr kfx (dbytes i64 i64) i64)
+    (lambda (b i n)
+      "Where the first `\\n` from `i` is; -1 if none."
+      (cond ((i64>= i n) -1)
+            ((i64= (int->i64 (u8->int (bytes-u8-ref b (i64->int i)))) 10) i)
+            (else (seg-nl b (i64+ i 1) n))))))
+
+"Where a segment's directory is, past its first line: eight `s64`s, where
+ its values, keys, other groups' reads, records, reads and index begin,
+ where it ends, and its count of records."
+(define seg-dir (subr kfx (dbytes) i64)
+  (lambda (b) (i64+ (seg-nl b 0 (bytes-count b)) 1)))
+
+(define seg-at (subr kfx (dbytes i64 i64) i64)
+  (lambda (b dir k) (b-s64 b (i64+ dir (i64* 8 k)))))
+
+(define seg-count (subr kfx (dbytes i64) i64) (lambda (b dir) (seg-at b dir 7)))
+
+"Record `r`'s offset: 64 bytes each, by place (`db-binary.md`): place,
+ flags, verified, changed, fingerprint, its value's offset and length, its
+ key's, its first read's index and count."
+(define rec-at (subr kfx (dbytes i64 i64) i64)
+  (lambda (b dir r) (i64+ (seg-at b dir 3) (i64* 64 r))))
+
+(define-rec
+  (rec-of-place (subr kfx (dbytes i64 i64 i64 i64) i64)
+    (lambda (b dir lo hi p)
+      "The record of place `p` among records `lo` to `hi`, by halves; -1 if
+       none."
+      (if (i64>= lo hi)
+          -1
+          (let* ((mid (i64+ lo (i64-quotient (i64- hi lo) 2)))
+                 (q (b-u32 b (rec-at b dir mid))))
+            (cond ((i64= q p) mid)
+                  ((i64< q p) (rec-of-place b dir (i64+ mid 1) hi p))
+                  (else (rec-of-place b dir lo mid p))))))))
+
+"Record `r`'s key's text."
+(define rec-key-text (subr kfx (dbytes i64 i64) string)
+  (lambda (b dir r)
+    (let ((at (rec-at b dir r)))
+      (b-slice-text b (i64+ (seg-at b dir 1) (b-u32 b (i64+ at 40))) (b-u32 b (i64+ at 44))))))
+
+(define-rec
+  (ix-first (subr kfx (dbytes i64 i64 i64 i64) i64)
+    (lambda (b ix lo hi h)
+      "The first index entry from `lo`, before `hi`, whose hash is at least
+       `h` (16 bytes each, by hash)."
+      (if (i64>= lo hi)
+          lo
+          (let ((mid (i64+ lo (i64-quotient (i64- hi lo) 2))))
+            (if (i64< (b-s64 b (i64+ ix (i64* 16 mid))) h)
+                (ix-first b ix (i64+ mid 1) hi h)
+                (ix-first b ix lo mid h)))))))
+
+(define-rec
+  (ix-places (subr kfx (dbytes i64 i64 i64 i64 (listof i64 acyclic)) (listof i64 acyclic))
+    (lambda (b ix j count h acc)
+      "The places of the entries from `j` whose hash is `h`."
+      (if (or (i64>= j count) (not (i64= (b-s64 b (i64+ ix (i64* 16 j))) h)))
+          acc
+          (ix-places b ix (i64+ j 1) count h (cons (b-u32 b (i64+ (i64+ ix (i64* 16 j)) 8)) acc))))))
+
+"A key's hash in a segment's index (kayak-db 8): its text's FNV-1a, its
+ sign cleared."
+(define key-hash (subr kfx (string) i64)
+  (lambda (t) (i64-and ((with queries fnv-string) t (with queries fnv-offset)) 9223372036854775807)))
+
+"A value in a segment's values: its text."
+(define seg-value-text (subr kfx (dbytes i64 i64) string)
+  (lambda (b o len) (b-slice-text b (i64+ (seg-at b (seg-dir b) 0) o) len)))
+
+(define-rec
+  (seg-rec-of (subr kfx (dbytes i64 string (listof i64 acyclic)) i64)
+    (lambda (b dir text ps)
+      "Of places `ps`, the record of the one whose key's text is `text`; -1."
+      (if (null? ps)
+          -1
+          (let ((r (rec-of-place b dir 0 (seg-count b dir) (car ps))))
+            (if (and (i64>= r 0) (string=? (rec-key-text b dir r) text)) r (seg-rec-of b dir text (cdr ps))))))))
+
+"A segment as a lookup reads it (C701): its bytes, where its directory
+ is, its count of records and where its index is, found once, not at each
+ lookup (`seg-dir` reads its first line)."
+(define-datatype sview (sview dbytes i64 i64 i64))
+(define seg-views (subr kfx ((listof dbytes acyclic)) (listof sview acyclic))
+  (lambda (bs) (map (lambda ((b dbytes)) (let ((dir (seg-dir b))) (sview b dir (seg-count b dir) (seg-at b dir 5)))) bs)))
+
+(define-rec
+  (segs-text-from (subr kfx ((listof sview acyclic) string i64) (listof string acyclic))
+    (lambda (vs text h)
+      "The text value of the key of text `text` (its hash `h`) in the newest
+       of segments `vs` that has the key; none if none does, or its value
+       there is none, a datum's bytes, or in a file of its own."
+      (if (null? vs)
+          nil
+          (tagcase (car vs)
+           (sview (b dir count ix)
+          (let* ((r (seg-rec-of b dir text (ix-places b ix (ix-first b ix 0 count h) count h nil))))
+            (if (i64< r 0)
+                (segs-text-from (cdr vs) text h)
+                (let* ((at (rec-at b dir r))
+                       (flags (b-u32 b (i64+ at 4))))
+                  (if (and (i64= (i64-and (i64-shr flags 1) 3) 0) (i64= (i64-and (i64-shr flags 3) 1) 0))
+                      (list (b-slice-text b (i64+ (seg-at b dir 0) (b-u32 b (i64+ at 32))) (b-u32 b (i64+ at 36))))
+                      nil))))))))))
+
+"Where the check's memos are kept (C701): an index made of memos read
+ whole (`ms-index`: kfx's, of its `--cache` file), or a file's group's
+ segments, the newest first, and its memo keys' text up to the key's
+ number, `(%memo \"PATH\" ` (`ms-segs`: kc's, each memo a node of the
+ database, read where it is, none read that is not asked for); with the
+ memos written since the database was opened, which its segments, read
+ then, have not (a `kc serve`'s), by key and the file's (`fnv-i64` of the
+ key, onto the last number's)."
+(define-datatype mstore (ms-index mindex) (ms-segs (listof sview acyclic) string mindex i64))
+
+"The memo of key `k` in `s`, or `()`."
+(define store-at (subr kfx (mstore i64) memos)
+  (lambda (s k)
+    (tagcase s
+      (ms-index (ix) ((with queries memo-at) ix k))
+      (ms-segs (bs prefix recent ph)
+        (let ((r ((with queries memo-at) recent ((with queries fnv-i64) k ph))))
+          (if (not (null? r))
+              (tagcase (car r) (memo (h x) (list (memo k x))))
+              (let* ((t (string-append prefix (string-append (i64->string k) ")")))
+                     (v (segs-text-from bs t (key-hash t))))
+                (if (null? v) nil (list (memo k (car v)))))))))))
+
+"Whether memos read from `s` are kept by being made again (`ms-index`,
+ whose memos are all written each time), not by being where they are."
+(define store-whole? (subr kfx (mstore) bool)
+  (lambda (s) (tagcase s (ms-index (ix) #t) (ms-segs (bs p r ph) #f))))
+
+(define-rec
+  (digits-from (subr kfx (string i64 i64 i64) i64)
+    (lambda (t i n acc)
+      (if (or (i64>= i n) (not (char-numeric? (string-ref-i64 t i))))
+          acc
+          (digits-from t (i64+ i 1) n (i64+ (i64* acc 10) (i64- (char->i64 (string-ref-i64 t i)) 48)))))))
+
+(define-rec
+  (recs-memos (subr kfx (sview string i64 i64 mindex) mindex)
+    (lambda (v prefix ph r ix)
+      "Of segment `v`'s records from `r`, the memos (their keys' text
+       `prefix`, then a number), onto `ix` by key and file (`ph`), the first
+       of a key kept."
+      (tagcase v
+        (sview (b dir count x)
+          (if (i64>= r count)
+              ix
+              (let* ((t (rec-key-text b dir r))
+                     (n (string-length-i64 t))
+                     (p (string-length-i64 prefix)))
+                (recs-memos v prefix ph (i64+ r 1)
+                  (if (and (i64> n p) (string=? (substring t 0 (i64->int p)) prefix))
+                      (let* ((neg (char=? (string-ref-i64 t p) #\-))
+                             (d (digits-from t (if neg (i64+ p 1) p) n 0))
+                             (k (if neg (i64- 0 d) d))
+                             (at (rec-at b dir r))
+                             (flags (b-u32 b (i64+ at 4))))
+                        (if (and (i64= (i64-and (i64-shr flags 1) 3) 0) (i64= (i64-and (i64-shr flags 3) 1) 0))
+                            ((with queries memo-index-onto)
+                             (list (memo ((with queries fnv-i64) k ph) (b-slice-text b (i64+ (seg-at b dir 0) (b-u32 b (i64+ at 32))) (b-u32 b (i64+ at 36)))))
+                             ix)
+                            ix))
+                      ix)))))))))
+
+(define-rec
+  (memo-store-from (subr kfx ((listof sview acyclic) string mindex i64) mstore)
+    (lambda (vs prefix ix ph)
+      "The store of segments `vs`, the newest first: each but the last (a
+       delta, one run's changes, few) read for its memos into `ix`, the
+       newer first; the last, the whole, searched for the rest."
+      (cond ((null? vs) (ms-segs nil prefix ix ph))
+            ((null? (cdr vs)) (ms-segs vs prefix ix ph))
+            (else (memo-store-from (cdr vs) prefix (recs-memos (car vs) prefix ph 0 ix) ph))))))
+
+"kc's store of a file's memos (C701): of its group's segments, the newest
+ first, its memo keys' text up to their number, the memos written since
+ the database was opened (`recent`, by key and file), and the file's hash."
+(define memo-store (subr kfx ((listof dbytes acyclic) string mindex i64) mstore)
+  (lambda (bs prefix recent ph) (memo-store-from (seg-views bs) prefix recent ph)))

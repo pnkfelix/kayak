@@ -16,6 +16,7 @@
 ../kfx/check-defs.kfx
 ../kfx/restrict.kfx
 ../lib/query.kfx
+../lib/segs.kfx
 ../kfx/incr-check.kfx
 ../lib/db.kfx
 ; The macro expander's bridge (C445): kc expands each form of a file that
