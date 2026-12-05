@@ -710,12 +710,24 @@
        read (`interface-fact?`). Compared with its check in the whole scope,
        under kc's `--scope-compare`: what of the scope a form's check reads
        besides the names it mentions."
+      "A program's `%`-binding a form's own scope has (C710): of a name it
+       mentions (`%shows NAME`, `%relied NAME`: the name after the first
+       space), or of none (`%place`, `%form`, ...); not the markers each
+       form leaves (`%toplambda`, `%toplevel`), whose innermost the form's
+       own check makes."
+      (define pct-kept? (subr kfx (string nset) bool)
+        (lambda (x names)
+          (and (has-prefix? x "%")
+               (not (string=? x "%toplambda")) (not (string=? x "%toplevel"))
+               (let ((ws (text-split x #\space)))
+                 (or (null? (cdr ws)) (in-nset? (car (cdr ws)) names))))))
+
       (define-rec
         (scoped-binds (subr kfx (binds i64 nset) binds)
           (lambda (bs n names)
             (cond ((null? bs) nil)
                   ((i64<= n 0) bs)
-                  ((tagcase (car bs) (bind (x sc w) (or (has-prefix? x "%") (in-nset? x names))))
+                  ((tagcase (car bs) (bind (x sc w) (or (in-nset? x names) (pct-kept? x names))))
                    (cons (car bs) (scoped-binds (cdr bs) (i64- n 1) names)))
                   (else (scoped-binds (cdr bs) (i64- n 1) names))))))
 
@@ -1116,4 +1128,122 @@
     (define check-program-linked (poly ((e effect) (c type)) (subr (maxeff kfx e) (sexps strings (listof i64 acyclic) mstore c (subr e (c sexp) sexp) (subr kfx (typed) string) (subr kfx (fact) bool) bool) checked-out))
       (plambda ((e effect) (c type))
       (lambda (forms0 texts fps old ctx whole show kept compare)
-        (check-program-with forms0 texts fps old ctx whole #f #f #t show kept (if compare (the i64 0) (the i64 -1))))))))
+        (check-program-with forms0 texts fps old ctx whole #f #f #t show kept (if compare (the i64 0) (the i64 -1))))))
+
+    ;;; The check as a query a form (C710; docs/research/check-per-form.md):
+    ;;; what kc's queries of a form ask of the checker.
+
+    "The names form `f` mentions, as its own scope has them (`mentioned`)."
+    (define form-mentions (subr kfx (sexp) (listof string acyclic))
+      (lambda (f)
+        (concat (map (lambda ((n string)) (if (string=? (toplevel-named n) "") (the strings (list n)) (the strings (list n (toplevel-named n)))))
+                     (names-onto (list f) nil)))))
+
+    (define-rec
+      (head-name-of (subr kfx (sexp) string)
+        (lambda (x)
+          (tagcase x
+            (sym (n f p) n)
+            (lst (ys f l p) (if (null? ys) "" (head-name-of (car ys))))
+            (else other "")))))
+
+    "The names a top-level form defines, as its text says them (C710): a
+     definition's; a `define-rec`'s each; a type's, and its datatype's
+     variants' tags (its constructors); an effect's. Which form another's
+     check asks the interface of, for each name it mentions."
+    (define defined-names (subr kfx (sexp) (listof string acyclic))
+      (lambda (f)
+        (let ((xs (tagcase f (lst (ys fl l p) ys) (else other nil))))
+          (cond ((i64< (size xs) 2) nil)
+                ((or (head-is? f "define") (head-is? f "define*")) (list (head-name-of (second xs))))
+                ((head-is? f "define-rec") (map (lambda ((m sexp)) (head-name-of m)) (cdr xs)))
+                ((or (head-is? f "define-datatype") (head-is? f "define-generative"))
+                 (cons (head-name-of (second xs)) (map (lambda ((v sexp)) (head-name-of v)) (cdr (cdr xs)))))
+                ((or (head-is? f "define-type") (head-is? f "define-effect")) (list (head-name-of (second xs))))
+                (else nil)))))
+
+    "Whether a form declares what the passes before the forms read (C710):
+     a type, a datatype, an effect."
+    (define declares-types? (subr kfx (sexp) bool)
+      (lambda (f)
+        (or (head-is? f "define-type") (head-is? f "define-datatype") (head-is? f "define-generative") (head-is? f "define-effect"))))
+
+    "The scope every form of a program is checked in, before any form's
+     bindings (C710): the passes before the forms, of `forms` (those that
+     declare types; others they pass by), and the standard scope; none of
+     their refusals, which the whole program's check gives."
+    (define program-base (subr kfx (sexps) cv)
+      (lambda (forms)
+        (let* ((empty (cv nil nil nil nil "a type" nil "the program" 0 nil nil 0 (bempty) nil))
+               (declared (declare-types empty forms nil))
+               (start (cv nil nil declared nil "a type" nil "the program" 0 nil nil 0 (bempty) nil))
+               (named (tagcase start (cv (bs ds als es here group file line fs tv at ix mk) (cv bs (datatype-names start forms nil) als es here group file line fs tv at ix mk))))
+               (typed (tagcase named (cv (bs ds als es here group file line fs tv at ix mk) (cv bs (declare-datatypes named forms nil) als es here group file line fs tv at ix mk)))))
+          (with-binds typed (prim-binds typed)))))
+
+    (define-rec
+      (iface-binds (subr kfx (binds nset binds) binds)
+        (lambda (bs names acc)
+          (cond ((null? bs) acc)
+                ((tagcase (car bs) (bind (x sc w) (or (in-nset? x names) (pct-kept? x names))))
+                 (iface-binds (cdr bs) names (cons (car bs) acc)))
+                (else (iface-binds (cdr bs) names acc))))))
+
+    (define-rec
+      (ifaces-onto (subr kfx (cv (listof string acyclic) nset) cv)
+        (lambda (v ts names)
+          "`v` with each interface of `ts` (oldest first): its bindings of
+           names among `names` (and their `%`-names), its effects, its facts."
+          (if (null? ts)
+              v
+              (let* ((t (car ts))
+                     (n (string-length-i64 t))
+                     (nl (char-from-memo t 0 n #\newline))
+                     (parts (items (car (read-all (string-append "(" (string-append (substring t 0 (i64->int nl)) ")")) "" 1))))
+                     (bs (iface-binds (map code-bind (items (car parts))) names nil))
+                     (es (map code-effdef (items (second parts))))
+                     (fs (map (lambda ((r fact-rec)) (code-fact "" 0 r)) (reverse (fact-records t (i64+ nl 1) n nil)))))
+                (tagcase v
+                  (cv (bs0 ds als es0 here group file line fs0 tv at ix mk)
+                    (ifaces-onto (cv (onto (reverse bs) bs0) ds als (onto es es0) here group file line (onto fs fs0) tv at ix mk) (cdr ts) names))))))))
+
+    "Form `f` checked in the scope a query of it has (C710): `base`, then the
+     interfaces `ts` (`iface-of`'s, oldest first) of the names it mentions;
+     its verdict (`verdict-text`), or the checker's refusal."
+    (define scope-verdict (subr kfx (cv (listof string acyclic) sexp) string)
+      (lambda (base ts f)
+        (let* ((names (mentioned f))
+               (v (toplevel-marked (cv-reindexed (ifaces-onto base ts names)))))
+          (tagcase (if (untyped? f)
+                       ;; As the walk checks an untyped form (`check-tops-memo`).
+                       (tagcase f
+                         (lst (xs src-file src-line src-pos)
+                           (tagcase (check-untyped (near v src-file src-line src-pos) f)
+                             (elab (v2 more) (elab (at v2 "" nil) more))))
+                         (else other (elab v nil)))
+                       (elab (check-top v f) nil))
+            (elab (v2 more) (verdict-text v v2 more (datum-file f) (datum-pos f)))))))
+
+    "Of a verdict, what another form's check reads (C710): its bindings and
+     effects, and the facts later forms read; not its found types, nor its
+     other facts, which an edit of its body changes."
+    (define iface-of (subr kfx (string) string)
+      (lambda (t)
+        (let* ((n (string-length-i64 t))
+               (nl (char-from-memo t 0 n #\newline))
+               (parts (items (car (read-all (string-append "(" (string-append (substring t 0 (i64->int nl)) ")")) "" 1)))))
+          (string-list-append
+            (cons (show-sexp (car parts)) (cons " " (cons (show-sexp (second parts)) (cons " ()\n"
+              (map (lambda ((r fact-rec)) (tagcase r (fact-rec (k a b ff w) (fact-record k a b ff w))))
+                   (filter (lambda ((r fact-rec)) (tagcase r (fact-rec (k a b ff w) (or (has-prefix? w "place-needs ") (has-prefix? w "region-within ")))))
+                           (reverse (fact-records t (i64+ nl 1) n nil))))))))))))
+
+    "A verdict's found types, and its facts at form `f`'s place (C710)."
+    (define verdict-found (subr kfx (string) typeds)
+      (lambda (t)
+        (let* ((n (string-length-i64 t)) (nl (char-from-memo t 0 n #\newline)))
+          (map code-typed (items (third (items (car (read-all (string-append "(" (string-append (substring t 0 (i64->int nl)) ")")) "" 1)))))))))
+    (define verdict-facts (subr kfx (string string i64) facts)
+      (lambda (t file start)
+        (let* ((n (string-length-i64 t)) (nl (char-from-memo t 0 n #\newline)))
+          (map (lambda ((r fact-rec)) (code-fact file start r)) (reverse (fact-records t (i64+ nl 1) n nil))))))))

@@ -23043,3 +23043,41 @@ every interface fact of the program. A query of a form has none of that.
 - Left for the queries: a refusal's message, which the comparison does not
   reach (the whole scope's check refuses first); and what the `%`-names
   are of a plain program, of which a query will need an index.
+
+## C710. The check as queries a form, made beside the whole check and compared (2026-12-05)
+
+The user's "Yes" to making the per-form check's queries
+(docs/research/check-per-form.md, stage 2's first part). So far they run
+only under `--scope-compare`: the whole check gives `checked` as before,
+and the forms' queries are compared with it.
+- **The `%`-names a form's scope needs** (`pct-kept?`): a program's
+  `%`-binding of a name the form mentions (`%shows NAME`, `%relied NAME`:
+  the name after the first space), or of no name (`%place`); not the
+  markers each form leaves (`%toplambda`, `%toplevel`). kc-steps
+  `--scope-compare` agrees (but modules, loads and imports, as before).
+  So no program-wide index of them: they are their names' interfaces'.
+- **incr-check.kfx, exported**: `form-mentions`, `defined-names` (as the
+  text says: a definition's, a `define-rec`'s each, a type's and its
+  variants' tags, an effect's), `declares-types?`, `program-base` (the
+  passes before the forms, of the forms that declare types, and the
+  standard scope; none of their refusals), `scope-verdict` (a form checked
+  in `program-base` and the interfaces of the forms defining the names it
+  mentions, as the walk checks it, an untyped form too), `iface-of` (a
+  verdict's bindings, effects and interface facts), `verdict-found`,
+  `verdict-facts`.
+- **kc's queries** (front.kfx): `pdefs PATH` (each form's index, `T` if
+  it declares a type, the names it defines); `fcheck PATH I` (form `I`'s
+  verdict, `%refused MESSAGE`, or `%skip` of a module or imports);
+  `fiface PATH I` (`iface-of` its `fcheck`). By index for now.
+- **Compared** (`forms-compared`, in `q-checked` under `--scope-compare`):
+  the `checked` text the forms' verdicts make, each form's found types and
+  facts' indices in the whole check's order, against the whole check's;
+  a difference, or a form refused alone, a refusal `%form-compare`.
+  kc-steps `--scope-compare`: no `%form-compare` of any program; its 38
+  wrong are modules, loads and imports, and the edit sequences that state
+  which bodies ran (the new queries among them).
+- **A body edit of plain 1000**: one `fcheck` ran, the edited form's; its
+  `fiface` the same, no other form's check ran. And `pdefs` ran again,
+  every form read (the design's O(forms) index, to be made per form).
+- Not yet fast: a cold build makes `program-base` a form (~4.5 s of queries
+  at plain 1000); to be made once.

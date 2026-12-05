@@ -1537,6 +1537,19 @@ pub mod incremental_check {
     // read (`interface-fact?`). Compared with its check in the whole scope,
     // under kc's `--scope-compare`: what of the scope a form's check reads
     // besides the names it mentions.
+
+    // A program's `%`-binding a form's own scope has (C710): of a name it
+    // mentions (`%shows NAME`, `%relied NAME`: the name after the first
+    // space), or of none (`%place`, `%form`, ...); not the markers each
+    // form leaves (`%toplambda`, `%toplevel`), whose innermost the form's
+    // own check makes.
+    pub fn pct_kept_p(x: Str, names: kayak_rt::data::DataAt<'static, Nset>) -> bool {
+        (has_prefix_p(x, str_lit!("%")) && not(string_eq_p(x, str_lit!("%toplambda"))) && not(string_eq_p(x, str_lit!("%toplevel"))) && {
+            let ws = text_split(x, ' ');
+            (null_p(cdr(ws)) || in_nset_p(car(cdr(ws)), names))
+        })
+    }
+
     pub fn scoped_binds(mut bs: Binds, mut n: i64, mut names: kayak_rt::data::DataAt<'static, Nset>) -> Binds {
         loop {
             if null_p(bs) {
@@ -1547,7 +1560,7 @@ pub mod incremental_check {
                 let tagcase_ = car(bs);
                 if Bind::__is_Bind(tagcase_) {
                     let (x, sc, w,) = Bind::__Bind(tagcase_);
-                    (has_prefix_p(x, str_lit!("%")) || in_nset_p(x, names))
+                    (in_nset_p(x, names) || pct_kept_p(x, names))
                 } else { kayak_rt::data::no_variant() }
             } {
                 return kayak_rt::heap_cons(car(bs), scoped_binds(cdr(bs), i64_minus(n, 1i64), names));
@@ -2244,6 +2257,215 @@ pub mod incremental_check {
         } else {
             the::<i64>(-1i64)
         })).await?)
+    }
+
+    // The names form `f` mentions, as its own scope has them (`mentioned`).
+    pub fn form_mentions(f: kayak_rt::data::DataAt<'static, Sexp>) -> List<Str> {
+        concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), n: Str| {
+            if string_eq_p(toplevel_named(n), str_lit!("")) {
+                the::<Strings>(kayak_rt::heap_cons(n, kayak_rt::nil()))
+            } else {
+                the::<Strings>(kayak_rt::heap_cons(n, kayak_rt::heap_cons(toplevel_named(n), kayak_rt::nil())))
+            }
+        })), names_onto(kayak_rt::heap_cons(f, kayak_rt::nil()), nil::<Str>())))
+    }
+
+    pub fn head_name_of(mut x: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
+        loop {
+            let tagcase_ = x;
+            if Sexp::__is_Sym(tagcase_) {
+                let (n, f, p,) = Sexp::__Sym(tagcase_);
+                return n;
+            } else if Sexp::__is_Lst(tagcase_) {
+                let (ys, f, l, p,) = Sexp::__Lst(tagcase_);
+                if null_p(ys) {
+                    return str_lit!("");
+                } else {
+                    x = car(ys);
+                    continue;
+                }
+            } else {
+                let other = tagcase_;
+                return str_lit!("");
+            }
+        }
+    }
+
+    // The names a top-level form defines, as its text says them (C710): a
+    // definition's; a `define-rec`'s each; a type's, and its datatype's
+    // variants' tags (its constructors); an effect's. Which form another's
+    // check asks the interface of, for each name it mentions.
+    pub fn defined_names(f: kayak_rt::data::DataAt<'static, Sexp>) -> List<Str> {
+        let xs = {
+            let tagcase_ = f;
+            if Sexp::__is_Lst(tagcase_) {
+                let (ys, fl, l, p,) = Sexp::__Lst(tagcase_);
+                ys
+            } else {
+                let other = tagcase_;
+                nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+            }
+        };
+        if i64_lt(size(xs), 2i64) {
+            nil::<Str>()
+        } else if (head_is_p(f, str_lit!("define")) || head_is_p(f, str_lit!("define*"))) {
+            kayak_rt::heap_cons(head_name_of(second(xs)), kayak_rt::nil())
+        } else if head_is_p(f, str_lit!("define-rec")) {
+            map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), m: kayak_rt::data::DataAt<'static, Sexp>| {
+                head_name_of(m)
+            })), cdr(xs))
+        } else if (head_is_p(f, str_lit!("define-datatype")) || head_is_p(f, str_lit!("define-generative"))) {
+            kayak_rt::heap_cons(head_name_of(second(xs)), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), v: kayak_rt::data::DataAt<'static, Sexp>| {
+                head_name_of(v)
+            })), cdr(cdr(xs))))
+        } else if (head_is_p(f, str_lit!("define-type")) || head_is_p(f, str_lit!("define-effect"))) {
+            kayak_rt::heap_cons(head_name_of(second(xs)), kayak_rt::nil())
+        } else {
+            nil::<Str>()
+        }
+    }
+
+    // Whether a form declares what the passes before the forms read (C710):
+    // a type, a datatype, an effect.
+    #[inline]
+    pub fn declares_types_p(f: kayak_rt::data::DataAt<'static, Sexp>) -> bool {
+        (head_is_p(f, str_lit!("define-type")) || head_is_p(f, str_lit!("define-datatype")) || head_is_p(f, str_lit!("define-generative")) || head_is_p(f, str_lit!("define-effect")))
+    }
+
+    // The scope every form of a program is checked in, before any form's
+    // bindings (C710): the passes before the forms, of `forms` (those that
+    // declare types; others they pass by), and the standard scope; none of
+    // their refusals, which the whole program's check gives.
+    pub fn program_base(forms: Sexps) -> kayak_rt::data::DataAt<'static, Cv> {
+        let empty = cv(nil::<kayak_rt::data::DataAt<'static, Bind>>(), nil::<kayak_rt::data::DataAt<'static, Dt>>(), nil::<kayak_rt::data::DataAt<'static, Alias>>(), nil::<kayak_rt::data::DataAt<'static, Effdef>>(), str_lit!("a type"), nil::<Str>(), str_lit!("the program"), 0i64, nil::<kayak_rt::data::DataAt<'static, Fact>>(), nil::<Str>(), 0i64, bempty(), nil::<kayak_rt::data::DataAt<'static, Bind>>());
+        let declared = declare_types(empty, forms, nil::<kayak_rt::data::DataAt<'static, Alias>>());
+        let start = cv(nil::<kayak_rt::data::DataAt<'static, Bind>>(), nil::<kayak_rt::data::DataAt<'static, Dt>>(), declared, nil::<kayak_rt::data::DataAt<'static, Effdef>>(), str_lit!("a type"), nil::<Str>(), str_lit!("the program"), 0i64, nil::<kayak_rt::data::DataAt<'static, Fact>>(), nil::<Str>(), 0i64, bempty(), nil::<kayak_rt::data::DataAt<'static, Bind>>());
+        let named = {
+            let tagcase_ = start;
+            if Cv::__is_Cv(tagcase_) {
+                let (bs, ds, als, es, here, group, file, line, fs, tv, at, ix, mk,) = Cv::__Cv(tagcase_);
+                cv(bs, datatype_names(start, forms, nil::<kayak_rt::data::DataAt<'static, Dt>>()), als, es, here, group, file, line, fs, tv, at, ix, mk)
+            } else { kayak_rt::data::no_variant() }
+        };
+        let typed = {
+            let tagcase_ = named;
+            if Cv::__is_Cv(tagcase_) {
+                let (bs, ds, als, es, here, group, file, line, fs, tv, at, ix, mk,) = Cv::__Cv(tagcase_);
+                cv(bs, declare_datatypes(named, forms, nil::<kayak_rt::data::DataAt<'static, Dt>>()), als, es, here, group, file, line, fs, tv, at, ix, mk)
+            } else { kayak_rt::data::no_variant() }
+        };
+        with_binds(typed, prim_binds(typed))
+    }
+
+    pub fn iface_binds(mut bs: Binds, mut names: kayak_rt::data::DataAt<'static, Nset>, mut acc: Binds) -> Binds {
+        loop {
+            if null_p(bs) {
+                return acc;
+            } else if {
+                let tagcase_ = car(bs);
+                if Bind::__is_Bind(tagcase_) {
+                    let (x, sc, w,) = Bind::__Bind(tagcase_);
+                    (in_nset_p(x, names) || pct_kept_p(x, names))
+                } else { kayak_rt::data::no_variant() }
+            } {
+                (bs, acc) = (cdr(bs), kayak_rt::heap_cons(car(bs), acc));
+                continue;
+            } else {
+                bs = cdr(bs);
+                continue;
+            }
+        }
+    }
+
+    /// `v` with each interface of `ts` (oldest first): its bindings of
+    /// names among `names` (and their `%`-names), its effects, its facts.
+    pub fn ifaces_onto(mut v: kayak_rt::data::DataAt<'static, Cv>, mut ts: List<Str>, mut names: kayak_rt::data::DataAt<'static, Nset>) -> kayak_rt::data::DataAt<'static, Cv> {
+        loop {
+            if null_p(ts) {
+                return v;
+            } else {
+                let t = car(ts);
+                let n = string_length_i64(t);
+                let nl = char_from_memo(t, 0i64, n, '\n');
+                let parts = items(car(read_all(kayak_rt::strings_appended(&[str_lit!("("), substring(t, int_lit(0), i64_to_int(nl)), str_lit!(")")]), str_lit!(""), 1i64)));
+                let bs = iface_binds(map(kayak_rt::as_proc(code_bind), items(car(parts))), names, nil::<kayak_rt::data::DataAt<'static, Bind>>());
+                let es = map(kayak_rt::as_proc(code_effdef), items(second(parts)));
+                let fs = map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), r: kayak_rt::data::DataAt<'static, FactRec>| {
+                    code_fact(str_lit!(""), 0i64, r)
+                })), reverse(fact_records(t, i64_plus(nl, 1i64), n, nil::<kayak_rt::data::DataAt<'static, FactRec>>())));
+                let tagcase_ = v;
+                if Cv::__is_Cv(tagcase_) {
+                    let (bs0, ds, als, es0, here, group, file, line, fs0, tv, at, ix, mk,) = Cv::__Cv(tagcase_);
+                    (v, ts) = (cv(onto(reverse(bs), bs0), ds, als, onto(es, es0), here, group, file, line, onto(fs, fs0), tv, at, ix, mk), cdr(ts));
+                    continue;
+                } else { kayak_rt::data::no_variant() }
+            }
+        }
+    }
+
+    // Form `f` checked in the scope a query of it has (C710): `base`, then the
+    // interfaces `ts` (`iface-of`'s, oldest first) of the names it mentions;
+    // its verdict (`verdict-text`), or the checker's refusal.
+    pub fn scope_verdict(base: kayak_rt::data::DataAt<'static, Cv>, ts: List<Str>, f: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
+        let names = mentioned(f);
+        let v = toplevel_marked(cv_reindexed(ifaces_onto(base, ts, names)));
+        let tagcase_ = if untyped_p(f) {
+            let tagcase_ = f;
+            if Sexp::__is_Lst(tagcase_) {
+                let (xs, src_file, src_line, src_pos,) = Sexp::__Lst(tagcase_);
+                let tagcase_ = check_untyped(near(v, src_file, src_line, src_pos), f);
+                if Elab::__is_Elab(tagcase_) {
+                    let (v2, more,) = Elab::__Elab(tagcase_);
+                    elab(at(v2, str_lit!(""), nil::<Str>()), more)
+                } else { kayak_rt::data::no_variant() }
+            } else {
+                let other = tagcase_;
+                elab(v, nil::<kayak_rt::data::DataAt<'static, Typed>>())
+            }
+        } else {
+            elab(check_top(v, f), nil::<kayak_rt::data::DataAt<'static, Typed>>())
+        };
+        if Elab::__is_Elab(tagcase_) {
+            let (v2, more,) = Elab::__Elab(tagcase_);
+            verdict_text(v, v2, more, datum_file(f), datum_pos(f))
+        } else { kayak_rt::data::no_variant() }
+    }
+
+    // Of a verdict, what another form's check reads (C710): its bindings and
+    // effects, and the facts later forms read; not its found types, nor its
+    // other facts, which an edit of its body changes.
+    pub fn iface_of(t: Str) -> Str {
+        let n = string_length_i64(t);
+        let nl = char_from_memo(t, 0i64, n, '\n');
+        let parts = items(car(read_all(kayak_rt::strings_appended(&[str_lit!("("), substring(t, int_lit(0), i64_to_int(nl)), str_lit!(")")]), str_lit!(""), 1i64)));
+        string_list_append(kayak_rt::heap_cons(show_sexp(car(parts)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(show_sexp(second(parts)), kayak_rt::heap_cons(str_lit!(" ()\n"), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), r: kayak_rt::data::DataAt<'static, FactRec>| {
+            let tagcase_ = r;
+            if FactRec::__is_FactRec(tagcase_) {
+                let (k, a, b, ff, w,) = FactRec::__FactRec(tagcase_);
+                fact_record(k, a, b, ff, w)
+            } else { kayak_rt::data::no_variant() }
+        })), filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), r: kayak_rt::data::DataAt<'static, FactRec>| {
+            let tagcase_ = r;
+            if FactRec::__is_FactRec(tagcase_) {
+                let (k, a, b, ff, w,) = FactRec::__FactRec(tagcase_);
+                (has_prefix_p(w, str_lit!("place-needs ")) || has_prefix_p(w, str_lit!("region-within ")))
+            } else { kayak_rt::data::no_variant() }
+        })), reverse(fact_records(t, i64_plus(nl, 1i64), n, nil::<kayak_rt::data::DataAt<'static, FactRec>>())))))))))
+    }
+
+    // A verdict's found types, and its facts at form `f`'s place (C710).
+    pub fn verdict_found(t: Str) -> Typeds {
+        let n = string_length_i64(t);
+        let nl = char_from_memo(t, 0i64, n, '\n');
+        map(kayak_rt::as_proc(code_typed), items(third(items(car(read_all(kayak_rt::strings_appended(&[str_lit!("("), substring(t, int_lit(0), i64_to_int(nl)), str_lit!(")")]), str_lit!(""), 1i64))))))
+    }
+
+    pub fn verdict_facts(t: Str, file: Str, start: i64) -> Facts {
+        let n = string_length_i64(t);
+        let nl = char_from_memo(t, 0i64, n, '\n');
+        map(kayak_rt::as_proc(kayak_rt::closure1s((file, start,), |(file, start,), r: kayak_rt::data::DataAt<'static, FactRec>| {
+            code_fact(file, start, r)
+        })), reverse(fact_records(t, i64_plus(nl, 1i64), n, nil::<kayak_rt::data::DataAt<'static, FactRec>>())))
     }
 }
 
