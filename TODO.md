@@ -3211,3 +3211,29 @@ parameter, `ctx`, passed to the fetch, not held by it. The fix: a type of
 frozen bytes of their own in kayak-rt (a view, `Send + Sync`), the
 emitter writing it for `(bytesof const)`, and `sync-type?` (check-exprs.kfx)
 taking it as shared.
+
+## 74. Value-keyed mappings in KFX (the user, 2026-12-04)
+
+The user, of C696's AVL index of the check's memos: "should we consider
+extending KFX with FX26's primitive `mapping` structure, and transpile
+each mapping to a native Rust hashmap or similar?"; then "File a todo".
+FX-26 has them already (Fixpt's fx26.md, "Mappings"; in the pin): `(mapping
+k v r)` made with `(identity-of T)`, keys compared by value (atoms), by
+contents (strings), by structure (frozen data), or by identity (mutable
+objects); `mapping-lookup` allocating nothing in a `tagcase`, a lookup a
+read (so in an `attempt`). KFX has only identity keys (C194, C634; §65's
+first item): `eqtable.rs`, a `RefCell<HashMap<usize, (K, V)>>` by address.
+- **First**: `identity-of` of `i64` and `string` keys in KFX's checker;
+  the emitter writing a `HashMap` by the key's value (`Str` by contents);
+  kayak-rt's mapping traced by the collector (its values heap objects);
+  `mapping-lookup`, `mapping-update!`, `mapping-clear!`. Frozen data's
+  keys, by their description (Fixpt's `keys.rs`), after.
+- **Where it would pay**: lib/db.kfx's persistent trees (`imap`, `pmap`,
+  `kmap`: each put copies a path, `pm-put`/`pm-make` among C692's
+  survivors), the database being of a mutable region (`@q`) already;
+  the check's memo index (C696's `mindex`, made once a check and only
+  read: a mapping in a region the check masks); the checker's `fmap`s,
+  but only where no older version is kept (the reads' fingerprints are
+  carried form to form). Where a walk's order is seen (the save writes
+  nodes by place), ordered mappings or walks (§65's last item) too.
+- **Measure** the database's maps before and after: the larger win.
