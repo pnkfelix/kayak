@@ -23124,3 +23124,21 @@ form that mentions it.
 - **Measured** (plain 1000, cold, `--scope-compare`): queries ~4.0 s →
   ~0.9 s (the whole check, its own comparison, and every `fcheck`).
   kc-steps 0 wrong; `--scope-compare` as before.
+
+## C713. The forms' queries give `checked` refused too, compared (2026-12-05)
+
+The plan's third step, first half: before the forms' queries make
+`checked`, their value of a refused program the whole check's too, which
+C710's comparison did not reach (only a check that passed was compared).
+- **`program-passes`** (incr-check.kfx): the passes before the forms as
+  the whole check runs them, of every form, their refusals as `error`s.
+  **`pcheck PATH`** (kc): `` if none refuses, else its message.
+- **`forms-checked`**: `checked` of the forms' queries: `pcheck`'s
+  refusal; else the first form's in order refused alone; else `(ok ...)`
+  of their verdicts; `` of a program a query cannot check yet.
+- **Compared, passed or refused** (`q-checked` under `--scope-compare`):
+  the whole check's value against the forms', a difference a refusal
+  `%form-compare`. kc-steps `--scope-compare`: none (its 38 as before);
+  a type error in a later form, an unbound name: the same message.
+- `pcheck` reads every form (its labels, for `shapes-apart`): O(forms)
+  an edit, as `ptypes` is; its value the same, nothing after it runs.

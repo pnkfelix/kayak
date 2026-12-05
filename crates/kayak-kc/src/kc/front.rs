@@ -5692,6 +5692,26 @@ pub mod kc_front {
         lst(ptypes_of(d, run, a_path, kc_checks_fps(d, run, a_path), nil::<kayak_rt::data::DataAt<'static, Sexp>>()), str_lit!(""), 0i64, 0i64)
     }
 
+    pub fn all_datums(d: Db, run: Runner, path: Str, fps: Sexps) -> Sexps {
+        if null_p(fps) {
+            nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+        } else {
+            onto(kc_check_datums(d, run, path, fp_of(car(fps))), all_datums(d, run, path, cdr(fps)))
+        }
+    }
+
+    // `pcheck PATH` (C713): the passes before the forms, of every form, as the
+    // whole check runs them: `` if none refuses, else its message.
+    pub fn q_pcheck(d: Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>>, run: kayak_rt::Proc2<'static, Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>>, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::data::DataAt<'static, Qresult>>, a_path: Str, a_key: Str) -> Str {
+        let forms = all_datums(d, run, a_path, kc_checks_fps(d, run, a_path));
+        kayak_rt::attempt(|| { {
+            incremental_check::program_passes(forms);
+            str_lit!("")
+        } }, |m: Str| {
+            m
+        })
+    }
+
     // `fcheck PATH K` (C710; by the check's key, C711: the first name a form
     // defines, or `#FP`): the form checked in the scope a query of it has:
     // the program's declarations and the standard scope, then the interfaces
@@ -5758,28 +5778,39 @@ pub mod kc_front {
         }
     }
 
-    // Under `--scope-compare` (C710): the `checked` text the forms' queries
-    // make, against the whole check's `t`; `` if the same, or if a form is
-    // one a query cannot check yet, else what differs.
-    pub fn forms_compared(d: Db, run: Runner, path: Str, t: Str, fps: Sexps) -> Str {
+    // The `checked` value the forms' queries make (C713): the passes before
+    // the forms' refusal (`pcheck`), else the first form's in order that
+    // refuses alone, else `(ok ...)` of their verdicts; `` if a form is one
+    // a query cannot check yet (a module, imports).
+    pub fn forms_checked(d: Db, run: Runner, path: Str, fps: Sexps) -> Str {
         let vs = fchecks_read(d, run, path, fps, nil::<Str>());
         let skip = any_p(kayak_rt::as_proc(kayak_rt::closure1s((), |(), v: Str| {
             string_eq_p(v, str_lit!("%skip"))
         })), vs);
         let refused = filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), v: Str| {
             has_prefix_p(v, str_lit!("%refused "))
-        })), vs);
+        })), reverse(vs));
         if skip {
             str_lit!("")
+        } else if not(string_eq_p(db_get(d, run, key1(str_lit!("pcheck"), path)), str_lit!(""))) {
+            kayak_rt::strings_appended(&[str_lit!("(refused "), kc_datum(str(db_get(d, run, key1(str_lit!("pcheck"), path)), str_lit!(""), 0i64)), str_lit!(")")])
         } else if not(null_p(refused)) {
-            string_append(str_lit!("%form-compare: a form refused alone: "), car(refused))
+            kayak_rt::strings_appended(&[str_lit!("(refused "), kc_datum(str(after_prefix(car(refused), str_lit!("%refused ")), str_lit!(""), 0i64)), str_lit!(")")])
         } else {
-            let made = forms_shown(d, run, path, reverse(fps), vs, nil::<Str>(), nil::<kayak_rt::data::DataAt<'static, Fact>>());
-            if string_eq_p(made, t) {
-                str_lit!("")
-            } else {
-                kayak_rt::strings_appended(&[str_lit!("%form-compare: the whole check's\n"), t, str_lit!("\nthe forms'\n"), made])
-            }
+            kayak_rt::strings_appended(&[str_lit!("(ok "), forms_shown(d, run, path, reverse(fps), vs, nil::<Str>(), nil::<kayak_rt::data::DataAt<'static, Fact>>()), str_lit!(")")])
+        }
+    }
+
+    // Under `--scope-compare` (C710, C713): the `checked` value the forms'
+    // queries make against the whole check's, `whole`, passed or refused:
+    // `whole` if the same, or if a form is one a query cannot check yet,
+    // else a refusal saying what differs.
+    pub fn forms_compared(d: Db, run: Runner, path: Str, whole: Str, fps: Sexps) -> Str {
+        let made = forms_checked(d, run, path, fps);
+        if (string_eq_p(made, str_lit!("")) || string_eq_p(made, whole)) {
+            whole
+        } else {
+            kayak_rt::strings_appended(&[str_lit!("(refused "), kc_datum(str(kayak_rt::strings_appended(&[str_lit!("%form-compare: the whole check's\n"), whole, str_lit!("\nthe forms'\n"), made]), str_lit!(""), 0i64)), str_lit!(")")])
         }
     }
 
@@ -5835,21 +5866,22 @@ pub mod kc_front {
         };
         if CheckOutcome::__is_CheckPassed(tagcase_) {
             let (t, made,) = CheckOutcome::__CheckPassed(tagcase_);
-            let differs = if compare {
-                forms_compared(d, run, path, t, cfps)
+            let whole = kayak_rt::strings_appended(&[str_lit!("(ok "), t, str_lit!(")")]);
+            db_memos_put_x(d, path, made);
+            db_memos_live_x(d, path, made);
+            if (compare && string_eq_p(kc_expansion_refusal(d, run, path), str_lit!(""))) {
+                forms_compared(d, run, path, whole, cfps)
             } else {
-                str_lit!("")
-            };
-            if not(string_eq_p(differs, str_lit!(""))) {
-                kayak_rt::strings_appended(&[str_lit!("(refused "), kc_datum(str(differs, str_lit!(""), 0i64)), str_lit!(")")])
-            } else {
-                db_memos_put_x(d, path, made);
-                db_memos_live_x(d, path, made);
-                kayak_rt::strings_appended(&[str_lit!("(ok "), t, str_lit!(")")])
+                whole
             }
         } else if CheckOutcome::__is_CheckRefused(tagcase_) {
             let (m,) = CheckOutcome::__CheckRefused(tagcase_);
-            kayak_rt::strings_appended(&[str_lit!("(refused "), kc_datum(str(m, str_lit!(""), 0i64)), str_lit!(")")])
+            let whole = kayak_rt::strings_appended(&[str_lit!("(refused "), kc_datum(str(m, str_lit!(""), 0i64)), str_lit!(")")]);
+            if (compare && string_eq_p(kc_expansion_refusal(d, run, path), str_lit!(""))) {
+                forms_compared(d, run, path, whole, cfps)
+            } else {
+                whole
+            }
         } else { kayak_rt::data::no_variant() }
     }
 

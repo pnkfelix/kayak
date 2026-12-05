@@ -2631,6 +2631,19 @@
       (lambda (d run a-path a-key)
         (lst (ptypes-of d run a-path (kc-checks-fps d run a-path) nil) "" 0 0)))
 
+    (hide
+      (define-rec
+        (all-datums (subr qe (db runner string sexps) sexps)
+          (lambda (d run path fps)
+            (if (null? fps) nil (onto (kc-check-datums d run path (fp-of (car fps))) (all-datums d run path (cdr fps))))))))
+
+    "`pcheck PATH` (C713): the passes before the forms, of every form, as the
+     whole check runs them: `` if none refuses, else its message."
+    (define q-pcheck qbody
+      (lambda (d run a-path a-key)
+        (let ((forms (all-datums d run a-path (kc-checks-fps d run a-path))))
+          (attempt (begin (with incremental-check (program-passes forms)) "") (lambda ((m string)) m)))))
+
     "`fcheck PATH K` (C710; by the check's key, C711: the first name a form
      defines, or `#FP`): the form checked in the scope a query of it has:
      the program's declarations and the standard scope, then the interfaces
@@ -2681,19 +2694,32 @@
                   (forms-shown d run path (cdr rfps) (cdr vs)
                                (onto (reverse (map typed-shown (with incremental-check (verdict-found (car vs))))) found)
                                (onto (reverse (with incremental-check (verdict-facts (car vs) (datum-file f) (datum-pos f)))) fs)))))))
-      "Under `--scope-compare` (C710): the `checked` text the forms' queries
-       make, against the whole check's `t`; `` if the same, or if a form is
-       one a query cannot check yet, else what differs."
-      (define forms-compared (subr qe (db runner string string sexps) string)
-        (lambda (d run path t fps)
+      "The `checked` value the forms' queries make (C713): the passes before
+       the forms' refusal (`pcheck`), else the first form's in order that
+       refuses alone, else `(ok ...)` of their verdicts; `` if a form is one
+       a query cannot check yet (a module, imports)."
+      (define forms-checked (subr qe (db runner string sexps) string)
+        (lambda (d run path fps)
           (let* ((vs (fchecks-read d run path fps nil))
                  (skip (any? (lambda ((v string)) (string=? v "%skip")) vs))
-                 (refused (filter (lambda ((v string)) (has-prefix? v "%refused ")) vs)))
+                 (refused (filter (lambda ((v string)) (has-prefix? v "%refused ")) (reverse vs))))
             (cond (skip "")
-                  ((not (null? refused)) (string-append "%form-compare: a form refused alone: " (car refused)))
-                  (else
-                   (let ((made (forms-shown d run path (reverse fps) vs nil nil)))
-                     (if (string=? made t) "" (string-append "%form-compare: the whole check's\n" (string-append t (string-append "\nthe forms'\n" made)))))))))))
+                  ((not (string=? (db-get d run (key1 "pcheck" path)) ""))
+                   (string-append "(refused " (string-append (kc-datum (str (db-get d run (key1 "pcheck" path)) "" 0)) ")")))
+                  ((not (null? refused))
+                   (string-append "(refused " (string-append (kc-datum (str (after-prefix (car refused) "%refused ") "" 0)) ")")))
+                  (else (string-append "(ok " (string-append (forms-shown d run path (reverse fps) vs nil nil) ")")))))))
+
+      "Under `--scope-compare` (C710, C713): the `checked` value the forms'
+       queries make against the whole check's, `whole`, passed or refused:
+       `whole` if the same, or if a form is one a query cannot check yet,
+       else a refusal saying what differs."
+      (define forms-compared (subr qe (db runner string string sexps) string)
+        (lambda (d run path whole fps)
+          (let ((made (forms-checked d run path fps)))
+            (if (or (string=? made "") (string=? made whole))
+                whole
+                (string-append "(refused " (string-append (kc-datum (str (string-append "%form-compare: the whole check's\n" (string-append whole (string-append "\nthe forms'\n" made))) "" 0)) ")")))))))
 
     "`checked PATH`: the file checked, as FX-26, or as KFX for a `.kfx` file:
      `(ok (NAME TYPE) ...)`, the types the checker found of the definitions
@@ -2754,16 +2780,16 @@
                        ;; Refused as it was expanded (C445): not checked.
                        (check-refused (kc-expansion-refusal d run path)))
             (check-passed (t made)
-              (let ((differs (if compare (forms-compared d run path t cfps) "")))
-                (if (not (string=? differs ""))
-                    (string-append "(refused " (string-append (kc-datum (str differs "" 0)) ")"))
-                    (begin
-                      ;; Only the memos made anew (C701): the others are where they
-                      ;; were, each named, so that one no longer used is dropped (C704).
-                      (db-memos-put! d path made)
-                      (db-memos-live! d path made)
-                      (string-append "(ok " (string-append t ")"))))))
-            (check-refused (m) (string-append "(refused " (string-append (kc-datum (str m "" 0)) ")")))))))
+              (let ((whole (string-append "(ok " (string-append t ")"))))
+                (begin
+                  ;; Only the memos made anew (C701): the others are where they
+                  ;; were, each named, so that one no longer used is dropped (C704).
+                  (db-memos-put! d path made)
+                  (db-memos-live! d path made)
+                  (if (and compare (string=? (kc-expansion-refusal d run path) "")) (forms-compared d run path whole cfps) whole))))
+            (check-refused (m)
+              (let ((whole (string-append "(refused " (string-append (kc-datum (str m "" 0)) ")"))))
+                (if (and compare (string=? (kc-expansion-refusal d run path) "")) (forms-compared d run path whole cfps) whole)))))))
 
     "A `checked`'s value: its refusal's message, `` if it passed; the types
      it found."

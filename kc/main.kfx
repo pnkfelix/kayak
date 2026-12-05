@@ -44,7 +44,7 @@
 (define kc-driver
   (module
     (hide
-      (import kc-front kc-refusal kc-placed kc-load-plain! kc-plain-summary! q-fplaces q-checks q-ptypes q-fcheck q-fiface q-cform q-seen q-form q-position q-lform q-interface q-checked q-type q-index q-mfacts q-mfacts-all q-ffiles q-kfx)
+      (import kc-front kc-refusal kc-placed kc-load-plain! kc-plain-summary! q-fplaces q-checks q-ptypes q-pcheck q-fcheck q-fiface q-cform q-seen q-form q-position q-lform q-interface q-checked q-type q-index q-mfacts q-mfacts-all q-ffiles q-kfx)
       (import kc-l0 q-l0-item)
       (import kc-rust q-rust-item q-rust)
       (import kc-x64 q-asm-item q-asm-quotes q-asm q-asm-entry q-objects x64-object-text x64-run-support x64-services)
@@ -551,6 +551,7 @@
                     ((string=? q "checks") (qr-text (q-checks d kc-run a b)))
                     ;; The check, a query a form (C710).
                     ((string=? q "ptypes") (qr-data (q-ptypes d kc-run a b)))
+                    ((string=? q "pcheck") (qr-text (q-pcheck d kc-run a b)))
                     ;; The check's keys (C711): inputs, `` where none was set.
                     ((or (string=? q "ck") (string=? q "cpos") (string=? q "cname") (string=? q "cnames")) (qr-text ""))
                     ((string=? q "fcheck") (qr-text (q-fcheck d kc-run a b)))

@@ -2453,6 +2453,33 @@ pub mod incremental_check {
         })), reverse(fact_records(t, i64_plus(nl, 1i64), n, nil::<kayak_rt::data::DataAt<'static, FactRec>>())))))))))
     }
 
+    // The passes before the forms of a whole program (C713), as the whole
+    // check runs them (`check-program-with`): its refusal, if one refuses,
+    // an `error`; else nothing. Of every form, not those that declare types
+    // alone: `shapes-apart` compares every form's labels.
+    pub fn program_passes(forms: Sexps) -> () {
+        let empty = cv(nil::<kayak_rt::data::DataAt<'static, Bind>>(), nil::<kayak_rt::data::DataAt<'static, Dt>>(), nil::<kayak_rt::data::DataAt<'static, Alias>>(), nil::<kayak_rt::data::DataAt<'static, Effdef>>(), str_lit!("a type"), nil::<Str>(), str_lit!("the program"), 0i64, nil::<kayak_rt::data::DataAt<'static, Fact>>(), nil::<Str>(), 0i64, bempty(), nil::<kayak_rt::data::DataAt<'static, Bind>>());
+        let declared = declare_types(empty, forms, nil::<kayak_rt::data::DataAt<'static, Alias>>());
+        let start = cv(nil::<kayak_rt::data::DataAt<'static, Bind>>(), nil::<kayak_rt::data::DataAt<'static, Dt>>(), declared, nil::<kayak_rt::data::DataAt<'static, Effdef>>(), str_lit!("a type"), nil::<Str>(), str_lit!("the program"), 0i64, nil::<kayak_rt::data::DataAt<'static, Fact>>(), nil::<Str>(), 0i64, bempty(), nil::<kayak_rt::data::DataAt<'static, Bind>>());
+        let types = type_names_free_with(start, forms, nil::<List<Str>>());
+        let named = {
+            let tagcase_ = start;
+            if Cv::__is_Cv(tagcase_) {
+                let (bs, ds, als, es, here, group, file, line, fs, tv, at, ix, mk,) = Cv::__Cv(tagcase_);
+                cv(bs, datatype_names(start, forms, nil::<kayak_rt::data::DataAt<'static, Dt>>()), als, es, here, group, file, line, fs, tv, at, ix, mk)
+            } else { kayak_rt::data::no_variant() }
+        };
+        let typed = {
+            let tagcase_ = named;
+            if Cv::__is_Cv(tagcase_) {
+                let (bs, ds, als, es, here, group, file, line, fs, tv, at, ix, mk,) = Cv::__Cv(tagcase_);
+                cv(bs, declare_datatypes(named, forms, nil::<kayak_rt::data::DataAt<'static, Dt>>()), als, es, here, group, file, line, fs, tv, at, ix, mk)
+            } else { kayak_rt::data::no_variant() }
+        };
+        let v = with_binds(typed, prim_binds(typed));
+        ()
+    }
+
     // A verdict's found types, and its facts at form `f`'s place (C710).
     pub fn verdict_found(t: Str) -> Typeds {
         let n = string_length_i64(t);

@@ -1238,6 +1238,21 @@
                    (filter (lambda ((r fact-rec)) (tagcase r (fact-rec (k a b ff w) (or (has-prefix? w "place-needs ") (has-prefix? w "region-within ")))))
                            (reverse (fact-records t (i64+ nl 1) n nil))))))))))))
 
+    "The passes before the forms of a whole program (C713), as the whole
+     check runs them (`check-program-with`): its refusal, if one refuses,
+     an `error`; else nothing. Of every form, not those that declare types
+     alone: `shapes-apart` compares every form's labels."
+    (define program-passes (subr kfx (sexps) unit)
+      (lambda (forms)
+        (let* ((empty (cv nil nil nil nil "a type" nil "the program" 0 nil nil 0 (bempty) nil))
+               (declared (declare-types empty forms nil))
+               (start (cv nil nil declared nil "a type" nil "the program" 0 nil nil 0 (bempty) nil))
+               (types (type-names-free-with start forms nil))
+               (named (tagcase start (cv (bs ds als es here group file line fs tv at ix mk) (cv bs (datatype-names start forms nil) als es here group file line fs tv at ix mk))))
+               (typed (tagcase named (cv (bs ds als es here group file line fs tv at ix mk) (cv bs (declare-datatypes named forms nil) als es here group file line fs tv at ix mk))))
+               (v (with-binds typed (prim-binds typed))))
+          #u)))
+
     "A verdict's found types, and its facts at form `f`'s place (C710)."
     (define verdict-found (subr kfx (string) typeds)
       (lambda (t)
