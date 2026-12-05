@@ -3279,3 +3279,16 @@ and C5, in that order."
 - M1. Collection falls with the rest (C1 alone ~8 ms of it); M2, a
   `tenured` place, deferred by the user. E1 (§74) a better base for C5's
   and L1's indexes, not needed first; E2 (§73) not on this path.
+
+## 76. The models' checking: traces kept, and exhaustive (low priority; the user, 2026-12-05)
+
+The user, of Quint giving no trace in our script: "File a low priority
+todo for me to fix our quint setup". `quint run` gives a failing trace
+(and its seed; `--out-itf` as JSON), but scripts/models.py says only
+pass or fail; and it samples, so "no violation" is of the runs it took
+(C718: `sound` found wanting at 100,000 samples, its parts not at 30,000).
+- **scripts/models.py**: on a failure, the seed said and the trace kept
+  (`--out-itf` under target/), so that a finding is read, not re-run.
+- **Exhaustive** (`quint verify`, Apalache): it wants a Java of 17 or
+  more, which this machine has not; with one, the `push` and `marks`
+  instances checked at small bounds, beside the simulator.
