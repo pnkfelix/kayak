@@ -58,7 +58,7 @@ pub fn terminal() -> Str {
         let tag_ = kayak_rt::sum_tag(tagcase_);
         if tag_ == const { kayak_rt::tag_hash("size") } {
             let z: Product_4rows_7columns<Int, Int> = kayak_rt::sum_payload::<Product_4rows_7columns<Int, Int>>(tagcase_);
-            string_append(str_lit!(", "), string_append(int_to_string(z.0), string_append(str_lit!("x"), int_to_string(z.1))))
+            kayak_rt::strings_appended(&[str_lit!(", "), int_to_string(z.0), str_lit!("x"), int_to_string(z.1)])
         } else if tag_ == const { kayak_rt::tag_hash("not-a-terminal") } {
             let u: () = kayak_rt::sum_payload::<()>(tagcase_);
             str_lit!(", no size")
@@ -149,7 +149,7 @@ pub fn main() -> Int {
     let none = read_bytes(bv, int_lit(0), int_lit(0));
     let rest = counted(bv, int_lit(0));
     said(line);
-    said(string_append(int_to_string(b1), string_append(str_lit!(" "), string_append(int_to_string(b2), string_append(str_lit!(" "), int_to_string(k))))));
+    said(kayak_rt::strings_appended(&[int_to_string(b1), str_lit!(" "), int_to_string(b2), str_lit!(" "), int_to_string(k)]));
     said(if ready {
         str_lit!("ready")
     } else {

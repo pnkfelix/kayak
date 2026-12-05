@@ -20,7 +20,7 @@ pub fn drain(p: Int, acc: Str) -> Str {
                 let tag_ = kayak_rt::sum_tag(tagcase_);
                 if tag_ == const { kayak_rt::tag_hash("exited") } {
                     let c: Int = kayak_rt::sum_payload::<Int>(tagcase_);
-                    string_append(acc, string_append(str_lit!("exited "), int_to_string(c)))
+                    kayak_rt::strings_appended(&[acc, str_lit!("exited "), int_to_string(c)])
                 } else if tag_ == const { kayak_rt::tag_hash("signalled") } {
                     let s: Int = kayak_rt::sum_payload::<Int>(tagcase_);
                     str_lit!("signalled")
@@ -55,7 +55,7 @@ pub fn main() -> Int {
         if tag_ == const { kayak_rt::tag_hash("started") } {
             let p: Int = kayak_rt::sum_payload::<Int>(tagcase_);
             let first = news();
-            write_out(string_append(int_to_string(first), string_append(str_lit!(" "), string_append(drain(p, str_lit!("")), str_lit!("\n")))))
+            write_out(kayak_rt::strings_appended(&[int_to_string(first), str_lit!(" "), drain(p, str_lit!("")), str_lit!("\n")]))
         } else if tag_ == const { kayak_rt::tag_hash("failed") } {
             let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
             write_out(str_lit!("failed\n"))

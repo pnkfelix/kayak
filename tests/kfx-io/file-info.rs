@@ -43,7 +43,7 @@ pub fn said(path: Str) -> Str {
     let tag_ = kayak_rt::sum_tag(tagcase_);
     if tag_ == const { kayak_rt::tag_hash("info") } {
         let i: Product_4kind_4size_8modified_4mode<kayak_rt::Sum, Int, Int, Int> = kayak_rt::sum_payload::<Product_4kind_4size_8modified_4mode<kayak_rt::Sum, Int, Int, Int>>(tagcase_);
-        string_append(kind_name(i.0), string_append(str_lit!(" "), string_append(int_to_string(i.1), string_append(if _gt(i.2, int_lit(0)) {
+        kayak_rt::strings_appended(&[kind_name(i.0), str_lit!(" "), int_to_string(i.1), if _gt(i.2, int_lit(0)) {
             str_lit!(" modified")
         } else {
             str_lit!(" never")
@@ -51,7 +51,7 @@ pub fn said(path: Str) -> Str {
             str_lit!(" with a mode")
         } else {
             str_lit!(" no mode")
-        }))))
+        }])
     } else if tag_ == const { kayak_rt::tag_hash("failed") } {
         let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
         let tagcase_ = e.0;

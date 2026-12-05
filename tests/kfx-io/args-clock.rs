@@ -10,7 +10,7 @@ pub fn show_args(mut r#as: List<Str>) -> () {
         if null_p(r#as) {
             return ();
         } else {
-            write_out(string_append(str_lit!("arg "), string_append(car(r#as), str_lit!("\n"))));
+            write_out(kayak_rt::strings_appended(&[str_lit!("arg "), car(r#as), str_lit!("\n")]));
             r#as = cdr(r#as);
             continue;
         }

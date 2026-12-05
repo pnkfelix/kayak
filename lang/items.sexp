@@ -1163,6 +1163,7 @@
 (emitter-call "spliced" kayak)
 (emitter-call "string" kayak)
 (emitter-call "string_eq_p" kayak)
+(emitter-call "strings_appended" kayak)
 (emitter-call "strings_joined" kayak)
 (emitter-call "suffix" kayak)
 (emitter-call "sum_tag" kayak)

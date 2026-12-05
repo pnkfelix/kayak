@@ -14,10 +14,10 @@ pub fn wait_for(mut p: Int, mut acc: Str) -> Str {
         let tag_ = kayak_rt::sum_tag(tagcase_);
         if tag_ == const { kayak_rt::tag_hash("exited") } {
             let c: Int = kayak_rt::sum_payload::<Int>(tagcase_);
-            return string_append(more, string_append(str_lit!("exited "), int_to_string(c)));
+            return kayak_rt::strings_appended(&[more, str_lit!("exited "), int_to_string(c)]);
         } else if tag_ == const { kayak_rt::tag_hash("signalled") } {
             let s: Int = kayak_rt::sum_payload::<Int>(tagcase_);
-            return string_append(more, string_append(str_lit!("signalled "), int_to_string(s)));
+            return kayak_rt::strings_appended(&[more, str_lit!("signalled "), int_to_string(s)]);
         } else if tag_ == const { kayak_rt::tag_hash("unknown") } {
             let u: () = kayak_rt::sum_payload::<()>(tagcase_);
             return string_append(more, str_lit!("unknown"));
@@ -59,7 +59,7 @@ pub fn main() -> Int {
             process_write(p, str_lit!("hi\n"));
             process_close_input(p);
             write_out(string_append(wait_for(p, str_lit!("")), str_lit!("\n")));
-            write_out(string_append(str_lit!("then "), string_append(ended(p), str_lit!("\n"))))
+            write_out(kayak_rt::strings_appended(&[str_lit!("then "), ended(p), str_lit!("\n")]))
         } else if tag_ == const { kayak_rt::tag_hash("failed") } {
             let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
             write_out(str_lit!("failed\n"))
@@ -86,7 +86,7 @@ pub fn main() -> Int {
             })
         } else { unreachable!() }
     };
-    write_out(string_append(str_lit!("news "), string_append(int_to_string(process_news()), str_lit!("\n"))));
+    write_out(kayak_rt::strings_appended(&[str_lit!("news "), int_to_string(process_news()), str_lit!("\n")]));
     int_lit(0)
 }
 
