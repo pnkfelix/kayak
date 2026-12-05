@@ -22526,3 +22526,26 @@ C689's finding: 8.3 ms reading the program's 4.8 MB shard whole).
   177, fix-forward 251 → 235 ms; macros-300 same 21 → 9, comment 123 →
   106 ms.
 - **Checked**: the pre-check, the corpus (re-blessed: db, db-verify).
+
+## C691. Fingerprints make nothing; a mapping counted as one page kept (2026-12-04)
+
+Found by kc's load after C690 (`plain` 1000 body): collection is half its
+time (`KAYAK_GC=0`: load 66 → 39 ms, queries 150 → 133), load allocating
+some 1,700 pages (53 MB) for a thousand short forms, most surviving.
+- **Fingerprints allocate nothing**: `db-fnv-datum` hashed a number's
+  `i64->string`; kc's `located-fp` made each number's text, a closure
+  per call (`head`) and a file's name as a `str` datum. Now
+  `db-fnv-i64` hashes a number's decimal digits as its text is hashed
+  (the same fingerprint: a value's is its text's, C659), and
+  `db-fnv-string` a string as its datum's text.
+- **C689's mapped object kept counted whole**: `free_large` counted a
+  kept mapping as the pages of its file (the 4.8 MB segment, 147), where
+  `mapped_words` counts it one page; toward the next major collection
+  (`due`) it brought an incremental major cycle into `plain` 1000's
+  fix-forward (166 slices, queries 154 → 207 ms). Counted one page.
+- **Measured** (kc-bench against C690): 1000 same 15.5 → 14.8, comment
+  117 → 114, body 225 → 222, error 123 → 121; load alone (`--phases`)
+  69 → 59 ms, much of it found again in the queries' collections: the
+  cost is what survives, not where it is made.
+- **Next**: what load makes that survives (located datums, the db's
+  nodes and keys' texts), and collection itself (TODO §72).

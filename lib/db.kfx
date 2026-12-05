@@ -373,6 +373,21 @@
   (lambda (s h) (db-fnv-chars s 0 (string-length-i64 s) h)))
 
 (define-rec
+  (db-fnv-digits (subr kfx (i64 i64) i64)
+    (lambda (k h)
+      "The decimal digits of `k`, not negative, onto `h`, the first first."
+      (let ((h2 (if (i64< k 10) h (db-fnv-digits (i64-quotient k 10) h))))
+        (i64* (i64-xor h2 (i64+ 48 (i64-remainder k 10))) 1099511628211)))))
+"`(i64->string k)` onto `h`, as `db-fnv-text` takes it, no text made
+ (C691: a fingerprint's numbers made nothing to be hashed)."
+(define db-fnv-i64 (subr kfx (i64 i64) i64)
+  (lambda (k h)
+    (cond ((i64>= k 0) (db-fnv-digits k h))
+          ;; Its magnitude not an `i64`: its text.
+          ((i64= k (i64- (i64- 0 9223372036854775807) 1)) (db-fnv-text (i64->string k) h))
+          (else (db-fnv-digits (i64- 0 k) (db-fnv-text "-" h))))))
+
+(define-rec
   (db-fnv-string-chars (subr kfx (string i64 i64 i64) i64)
     (lambda (s i n h)
       "A string's characters from `i` as `db-datum-text` writes them, onto `h`."
@@ -385,6 +400,11 @@
                                     (i64* (i64-xor h k) 1099511628211)
                                     (db-fnv-text (db-datum-escape c) h)))))))))
 
+"A string datum's text, `\"` and its characters escaped and `\"`, onto
+ `h`; no datum made."
+(define db-fnv-string (subr kfx (string i64) i64)
+  (lambda (s h) (db-fnv-text "\"" (db-fnv-string-chars s 0 (string-length-i64 s) (db-fnv-text "\"" h)))))
+
 (define-rec
   (db-fnv-datum (subr kfx (sexp i64) i64)
     (lambda (e h)
@@ -392,11 +412,11 @@
        a number's."
       (tagcase e
         (sym (s f p) (db-fnv-text s h))
-        (num (k f p) (db-fnv-text (i64->string k) h))
+        (num (k f p) (db-fnv-i64 k h))
         (big (t f p) (db-fnv-text t h))
         (real (t f p) (db-fnv-text t h))
         (chr (c f p) (db-fnv-text (hex-of (char->i64 c) "") (db-fnv-text "#\\x" h)))
-        (str (s f p) (db-fnv-text "\"" (db-fnv-string-chars s 0 (string-length-i64 s) (db-fnv-text "\"" h))))
+        (str (s f p) (db-fnv-string s h))
         (lst (xs f l p) (db-fnv-text ")" (db-fnv-data xs (db-fnv-text "(" h)))))))
   (db-fnv-data (subr kfx (sexps i64) i64)
     (lambda (xs h)

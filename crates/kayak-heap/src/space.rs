@@ -1759,6 +1759,12 @@ pub fn free_large(reached: impl Fn(usize) -> bool) {
         }
         let mut dead = Vec::new();
         let mut kept = 0;
+        let mapped: Vec<usize> = MAPPED
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .iter()
+            .map(|&(q, _, _)| q)
+            .collect();
         LARGE
             .lock()
             .unwrap_or_else(|e| e.into_inner())
@@ -1766,7 +1772,10 @@ pub fn free_large(reached: impl Fn(usize) -> bool) {
                 if o != me {
                     true
                 } else if reached(p) {
-                    kept += pages_of(w);
+                    // A file mapped counts as its first page, as it was
+                    // counted when made (`mapped_words`): the file's pages
+                    // are the page cache's, read where touched.
+                    kept += if mapped.contains(&p) { 1 } else { pages_of(w) };
                     true
                 } else {
                     dead.push((p, w));

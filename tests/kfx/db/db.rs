@@ -1557,6 +1557,28 @@ pub fn db_fnv_text(s: Str, h: i64) -> i64 {
     db_fnv_chars(s, 0i64, string_length_i64(s), h)
 }
 
+/// The decimal digits of `k`, not negative, onto `h`, the first first.
+pub fn db_fnv_digits(k: i64, h: i64) -> i64 {
+    let h2 = if i64_lt(k, 10i64) {
+        h
+    } else {
+        db_fnv_digits(i64_quotient(k, 10i64), h)
+    };
+    i64_star(i64_xor(h2, i64_plus(48i64, i64_remainder(k, 10i64))), 1099511628211i64)
+}
+
+// `(i64->string k)` onto `h`, as `db-fnv-text` takes it, no text made
+// (C691: a fingerprint's numbers made nothing to be hashed).
+pub fn db_fnv_i64(k: i64, h: i64) -> i64 {
+    if i64_gt_eq(k, 0i64) {
+        db_fnv_digits(k, h)
+    } else if i64_eq(k, i64_minus(i64_minus(0i64, 9223372036854775807i64), 1i64)) {
+        db_fnv_text(i64_to_string(k), h)
+    } else {
+        db_fnv_digits(i64_minus(0i64, k), db_fnv_text(str_lit!("-"), h))
+    }
+}
+
 /// A string's characters from `i` as `db-datum-text` writes them, onto `h`.
 pub fn db_fnv_string_chars(mut s: Str, mut i: i64, mut n: i64, mut h: i64) -> i64 {
     loop {
@@ -1577,6 +1599,13 @@ pub fn db_fnv_string_chars(mut s: Str, mut i: i64, mut n: i64, mut h: i64) -> i6
     }
 }
 
+// A string datum's text, `"` and its characters escaped and `"`, onto
+// `h`; no datum made.
+#[inline]
+pub fn db_fnv_string(s: Str, h: i64) -> i64 {
+    db_fnv_text(str_lit!("\""), db_fnv_string_chars(s, 0i64, string_length_i64(s), db_fnv_text(str_lit!("\""), h)))
+}
+
 /// `db-datum-text` of `e` onto `h`, a character at a time, no text made but
 /// a number's.
 pub fn db_fnv_datum(e: kayak_rt::data::DataAt<'static, Sexp>, h: i64) -> i64 {
@@ -1586,7 +1615,7 @@ pub fn db_fnv_datum(e: kayak_rt::data::DataAt<'static, Sexp>, h: i64) -> i64 {
         db_fnv_text(s, h)
     } else if Sexp::__is_Num(tagcase_) {
         let (k, f, p,) = Sexp::__Num(tagcase_);
-        db_fnv_text(i64_to_string(k), h)
+        db_fnv_i64(k, h)
     } else if Sexp::__is_Big(tagcase_) {
         let (t, f, p,) = Sexp::__Big(tagcase_);
         db_fnv_text(t, h)
@@ -1598,7 +1627,7 @@ pub fn db_fnv_datum(e: kayak_rt::data::DataAt<'static, Sexp>, h: i64) -> i64 {
         db_fnv_text(hex_of(char_to_i64(c), str_lit!("")), db_fnv_text(str_lit!("#\\x"), h))
     } else if Sexp::__is_Str(tagcase_) {
         let (s, f, p,) = Sexp::__Str(tagcase_);
-        db_fnv_text(str_lit!("\""), db_fnv_string_chars(s, 0i64, string_length_i64(s), db_fnv_text(str_lit!("\""), h)))
+        db_fnv_string(s, h)
     } else if Sexp::__is_Lst(tagcase_) {
         let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
         db_fnv_text(str_lit!(")"), db_fnv_data(xs, db_fnv_text(str_lit!("("), h)))

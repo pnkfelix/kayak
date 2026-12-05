@@ -320,20 +320,21 @@ pub mod kc_front {
         let f = kc_atom_file(e);
         let same = string_eq_p(f, pf);
         let h1 = db_fnv_text(str_lit!("("), h);
-        let head = kayak_rt::closure3s((f, same, h1,), |(f, same, h1,), short: Str, long: Str, after: Str| {
-            if same {
-                db_fnv_text(short, h1)
-            } else {
-                db_fnv_text(after, db_fnv_datum(str(f, str_lit!(""), 0i64), db_fnv_text(long, h1)))
-            }
-        });
         let tagcase_ = e;
         if Sexp::__is_Lst(tagcase_) {
             let (xs, f2, l, p,) = Sexp::__Lst(tagcase_);
-            db_fnv_text(str_lit!(")"), located_fps(xs, f, db_fnv_text(i64_to_string(p), db_fnv_text(str_lit!(" "), db_fnv_text(i64_to_string(l), head.call(str_lit!("2 "), str_lit!("1 "), str_lit!(" ")))))))
+            db_fnv_text(str_lit!(")"), located_fps(xs, f, db_fnv_i64(p, db_fnv_text(str_lit!(" "), db_fnv_i64(l, if same {
+                db_fnv_text(str_lit!("2 "), h1)
+            } else {
+                db_fnv_text(str_lit!(" "), db_fnv_string(f, db_fnv_text(str_lit!("1 "), h1)))
+            })))))
         } else {
             let other = tagcase_;
-            db_fnv_text(str_lit!(")"), db_fnv_datum(e, db_fnv_text(str_lit!(" "), db_fnv_text(i64_to_string(datum_pos(e)), head.call(str_lit!("3 "), str_lit!("0 "), str_lit!(" 0 "))))))
+            db_fnv_text(str_lit!(")"), db_fnv_datum(e, db_fnv_text(str_lit!(" "), db_fnv_i64(datum_pos(e), if same {
+                db_fnv_text(str_lit!("3 "), h1)
+            } else {
+                db_fnv_text(str_lit!(" 0 "), db_fnv_string(f, db_fnv_text(str_lit!("0 "), h1)))
+            }))))
         }
     }
 

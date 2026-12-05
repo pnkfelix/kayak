@@ -176,17 +176,16 @@
         (lambda (e pf h)
           (let* ((f (kc-atom-file e))
                  (same (string=? f pf))
-                 (h1 (db-fnv-text "(" h))
-                 ;; Tag 2 or 3; or tag 1 or 0 and the file (`located-in`).
-                 (head (lambda ((short string) (long string) (after string))
-                         (if same
-                             (db-fnv-text short h1)
-                             (db-fnv-text after (db-fnv-datum (str f "" 0) (db-fnv-text long h1)))))))
+                 (h1 (db-fnv-text "(" h)))
+            ;; Tag 2 or 3; or tag 1 or 0 and the file (`located-in`); nothing
+            ;; made (C691: no closure, no number's text, no file's datum).
             (tagcase e
               (lst (xs f2 l p)
-                (db-fnv-text ")" (located-fps xs f (db-fnv-text (i64->string p) (db-fnv-text " " (db-fnv-text (i64->string l) (head "2 " "1 " " ")))))))
+                (db-fnv-text ")" (located-fps xs f (db-fnv-i64 p (db-fnv-text " " (db-fnv-i64 l
+                  (if same (db-fnv-text "2 " h1) (db-fnv-text " " (db-fnv-string f (db-fnv-text "1 " h1))))))))))
               (else other
-                (db-fnv-text ")" (db-fnv-datum e (db-fnv-text " " (db-fnv-text (i64->string (datum-pos e)) (head "3 " "0 " " 0 "))))))))))
+                (db-fnv-text ")" (db-fnv-datum e (db-fnv-text " " (db-fnv-i64 (datum-pos e)
+                  (if same (db-fnv-text "3 " h1) (db-fnv-text " 0 " (db-fnv-string f (db-fnv-text "0 " h1)))))))))))))
       (located-fps (subr kfx (sexps string i64) i64)
         (lambda (xs pf h) (if (null? xs) h (located-fps (cdr xs) pf (located-fp (car xs) pf (db-fnv-text " " h)))))))
 
