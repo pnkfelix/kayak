@@ -1205,15 +1205,20 @@ pub mod incremental_check {
         } else { kayak_rt::data::no_variant() }
     }
 
-    // `made` with memo `m`, found in `old`, if `old` is kept by its memos
-    // being written again (C701: kfx's index); a node's memo is kept where
-    // it is, and `made` is only what is new.
+    // `made` with memo `m`, found in `old`: itself if `old` is kept by its
+    // memos being written again (C701: kfx's index); else its key alone, an
+    // empty text, a node's memo being kept where it is (C704: so that the
+    // caller knows every memo the check used, and drops the others).
     #[inline]
     pub fn kept_onto(old: kayak_rt::data::DataAt<'static, Mstore>, m: kayak_rt::data::DataAt<'static, Memo>, made: Memos) -> Memos {
         if store_whole_p(old) {
             kayak_rt::heap_cons(m, made)
         } else {
-            made
+            let tagcase_ = m;
+            if Memo::__is_Memo(tagcase_) {
+                let (k, t,) = Memo::__Memo(tagcase_);
+                kayak_rt::heap_cons(memo(k, str_lit!("")), made)
+            } else { kayak_rt::data::no_variant() }
         }
     }
 

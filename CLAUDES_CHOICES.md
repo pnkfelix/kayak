@@ -22901,3 +22901,28 @@ fix what KFX lacks. The primitives are FX-26's, Fixpt's runtime's
   slice's offset both ways, equality, copies, UTF-8 of a slice; Fixpt's
   answer and tier 1's agree, on Fixpt's words and on kayak's
   (tests/cells-passing, tests/cellgen-passing). selfhost-cells passes.
+
+## C704. A file's memos its last check did not use, dropped at its shard's whole save (2026-12-05)
+
+TODO §75's item C701 left: each memo a node written only when new (C701),
+a form edited left its old memo, link and summary behind, and a whole
+save (a compaction, at most every `chain-most` saves) carried them on.
+- **The check names every memo it used** (`kept-onto`, incr-check.kfx): a
+  memo found and kept where it is goes into `made` as its key alone, an
+  empty text; those it made, with theirs. Every form's are among them:
+  walked, a hit's memo, summary and link; reached by links, `links-taken`'s
+  three; a module's items' and order's.
+- **kc** (`q-checked`): `db-memos-put!` writes those of a text, and
+  `db-memos-live!` keeps every key, as the file's (`memo-live`, by its
+  memo keys' prefix).
+- **A whole save drops the rest** (`shards-saved`, `ids-unstale`,
+  `memo-stale?`): a node whose key is a memo of a file this run's check
+  named, its key not among those named. A file no check of this run has
+  named keeps its memos; a delta drops nothing. So pruning costs nothing
+  between compactions, and no more at one than writing the shard whole.
+  A memo is an input no query reads (the check reads segments' bytes), so
+  dropping one makes nothing stale.
+- **Measured** (plain 1000, 20 edits over two compactions): each whole
+  file holds 3002 memos, three a form, as many as the first did.
+  kc-steps 0 wrong; its 54732 bodies (a run of 54730 was its 16 workers'
+  shared database's order).

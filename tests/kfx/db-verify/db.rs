@@ -881,6 +881,57 @@ pub fn db_guard(f0: Str, f1: List<Str>) -> kayak_rt::data::DataAt<'static, DbGua
     kayak_rt::data::data_heap::<DbGuard, 0>((f0, f1,))
 }
 
+// A file's memos a check used (C704): its memo keys' text up to their
+// number (`db-memo-prefix`), and their keys.
+#[derive(Clone, Copy)]
+pub enum MemoLive {
+    MemoLive(Str, kayak_rt::data::DataAt<'static, Mindex>),
+}
+
+impl kayak_rt::data::Variant<0> for MemoLive {
+    type Fields = (Str, kayak_rt::data::DataAt<'static, Mindex>,);
+    #[inline(always)]
+    fn tag() -> &'static kayak_rt::SymObj {
+        kayak_rt::tag_lit!("memo-live")
+    }
+}
+
+#[allow(non_snake_case)]
+impl MemoLive {
+    #[inline(always)]
+    pub fn __is_MemoLive(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+        w.is::<0>()
+    }
+    #[inline(always)]
+    pub fn __MemoLive(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
+        w.fields::<0>()
+    }
+}
+
+impl kayak_rt::data::Datatype for MemoLive {
+    #[inline]
+    fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
+        if w.is::<0>() {
+            let (f0, f1,) = w.fields::<0>();
+            Self::MemoLive(f0, f1)
+        } else {
+            kayak_rt::data::no_variant()
+        }
+    }
+    fn reach<'a>(w: kayak_rt::data::DataAt<'a, Self>, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
+        if w.is::<0>() { return t.reach(w.obj::<0>()); }
+    }
+    fn has(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+        if w.is::<0>() { return true; }
+        let _ = w;
+        false
+    }
+}
+
+pub fn memo_live(f0: Str, f1: kayak_rt::data::DataAt<'static, Mindex>) -> kayak_rt::data::DataAt<'static, MemoLive> {
+    kayak_rt::data::data_heap::<MemoLive, 0>((f0, f1,))
+}
+
 // A shard of the graph (C472): the keys of one group, a key's first
 // argument (a file's path, most) or its query's name, and their nodes. Its
 // group's hash, by which the head names it; where it is (kayak-db 5): its
@@ -1180,7 +1231,7 @@ pub type Reader = kayak_rt::Proc1<'static, Str, Dbytes>;
 // queries being run, the innermost first; for each durability, 0 to 3, the
 // revision an input of it or more last changed in; how many times a body
 // has run, and whose (for tests and measures).
-pub type Db = Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<Reader>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<Sexps>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>>;
+pub type Db = Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<Reader>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<Sexps>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>>;
 
 // What runs a query: given the database and a key, its value.
 
@@ -4727,9 +4778,9 @@ pub fn db_node_read_x(d: Db, i: i64) -> () {
 }
 
 pub fn db_make() -> Db {
-    Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos(the::<Ref<i64>>(kayak_rt::heap_new(1i64)), the::<Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>>(kayak_rt::heap_new(the::<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>(make_array(int_lit(0), the::<Array<List<kayak_rt::data::DataAt<'static, Node>>>>(make_array(int_lit(0), nil::<kayak_rt::data::DataAt<'static, Node>>())))))), the::<Ref<kayak_rt::data::DataAt<'static, Imap>>>(kayak_rt::heap_new(im_none())), the::<Ref<kayak_rt::data::DataAt<'static, Ktab>>>(kayak_rt::heap_new(ktab_made(64i64))), the::<Ref<kayak_rt::data::DataAt<'static, Smap>>>(kayak_rt::heap_new(sm_none())), the::<Ref<kayak_rt::data::DataAt<'static, Kmap>>>(kayak_rt::heap_new(km_none())), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<Reader>>(kayak_rt::heap_new(kayak_rt::closure1((), |(), name: Str| {
+    Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live(the::<Ref<i64>>(kayak_rt::heap_new(1i64)), the::<Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>>(kayak_rt::heap_new(the::<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>(make_array(int_lit(0), the::<Array<List<kayak_rt::data::DataAt<'static, Node>>>>(make_array(int_lit(0), nil::<kayak_rt::data::DataAt<'static, Node>>())))))), the::<Ref<kayak_rt::data::DataAt<'static, Imap>>>(kayak_rt::heap_new(im_none())), the::<Ref<kayak_rt::data::DataAt<'static, Ktab>>>(kayak_rt::heap_new(ktab_made(64i64))), the::<Ref<kayak_rt::data::DataAt<'static, Smap>>>(kayak_rt::heap_new(sm_none())), the::<Ref<kayak_rt::data::DataAt<'static, Kmap>>>(kayak_rt::heap_new(km_none())), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<Reader>>(kayak_rt::heap_new(kayak_rt::closure1((), |(), name: Str| {
         bytes_none()
-    }))), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<List<kayak_rt::data::DataAt<'static, Frame>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, Frame>>())), the::<Ref<kayak_rt::data::DataAt<'static, Imap>>>(kayak_rt::heap_new(im_none())), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<Str>>(kayak_rt::heap_new(str_lit!(""))), the::<Ref<List<i64>>>(kayak_rt::heap_new(zeros(durabilities()))), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<Sexps>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, Sexp>>())), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, DbGuard>>())), the::<Ref<List<i64>>>(kayak_rt::heap_new(nil::<i64>())), the::<Ref<List<i64>>>(kayak_rt::heap_new(nil::<i64>())), the::<Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, ShardChain>>())), the::<Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, ShardSegs>>())), the::<Ref<kayak_rt::data::DataAt<'static, Pmap>>>(kayak_rt::heap_new(pm_none())), the::<Ref<kayak_rt::data::DataAt<'static, Pmap>>>(kayak_rt::heap_new(pm_none())), the::<Ref<kayak_rt::data::DataAt<'static, Mindex>>>(kayak_rt::heap_new(mi_none())))
+    }))), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<List<kayak_rt::data::DataAt<'static, Frame>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, Frame>>())), the::<Ref<kayak_rt::data::DataAt<'static, Imap>>>(kayak_rt::heap_new(im_none())), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<Str>>(kayak_rt::heap_new(str_lit!(""))), the::<Ref<List<i64>>>(kayak_rt::heap_new(zeros(durabilities()))), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<Sexps>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, Sexp>>())), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, DbGuard>>())), the::<Ref<List<i64>>>(kayak_rt::heap_new(nil::<i64>())), the::<Ref<List<i64>>>(kayak_rt::heap_new(nil::<i64>())), the::<Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, ShardChain>>())), the::<Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, ShardSegs>>())), the::<Ref<kayak_rt::data::DataAt<'static, Pmap>>>(kayak_rt::heap_new(pm_none())), the::<Ref<kayak_rt::data::DataAt<'static, Pmap>>>(kayak_rt::heap_new(pm_none())), the::<Ref<kayak_rt::data::DataAt<'static, Mindex>>>(kayak_rt::heap_new(mi_none())), the::<Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, MemoLive>>())))
 }
 
 #[inline]
@@ -5079,12 +5130,103 @@ pub fn db_memos_put_x(mut d: Db, mut path: Str, mut ms: List<kayak_rt::data::Dat
             let tagcase_ = car(ms);
             if Memo::__is_Memo(tagcase_) {
                 let (k, text,) = Memo::__Memo(tagcase_);
-                let key = lst(kayak_rt::heap_cons(sym(str_lit!("%memo"), str_lit!(""), 0i64), kayak_rt::heap_cons(str(path, str_lit!(""), 0i64), kayak_rt::heap_cons(num(k, str_lit!(""), 0i64), kayak_rt::nil()))), str_lit!(""), 0i64, 0i64);
-                db_put_x(d, db_id(d, key), node(key, true, 0i64, 0i64, queries::fnv_string(text, queries::fnv_offset()), nil::<kayak_rt::data::DataAt<'static, DbDep>>(), 0i64, v_text(text)));
-                set(d.28, queries::memo_index_onto(kayak_rt::heap_cons(memo(queries::fnv_i64(k, db_memo_path_hash(path)), text), kayak_rt::nil()), get(d.28)));
-                ms = cdr(ms);
-                continue;
+                if string_eq_p(text, str_lit!("")) {
+                    ms = cdr(ms);
+                    continue;
+                } else {
+                    let key = lst(kayak_rt::heap_cons(sym(str_lit!("%memo"), str_lit!(""), 0i64), kayak_rt::heap_cons(str(path, str_lit!(""), 0i64), kayak_rt::heap_cons(num(k, str_lit!(""), 0i64), kayak_rt::nil()))), str_lit!(""), 0i64, 0i64);
+                    db_put_x(d, db_id(d, key), node(key, true, 0i64, 0i64, queries::fnv_string(text, queries::fnv_offset()), nil::<kayak_rt::data::DataAt<'static, DbDep>>(), 0i64, v_text(text)));
+                    set(d.28, queries::memo_index_onto(kayak_rt::heap_cons(memo(queries::fnv_i64(k, db_memo_path_hash(path)), text), kayak_rt::nil()), get(d.28)));
+                    ms = cdr(ms);
+                    continue;
+                }
             } else { kayak_rt::data::no_variant() }
+        }
+    }
+}
+
+// The memos of file `path` its check used (C704), every one, those it kept
+// and those it made: the others are dropped when its shard is next written
+// whole (`memo-stale?`).
+pub fn db_memos_live_x(d: Db, path: Str, ms: List<kayak_rt::data::DataAt<'static, Memo>>) -> () {
+    let p = db_memo_prefix(path);
+    set(d.29, kayak_rt::heap_cons(memo_live(p, queries::memo_index(ms)), filter(kayak_rt::as_proc(kayak_rt::closure1s((p,), |(p,), x: kayak_rt::data::DataAt<'static, MemoLive>| {
+        let tagcase_ = x;
+        if MemoLive::__is_MemoLive(tagcase_) {
+            let (q, ix,) = MemoLive::__MemoLive(tagcase_);
+            not(string_eq_p(q, p))
+        } else { kayak_rt::data::no_variant() }
+    })), get(d.29))))
+}
+
+pub fn key_number_from(mut t: Str, mut i: i64, mut n: i64, mut acc: i64) -> i64 {
+    loop {
+        if (i64_gt_eq(i, n) || not(char_numeric_p(string_ref_i64(t, i)))) {
+            return acc;
+        } else {
+            (i, acc) = (i64_plus(i, 1i64), i64_plus(i64_star(acc, 10i64), i64_minus(char_to_i64(string_ref_i64(t, i)), 48i64)));
+            continue;
+        }
+    }
+}
+
+pub fn memo_stale_in_p(mut ls: List<kayak_rt::data::DataAt<'static, MemoLive>>, mut t: Str) -> bool {
+    loop {
+        if null_p(ls) {
+            return false;
+        } else {
+            let tagcase_ = car(ls);
+            if MemoLive::__is_MemoLive(tagcase_) {
+                let (p, ix,) = MemoLive::__MemoLive(tagcase_);
+                let (np, n) = (string_length_i64(p), string_length_i64(t));
+                if (i64_gt(n, np) && string_eq_p(substring(t, int_lit(0), i64_to_int(np)), p)) {
+                    let neg = char_eq_p(string_ref_i64(t, np), '-');
+                    let u = key_number_from(t, if neg {
+                        i64_plus(np, 1i64)
+                    } else {
+                        np
+                    }, n, 0i64);
+                    return null_p(queries::memo_at(ix, if neg {
+                        i64_minus(0i64, u)
+                    } else {
+                        u
+                    }));
+                } else {
+                    ls = cdr(ls);
+                    continue;
+                }
+            } else { kayak_rt::data::no_variant() }
+        }
+    }
+}
+
+// Whether node `i` is a memo of a file whose last check did not use it
+// (C704): one a whole save drops. A file no check of this run's has
+// named keeps every memo.
+pub fn memo_stale_p(d: Db, i: i64) -> bool {
+    let ls = get(d.29);
+    if null_p(ls) {
+        false
+    } else {
+        let n = db_node_at(d, i);
+        (not(null_p(n)) && {
+            let t = node_key_text(car(n));
+            (i64_gt(string_length_i64(t), 7i64) && string_eq_p(substring(t, int_lit(0), int_lit(7)), str_lit!("(%memo ")) && memo_stale_in_p(ls, t))
+        })
+    }
+}
+
+/// Of `is`, those no `memo-stale?` says, in order.
+pub fn ids_unstale(mut d: Db, mut is: List<i64>, mut acc: List<i64>) -> List<i64> {
+    loop {
+        if null_p(is) {
+            return reverse(acc);
+        } else if memo_stale_p(d, car(is)) {
+            is = cdr(is);
+            continue;
+        } else {
+            (is, acc) = (cdr(is), kayak_rt::heap_cons(car(is), acc));
+            continue;
         }
     }
 }
@@ -6474,7 +6616,7 @@ pub fn shards_saved(mut d: Db, mut ns: List<i64>, mut keep: kayak_rt::Proc1s<'st
                     let is = if delta {
                         ids_merged(put, numbers_from(i64_star(car(ns), shard_span()), base, next, nil::<i64>()), nil::<i64>())
                     } else {
-                        numbers_from(i64_star(car(ns), shard_span()), 0i64, next, nil::<i64>())
+                        ids_unstale(d, numbers_from(i64_star(car(ns), shard_span()), 0i64, next, nil::<i64>()), nil::<i64>())
                     };
                     let tagcase_ = nodes_files(d, car(ns), is, keep, not(delta), made9(nil::<kayak_rt::data::DataAt<'static, Rec9>>(), nil::<kayak_rt::data::DataAt<'static, DbFile>>(), nil::<Bytes>(), 0i64, km_none(), nil::<Str>(), 0i64));
                     if Made9::__is_Made9(tagcase_) {

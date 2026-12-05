@@ -123,6 +123,10 @@
  TODO.md §62): `db-guard!`."
 (define-datatype db-guard (db-guard string (listof string acyclic)))
 
+"A file's memos a check used (C704): its memo keys' text up to their
+ number (`db-memo-prefix`), and their keys."
+(define-datatype memo-live (memo-live string mindex))
+
 "A shard of the graph (C472): the keys of one group, a key's first
  argument (a file's path, most) or its query's name, and their nodes. Its
  group's hash, by which the head names it; where it is (kayak-db 5): its
@@ -206,7 +210,10 @@
              (fresh (ref pmap @q))
              ;; The check's memos written since opened (C701), which the
              ;; segments read then have not, by key and file (lib/segs.kfx).
-             (memos (ref mindex @q))))
+             (memos (ref mindex @q))
+             ;; Each file's memos the last check used (C704), by its memo
+             ;; keys' prefix: a whole save drops its others.
+             (memo-live (ref (listof memo-live acyclic) @q))))
 
 "What runs a query: given the database and a key, its value."
 "What a query's body gives (C661): its value as text, or as a datum.
@@ -1823,7 +1830,8 @@
              (segs (the (ref (listof shard-segs acyclic) @q) (new nil)))
              (parsed (the (ref pmap @q) (new (pm-none))))
              (fresh (the (ref pmap @q) (new (pm-none))))
-             (memos (the (ref mindex @q) (new (mi-none)))))))
+             (memos (the (ref mindex @q) (new (mi-none))))
+             (memo-live (the (ref (listof memo-live acyclic) @q) (new nil))))))
 
 (define db-revision (subr qe (db) i64) (lambda (d) (get (extract d rev))))
 
@@ -2027,12 +2035,67 @@
           #u
           (tagcase (car ms)
             (memo (k text)
+              (if (string=? text "")
+                  ;; Kept where it is (C704: the check's mark of one it used).
+                  (db-memos-put! d path (cdr ms))
               (let ((key (lst (list (sym "%memo" "" 0) (str path "" 0) (num k "" 0)) "" 0 0)))
                 (begin
                   (db-put! d (db-id d key) (node key #t 0 0 ((with queries fnv-string) text (with queries fnv-offset)) nil 0 (v-text text)))
                   (set (extract d memos)
                        ((with queries memo-index-onto) (list (memo ((with queries fnv-i64) k (db-memo-path-hash path)) text)) (get (extract d memos))))
-                  (db-memos-put! d path (cdr ms))))))))))
+                  (db-memos-put! d path (cdr ms)))))))))))
+
+"The memos of file `path` its check used (C704), every one, those it kept
+ and those it made: the others are dropped when its shard is next written
+ whole (`memo-stale?`)."
+(define db-memos-live! (subr qe (db string (listof memo acyclic)) unit)
+  (lambda (d path ms)
+    (let ((p (db-memo-prefix path)))
+      (set (extract d memo-live)
+           (cons (memo-live p ((with queries memo-index) ms))
+                 (filter (lambda ((x memo-live)) (tagcase x (memo-live (q ix) (not (string=? q p))))) (get (extract d memo-live))))))))
+
+(define-rec
+  (key-number-from (subr kfx (string i64 i64 i64) i64)
+    (lambda (t i n acc)
+      (if (or (i64>= i n) (not (char-numeric? (string-ref-i64 t i))))
+          acc
+          (key-number-from t (i64+ i 1) n (i64+ (i64* acc 10) (i64- (char->i64 (string-ref-i64 t i)) 48)))))))
+
+(define-rec
+  (memo-stale-in? (subr kfx ((listof memo-live acyclic) string) bool)
+    (lambda (ls t)
+      (if (null? ls)
+          #f
+          (tagcase (car ls)
+            (memo-live (p ix)
+              (let ((np (string-length-i64 p)) (n (string-length-i64 t)))
+                (if (and (i64> n np) (string=? (substring t 0 (i64->int np)) p))
+                    (let* ((neg (char=? (string-ref-i64 t np) #\-))
+                           (u (key-number-from t (if neg (i64+ np 1) np) n 0)))
+                      (null? ((with queries memo-at) ix (if neg (i64- 0 u) u))))
+                    (memo-stale-in? (cdr ls) t)))))))))
+
+"Whether node `i` is a memo of a file whose last check did not use it
+ (C704): one a whole save drops. A file no check of this run's has
+ named keeps every memo."
+(define memo-stale? (subr qe (db i64) bool)
+  (lambda (d i)
+    (let ((ls (get (extract d memo-live))))
+      (if (null? ls)
+          #f
+          (let ((n (db-node-at d i)))
+            (and (not (null? n))
+                 (let ((t (node-key-text (car n))))
+                   (and (i64> (string-length-i64 t) 7) (string=? (substring t 0 7) "(%memo ") (memo-stale-in? ls t)))))))))
+
+(define-rec
+  (ids-unstale (subr qe (db (listof i64 acyclic) (listof i64 acyclic)) (listof i64 acyclic))
+    (lambda (d is acc)
+      "Of `is`, those no `memo-stale?` says, in order."
+      (cond ((null? is) (reverse acc))
+            ((memo-stale? d (car is)) (ids-unstale d (cdr is) acc))
+            (else (ids-unstale d (cdr is) (cons (car is) acc)))))))
 
 "Input `k` set to `text`, of durability `du`: a new revision if its value
  is new. Of a key no node is of (C449), no new revision: nothing has read
@@ -2733,7 +2796,8 @@
                          (base (chain-base d (car ns)))
                          (is (if delta
                                  (ids-merged put (numbers-from (i64* (car ns) shard-span) base next nil) nil)
-                                 (numbers-from (i64* (car ns) shard-span) 0 next nil))))
+                                 ;; Whole: no memo a file's last check did not use (C704).
+                                 (ids-unstale d (numbers-from (i64* (car ns) shard-span) 0 next nil) nil))))
                     (tagcase (nodes-files d (car ns) is keep (not delta) (made9 nil nil nil 0 (km-none) nil 0))
                       (made9 (recs files payload at fkeys frecs fn)
                         (let* ((file (string-append "g" (string-append (get (extract d mark)) (string-append h (string-append "." run)))))

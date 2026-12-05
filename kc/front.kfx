@@ -2562,8 +2562,10 @@
                        (check-refused (kc-expansion-refusal d run path)))
             (check-passed (t made)
               (begin
-                ;; Only the memos made anew (C701): the others are where they were.
+                ;; Only the memos made anew (C701): the others are where they
+                ;; were, each named, so that one no longer used is dropped (C704).
                 (db-memos-put! d path made)
+                (db-memos-live! d path made)
                 (string-append "(ok " (string-append t ")"))))
             (check-refused (m) (string-append "(refused " (string-append (kc-datum (str m "" 0)) ")")))))))
 

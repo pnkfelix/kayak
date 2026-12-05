@@ -3260,11 +3260,8 @@ and C5, in that order."
   difference; the walk kept for what the index does not cover (modules,
   at first). Replaces C2–C4. Stage 1 (links past the last form checked
   anew) is C700; the memos each a node (C701) before stage 2.
-- **Stale memos pruned** (C701 left): each memo a node `(%memo PATH K)`
-  written only when new, so a form edited leaves its old memo, link and
-  summary behind, and a whole save keeps them. A sweep when the stale
-  outnumber the live (the check's walk naming every memo it used), or the
-  db's own drop of `%memo` nodes no run has read since some generation.
+- ~~Stale memos pruned~~ (C704: the check names every memo it used; a
+  file's others are dropped at its shard's whole save).
 - C2. Memos as lines, not read by the reader (~5 ms; S). C3. A form's
   reads' key from its summary's names, not a walk (≤7 ms; S–M). C4. A
   lazy replay: names to types' undecoded text (~10–15 ms; M). Each only

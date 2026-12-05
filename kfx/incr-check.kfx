@@ -517,11 +517,13 @@
       (define order-memo-made (subr kfx (order-memo) memos)
         (lambda (o) (tagcase o (order-memo (fs ms) ms))))
 
-      "`made` with memo `m`, found in `old`, if `old` is kept by its memos
-       being written again (C701: kfx's index); a node's memo is kept where
-       it is, and `made` is only what is new."
+      "`made` with memo `m`, found in `old`: itself if `old` is kept by its
+       memos being written again (C701: kfx's index); else its key alone, an
+       empty text, a node's memo being kept where it is (C704: so that the
+       caller knows every memo the check used, and drops the others)."
       (define kept-onto (subr kfx (mstore memo memos) memos)
-        (lambda (old m made) (if (store-whole? old) (cons m made) made)))
+        (lambda (old m made)
+          (if (store-whole? old) (cons m made) (tagcase m (memo (k t) (cons (memo k "") made))))))
 
       (define module-order-memo (subr kfx (cv sexps string mstore memos) order-memo)
         (lambda (v forms text old made)
