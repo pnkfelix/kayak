@@ -3677,6 +3677,10 @@ pub fn shard_text(x: kayak_rt::data::DataAt<'static, Shard>) -> Dbytes {
 // A shard's file's first line's start (kayak-db 7, `docs/research/db-segments.md`):
 // `(kayak-shard 7 NEXT VLEN KIND NAME ...)`, `KIND` `whole` (every node of
 // the shard) or `delta` (those changed since the segments it names).
+
+// kayak-db 11 (C716): each record's readers too, in a table after the
+// index, its offset and count at bytes 56 and 60, and its dirty mark its
+// flags' bit 8 (docs/research/db-reverse-edges.md).
 #[inline]
 pub fn shard_head() -> Str {
     str_lit!("(kayak-shard 11 ")

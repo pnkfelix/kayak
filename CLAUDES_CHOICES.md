@@ -23228,3 +23228,28 @@ can undo it later".
   mark is cleared. Marks pay when the forms' queries read no
   whole-program value, and a mark cleared costs no record (an epoch a
   segment, say).
+
+## C717. `type`, `index` and `mfacts` of the forms' queries; a mark that ignores early cutoff found to reach everything (2026-12-05)
+
+The user: "Let's attack 'Per-form queries must stop reading whole-program
+values' first". And C716's full check failed: its corpus blessed before a
+comment of lib/db.kfx's last edit (blessed again here).
+- **Under `--forms-check`, of a program the forms' queries check**
+  (`kc-by-forms?`): `type PATH NAME` of its form's verdict (`cname`, then
+  `fcheck`'s found types); `index PATH FILE:POS` and `mfacts PATH KEY` of
+  the facts of the form whose facts' file is `FILE` (`cfile PATH %form:X`,
+  a new input of the loaders: the check's key of a form, by its datum's
+  file), not `checked` nor `mfacts-all`. A body edit runs only the edited
+  form's queries, `checked` and the program's items.
+- **Measured** (plain 1000, `--forms-check`, with or without `--marks`):
+  queries ~145 ms, save ~85: every save writes ~6000 records, every form's
+  `fcheck`, `fshown`, `l0-item`, `asm-item`, `asm-quotes`, `mfacts`. The
+  edit's `ck` marks its `fpre`; `ptypes` and `pplain` read every `fpre`,
+  and every form's queries read them: the closure is the program, though
+  `fpre`'s value is as it was. Each node marked is written, then written
+  again with its mark cleared.
+- **So**: marking a closure ignores early cutoff. Marks should go on only
+  through a node whose value changed (an input's readers queued; each
+  queued verified or run before a clean node is believed, its readers
+  queued only if its value is new), and live in a small list, not in
+  every record. To be modelled before it is made.

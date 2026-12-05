@@ -1744,6 +1744,9 @@
       (begin
         (db-set! d (key2 "ck" path k) (i64->string fp) 0)
         (db-set! d (key2 "cpos" path k) (i64->string i) 0)
+        ;; Its facts' file, `%form:X` (C717): the key of the form whose
+        ;; facts are of it, for `index` and `mfacts` to read that form's.
+        (db-set! d (key2 "cfile" path (datum-file (kc-unlocated (kc-located-short-datum f)))) k 0)
         (kc-set-cnames! d path (extract kn 2) k)))))
 (define-rec
   (kc-set-cnames! (subr qe (db string (listof string acyclic) string) unit)
@@ -2928,6 +2931,41 @@
                 (begin (error (tagcase (second x) (str (m f p) m) (else other "?"))) nil)
                 (cdr x))))))
 
+    "Whether `type`, `index` and `mfacts` read the forms' queries (C717): under
+     `--forms-check`, of a program they check alone; not `checked`, which
+     every edit changes."
+    (define kc-by-forms? (subr qe (db runner string) bool)
+      (lambda (d run path)
+        (and (db-forms-check? d) (not (string=? (kc-language path) "kfx")) (string=? (db-get d run (key1 "pplain" path)) "T"))))
+
+    "The verdict of the form whose check key is `k`, and its datum (C717); none
+     if refused or none."
+    (define kc-form-verdict (subr qe (db runner string string) (listof (tupleof string sexp) acyclic))
+      (lambda (d run path k)
+        (if (string=? k "")
+            nil
+            (let ((v (db-get d run (key2 "fcheck" path k))))
+              (if (has-prefix? v "%")
+                  nil
+                  (list (tuple v (car (kc-check-datums d run path (string->i64 (db-get d run (key2 "ck" path k))))))))))))
+
+    "The file of an `index` key, `FILE:POS`: before its last colon."
+    (define-rec
+      (last-colon (subr kfx (string i64) i64)
+        (lambda (t i) (cond ((i64< i 0) -1) ((char=? (string-ref-i64 t i) #\:) i) (else (last-colon t (i64- i 1)))))))
+    (define kc-key-file (subr kfx (string) string)
+      (lambda (k) (let ((i (last-colon k (i64- (string-length-i64 k) 1)))) (if (i64< i 0) k (substring k 0 (i64->int i))))))
+
+    "The `checked` entries (`%index`, `%mfact`) of the facts of the form whose
+     facts' file is `file` (`cfile`, C717), as `check-indices` writes them."
+    (define kc-form-indices (subr qe (db runner string string) sexps)
+      (lambda (d run path file)
+        (let ((vf (kc-form-verdict d run path (db-get d run (key2 "cfile" path file)))))
+          (if (null? vf)
+              nil
+              (let ((t (words-of (check-indices (with incremental-check (verdict-facts (extract (car vf) 1) (datum-file (extract (car vf) 2)) (datum-pos (extract (car vf) 2)))) nil))))
+                (if (string=? t "") nil (items (car (read-all (string-append "(" (string-append t ")")) "checked" 1)))))))))
+
     "`type PATH NAME`: a definition's type, as written, or as the checker
      found it (C407)."
     (define q-type qbody
@@ -2936,9 +2974,17 @@
                (f (kc-form d run path name)))
           (if (i64= (size (items f)) 4)
               (kc-datum (third (items f)))
-              (let ((found (filter (lambda ((x sexp)) (sym-is? (car (items x)) name))
-                                   (kc-checked-types d run path))))
-                (if (null? found) "()" (kc-datum (second (items (car found))))))))))
+              (if (kc-by-forms? d run path)
+                  ;; Of its form's verdict alone (C717).
+                  (let ((vf (kc-form-verdict d run path (db-get d run (key2 "cname" path name)))))
+                    (if (null? vf)
+                        "()"
+                        (let ((found (filter (lambda ((t typed)) (tagcase t (typed (n ty) (string=? n name))))
+                                             (with incremental-check (verdict-found (extract (car vf) 1))))))
+                          (if (null? found) "()" (tagcase (car found) (typed (n ty) (kc-datum ty)))))))
+                  (let ((found (filter (lambda ((x sexp)) (sym-is? (car (items x)) name))
+                                       (kc-checked-types d run path))))
+                    (if (null? found) "()" (kc-datum (second (items (car found)))))))))))
 
     "`index PATH FILE:POS`: the index the checker found of the field a
      product's `extract` at `FILE:POS` names by its label (C545), `-1` if
@@ -2949,7 +2995,10 @@
         (let ((found (filter (lambda ((x sexp))
                                (let ((i (items x)))
                                  (and (sym-is? (car i) "%index") (tagcase (second i) (str (t f p) (string=? t a-key)) (else other #f)))))
-                             (kc-checked-types d run a-path))))
+                             (if (kc-by-forms? d run a-path)
+                                 ;; Of the facts of the form its file is of (C717).
+                                 (kc-form-indices d run a-path (kc-key-file a-key))
+                                 (kc-checked-types d run a-path)))))
           (if (null? found) "-1" (kc-datum (third (items (car found))))))))
 
     (hide
@@ -2968,6 +3017,11 @@
         (lambda (d run path key)
           (kc-unlocated (db-get-data d run (key2 "lform" path key))))))
 
+    (define-rec
+      (kc-files-indices (subr qe (db runner string (listof string acyclic)) sexps)
+        (lambda (d run path fs)
+          (if (null? fs) nil (onto (kc-form-indices d run path (car fs)) (kc-files-indices d run path (cdr fs)))))))
+
     "`mfacts PATH KEY`: the checker's facts of modules (C614: `with-spec`,
      `module-arg`, `module-had`, `module-made`) in the form `KEY`, each
      `(FILE POS WHAT)`, each file's the newest first, as `checked` has them:
@@ -2980,14 +3034,20 @@
       (lambda (d run a-path a-key)
         (let ((fs (map (lambda ((x sexp)) (tagcase x (str (t f p) t) (else other "")))
                        (items (db-get-data d run (key2 "ffiles" a-path a-key))))))
-          (if (null? fs)
-              (lst nil "" 0 0)
+          (cond
+            ((null? fs) (lst nil "" 0 0))
+            ((kc-by-forms? d run a-path)
+             ;; Of each file's form's facts (C717), not `mfacts-all`.
+             (lst (concat (map (lambda ((x sexp)) (if (sym-is? (car (items x)) "%mfact") (the sexps (list (lst (cdr (items x)) "" 0 0))) nil))
+                               (kc-files-indices d run a-path fs)))
+                  "" 0 0))
+            (else
               (let ((groups (items (db-get-data d run (key1 "mfacts-all" a-path)))))
                 (lst (concat (map (lambda ((f string))
                                     (let ((g (filter (lambda ((x sexp)) (tagcase (car (items x)) (str (t f2 p) (string=? t f)) (else other #f))) groups)))
                                       (if (null? g) nil (cdr (items (car g))))))
                                   fs))
-                     "" 0 0))))))
+                     "" 0 0)))))))
 
     "`ffiles PATH KEY`: the files the form `KEY`'s nodes are of (C663), as
      `mfacts` looks its facts up by: made when the form changes, so that

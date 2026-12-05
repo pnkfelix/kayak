@@ -556,7 +556,7 @@
                     ((string=? q "fpre") (qr-data (q-fpre d kc-run a b)))
                     ((string=? q "fshown") (qr-text (q-fshown d kc-run a b)))
                     ;; The check's keys (C711): inputs, `` where none was set.
-                    ((or (string=? q "ck") (string=? q "cpos") (string=? q "cname") (string=? q "cnames") (string=? q "ckeys")) (qr-text ""))
+                    ((or (string=? q "ck") (string=? q "cpos") (string=? q "cname") (string=? q "cnames") (string=? q "ckeys") (string=? q "cfile")) (qr-text ""))
                     ((string=? q "fcheck") (qr-text (q-fcheck d kc-run a b)))
                     ((string=? q "fiface") (qr-text (q-fiface d kc-run a b)))
                     ((string=? q "cform") (qr-text (q-cform d kc-run a b)))

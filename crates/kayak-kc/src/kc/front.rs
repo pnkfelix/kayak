@@ -3791,6 +3791,7 @@ pub mod kc_front {
         let k = kn.0;
         db_set_x(d, key2(str_lit!("ck"), path, k), i64_to_string(fp), 0i64);
         db_set_x(d, key2(str_lit!("cpos"), path, k), i64_to_string(i), 0i64);
+        db_set_x(d, key2(str_lit!("cfile"), path, datum_file(kc_unlocated(kc_located_short_datum(f)))), k, 0i64);
         kc_set_cnames_x(d, path, kn.1, k)
     }
 
@@ -6148,6 +6149,68 @@ pub mod kc_front {
         }
     }
 
+    // Whether `type`, `index` and `mfacts` read the forms' queries (C717): under
+    // `--forms-check`, of a program they check alone; not `checked`, which
+    // every edit changes.
+    #[inline]
+    pub fn kc_by_forms_p(d: Db, run: Runner, path: Str) -> bool {
+        (db_forms_check_p(d) && not(string_eq_p(kc_language(path), str_lit!("kfx"))) && string_eq_p(db_get(d, run, key1(str_lit!("pplain"), path)), str_lit!("T")))
+    }
+
+    // The verdict of the form whose check key is `k`, and its datum (C717); none
+    // if refused or none.
+    pub fn kc_form_verdict(d: Db, run: Runner, path: Str, k: Str) -> List<Product_11_12<Str, kayak_rt::data::DataAt<'static, Sexp>>> {
+        if string_eq_p(k, str_lit!("")) {
+            nil::<Product_11_12<Str, kayak_rt::data::DataAt<'static, Sexp>>>()
+        } else {
+            let v = db_get(d, run, key2(str_lit!("fcheck"), path, k));
+            if has_prefix_p(v, str_lit!("%")) {
+                nil::<Product_11_12<Str, kayak_rt::data::DataAt<'static, Sexp>>>()
+            } else {
+                kayak_rt::heap_cons(Product_11_12(v, car(kc_check_datums(d, run, path, string_to_i64(db_get(d, run, key2(str_lit!("ck"), path, k)))))), kayak_rt::nil())
+            }
+        }
+    }
+
+    // The file of an `index` key, `FILE:POS`: before its last colon.
+    pub fn last_colon(mut t: Str, mut i: i64) -> i64 {
+        loop {
+            if i64_lt(i, 0i64) {
+                return -1i64;
+            } else if char_eq_p(string_ref_i64(t, i), ':') {
+                return i;
+            } else {
+                i = i64_minus(i, 1i64);
+                continue;
+            }
+        }
+    }
+
+    pub fn kc_key_file(k: Str) -> Str {
+        let i = last_colon(k, i64_minus(string_length_i64(k), 1i64));
+        if i64_lt(i, 0i64) {
+            k
+        } else {
+            substring(k, int_lit(0), i64_to_int(i))
+        }
+    }
+
+    // The `checked` entries (`%index`, `%mfact`) of the facts of the form whose
+    // facts' file is `file` (`cfile`, C717), as `check-indices` writes them.
+    pub fn kc_form_indices(d: Db, run: Runner, path: Str, file: Str) -> Sexps {
+        let vf = kc_form_verdict(d, run, path, db_get(d, run, key2(str_lit!("cfile"), path, file)));
+        if null_p(vf) {
+            nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+        } else {
+            let t = words_of(check_indices(incremental_check::verdict_facts(car(vf).0, datum_file(car(vf).1), datum_pos(car(vf).1)), nil::<Str>()));
+            if string_eq_p(t, str_lit!("")) {
+                nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+            } else {
+                items(car(read_all(kayak_rt::strings_appended(&[str_lit!("("), t, str_lit!(")")]), str_lit!("checked"), 1i64)))
+            }
+        }
+    }
+
     // `type PATH NAME`: a definition's type, as written, or as the checker
     // found it (C407).
     pub fn q_type(d: Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare_11forms_check_5edges_9marks_use_11marks_check_6merged<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>, Ref<bool>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<List<i64>>>, run: kayak_rt::Proc2<'static, Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare_11forms_check_5edges_9marks_use_11marks_check_6merged<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>, Ref<bool>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<List<i64>>>, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::data::DataAt<'static, Qresult>>, a_path: Str, a_key: Str) -> Str {
@@ -6157,13 +6220,37 @@ pub mod kc_front {
         if i64_eq(size(items(f)), 4i64) {
             kc_datum(third(items(f)))
         } else {
-            let found = filter(kayak_rt::as_proc(kayak_rt::closure1s((name,), |(name,), x: kayak_rt::data::DataAt<'static, Sexp>| {
-                sym_is_p(car(items(x)), name)
-            })), kc_checked_types(d, run, path));
-            if null_p(found) {
-                str_lit!("()")
+            if kc_by_forms_p(d, run, path) {
+                let vf = kc_form_verdict(d, run, path, db_get(d, run, key2(str_lit!("cname"), path, name)));
+                if null_p(vf) {
+                    str_lit!("()")
+                } else {
+                    let found = filter(kayak_rt::as_proc(kayak_rt::closure1s((name,), |(name,), t: kayak_rt::data::DataAt<'static, Typed>| {
+                        let tagcase_ = t;
+                        if Typed::__is_Typed(tagcase_) {
+                            let (n, ty,) = Typed::__Typed(tagcase_);
+                            string_eq_p(n, name)
+                        } else { kayak_rt::data::no_variant() }
+                    })), incremental_check::verdict_found(car(vf).0));
+                    if null_p(found) {
+                        str_lit!("()")
+                    } else {
+                        let tagcase_ = car(found);
+                        if Typed::__is_Typed(tagcase_) {
+                            let (n, ty,) = Typed::__Typed(tagcase_);
+                            kc_datum(ty)
+                        } else { kayak_rt::data::no_variant() }
+                    }
+                }
             } else {
-                kc_datum(second(items(car(found))))
+                let found = filter(kayak_rt::as_proc(kayak_rt::closure1s((name,), |(name,), x: kayak_rt::data::DataAt<'static, Sexp>| {
+                    sym_is_p(car(items(x)), name)
+                })), kc_checked_types(d, run, path));
+                if null_p(found) {
+                    str_lit!("()")
+                } else {
+                    kc_datum(second(items(car(found))))
+                }
             }
         }
     }
@@ -6185,7 +6272,11 @@ pub mod kc_front {
                     false
                 }
             })
-        })), kc_checked_types(d, run, a_path));
+        })), if kc_by_forms_p(d, run, a_path) {
+            kc_form_indices(d, run, a_path, kc_key_file(a_key))
+        } else {
+            kc_checked_types(d, run, a_path)
+        });
         if null_p(found) {
             str_lit!("-1")
         } else {
@@ -6228,6 +6319,15 @@ pub mod kc_front {
         kc_unlocated(db_get_data(d, run, key2(str_lit!("lform"), path, key)))
     }
 
+    #[inline]
+    pub fn kc_files_indices(d: Db, run: Runner, path: Str, fs: List<Str>) -> Sexps {
+        if null_p(fs) {
+            nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+        } else {
+            onto(kc_form_indices(d, run, path, car(fs)), kc_files_indices(d, run, path, cdr(fs)))
+        }
+    }
+
     // `mfacts PATH KEY`: the checker's facts of modules (C614: `with-spec`,
     // `module-arg`, `module-had`, `module-made`) in the form `KEY`, each
     // `(FILE POS WHAT)`, each file's the newest first, as `checked` has them:
@@ -6249,6 +6349,14 @@ pub mod kc_front {
         })), items(db_get_data(d, run, key2(str_lit!("ffiles"), a_path, a_key))));
         if null_p(fs) {
             lst(nil::<kayak_rt::data::DataAt<'static, Sexp>>(), str_lit!(""), 0i64, 0i64)
+        } else if kc_by_forms_p(d, run, a_path) {
+            lst(concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
+                if sym_is_p(car(items(x)), str_lit!("%mfact")) {
+                    the::<Sexps>(kayak_rt::heap_cons(lst(cdr(items(x)), str_lit!(""), 0i64, 0i64), kayak_rt::nil()))
+                } else {
+                    nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+                }
+            })), kc_files_indices(d, run, a_path, fs))), str_lit!(""), 0i64, 0i64)
         } else {
             let groups = items(db_get_data(d, run, key1(str_lit!("mfacts-all"), a_path)));
             lst(concat(map(kayak_rt::as_proc(kayak_rt::closure1s((groups,), |(groups,), f: Str| {

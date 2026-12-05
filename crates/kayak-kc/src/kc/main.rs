@@ -1381,7 +1381,7 @@ pub mod kc_driver {
             qr_data(q_fpre().call(d, kayak_rt::as_proc(kc_run), a, b))
         } else if string_eq_p(q, str_lit!("fshown")) {
             qr_text(q_fshown().call(d, kayak_rt::as_proc(kc_run), a, b))
-        } else if (string_eq_p(q, str_lit!("ck")) || string_eq_p(q, str_lit!("cpos")) || string_eq_p(q, str_lit!("cname")) || string_eq_p(q, str_lit!("cnames")) || string_eq_p(q, str_lit!("ckeys"))) {
+        } else if (string_eq_p(q, str_lit!("ck")) || string_eq_p(q, str_lit!("cpos")) || string_eq_p(q, str_lit!("cname")) || string_eq_p(q, str_lit!("cnames")) || string_eq_p(q, str_lit!("ckeys")) || string_eq_p(q, str_lit!("cfile"))) {
             qr_text(str_lit!(""))
         } else if string_eq_p(q, str_lit!("fcheck")) {
             qr_text(q_fcheck().call(d, kayak_rt::as_proc(kc_run), a, b))
