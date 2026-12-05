@@ -1491,33 +1491,54 @@ pub fn str_text(s: Str) -> Str {
     }
 }
 
+/// `key-text`'s pieces of `k`, onto `acc` (C705: put together once, by
+/// `string-list-append`, not a `string-append` a piece, each copying
+/// what is made so far).
+pub fn key_parts(k: kayak_rt::data::DataAt<'static, Sexp>, acc: List<Str>) -> List<Str> {
+    let tagcase_ = k;
+    if Sexp::__is_Sym(tagcase_) {
+        let (n, f, p,) = Sexp::__Sym(tagcase_);
+        kayak_rt::heap_cons(n, acc)
+    } else if Sexp::__is_Str(tagcase_) {
+        let (s, f, p,) = Sexp::__Str(tagcase_);
+        if plain_from_p(s, 0i64, string_length_i64(s)) {
+            kayak_rt::heap_cons(str_lit!("\""), kayak_rt::heap_cons(s, kayak_rt::heap_cons(str_lit!("\""), acc)))
+        } else {
+            kayak_rt::heap_cons(str_text(s), acc)
+        }
+    } else if Sexp::__is_Num(tagcase_) {
+        let (n, f, p,) = Sexp::__Num(tagcase_);
+        kayak_rt::heap_cons(i64_to_string(n), acc)
+    } else if Sexp::__is_Lst(tagcase_) {
+        let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
+        kayak_rt::heap_cons(str_lit!("("), keys_parts(xs, kayak_rt::heap_cons(str_lit!(")"), acc)))
+    } else {
+        let other = tagcase_;
+        kayak_rt::heap_cons(str_lit!("?"), acc)
+    }
+}
+
+pub fn keys_parts(xs: Sexps, acc: List<Str>) -> List<Str> {
+    if null_p(xs) {
+        acc
+    } else if null_p(cdr(xs)) {
+        key_parts(car(xs), acc)
+    } else {
+        key_parts(car(xs), kayak_rt::heap_cons(str_lit!(" "), keys_parts(cdr(xs), acc)))
+    }
+}
+
+// A key's text: its atoms as written, a string quoted (`str-text`), a list
+// in parentheses, its items a space apart.
+#[inline]
 pub fn key_text(k: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
     let tagcase_ = k;
     if Sexp::__is_Sym(tagcase_) {
         let (n, f, p,) = Sexp::__Sym(tagcase_);
         n
-    } else if Sexp::__is_Str(tagcase_) {
-        let (s, f, p,) = Sexp::__Str(tagcase_);
-        str_text(s)
-    } else if Sexp::__is_Num(tagcase_) {
-        let (n, f, p,) = Sexp::__Num(tagcase_);
-        i64_to_string(n)
-    } else if Sexp::__is_Lst(tagcase_) {
-        let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
-        string_append(str_lit!("("), string_append(keys_text(xs), str_lit!(")")))
     } else {
         let other = tagcase_;
-        str_lit!("?")
-    }
-}
-
-pub fn keys_text(xs: Sexps) -> Str {
-    if null_p(xs) {
-        str_lit!("")
-    } else if null_p(cdr(xs)) {
-        key_text(car(xs))
-    } else {
-        string_append(key_text(car(xs)), string_append(str_lit!(" "), keys_text(cdr(xs))))
+        string_list_append(key_parts(k, nil::<Str>()))
     }
 }
 

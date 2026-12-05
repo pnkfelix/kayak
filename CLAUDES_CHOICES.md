@@ -22926,3 +22926,18 @@ save (a compaction, at most every `chain-most` saves) carried them on.
   file holds 3002 memos, three a form, as many as the first did.
   kc-steps 0 wrong; its 54732 bodies (a run of 54730 was its 16 workers'
   shared database's order).
+
+## C705. A key's text put together once (2026-12-05)
+
+Of C701's cold build (plain 1000, 628.9 → 722 ms): its queries and load as
+before, its save ~40 ms more, the ~3000 memo nodes'. A node's cost there is
+the database's own: a key's text made again (`key-text`) at each `db-id`
+and twice in a save, ~13% of a cold build, each piece a `string-append`
+copying all made before it.
+- **`key-parts`** (lib/db.kfx): a key's pieces onto a list, a plain
+  string's quotes and text as pieces, and `key-text` one
+  `string-list-append` of them; a symbol's text its name, nothing made.
+- **Measured** (plain 1000, cold, three runs): queries ~400–420 → 377–381
+  ms, save ~204 → 191–195; edits as they were. Left: the text made again
+  at all, which a node keeping its key's text would spare (TODO §72's
+  kin), and a datum value's bytes at a save (`data_to_bytes`, ~9%).

@@ -299,19 +299,33 @@
         (string-append "\"" (string-append (string-list-append (reverse (key-escaped (string-chars s) nil))) "\"")))))
 
 (define-rec
-  (key-text (subr kfx (sexp) string)
-    (lambda (k)
+  (key-parts (subr kfx (sexp (listof string acyclic)) (listof string acyclic))
+    (lambda (k acc)
+      "`key-text`'s pieces of `k`, onto `acc` (C705: put together once, by
+       `string-list-append`, not a `string-append` a piece, each copying
+       what is made so far)."
       (tagcase k
-        (sym (n f p) n)
-        (str (s f p) (str-text s))
-        (num (n f p) (i64->string n))
-        (lst (xs f l p) (string-append "(" (string-append (keys-text xs) ")")))
-        (else other "?"))))
-  (keys-text (subr kfx (sexps) string)
-    (lambda (xs)
-      (cond ((null? xs) "")
-            ((null? (cdr xs)) (key-text (car xs)))
-            (else (string-append (key-text (car xs)) (string-append " " (keys-text (cdr xs)))))))))
+        (sym (n f p) (cons n acc))
+        (str (s f p)
+          (if (plain-from? s 0 (string-length-i64 s))
+              (cons "\"" (cons s (cons "\"" acc)))
+              (cons (str-text s) acc)))
+        (num (n f p) (cons (i64->string n) acc))
+        (lst (xs f l p) (cons "(" (keys-parts xs (cons ")" acc))))
+        (else other (cons "?" acc)))))
+  (keys-parts (subr kfx (sexps (listof string acyclic)) (listof string acyclic))
+    (lambda (xs acc)
+      (cond ((null? xs) acc)
+            ((null? (cdr xs)) (key-parts (car xs) acc))
+            (else (key-parts (car xs) (cons " " (keys-parts (cdr xs) acc))))))))
+
+"A key's text: its atoms as written, a string quoted (`str-text`), a list
+ in parentheses, its items a space apart."
+(define key-text (subr kfx (sexp) string)
+  (lambda (k)
+    (tagcase k
+      (sym (n f p) n)
+      (else other (string-list-append (key-parts k nil))))))
 
 ;;; ------------------------------------------------------------ data as values
 
