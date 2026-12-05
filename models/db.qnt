@@ -46,6 +46,17 @@ module dbModel {
   // wanting).
   const MARKS: bool
   const DEEP: bool
+  // PUSH (with MARKS, DEEP false): a mark is a queue, not a closure
+  // (docs/research/db-reverse-edges.md, revised): an input's change queues
+  // its readers alone; asking first drains the queue, each queued node made
+  // current (by its reads), its readers queued only if its value changed
+  // (early cutoff), until none is queued; a clean node is then current.
+  // PASSES: the drain's passes over the nodes, readers first (the worst
+  // order); enough that the queue empties (3), or one (which the model
+  // must find wanting: a reader drained before its read changed, not
+  // queued again).
+  const PUSH: bool
+  const PASSES: int
 
   type Input = { value: int, dur: int, changed: int }
   // What a node read: each key and the fingerprint it had when read (a
@@ -135,9 +146,14 @@ module dbModel {
     if (not(st.nodes.keys().contains(k))) body1(st, k)
     else {
       val n = st.nodes.get(k)
-      if (n.verified == st.rev) (st, n.value)
+      // Queued again this revision (PUSH): made current again, though
+      // verified this revision before (found by this model: a reader
+      // drained, then queued by its read's change, kept its old value).
+      if (n.verified == st.rev and not(PUSH and n.dirty)) (st, n.value)
       else if (MARKS and not(n.dirty)) (st, n.value)
-      else if (st.last.get(n.dur) <= n.verified) (marked(st, k), n.value)
+      // Nor by the durability shortcut, when queued (PUSH): its read changed
+      // within this revision, which `last` does not say (found by this model).
+      else if (st.last.get(n.dur) <= n.verified and not(PUSH and n.dirty)) (marked(st, k), n.value)
       else {
         val ok = depsOk0(st, n.deps, n.verified)
         if (ok._2) (reverified(ok._1, k, ok._3), n.value) else body1(ok._1, k)
@@ -172,9 +188,14 @@ module dbModel {
     if (not(st.nodes.keys().contains(k))) body2(st, k)
     else {
       val n = st.nodes.get(k)
-      if (n.verified == st.rev) (st, n.value)
+      // Queued again this revision (PUSH): made current again, though
+      // verified this revision before (found by this model: a reader
+      // drained, then queued by its read's change, kept its old value).
+      if (n.verified == st.rev and not(PUSH and n.dirty)) (st, n.value)
       else if (MARKS and not(n.dirty)) (st, n.value)
-      else if (st.last.get(n.dur) <= n.verified) (marked(st, k), n.value)
+      // Nor by the durability shortcut, when queued (PUSH): its read changed
+      // within this revision, which `last` does not say (found by this model).
+      else if (st.last.get(n.dur) <= n.verified and not(PUSH and n.dirty)) (marked(st, k), n.value)
       else {
         val ok = depsOk1(st, n.deps, n.verified)
         if (ok._2) (reverified(ok._1, k, ok._3), n.value) else body2(ok._1, k)
@@ -204,9 +225,14 @@ module dbModel {
     if (not(st.nodes.keys().contains(k))) body3(st, k)
     else {
       val n = st.nodes.get(k)
-      if (n.verified == st.rev) (st, n.value)
+      // Queued again this revision (PUSH): made current again, though
+      // verified this revision before (found by this model: a reader
+      // drained, then queued by its read's change, kept its old value).
+      if (n.verified == st.rev and not(PUSH and n.dirty)) (st, n.value)
       else if (MARKS and not(n.dirty)) (st, n.value)
-      else if (st.last.get(n.dur) <= n.verified) (marked(st, k), n.value)
+      // Nor by the durability shortcut, when queued (PUSH): its read changed
+      // within this revision, which `last` does not say (found by this model).
+      else if (st.last.get(n.dur) <= n.verified and not(PUSH and n.dirty)) (marked(st, k), n.value)
       else {
         val ok = depsOk2(st, n.deps, n.verified)
         if (ok._2) (reverified(ok._1, k, ok._3), n.value) else body3(ok._1, k)
@@ -240,6 +266,21 @@ module dbModel {
     val m3 = if (DEEP) readersOf(s2, m2) else Set()
     dirtied(s2, m3)
   }
+
+  // ---------------------------------------------------------------- the drain
+
+  // A pass over the nodes, readers first: each queued node made current
+  // (it is dirty: by its reads), and its readers queued if its value is new.
+  pure def drainPass(st: St): St =
+    ["u", "s", "m0", "m1", "m2"].foldl(st, (s0, k) =>
+      if (s0.nodes.keys().contains(k) and s0.nodes.get(k).dirty) {
+        val before = s0.nodes.get(k).value
+        val got = current3(s0, k)
+        if (got._2 != before) dirtied(got._1, readers(got._1, k)) else got._1
+      } else s0)
+  pure def drained(st: St): St =
+    1.to(PASSES).fold(st, (s0, i) => drainPass(s0))
+  pure def queueEmpty(st: St): bool = st.nodes.keys().forall(k => not(st.nodes.get(k).dirty))
 
   // -------------------------------------------------------------- the system
 
@@ -286,7 +327,8 @@ module dbModel {
   // A query asked.
   action ask = {
     nondet k = QUERIES.oneOf()
-    val got = current3(st, k)
+    val st0 = if (PUSH) drained(st) else st
+    val got = current3(st0, k)
     all {
       st' = got._1,
       answer' = { key: k, got: got._2, want: spec(st, k) },
@@ -341,7 +383,9 @@ module dbModel {
   val shortcutSound =
     st.nodes.keys().forall(k => {
       val n = st.nodes.get(k)
-      (st.last.get(n.dur) <= n.verified) implies (n.value == spec(st, k))
+      // Under PUSH no node is taken so: a queued one is made current by its
+      // reads, a clean one by its mark.
+      (not(PUSH) and st.last.get(n.dur) <= n.verified) implies (n.value == spec(st, k))
     })
 
   // A node verified this revision has the value a run from scratch gives.
@@ -355,7 +399,7 @@ module dbModel {
   val cleanSound =
     st.nodes.keys().forall(k => {
       val n = st.nodes.get(k)
-      (MARKS and not(n.dirty)) implies (n.value == spec(st, k))
+      (MARKS and not(n.dirty) and (not(PUSH) or queueEmpty(st))) implies (n.value == spec(st, k))
     })
 
   val sound = answerIsSpec and shortcutSound and verifiedSound and cleanSound
@@ -364,35 +408,50 @@ module dbModel {
 // The engine as lib/db.kfx has it (kayak-db 4): verified by fingerprints,
 // another run's nodes put in.
 module fixed {
-  import dbModel(FIXED = true, BYFP = true, MERGES = true, MAXREV = 6, MARKS = false, DEEP = true).*
+  import dbModel(FIXED = true, BYFP = true, MERGES = true, MAXREV = 6, MARKS = false, DEEP = true, PUSH = false, PASSES = 1).*
 }
 
 // The engine before C399's and C400's fixes, which the model must find
 // wanting.
 module unfixed {
-  import dbModel(FIXED = false, BYFP = true, MERGES = false, MAXREV = 6, MARKS = false, DEEP = true).*
+  import dbModel(FIXED = false, BYFP = true, MERGES = false, MAXREV = 6, MARKS = false, DEEP = true, PUSH = false, PASSES = 1).*
 }
 
 // Verified by revisions (kayak-db 3) with another run's nodes put in, which
 // the model must find wanting: one run's revisions say nothing of the
 // other's changes.
 module byRevisions {
-  import dbModel(FIXED = true, BYFP = false, MERGES = true, MAXREV = 6, MARKS = false, DEEP = true).*
+  import dbModel(FIXED = true, BYFP = false, MERGES = true, MAXREV = 6, MARKS = false, DEEP = true, PUSH = false, PASSES = 1).*
 }
 
 // Verified by revisions, one run alone (kayak-db 3 as it was): sound.
 module oneRun {
-  import dbModel(FIXED = true, BYFP = false, MERGES = false, MAXREV = 6, MARKS = false, DEEP = true).*
+  import dbModel(FIXED = true, BYFP = false, MERGES = false, MAXREV = 6, MARKS = false, DEEP = true, PUSH = false, PASSES = 1).*
 }
 
 // Marks (docs/research/db-reverse-edges.md): a clean node current, an
 // input's change marking its readers' closure, and any superset.
 module marks {
-  import dbModel(FIXED = true, BYFP = true, MERGES = true, MAXREV = 6, MARKS = true, DEEP = true).*
+  import dbModel(FIXED = true, BYFP = true, MERGES = true, MAXREV = 6, MARKS = true, DEEP = true, PUSH = false, PASSES = 1).*
 }
 
 // Marks of an input's own readers alone, which the model must find
 // wanting: a reader's reader, clean, keeps a value its read no longer gives.
 module marksShallow {
-  import dbModel(FIXED = true, BYFP = true, MERGES = false, MAXREV = 6, MARKS = true, DEEP = false).*
+  import dbModel(FIXED = true, BYFP = true, MERGES = false, MAXREV = 6, MARKS = true, DEEP = false, PUSH = false, PASSES = 1).*
+}
+
+// A queue, not a closure: an input's readers queued; asking drains it,
+// readers first, until none is queued, a node's readers queued only if its
+// value changed. Sound in any order (a reader drained too soon is queued
+// again by its read's change).
+module push {
+  import dbModel(FIXED = true, BYFP = true, MERGES = true, MAXREV = 6, MARKS = true, DEEP = false, PUSH = true, PASSES = 3).*
+}
+
+// One pass of the drain, readers first, which the model must find wanting:
+// a reader drained before its read changed is queued again, and left so,
+// and asked it gives its stale value.
+module pushOnce {
+  import dbModel(FIXED = true, BYFP = true, MERGES = false, MAXREV = 6, MARKS = true, DEEP = false, PUSH = true, PASSES = 1).*
 }

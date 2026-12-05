@@ -23253,3 +23253,24 @@ comment of lib/db.kfx's last edit (blessed again here).
   queued verified or run before a clean node is believed, its readers
   queued only if its value is new), and live in a small list, not in
   every record. To be modelled before it is made.
+
+## C718. Marks as a queue, drained before a clean node is believed: the model (2026-12-05)
+
+The user, of C717's finding: "Okay" to modelling a queue in place of the
+closure, while C717's check ran (on a copy, the tree not edited then).
+- **models/db.qnt, `PUSH`** (with `MARKS`, `DEEP` false): an input's
+  change queues its readers alone; asking first drains the queue
+  (`drained`: `PASSES` passes over the nodes, readers first, the worst
+  order), each queued node made current, its readers queued only if its
+  value changed. `cleanSound` holds once the queue is empty.
+- **Found by it, twice**: a node drained, then queued again in the same
+  revision, took a shortcut: "verified this revision", then the
+  durability shortcut (`last` says nothing of a change within the
+  revision). A queued node takes neither. `shortcutSound` is of the engine
+  without `PUSH` (under it no node is taken so).
+- **scripts/models.py**: `push` (three passes) must keep `sound`, and does
+  (seeds 7, 11, 23 and the script's); `pushOnce` (one pass) must not, and
+  does not.
+- docs/research/db-reverse-edges.md revised: a queue, not a closure; in
+  any order; no shortcut for a queued node; the queue a small list on
+  disk, not a bit a record.

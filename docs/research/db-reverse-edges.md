@@ -99,6 +99,26 @@ them merged and swept. The dirty mark is a bit of a record's flags.
   higher durability that did not change its own durability's (the
   marking is by input, the shortcut by level).
 
+## Revised: a queue, not a closure (C717, C718)
+
+Made (C716), the closure ignored early cutoff: kc's edit changes a form's
+`ck`, whose `fpre` every program query (`ptypes`, `pplain`) reads, and which
+every form's queries read; so every edit marked the program, though `fpre`
+came out as it was, and each node marked was written twice. So:
+- **A mark is a queue.** An input's change queues its readers alone.
+- **The queue is drained before a clean node is believed**: each queued
+  node made current by its reads (run again if one changed), its readers
+  queued only if its value changed. Early cutoff stops the marks.
+- **In any order**: a reader drained too soon, against a read not yet
+  made current, is queued again when that read's value changes; if it
+  does not, the reader was right. Lower first only spares work.
+- **A queued node takes no shortcut**: not "verified this revision", not
+  the durability shortcut. Drained once and queued again in the same
+  revision, its read changed after it was verified, which neither says
+  (both found by the model).
+- **The queue a small list**, kept on disk while not empty, not a bit in
+  every record: clearing a mark writes no record.
+
 ## The model first
 
 models/db.qnt, extended (`MARKS`):

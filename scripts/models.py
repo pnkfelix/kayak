@@ -26,6 +26,10 @@ MODELS = [
     # Marks (docs/research/db-reverse-edges.md): sound; an input's own
     # readers alone marked, not theirs, wanting.
     ("models/db.qnt", "sound", "marks", ["marksShallow"]),
+    # Marks as a queue (C718): an input's readers queued, drained before a
+    # clean node is believed, a node's readers queued only if its value
+    # changed; one pass of the drain in the worst order, wanting.
+    ("models/db.qnt", "sound", "push", ["pushOnce"]),
 ]
 
 
