@@ -217,7 +217,19 @@
              ;; Whether kc's check compares each form's own scope's (C708).
              (scope-compare (ref bool @q))
              ;; Whether kc's `checked` is its forms' queries' (C714).
-             (forms-check (ref bool @q))))
+             (forms-check (ref bool @q))
+             ;; Each node's readers and dirty mark (kayak-db 11, C716;
+             ;; docs/research/db-reverse-edges.md), as changed or read this
+             ;; run: `(I 0)` its readers, each `(num ID)` or another group's
+             ;; key; `(I 1)` `T` if dirty. Else its record's.
+             (edges (ref pmap @q))
+             ;; Whether a clean node is taken as current (`--marks`), and
+             ;; whether it is checked so (`--marks-check`).
+             (marks-use (ref bool @q))
+             (marks-check (ref bool @q))
+             ;; Shards another run's files were put into this run (C559's
+             ;; union): each node dirty unless verified this run (C716).
+             (merged (ref (listof i64 acyclic) @q))))
 
 "What runs a query: given the database and a key, its value."
 "What a query's body gives (C661): its value as text, or as a datum.
@@ -968,6 +980,27 @@
                                   (db-dep -1 fp (if (null? x) no-key (tagcase (car x) (node (k i v c f2 ds du y) k) (else other no-key))))))
                             acc)))))))
 
+"Record `r`'s readers (kayak-db 11, C716): who read its node, kept as its
+ reads are (a place of shard `sh`, or another group's key, `-1 - J`), in
+ their table after the index."
+(define rec-readers (subr kfx (dbytes i64 i64 i64 imap) (listof db-dep acyclic))
+  (lambda (b dir r sh foreign)
+    (let ((at (rec-at b dir r)))
+      (rec-deps b (i64+ (seg-at b dir 5) (i64* 16 (seg-count b dir))) (b-u32 b (i64+ at 56)) (b-u32 b (i64+ at 60)) sh foreign nil))))
+"Whether record `r`'s node is dirty (kayak-db 11, C716): its flags' bit 8."
+(define rec-dirty? (subr kfx (dbytes i64 i64) bool)
+  (lambda (b dir r) (i64= (i64-and (i64-shr (b-u32 b (i64+ (rec-at b dir r) 4)) 8) 1) 1)))
+"Readers as `edges` keeps them: `(num ID)`, or another group's key."
+(define readers-data (subr kfx ((listof db-dep acyclic)) sexp)
+  (lambda (rs) (lst (map (lambda ((x db-dep)) (if (i64>= (dep-id x) 0) (num (dep-id x) "" 0) (dep-key x))) rs) "" 0 0)))
+"Record `r`'s readers and mark put in `edges`, read whole (C716): a shard
+ read whole has no segments to read them from after."
+(define rec-edges-noted! (subr qe (db dbytes i64 i64 i64 i64 imap) unit)
+  (lambda (d b dir r n id foreign)
+    (set (extract d edges)
+         (pm-put (pm-put (get (extract d edges)) id 0 (readers-data (rec-readers b dir r n foreign)))
+                 id 1 (sym (if (rec-dirty? b dir r) "T" "F") "" 0)))))
+
 "Record `r`'s node, of key `key`, of shard `sh`: its value `(v-at SH O L
  BINARY)` in the segment's values, `(v-file PLACE BINARY)` its own file's
  (BINARY its flags' bit 3: a datum's bytes), or none."
@@ -1123,7 +1156,7 @@
  changed, fingerprint, its value's offset and length in the values, its
  key's text, and its reads, each what it read (a place, or `-1 - J`) and
  the fingerprint."
-(define-datatype rec9 (rec9 i64 i64 i64 i64 i64 i64 i64 string (listof (tupleof i64 i64) acyclic)))
+(define-datatype rec9 (rec9 i64 i64 i64 i64 i64 i64 i64 string (listof (tupleof i64 i64) acyclic) (listof (tupleof i64 i64) acyclic)))
 
 (define-rec
   (bytes-total (subr qe ((listof dbytes acyclic) i64) i64)
@@ -1139,7 +1172,9 @@
                  (bytes-copied! to (i64+ at (bytes-count (car bs))) (cdr bs)))))))
 (define-rec
   (deps-count (subr kfx ((listof rec9 acyclic) i64) i64)
-    (lambda (rs n) (if (null? rs) n (deps-count (cdr rs) (tagcase (car rs) (rec9 (p fl v c f vo vl kt ds) (i64+ n (size ds)))))))))
+    (lambda (rs n) (if (null? rs) n (deps-count (cdr rs) (tagcase (car rs) (rec9 (p fl v c f vo vl kt ds rs9) (i64+ n (size ds))))))))
+  (readers-count (subr kfx ((listof rec9 acyclic) i64) i64)
+    (lambda (rs n) (if (null? rs) n (readers-count (cdr rs) (tagcase (car rs) (rec9 (p fl v c f vo vl kt ds rs9) (i64+ n (size rs9)))))))))
 (define-rec
   (deps-filled! (poly ((w region)) (subr (maxeff bw (write w)) ((bytevectorof w) i64 (listof (tupleof i64 i64) acyclic)) i64))
     (lambda (b at ds)
@@ -1149,14 +1184,14 @@
                  (b-s64-set! b (i64+ at 8) (extract (car ds) 2))
                  (deps-filled! b (i64+ at 16) (cdr ds)))))))
 (define-rec
-  (recs-filled! (poly ((w region)) (subr (maxeff bw (write w)) ((bytevectorof w) i64 i64 i64 (listof rec9 acyclic) (listof dbytes acyclic) i64) unit))
-    (lambda (b at deps-at j rs kbs ko)
+  (recs-filled! (poly ((w region)) (subr (maxeff bw (write w)) ((bytevectorof w) i64 i64 i64 (listof rec9 acyclic) (listof dbytes acyclic) i64 i64 i64) unit))
+    (lambda (b at deps-at j rs kbs ko readers-at jr)
       "Each record at `at`, its reads from the `j`th at `deps-at`, its key
        at `ko` in the keys (`kbs`, the keys' bytes, in order)."
       (if (null? rs)
           #u
           (tagcase (car rs)
-            (rec9 (p fl v c f vo vl kt ds)
+            (rec9 (p fl v c f vo vl kt ds rs9)
               (begin
                 (b-u32-set! b at p)
                 (b-u32-set! b (i64+ at 4) fl)
@@ -1169,8 +1204,12 @@
                 (b-u32-set! b (i64+ at 44) (bytes-count (car kbs)))
                 (b-u32-set! b (i64+ at 48) j)
                 (b-u32-set! b (i64+ at 52) (size ds))
+                ;; Its readers (kayak-db 11, C716), as its reads are kept.
+                (b-u32-set! b (i64+ at 56) jr)
+                (b-u32-set! b (i64+ at 60) (size rs9))
                 (deps-filled! b (i64+ deps-at (i64* 16 j)) ds)
-                (recs-filled! b (i64+ at 64) deps-at (i64+ j (size ds)) (cdr rs) (cdr kbs) (i64+ ko (bytes-count (car kbs)))))))))))
+                (deps-filled! b (i64+ readers-at (i64* 16 jr)) rs9)
+                (recs-filled! b (i64+ at 64) deps-at (i64+ j (size ds)) (cdr rs) (cdr kbs) (i64+ ko (bytes-count (car kbs))) readers-at (i64+ jr (size rs9))))))))))
 (define-rec
   (ix-filled! (poly ((w region)) (subr (maxeff bw (write w)) ((bytevectorof w) i64 (listof (tupleof i64 i64) acyclic)) unit))
     (lambda (b at es)
@@ -1208,7 +1247,10 @@
 "A shard's file's first line's start (kayak-db 7, `docs/research/db-segments.md`):
  `(kayak-shard 7 NEXT VLEN KIND NAME ...)`, `KIND` `whole` (every node of
  the shard) or `delta` (those changed since the segments it names)."
-(define shard-head string "(kayak-shard 10 ")
+"kayak-db 11 (C716): each record's readers too, in a table after the
+ index, its offset and count at bytes 56 and 60, and its dirty mark its
+ flags' bit 8 (docs/research/db-reverse-edges.md)."
+(define shard-head string "(kayak-shard 11 ")
 
 "Whether bytes `b` are a shard's segment (kayak-db 9)."
 (define seg-ok? (subr qe (dbytes) bool)
@@ -1472,6 +1514,7 @@
             (begin
               (nodes-put! d (i64+ (i64* n shard-span) k)
                           (node-value-own b (rec-node b dir r (if (null? e) no-key (node-key (car e))) n foreign)))
+              (rec-edges-noted! d b dir r n (i64+ (i64* n shard-span) k) foreign)
               (delta-records! d n b dir (cdr recs) keys foreign)))))))
 
 "A delta of shard `n` laid over it (kayak-db 7): its keys and records put
@@ -1678,6 +1721,7 @@
             (begin
               (ids-put! d (extract k 2) id)
               (nodes-put! d id (node (extract k 1) #f -1 r 0 nil 0 (v-none)))
+              (rec-edges-noted! d b dir r n id (get (extract d foreign)))
               (recs-noted! d b dir (i64+ r 1) count n)))))))
 "A shard's whole read whole (not lazily): its keys interned, its records
  noted, its other groups' reads read."
@@ -1745,13 +1789,15 @@
                           (shard (h2 w2 t2 next2 loaded2 dirty2)
                             (begin
                               (sm-set! d n (shard h2 (where-of (append (where-files where) (extract x 2))) t2 next2 loaded2 (or dirty2 added)))
-                              (if added (begin (set (extract d dirty) #t) (set (extract d wholes) (cons n (get (extract d wholes))))) #u)
+                              (if added (begin (set (extract d dirty) #t) (set (extract d wholes) (cons n (get (extract d wholes))))
+                                               (set (extract d merged) (cons n (get (extract d merged))))) #u)
                               ;; The deltas newer than its whole, the oldest first.
                               (if (deltas-applied! d n (reverse deltas))
                                   ;; Its next place the deltas' (`chain-base`).
                                   (if (string=? file "") #u (chain-set! d n (chain-at d n)))
                                   (begin (set (extract d dirty) #t)
                                          (set (extract d wholes) (cons n (get (extract d wholes))))
+                                         (set (extract d merged) (cons n (get (extract d merged))))
                                          (tagcase (db-shard d n)
                                            (shard (h3 w3 t3 next3 loaded3 dirty3) (sm-set! d n (shard h3 w3 t3 next3 loaded3 #t))))))))))))))))))))
 
@@ -1784,6 +1830,10 @@
  scope too, the two compared."
 (define db-scope-compare! (subr qe (db) unit) (lambda (d) (set (extract d scope-compare) #t)))
 (define db-scope-compare? (subr qe (db) bool) (lambda (d) (get (extract d scope-compare))))
+"`--marks` (C716): a clean node taken as current; `--marks-check`: each
+ such verified by its reads too, and refused if it is not current."
+(define db-marks-use! (subr qe (db) unit) (lambda (d) (set (extract d marks-use) #t)))
+(define db-marks-check! (subr qe (db) unit) (lambda (d) (set (extract d marks-check) #t)))
 "kc's `--forms-check` (C714): `checked` made of the forms' queries."
 (define db-forms-check! (subr qe (db) unit) (lambda (d) (set (extract d forms-check) #t)))
 (define db-forms-check? (subr qe (db) bool) (lambda (d) (get (extract d forms-check))))
@@ -1858,7 +1908,11 @@
              (memos (the (ref mindex @q) (new (mi-none))))
              (memo-live (the (ref (listof memo-live acyclic) @q) (new nil)))
              (scope-compare (the (ref bool @q) (new #f)))
-             (forms-check (the (ref bool @q) (new #f))))))
+             (forms-check (the (ref bool @q) (new #f)))
+             (edges (the (ref pmap @q) (new (pm-none))))
+             (marks-use (the (ref bool @q) (new #f)))
+             (marks-check (the (ref bool @q) (new #f)))
+             (merged (the (ref (listof i64 acyclic) @q) (new nil))))))
 
 (define db-revision (subr qe (db) i64) (lambda (d) (get (extract d rev))))
 
@@ -1890,6 +1944,107 @@
  walked, its shard read then)."
 (define dep-resolved (subr qe (db db-dep) i64)
   (lambda (d x) (if (i64>= (dep-id x) 0) (dep-id x) (db-id d (dep-key x)))))
+
+;;; ------------------------------------------------------------ marks (kayak-db 11, C716)
+;;; docs/research/db-reverse-edges.md: each node's readers and dirty mark;
+;;; an input's change marks its readers' closure; a clean node is current.
+
+"Node `i`'s record in its shard's segments, newest first, read in place
+ (`node-at`), not the node the database holds (which may be made whole)."
+(define rec-of-node (subr qe (db i64) (listof node acyclic))
+  (lambda (d i)
+    (let* ((n (shard-of-number i)) (gs (segs-of d n)))
+      (if (null? gs) nil (segs-node gs n (i64- i (i64* n shard-span)))))))
+
+(define-rec
+  (readers-resolved (subr qe (db sexps (listof i64 acyclic)) (listof i64 acyclic))
+    (lambda (d xs acc)
+      (if (null? xs)
+          (reverse acc)
+          (readers-resolved d (cdr xs) (cons (tagcase (car xs) (num (k f p) k) (else other (db-id d other))) acc))))))
+
+"Node `i`'s readers: as `edges` has them, else its record's, else none."
+(define db-readers (subr qe (db i64) (listof i64 acyclic))
+  (lambda (d i)
+    (let ((had (pm-get (get (extract d edges)) i 0)))
+      (if (not (null? had))
+          (readers-resolved d (items (car had)) nil)
+          (let ((x (rec-of-node d i)))
+            (if (null? x)
+                nil
+                (tagcase (car x)
+                  (node-at (b dir r sh fo w nv ndu) (readers-resolved d (items (readers-data (rec-readers b dir r sh fo))) nil))
+                  (else other nil))))))))
+
+"Whether node `i` is dirty: as `edges` has it, else its record's, else not."
+(define db-node-dirty? (subr qe (db i64) bool)
+  (lambda (d i)
+    (let ((had (pm-get (get (extract d edges)) i 1)))
+      (cond
+        ((not (null? had)) (sym-is? (car had) "T"))
+        ((any? (lambda ((x i64)) (i64= x (shard-of-number i))) (get (extract d merged))) #t)
+        (else
+          (let ((x (rec-of-node d i)))
+            (if (null? x)
+                #f
+                (tagcase (car x)
+                  (node-at (b dir r sh fo w nv ndu) (rec-dirty? b dir r))
+                  (else other #f)))))))))
+
+"Node `i` to be written with its shard (its readers or mark changed), its
+ value as it is."
+(define db-touched! (subr qe (db i64) unit)
+  (lambda (d i)
+    (begin
+      (set (extract d dirty) #t)
+      (set (extract d touched) (cons i (get (extract d touched))))
+      (tagcase (db-shard d (shard-of-number i))
+        (shard (h where text next loaded dirty) (sm-set! d (shard-of-number i) (shard h where text next loaded #t)))))))
+
+(define db-dirty-set! (subr qe (db i64 bool) unit)
+  (lambda (d i b)
+    (if (let ((was (db-node-dirty? d i))) (if b was (not was)))
+        #u
+        (begin
+          (set (extract d edges) (pm-put (get (extract d edges)) i 1 (sym (if b "T" "F") "" 0)))
+          (db-touched! d i)))))
+
+"Node `r` a reader of node `i` (its reads added to by a run of its body)."
+(define db-reader-added! (subr qe (db i64 i64) unit)
+  (lambda (d i r)
+    (let ((rs (db-readers d i)))
+      (if (any? (lambda ((x i64)) (i64= x r)) rs)
+          #u
+          (begin
+            (set (extract d edges) (pm-put (get (extract d edges)) i 0 (lst (map (lambda ((x i64)) (num x "" 0)) (cons r rs)) "" 0 0)))
+            (db-touched! d i))))))
+
+(define-rec
+  (db-marked-from! (subr qe (db (listof i64 acyclic)) unit)
+    (lambda (d is)
+      "Each of `is` marked dirty, and its readers, stopping at one marked
+       already: every mark goes on through its readers, so that the marks
+       stay closed upward (C715, the model's)."
+      (cond ((null? is) #u)
+            ((db-node-dirty? d (car is)) (db-marked-from! d (cdr is)))
+            (else (begin (db-dirty-set! d (car is) #t) (db-marked-from! d (onto (db-readers d (car is)) (cdr is)))))))))
+
+"Input `i` changed: its readers' closure marked dirty."
+(define db-changed-marked! (subr qe (db i64) unit)
+  (lambda (d i) (db-marked-from! d (db-readers d i))))
+
+(define-rec
+  (readers-noted! (subr qe (db i64 (listof db-dep acyclic) (listof db-dep acyclic)) unit)
+    (lambda (d i ds old)
+      "Node `i`, its reads `ds` as its body read them: a reader of each
+       not among its reads before (`old`). One dropped stays a reader: a
+       superset, which costs a mark, never a value (C716)."
+      (if (null? ds)
+          #u
+          (let ((j (dep-resolved d (car ds))))
+            (begin
+              (if (any? (lambda ((x db-dep)) (and (i64>= (dep-id x) 0) (i64= (dep-id x) j))) old) #u (db-reader-added! d j i))
+              (readers-noted! d i (cdr ds) old)))))))
 
 "A node by number; one read with the database but not yet looked at (its
  record noted, C417: its revision verified -1, its record's offset in the
@@ -2150,7 +2305,9 @@
               (set (extract d last) (bumped (get (extract d last))
                                             (if (and (not (null? old)) (i64> (node-durability (car old)) du)) (node-durability (car old)) du)
                                             r 0))
-              (db-put! d i (node k #t r r fp nil du val)))))))))
+              (db-put! d i (node k #t r r fp nil du val))
+              ;; Its readers' closure marked (C716).
+              (db-changed-marked! d i))))))))
 
 (define db-set! (subr qe (db sexp string i64) unit)
   (lambda (d k text du)
@@ -2276,8 +2433,16 @@
         (cond ((null? old) (begin (db-said-why! d k "no node") (db-execute d run i k old) #u))
               ((node-input? (car old)) #u)
               ((i64= (node-verified (car old)) r) #u)
-              ((i64<= (db-nth (get (extract d last)) (node-durability (car old))) (node-verified (car old)))
+              ;; Clean (C716, `--marks`): nothing it read changed since it was
+              ;; made current. Under `--marks-check`, verified by its reads too,
+              ;; and refused if it is not current.
+              ((and (get (extract d marks-use)) (not (get (extract d marks-check))) (not (db-node-dirty? d i)))
                (db-put-quiet! d i (node-verified-at (car old) r)))
+              ((and (get (extract d marks-check)) (not (db-node-dirty? d i))
+                    (i64< (db-reads-durability d run (node-deps (car old)) (i64- durabilities 1)) 0))
+               (begin (error (string-append "kayak-db: marks: a clean node not current: " (key-text k))) #u))
+              ((i64<= (db-nth (get (extract d last)) (node-durability (car old))) (node-verified (car old)))
+               (begin (db-put-quiet! d i (node-verified-at (car old) r)) (db-dirty-set! d i #f)))
               (else
                ;; Its reads, each made current in order: if each has the
                ;; fingerprint it had when read (kayak-db 4: whatever run made
@@ -2289,9 +2454,12 @@
                  (if (i64>= du 0)
                      ;; Quiet unless its durability moved, which the
                      ;; shortcut by `last` counts on (C566).
-                     (if (i64= du (node-durability (car old)))
-                         (db-put-quiet! d i (node-reverified (car old) r du))
-                         (db-put! d i (node-reverified (car old) r du)))
+                     (begin
+                       (if (i64= du (node-durability (car old)))
+                           (db-put-quiet! d i (node-reverified (car old) r du))
+                           (db-put! d i (node-reverified (car old) r du)))
+                       ;; Current by its reads: its mark cleared (C716).
+                       (db-dirty-set! d i #f))
                      (begin (db-said-why! d k (db-changed-read d (node-deps (car old)))) (db-execute d run i k old) #u))))))))
 
   (db-reads-durability (subr qe (db runner (listof db-dep acyclic) i64) i64)
@@ -2352,11 +2520,15 @@
               (frame (fk ds du fq)
                 (let ((n (node k #f r (if (and (not (null? old)) (i64= (node-fp (car old)) fp)) (node-changed (car old)) r)
                                fp (reverse ds) du v)))
-                  ;; Made again as it was: the files hold it already (C566).
-                  (if (and (not (null? old)) (not (node-input? (car old))) (i64= (node-fp (car old)) fp)
-                           (i64= (node-durability (car old)) du) (deps-same? (node-deps (car old)) (reverse ds)))
-                      (db-put-quiet! d i n)
-                      (db-put! d i n)))))
+                  (begin
+                    ;; Made again as it was: the files hold it already (C566).
+                    (if (and (not (null? old)) (not (node-input? (car old))) (i64= (node-fp (car old)) fp)
+                             (i64= (node-durability (car old)) du) (deps-same? (node-deps (car old)) (reverse ds)))
+                        (db-put-quiet! d i n)
+                        (db-put! d i n))
+                    ;; A reader of each read it had not (C716); its mark cleared.
+                    (readers-noted! d i (reverse ds) (if (null? old) nil (node-deps (car old))))
+                    (db-dirty-set! d i #f)))))
             ;; Data: `` (`db-current` writes its text if asked for).
             x))))))
 
@@ -2611,7 +2783,11 @@
                   (nodes-files d sh (cdr is) keep relocate m)
                   (let* ((n (car (db-node-at d (car is))))
                          (place (i64- (car is) (i64* sh shard-span)))
-                         (rd (deps-made d sh (node-deps n) (deps-out nil fkeys frecs fn)))
+                         (rd0 (deps-made d sh (node-deps n) (deps-out nil fkeys frecs fn)))
+                         ;; Its readers (kayak-db 11, C716), kept as its reads are,
+                         ;; another group's by its key in the same table.
+                         (rr (tagcase rd0 (deps-out (dacc fk fr fnn) (deps-made d sh (map (lambda ((r i64)) (db-dep r 0 no-key)) (db-readers d (car is))) (deps-out nil fk fr fnn)))))
+                         (rd (tagcase rr (deps-out (racc fk fr fnn) (tagcase rd0 (deps-out (dacc fk0 fr0 fnn0) (deps-out dacc fk fr fnn))))))
                          (p (value-placed d n (or (node-input? n) (keep (node-key n)))))
                          (vlen (tagcase p (in-shard (raw bin) (bytes-count raw)) (else other (the i64 0))))
                          (kind (tagcase p (in-shard (raw bin) (the i64 0)) (in-file (bs vs bin) (the i64 1)) (nowhere () (the i64 2))))
@@ -2631,12 +2807,15 @@
                         (deps-out (dacc fk fr fnn)
                           (nodes-files d sh (cdr is) keep relocate
                             (made9 (cons (rec9 place
-                                               (i64-or (i64-or (i64-or (if (node-input? n) (the i64 1) (the i64 0)) (i64-shl kind 1))
-                                                               (if binary (the i64 8) (the i64 0)))
-                                                       (i64-shl (node-durability n) 4))
+                                               (i64-or (i64-or (i64-or (i64-or (if (node-input? n) (the i64 1) (the i64 0)) (i64-shl kind 1))
+                                                                       (if binary (the i64 8) (the i64 0)))
+                                                               (i64-shl (node-durability n) 4))
+                                                       ;; Dirty (kayak-db 11, C716): bit 8.
+                                                       (if (db-node-dirty? d (car is)) (the i64 256) (the i64 0)))
                                                (node-verified n) (node-changed n) (node-fp n)
                                                (if (i64= kind 0) at (the i64 0)) vlen
-                                               (node-key-text n) (reverse dacc))
+                                               (node-key-text n) (reverse dacc)
+                                               (tagcase rr (deps-out (racc fk2 fr2 fnn2) (reverse racc))))
                                          recs)
                                    (tagcase p
                                      (in-file (bs vs bin) (if (null? bs) files (cons (db-file (value-file-of (get (extract d mark)) (node-key n) (node-fp n)) (car bs)) files)))
@@ -2727,7 +2906,7 @@
 (define segment-bytes (subr qe (string (listof dbytes acyclic) (listof rec9 acyclic) (listof string acyclic) (listof i64 acyclic)) dbytes)
   (lambda (head payload rs frecs hashes)
     (let* ((hb (db-text-bytes head))
-           (kbs (texts-bytes (map (lambda ((r rec9)) (tagcase r (rec9 (p fl v c f vo vl kt ds) kt))) rs)))
+           (kbs (texts-bytes (map (lambda ((r rec9)) (tagcase r (rec9 (p fl v c f vo vl kt ds rs9) kt))) rs)))
            (fbs (texts-bytes frecs))
            (count (size rs))
            (dir (bytes-count hb))
@@ -2737,7 +2916,9 @@
            (records-at (i64+ (i64+ (i64+ reads-at 4) (i64* 8 (size frecs))) (bytes-total fbs 0)))
            (deps-at (i64+ records-at (i64* 64 count)))
            (index-at (i64+ deps-at (i64* 16 (deps-count rs 0))))
-           (end (i64+ index-at (i64* 16 count))))
+           ;; Each record's readers (kayak-db 11, C716), after the index.
+           (readers-at (i64+ index-at (i64* 16 count)))
+           (end (i64+ readers-at (i64* 16 (readers-count rs 0)))))
       ;; Built at a region of its own, frozen whole (C690): bytes, as a
       ;; segment read is, and kept as the shard's after a whole is written.
       (the dbytes (letfreeze sg (let ((b (the (bytevectorof sg) (make-bytevector (i64->int end) (int->u8 0))))) (begin
@@ -2755,9 +2936,9 @@
         (b-u32-set! b reads-at (size frecs))
         (frecs-filled! b (i64+ reads-at 4) 0 fbs)
         (bytes-copied! b (i64+ (i64+ reads-at 4) (i64* 8 (size frecs))) fbs)
-        (recs-filled! b records-at deps-at 0 rs kbs 0)
+        (recs-filled! b records-at deps-at 0 rs kbs 0 readers-at 0)
         (ix-filled! b index-at
-                    (pairs-sorted (zip-pairs hashes (map (lambda ((r rec9)) (tagcase r (rec9 (p fl v c f vo vl kt ds) p))) rs) nil)))
+                    (pairs-sorted (zip-pairs hashes (map (lambda ((r rec9)) (tagcase r (rec9 (p fl v c f vo vl kt ds rs9) p))) rs) nil)))
         b)))))))
 
 "How long a shard's chain grows, its whole and its deltas, before a save

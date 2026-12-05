@@ -637,6 +637,8 @@
                   ((string=? (car as) "--scope-compare") (opts-of (cdr as) db stats rt rest))
                   ;; `checked` of the forms' queries (C714), read in `q-checked`.
                   ((string=? (car as) "--forms-check") (opts-of (cdr as) db stats rt rest))
+                  ((string=? (car as) "--marks") (opts-of (cdr as) db stats rt rest))
+                  ((string=? (car as) "--marks-check") (opts-of (cdr as) db stats rt rest))
                   (else (opts-of (cdr as) db stats rt (cons (car as) rest))))))))
 
     "A run's phases timed (C628, `--phases`): when the last ended, and each
@@ -781,6 +783,9 @@
                    (why (if (string-member? "--why" (the (listof string acyclic) (args))) (db-why! d) #u))
                    (compared (if (string-member? "--scope-compare" (the (listof string acyclic) (args))) (db-scope-compare! d) #u))
                    (by-forms (if (string-member? "--forms-check" (the (listof string acyclic) (args))) (db-forms-check! d) #u))
+                   ;; A clean node current, the database's marks (C716).
+                   (marks (if (string-member? "--marks" (the (listof string acyclic) (args))) (db-marks-use! d) #u))
+                   (marks-checked (if (string-member? "--marks-check" (the (listof string acyclic) (args))) (db-marks-check! d) #u))
                    (guarded (kc-guard! d))
                    ;; The runtime, where not given, the one beside this kc (C447).
                    (rt (if (not (string=? rt0 ""))

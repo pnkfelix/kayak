@@ -23193,3 +23193,38 @@ stage 1: the model first).
   design: every mark goes on through its readers, whatever made it.
 - **scripts/models.py**: `marks` must keep `sound`; `marksShallow`
   (`DEEP` false: an input's own readers alone) must not, and does not.
+
+## C716. The database's reverse edges and dirty marks (kayak-db 11), kept every run (2026-12-05)
+
+The user: "You can do the reverse edge thing" (docs/research/db-reverse-edges.md,
+stage 2); then, shown the marks slower than the walk: "Keep it as is. We
+can undo it later".
+- **kayak-db 11**: each record's readers, kept as its reads are (a place
+  of the shard, or another group's key in the same table, `-1 - J`), in a
+  table after the index, their offset and count at the record's bytes 56
+  and 60; its dirty mark its flags' bit 8. A shard of version 10 is not
+  read (made again, as a compiler's change makes every database).
+- **In memory** (`edges`, a `pmap`): a node's readers and mark as changed
+  or read this run; else its record's (`rec-of-node`: its newest record
+  in place, not the node, which verifying makes whole); a shard read
+  whole puts each record's in (`rec-edges-noted!`, the deltas' too).
+- **Kept every run**: an input's value changed (`db-set-value!`) marks its
+  readers' closure (`db-marked-from!`, every mark through its readers,
+  the model's C715); a body run makes it a reader of each read it had
+  not (`readers-noted!`; one dropped stays, a superset), and clears its
+  mark; verified by its reads, or the durability shortcut, its mark
+  cleared. A shard another run's files were put into (`merged`): each
+  node dirty unless verified this run. The save writes each record's
+  readers and mark.
+- **`--marks`**: a clean node current, nothing of it read. **`--marks-check`**:
+  each clean node verified by its reads too, refused if not current.
+  kc-steps `--marks-check`: 0 wrong, no clean node not current.
+- **Slower, as it is**: plain 1000, a body edit's save ~6 → ~50 ms, its
+  load ~12 → ~20; with `--marks` the queries no fewer. Every edit marks
+  most of the graph: `checks PATH` (every form's fingerprint) is an input
+  changed each edit, and `checked` is read by every form's later queries
+  (`type`, `index`, `mfacts`, and through them `l0-item`, `asm-item`,
+  `objects`); each node marked is written, then written again when its
+  mark is cleared. Marks pay when the forms' queries read no
+  whole-program value, and a mark cleared costs no record (an epoch a
+  segment, say).

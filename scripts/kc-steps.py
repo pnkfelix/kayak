@@ -3,7 +3,7 @@ compiled by each of kc's back ends that takes it, run, and its value
 compared with the one it states (`;; => V`), which must be Fixpt's (the
 pinned Fixpt's `eval`, on the fx-cells-rsinterp machine).
 
-usage: python3 -I scripts/kc-steps.py [--edits] [--scope-compare] [--forms-check]
+usage: python3 -I scripts/kc-steps.py [--edits] [--scope-compare] [--forms-check] [--marks] [--marks-check]
 
   --edits  the edits alone (`cutoff`, `moves`, `expansions`, `plains`): what runs
            again as programs are edited, each its own database, cold; no
@@ -99,7 +99,7 @@ def programs():
 # `--scope-compare` (C708): every kc run so, each form checked anew
 # checked too in the scope a query of it would have, a difference a refusal.
 # `--forms-check` (C714): every kc run so, `checked` its forms' queries'.
-KC_FLAGS = [f for f in ("--scope-compare", "--forms-check") if f in sys.argv[1:]]
+KC_FLAGS = [f for f in ("--scope-compare", "--forms-check", "--marks", "--marks-check") if f in sys.argv[1:]]
 
 
 def run(args, **kw):
@@ -836,7 +836,7 @@ def edits_only():
 
 
 def main():
-    argv = [a for a in sys.argv[1:] if a not in ("--scope-compare", "--forms-check")]
+    argv = [a for a in sys.argv[1:] if a not in ("--scope-compare", "--forms-check", "--marks", "--marks-check")]
     if argv == ["--edits"]:
         os.makedirs(WORK, exist_ok=True)
         edits_only()
