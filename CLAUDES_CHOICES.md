@@ -22859,3 +22859,21 @@ add at plain 1000): a cost of the program, not of the edit.
   116–118, no longer growing with the chain. kc-steps: 414, 0 wrong.
 - **Left**: stale memos are not pruned; a form edited leaves its old
   memo, link and summary nodes behind (TODO §75).
+
+## C702. kfx's unit without segment reads: lib/segs-none.kfx (2026-12-05)
+
+C701's full check failed at the self-hosting step: kfx's unit had
+lib/segs.kfx, whose byte reads (`bytes-s64-ref`, `bytes-slice` and the
+rest) Fixpt's cells tier 1 has no primitives for ("a primitive tier 1 does
+not have yet: %fx26-bytes-s64-ref"). kfx never reads a segment: its memos
+are its `--cache` file's, an `ms-index`.
+- **lib/segs-none.kfx**, in kfx's unit in lib/segs.kfx's place: `dbytes`,
+  `sview`, `mstore`, `store-at` (of `ms-segs`, the recent index alone, no
+  segment read) and `store-whole?`, of the same names and types, so
+  incr-check.kfx is one text in both units. Each file says to keep the two
+  alike.
+- **Not** a lookup procedure in the store, which would have kept the
+  bytes out of kfx's unit with one file: a closure of the check's effect
+  may cross threads, and frozen bytes are not yet shareable in KFX (C102;
+  TODO §73).
+- selfhost-cells passes (306 s); kc-steps 0 wrong.

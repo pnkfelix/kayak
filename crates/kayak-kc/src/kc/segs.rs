@@ -10,6 +10,8 @@ use super::*;
 // And the check's memos' store (TODO §75): an index of memos made in
 // memory (kfx's `--cache` file), or the database's own nodes, `(%memo
 // PATH K)`, each memo a node, read from the segments of its file's group.
+// kfx's unit has lib/segs-none.kfx in its place (no bytes views on Fixpt's
+// cells): its `mstore`, `store-at` and `store-whole?` kept alike.
 
 // A file of the database as read and written (kayak-db 9,
 // `docs/research/db-binary.md`): its bytes. A head's and a value's own file

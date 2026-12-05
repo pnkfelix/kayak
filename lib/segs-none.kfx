@@ -1,0 +1,27 @@
+"lib/segs-none.kfx: kfx's unit's `mstore` (C701), lib/segs.kfx's with no
+ segment read: kfx keeps its memos in a file read whole (`ms-index`), and a
+ program run on Fixpt's cells (the self-hosting check) has no bytes views,
+ so none of lib/segs.kfx's byte reads is in kfx. Of the same names and
+ types as lib/segs.kfx's, which kc's unit has instead, so that the check
+ (incr-check.kfx) is one text in both. Keep the two alike."
+
+(define-type dbytes bytes)
+
+"lib/segs.kfx's segment view, here never made."
+(define-datatype sview (sview dbytes i64 i64 i64))
+
+"As lib/segs.kfx's."
+(define-datatype mstore (ms-index mindex) (ms-segs (listof sview acyclic) string mindex i64))
+
+"The memo of key `k` in `s`, or `()`: of `ms-segs`, kc's alone, those
+ written since opened, no segment read."
+(define store-at (subr kfx (mstore i64) memos)
+  (lambda (s k)
+    (tagcase s
+      (ms-index (ix) ((with queries memo-at) ix k))
+      (ms-segs (vs prefix recent ph)
+        (let ((r ((with queries memo-at) recent ((with queries fnv-i64) k ph))))
+          (if (null? r) nil (tagcase (car r) (memo (h x) (list (memo k x))))))))))
+
+(define store-whole? (subr kfx (mstore) bool)
+  (lambda (s) (tagcase s (ms-index (ix) #t) (ms-segs (bs p r ph) #f))))
