@@ -22549,3 +22549,26 @@ some 1,700 pages (53 MB) for a thousand short forms, most surviving.
   cost is what survives, not where it is made.
 - **Next**: what load makes that survives (located datums, the db's
   nodes and keys' texts), and collection itself (TODO §72).
+
+## C692. A census of survivors by origin (2026-12-04)
+
+The user, of collection's half of kc's load: "I'm wondering if we need to
+treat the mmap'ed space as longer lived than the tenured space"; then
+"Go ahead" with a census first: whether what survives was decoded from
+the mapped segments, or made from this run's text.
+- **`KAYAK_GC_ORIGINS=PATH`** (kayak-heap's `origins`): each page taken
+  noted with its stack (frame pointers, as `frames` reads them), each
+  object a collection moves charged to its page's stack; written at exit.
+  `scripts/gc-origins.py` names the frames (`deep-frames.py`'s lookup)
+  and sums by the first frames of the program's own. Off, a `OnceLock`
+  read in `take_page` and `copy`.
+- **Found** (`plain` 1000 body, one run): 186 MB made (51 of it
+  to-space), 38 MB moved by minors, no major. This run's front end and
+  reader 20 MB (located datums, `imports-in`, the file's read,
+  `kc-relocated`); the database's machinery 12.5 MB, of which some 8 MB
+  decoded from the segments (`rec-node`, keys' text parsed back into
+  keys, `sc-…`, `bytes->data`), the rest its maps, tables and the check's
+  memos read from text (`memos-of-text`).
+- So a space of mapped data older than the tenured one (Fixpt's static
+  area mapped from its file) would spare a fifth of what survives;
+  load's own structures, made again for unchanged forms, are half.

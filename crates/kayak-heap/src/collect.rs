@@ -1349,6 +1349,9 @@ impl Mark<'_> {
         let mut end = s;
         each_object(&self.view, s, |o| end = o.end);
         let n = self.view.extent_of(s, end);
+        if crate::origins::on() {
+            crate::origins::moved(s, n, self.minor);
+        }
         let to = space::words(n);
         // SAFETY: `n` words of the allocation, read whole into `n` new
         // words of to-space, which no other object overlaps; then its

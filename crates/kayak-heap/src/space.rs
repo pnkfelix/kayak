@@ -659,6 +659,9 @@ fn take_page(b: &Bump) {
     note_me(b);
     let (chunk, page) = pool_page(b.me.get());
     let start = chunk.page_start(page);
+    if crate::origins::on() {
+        crate::origins::page_taken(start.addr(), b.held.get() > 0);
+    }
     chunk.set_young(page, true);
     b.pages.borrow_mut().push((chunk, page));
     b.since.set(b.since.get() + 1);
