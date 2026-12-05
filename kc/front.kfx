@@ -1790,6 +1790,13 @@
       "A file's forms, as read; of a file that defines a macro, as kc
        expanded them (C445): `checks PATH`, the forms' located data, their
        places relative (C609), or `(refused MESSAGE)`."
+      (define fp-of (subr kfx (sexp) i64)
+        (lambda (x) (tagcase x (num (v f p) v) (else other (the i64 -1)))))
+      "Form `i`, of fingerprint `fp`: as this run's load made it, else read."
+      (define kc-cform (subr qe (db string i64 i64) sexp)
+        (lambda (d path i fp)
+          (let ((made (db-fresh-get d fp)))
+            (if (null? made) (kc-unlocated (db-data-known d (key2 "cform" path (i64->string i)) fp)) (car made)))))
       (define-rec
         (kc-cforms (subr qe (db string i64 sexps sexps) sexps)
           (lambda (d path i fps acc)
@@ -1799,11 +1806,42 @@
              run's load made, as made (C694, `db-fresh-get`)."
             (if (null? fps)
                 (reverse acc)
-                (let* ((fp (tagcase (car fps) (num (v f p) v) (else other (the i64 -1))))
+                (kc-cforms d path (i64+ i 1) (cdr fps) (cons (kc-cform d path i (fp-of (car fps))) acc))))))
+
+      "Each form as the check is given it (C697), its imports expanded
+       (FX-26's `import`, as kfx's `with-loads` does, C425), with its memo's
+       fingerprint: its `cform`'s, which its datum is of (one an `import`
+       made, its own number's onto it). One this run's load did not make,
+       of a summary the last check kept (`form-summarized?`), a stub,
+       `(%summary FP I)`, which the check asks for whole (`kc-cform`) only if
+       its memo is not found; none if `stubs` is false."
+      (define-rec
+        (kc-checked-forms (subr qe (db string mindex bool i64 sexps sexps (listof i64 acyclic)) (tupleof sexps (listof i64 acyclic)))
+          (lambda (d path old stubs i cfps acc afps)
+            (if (null? cfps)
+                (tuple (reverse acc) (reverse afps))
+                (let* ((fp (fp-of (car cfps)))
                        (made (db-fresh-get d fp)))
-                  (kc-cforms d path (i64+ i 1) (cdr fps)
-                             (cons (if (null? made) (kc-unlocated (db-data-known d (key2 "cform" path (i64->string i)) fp)) (car made))
-                                   acc)))))))
+                  (if (and stubs (null? made) (with incremental-check (form-summarized? old fp)))
+                      (kc-checked-forms d path old stubs (i64+ i 1) (cdr cfps)
+                                        (cons (lst (list (sym "%summary" "" 0) (num fp "" 0) (num i "" 0)) "" 0 0) acc) (cons fp afps))
+                      (let ((ys (import-items (list (if (null? made) (kc-cform d path i fp) (car made))))))
+                        (kc-checked-forms d path old stubs (i64+ i 1) (cdr cfps) (onto (reverse ys) acc)
+                                          (onto (reverse (kc-fps-numbered ys fp 0 nil)) afps))))))))
+        (kc-fps-numbered (subr kfx (sexps i64 i64 (listof i64 acyclic)) (listof i64 acyclic))
+          (lambda (ys fp j acc)
+            (cond ((null? ys) (reverse acc))
+                  ((and (i64= j 0) (null? (cdr ys))) (list fp))
+                  (else (kc-fps-numbered (cdr ys) fp (i64+ j 1) (cons ((with queries fnv-i64) j fp) acc)))))))
+
+      "The `cform` fingerprints `checks` lists, `()` if refused."
+      (define kc-checks-fps (subr qe (db runner string) sexps)
+        (lambda (d run path)
+          (let ((x (items (db-get-data d run (key1 "checks" path)))))
+            (cond ((null? x) nil)
+                  ((sym-is? (car x) "refused") nil)
+                  (else (cdr x))))))
+
       (define kc-program-forms (subr qe (db runner string) sexps)
         (lambda (d run path)
           (let ((x (items (db-get-data d run (key1 "checks" path)))))
@@ -1904,9 +1942,9 @@
        made; or a refusal's message."
       (define-datatype check-outcome (check-passed string memos) (check-refused string))
 
-      (define check-outcome-of (subr kfx (string sexps strings (listof i64 acyclic) memos) check-outcome)
-        (lambda (path forms texts fps old)
-          (tagcase (with incremental-check (check-program-memo-fps forms texts fps old #f #f))
+      (define check-outcome-of (subr kfx (string sexps strings (listof i64 acyclic) mindex (listof dbytes acyclic) (subr kfx ((listof dbytes acyclic) sexp) sexp)) check-outcome)
+        (lambda (path forms texts fps old gs whole)
+          (tagcase (with incremental-check (check-program-memo-fps forms texts fps old gs whole #f #f))
             (checked-memo (done found made)
               (begin
                 (if (string=? (kc-language path) "kfx") (with restrictions (restrict forms (cv-facts done))) #u)
@@ -1946,6 +1984,10 @@
                                                 acc))
                                          (else acc))))))))))
 
+    "A stub's form not read where the check asked for it (C697): the check
+     made again, with every form whole. No message the checker gives."
+    (define kc-stub-unread string "%kc: a stub's form unread")
+
     "`checked PATH`: the file checked, as FX-26, or as KFX for a `.kfx` file:
      `(ok (NAME TYPE) ...)`, the types the checker found of the definitions
      written with none (C407); or `(refused MESSAGE)`, the checker's refusal
@@ -1958,24 +2000,46 @@
         ;; forms before it, are as they were, is not checked again, its
         ;; change to the checker's state replayed. Content-addressed, the
         ;; memos are no input: they spare work, and change no value.
-        (let* (;; FX-26's `import` expanded as it is read, as kfx's `with-loads`
-               ;; does (C425).
-               (forms (import-items (kc-program-forms d run path)))
-               ;; A form's memo is addressed by its text: its located datum,
-               ;; its places relative to it (C609), so that a form moved is
-               ;; found, and one laid out anew is not (its facts' places
-               ;; are of its layout).
-               ;; Its fingerprint, a walk (`located-fp`, C695), its text made
-               ;; only of a module, whose items' memos are of it.
-               (texts (map (lambda ((f sexp)) (if (module-def? f) (kc-located-short f) "")) forms))
-               (fps (map (lambda ((f sexp)) (located-fp f "" (with queries fnv-offset))) forms))
-               (side (string-append "check-memos " path))
-               (old ((with queries memos-of-text) (db-side d side) "kc")))
+        (let* ((side (string-append "check-memos " path))
+               (old ((with queries memo-index) ((with queries memos-of-text) (db-side d side) "kc")))
+               ;; The program's segments (C697), frozen: where a stub's form is
+               ;; read, by a pure procedure, as the check runs (an `attempt`'s
+               ;; body, which may do nothing another could see).
+               (gs (db-group-segs d path))
+               (cfps (kc-checks-fps d run path))
+               (check (lambda ((stubs bool))
+                        ;; Each form, its imports expanded (C425), a stub of one this
+                        ;; run did not make (C697; none of a `.kfx` file, whose every
+                        ;; form the restrictions read); each memo's key its form's
+                        ;; fingerprint, `checks`', which its located datum, its places
+                        ;; relative (C609), is of: a form moved is found, one laid out
+                        ;; anew is not (its facts' places are of its layout).
+                        (let* ((fs (kc-checked-forms d path old stubs 0 cfps nil nil))
+                               (forms (extract fs 1))
+                               (fps (extract fs 2))
+                               ;; No text: a module's order keyed by its fingerprint (C697).
+                               (texts (map (lambda ((f sexp)) "") forms))
+                               ;; A stub's form, whole, its imports expanded, read from the
+                               ;; segments; one not there as a datum of its fingerprint (in
+                               ;; a file of its own, or written since they were read),
+                               ;; `kc-stub-unread`, and the check made again without stubs.
+                               (whole (lambda ((bs (listof dbytes acyclic)) (x sexp))
+                                        (let* ((ys (items x))
+                                               (fp (fp-of (second ys)))
+                                               (es (segs-datum bs (key-text (key2 "cform" path (i64->string (fp-of (third ys))))))))
+                                          (if (and (not (null? es)) (i64= (db-datum-fingerprint (car es)) fp))
+                                              (car (import-items (list (kc-unlocated (car es)))))
+                                              (begin (error kc-stub-unread) (lst nil "" 0 0)))))))
+                          (attempt (check-outcome-of path forms texts fps old gs whole) (lambda ((m string)) (check-refused m))))))
+               (stubs (and (not (string=? (kc-language path) "kfx")) (not (null? gs)))))
           ;; The checker's refusal, an `error`, caught (FX-26's `attempt`): the
           ;; check writes nothing, so a refusal half way leaves nothing to undo;
           ;; the memos are kept as they were.
           (tagcase (if (string=? (kc-expansion-refusal d run path) "")
-                       (attempt (check-outcome-of path forms texts fps old) (lambda ((m string)) (check-refused m)))
+                       (let ((o (check stubs)))
+                         (tagcase o
+                           (check-refused (m) (if (and stubs (string=? m kc-stub-unread)) (check #f) o))
+                           (else other o)))
                        ;; Refused as it was expanded (C445): not checked.
                        (check-refused (kc-expansion-refusal d run path)))
             (check-passed (t made)

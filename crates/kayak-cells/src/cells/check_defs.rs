@@ -3399,9 +3399,10 @@ pub fn label_lists(es: Sexps) -> List<Strings> {
 }
 
 /// No two shapes of different labels named alike in Rust, their labels
-/// mangled (`a?` and `a-p` are both `a_p`).
-pub fn shapes_apart(v: kayak_rt::data::DataAt<'static, Cv>, forms: Sexps) -> () {
-    let lists = label_lists(forms);
+/// mangled (`a?` and `a-p` are both `a_p`); `also`, labels of forms not
+/// given (C697: a summary's, incr-check.kfx).
+pub fn shapes_apart(v: kayak_rt::data::DataAt<'static, Cv>, forms: Sexps, also: List<Strings>) -> () {
+    let lists = onto(also, label_lists(forms));
     if any_p(kayak_rt::as_proc(kayak_rt::closure1s((lists,), |(lists,), ls: Strings| {
         any_p(kayak_rt::as_proc(kayak_rt::closure1s((ls,), |(ls,), ms: Strings| {
             (not(string_eq_p(words_of(ls), words_of(ms))) && string_eq_p(words_of(map(kayak_rt::as_proc(mangle), ls)), words_of(map(kayak_rt::as_proc(mangle), ms))))
@@ -3413,12 +3414,13 @@ pub fn shapes_apart(v: kayak_rt::data::DataAt<'static, Cv>, forms: Sexps) -> () 
     }
 }
 
+// `type-names-free`, `also` the labels of forms not given (C697).
 /// Types' names as FX-26 has them; as Rust has them (none named as a type
 /// the generated Rust names, kayak-rt's `Str` and the few of Rust's it
 /// writes; KFX's names, C27; none two in Rust) is the restriction
 /// pass's (restrict.kfx, C61).
-pub fn type_names_free(v: kayak_rt::data::DataAt<'static, Cv>, forms: Sexps) -> () {
-    shapes_apart(v, forms);
+pub fn type_names_free_with(v: kayak_rt::data::DataAt<'static, Cv>, forms: Sexps, also: List<Strings>) -> () {
+    shapes_apart(v, forms, also);
     map(kayak_rt::as_proc(kayak_rt::closure1s((v, forms,), |(v, forms,), f: kayak_rt::data::DataAt<'static, Sexp>| {
         if ((head_is_p(f, str_lit!("define-type")) || head_is_p(f, str_lit!("define-datatype")) || head_is_p(f, str_lit!("define-generative"))) && string_member_p({
             let tagcase_ = second(items(f));
@@ -3490,6 +3492,11 @@ pub fn type_names_free(v: kayak_rt::data::DataAt<'static, Cv>, forms: Sexps) -> 
         }
     })), forms);
     ()
+}
+
+#[inline]
+pub fn type_names_free(v: kayak_rt::data::DataAt<'static, Cv>, forms: Sexps) -> () {
+    type_names_free_with(v, forms, nil::<List<Str>>())
 }
 
 // Elaboration. A definition with no type, `(define x e)`, has the type the

@@ -2051,11 +2051,12 @@
                        (else other nil)))
                    es)))))
 
-(define shapes-apart (subr kfx (cv sexps) unit)
-  (lambda (v forms)
+(define shapes-apart (subr kfx (cv sexps (listof strings acyclic)) unit)
+  (lambda (v forms also)
     "No two shapes of different labels named alike in Rust, their labels
-     mangled (`a?` and `a-p` are both `a_p`)."
-    (let ((lists (label-lists forms)))
+     mangled (`a?` and `a-p` are both `a_p`); `also`, labels of forms not
+     given (C697: a summary's, incr-check.kfx)."
+    (let ((lists (onto also (label-lists forms))))
       (if (any? (lambda ((ls strings))
                   (any? (lambda ((ms strings))
                           (and (not (string=? (words-of ls) (words-of ms)))
@@ -2065,14 +2066,15 @@
           (refuse v "two products or sums whose labels are one in Rust, mangled (`a?` and `a-p` are both `a_p`)")
           #u))))
 
-(define type-names-free (subr kfx (cv sexps) unit)
-  (lambda (v forms)
+"`type-names-free`, `also` the labels of forms not given (C697)."
+(define type-names-free-with (subr kfx (cv sexps (listof strings acyclic)) unit)
+  (lambda (v forms also)
     "Types' names as FX-26 has them; as Rust has them (none named as a type
      the generated Rust names, kayak-rt's `Str` and the few of Rust's it
      writes; KFX's names, C27; none two in Rust) is the restriction
      pass's (restrict.kfx, C61)."
     (begin
-      (shapes-apart v forms)
+      (shapes-apart v forms also)
       (map (lambda ((f sexp))
              (if (and (or (head-is? f "define-type") (head-is? f "define-datatype") (head-is? f "define-generative"))
                       (string-member? (tagcase (second (items f)) (sym (n at-file at-pos) n) (lst (ys fl ln ps) (tagcase (car ys) (sym (n at-file at-pos) n) (else other ""))) (else other ""))
@@ -2096,6 +2098,9 @@
                  #u))
            forms)
       #u)))
+
+(define type-names-free (subr kfx (cv sexps) unit)
+  (lambda (v forms) (type-names-free-with v forms nil)))
 
 "Elaboration. A definition with no type, `(define x e)`, has the type the
  checker finds for `e`; the emitter, which knows no types, is told it, as

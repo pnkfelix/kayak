@@ -1334,16 +1334,136 @@ pub mod incremental_check {
         }
     }
 
-    pub fn check_tops_memo(mut v0: kayak_rt::data::DataAt<'static, Cv>, mut forms: Sexps, mut texts: Strings, mut fps: List<i64>, mut old: kayak_rt::data::DataAt<'static, Mindex>, mut r: kayak_rt::data::DataAt<'static, Reads>, mut found: Typeds, mut made: Memos, mut sliced: bool) -> kayak_rt::data::DataAt<'static, CheckedMemo> {
+    // A form's summary (C697): what checking it reads of it when its memo is
+    // found, kept as a memo of its own beside its memo, by its fingerprint,
+    // so that a caller may give the check a stub, `(%summary FP I)`, for a
+    // form it has not made (kc's, of a form it did not read this run), and
+    // the check ask for the form whole (`whole`) only if its memo is not
+    // found. Its file and start, where its facts are; each name its key
+    // reads (`reads-key`'s walk, in order); and its products' and sums'
+    // labels, which `shapes-apart` compares with every other form's. Only
+    // of a form the passes before the forms' run look at no more of (a
+    // `define`, a `define*`, a `define-rec`, none a module's).
+    #[inline]
+    pub fn summary_key(fp: i64) -> i64 {
+        fnv_i64(fp, fnv_string(str_lit!("summary"), fnv_offset()))
+    }
+
+    #[inline]
+    pub fn summable_p(f: kayak_rt::data::DataAt<'static, Sexp>) -> bool {
+        (not(module_def_p(f)) && (head_is_p(f, str_lit!("define")) || head_is_p(f, str_lit!("define*")) || head_is_p(f, str_lit!("define-rec"))))
+    }
+
+    #[inline]
+    pub fn summarized_p(f: kayak_rt::data::DataAt<'static, Sexp>) -> bool {
+        head_is_p(f, str_lit!("%summary"))
+    }
+
+    /// The names in `es`, as `names-walk` meets them, onto `acc` reversed.
+    pub fn names_onto(mut es: Sexps, mut acc: Strings) -> Strings {
+        loop {
+            if null_p(es) {
+                return acc;
+            } else {
+                (es, acc) = (cdr(es), {
+                    let tagcase_ = car(es);
+                    if Sexp::__is_Sym(tagcase_) {
+                        let (n, f, p,) = Sexp::__Sym(tagcase_);
+                        kayak_rt::heap_cons(n, acc)
+                    } else if Sexp::__is_Lst(tagcase_) {
+                        let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
+                        names_onto(xs, acc)
+                    } else {
+                        let other = tagcase_;
+                        acc
+                    }
+                });
+                continue;
+            }
+        }
+    }
+
+    pub fn summary_text(f: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
+        string_list_append(kayak_rt::heap_cons(str_lit!("("), kayak_rt::heap_cons(quoted(datum_file(f)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(datum_pos(f)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(quoted_all(reverse(names_onto(kayak_rt::heap_cons(f, kayak_rt::nil()), nil::<Str>()))), kayak_rt::heap_cons(str_lit!(" ("), kayak_rt::heap_cons(words_of(map(kayak_rt::as_proc(quoted_all), label_lists(kayak_rt::heap_cons(f, kayak_rt::nil())))), kayak_rt::heap_cons(str_lit!("))"), kayak_rt::nil()))))))))))
+    }
+
+    // `made`, with form `f`'s summary, of fingerprint `fp`: the last check's
+    // kept, else made; none of a form that has none, nor of a check of texts
+    // cut from a file's (`sliced`, kfx's, which gives no stubs).
+    pub fn summary_kept(old: kayak_rt::data::DataAt<'static, Mindex>, fp: i64, f: kayak_rt::data::DataAt<'static, Sexp>, sliced: bool, made: Memos) -> Memos {
+        if (sliced || not(summable_p(f))) {
+            made
+        } else {
+            let k = summary_key(fp);
+            let had = memo_at(old, k);
+            kayak_rt::heap_cons(if null_p(had) {
+                memo(k, summary_text(f))
+            } else {
+                car(had)
+            }, made)
+        }
+    }
+
+    // A stub `(%summary FP I)` with its summary read, `old`'s: `(%summary FP I
+    // (NAME ...))` at the form's file and start, and its labels; `()` if
+    // there is none.
+    pub fn summary_read(old: kayak_rt::data::DataAt<'static, Mindex>, stub: kayak_rt::data::DataAt<'static, Sexp>) -> List<Product_11_12<kayak_rt::data::DataAt<'static, Sexp>, List<Strings>>> {
+        let ys = items(stub);
+        let had = memo_at(old, summary_key(code_number(second(ys))));
+        if null_p(had) {
+            nil::<Product_11_12<kayak_rt::data::DataAt<'static, Sexp>, List<List<Str>>>>()
+        } else {
+            let tagcase_ = car(had);
+            if Memo::__is_Memo(tagcase_) {
+                let (h, t,) = Memo::__Memo(tagcase_);
+                let xs = items(car(read_all(t, str_lit!("summary"), 1i64)));
+                kayak_rt::heap_cons(Product_11_12(lst(kayak_rt::heap_cons(car(ys), kayak_rt::heap_cons(second(ys), kayak_rt::heap_cons(third(ys), kayak_rt::heap_cons(lst(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), n: kayak_rt::data::DataAt<'static, Sexp>| {
+                    sym(code_text(n), str_lit!(""), 0i64)
+                })), items(third(xs))), str_lit!(""), 0i64, 0i64), kayak_rt::nil())))), code_text(car(xs)), 0i64, code_number(second(xs))), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), l: kayak_rt::data::DataAt<'static, Sexp>| {
+                    map(kayak_rt::as_proc(code_text), items(l))
+                })), items(fourth(xs)))), kayak_rt::nil())
+            } else { kayak_rt::data::no_variant() }
+        }
+    }
+
+    /// Each stub of `forms` with its summary read (`summary-read`), or
+    /// made whole if it has none; the labels of those read.
+    pub async fn stubs_read<C: Copy + 'static + kayak_rt::Trace>(mut forms: Sexps, mut old: kayak_rt::data::DataAt<'static, Mindex>, mut ctx: C, mut whole: kayak_rt::Proc2<'static, C, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::suspend::Body<kayak_rt::data::DataAt<'static, Sexp>>>, mut acc: Sexps, mut labels: List<Strings>) -> Result<Product_11_12<Sexps, List<Strings>>, Unwind> {
         loop {
             if null_p(forms) {
-                return checked_memo(v0, found, made);
+                return Ok(Product_11_12(reverse(acc), labels));
+            } else {
+                if summarized_p(car(forms)) {
+                    let r = summary_read(old, car(forms));
+                    if null_p(r) {
+                        (forms, acc) = (cdr(forms), kayak_rt::heap_cons(kayak_rt::suspend::body(whole.call(ctx, car(forms))).await?, acc));
+                        continue;
+                    } else {
+                        (forms, acc, labels) = (cdr(forms), kayak_rt::heap_cons(car(r).0, acc), onto(car(r).1, labels));
+                        continue;
+                    }
+                } else {
+                    (forms, acc) = (cdr(forms), kayak_rt::heap_cons(car(forms), acc));
+                    continue;
+                }
+            }
+        }
+    }
+
+    pub async fn check_tops_memo<C: Copy + 'static + kayak_rt::Trace>(mut v0: kayak_rt::data::DataAt<'static, Cv>, mut forms: Sexps, mut texts: Strings, mut fps: List<i64>, mut old: kayak_rt::data::DataAt<'static, Mindex>, mut ctx: C, mut whole: kayak_rt::Proc2<'static, C, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::suspend::Body<kayak_rt::data::DataAt<'static, Sexp>>>, mut r: kayak_rt::data::DataAt<'static, Reads>, mut found: Typeds, mut made: Memos, mut sliced: bool) -> Result<kayak_rt::data::DataAt<'static, CheckedMemo>, Unwind> {
+        loop {
+            if null_p(forms) {
+                return Ok(checked_memo(v0, found, made));
             } else {
                 let v = toplevel_marked(v0);
                 let form = car(forms);
                 let file = datum_file(form);
                 let start = datum_pos(form);
-                let kd = reads_key(v, r, form, fnv_string(str_lit!("check"), fnv_offset()));
+                let kd = reads_key(v, r, if summarized_p(form) {
+                    fourth(items(form))
+                } else {
+                    form
+                }, fnv_string(str_lit!("check"), fnv_offset()));
                 let key = fnv_i64(car(fps), keyed_key(kd));
                 let hit = memo_at(old, key);
                 if module_def_p(form) {
@@ -1357,7 +1477,11 @@ pub mod incremental_check {
                         let (xs, src_file, src_line, src_pos,) = Sexp::__Lst(tagcase_);
                         let p = module_stars_checked(near(v, src_file, src_line, src_pos), module_prep(near(v, src_file, src_line, src_pos), form));
                         let inner = prep_inner(p);
-                        let ordering = module_order_memo(inner, prep_forms(p), car(texts), old, made);
+                        let ordering = module_order_memo(inner, prep_forms(p), if sliced {
+                            car(texts)
+                        } else {
+                            i64_to_string(car(fps))
+                        }, old, made);
                         let scope = fnv_strings(kayak_rt::heap_cons(prep_name(p), concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), f: kayak_rt::data::DataAt<'static, Sexp>| {
                             if null_p(item_value(f)) {
                                 the::<Strings>(kayak_rt::heap_cons(show_sexp(f), kayak_rt::nil()))
@@ -1393,10 +1517,17 @@ pub mod incremental_check {
                         })));
                         if Redone::__is_Redone(tagcase_) {
                             let (v2, more, ambient,) = Redone::__Redone(tagcase_);
-                            (v0, forms, texts, fps, r, found, made) = (v2, cdr(forms), cdr(texts), cdr(fps), reads_after(keyed_reads(kd), v2, ambient), onto(more, found), kayak_rt::heap_cons(car(hit), made));
+                            (v0, forms, texts, fps, r, found, made) = (v2, cdr(forms), cdr(texts), cdr(fps), reads_after(keyed_reads(kd), v2, ambient), onto(more, found), kayak_rt::heap_cons(car(hit), if summarized_p(form) {
+                                kayak_rt::heap_cons(car(memo_at(old, summary_key(car(fps)))), made)
+                            } else {
+                                summary_kept(old, car(fps), form, sliced, made)
+                            }));
                             continue;
                         } else { kayak_rt::data::no_variant() }
                     } else { kayak_rt::data::no_variant() }
+                } else if summarized_p(form) {
+                    forms = kayak_rt::heap_cons(kayak_rt::suspend::body(whole.call(ctx, form)).await?, cdr(forms));
+                    continue;
                 } else {
                     let done = if untyped_p(form) {
                         let tagcase_ = form;
@@ -1422,7 +1553,7 @@ pub mod incremental_check {
                         })));
                         if Change::__is_Change(tagcase_) {
                             let (text, ambient,) = Change::__Change(tagcase_);
-                            (v0, forms, texts, fps, r, found, made) = (v2, cdr(forms), cdr(texts), cdr(fps), reads_after(keyed_reads(kd), v2, ambient), onto(more, found), kayak_rt::heap_cons(memo(key, text), made));
+                            (v0, forms, texts, fps, r, found, made) = (v2, cdr(forms), cdr(texts), cdr(fps), reads_after(keyed_reads(kd), v2, ambient), onto(more, found), kayak_rt::heap_cons(memo(key, text), summary_kept(old, car(fps), form, sliced, made)));
                             continue;
                         } else { kayak_rt::data::no_variant() }
                     } else { kayak_rt::data::no_variant() }
@@ -1585,20 +1716,36 @@ pub mod incremental_check {
         }
     }
 
+    // Whether the form of fingerprint `fp` has a summary in `old` (C697): a
+    // caller may give it as a stub, `(%summary FP I)`.
+    #[inline]
+    pub fn form_summarized_p(old: kayak_rt::data::DataAt<'static, Mindex>, fp: i64) -> bool {
+        not(null_p(memo_at(old, summary_key(fp))))
+    }
+
     /// As `check-program-as` (check-defs.kfx), with memos; the passes before
     /// the forms' run always. `sliced`: whether `texts` are each form's text
     /// cut from its file's (kfx's), or a text of its own (kc's, C609).
-    #[inline]
     pub fn check_program_memo(forms: Sexps, texts: Strings, old: Memos, runtime: bool, sliced: bool) -> kayak_rt::data::DataAt<'static, CheckedMemo> {
-        check_program_memo_fps(forms, texts, map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), t: Str| {
+        kayak_rt::suspend::block(kayak_rt::suspend::body(check_program_memo_fps(forms, texts, map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), t: Str| {
             fnv_string(t, fnv_offset())
-        })), texts), old, runtime, sliced)
+        })), texts), memo_index(old), (), kayak_rt::closure2((), |(), u: (), f: kayak_rt::data::DataAt<'static, Sexp>| kayak_rt::suspend::body(async move {
+            Ok(f)
+        })), runtime, sliced))).unwrap_or_else(|u| unreachable_unwind(u))
     }
 
     // `check-program-memo`, each form's memo keyed by `fps`, its text's
-    // fingerprint (C695), the caller's: `texts` read only of a module (its
-    // items' memos), so that kc makes no other form's text.
-    pub fn check_program_memo_fps(forms: Sexps, texts: Strings, fps: List<i64>, old: Memos, runtime: bool, sliced: bool) -> kayak_rt::data::DataAt<'static, CheckedMemo> {
+    // fingerprint (C695), the caller's: `texts` read only of a module whose
+    // texts are cut from a file's (`sliced`, kfx's), so that kc makes none
+    // (C697: a module's order's memo keyed by its fingerprint). A form may
+    // be a stub, `(%summary FP I)` (C697): its summary read in its place,
+    // and `whole` asked for the form, given `ctx`, of the caller's effect
+    // `e`, if its memo is not found or it has no summary: `ctx` given, not
+    // held by `whole`, which may then be pure and hold nothing that a
+    // procedure held on another thread may not (C102: frozen bytes).
+    pub async fn check_program_memo_fps<C: Copy + 'static + kayak_rt::Trace>(forms0: Sexps, texts: Strings, fps: List<i64>, old: kayak_rt::data::DataAt<'static, Mindex>, ctx: C, whole: kayak_rt::Proc2<'static, C, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::suspend::Body<kayak_rt::data::DataAt<'static, Sexp>>>, runtime: bool, sliced: bool) -> Result<kayak_rt::data::DataAt<'static, CheckedMemo>, Unwind> {
+        let sr = kayak_rt::suspend::body(stubs_read(forms0, old, ctx, whole, nil::<kayak_rt::data::DataAt<'static, Sexp>>(), nil::<List<Str>>())).await?;
+        let forms = sr.0;
         let empty = cv(nil::<kayak_rt::data::DataAt<'static, Bind>>(), nil::<kayak_rt::data::DataAt<'static, Dt>>(), nil::<kayak_rt::data::DataAt<'static, Alias>>(), nil::<kayak_rt::data::DataAt<'static, Effdef>>(), str_lit!("a type"), nil::<Str>(), str_lit!("the program"), 0i64, nil::<kayak_rt::data::DataAt<'static, Fact>>(), nil::<Str>(), 0i64, bempty(), nil::<kayak_rt::data::DataAt<'static, Bind>>());
         let declared = declare_types(empty, forms, nil::<kayak_rt::data::DataAt<'static, Alias>>());
         let start = cv(nil::<kayak_rt::data::DataAt<'static, Bind>>(), nil::<kayak_rt::data::DataAt<'static, Dt>>(), if runtime {
@@ -1606,7 +1753,7 @@ pub mod incremental_check {
         } else {
             declared
         }, nil::<kayak_rt::data::DataAt<'static, Effdef>>(), str_lit!("a type"), nil::<Str>(), str_lit!("the program"), 0i64, nil::<kayak_rt::data::DataAt<'static, Fact>>(), nil::<Str>(), 0i64, bempty(), nil::<kayak_rt::data::DataAt<'static, Bind>>());
-        let types = type_names_free(start, forms);
+        let types = type_names_free_with(start, forms, sr.1);
         let named = {
             let tagcase_ = start;
             if Cv::__is_Cv(tagcase_) {
@@ -1622,7 +1769,7 @@ pub mod incremental_check {
             } else { kayak_rt::data::no_variant() }
         };
         let v = with_binds(typed, prim_binds(typed));
-        check_tops_memo(v, forms, texts, fps, memo_index(old), reads_start(v, cv_unnamed_fingerprint(v)), nil::<kayak_rt::data::DataAt<'static, Typed>>(), nil::<kayak_rt::data::DataAt<'static, Memo>>(), sliced)
+        Ok(kayak_rt::suspend::body(check_tops_memo(v, forms, texts, fps, old, ctx, whole, reads_start(v, cv_unnamed_fingerprint(v)), nil::<kayak_rt::data::DataAt<'static, Typed>>(), nil::<kayak_rt::data::DataAt<'static, Memo>>(), sliced)).await?)
     }
 }
 

@@ -22669,3 +22669,49 @@ and twice as many memos would have made it twice as slow.
   memos of one key kept, as `memo-find` found it. kfx's emitter's memos
   (incr.kfx) still walk; fewer, and not this step's.
 - **Measured**: `plain` 1000 body, queries ~120 → 115-124 ms.
+
+## C697. The check, effect-polymorphic, given stubs of forms it may not need (2026-12-04)
+
+The user: "implement the foundation of (d), the effect polymorphic check,
+and then use that to implement (c) in short term". Step 1 of load skipping
+unchanged forms: the check needs no datum of a form whose memo it finds.
+- **A summary of each form** (kfx/incr-check.kfx), a memo beside its memo,
+  by its fingerprint (`summary-key`): its file and start, the names its
+  memo's key reads, in the order `reads-key`'s walk meets them, and its
+  products' and sums' labels (`shapes-apart` compares every form's). Only
+  of a `define`, `define*` or `define-rec` (none a module's), which the
+  passes before the forms' run look at no more of. Kept from check to
+  check as memos are (`summary-kept`); not made of kfx's (`sliced`).
+- **A stub**, `(%summary FP I)`, a caller's for a form of a summary
+  (`form-summarized?`): read in its place (`stubs-read`, before those
+  passes, its labels given to `type-names-free-with`), its key made of its
+  names; its memo found, replayed, as a form's; else the form asked for
+  whole (`whole`) and checked.
+- **`check-program-memo-fps`, `check-tops-memo` and `stubs-read` poly in
+  `(e effect)`**, `whole`'s, the check's `(maxeff kfx e)`; and in `(c
+  type)`, a context `ctx` given to `whole`, not held by it (below). kfx's
+  `check-program-memo` gives `#u` and the identity, as it was.
+- **kc's `whole` pure, (c)**: `checked` runs the check in an `attempt`,
+  whose body may do nothing another could see, so `whole` may not look at
+  the database (`qe`). kc gives as `ctx` its program's segments' bytes
+  (`db-group-segs`, read before), frozen, and `whole` finds the form in
+  them (`segs-datum`: by their indexes, no node made; the byte readers it
+  needs, `rec-of-place`, `ix-first`, `ix-places`, `rec-key`,
+  `seg-place-of`, `segs-place-of`, `bin-data`, declared `qe`, made `kfx`,
+  as they only read bytes), checks its fingerprint, unlocates it and
+  expands its imports. One it cannot (in a file of its own, over 4096
+  bytes; or written since the segments were read, in a `serve`) it
+  refuses with `kc-stub-unread`, and `checked` checks again without stubs.
+- **Why `ctx`**: KFX's procedures that may cross threads hold only what
+  Rust shares (C102), and kayak-rt's `BytesAt` is one type for bytes
+  written and frozen; TODO §73.
+- **kc's memo keys**: each form's `cform` fingerprint, `checks`', which
+  its datum is of (an `import`'s forms, their numbers onto it): no walk
+  of a form to key it. A module's order memo keyed by its fingerprint
+  where texts are not cut from a file's, so kc gives the check no text.
+- **Tested**: kc-steps, every form of a summary given as a stub (even
+  those this run made), and again with every `whole` refusing: 0 wrong,
+  54732 query bodies, as without.
+- **Measured**: `plain` 1000 body, queries ~120 (118-126 ms), as before:
+  a run that loads the file made every form, so gives no stub. What it
+  spares comes with load's skipping of forms (steps 2, 3).

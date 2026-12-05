@@ -3199,3 +3199,15 @@ the comment step's load is ~10 ms slower (133 → 145 ms), and these stay:
   (`fxdata::number`: a 289,054-part value 55 ms): kc writes none so large
   since C686, but a value of many parts pays it; a cheaper numbering
   giving the same bytes (Fixpt's `data.rs` hashes too) is open.
+
+## 73. Frozen bytes shareable in KFX (C697)
+
+A KFX procedure whose effect a process may have may be held on another
+thread, so it may hold only what Rust can share (C102); `(bytesof const)`
+is not, as kayak-rt has one type, `BytesAt` (cells), for bytes written and
+frozen alike. Frozen bytes are never written, so FX-26 lets any procedure
+hold them. C697 gave the check its stubs' segments as a value of a type
+parameter, `ctx`, passed to the fetch, not held by it. The fix: a type of
+frozen bytes of their own in kayak-rt (a view, `Send + Sync`), the
+emitter writing it for `(bytesof const)`, and `sync-type?` (check-exprs.kfx)
+taking it as shared.

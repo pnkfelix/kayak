@@ -4430,6 +4430,61 @@ pub fn segs_of(d: Db, n: i64) -> List<kayak_rt::data::DataAt<'static, Seg>> {
     }
 }
 
+// The datum the key of text `text` holds in the segments of bytes `bs`
+// (C697), the newest first, read from their bytes alone, which are frozen
+// (no node made, nor the database looked at, so a pure procedure may: the
+// check's, given a stub of a form; their bytes alone, as a procedure that
+// may be held on another thread holds only what it may share, C102): of
+// the newest that has it, a datum's bytes kept in its values, decoded;
+// `()` if none has it, or it is text, or in a file of its own.
+#[inline]
+pub fn segs_datum(bs: List<Dbytes>, text: Str) -> List<kayak_rt::data::DataAt<'static, Sexp>> {
+    bytes_datum_from(bs, text, key_hash(text))
+}
+
+pub fn bytes_datum_from(mut bs: List<Dbytes>, mut text: Str, mut h: i64) -> List<kayak_rt::data::DataAt<'static, Sexp>> {
+    loop {
+        if null_p(bs) {
+            return nil::<kayak_rt::data::DataAt<'static, Sexp>>();
+        } else {
+            let b = car(bs);
+            let dir = seg_dir(b);
+            let count = seg_count(b, dir);
+            let ix = seg_at(b, dir, 5i64);
+            let r = bytes_rec_of(b, dir, text, ix_places(b, ix, ix_first(b, ix, 0i64, count, h), count, h, nil::<i64>()));
+            if i64_lt(r, 0i64) {
+                bs = cdr(bs);
+                continue;
+            } else {
+                let at = rec_at(b, dir, r);
+                let flags = b_u32(b, i64_plus(at, 4i64));
+                if (i64_eq(i64_and(i64_shr(flags, int_lit(1)), 3i64), 0i64) && i64_eq(i64_and(i64_shr(flags, int_lit(3)), 1i64), 1i64)) {
+                    return kayak_rt::heap_cons(bin_data(b_slice(b, i64_plus(seg_at(b, dir, 0i64), b_u32(b, i64_plus(at, 32i64))), b_u32(b, i64_plus(at, 36i64)))), kayak_rt::nil());
+                } else {
+                    return nil::<kayak_rt::data::DataAt<'static, Sexp>>();
+                }
+            }
+        }
+    }
+}
+
+/// Of places `ps`, the record of the one whose key's text is `text`; -1.
+pub fn bytes_rec_of(mut b: Dbytes, mut dir: i64, mut text: Str, mut ps: List<i64>) -> i64 {
+    loop {
+        if null_p(ps) {
+            return -1i64;
+        } else {
+            let r = rec_of_place(b, dir, 0i64, seg_count(b, dir), car(ps));
+            if (i64_gt_eq(r, 0i64) && string_eq_p(rec_key_text(b, dir, r), text)) {
+                return r;
+            } else {
+                ps = cdr(ps);
+                continue;
+            }
+        }
+    }
+}
+
 pub fn segs_set_x(d: Db, n: i64, gs: List<kayak_rt::data::DataAt<'static, Seg>>) -> () {
     set(d.25, {
         let rest = filter(kayak_rt::as_proc(kayak_rt::closure1s((n,), |(n,), x: kayak_rt::data::DataAt<'static, ShardSegs>| {
@@ -4739,6 +4794,18 @@ pub fn db_shard_of_group_x(d: Db, g: Str) -> i64 {
         sm_set_x(d, m, shard(h, str_lit!(""), bytes_none(), 0i64, true, false));
         m
     }
+}
+
+// Group `g`'s segments' bytes, the newest first, its shard opened lazily
+// (C697: for `segs-datum`); `()` if it was read whole, or has none.
+pub fn db_group_segs(d: Db, g: Str) -> List<Dbytes> {
+    map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Seg>| {
+        let tagcase_ = x;
+        if Seg::__is_Seg(tagcase_) {
+            let (b, foreign, dir, whole,) = Seg::__Seg(tagcase_);
+            b
+        } else { kayak_rt::data::no_variant() }
+    })), segs_of(d, db_shard_of_group_x(d, g)))
 }
 
 // Why each body ran, kept from now (C559, for finding work lost): its key

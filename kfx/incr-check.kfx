@@ -604,16 +604,95 @@
                             (change (text2 ambient)
                               (check-items-memo v2 m (cdr its) old (reads-after r v2 ambient) (onto more found) (cons (memo key text2) made) src from positions end sliced)))))))))))
 
+      "A form's summary (C697): what checking it reads of it when its memo is
+       found, kept as a memo of its own beside its memo, by its fingerprint,
+       so that a caller may give the check a stub, `(%summary FP I)`, for a
+       form it has not made (kc's, of a form it did not read this run), and
+       the check ask for the form whole (`whole`) only if its memo is not
+       found. Its file and start, where its facts are; each name its key
+       reads (`reads-key`'s walk, in order); and its products' and sums'
+       labels, which `shapes-apart` compares with every other form's. Only
+       of a form the passes before the forms' run look at no more of (a
+       `define`, a `define*`, a `define-rec`, none a module's)."
+      (define summary-key (subr kfx (i64) i64)
+        (lambda (fp) (fnv-i64 fp (fnv-string "summary" fnv-offset))))
+
+      (define summable? (subr kfx (sexp) bool)
+        (lambda (f) (and (not (module-def? f)) (or (head-is? f "define") (head-is? f "define*") (head-is? f "define-rec")))))
+
+      (define summarized? (subr kfx (sexp) bool)
+        (lambda (f) (head-is? f "%summary")))
+
       (define-rec
-        (check-tops-memo (subr kfx (cv sexps strings (listof i64 acyclic) mindex reads typeds memos bool) checked-memo)
-          (lambda (v0 forms texts fps old r found made sliced)
+        (names-onto (subr kfx (sexps strings) strings)
+          (lambda (es acc)
+            "The names in `es`, as `names-walk` meets them, onto `acc` reversed."
+            (if (null? es)
+                acc
+                (names-onto (cdr es)
+                            (tagcase (car es)
+                              (sym (n f p) (cons n acc))
+                              (lst (xs f l p) (names-onto xs acc))
+                              (else other acc)))))))
+
+      (define summary-text (subr kfx (sexp) string)
+        (lambda (f)
+          (string-list-append
+            (list "(" (quoted (datum-file f)) " " (i64->string (datum-pos f)) " " (quoted-all (reverse (names-onto (list f) nil)))
+                  " (" (words-of (map quoted-all (label-lists (list f)))) "))"))))
+
+      "`made`, with form `f`'s summary, of fingerprint `fp`: the last check's
+       kept, else made; none of a form that has none, nor of a check of texts
+       cut from a file's (`sliced`, kfx's, which gives no stubs)."
+      (define summary-kept (subr kfx (mindex i64 sexp bool memos) memos)
+        (lambda (old fp f sliced made)
+          (if (or sliced (not (summable? f)))
+              made
+              (let* ((k (summary-key fp)) (had (memo-at old k)))
+                (cons (if (null? had) (memo k (summary-text f)) (car had)) made)))))
+
+      "A stub `(%summary FP I)` with its summary read, `old`'s: `(%summary FP I
+       (NAME ...))` at the form's file and start, and its labels; `()` if
+       there is none."
+      (define summary-read (subr kfx (mindex sexp) (listof (tupleof sexp (listof strings acyclic)) acyclic))
+        (lambda (old stub)
+          (let* ((ys (items stub))
+                 (had (memo-at old (summary-key (code-number (second ys))))))
+            (if (null? had)
+                nil
+                (tagcase (car had)
+                  (memo (h t)
+                    (let ((xs (items (car (read-all t "summary" 1)))))
+                      (list (tuple (lst (list (car ys) (second ys) (third ys)
+                                              (lst (map (lambda ((n sexp)) (sym (code-text n) "" 0)) (items (third xs))) "" 0 0))
+                                        (code-text (car xs)) 0 (code-number (second xs)))
+                                   (map (lambda ((l sexp)) (map code-text (items l))) (items (fourth xs))))))))))))
+
+      (define-rec
+        (stubs-read (poly ((e effect) (c type)) (subr (maxeff kfx e) (sexps mindex c (subr e (c sexp) sexp) sexps (listof strings acyclic)) (tupleof sexps (listof strings acyclic))))
+          (lambda (forms old ctx whole acc labels)
+            "Each stub of `forms` with its summary read (`summary-read`), or
+             made whole if it has none; the labels of those read."
+            (if (null? forms)
+                (tuple (reverse acc) labels)
+                (if (summarized? (car forms))
+                    (let ((r (summary-read old (car forms))))
+                      (if (null? r)
+                          (stubs-read (cdr forms) old ctx whole (cons (whole ctx (car forms)) acc) labels)
+                          (stubs-read (cdr forms) old ctx whole (cons (extract (car r) 1) acc) (onto (extract (car r) 2) labels))))
+                    (stubs-read (cdr forms) old ctx whole (cons (car forms) acc) labels))))))
+
+      (define-rec
+        (check-tops-memo (poly ((e effect) (c type)) (subr (maxeff kfx e) (cv sexps strings (listof i64 acyclic) mindex c (subr e (c sexp) sexp) reads typeds memos bool) checked-memo))
+          (lambda (v0 forms texts fps old ctx whole r found made sliced)
             (if (null? forms)
                 (checked-memo v0 found made)
                 (let* ((v (toplevel-marked v0))
                        (form (car forms))
                        (file (datum-file form))
                        (start (datum-pos form))
-                       (kd (reads-key v r form (fnv-string "check" fnv-offset)))
+                       ;; A stub's names, its summary's (C697), as the form's walk meets them.
+                       (kd (reads-key v r (if (summarized? form) (fourth (items form)) form) (fnv-string "check" fnv-offset)))
                        ;; Its text's fingerprint, `fps`' (C695), not its text,
                        ;; which a caller need not make: kc's, of a module alone.
                        (key (fnv-i64 (car fps) (keyed-key kd)))
@@ -628,7 +707,7 @@
                            (lst (xs src-file src-line src-pos)
                              (let* ((p (module-stars-checked (near v src-file src-line src-pos) (module-prep (near v src-file src-line src-pos) form)))
                                     (inner (prep-inner p))
-                                    (ordering (module-order-memo inner (prep-forms p) (car texts) old made))
+                                    (ordering (module-order-memo inner (prep-forms p) (if sliced (car texts) (i64->string (car fps))) old made))
                               (scope (fnv-strings (cons (prep-name p)
                                                               (concat (map (lambda ((f sexp)) (if (null? (item-value f)) (the strings (list (show-sexp f))) nil))
                                                                            (unhidden (module-written form)))))
@@ -642,15 +721,19 @@
                                  (checked-memo (done items-found made2)
                                    (tagcase (module-finish p (elab done items-found))
                                      (elab (v2 more)
-                                       (check-tops-memo (at v2 "" nil) (cdr forms) (cdr texts) (cdr fps) old (reads-anew r v2 (ambient-of v v2)) (onto more found) made2 sliced)))))))
-                           (else other (check-tops-memo v (cdr forms) (cdr texts) (cdr fps) old r found made sliced))))
+                                       (check-tops-memo (at v2 "" nil) (cdr forms) (cdr texts) (cdr fps) old ctx whole (reads-anew r v2 (ambient-of v v2)) (onto more found) made2 sliced)))))))
+                           (else other (check-tops-memo v (cdr forms) (cdr texts) (cdr fps) old ctx whole r found made sliced))))
                         ((not (null? hit))
                          (tagcase (car hit)
                            (memo (h text)
                              (tagcase (change-applied v text (lambda ((e fact-rec)) (code-fact file start e)))
                                (redone (v2 more ambient)
-                                 (check-tops-memo v2 (cdr forms) (cdr texts) (cdr fps) old (reads-after (keyed-reads kd) v2 ambient) (onto more found)
-                                                  (cons (car hit) made) sliced))))))
+                                 (check-tops-memo v2 (cdr forms) (cdr texts) (cdr fps) old ctx whole (reads-after (keyed-reads kd) v2 ambient) (onto more found)
+                                                  (cons (car hit) (if (summarized? form) (cons (car (memo-at old (summary-key (car fps)))) made) (summary-kept old (car fps) form sliced made)))
+                                                  sliced))))))
+                        ;; A stub whose memo is not found: the form, whole (C697).
+                        ((summarized? form)
+                         (check-tops-memo v0 (cons (whole ctx form) (cdr forms)) texts fps old ctx whole r found made sliced))
                         (else
                          (let* ((done (if (untyped? form)
                                           (tagcase form
@@ -663,8 +746,8 @@
                              (elab (v2 more)
                                (tagcase (change-of v v2 more (lambda ((x fact)) (fact-code file start x)))
                                  (change (text ambient)
-                                   (check-tops-memo v2 (cdr forms) (cdr texts) (cdr fps) old (reads-after (keyed-reads kd) v2 ambient) (onto more found)
-                                                    (cons (memo key text) made) sliced))))))))))))))
+                                   (check-tops-memo v2 (cdr forms) (cdr texts) (cdr fps) old ctx whole (reads-after (keyed-reads kd) v2 ambient) (onto more found)
+                                                    (cons (memo key text) (summary-kept old (car fps) form sliced made)) sliced))))))))))))))
 
     (hide
       "Where a datum that begins at offset `i` of `t` ends, before `q`, the
@@ -738,23 +821,40 @@
                 (cons (substring text (i64->int (car starts)) (i64->int (datum-end text (car starts) q 0)))
                       (form-texts text n (cdr starts))))))))
 
+    "Whether the form of fingerprint `fp` has a summary in `old` (C697): a
+     caller may give it as a stub, `(%summary FP I)`."
+    (define form-summarized? (subr kfx (mindex i64) bool)
+      (lambda (old fp) (not (null? (memo-at old (summary-key fp))))))
+
     (define check-program-memo (subr kfx (sexps strings memos bool bool) checked-memo)
       (lambda (forms texts old runtime sliced)
         "As `check-program-as` (check-defs.kfx), with memos; the passes before
          the forms' run always. `sliced`: whether `texts` are each form's text
          cut from its file's (kfx's), or a text of its own (kc's, C609)."
-        (check-program-memo-fps forms texts (map (lambda ((t string)) (fnv-string t fnv-offset)) texts) old runtime sliced)))
+        (check-program-memo-fps forms texts (map (lambda ((t string)) (fnv-string t fnv-offset)) texts) (memo-index old) #u (lambda ((u unit) (f sexp)) f) runtime sliced)))
 
     "`check-program-memo`, each form's memo keyed by `fps`, its text's
-     fingerprint (C695), the caller's: `texts` read only of a module (its
-     items' memos), so that kc makes no other form's text."
-    (define check-program-memo-fps (subr kfx (sexps strings (listof i64 acyclic) memos bool bool) checked-memo)
-      (lambda (forms texts fps old runtime sliced)
-        (let* ((empty (cv nil nil nil nil "a type" nil "the program" 0 nil nil 0 (bempty) nil))
+     fingerprint (C695), the caller's: `texts` read only of a module whose
+     texts are cut from a file's (`sliced`, kfx's), so that kc makes none
+     (C697: a module's order's memo keyed by its fingerprint). A form may
+     be a stub, `(%summary FP I)` (C697): its summary read in its place,
+     and `whole` asked for the form, given `ctx`, of the caller's effect
+     `e`, if its memo is not found or it has no summary: `ctx` given, not
+     held by `whole`, which may then be pure and hold nothing that a
+     procedure held on another thread may not (C102: frozen bytes)."
+    (define check-program-memo-fps (poly ((e effect) (c type)) (subr (maxeff kfx e) (sexps strings (listof i64 acyclic) mindex c (subr e (c sexp) sexp) bool bool) checked-memo))
+      (plambda ((e effect) (c type))
+      (lambda (forms0 texts fps old ctx whole runtime sliced)
+        ;; Each stub's summary read, or the form made whole (C697): the
+        ;; passes before the forms' run see no stub's form, its labels
+        ;; `shapes-apart`'s.
+        (let* ((sr (stubs-read forms0 old ctx whole nil nil))
+               (forms (extract sr 1))
+               (empty (cv nil nil nil nil "a type" nil "the program" 0 nil nil 0 (bempty) nil))
                (declared (declare-types empty forms nil))
                (start (cv nil nil (if runtime (cons (alias "%syscalls" nil (sym "#t" "" 0)) declared) declared) nil "a type" nil "the program" 0 nil nil 0 (bempty) nil))
-               (types (type-names-free start forms))
+               (types (type-names-free-with start forms (extract sr 2)))
                (named (tagcase start (cv (bs ds als es here group file line fs tv at ix mk) (cv bs (datatype-names start forms nil) als es here group file line fs tv at ix mk))))
                (typed (tagcase named (cv (bs ds als es here group file line fs tv at ix mk) (cv bs (declare-datatypes named forms nil) als es here group file line fs tv at ix mk))))
                (v (with-binds typed (prim-binds typed))))
-          (check-tops-memo v forms texts fps (memo-index old) (reads-start v (cv-unnamed-fingerprint v)) nil nil sliced))))))
+          (check-tops-memo v forms texts fps old ctx whole (reads-start v (cv-unnamed-fingerprint v)) nil nil sliced)))))))

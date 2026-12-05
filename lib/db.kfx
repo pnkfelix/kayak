@@ -941,7 +941,7 @@
   (lambda (b dir r) (i64+ (seg-at b dir 3) (i64* 64 r))))
 
 (define-rec
-  (rec-of-place (subr qe (dbytes i64 i64 i64 i64) i64)
+  (rec-of-place (subr kfx (dbytes i64 i64 i64 i64) i64)
     (lambda (b dir lo hi p)
       "The record of place `p` among records `lo` to `hi`, by halves; -1 if
        none."
@@ -967,13 +967,13 @@
       (b-slice-text b (i64+ (seg-at b dir 1) (b-u32 b (i64+ at 40))) (b-u32 b (i64+ at 44))))))
 
 "Record `r`'s key and its text."
-(define rec-key (subr qe (dbytes i64 i64) (tupleof sexp string))
+(define rec-key (subr kfx (dbytes i64 i64) (tupleof sexp string))
   (lambda (b dir r)
     (let ((t (rec-key-text b dir r)))
       (tuple (key-of-text t) t))))
 
 (define-rec
-  (ix-first (subr qe (dbytes i64 i64 i64 i64) i64)
+  (ix-first (subr kfx (dbytes i64 i64 i64 i64) i64)
     (lambda (b ix lo hi h)
       "The first index entry from `lo`, before `hi`, whose hash is at least
        `h` (16 bytes each, by hash)."
@@ -984,7 +984,7 @@
                 (ix-first b ix (i64+ mid 1) hi h)
                 (ix-first b ix lo mid h)))))))
 (define-rec
-  (ix-places (subr qe (dbytes i64 i64 i64 i64 (listof i64 acyclic)) (listof i64 acyclic))
+  (ix-places (subr kfx (dbytes i64 i64 i64 i64 (listof i64 acyclic)) (listof i64 acyclic))
     (lambda (b ix j count h acc)
       "The places of the entries from `j` whose hash is `h`."
       (if (or (i64>= j count) (not (i64= (b-s64 b (i64+ ix (i64* 16 j))) h)))
@@ -1046,7 +1046,7 @@
 "A datum's bytes (kayak-db 10, C685: `data->bytes` of a `sexp`) read
  back, no text made; an empty list if they are not one, which its
  fingerprint would not have been."
-(define bin-data (subr qe (dbytes) sexp)
+(define bin-data (subr kfx (dbytes) sexp)
   (lambda (b) (tagcase (bytes->data sexp b) (data e e) (bad k (lst nil "" 0 0)))))
 "A datum value in a segment's values (`bin-data`)."
 (define seg-value-data (subr qe (dbytes i64 i64) sexp)
@@ -1597,7 +1597,7 @@
     (lambda (bs n) (if (null? bs) nil (cons (segment-opened (car bs) n #f) (segs-opened (cdr bs) n))))))
 
 (define-rec
-  (seg-place-of (subr qe (seg string (listof i64 acyclic)) i64)
+  (seg-place-of (subr kfx (seg string (listof i64 acyclic)) i64)
     (lambda (g text ps)
       "Of places `ps`, the one whose key's text is `text`; -1 if none."
       (if (null? ps)
@@ -1610,7 +1610,7 @@
                     (seg-place-of g text (cdr ps))))))))))
 
 (define-rec
-  (segs-place-of (subr qe ((listof seg acyclic) string i64) i64)
+  (segs-place-of (subr kfx ((listof seg acyclic) string i64) i64)
     (lambda (gs text h)
       "The place of the key whose text is `text`, its hash `h`, by the
        segments' indexes, the newest first; -1 if none has it."
@@ -1627,6 +1627,37 @@
   (lambda (d n)
     (let ((xs (filter (lambda ((x shard-segs)) (tagcase x (shard-segs (k gs) (i64= k n)))) (get (extract d segs)))))
       (if (null? xs) nil (tagcase (car xs) (shard-segs (k gs) gs))))))
+"The datum the key of text `text` holds in the segments of bytes `bs`
+ (C697), the newest first, read from their bytes alone, which are frozen
+ (no node made, nor the database looked at, so a pure procedure may: the
+ check's, given a stub of a form; their bytes alone, as a procedure that
+ may be held on another thread holds only what it may share, C102): of
+ the newest that has it, a datum's bytes kept in its values, decoded;
+ `()` if none has it, or it is text, or in a file of its own."
+(define-rec
+  (segs-datum (subr kfx ((listof dbytes acyclic) string) (listof sexp acyclic))
+    (lambda (bs text) (bytes-datum-from bs text (key-hash text))))
+  (bytes-datum-from (subr kfx ((listof dbytes acyclic) string i64) (listof sexp acyclic))
+    (lambda (bs text h)
+      (if (null? bs)
+          nil
+          (let* ((b (car bs)) (dir (seg-dir b)) (count (seg-count b dir)) (ix (seg-at b dir 5))
+                 (r (bytes-rec-of b dir text (ix-places b ix (ix-first b ix 0 count h) count h nil))))
+            (if (i64< r 0)
+                (bytes-datum-from (cdr bs) text h)
+                (let* ((at (rec-at b dir r))
+                       (flags (b-u32 b (i64+ at 4))))
+                  (if (and (i64= (i64-and (i64-shr flags 1) 3) 0) (i64= (i64-and (i64-shr flags 3) 1) 1))
+                      (list (bin-data (b-slice b (i64+ (seg-at b dir 0) (b-u32 b (i64+ at 32))) (b-u32 b (i64+ at 36)))))
+                      nil)))))))
+  (bytes-rec-of (subr kfx (dbytes i64 string (listof i64 acyclic)) i64)
+    (lambda (b dir text ps)
+      "Of places `ps`, the record of the one whose key's text is `text`; -1."
+      (if (null? ps)
+          -1
+          (let ((r (rec-of-place b dir 0 (seg-count b dir) (car ps))))
+            (if (and (i64>= r 0) (string=? (rec-key-text b dir r) text)) r (bytes-rec-of b dir text (cdr ps))))))))
+
 (define segs-set! (subr qe (db i64 (listof seg acyclic)) unit)
   (lambda (d n gs)
     (set (extract d segs)
@@ -1799,6 +1830,11 @@
               (set (extract d groups) (km-put (get (extract d groups)) h m))
               (sm-set! d m (shard h "" (bytes-none) 0 #t #f))
               m))))))
+
+"Group `g`'s segments' bytes, the newest first, its shard opened lazily
+ (C697: for `segs-datum`); `()` if it was read whole, or has none."
+(define db-group-segs (subr qe (db string) (listof dbytes acyclic))
+  (lambda (d g) (map (lambda ((x seg)) (tagcase x (seg (b foreign dir whole) b))) (segs-of d (db-shard-of-group! d g)))))
 
 "Why each body ran, kept from now (C559, for finding work lost): its key
  and why, the newest first (`db-whys`)."
