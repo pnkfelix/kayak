@@ -22967,3 +22967,26 @@ Found and fixed by hand in C261, C362, C476, C524 and C705.
   no longer does. Nesting alone is not refused (the emitter joins it).
 - Not done: the 66 rewritten; most are of short lists, messages and
   printing, not hot.
+
+## C707. The forms before the first checked anew found by links too (2026-12-05)
+
+The user's "Go ahead" to C5's stage 2 (TODO §75; docs/research/check-lookup.md).
+A first, exact step of it: C700's links followed before the first form
+checked anew, not only after. A profile at C706 (plain 1000, body edits):
+the check ~34 ms, the walk ~20 of it (`change-applied` ~7, `reads-key`
+~5, the store's lookups ~11).
+- **A form reached by a link** (`check-tops-memo`'s first clause): its
+  link from the state before it, and the memo the link names; if both are
+  there, its key is the link's, no `reads-key` walk of its names, nor
+  its key's or its summary's lookup; its change made again
+  (`change-applied`), for the scope the forms after it are checked in;
+  its link, memo and summary named as used (C704). The reads' chain goes
+  on by `reads-after`, its names' fingerprints made when next asked.
+- **Measured** (profile, six body edits): the check ~34 → ~20 ms,
+  `reads-key` 5 → 0, the walk 20.5 → 11.1, lookups 10.8 → 6.4. The run's
+  queries ~3–5 ms less (collection, ~30% of the run, about as it was).
+  kc-steps 0 wrong.
+- Left of the prefix: its changes made again (~6 ms), which a scope
+  looked up rather than made would spare (the rest of stage 2); and each
+  stub's summary read (~4 ms), for the labels the passes before the
+  forms compare.

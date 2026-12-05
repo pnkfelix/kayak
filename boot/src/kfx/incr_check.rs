@@ -1703,14 +1703,67 @@ pub mod incremental_check {
                 let form = car(forms);
                 let file = datum_file(form);
                 let start = datum_pos(form);
-                let kd = reads_key(v, r, if summarized_p(form) {
-                    fourth(items(form))
+                let lk = if (linked && not(store_whole_p(old)) && not(module_def_p(form))) {
+                    store_at(old, link_key(h, car(fps)))
                 } else {
-                    form
-                }, fnv_string(str_lit!("check"), fnv_offset()));
-                let key = fnv_i64(car(fps), keyed_key(kd));
-                let hit = store_at(old, key);
-                if module_def_p(form) {
+                    nil::<kayak_rt::data::DataAt<'static, Memo>>()
+                };
+                let lm = if null_p(lk) {
+                    nil::<kayak_rt::data::DataAt<'static, Memo>>()
+                } else {
+                    let tagcase_ = car(lk);
+                    if Memo::__is_Memo(tagcase_) {
+                        let (k, t,) = Memo::__Memo(tagcase_);
+                        store_at(old, link_main(t))
+                    } else { kayak_rt::data::no_variant() }
+                };
+                let kd = if null_p(lm) {
+                    reads_key(v, r, if summarized_p(form) {
+                        fourth(items(form))
+                    } else {
+                        form
+                    }, fnv_string(str_lit!("check"), fnv_offset()))
+                } else {
+                    read_key(0i64, r)
+                };
+                let key = if null_p(lm) {
+                    fnv_i64(car(fps), keyed_key(kd))
+                } else {
+                    the::<i64>(0i64)
+                };
+                let hit = if null_p(lm) {
+                    store_at(old, key)
+                } else {
+                    nil::<kayak_rt::data::DataAt<'static, Memo>>()
+                };
+                if not(null_p(lm)) {
+                    // Reached by a link (C707): its memo's key the link's, not made
+                    // by walking its names (`reads-key`); its change made again for
+                    // the scope the forms after it are checked in; its link, memo
+                    // and summary named as used (C704), not read.
+                    let tagcase_ = car(lm);
+                    if Memo::__is_Memo(tagcase_) {
+                        let (mk, text,) = Memo::__Memo(tagcase_);
+                        let tagcase_ = change_applied(v, text, kayak_rt::as_proc(kayak_rt::closure1s((file, start,), |(file, start,), e: kayak_rt::data::DataAt<'static, FactRec>| {
+                            code_fact(file, start, e)
+                        })));
+                        if Redone::__is_Redone(tagcase_) {
+                            let (v2, more, ambient, new_facts,) = Redone::__Redone(tagcase_);
+                            (v0, forms, texts, fps, r, found, made, h) = (v2, cdr(forms), cdr(texts), cdr(fps), reads_after(r, v2, ambient), onto(more, found), kept_onto(old, car(lk), kept_onto(old, car(lm), if (summarized_p(form) || summable_p(form)) {
+                                kept_onto(old, memo(summary_key(car(fps)), str_lit!("")), made)
+                            } else {
+                                made
+                            })), {
+                                let tagcase_ = car(lk);
+                                if Memo::__is_Memo(tagcase_) {
+                                    let (k, t,) = Memo::__Memo(tagcase_);
+                                    link_next(t)
+                                } else { kayak_rt::data::no_variant() }
+                            });
+                            continue;
+                        } else { kayak_rt::data::no_variant() }
+                    } else { kayak_rt::data::no_variant() }
+                } else if module_def_p(form) {
                     // A module (C91): its items each with a memo, on a chain begun
                     // from the module's name and its items that are no values (its
                     // scope); the chain after it goes on with its change, as a

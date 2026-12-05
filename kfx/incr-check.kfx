@@ -825,13 +825,33 @@
                        (form (car forms))
                        (file (datum-file form))
                        (start (datum-pos form))
+                       ;; Its link from the state before it (C707), and the memo
+                       ;; the link names: if both are there, its key is the link's.
+                       (lk (if (and linked (not (store-whole? old)) (not (module-def? form))) (store-at old (link-key h (car fps))) nil))
+                       (lm (if (null? lk) nil (tagcase (car lk) (memo (k t) (store-at old (link-main t))))))
                        ;; A stub's names, its summary's (C697), as the form's walk meets them.
-                       (kd (reads-key v r (if (summarized? form) (fourth (items form)) form) (fnv-string "check" fnv-offset)))
+                       (kd (if (null? lm)
+                               (reads-key v r (if (summarized? form) (fourth (items form)) form) (fnv-string "check" fnv-offset))
+                               (read-key 0 r)))
                        ;; Its text's fingerprint, `fps`' (C695), not its text,
                        ;; which a caller need not make: kc's, of a module alone.
-                       (key (fnv-i64 (car fps) (keyed-key kd)))
-                       (hit (store-at old key)))
-                  (cond ((module-def? form)
+                       (key (if (null? lm) (fnv-i64 (car fps) (keyed-key kd)) (the i64 0)))
+                       (hit (if (null? lm) (store-at old key) nil)))
+                  (cond ((not (null? lm))
+                         "Reached by a link (C707): its memo's key the link's, not made
+                          by walking its names (`reads-key`); its change made again for
+                          the scope the forms after it are checked in; its link, memo
+                          and summary named as used (C704), not read."
+                         (tagcase (car lm)
+                           (memo (mk text)
+                             (tagcase (change-applied v text (lambda ((e fact-rec)) (code-fact file start e)))
+                               (redone (v2 more ambient new-facts)
+                                 (check-tops-memo v2 (cdr forms) (cdr texts) (cdr fps) old ctx whole (reads-after r v2 ambient) (onto more found)
+                                                  (kept-onto old (car lk)
+                                                    (kept-onto old (car lm)
+                                                      (if (or (summarized? form) (summable? form)) (kept-onto old (memo (summary-key (car fps)) "") made) made)))
+                                                  sliced linked (tagcase (car lk) (memo (k t) (link-next t))) show kept))))))
+                        ((module-def? form)
                          "A module (C91): its items each with a memo, on a chain begun
                           from the module's name and its items that are no values (its
                           scope); the chain after it goes on with its change, as a
