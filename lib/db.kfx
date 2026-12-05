@@ -213,7 +213,9 @@
              (memos (ref mindex @q))
              ;; Each file's memos the last check used (C704), by its memo
              ;; keys' prefix: a whole save drops its others.
-             (memo-live (ref (listof memo-live acyclic) @q))))
+             (memo-live (ref (listof memo-live acyclic) @q))
+             ;; Whether kc's check compares each form's own scope's (C708).
+             (scope-compare (ref bool @q))))
 
 "What runs a query: given the database and a key, its value."
 "What a query's body gives (C661): its value as text, or as a datum.
@@ -1776,6 +1778,10 @@
 (define db-said-why! (subr qe (db sexp string) unit)
   (lambda (d k why) (if (get (extract d why)) (set (extract d whys) (cons (string-append (key-text k) (string-append ": " why)) (get (extract d whys)))) #u)))
 (define db-runs (subr qe (db) i64) (lambda (d) (get (extract d runs))))
+"kc's `--scope-compare` (C708): each form checked anew checked in its own
+ scope too, the two compared."
+(define db-scope-compare! (subr qe (db) unit) (lambda (d) (set (extract d scope-compare) #t)))
+(define db-scope-compare? (subr qe (db) bool) (lambda (d) (get (extract d scope-compare))))
 "The keys whose bodies ran, the newest first: so that a test can say what
  an edit made run again, and what it spared."
 (define db-ran (subr qe (db) sexps) (lambda (d) (get (extract d ran))))
@@ -1845,7 +1851,8 @@
              (parsed (the (ref pmap @q) (new (pm-none))))
              (fresh (the (ref pmap @q) (new (pm-none))))
              (memos (the (ref mindex @q) (new (mi-none))))
-             (memo-live (the (ref (listof memo-live acyclic) @q) (new nil))))))
+             (memo-live (the (ref (listof memo-live acyclic) @q) (new nil)))
+             (scope-compare (the (ref bool @q) (new #f))))))
 
 (define db-revision (subr qe (db) i64) (lambda (d) (get (extract d rev))))
 

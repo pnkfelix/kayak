@@ -623,6 +623,8 @@
                   ((string=? (car as) "--why") (opts-of (cdr as) db stats rt rest))
                   ;; Each phase's time (C628), read in `kc-main`.
                   ((string=? (car as) "--phases") (opts-of (cdr as) db stats rt rest))
+                  ;; A form's check in its own scope compared (C708), read in `q-checked`.
+                  ((string=? (car as) "--scope-compare") (opts-of (cdr as) db stats rt rest))
                   (else (opts-of (cdr as) db stats rt (cons (car as) rest))))))))
 
     "A run's phases timed (C628, `--phases`): when the last ended, and each
@@ -765,6 +767,7 @@
                    (opened (phase! "open"))
                    ;; `--why` (C559): why each body ran, said with the stats.
                    (why (if (string-member? "--why" (the (listof string acyclic) (args))) (db-why! d) #u))
+                   (compared (if (string-member? "--scope-compare" (the (listof string acyclic) (args))) (db-scope-compare! d) #u))
                    (guarded (kc-guard! d))
                    ;; The runtime, where not given, the one beside this kc (C447).
                    (rt (if (not (string=? rt0 ""))

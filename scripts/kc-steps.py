@@ -3,7 +3,7 @@ compiled by each of kc's back ends that takes it, run, and its value
 compared with the one it states (`;; => V`), which must be Fixpt's (the
 pinned Fixpt's `eval`, on the fx-cells-rsinterp machine).
 
-usage: python3 -I scripts/kc-steps.py [--edits]
+usage: python3 -I scripts/kc-steps.py [--edits] [--scope-compare]
 
   --edits  the edits alone (`cutoff`, `moves`, `expansions`, `plains`): what runs
            again as programs are edited, each its own database, cold; no
@@ -96,10 +96,17 @@ def programs():
     return out
 
 
+# `--scope-compare` (C708): every kc run so, each form checked anew
+# checked too in the scope a query of it would have, a difference a refusal.
+SCOPE_COMPARE = "--scope-compare" in sys.argv[1:]
+
+
 def run(args, **kw):
     # Its standard input empty, at its end (C546), as Fixpt's tests have
     # it: a program that reads (`read-byte`) takes nothing of the check's.
     kw.setdefault("stdin", subprocess.DEVNULL)
+    if SCOPE_COMPARE and args and args[0] == KC:
+        args = [args[0], "--scope-compare"] + list(args[1:])
     return subprocess.run(args, capture_output=True, text=True, **kw)
 
 
@@ -828,10 +835,11 @@ def edits_only():
 
 
 def main():
-    if sys.argv[1:] == ["--edits"]:
+    argv = [a for a in sys.argv[1:] if a != "--scope-compare"]
+    if argv == ["--edits"]:
         os.makedirs(WORK, exist_ok=True)
         edits_only()
-    if sys.argv[1:]:
+    if argv:
         sys.exit(__doc__)
     os.makedirs(WORK, exist_ok=True)
     fx = fixpt()

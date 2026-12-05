@@ -22990,3 +22990,31 @@ the check ~34 ms, the walk ~20 of it (`change-applied` ~7, `reads-key`
   looked up rather than made would spare (the rest of stage 2); and each
   stub's summary read (~4 ms), for the labels the passes before the
   forms compare.
+
+## C708. A form checked in its own scope, compared: the per-form check's stage 0 (2026-12-05)
+
+The user: "Start the check as database queries" (docs/research/check-per-form.md).
+Before any query, what the design rests on, tested: that a form's check
+reads of the scope only the names it mentions, and what the program
+declares, so that a query of a form, given its names' interfaces, checks
+it as the whole file's check does.
+- **`--scope-compare`** (kc; read by `kc-main` into the database,
+  `db-scope-compare!`, as `--why` is, a query having no `(io args)`): each
+  form the check checks anew (not a module, nor untyped) is checked again
+  (`scoped-same?`, incr-check.kfx) in a scope of its own (`scoped-cv`):
+  the standard scope (the first bindings, counted before any form), the
+  program's `%`-names, and the names the form mentions (`mentioned`: its
+  symbols, a `#%toplevel:x`'s `x` too); every effect declared; of the
+  facts, those later forms read (`interface-fact?`); its markers and index
+  made of that list, its `%toplevel` marker after. Its memo's text must be
+  the whole scope's, else a refusal, `%scope-compare: FILE:POS` and both.
+- **kc-steps `--scope-compare`**: every kc run so. Of 414 programs and the
+  edit sequences, 13 differ, every one a module or a load: a name a module
+  brings into scope (`with`, an opened or hidden module, a loaded file's
+  definitions, a loaded module's datatype's constructor) that the form
+  mentions but the program does not define at its top level. As the design
+  has it: a module stays checked whole until stage 4. The other 401, and
+  every plain program (kc-bench's 1000 cold, each form compared), check
+  the same in their own scope.
+- Off, it costs a comparison of an `i64` a form checked anew; on, a check
+  a form more (a cold plain 1000: queries ~380 → ~990 ms).

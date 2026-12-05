@@ -1529,6 +1529,76 @@ pub mod incremental_check {
         }
     }
 
+    // The check as a query a form (docs/research/check-per-form.md), stage 0
+    // (C708): a form checked in the scope a query of it would have, the
+    // standard scope (the first `base` bindings), the program's `%`-names,
+    // and the names the form mentions; its markers made of that list. Kept
+    // of the program's: every effect declared, and the facts later forms
+    // read (`interface-fact?`). Compared with its check in the whole scope,
+    // under kc's `--scope-compare`: what of the scope a form's check reads
+    // besides the names it mentions.
+    pub fn scoped_binds(mut bs: Binds, mut n: i64, mut names: kayak_rt::data::DataAt<'static, Nset>) -> Binds {
+        loop {
+            if null_p(bs) {
+                return nil::<kayak_rt::data::DataAt<'static, Bind>>();
+            } else if i64_lt_eq(n, 0i64) {
+                return bs;
+            } else if {
+                let tagcase_ = car(bs);
+                if Bind::__is_Bind(tagcase_) {
+                    let (x, sc, w,) = Bind::__Bind(tagcase_);
+                    (has_prefix_p(x, str_lit!("%")) || in_nset_p(x, names))
+                } else { kayak_rt::data::no_variant() }
+            } {
+                return kayak_rt::heap_cons(car(bs), scoped_binds(cdr(bs), i64_minus(n, 1i64), names));
+            } else {
+                (bs, n) = (cdr(bs), i64_minus(n, 1i64));
+                continue;
+            }
+        }
+    }
+
+    pub fn mentioned(form: kayak_rt::data::DataAt<'static, Sexp>) -> kayak_rt::data::DataAt<'static, Nset> {
+        nset_of(concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), n: Str| {
+            if string_eq_p(toplevel_named(n), str_lit!("")) {
+                the::<Strings>(kayak_rt::heap_cons(n, kayak_rt::nil()))
+            } else {
+                the::<Strings>(kayak_rt::heap_cons(n, kayak_rt::heap_cons(toplevel_named(n), kayak_rt::nil())))
+            }
+        })), names_onto(kayak_rt::heap_cons(form, kayak_rt::nil()), nil::<Str>()))))
+    }
+
+    pub fn scoped_cv(v: kayak_rt::data::DataAt<'static, Cv>, base: i64, form: kayak_rt::data::DataAt<'static, Sexp>) -> kayak_rt::data::DataAt<'static, Cv> {
+        let tagcase_ = v;
+        if Cv::__is_Cv(tagcase_) {
+            let (bs, ds, als, es, here, group, file, line, fs, tv, at, ix, mk,) = Cv::__Cv(tagcase_);
+            cv_reindexed(cv(scoped_binds(bs, i64_minus(size(bs), base), mentioned(form)), ds, als, es, here, group, file, line, filter(kayak_rt::as_proc(interface_fact_p), fs), tv, at, ix, mk))
+        } else { kayak_rt::data::no_variant() }
+    }
+
+    pub fn scoped_same_p(v0: kayak_rt::data::DataAt<'static, Cv>, base: i64, form: kayak_rt::data::DataAt<'static, Sexp>, file: Str, start: i64, text: Str) -> bool {
+        let sv = toplevel_marked(scoped_cv(v0, base, form));
+        let st = {
+            let tagcase_ = elab(check_top(sv, form), nil::<kayak_rt::data::DataAt<'static, Typed>>());
+            if Elab::__is_Elab(tagcase_) {
+                let (sv2, more,) = Elab::__Elab(tagcase_);
+                let tagcase_ = change_of(sv, sv2, more, kayak_rt::as_proc(kayak_rt::closure1s((file, start,), |(file, start,), x: kayak_rt::data::DataAt<'static, Fact>| {
+                    fact_code(file, start, x)
+                })));
+                if Change::__is_Change(tagcase_) {
+                    let (t, a,) = Change::__Change(tagcase_);
+                    t
+                } else { kayak_rt::data::no_variant() }
+            } else { kayak_rt::data::no_variant() }
+        };
+        if string_eq_p(st, text) {
+            true
+        } else {
+            error(string_list_append(kayak_rt::heap_cons(str_lit!("%scope-compare: "), kayak_rt::heap_cons(file, kayak_rt::heap_cons(str_lit!(":"), kayak_rt::heap_cons(i64_to_string(start), kayak_rt::heap_cons(str_lit!(": in the whole scope\n"), kayak_rt::heap_cons(text, kayak_rt::heap_cons(str_lit!("\nin its own\n"), kayak_rt::heap_cons(st, kayak_rt::nil()))))))))));
+            false
+        }
+    }
+
     // Links (C700; docs/research/check-lookup.md, stage 1). The state the
     // forms before a form leave it, as a fingerprint (`state-after`), and
     // the form's own fingerprint key a link: its memo's key, the state after
@@ -1694,7 +1764,7 @@ pub mod incremental_check {
     /// `linked`: links made and followed (C700), `h` the state before
     /// the first of `forms`; not past a module, which leaves no state
     /// a link may name.
-    pub async fn check_tops_memo<C: Copy + 'static + kayak_rt::Trace>(mut v0: kayak_rt::data::DataAt<'static, Cv>, mut forms: Sexps, mut texts: Strings, mut fps: List<i64>, mut old: kayak_rt::data::DataAt<'static, Mstore>, mut ctx: C, mut whole: kayak_rt::Proc2<'static, C, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::suspend::Body<kayak_rt::data::DataAt<'static, Sexp>>>, mut r: kayak_rt::data::DataAt<'static, Reads>, mut found: Typeds, mut made: Memos, mut sliced: bool, mut linked: bool, mut h: i64, mut show: kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Typed>, Str>, mut kept: kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Fact>, bool>) -> Result<kayak_rt::data::DataAt<'static, CheckedOut>, Unwind> {
+    pub async fn check_tops_memo<C: Copy + 'static + kayak_rt::Trace>(mut v0: kayak_rt::data::DataAt<'static, Cv>, mut forms: Sexps, mut texts: Strings, mut fps: List<i64>, mut old: kayak_rt::data::DataAt<'static, Mstore>, mut ctx: C, mut whole: kayak_rt::Proc2<'static, C, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::suspend::Body<kayak_rt::data::DataAt<'static, Sexp>>>, mut r: kayak_rt::data::DataAt<'static, Reads>, mut found: Typeds, mut made: Memos, mut sliced: bool, mut linked: bool, mut h: i64, mut show: kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Typed>, Str>, mut kept: kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Fact>, bool>, mut cmp: i64) -> Result<kayak_rt::data::DataAt<'static, CheckedOut>, Unwind> {
         loop {
             if null_p(forms) {
                 return Ok(checked_out(checked_memo(v0, found, made), nil::<Str>(), nil::<kayak_rt::data::DataAt<'static, Fact>>()));
@@ -1860,6 +1930,11 @@ pub mod incremental_check {
                         })));
                         if Change::__is_Change(tagcase_) {
                             let (text, ambient,) = Change::__Change(tagcase_);
+                            let cmp_ok = if (i64_lt(cmp, 0i64) || untyped_p(form)) {
+                                true
+                            } else {
+                                scoped_same_p(v0, cmp, form, file, start, text)
+                            };
                             let h2 = if linked {
                                 state_after(h, text, ambient)
                             } else {
@@ -2073,7 +2148,7 @@ pub mod incremental_check {
     // `e`, if its memo is not found or it has no summary: `ctx` given, not
     // held by `whole`, which may then be pure and hold nothing that a
     // procedure held on another thread may not (C102: frozen bytes).
-    pub async fn check_program_with<C: Copy + 'static + kayak_rt::Trace>(forms0: Sexps, texts: Strings, fps: List<i64>, old: kayak_rt::data::DataAt<'static, Mstore>, ctx: C, whole: kayak_rt::Proc2<'static, C, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::suspend::Body<kayak_rt::data::DataAt<'static, Sexp>>>, runtime: bool, sliced: bool, linked: bool, show: kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Typed>, Str>, kept: kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Fact>, bool>) -> Result<kayak_rt::data::DataAt<'static, CheckedOut>, Unwind> {
+    pub async fn check_program_with<C: Copy + 'static + kayak_rt::Trace>(forms0: Sexps, texts: Strings, fps: List<i64>, old: kayak_rt::data::DataAt<'static, Mstore>, ctx: C, whole: kayak_rt::Proc2<'static, C, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::suspend::Body<kayak_rt::data::DataAt<'static, Sexp>>>, runtime: bool, sliced: bool, linked: bool, show: kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Typed>, Str>, kept: kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Fact>, bool>, cmp: i64) -> Result<kayak_rt::data::DataAt<'static, CheckedOut>, Unwind> {
         let sr = kayak_rt::suspend::body(stubs_read(forms0, old, ctx, whole, nil::<kayak_rt::data::DataAt<'static, Sexp>>(), nil::<List<Str>>())).await?;
         let forms = sr.0;
         let empty = cv(nil::<kayak_rt::data::DataAt<'static, Bind>>(), nil::<kayak_rt::data::DataAt<'static, Dt>>(), nil::<kayak_rt::data::DataAt<'static, Alias>>(), nil::<kayak_rt::data::DataAt<'static, Effdef>>(), str_lit!("a type"), nil::<Str>(), str_lit!("the program"), 0i64, nil::<kayak_rt::data::DataAt<'static, Fact>>(), nil::<Str>(), 0i64, bempty(), nil::<kayak_rt::data::DataAt<'static, Bind>>());
@@ -2103,7 +2178,11 @@ pub mod incremental_check {
             state_start(v)
         } else {
             the::<i64>(0i64)
-        }, show, kept)).await?)
+        }, show, kept, if i64_lt(cmp, 0i64) {
+            cmp
+        } else {
+            size(cv_binds(v))
+        })).await?)
     }
 
     pub async fn check_program_memo_fps<C: Copy + 'static + kayak_rt::Trace>(forms0: Sexps, texts: Strings, fps: List<i64>, old: kayak_rt::data::DataAt<'static, Mstore>, ctx: C, whole: kayak_rt::Proc2<'static, C, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::suspend::Body<kayak_rt::data::DataAt<'static, Sexp>>>, runtime: bool, sliced: bool) -> Result<kayak_rt::data::DataAt<'static, CheckedMemo>, Unwind> {
@@ -2111,7 +2190,7 @@ pub mod incremental_check {
             str_lit!("")
         })), kayak_rt::as_proc(kayak_rt::closure1s((), |(), f: kayak_rt::data::DataAt<'static, Fact>| {
             false
-        })))).await?;
+        })), the::<i64>(-1i64))).await?;
         if CheckedOut::__is_CheckedOut(tagcase_) {
             let (c, fl, ff,) = CheckedOut::__CheckedOut(tagcase_);
             Ok(c)
@@ -2123,8 +2202,12 @@ pub mod incremental_check {
     // form's link, and the forms after one checked anew not walked if links
     // reach the end. Not of a KFX program, which `restrict` asks every fact
     // of.
-    pub async fn check_program_linked<C: Copy + 'static + kayak_rt::Trace>(forms0: Sexps, texts: Strings, fps: List<i64>, old: kayak_rt::data::DataAt<'static, Mstore>, ctx: C, whole: kayak_rt::Proc2<'static, C, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::suspend::Body<kayak_rt::data::DataAt<'static, Sexp>>>, show: kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Typed>, Str>, kept: kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Fact>, bool>) -> Result<kayak_rt::data::DataAt<'static, CheckedOut>, Unwind> {
-        Ok(kayak_rt::suspend::body(check_program_with(forms0, texts, fps, old, ctx, whole, false, false, true, show, kept)).await?)
+    pub async fn check_program_linked<C: Copy + 'static + kayak_rt::Trace>(forms0: Sexps, texts: Strings, fps: List<i64>, old: kayak_rt::data::DataAt<'static, Mstore>, ctx: C, whole: kayak_rt::Proc2<'static, C, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::suspend::Body<kayak_rt::data::DataAt<'static, Sexp>>>, show: kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Typed>, Str>, kept: kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Fact>, bool>, compare: bool) -> Result<kayak_rt::data::DataAt<'static, CheckedOut>, Unwind> {
+        Ok(kayak_rt::suspend::body(check_program_with(forms0, texts, fps, old, ctx, whole, false, false, true, show, kept, if compare {
+            the::<i64>(0i64)
+        } else {
+            the::<i64>(-1i64)
+        })).await?)
     }
 }
 
