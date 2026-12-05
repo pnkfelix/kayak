@@ -3259,7 +3259,10 @@ and C5, in that order."
   (a name defined twice; `shapes-apart`'s labels) indexes updated by
   difference; the walk kept for what the index does not cover (modules,
   at first). Replaces C2–C4. Stage 1 (links past the last form checked
-  anew) is C700; the memos each a node (C701) before stage 2.
+  anew) is C700; the memos each a node (C701) before stage 2; stage 2a
+  (links before it too) C707. **Revised** (the user, 2026-12-05, shown that
+  at 5000 forms the check's output, summaries and suffix grow too): the
+  check a query a form, docs/research/check-per-form.md, its stages there.
 - ~~Stale memos pruned~~ (C704: the check names every memo it used; a
   file's others are dropped at its shard's whole save).
 - C2. Memos as lines, not read by the reader (~5 ms; S). C3. A form's
