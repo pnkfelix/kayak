@@ -3237,3 +3237,39 @@ first item): `eqtable.rs`, a `RefCell<HashMap<usize, (K, V)>>` by address.
   carried form to form). Where a walk's order is seen (the save writes
   nodes by place), ordered mappings or walks (§65's last item) too.
 - **Measure** the database's maps before and after: the larger win.
+
+## 75. A one-form edit's rebuild: the roadmap (the user, 2026-12-05)
+
+docs/planning/kc-rebuild-roadmap.html, with diagrams; one profile of a body
+edit of kc-bench's plain 1000 at C698: ~154 ms in kc, of which the load 12,
+the check 46 (the primitive scope 16, the memos' replay 9, the reads' keys
+9, the rest 12), `objects` 36, assembly and the other queries 54, the save
+6; collection ~40 spread through all. The check replays every unchanged
+form's memo, in order, to make the scope the edited form is checked in.
+The user: "incorporate the list of items into TODO.md. Then start in C1
+and C5, in that order."
+- **C1. The primitive scope made once** (~16 ms, every edit checked; S):
+  `prim-binds` reads the primitives', processes' and prelude's types from
+  text, and `with-binds` (`first-clash`, mangling) takes them in, every
+  run; made once per compiler instead.
+- **C5. The scope a lookup, not a walk** (~25–28 ms after C1; L): an index
+  of top-level names to their forms and an interface per name in the db;
+  the edited form checked against the names it reads alone (C697's
+  effect-polymorphic check asking its caller); the program-wide checks
+  (a name defined twice; `shapes-apart`'s labels) indexes updated by
+  difference; the walk kept for what the index does not cover (modules,
+  at first). Replaces C2–C4.
+- C2. Memos as lines, not read by the reader (~5 ms; S). C3. A form's
+  reads' key from its summary's names, not a walk (≤7 ms; S–M). C4. A
+  lazy replay: names to types' undecoded text (~10–15 ms; M). Each only
+  if C5 stalls.
+- **L1. `cform`s keyed by name**, so a form put in or taken out mid-file
+  takes C698's plain load (~25 ms on those edits; M); kc-bench given such
+  a step with it. **L2. Modules** on that path (unmeasured; M–L). **L3.
+  Macros** on it: a macro's users made again when it changes, nothing
+  else (unmeasured, maybe large; L; measure macros-300 first).
+- **B1. `objects` and assembly profiled** (90 ms, unexplored): what of
+  them does not scale with the edit.
+- M1. Collection falls with the rest (C1 alone ~8 ms of it); M2, a
+  `tenured` place, deferred by the user. E1 (§74) a better base for C5's
+  and L1's indexes, not needed first; E2 (§73) not on this path.

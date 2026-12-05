@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>kc Rebuild Roadmap</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: one reading column; diagrams and the table may scroll sideways in their own boxes. */
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --fg: #1c2330; --muted: #5b6577; --rule: #d9dee7;
+  --accent: #2f6f8f;
+  --load: #7c9cbf; --check: #c9733a; --check2: #e3a274; --objects: #6b8f5e; --asm: #9aa7b8; --save: #b8a07a;
+  --super: #8a93a3; --good: #2e7d4f; --warn: #a8661b;
+  --display: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #12161d; --panel: #1a2029; --fg: #e3e8ef; --muted: #9aa5b5; --rule: #2e3643;
+  --accent: #6fb3d2;
+  --load: #5d7fa3; --check: #d9824a; --check2: #a8643a; --objects: #6f9a60; --asm: #5f6b7c; --save: #8f7b58;
+  --super: #6b7484; --good: #5cbf85; --warn: #e0a050; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #12161d; --panel: #1a2029; --fg: #e3e8ef; --muted: #9aa5b5; --rule: #2e3643;
+  --accent: #6fb3d2;
+  --load: #5d7fa3; --check: #d9824a; --check2: #a8643a; --objects: #6f9a60; --asm: #5f6b7c; --save: #8f7b58;
+  --super: #6b7484; --good: #5cbf85; --warn: #e0a050; color-scheme: dark }
+body { background: var(--bg); color: var(--fg); font: 15px/1.6 var(--body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 32px 64px; }
+main { max-width: 920px; margin: 0 auto; display: grid; gap: 36px; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; line-height: 1.2; margin: 0; }
+h1 { font-size: 30px; font-weight: 600; }
+h2 { font-size: 21px; font-weight: 600; }
+h3 { font-size: 16px; font-weight: 600; }
+p { margin: 0; max-width: 68ch; }
+section { display: grid; gap: 14px; min-width: 0; }
+.lede { color: var(--muted); font-size: 16px; }
+.eyebrow { font: 500 12px var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
+code, .mono { font-family: var(--mono); font-size: .9em; }
+.fig { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 16px; overflow-x: auto; }
+.fig svg { display: block; min-width: 640px; width: 100%; height: auto; }
+.cap { font-size: 13px; color: var(--muted); }
+svg text { font-family: var(--body); fill: var(--fg); }
+svg .m { fill: var(--muted); }
+svg .mono { font-family: var(--mono); }
+svg .box { fill: var(--panel); stroke: var(--rule); stroke-width: 1.5; }
+svg .edit { fill: var(--check); }
+svg .ln { stroke: var(--muted); stroke-width: 1.4; fill: none; }
+svg .lnA { stroke: var(--accent); stroke-width: 1.8; fill: none; }
+svg .dash { stroke-dasharray: 5 4; }
+.tbl { overflow-x: auto; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); }
+table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 14px; }
+th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--rule); }
+th { font: 500 12px var(--mono); letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
+tr:last-child td { border-bottom: 0; }
+td.n { font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.id { font: 600 13px var(--mono); color: var(--accent); white-space: nowrap; }
+.chip { display: inline-block; font: 500 11px var(--mono); padding: 1px 7px; border-radius: 99px; border: 1px solid currentColor; white-space: nowrap; }
+.c-meas { color: var(--good); } .c-est { color: var(--warn); } .c-unk { color: var(--super); }
+.sup { color: var(--super); }
+.grp td { background: var(--bg); font: 600 13px var(--display); padding-block: 7px; }
+ol.steps { margin: 0; padding-left: 22px; display: grid; gap: 10px; max-width: 70ch; }
+ol.steps b { font-family: var(--display); font-weight: 600; }
+.keys { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--muted); }
+.keys span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; background: var(--k); }
+</style>
+</head>
+<body>
+
+<main>
+<header style="display:grid;gap:10px">
+  <div class="eyebrow">kc · db sprint · after C698</div>
+  <h1>Making a one-form edit cheap</h1>
+  <p class="lede">One list of the speedups proposed across the last three answers, laid out on the rebuild they would cut into. All figures are for a body edit of the 1000-procedure plain program, taken from one sampled profile at C698 (about 0.18 ms per sample, so read them as ±3 ms).</p>
+</header>
+
+<section>
+  <div class="eyebrow">1 · where a rebuild's time goes</div>
+  <h2>A body edit today: about 154 ms inside kc</h2>
+  <p>kc-bench reports 168 ms for this step, which includes running the built program. Inside kc, the time divides as below, drawn to scale. Collection is not a separate stage. It happens inside every stage, wherever the nursery fills, and adds up to about 40 ms of the total.</p>
+  <div class="fig">
+    <svg viewBox="0 0 890 220" role="img" aria-label="Stacked bar of a 154 ms rebuild: load 12, check 46, objects 36, assembly and other queries 54, save 6">
+      <!-- scale: 5.5 px per ms, origin x=20 -->
+      <g font-size="12">
+        <rect x="20" y="70" width="66" height="44" fill="var(--load)"/>
+        <rect x="86" y="70" width="88" height="44" fill="var(--check)"/>
+        <rect x="174" y="70" width="49.5" height="44" fill="var(--check2)"/>
+        <rect x="223.5" y="70" width="49.5" height="44" fill="var(--check)" opacity=".75"/>
+        <rect x="273" y="70" width="66" height="44" fill="var(--check2)" opacity=".75"/>
+        <rect x="339" y="70" width="198" height="44" fill="var(--objects)"/>
+        <rect x="537" y="70" width="297" height="44" fill="var(--asm)"/>
+        <rect x="834" y="70" width="33" height="44" fill="var(--save)"/>
+        <!-- stage labels above -->
+        <text x="53" y="60" text-anchor="middle">load 12</text>
+        <line class="ln" x1="86" y1="44" x2="339" y2="44"/><line class="ln" x1="86" y1="40" x2="86" y2="48"/><line class="ln" x1="339" y1="40" x2="339" y2="48"/>
+        <text x="212" y="34" text-anchor="middle" font-weight="600">check 46</text>
+        <text x="438" y="60" text-anchor="middle">objects 36</text>
+        <text x="685" y="60" text-anchor="middle">assembly and other queries 54</text>
+        <text x="850" y="60" text-anchor="middle">save 6</text>
+        <!-- check sub-parts below -->
+        <text x="130" y="134" text-anchor="middle" class="m">primitive</text><text x="130" y="148" text-anchor="middle" class="m">scope 16</text>
+        <text x="199" y="134" text-anchor="middle" class="m">replay</text><text x="199" y="148" text-anchor="middle" class="m">9</text>
+        <text x="248" y="134" text-anchor="middle" class="m">key</text><text x="248" y="148" text-anchor="middle" class="m">walk 9</text>
+        <text x="306" y="134" text-anchor="middle" class="m">other</text><text x="306" y="148" text-anchor="middle" class="m">12</text>
+        <!-- GC bracket -->
+        <path class="ln dash" d="M20 172 V180 H867 V172"/>
+        <text x="443" y="200" text-anchor="middle" class="m">collection ≈ 40 ms, spread across every stage above</text>
+        <!-- axis ticks -->
+        <text x="20" y="20" class="m mono" font-size="11">0 ms</text>
+        <text x="867" y="20" class="m mono" font-size="11" text-anchor="end">154 ms</text>
+      </g>
+    </svg>
+  </div>
+  <div class="keys">
+    <span style="--k:var(--load)">load: read, relocate, expand the changed forms</span>
+    <span style="--k:var(--check)">check</span>
+    <span style="--k:var(--objects)">objects: what the build is made of</span>
+    <span style="--k:var(--asm)">assembly, interfaces, linking queries</span>
+    <span style="--k:var(--save)">save</span>
+  </div>
+  <p>Two things stand out. The load, which C694–C698 worked on, is now only 12 ms of this edit. Most of what remains is the check (46 ms) and the stages after it (90 ms), and nobody has profiled those stages in detail yet.</p>
+</section>
+
+<section>
+  <div class="eyebrow">2 · why the check costs 46 ms when one form changed</div>
+  <h2>The check rebuilds the program's scope on every run</h2>
+  <p>Each form is checked in the scope the forms before it built. A form's memo stores only what that form <em>adds</em> to the scope, not the scope itself. So to check the one edited form, the check replays 999 memos: it parses each memo's text and adds its bindings, one form at a time. Before any of that, it builds the scope of primitives from their source text, as it does on every run.</p>
+  <div class="fig">
+    <svg viewBox="0 0 890 400" role="img" aria-label="Today: the check walks every form in order, replaying each memo into the scope. Proposed: the edited form looks up only the names it uses in an index.">
+      <g font-size="13">
+        <text x="20" y="24" font-weight="600">Today: a walk</text>
+        <!-- prim -->
+        <rect class="box" x="20" y="44" width="92" height="46" rx="5"/>
+        <text x="66" y="64" text-anchor="middle" font-size="12">primitives</text>
+        <text x="66" y="80" text-anchor="middle" font-size="11" class="m">parsed, 16 ms</text>
+        <path class="ln" d="M112 67 H138" marker-end="url(#ar)"/>
+        <!-- forms -->
+        <g font-size="12">
+          <rect class="box" x="140" y="44" width="70" height="46" rx="5"/><text x="175" y="72" text-anchor="middle" class="mono">f1</text>
+          <path class="ln" d="M210 67 H232" marker-end="url(#ar)"/>
+          <rect class="box" x="234" y="44" width="70" height="46" rx="5"/><text x="269" y="72" text-anchor="middle" class="mono">f2</text>
+          <path class="ln" d="M304 67 H326" marker-end="url(#ar)"/>
+          <text x="352" y="72" text-anchor="middle" class="m">· · ·</text>
+          <path class="ln" d="M378 67 H400" marker-end="url(#ar)"/>
+          <rect x="402" y="44" width="80" height="46" rx="5" class="edit"/><text x="442" y="66" text-anchor="middle" class="mono" style="fill:#fff">f500</text><text x="442" y="81" text-anchor="middle" font-size="11" style="fill:#fff">edited</text>
+          <path class="ln" d="M482 67 H504" marker-end="url(#ar)"/>
+          <text x="530" y="72" text-anchor="middle" class="m">· · ·</text>
+          <path class="ln" d="M556 67 H578" marker-end="url(#ar)"/>
+          <rect class="box" x="580" y="44" width="80" height="46" rx="5"/><text x="620" y="72" text-anchor="middle" class="mono">f1000</text>
+        </g>
+        <path class="ln" d="M140 104 H660"/>
+        <text x="400" y="124" text-anchor="middle" class="m" font-size="12">every unchanged form: find memo → parse its text → add its bindings → compute the next form's key</text>
+        <text x="400" y="142" text-anchor="middle" class="m" font-size="12">999 × (replay 9 ms + key walk 9 ms in total), whether or not f500 uses any of them</text>
+        <!-- divider -->
+        <line x1="20" y1="170" x2="870" y2="170" stroke="var(--rule)"/>
+        <text x="20" y="200" font-weight="600">Proposed: a lookup</text>
+        <rect x="360" y="226" width="96" height="50" rx="5" class="edit"/><text x="408" y="248" text-anchor="middle" class="mono" style="fill:#fff">f500</text><text x="408" y="264" text-anchor="middle" font-size="11" style="fill:#fff">checked alone</text>
+        <!-- name index -->
+        <rect class="box" x="560" y="214" width="200" height="74" rx="5"/>
+        <text x="660" y="236" text-anchor="middle" font-size="12" font-weight="600">name index (in the db)</text>
+        <text x="660" y="254" text-anchor="middle" font-size="11" class="m mono">fib → f12   sq → f87</text>
+        <text x="660" y="270" text-anchor="middle" font-size="11" class="m mono">+ → primitives …</text>
+        <path class="lnA" d="M456 251 H556" marker-end="url(#arA)"/>
+        <text x="506" y="243" text-anchor="middle" font-size="11" class="m">names it uses</text>
+        <!-- interfaces fetched -->
+        <g font-size="12">
+          <rect class="box" x="560" y="318" width="60" height="36" rx="5"/><text x="590" y="341" text-anchor="middle" class="mono">f12</text>
+          <rect class="box" x="630" y="318" width="60" height="36" rx="5"/><text x="660" y="341" text-anchor="middle" class="mono">f87</text>
+          <rect class="box" x="700" y="318" width="60" height="36" rx="5"/><text x="730" y="341" text-anchor="middle" font-size="11">prims</text>
+        </g>
+        <path class="lnA" d="M660 288 V314" marker-end="url(#arA)"/>
+        <text x="660" y="376" text-anchor="middle" font-size="11" class="m">only these interfaces are decoded</text>
+        <!-- program-wide indexes -->
+        <rect class="box" x="40" y="214" width="250" height="90" rx="5"/>
+        <text x="165" y="236" text-anchor="middle" font-size="12" font-weight="600">program-wide checks, as indexes</text>
+        <text x="165" y="256" text-anchor="middle" font-size="11" class="m">definitions per name (duplicates)</text>
+        <text x="165" y="274" text-anchor="middle" font-size="11" class="m">types per label (clashing labels)</text>
+        <text x="165" y="292" text-anchor="middle" font-size="11" class="m">updated by difference</text>
+        <path class="lnA dash" d="M290 251 H356" marker-end="url(#arA)"/>
+        <text x="165" y="330" text-anchor="middle" font-size="11" class="m">primitive scope: built once per compiler</text>
+      </g>
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"/></marker>
+        <marker id="arA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--accent)"/></marker>
+      </defs>
+    </svg>
+  </div>
+  <p class="cap">The lookup design is how rust-analyzer's query engine handles scope. C697 already made it possible here: the check is effect-polymorphic, so it can call back into the db for a form it needs, which it currently does only for stubs.</p>
+</section>
+
+<section>
+  <div class="eyebrow">3 · how the tasks relate</div>
+  <h2>Four places to cut, and the work that supports them</h2>
+  <p>Each task cuts into one stage of the bar above. Load tasks and check tasks don't overlap, so their savings add up. Inside the check, three small tasks would each save a few ms, but the scope-as-lookup task (C5) would replace all three. They are only worth doing as a fallback if C5 stalls.</p>
+  <div class="fig">
+    <svg viewBox="0 0 890 360" role="img" aria-label="Task map grouped by stage: load tasks L1 to L3, check tasks C1 to C5 with C2, C3, C4 superseded by C5, after-check task B1, collection M1, and enablers E1 and E2.">
+      <defs>
+        <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="var(--muted)"/></marker>
+      </defs>
+      <g font-size="12">
+        <!-- column headers -->
+        <text x="95" y="22" text-anchor="middle" font-weight="600">Load</text>
+        <text x="345" y="22" text-anchor="middle" font-weight="600">Check</text>
+        <text x="610" y="22" text-anchor="middle" font-weight="600">After the check</text>
+        <text x="790" y="22" text-anchor="middle" font-weight="600">Everywhere</text>
+        <rect x="20" y="32" width="150" height="4" fill="var(--load)"/>
+        <rect x="190" y="32" width="310" height="4" fill="var(--check)"/>
+        <rect x="520" y="32" width="180" height="4" fill="var(--objects)"/>
+        <rect x="720" y="32" width="150" height="4" fill="var(--super)"/>
+        <!-- load -->
+        <rect class="box" x="20" y="56" width="150" height="44" rx="5"/><text x="30" y="74" class="mono" font-weight="600" style="fill:var(--accent)">L1</text><text x="30" y="91" font-size="11">forms keyed by name</text>
+        <rect class="box" x="20" y="112" width="150" height="44" rx="5"/><text x="30" y="130" class="mono" font-weight="600" style="fill:var(--accent)">L2</text><text x="30" y="147" font-size="11">modules, fast path</text>
+        <rect class="box" x="20" y="168" width="150" height="44" rx="5"/><text x="30" y="186" class="mono" font-weight="600" style="fill:var(--accent)">L3</text><text x="30" y="203" font-size="11">macros, fast path</text>
+        <!-- check -->
+        <rect class="box" x="190" y="56" width="140" height="44" rx="5"/><text x="200" y="74" class="mono" font-weight="600" style="fill:var(--accent)">C1</text><text x="200" y="91" font-size="11">primitive scope once</text>
+        <rect class="box" x="190" y="112" width="140" height="40" rx="5" stroke-dasharray="4 3"/><text x="200" y="129" class="mono sup" font-weight="600" style="fill:var(--super)">C2</text><text x="226" y="129" font-size="11" class="m">memos as lines</text>
+        <rect class="box" x="190" y="160" width="140" height="40" rx="5" stroke-dasharray="4 3"/><text x="200" y="177" class="mono" font-weight="600" style="fill:var(--super)">C3</text><text x="226" y="177" font-size="11" class="m">keys from summary</text>
+        <rect class="box" x="190" y="208" width="140" height="40" rx="5" stroke-dasharray="4 3"/><text x="200" y="225" class="mono" font-weight="600" style="fill:var(--super)">C4</text><text x="226" y="225" font-size="11" class="m">lazy replay</text>
+        <rect x="370" y="140" width="130" height="64" rx="6" fill="var(--check)" opacity=".18" stroke="var(--check)" stroke-width="1.5"/>
+        <text x="382" y="162" class="mono" font-weight="600" style="fill:var(--accent)">C5</text><text x="382" y="179" font-size="11">scope as lookup</text><text x="382" y="194" font-size="11" class="m">replaces C2–C4</text>
+        <path class="ln dash" d="M330 132 C350 132 352 160 366 164" marker-end="url(#ar2)"/>
+        <path class="ln dash" d="M330 180 H366" marker-end="url(#ar2)"/>
+        <path class="ln dash" d="M330 228 C350 228 352 196 366 192" marker-end="url(#ar2)"/>
+        <text x="345" y="268" text-anchor="middle" font-size="11" class="m">dashed: replaced by C5; worth doing only if C5 stalls</text>
+        <!-- after -->
+        <rect class="box" x="520" y="56" width="180" height="56" rx="5"/><text x="530" y="74" class="mono" font-weight="600" style="fill:var(--accent)">B1</text><text x="530" y="91" font-size="11">profile objects + assembly,</text><text x="530" y="105" font-size="11">then cut (90 ms, unexplored)</text>
+        <!-- everywhere -->
+        <rect class="box" x="720" y="56" width="150" height="56" rx="5"/><text x="730" y="74" class="mono" font-weight="600" style="fill:var(--accent)">M1</text><text x="730" y="91" font-size="11">collection (40 ms)</text><text x="730" y="105" font-size="11" class="m">falls as others allocate less</text>
+        <path class="ln dash" d="M330 70 C520 20 700 20 760 54" marker-end="url(#ar2)"/>
+        <text x="560" y="30" font-size="10.5" class="m">C1 removes ~8 ms of it</text>
+        <!-- enablers -->
+        <line x1="20" y1="290" x2="870" y2="290" stroke="var(--rule)"/>
+        <text x="20" y="312" font-weight="600">Supporting work</text>
+        <rect class="box" x="190" y="300" width="200" height="44" rx="5"/><text x="200" y="318" class="mono" font-weight="600" style="fill:var(--accent)">E1</text><text x="200" y="335" font-size="11">value-keyed mappings (§74)</text>
+        <path class="ln" d="M330 300 C340 260 420 250 432 208" marker-end="url(#ar2)"/>
+        <path class="ln" d="M190 312 C120 300 95 260 95 104" marker-end="url(#ar2)"/>
+        <text x="455" y="250" font-size="10.5" class="m">backs C5's indexes</text>
+        <text x="40" y="250" font-size="10.5" class="m">L1's name map</text>
+        <rect class="box" x="520" y="300" width="200" height="44" rx="5"/><text x="530" y="318" class="mono" font-weight="600" style="fill:var(--super)">E2</text><text x="530" y="335" font-size="11" class="m">frozen bytes shareable (§73)</text>
+        <rect class="box" x="720" y="300" width="150" height="44" rx="5" stroke-dasharray="4 3"/><text x="730" y="318" class="mono" font-weight="600" style="fill:var(--super)">M2</text><text x="730" y="335" font-size="11" class="m">tenured place (deferred)</text>
+      </g>
+    </svg>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow">4 · the list</div>
+  <h2>Every task, with savings and effort</h2>
+  <p>Savings are for the profiled body edit unless the row names another edit. Effort is measured against recent commits: <b>S</b> is one commit, smaller than C695. <b>M</b> is one to three commits, about C697's size. <b>L</b> needs a design first and several commits, bigger than C698.</p>
+  <div class="tbl">
+  <table>
+    <thead><tr><th>Task</th><th>What changes</th><th>Saves</th><th>Basis</th><th>Effort</th><th>Relation</th></tr></thead>
+    <tbody>
+      <tr class="grp"><td colspan="6">Check</td></tr>
+      <tr><td class="id">C1</td><td>Build the primitive and prelude scope once per compiler, kept in the db under the compiler's identity, instead of parsing it on every run.</td><td class="n">~16 ms<br>every edit that checks</td><td><span class="chip c-meas">profiled</span></td><td class="n">S</td><td>Kept under any plan.</td></tr>
+      <tr><td class="id">C5</td><td>Scope as a lookup: a name index and one interface query per name in the db, the edited form checked against only the names it uses, program-wide checks as indexes updated by difference, falling back to the walk for modules at first.</td><td class="n">~25–28 ms<br>(after C1)</td><td><span class="chip c-est">estimated</span></td><td class="n">L</td><td>Takes the check from about 30 ms (after C1) to a few. Replaces C2–C4.</td></tr>
+      <tr class="sup"><td class="id" style="color:var(--super)">C2</td><td>Memos stored as lines, split on spaces instead of read by the reader.</td><td class="n">~5 ms</td><td><span class="chip c-est">by analogy with C698</span></td><td class="n">S</td><td>Replaced by C5.</td></tr>
+      <tr class="sup"><td class="id" style="color:var(--super)">C3</td><td>Each form's key computed from the names its summary already lists, without walking the form again.</td><td class="n">up to ~7 ms</td><td><span class="chip c-est">estimated</span></td><td class="n">S–M</td><td>Replaced by C5.</td></tr>
+      <tr class="sup"><td class="id" style="color:var(--super)">C4</td><td>Lazy replay: memos add names that point at undecoded type text, which is decoded only when looked up.</td><td class="n">~10–15 ms</td><td><span class="chip c-est">estimated</span></td><td class="n">M</td><td>Halfway to C5; the fallback if C5 stalls.</td></tr>
+      <tr class="grp"><td colspan="6">Load</td></tr>
+      <tr><td class="id">L1</td><td>Compiled forms keyed by name instead of position, so inserting or deleting a form mid-file takes the fast path.</td><td class="n">~25 ms<br>on insert/delete edits only</td><td><span class="chip c-est">from C698's gain</span></td><td class="n">M</td><td>Independent; adds to the C savings. Add an insert step to kc-bench with it.</td></tr>
+      <tr><td class="id">L2</td><td>Modules on the fast path: a module's forms read and expanded one at a time.</td><td class="n">unknown<br>module programs</td><td><span class="chip c-unk">unmeasured</span></td><td class="n">M–L</td><td>Independent. The check of module bodies stays until C5 covers modules.</td></tr>
+      <tr><td class="id">L3</td><td>Macros on the fast path: a macro's users re-expanded when the macro changes, and nothing else.</td><td class="n">unknown, maybe large<br>macro programs</td><td><span class="chip c-unk">unmeasured</span></td><td class="n">L</td><td>Needs a db record of which forms use which macro. Measure macros-300 first (cold is 1.6 s).</td></tr>
+      <tr class="grp"><td colspan="6">After the check</td></tr>
+      <tr><td class="id">B1</td><td>Profile <code>objects</code> (36 ms) and the assembly, interface and link queries (54 ms), then cut whatever doesn't scale with the edit.</td><td class="n">unknown<br>of up to 90 ms</td><td><span class="chip c-unk">unexplored</span></td><td class="n">S to look, then ?</td><td>Now the biggest stage. Looking is cheap and decides what comes after C5.</td></tr>
+      <tr class="grp"><td colspan="6">Everywhere</td></tr>
+      <tr><td class="id">M1</td><td>Collection: about 40 ms spread across all stages, falling as the tasks above allocate less.</td><td class="n">follows the others</td><td><span class="chip c-meas">profiled</span></td><td class="n">none</td><td>C1 alone removes about 8 ms of it.</td></tr>
+      <tr class="sup"><td class="id" style="color:var(--super)">M2</td><td>A <code>tenured</code> place: allocate straight into the old generation, skipping the nursery.</td><td class="n">unknown</td><td><span class="chip c-unk">deferred by you</span></td><td class="n">L</td><td>Needs design for passing places through constructors.</td></tr>
+      <tr class="grp"><td colspan="6">Supporting work</td></tr>
+      <tr><td class="id">E1</td><td>Value-keyed mappings in KFX, compiled to Rust hash maps (TODO §74).</td><td class="n">none directly</td><td>—</td><td class="n">M–L</td><td>Better foundation for C5's and L1's indexes than the AVL tree in C696. Not required: an AVL index works to start.</td></tr>
+      <tr class="sup"><td class="id" style="color:var(--super)">E2</td><td>Frozen bytes shareable across threads in KFX (TODO §73).</td><td class="n">none here</td><td>—</td><td class="n">M</td><td>For later parallel work, not this path.</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<section>
+  <div class="eyebrow">5 · what it adds up to</div>
+  <h2>A plausible order, and where the body edit could land</h2>
+  <ol class="steps">
+    <li><b>C1, primitive scope once.</b> 154 → about 138 ms. Small, certain, and needed under any plan.</li>
+    <li><b>B1, look at objects and assembly.</b> A profile costs little and tells us whether 90 ms of later stages hides something as cheap to fix as C1.</li>
+    <li><b>C5 in stages:</b> the name index, then the edited form checked against looked-up interfaces, then the program-wide checks as indexes. About 138 → 110 ms. The check falls to a few ms, and after that what remains of the 110 ms is almost all the stages after the check.</li>
+    <li><b>L1, then L2 and L3,</b> to give insert/delete edits and module and macro programs the cheap load that plain body edits already get. These widen what's fast rather than lowering the body-edit number.</li>
+  </ol>
+  <p>Without B1's findings, the floor for this edit is about 110 ms. Further cuts depend on what that profile turns up in the 90 ms after the check.</p>
+</section>
+</main>
+</body>
+</html>
