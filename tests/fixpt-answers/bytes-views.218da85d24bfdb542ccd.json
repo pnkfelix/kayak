@@ -1,0 +1,27 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"bytes-views.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"bv : bytevector ! pure",
+"a : bytes ! (read (globals bv))",
+"b : bytes ! (read (globals a))",
+"main : (subr (read (globals a b bv)) () string) ! pure",
+"\"12 8 4 117835012 67438087 -16445 -4628847165747952637 217304205466583999 same apart 8 þh\" : string ! (read (globals a b bv main))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@91d966ccc4627f4ab384ac8bd9d4fe06be3582b7"
+]
+}
+]
+}

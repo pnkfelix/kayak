@@ -8,6 +8,6 @@ use super::*;
 // takes none of another's. Not to be edited.
 #[inline]
 pub fn kc_identity() -> Str {
-    str_lit!("5b40d5422d743a7b")
+    str_lit!("69c6a02cea17a039")
 }
 

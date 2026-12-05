@@ -133,6 +133,13 @@ pub fn k_bytevector() -> i64 {
     int_to_i64(lay::kind_bytevector())
 }
 
+// A slice of bytes (Fixpt's `heap/views.rs`; C703): frozen, its values its
+// owner, a whole bytevector, its start and its end.
+#[inline]
+pub fn k_bytes_slice() -> i64 {
+    int_to_i64(lay::kind_bytes_slice())
+}
+
 // UTF-8 text (Fixpt's 279c16cf, 466e57a7; C525): frozen, no fields, its
 // suffix the text, its exact length in bytes the header's; text all ASCII
 // of a kind of its own.

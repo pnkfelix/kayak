@@ -22862,6 +22862,8 @@ add at plain 1000): a cost of the program, not of the edit.
 
 ## C702. kfx's unit without segment reads: lib/segs-none.kfx (2026-12-05)
 
+(Undone by C703: tier 1 given the bytes views instead.)
+
 C701's full check failed at the self-hosting step: kfx's unit had
 lib/segs.kfx, whose byte reads (`bytes-s64-ref`, `bytes-slice` and the
 rest) Fixpt's cells tier 1 has no primitives for ("a primitive tier 1 does
@@ -22877,3 +22879,25 @@ are its `--cache` file's, an `ms-index`.
   may cross threads, and frozen bytes are not yet shareable in KFX (C102;
   TODO §73).
 - selfhost-cells passes (306 s); kc-steps 0 wrong.
+
+## C703. Bytes views on cells tier 1; kfx's unit has lib/segs.kfx again (2026-12-05)
+
+The user, of C702: "Why didn't you just add the bytes viewing
+primitives?" C702 had kept kfx's unit from lib/segs.kfx's byte reads with
+a second file of the same names, lib/segs-none.kfx, rather than give cells
+tier 1 what it lacked: a workaround, where the user's standing rule is to
+fix what KFX lacks. The primitives are FX-26's, Fixpt's runtime's
+(`prim.rs`, `heap/views.rs`, at the pin), so tier 1 ports them.
+- **cells/cprims.kfx**: `%fx26-bytes-length`, `-u8-ref`, `-slice`,
+  `bytes=?`, `bytes->bytevector`, the multi-byte reads by name
+  (`bytes-u16-ref` to `bytes-s64-ref`) and by code (`bytes-int-ref-at`),
+  operations 260 to 271; `bytes->utf8` of a view too. A view is a whole
+  bytevector or a slice (`bytes-span`): a frozen bloblet of Fixpt's kind
+  `bytes-slice` (cells/layout.kfx's `k-bytes-slice`), its values its owner,
+  start and end, a slice of a slice of the owner's (`bytes-slice!`). Their
+  checks and failures in Fixpt's words (`view_span`, `byte_int_at`).
+- **lib/segs-none.kfx deleted**; kfx's unit has lib/segs.kfx, as kc's.
+- tests/fx26-kayak/heap/bytes-views.fx: slices of slices, reads at a
+  slice's offset both ways, equality, copies, UTF-8 of a slice; Fixpt's
+  answer and tier 1's agree, on Fixpt's words and on kayak's
+  (tests/cells-passing, tests/cellgen-passing). selfhost-cells passes.

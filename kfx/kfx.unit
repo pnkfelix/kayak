@@ -13,7 +13,7 @@ restrict.kfx
 emit.kfx
 emit-tops.kfx
 ../lib/query.kfx
-../lib/segs-none.kfx
+../lib/segs.kfx
 incr-check.kfx
 incr.kfx
 compile.kfx

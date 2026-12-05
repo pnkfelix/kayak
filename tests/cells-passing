@@ -134,6 +134,7 @@ kayak/checker/union-car.fx
 kayak/conventions/both-ways.fx
 kayak/datum/interned-across-collections.fx
 kayak/datum/string-list.fx
+kayak/heap/bytes-views.fx
 kayak/heap/strings-and-bytes.fx
 kayak/io/pselect-processes.fx
 kayak/io/streams.fx

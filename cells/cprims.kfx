@@ -292,6 +292,18 @@
 "`string-search` (Fixpt's `%fx26-string-search`; C679): where a string is
  first in another from an index, -1 if it is not."
 (define o-string-search i64 259)
+"Views of bytes (Fixpt's `heap/views.rs`, its `TODO.md` §310; C703): a
+ whole bytevector or a slice of one, read only: its length, a byte, a
+ slice, equality, a whole bytevector copied of it; the multi-byte reads by
+ name, 265 to 270 (u16, s16, u32, s32, u64, s64), and the compilers' read
+ by code, 271."
+(define o-bytes-length i64 260)
+(define o-bytes-u8-ref i64 261)
+(define o-bytes-slice i64 262)
+(define o-bytes-equal i64 263)
+(define o-bytes-bytevector i64 264)
+(define o-bytes-int-ref i64 265)
+(define o-bytes-int-ref-at i64 271)
 (define o-fixed i64 1000)
 (define o-f64 i64 1200)
 (define o-f32-ops i64 1300)
@@ -417,6 +429,13 @@
          (pdef "%fx26-string-copy" 3 3 o-string-copy) (pdef "%fx26-string-copy!" 5 5 o-string-copy-into)
          (pdef "%fx26-string->utf8" 1 1 o-string-utf8) (pdef "%fx26-utf8->string" 1 1 o-utf8-string)
          (pdef "%fx26-bytes->utf8" 1 1 o-bytes-utf8) (pdef "%fx26-utf8->bytes" 1 1 o-utf8-bytes)
+         (pdef "%fx26-bytes-length" 1 1 o-bytes-length) (pdef "%fx26-bytes-u8-ref" 2 2 o-bytes-u8-ref)
+         (pdef "%fx26-bytes-slice" 3 3 o-bytes-slice) (pdef "%fx26-bytes=?" 2 2 o-bytes-equal)
+         (pdef "%fx26-bytes->bytevector" 1 1 o-bytes-bytevector)
+         (pdef "%fx26-bytes-u16-ref" 3 3 o-bytes-int-ref) (pdef "%fx26-bytes-s16-ref" 3 3 (i64+ o-bytes-int-ref 1))
+         (pdef "%fx26-bytes-u32-ref" 3 3 (i64+ o-bytes-int-ref 2)) (pdef "%fx26-bytes-s32-ref" 3 3 (i64+ o-bytes-int-ref 3))
+         (pdef "%fx26-bytes-u64-ref" 3 3 (i64+ o-bytes-int-ref 4)) (pdef "%fx26-bytes-s64-ref" 3 3 (i64+ o-bytes-int-ref 5))
+         (pdef "%fx26-bytes-int-ref-at" 3 3 o-bytes-int-ref-at)
          (pdef "%fx26-utf8?" 1 1 o-utf8-p)
          (pdef "%fx26-bytevector" 1 1 o-bytevector-of) (pdef "%fx26-byte?" 1 1 o-byte) (pdef "%fx26-unit-cell" 0 0 o-unit-cell)
          (pdef "%fx26-nil-cell" 0 0 o-nil-cell) (pdef "%fx26-sum-cell" 2 2 o-sum-cell) (pdef "%fx26-pair-cell" 2 2 o-pair-cell)
@@ -1509,6 +1528,39 @@
   (bv-same? (subr cm (i64 i64 i64 i64) bool)
     (lambda (a b i n) (cond ((i64>= i n) #t) ((not (i64= (bv-ref a i) (bv-ref b i))) #f) (else (bv-same? a b (i64+ i 1) n))))))
 
+"A bytes view (Fixpt's `bytes_span`; C703): the whole bytevector holding
+ its bytes, where they start in it, and how many; none if `v` is no view."
+(define bytes-span (subr cm (i64) (listof i64 acyclic))
+  (lambda (v)
+    (cond ((bv? v) (list v 0 (bv-length v)))
+          ((is-kind? v k-bytes-slice)
+           (let ((s (fix-val (slot-of v 3)))) (list (slot-of v 2) s (i64- (fix-val (slot-of v 4)) s))))
+          (else nil))))
+(define span-owner (subr kfx ((listof i64 acyclic)) i64) (lambda (sp) (car sp)))
+(define span-start (subr kfx ((listof i64 acyclic)) i64) (lambda (sp) (car (cdr sp))))
+(define span-length (subr kfx ((listof i64 acyclic)) i64) (lambda (sp) (car (cdr (cdr sp)))))
+"A slice of the view `sp` says, its bytes `a` to `b` (Fixpt's
+ `Heap::bytes_slice`): of its owner, never of a slice."
+(define bytes-slice! (subr cm ((listof i64 acyclic) i64 i64) i64)
+  (lambda (sp a b)
+    (let ((x (make-bloblet! k-bytes-slice 3 0 #t #f)))
+      (begin (slot-set! x 2 (span-owner sp))
+             (slot-set! x 3 (fix (i64+ (span-start sp) a)))
+             (slot-set! x 4 (fix (i64+ (span-start sp) b)))
+             (frozen-whole! x)
+             x))))
+"A view's bytes, a whole bytevector of their own (Fixpt's `bytes_of`)."
+(define bytes-copied! (subr cm ((listof i64 acyclic)) i64)
+  (lambda (sp)
+    (let ((b (make-bv! (span-length sp))))
+      (begin (bv-copied! b 0 (span-owner sp) (span-start sp) (i64+ (span-start sp) (span-length sp))) b))))
+(define-rec
+  (spans-same? (subr cm (i64 i64 i64 i64 i64) bool)
+    (lambda (a i b j n)
+      (cond ((i64<= n 0) #t)
+            ((not (i64= (bv-ref a i) (bv-ref b j))) #f)
+            (else (spans-same? a (i64+ i 1) b (i64+ j 1) (i64- n 1)))))))
+
 "UTF-8 text, Fixpt's `utf8` (`Heap::make_utf8`; C525): a frozen bloblet
  of no fields, its suffix the bytes, the header's count of them exact;
  all ASCII, of kind `utf8-ascii`."
@@ -2030,6 +2082,18 @@
              (let* ((u (byte-int-got v (fix-val i) n (i64> (i64-and code 8) 0) 0 0))
                     (half (arithmetic-shift 1 (i64->int (i64- (i64* 8 n) 1)))))
                (int-value! (if (and (i64> (i64-and code 4) 0) (>= u half)) (- u (* 2 half)) u))))))))
+"Code `code`'s read at `i` of bytes view `v` (Fixpt's `byte_int_ref` of a
+ view; C703): within the view, or a failure in Fixpt's words."
+(define view-int-ref! (subr cm (i64 i64 i64) i64)
+  (lambda (v code i)
+    (let ((sp (bytes-span v)) (n (byte-int-width code)))
+      (cond ((null? sp) (expected! "a bytes view"))
+            ((not (and (is-fixnum? i) (i64>= (fix-val i) 0) (i64<= (i64+ (fix-val i) n) (span-length sp))))
+             (fail! (string-append "bytes index out of range for " (string-append (i64->string n) (string-append " bytes (length " (string-append (i64->string (span-length sp)) ")"))))))
+            (else
+             (let* ((u (byte-int-got (span-owner sp) (i64+ (span-start sp) (fix-val i)) n (i64> (i64-and code 8) 0) 0 0))
+                    (half (arithmetic-shift 1 (i64->int (i64- (i64* 8 n) 1)))))
+               (int-value! (if (and (i64> (i64-and code 4) 0) (>= u half)) (- u (* 2 half)) u))))))))
 "Its write of `x`, one of the width's range, else a failure."
 (define byte-int-set! (subr cm (i64 i64 i64 i64) i64)
   (lambda (v code i x)
@@ -2542,12 +2606,43 @@
              (let ((b (bv-of-utf8! a)))
                (let ((v (string-made! (utf8-count b 0 (bv-length b) 0)))) (begin (utf8-decoded! v 0 b 0) v)))))
         ((i64= op o-bytes-utf8)
-         (if (not (bv? a))
-             (expected! "a bytevector")
-             (let ((k (utf8-valid-up-to a 0)))
-               (if (i64= k (bv-length a))
-                   (fx26-sum! "text" (utf8-of-bv! a))
-                   (fx26-sum! "bad" (fix k))))))
+         ;; Of a view (Fixpt's; C703): a slice's bytes copied first.
+         (let ((sp (bytes-span a)))
+           (if (null? sp)
+               (expected! "bytes")
+               (let* ((w (if (bv? a) a (bytes-copied! sp)))
+                      (k (utf8-valid-up-to w 0)))
+                 (if (i64= k (bv-length w))
+                     (fx26-sum! "text" (utf8-of-bv! w))
+                     (fx26-sum! "bad" (fix k)))))))
+        ((i64= op o-bytes-length)
+         (let ((sp (bytes-span a))) (if (null? sp) (expected! "bytes") (fix (span-length sp)))))
+        ((i64= op o-bytes-u8-ref)
+         (let ((sp (bytes-span a)))
+           (cond ((null? sp) (expected! "bytes"))
+                 ((not (string=? (index-trouble b (span-length sp) "bytes") "")) (fail! (index-trouble b (span-length sp) "bytes")))
+                 (else (fix (bv-ref (span-owner sp) (i64+ (span-start sp) (fix-val b))))))))
+        ((i64= op o-bytes-slice)
+         ;; Fixpt's `view_span`: the end within the length and one, the
+         ;; start within the end and one.
+         (let ((sp (bytes-span a)))
+           (cond ((null? sp) (expected! "bytes"))
+                 ((not (string=? (index-trouble c (i64+ (span-length sp) 1) "bytes") "")) (fail! (index-trouble c (i64+ (span-length sp) 1) "bytes")))
+                 ((not (string=? (index-trouble b (i64+ (fix-val c) 1) "bytes") "")) (fail! (index-trouble b (i64+ (fix-val c) 1) "bytes")))
+                 (else (bytes-slice! sp (fix-val b) (fix-val c))))))
+        ((i64= op o-bytes-equal)
+         (let ((sa (bytes-span a)) (sb (bytes-span b)))
+           (cond ((null? sa) (expected! "bytes"))
+                 ((null? sb) (expected! "bytes"))
+                 (else (if (and (i64= (span-length sa) (span-length sb))
+                                (spans-same? (span-owner sa) (span-start sa) (span-owner sb) (span-start sb) (span-length sa)))
+                           v-true v-false)))))
+        ((i64= op o-bytes-bytevector)
+         (let ((sp (bytes-span a))) (if (null? sp) (expected! "bytes") (bytes-copied! sp))))
+        ((and (i64>= op o-bytes-int-ref) (i64< op o-bytes-int-ref-at))
+         (let ((e (byte-int-endian c)))
+           (if (i64< e 0) (fail! "an endianness is `little` or `big`") (view-int-ref! a (i64+ (byte-int-code (i64- op o-bytes-int-ref)) e) b))))
+        ((i64= op o-bytes-int-ref-at) (view-int-ref! a (fix-val b) c))
         ((i64= op o-utf8-bytes)
          (if (utf8-text? a) (bv-of-utf8! a) (expected! "a utf8")))
         ((i64= op o-bytevector-of)
