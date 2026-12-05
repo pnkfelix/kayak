@@ -148,6 +148,89 @@ pub fn fm_node(f0: kayak_rt::data::DataAt<'static, Fmap>, f1: Str, f2: i64, f3: 
     kayak_rt::data::data_heap::<Fmap, 0>((f0, f1, f2, f3, f4,))
 }
 
+// Memos by their keys (C696): a persistent AVL tree, so that a check finds
+// each form's memo in as many steps as the tree is high, where `memo-find`
+// walks the list (a thousand forms, a thousand memos, each found by a walk
+// of half of them).
+#[derive(Clone, Copy)]
+pub enum Mindex {
+    MiNone(),
+    MiNode(kayak_rt::data::DataAt<'static, Mindex>, i64, kayak_rt::data::DataAt<'static, Memo>, i64, kayak_rt::data::DataAt<'static, Mindex>),
+}
+
+impl kayak_rt::data::Variant<1> for Mindex {
+    type Fields = ();
+    #[inline(always)]
+    fn tag() -> &'static kayak_rt::SymObj {
+        kayak_rt::tag_lit!("mi-none")
+    }
+}
+
+#[allow(non_snake_case)]
+impl Mindex {
+    #[inline(always)]
+    pub fn __is_MiNone(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+        w.is::<1>()
+    }
+    #[inline(always)]
+    pub fn __MiNone(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<1>>::Fields {
+        w.fields::<1>()
+    }
+}
+
+impl kayak_rt::data::Variant<0> for Mindex {
+    type Fields = (kayak_rt::data::DataAt<'static, Mindex>, i64, kayak_rt::data::DataAt<'static, Memo>, i64, kayak_rt::data::DataAt<'static, Mindex>,);
+    #[inline(always)]
+    fn tag() -> &'static kayak_rt::SymObj {
+        kayak_rt::tag_lit!("mi-node")
+    }
+}
+
+#[allow(non_snake_case)]
+impl Mindex {
+    #[inline(always)]
+    pub fn __is_MiNode(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+        w.is::<0>()
+    }
+    #[inline(always)]
+    pub fn __MiNode(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
+        w.fields::<0>()
+    }
+}
+
+impl kayak_rt::data::Datatype for Mindex {
+    #[inline]
+    fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
+        if w.is::<1>() {
+            let () = w.fields::<1>();
+            Self::MiNone()
+        } else if w.is::<0>() {
+            let (f0, f1, f2, f3, f4,) = w.fields::<0>();
+            Self::MiNode(f0, f1, f2, f3, f4)
+        } else {
+            kayak_rt::data::no_variant()
+        }
+    }
+    fn reach<'a>(w: kayak_rt::data::DataAt<'a, Self>, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
+        if w.is::<1>() { return t.reach(w.obj::<1>()); }
+        if w.is::<0>() { return t.reach(w.obj::<0>()); }
+    }
+    fn has(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+        if w.is::<1>() { return true; }
+        if w.is::<0>() { return true; }
+        let _ = w;
+        false
+    }
+}
+
+pub fn mi_none() -> kayak_rt::data::DataAt<'static, Mindex> {
+    kayak_rt::data::data_heap::<Mindex, 1>(())
+}
+
+pub fn mi_node(f0: kayak_rt::data::DataAt<'static, Mindex>, f1: i64, f2: kayak_rt::data::DataAt<'static, Memo>, f3: i64, f4: kayak_rt::data::DataAt<'static, Mindex>) -> kayak_rt::data::DataAt<'static, Mindex> {
+    kayak_rt::data::data_heap::<Mindex, 0>((f0, f1, f2, f3, f4,))
+}
+
 pub mod queries {
     use super::*;
 
@@ -343,6 +426,132 @@ pub mod queries {
                 (ss, h) = (cdr(ss), fnv_string(car(ss), h));
                 continue;
             }
+        }
+    }
+
+    #[inline]
+    pub fn mi_height(t: kayak_rt::data::DataAt<'static, Mindex>) -> i64 {
+        let tagcase_ = t;
+        if Mindex::__is_MiNone(tagcase_) {
+            0i64
+        } else if Mindex::__is_MiNode(tagcase_) {
+            let (l, k, x, h, r,) = Mindex::__MiNode(tagcase_);
+            h
+        } else { kayak_rt::data::no_variant() }
+    }
+
+    pub fn mi_make(l: kayak_rt::data::DataAt<'static, Mindex>, k: i64, x: kayak_rt::data::DataAt<'static, Memo>, r: kayak_rt::data::DataAt<'static, Mindex>) -> kayak_rt::data::DataAt<'static, Mindex> {
+        let (hl, hr) = (mi_height(l), mi_height(r));
+        mi_node(l, k, x, i64_plus(1i64, if i64_gt(hl, hr) {
+            hl
+        } else {
+            hr
+        }), r)
+    }
+
+    /// As `fmap-balanced`.
+    pub fn mi_balanced(l: kayak_rt::data::DataAt<'static, Mindex>, k: i64, x: kayak_rt::data::DataAt<'static, Memo>, r: kayak_rt::data::DataAt<'static, Mindex>) -> kayak_rt::data::DataAt<'static, Mindex> {
+        let (hl, hr) = (mi_height(l), mi_height(r));
+        if i64_gt(hl, i64_plus(hr, 1i64)) {
+            let tagcase_ = l;
+            if Mindex::__is_MiNode(tagcase_) {
+                let (ll, lk, lx, lh, lr,) = Mindex::__MiNode(tagcase_);
+                if i64_gt_eq(mi_height(ll), mi_height(lr)) {
+                    mi_make(ll, lk, lx, mi_make(lr, k, x, r))
+                } else {
+                    let tagcase_ = lr;
+                    if Mindex::__is_MiNode(tagcase_) {
+                        let (rl, rk, rx, rh, rr,) = Mindex::__MiNode(tagcase_);
+                        mi_make(mi_make(ll, lk, lx, rl), rk, rx, mi_make(rr, k, x, r))
+                    } else if Mindex::__is_MiNone(tagcase_) {
+                        mi_make(l, k, x, r)
+                    } else { kayak_rt::data::no_variant() }
+                }
+            } else if Mindex::__is_MiNone(tagcase_) {
+                mi_make(l, k, x, r)
+            } else { kayak_rt::data::no_variant() }
+        } else if i64_gt(hr, i64_plus(hl, 1i64)) {
+            let tagcase_ = r;
+            if Mindex::__is_MiNode(tagcase_) {
+                let (rl, rk, rx, rh, rr,) = Mindex::__MiNode(tagcase_);
+                if i64_gt_eq(mi_height(rr), mi_height(rl)) {
+                    mi_make(mi_make(l, k, x, rl), rk, rx, rr)
+                } else {
+                    let tagcase_ = rl;
+                    if Mindex::__is_MiNode(tagcase_) {
+                        let (ml, mk2, mx, mh, mr,) = Mindex::__MiNode(tagcase_);
+                        mi_make(mi_make(l, k, x, ml), mk2, mx, mi_make(mr, rk, rx, rr))
+                    } else if Mindex::__is_MiNone(tagcase_) {
+                        mi_make(l, k, x, r)
+                    } else { kayak_rt::data::no_variant() }
+                }
+            } else if Mindex::__is_MiNone(tagcase_) {
+                mi_make(l, k, x, r)
+            } else { kayak_rt::data::no_variant() }
+        } else {
+            mi_make(l, k, x, r)
+        }
+    }
+
+    /// `t` with `x` at `n`; one there already kept, as `memo-find`
+    /// finds the first.
+    pub fn mi_put(t: kayak_rt::data::DataAt<'static, Mindex>, n: i64, x: kayak_rt::data::DataAt<'static, Memo>) -> kayak_rt::data::DataAt<'static, Mindex> {
+        let tagcase_ = t;
+        if Mindex::__is_MiNone(tagcase_) {
+            mi_make(mi_none(), n, x, mi_none())
+        } else if Mindex::__is_MiNode(tagcase_) {
+            let (l, k, y, h, r,) = Mindex::__MiNode(tagcase_);
+            if i64_eq(n, k) {
+                t
+            } else if i64_lt(n, k) {
+                mi_balanced(mi_put(l, n, x), k, y, r)
+            } else {
+                mi_balanced(l, k, y, mi_put(r, n, x))
+            }
+        } else { kayak_rt::data::no_variant() }
+    }
+
+    pub fn mi_onto(mut ms: Memos, mut t: kayak_rt::data::DataAt<'static, Mindex>) -> kayak_rt::data::DataAt<'static, Mindex> {
+        loop {
+            if null_p(ms) {
+                return t;
+            } else {
+                (ms, t) = (cdr(ms), {
+                    let tagcase_ = car(ms);
+                    if Memo::__is_Memo(tagcase_) {
+                        let (h, x,) = Memo::__Memo(tagcase_);
+                        mi_put(t, h, car(ms))
+                    } else { kayak_rt::data::no_variant() }
+                });
+                continue;
+            }
+        }
+    }
+
+    // The memos `ms` by their keys (C696).
+    #[inline]
+    pub fn memo_index(ms: Memos) -> kayak_rt::data::DataAt<'static, Mindex> {
+        mi_onto(ms, mi_none())
+    }
+
+    // As `memo-find`, by the index: the memo of key `k`, or `()`.
+    pub fn memo_at(mut t: kayak_rt::data::DataAt<'static, Mindex>, mut k: i64) -> Memos {
+        loop {
+            let tagcase_ = t;
+            if Mindex::__is_MiNone(tagcase_) {
+                return nil::<kayak_rt::data::DataAt<'static, Memo>>();
+            } else if Mindex::__is_MiNode(tagcase_) {
+                let (l, n, x, h, r,) = Mindex::__MiNode(tagcase_);
+                if i64_eq(k, n) {
+                    return kayak_rt::heap_cons(x, kayak_rt::nil());
+                } else if i64_lt(k, n) {
+                    t = l;
+                    continue;
+                } else {
+                    t = r;
+                    continue;
+                }
+            } else { kayak_rt::data::no_variant() }
         }
     }
 

@@ -511,10 +511,10 @@
       (define order-memo-made (subr kfx (order-memo) memos)
         (lambda (o) (tagcase o (order-memo (fs ms) ms))))
 
-      (define module-order-memo (subr kfx (cv sexps string memos memos) order-memo)
+      (define module-order-memo (subr kfx (cv sexps string mindex memos) order-memo)
         (lambda (v forms text old made)
           (let* ((key (fnv-string text (fnv-string "order" fnv-offset)))
-                 (hit (memo-find old key)))
+                 (hit (memo-at old key)))
             (if (null? hit)
                 (tagcase (module-order-coded v forms)
                   (ordered (fs code) (order-memo fs (cons (memo key code) made))))
@@ -565,7 +565,7 @@
               (else other (string-list-append (list "(0 " (quoted (datum-file e)) " " (i64->string (datum-pos e)) " " (show-sexp e) ")")))))))
 
       (define-rec
-        (check-items-memo (subr kfx (cv string sexps memos reads typeds memos string i64 (listof i64 acyclic) i64 bool) checked-memo)
+        (check-items-memo (subr kfx (cv string sexps mindex reads typeds memos string i64 (listof i64 acyclic) i64 bool) checked-memo)
           (lambda (v m its old r found made src from positions end sliced)
             "A module's items, as `check-items` (check-defs.kfx), each its memo's
              change if it has one, keyed by its printed form and the chain. Of
@@ -591,7 +591,7 @@
                        (kd (reads-key v r it (fnv-string "item" fnv-offset)))
                        (key (fnv-string own (keyed-key kd)))
                        (r (keyed-reads kd))
-                       (hit (memo-find old key)))
+                       (hit (memo-at old key)))
                   (if (not (null? hit))
                       (tagcase (car hit)
                         (memo (h text)
@@ -605,7 +605,7 @@
                               (check-items-memo v2 m (cdr its) old (reads-after r v2 ambient) (onto more found) (cons (memo key text2) made) src from positions end sliced)))))))))))
 
       (define-rec
-        (check-tops-memo (subr kfx (cv sexps strings (listof i64 acyclic) memos reads typeds memos bool) checked-memo)
+        (check-tops-memo (subr kfx (cv sexps strings (listof i64 acyclic) mindex reads typeds memos bool) checked-memo)
           (lambda (v0 forms texts fps old r found made sliced)
             (if (null? forms)
                 (checked-memo v0 found made)
@@ -617,7 +617,7 @@
                        ;; Its text's fingerprint, `fps`' (C695), not its text,
                        ;; which a caller need not make: kc's, of a module alone.
                        (key (fnv-i64 (car fps) (keyed-key kd)))
-                       (hit (memo-find old key)))
+                       (hit (memo-at old key)))
                   (cond ((module-def? form)
                          "A module (C91): its items each with a memo, on a chain begun
                           from the module's name and its items that are no values (its
@@ -757,4 +757,4 @@
                (named (tagcase start (cv (bs ds als es here group file line fs tv at ix mk) (cv bs (datatype-names start forms nil) als es here group file line fs tv at ix mk))))
                (typed (tagcase named (cv (bs ds als es here group file line fs tv at ix mk) (cv bs (declare-datatypes named forms nil) als es here group file line fs tv at ix mk))))
                (v (with-binds typed (prim-binds typed))))
-          (check-tops-memo v forms texts fps old (reads-start v (cv-unnamed-fingerprint v)) nil nil sliced))))))
+          (check-tops-memo v forms texts fps (memo-index old) (reads-start v (cv-unnamed-fingerprint v)) nil nil sliced))))))

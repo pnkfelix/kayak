@@ -129,7 +129,7 @@ pub mod incremental {
 
     use super::writing::{made_here_p, put_module_impls, definition_p, maker_defs, maker_type_p, maker_state_p, maker_states, maker_needy, maker_placed, maker_item_type, pg_bound, pg_relist, pg_without, pg_take, pg_drop, pg_nth, place_given, maker_item_lambda, sum_tags_of, put_shapes, put_show_generatives, put_top, put_maker, types_once, put_module, module_parts, put_module_around, put_tops, rec_facts, module_bodies, scope_rec_facts, scope_definitions, group_of, callees_of, sccs, finish_all, visit, visit_each, components, leaf_facts, leaf_definitions, leaf_candidate_p, calls_in, least_leaves, names_defined_in, leaf_uses, put_toplevel};
 
-    use super::queries::{fnv_offset, fnv_from, fnv_string, fnv_i64, fnv_strings, memo_find, fmap_put, fmap_get, memos_text, memos_of_text};
+    use super::queries::{fnv_offset, fnv_from, fnv_string, fnv_i64, fnv_strings, memo_index, memo_at, memo_find, fmap_put, fmap_get, memos_text, memos_of_text};
 
     // The context's fingerprint: everything in it but the facts, which are
     // taken form by form.

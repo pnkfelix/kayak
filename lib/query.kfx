@@ -20,6 +20,12 @@
  the checker's index of its bindings is (check.kfx's `bix`)."
 (define-datatype fmap (fm-none) (fm-node fmap string i64 i64 fmap))
 
+"Memos by their keys (C696): a persistent AVL tree, so that a check finds
+ each form's memo in as many steps as the tree is high, where `memo-find`
+ walks the list (a thousand forms, a thousand memos, each found by a walk
+ of half of them)."
+(define-datatype mindex (mi-none) (mi-node mindex i64 memo i64 mindex))
+
 (define queries
   (module
     (hide
@@ -131,6 +137,67 @@
     (define-rec
       (fnv-strings (subr kfx (strings i64) i64)
         (lambda (ss h) (if (null? ss) h (fnv-strings (cdr ss) (fnv-string (car ss) h))))))
+
+    (hide
+      (define mi-height (subr kfx (mindex) i64)
+        (lambda (t) (tagcase t (mi-none () 0) (mi-node (l k x h r) h))))
+
+      (define mi-make (subr kfx (mindex i64 memo mindex) mindex)
+        (lambda (l k x r)
+          (let ((hl (mi-height l)) (hr (mi-height r)))
+            (mi-node l k x (i64+ 1 (if (i64> hl hr) hl hr)) r))))
+
+      (define mi-balanced (subr kfx (mindex i64 memo mindex) mindex)
+        (lambda (l k x r)
+          "As `fmap-balanced`."
+          (let ((hl (mi-height l)) (hr (mi-height r)))
+            (cond ((i64> hl (i64+ hr 1))
+                   (tagcase l
+                     (mi-node (ll lk lx lh lr)
+                       (if (i64>= (mi-height ll) (mi-height lr))
+                           (mi-make ll lk lx (mi-make lr k x r))
+                           (tagcase lr
+                             (mi-node (rl rk rx rh rr) (mi-make (mi-make ll lk lx rl) rk rx (mi-make rr k x r)))
+                             (mi-none () (mi-make l k x r)))))
+                     (mi-none () (mi-make l k x r))))
+                  ((i64> hr (i64+ hl 1))
+                   (tagcase r
+                     (mi-node (rl rk rx rh rr)
+                       (if (i64>= (mi-height rr) (mi-height rl))
+                           (mi-make (mi-make l k x rl) rk rx rr)
+                           (tagcase rl
+                             (mi-node (ml mk2 mx mh mr) (mi-make (mi-make l k x ml) mk2 mx (mi-make mr rk rx rr)))
+                             (mi-none () (mi-make l k x r)))))
+                     (mi-none () (mi-make l k x r))))
+                  (else (mi-make l k x r))))))
+
+      (define-rec
+        (mi-put (subr kfx (mindex i64 memo) mindex)
+          (lambda (t n x)
+            "`t` with `x` at `n`; one there already kept, as `memo-find`
+             finds the first."
+            (tagcase t
+              (mi-none () (mi-make (mi-none) n x (mi-none)))
+              (mi-node (l k y h r)
+                (cond ((i64= n k) t)
+                      ((i64< n k) (mi-balanced (mi-put l n x) k y r))
+                      (else (mi-balanced l k y (mi-put r n x)))))))))
+
+      (define-rec
+        (mi-onto (subr kfx (memos mindex) mindex)
+          (lambda (ms t) (if (null? ms) t (mi-onto (cdr ms) (tagcase (car ms) (memo (h x) (mi-put t h (car ms))))))))))
+
+    "The memos `ms` by their keys (C696)."
+    (define memo-index (subr kfx (memos) mindex)
+      (lambda (ms) (mi-onto ms (mi-none))))
+
+    "As `memo-find`, by the index: the memo of key `k`, or `()`."
+    (define-rec
+      (memo-at (subr kfx (mindex i64) memos)
+        (lambda (t k)
+          (tagcase t
+            (mi-none () nil)
+            (mi-node (l n x h r) (cond ((i64= k n) (list x)) ((i64< k n) (memo-at l k)) (else (memo-at r k))))))))
 
     (define-rec
       (memo-find (subr kfx (memos i64) memos)

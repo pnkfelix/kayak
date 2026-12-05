@@ -248,7 +248,7 @@ pub mod incremental_check {
         substring(text, i64_to_int(a), i64_to_int(b))
     }
 
-    use super::queries::{fnv_offset, fnv_from, fnv_string, fnv_i64, fnv_strings, memo_find, fmap_put, fmap_get, memos_text, memos_of_text};
+    use super::queries::{fnv_offset, fnv_from, fnv_string, fnv_i64, fnv_strings, memo_index, memo_at, memo_find, fmap_put, fmap_get, memos_text, memos_of_text};
 
     // The second query (C55): each form's check, kept between compiles. A
     // form's check is a change to what the forms after it see (the checker's
@@ -1153,9 +1153,9 @@ pub mod incremental_check {
         } else { kayak_rt::data::no_variant() }
     }
 
-    pub fn module_order_memo(v: kayak_rt::data::DataAt<'static, Cv>, forms: Sexps, text: Str, old: Memos, made: Memos) -> kayak_rt::data::DataAt<'static, OrderMemo> {
+    pub fn module_order_memo(v: kayak_rt::data::DataAt<'static, Cv>, forms: Sexps, text: Str, old: kayak_rt::data::DataAt<'static, Mindex>, made: Memos) -> kayak_rt::data::DataAt<'static, OrderMemo> {
         let key = fnv_string(text, fnv_string(str_lit!("order"), fnv_offset()));
-        let hit = memo_find(old, key);
+        let hit = memo_at(old, key);
         if null_p(hit) {
             let tagcase_ = module_order_coded(v, forms);
             if Ordered::__is_Ordered(tagcase_) {
@@ -1260,7 +1260,7 @@ pub mod incremental_check {
     /// located datum, its places its own, C609), an item's text is its
     /// located datum, not the form's text cut at its offsets: those are
     /// of the item's own form, not of the text.
-    pub fn check_items_memo(v: kayak_rt::data::DataAt<'static, Cv>, m: Str, its: Sexps, old: Memos, r: kayak_rt::data::DataAt<'static, Reads>, found: Typeds, made: Memos, src: Str, from: i64, positions: List<i64>, end: i64, sliced: bool) -> kayak_rt::data::DataAt<'static, CheckedMemo> {
+    pub fn check_items_memo(v: kayak_rt::data::DataAt<'static, Cv>, m: Str, its: Sexps, old: kayak_rt::data::DataAt<'static, Mindex>, r: kayak_rt::data::DataAt<'static, Reads>, found: Typeds, made: Memos, src: Str, from: i64, positions: List<i64>, end: i64, sliced: bool) -> kayak_rt::data::DataAt<'static, CheckedMemo> {
         if null_p(its) {
             checked_memo(v, found, made)
         } else {
@@ -1293,7 +1293,7 @@ pub mod incremental_check {
             let kd = reads_key(v, r, it, fnv_string(str_lit!("item"), fnv_offset()));
             let key = fnv_string(own, keyed_key(kd));
             let r = keyed_reads(kd);
-            let hit = memo_find(old, key);
+            let hit = memo_at(old, key);
             if not(null_p(hit)) {
                 let tagcase_ = car(hit);
                 if Memo::__is_Memo(tagcase_) {
@@ -1334,7 +1334,7 @@ pub mod incremental_check {
         }
     }
 
-    pub fn check_tops_memo(mut v0: kayak_rt::data::DataAt<'static, Cv>, mut forms: Sexps, mut texts: Strings, mut fps: List<i64>, mut old: Memos, mut r: kayak_rt::data::DataAt<'static, Reads>, mut found: Typeds, mut made: Memos, mut sliced: bool) -> kayak_rt::data::DataAt<'static, CheckedMemo> {
+    pub fn check_tops_memo(mut v0: kayak_rt::data::DataAt<'static, Cv>, mut forms: Sexps, mut texts: Strings, mut fps: List<i64>, mut old: kayak_rt::data::DataAt<'static, Mindex>, mut r: kayak_rt::data::DataAt<'static, Reads>, mut found: Typeds, mut made: Memos, mut sliced: bool) -> kayak_rt::data::DataAt<'static, CheckedMemo> {
         loop {
             if null_p(forms) {
                 return checked_memo(v0, found, made);
@@ -1345,7 +1345,7 @@ pub mod incremental_check {
                 let start = datum_pos(form);
                 let kd = reads_key(v, r, form, fnv_string(str_lit!("check"), fnv_offset()));
                 let key = fnv_i64(car(fps), keyed_key(kd));
-                let hit = memo_find(old, key);
+                let hit = memo_at(old, key);
                 if module_def_p(form) {
                     // A module (C91): its items each with a memo, on a chain begun
                     // from the module's name and its items that are no values (its
@@ -1622,7 +1622,7 @@ pub mod incremental_check {
             } else { kayak_rt::data::no_variant() }
         };
         let v = with_binds(typed, prim_binds(typed));
-        check_tops_memo(v, forms, texts, fps, old, reads_start(v, cv_unnamed_fingerprint(v)), nil::<kayak_rt::data::DataAt<'static, Typed>>(), nil::<kayak_rt::data::DataAt<'static, Memo>>(), sliced)
+        check_tops_memo(v, forms, texts, fps, memo_index(old), reads_start(v, cv_unnamed_fingerprint(v)), nil::<kayak_rt::data::DataAt<'static, Typed>>(), nil::<kayak_rt::data::DataAt<'static, Memo>>(), sliced)
     }
 }
 

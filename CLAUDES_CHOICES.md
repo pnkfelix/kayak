@@ -22653,3 +22653,19 @@ check over forms' summaries, so that it needs no unchanged form's datum):
   after this one finds none (they are a cache).
 - **Measured**: `plain` 1000 body, queries ~129 → 118-135 ms (noisy);
   kc-steps' query bodies as they were (54732).
+
+## C696. The check's memos found by an index, not a walk (2026-12-04)
+
+On the way to the effect-polymorphic check (the user: "implement the
+foundation of (d), the effect polymorphic check, and then use that to
+implement (c) in short term"), which will keep a summary memo of each
+form beside its memo: `memo-find` (lib/query.kfx) walks the memos' list,
+so a check of a thousand forms walked half of a thousand memos for each,
+and twice as many memos would have made it twice as slow.
+- **`mindex`**, a persistent AVL tree of memos by key (as `fmap` is of
+  names), `memo-index` built once of the last check's memos, `memo-at`
+  each lookup; the check's three lookups (`check-tops-memo`,
+  `check-items-memo`, `module-order-memo`) take it. The first of two
+  memos of one key kept, as `memo-find` found it. kfx's emitter's memos
+  (incr.kfx) still walk; fewer, and not this step's.
+- **Measured**: `plain` 1000 body, queries ~120 → 115-124 ms.
