@@ -724,25 +724,54 @@
           (nset-of (concat (map (lambda ((n string)) (if (string=? (toplevel-named n) "") (the strings (list n)) (the strings (list n (toplevel-named n)))))
                                 (names-onto (list form) nil))))))
 
+      (define-rec
+        (facts-about (subr kfx (facts nset) facts)
+          (lambda (fs names)
+            "The facts later forms read (`interface-fact?`) of a name among
+             `names`: its second word, a procedure's (`place-needs NAME`,
+             `region-within NAME`)."
+            (cond ((null? fs) nil)
+                  ((and (interface-fact? (car fs))
+                        (tagcase (car fs) (fact (ff p w) (let ((ws (text-split w #\space))) (and (not (null? (cdr ws))) (in-nset? (car (cdr ws)) names))))))
+                   (cons (car fs) (facts-about (cdr fs) names)))
+                  (else (facts-about (cdr fs) names))))))
+
       (define scoped-cv (subr kfx (cv i64 sexp) cv)
         (lambda (v base form)
+          "As a query of the form would make it: no state of the form before it
+           (where the checker is, its type variables, its offset: the start's),
+           the facts of the names it mentions alone."
           (tagcase v
             (cv (bs ds als es here group file line fs tv at ix mk)
-              (cv-reindexed
-                (cv (scoped-binds bs (i64- (size bs) base) (mentioned form)) ds als es here group file line
-                    (filter interface-fact? fs) tv at ix mk))))))
+              (let ((names (mentioned form)))
+                (cv-reindexed
+                  (cv (scoped-binds bs (i64- (size bs) base) names) ds als es "a type" nil "the program" 0
+                      (facts-about fs names) nil 0 ix mk)))))))
 
-      (define scoped-same? (subr kfx (cv i64 sexp string i64 string) bool)
-        (lambda (v0 base form file start text)
+      "What a query of a form gives of its check (C708): the bindings, effects
+       and facts it adds, and the types it found; not where the checker is
+       after it, its type variables, file, line and offset, which a form
+       that sets none of them carries from the one before."
+      (define verdict-text (subr kfx (cv cv typeds string i64) string)
+        (lambda (before after found file start)
+          (tagcase after
+            (cv (bs ds als es here group f line fs tv at ix mk)
+              (string-list-append
+                (list "(" (words-of (map bind-code (leading bs (i64- (size bs) (size (cv-binds before))))))
+                      ") (" (words-of (map effdef-code (leading es (i64- (size es) (size (cv-effdefs before))))))
+                      ") (" (words-of (map typed-code found)) ")\n"
+                      (string-list-append (map (lambda ((x fact)) (fact-code file start x)) (leading fs (i64- (size fs) (size (cv-facts before))))))))))))
+
+      (define scoped-same? (subr kfx (cv cv cv typeds i64 sexp string i64) bool)
+        (lambda (v0 v v2 more base form file start)
           (let* ((sv (toplevel-marked (scoped-cv v0 base form)))
-                 (st (tagcase (elab (check-top sv form) nil)
-                       (elab (sv2 more)
-                         (tagcase (change-of sv sv2 more (lambda ((x fact)) (fact-code file start x)))
-                           (change (t a) t))))))
-            (if (string=? st text)
+                 (whole (verdict-text v v2 more file start))
+                 (own (tagcase (elab (check-top sv form) nil)
+                        (elab (sv2 smore) (verdict-text sv sv2 smore file start)))))
+            (if (string=? own whole)
                 #t
                 (begin
-                  (error (string-list-append (list "%scope-compare: " file ":" (i64->string start) ": in the whole scope\n" text "\nin its own\n" st)))
+                  (error (string-list-append (list "%scope-compare: " file ":" (i64->string start) ": in the whole scope\n" whole "\nin its own\n" own)))
                   #f)))))
 
       "Links (C700; docs/research/check-lookup.md, stage 1). The state the
@@ -945,7 +974,7 @@
                              (elab (v2 more)
                                (tagcase (change-of v v2 more (lambda ((x fact)) (fact-code file start x)))
                                  (change (text ambient)
-                                   (let* ((cmp-ok (if (or (i64< cmp 0) (untyped? form)) #t (scoped-same? v0 cmp form file start text)))
+                                   (let* ((cmp-ok (if (or (i64< cmp 0) (untyped? form)) #t (scoped-same? v0 v v2 more cmp form file start)))
                                           (h2 (if linked (state-after h text ambient) (the i64 0)))
                                           (made2 (cons (memo key text) (summary-kept old (car fps) form sliced made)))
                                           (made3 (if linked

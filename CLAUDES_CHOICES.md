@@ -23018,3 +23018,28 @@ it as the whole file's check does.
   the same in their own scope.
 - Off, it costs a comparison of an `i64` a form checked anew; on, a check
   a form more (a cold plain 1000: queries ~380 → ~990 ms).
+
+## C709. A form's own scope with nothing of the form before it; its verdict compared (2026-12-05)
+
+C708's scope of a form still had the state the form before it left:
+where the checker is, its type variables, its file, line and offset, and
+every interface fact of the program. A query of a form has none of that.
+- **`scoped-cv`**: those as the program's start has them ("a type", no
+  type variables, "the program", 0); of the interface facts, those of a
+  name the form mentions (`facts-about`: a `place-needs NAME` or
+  `region-within NAME` whose name is among them).
+- **Compared, its verdict** (`verdict-text`): the bindings, effects and
+  facts it adds, the types it found; not the state after it, which a form
+  that sets none carries from the one before (an expression's memo keeps
+  the defining form's "where" before it, kc-steps showed 144 times, and
+  its file, line and offset when it notes no fact). A query's result has
+  no such state; the chain of it is the memos' alone.
+- **kc-steps `--scope-compare`**: 14 differ, every one a module or a load
+  (C708's 13, and `step13/module-shown.fx`). So a form's check, of every
+  other program, needs of the program only its declarations, its
+  `%`-names, and the interfaces and interface facts of the names it
+  mentions. A top-level place (`loads/place.fx`'s `'p`, in the type
+  variables) changes no verdict.
+- Left for the queries: a refusal's message, which the comparison does not
+  reach (the whole scope's check refuses first); and what the `%`-names
+  are of a plain program, of which a query will need an index.

@@ -1568,33 +1568,69 @@ pub mod incremental_check {
         })), names_onto(kayak_rt::heap_cons(form, kayak_rt::nil()), nil::<Str>()))))
     }
 
+    /// The facts later forms read (`interface-fact?`) of a name among
+    /// `names`: its second word, a procedure's (`place-needs NAME`,
+    /// `region-within NAME`).
+    pub fn facts_about(mut fs: Facts, mut names: kayak_rt::data::DataAt<'static, Nset>) -> Facts {
+        loop {
+            if null_p(fs) {
+                return nil::<kayak_rt::data::DataAt<'static, Fact>>();
+            } else if (interface_fact_p(car(fs)) && {
+                let tagcase_ = car(fs);
+                if Fact::__is_Fact(tagcase_) {
+                    let (ff, p, w,) = Fact::__Fact(tagcase_);
+                    let ws = text_split(w, ' ');
+                    (not(null_p(cdr(ws))) && in_nset_p(car(cdr(ws)), names))
+                } else { kayak_rt::data::no_variant() }
+            }) {
+                return kayak_rt::heap_cons(car(fs), facts_about(cdr(fs), names));
+            } else {
+                fs = cdr(fs);
+                continue;
+            }
+        }
+    }
+
+    /// As a query of the form would make it: no state of the form before it
+    /// (where the checker is, its type variables, its offset: the start's),
+    /// the facts of the names it mentions alone.
     pub fn scoped_cv(v: kayak_rt::data::DataAt<'static, Cv>, base: i64, form: kayak_rt::data::DataAt<'static, Sexp>) -> kayak_rt::data::DataAt<'static, Cv> {
         let tagcase_ = v;
         if Cv::__is_Cv(tagcase_) {
             let (bs, ds, als, es, here, group, file, line, fs, tv, at, ix, mk,) = Cv::__Cv(tagcase_);
-            cv_reindexed(cv(scoped_binds(bs, i64_minus(size(bs), base), mentioned(form)), ds, als, es, here, group, file, line, filter(kayak_rt::as_proc(interface_fact_p), fs), tv, at, ix, mk))
+            let names = mentioned(form);
+            cv_reindexed(cv(scoped_binds(bs, i64_minus(size(bs), base), names), ds, als, es, str_lit!("a type"), nil::<Str>(), str_lit!("the program"), 0i64, facts_about(fs, names), nil::<Str>(), 0i64, ix, mk))
         } else { kayak_rt::data::no_variant() }
     }
 
-    pub fn scoped_same_p(v0: kayak_rt::data::DataAt<'static, Cv>, base: i64, form: kayak_rt::data::DataAt<'static, Sexp>, file: Str, start: i64, text: Str) -> bool {
+    // What a query of a form gives of its check (C708): the bindings, effects
+    // and facts it adds, and the types it found; not where the checker is
+    // after it, its type variables, file, line and offset, which a form
+    // that sets none of them carries from the one before.
+    pub fn verdict_text(before: kayak_rt::data::DataAt<'static, Cv>, after: kayak_rt::data::DataAt<'static, Cv>, found: Typeds, file: Str, start: i64) -> Str {
+        let tagcase_ = after;
+        if Cv::__is_Cv(tagcase_) {
+            let (bs, ds, als, es, here, group, f, line, fs, tv, at, ix, mk,) = Cv::__Cv(tagcase_);
+            string_list_append(kayak_rt::heap_cons(str_lit!("("), kayak_rt::heap_cons(words_of(map(kayak_rt::as_proc(bind_code), leading(bs, i64_minus(size(bs), size(cv_binds(before)))))), kayak_rt::heap_cons(str_lit!(") ("), kayak_rt::heap_cons(words_of(map(kayak_rt::as_proc(effdef_code), leading(es, i64_minus(size(es), size(cv_effdefs(before)))))), kayak_rt::heap_cons(str_lit!(") ("), kayak_rt::heap_cons(words_of(map(kayak_rt::as_proc(typed_code), found)), kayak_rt::heap_cons(str_lit!(")\n"), kayak_rt::heap_cons(string_list_append(map(kayak_rt::as_proc(kayak_rt::closure1s((file, start,), |(file, start,), x: kayak_rt::data::DataAt<'static, Fact>| {
+                fact_code(file, start, x)
+            })), leading(fs, i64_minus(size(fs), size(cv_facts(before)))))), kayak_rt::nil())))))))))
+        } else { kayak_rt::data::no_variant() }
+    }
+
+    pub fn scoped_same_p(v0: kayak_rt::data::DataAt<'static, Cv>, v: kayak_rt::data::DataAt<'static, Cv>, v2: kayak_rt::data::DataAt<'static, Cv>, more: Typeds, base: i64, form: kayak_rt::data::DataAt<'static, Sexp>, file: Str, start: i64) -> bool {
         let sv = toplevel_marked(scoped_cv(v0, base, form));
-        let st = {
+        let whole = verdict_text(v, v2, more, file, start);
+        let own = {
             let tagcase_ = elab(check_top(sv, form), nil::<kayak_rt::data::DataAt<'static, Typed>>());
             if Elab::__is_Elab(tagcase_) {
-                let (sv2, more,) = Elab::__Elab(tagcase_);
-                let tagcase_ = change_of(sv, sv2, more, kayak_rt::as_proc(kayak_rt::closure1s((file, start,), |(file, start,), x: kayak_rt::data::DataAt<'static, Fact>| {
-                    fact_code(file, start, x)
-                })));
-                if Change::__is_Change(tagcase_) {
-                    let (t, a,) = Change::__Change(tagcase_);
-                    t
-                } else { kayak_rt::data::no_variant() }
+                let (sv2, smore,) = Elab::__Elab(tagcase_);
+                verdict_text(sv, sv2, smore, file, start)
             } else { kayak_rt::data::no_variant() }
         };
-        if string_eq_p(st, text) {
+        if string_eq_p(own, whole) {
             true
         } else {
-            error(string_list_append(kayak_rt::heap_cons(str_lit!("%scope-compare: "), kayak_rt::heap_cons(file, kayak_rt::heap_cons(str_lit!(":"), kayak_rt::heap_cons(i64_to_string(start), kayak_rt::heap_cons(str_lit!(": in the whole scope\n"), kayak_rt::heap_cons(text, kayak_rt::heap_cons(str_lit!("\nin its own\n"), kayak_rt::heap_cons(st, kayak_rt::nil()))))))))));
+            error(string_list_append(kayak_rt::heap_cons(str_lit!("%scope-compare: "), kayak_rt::heap_cons(file, kayak_rt::heap_cons(str_lit!(":"), kayak_rt::heap_cons(i64_to_string(start), kayak_rt::heap_cons(str_lit!(": in the whole scope\n"), kayak_rt::heap_cons(whole, kayak_rt::heap_cons(str_lit!("\nin its own\n"), kayak_rt::heap_cons(own, kayak_rt::nil()))))))))));
             false
         }
     }
@@ -1933,7 +1969,7 @@ pub mod incremental_check {
                             let cmp_ok = if (i64_lt(cmp, 0i64) || untyped_p(form)) {
                                 true
                             } else {
-                                scoped_same_p(v0, cmp, form, file, start, text)
+                                scoped_same_p(v0, v, v2, more, cmp, form, file, start)
                             };
                             let h2 = if linked {
                                 state_after(h, text, ambient)
