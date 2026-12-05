@@ -88,11 +88,20 @@
 (define dep-key (subr kfx (db-dep) sexp) (lambda (x) (tagcase x (db-dep (i f k) k))))
 "The key of a read whose number is known: none kept."
 (define no-key sexp (lst nil "" 0 0))
+"Whether `k` is `no-key`'s: an empty list (no key is)."
+(define key-none? (subr kfx (sexp) bool) (lambda (k) (tagcase k (lst (xs f l p) (null? xs)) (else other #f))))
 
 "A node: its key; whether it is an input; the revision it was verified
  in; the one its value changed in; its value's fingerprint; what it read,
  in order; the least durability of that (an input's, its own); its value."
-(define-datatype node (node sexp bool i64 i64 i64 (listof db-dep acyclic) i64 value))
+(define-datatype node (node sexp bool i64 i64 i64 (listof db-dep acyclic) i64 value)
+  ;; A node as its segment's record has it (C693), read in place, its
+  ;; fields when asked: the segment's bytes, its directory's offset, the
+  ;; record's index, its shard, the segment's other groups' keys, and
+  ;; whether the segment is the shard's whole (its value then `v-at`);
+  ;; and the revision it was verified in and its durability, read from
+  ;; its record when it is made, set when it is verified again.
+  (node-at dbytes i64 i64 i64 imap bool i64 i64))
 
 "Nodes by number, and numbers by a key's text: AVL trees, as
  `lib/query.kfx`'s `fmap`."
@@ -566,24 +575,6 @@
 
 ;;; ------------------------------------------------------------ the fields
 
-(define node-key (subr kfx (node) sexp) (lambda (n) (tagcase n (node (k i v c f ds du x) k))))
-(define node-input? (subr kfx (node) bool) (lambda (n) (tagcase n (node (k i v c f ds du x) i))))
-(define node-verified (subr kfx (node) i64) (lambda (n) (tagcase n (node (k i v c f ds du x) v))))
-(define node-changed (subr kfx (node) i64) (lambda (n) (tagcase n (node (k i v c f ds du x) c))))
-(define node-fp (subr kfx (node) i64) (lambda (n) (tagcase n (node (k i v c f ds du x) f))))
-(define node-deps (subr kfx (node) (listof db-dep acyclic)) (lambda (n) (tagcase n (node (k i v c f ds du x) ds))))
-(define node-durability (subr kfx (node) i64) (lambda (n) (tagcase n (node (k i v c f ds du x) du))))
-(define node-kept (subr kfx (node) value) (lambda (n) (tagcase n (node (k i v c f ds du x) x))))
-
-(define node-verified-at (subr kfx (node i64) node)
-  (lambda (n r) (tagcase n (node (k i v c f ds du x) (node k i r c f ds du x)))))
-
-(define node-reverified (subr kfx (node i64 i64) node)
-  (lambda (n r d) (tagcase n (node (k i v c f ds du x) (node k i r c f ds d x)))))
-
-(define node-has-value? (subr kfx (node) bool)
-  (lambda (n) (tagcase (node-kept n) (v-none () #f) (else other #t))))
-
 (define-rec
   (db-nth (subr kfx ((listof i64 acyclic) i64) i64)
     (lambda (xs i) (cond ((null? xs) 0) ((i64= i 0) (car xs)) (else (db-nth (cdr xs) (i64- i 1)))))))
@@ -733,19 +724,6 @@
                         (let ((r1 (the (arrayof (listof node acyclic) @q) (make-array (i64->int (grown 64 (i64+ k 1))) nil))))
                           (begin (row-copied! r0 r1 0) (array-set! rs (i64->int sh) r1) r1)))))
             (array-set! r (i64->int k) (list x)))))))
-
-(define-rec
-  (rows-keys (subr qe ((arrayof (arrayof (listof node acyclic) @q) @q) i64 i64 sexps) sexps)
-    (lambda (rs sh k acc)
-      "Every node's key, shard `sh` from place `k` down, and the shards
-       before, onto `acc`: in order of number."
-      (cond ((i64< sh 0) acc)
-            ((i64< k 0)
-             (if (i64= sh 0) acc
-                 (rows-keys rs (i64- sh 1) (i64- (int->i64 (array-length (array-ref rs (i64->int (i64- sh 1))))) 1) acc)))
-            (else
-             (let ((x (array-ref (array-ref rs (i64->int sh)) (i64->int k))))
-               (rows-keys rs sh (i64- k 1) (if (null? x) acc (cons (node-key (car x)) acc)))))))))
 
 "The graph's scanner's first parts (C417)."
 (define-datatype scanned (scanned i64 i64))
@@ -910,14 +888,14 @@
 ;;; ------------------------------------------------------------ kayak-db 9: a segment as bytes
 
 
-(define bytes-none (subr qe () dbytes) (lambda () #u8()))
+(define bytes-none (subr kfx () dbytes) (lambda () #u8()))
 (define bytes-count (subr kfx (dbytes) i64) (lambda (b) (int->i64 (bytes-length b))))
 "Bytes as text (UTF-8); `` if they are none."
-(define db-bytes-text (subr qe (dbytes) string)
+(define db-bytes-text (subr kfx (dbytes) string)
   (lambda (b) (tagcase (bytes->utf8 b) (text u (utf8->string u)) (bad k ""))))
 (define db-text-bytes (subr qe (string) dbytes) (lambda (t) (the dbytes (letfreeze r (the (bytevectorof r) (utf8->bytes (string->utf8 t)))))))
-(define b-u32 (subr qe (dbytes i64) i64) (lambda (b at) (int->i64 (bytes-u32-ref b (i64->int at) 'little))))
-(define b-s64 (subr qe (dbytes i64) i64) (lambda (b at) (int->i64 (bytes-s64-ref b (i64->int at) 'little))))
+(define b-u32 (subr kfx (dbytes i64) i64) (lambda (b at) (int->i64 (bytes-u32-ref b (i64->int at) 'little))))
+(define b-s64 (subr kfx (dbytes i64) i64) (lambda (b at) (int->i64 (bytes-s64-ref b (i64->int at) 'little))))
 "A segment's bytes as it is built (C690): at the region of a `letfreeze`,
  frozen when it is whole."
 (define-effect bw (maxeff (read @globals) spin))
@@ -926,14 +904,14 @@
 (define b-s64-set! (poly ((w region)) (subr (maxeff bw (write w)) ((bytevectorof w) i64 i64) unit))
   (lambda (b at x) (bytevector-s64-set! b (i64->int at) (i64->int x) 'little)))
 "The text of `len` bytes at `at`."
-(define b-slice-text (subr qe (dbytes i64 i64) string)
+(define b-slice-text (subr kfx (dbytes i64 i64) string)
   (lambda (b at len) (db-bytes-text (bytes-slice b (i64->int at) (i64->int (i64+ at len))))))
 "`len` bytes at `at`, a view (C690: not copied)."
-(define b-slice (subr qe (dbytes i64 i64) dbytes)
+(define b-slice (subr kfx (dbytes i64 i64) dbytes)
   (lambda (b at len) (bytes-slice b (i64->int at) (i64->int (i64+ at len)))))
 
 (define-rec
-  (seg-nl (subr qe (dbytes i64 i64) i64)
+  (seg-nl (subr kfx (dbytes i64 i64) i64)
     (lambda (b i n)
       "Where the first `\\n` from `i` is; -1 if none."
       (cond ((i64>= i n) -1)
@@ -950,16 +928,16 @@
 "Where a segment's directory is, past its first line: eight `s64`s, where
  its values, keys, other groups' reads, records, reads and index begin,
  where it ends, and its count of records."
-(define seg-dir (subr qe (dbytes) i64)
+(define seg-dir (subr kfx (dbytes) i64)
   (lambda (b) (i64+ (seg-nl b 0 (bytes-count b)) 1)))
-(define seg-at (subr qe (dbytes i64 i64) i64)
+(define seg-at (subr kfx (dbytes i64 i64) i64)
   (lambda (b dir k) (b-s64 b (i64+ dir (i64* 8 k)))))
-(define seg-count (subr qe (dbytes i64) i64) (lambda (b dir) (seg-at b dir 7)))
+(define seg-count (subr kfx (dbytes i64) i64) (lambda (b dir) (seg-at b dir 7)))
 
 "Record `r`'s offset: 64 bytes each, by place (`db-binary.md`): place,
  flags, verified, changed, fingerprint, its value's offset and length, its
  key's, its first read's index and count."
-(define rec-at (subr qe (dbytes i64 i64) i64)
+(define rec-at (subr kfx (dbytes i64 i64) i64)
   (lambda (b dir r) (i64+ (seg-at b dir 3) (i64* 64 r))))
 
 (define-rec
@@ -982,11 +960,16 @@
     (tagcase (sc-parts t 1 (string-length-i64 t) (am-none) nil nil)
       (parts (xs ts a e) (lst (reverse xs) "" 0 0)))))
 
+"Record `r`'s key's text."
+(define rec-key-text (subr kfx (dbytes i64 i64) string)
+  (lambda (b dir r)
+    (let ((at (rec-at b dir r)))
+      (b-slice-text b (i64+ (seg-at b dir 1) (b-u32 b (i64+ at 40))) (b-u32 b (i64+ at 44))))))
+
 "Record `r`'s key and its text."
 (define rec-key (subr qe (dbytes i64 i64) (tupleof sexp string))
   (lambda (b dir r)
-    (let* ((at (rec-at b dir r))
-           (t (b-slice-text b (i64+ (seg-at b dir 1) (b-u32 b (i64+ at 40))) (b-u32 b (i64+ at 44)))))
+    (let ((t (rec-key-text b dir r)))
       (tuple (key-of-text t) t))))
 
 (define-rec
@@ -1025,7 +1008,7 @@
     (let ((at (seg-at b dir 2))) (foreign-into b at (b-u32 b at) 0 sh m))))
 
 (define-rec
-  (rec-deps (subr qe (dbytes i64 i64 i64 i64 imap (listof db-dep acyclic)) (listof db-dep acyclic))
+  (rec-deps (subr kfx (dbytes i64 i64 i64 i64 imap (listof db-dep acyclic)) (listof db-dep acyclic))
     (lambda (b at j n sh foreign acc)
       "A record's reads, `n` from the `j`th, in order: what it read (a
        place of shard `sh`, or another group's key, `-1 - J`) and the
@@ -1037,7 +1020,7 @@
                       (cons (if (i64>= t 0)
                                 (db-dep (i64+ (i64* sh shard-span) t) fp no-key)
                                 (let ((x (im-get foreign (i64+ (i64* sh shard-span) (i64- -1 t)))))
-                                  (db-dep -1 fp (if (null? x) no-key (node-key (car x))))))
+                                  (db-dep -1 fp (if (null? x) no-key (tagcase (car x) (node (k i v c f2 ds du y) k) (else other no-key))))))
                             acc)))))))
 
 "Record `r`'s node, of key `key`, of shard `sh`: its value `(v-at SH O L
@@ -1058,7 +1041,7 @@
             val))))
 
 "A value in a segment's values: its text."
-(define seg-value-text (subr qe (dbytes i64 i64) string)
+(define seg-value-text (subr kfx (dbytes i64 i64) string)
   (lambda (b o len) (b-slice-text b (i64+ (seg-at b (seg-dir b) 0) o) len)))
 "A datum's bytes (kayak-db 10, C685: `data->bytes` of a `sexp`) read
  back, no text made; an empty list if they are not one, which its
@@ -1083,7 +1066,96 @@
               (tagcase val
                 (v-at (sh o len esc)
                   (if esc (v-bin (b-slice b (i64+ (seg-at b (seg-dir b) 0) o) len)) (v-text (seg-value-text b o len))))
-                (else other val)))))))
+                (else other val))))
+      ;; Its value cut out when asked (`node-kept`).
+      (node-at (b2 dir r sh fo whole nv ndu) x))))
+
+;;; ------------------------------------------------------------ the fields
+
+"A record's flags (C693: a node in place's)."
+(define rec-flags (subr kfx (dbytes i64 i64) i64) (lambda (b dir r) (b-u32 b (i64+ (rec-at b dir r) 4))))
+"Record `r`'s value, of shard `sh`: `(v-at SH O L BINARY)` in the
+ segment's values if it is the shard's `whole`, else cut out of them
+ (`v-bin`, a view, or `v-text`); `(v-file PLACE BINARY)` its own file's;
+ or none. As `rec-node` and `node-value-own` make it."
+(define rec-value (subr kfx (dbytes i64 i64 i64 bool) value)
+  (lambda (b dir r sh whole)
+    (let* ((at (rec-at b dir r))
+           (flags (b-u32 b (i64+ at 4)))
+           (kind (i64-and (i64-shr flags 1) 3))
+           (bin (i64= (i64-and (i64-shr flags 3) 1) 1))
+           (o (b-u32 b (i64+ at 32)))
+           (len (b-u32 b (i64+ at 36))))
+      (cond ((i64= kind 0)
+             (cond (whole (v-at sh o len bin))
+                   (bin (v-bin (b-slice b (i64+ (seg-at b dir 0) o) len)))
+                   (else (v-text (b-slice-text b (i64+ (seg-at b dir 0) o) len)))))
+            ((i64= kind 1) (v-file (b-u32 b at) bin))
+            (else (v-none))))))
+
+(define node-key (subr kfx (node) sexp)
+  (lambda (n) (tagcase n (node (k i v c f ds du x) k) (node-at (b dir r sh fo w nv ndu) (key-of-text (rec-key-text b dir r))))))
+(define node-input? (subr kfx (node) bool)
+  (lambda (n) (tagcase n (node (k i v c f ds du x) i) (node-at (b dir r sh fo w nv ndu) (i64= (i64-and (rec-flags b dir r) 1) 1)))))
+(define node-verified (subr kfx (node) i64)
+  (lambda (n) (tagcase n (node (k i v c f ds du x) v) (node-at (b dir r sh fo w nv ndu) nv))))
+(define node-changed (subr kfx (node) i64)
+  (lambda (n) (tagcase n (node (k i v c f ds du x) c) (node-at (b dir r sh fo w nv ndu) (b-s64 b (i64+ (rec-at b dir r) 16))))))
+(define node-fp (subr kfx (node) i64)
+  (lambda (n) (tagcase n (node (k i v c f ds du x) f) (node-at (b dir r sh fo w nv ndu) (b-s64 b (i64+ (rec-at b dir r) 24))))))
+(define node-deps (subr kfx (node) (listof db-dep acyclic))
+  (lambda (n)
+    (tagcase n
+      (node (k i v c f ds du x) ds)
+      (node-at (b dir r sh fo w nv ndu)
+        (let ((at (rec-at b dir r)))
+          (rec-deps b (seg-at b dir 4) (b-u32 b (i64+ at 48)) (b-u32 b (i64+ at 52)) sh fo nil))))))
+(define node-durability (subr kfx (node) i64)
+  (lambda (n) (tagcase n (node (k i v c f ds du x) du) (node-at (b dir r sh fo w nv ndu) ndu))))
+(define node-kept (subr kfx (node) value)
+  (lambda (n) (tagcase n (node (k i v c f ds du x) x) (node-at (b dir r sh fo w nv ndu) (rec-value b dir r sh w)))))
+"Its key's text: a node in place's as its record has it, not made again
+ of its key."
+(define node-key-text (subr kfx (node) string)
+  (lambda (n) (tagcase n (node (k i v c f ds du x) (key-text k)) (node-at (b dir r sh fo w nv ndu) (rec-key-text b dir r)))))
+
+"A node whole (C693): one in place read, every field."
+(define node-whole (subr kfx (node) node)
+  (lambda (n)
+    (tagcase n
+      (node (k i v c f ds du x) n)
+      (node-at (b dir r sh fo w nv ndu)
+        (node (node-key n) (node-input? n) (node-verified n) (node-changed n) (node-fp n) (node-deps n) (node-durability n) (node-kept n))))))
+
+"Verified again, in place still (C693): its record not read."
+(define node-verified-at (subr kfx (node i64) node)
+  (lambda (n r)
+    (tagcase n
+      (node (k i v c f ds du x) (node k i r c f ds du x))
+      (node-at (b dir rc sh fo w nv ndu) (node-at b dir rc sh fo w r ndu)))))
+
+(define node-reverified (subr kfx (node i64 i64) node)
+  (lambda (n r d)
+    (tagcase n
+      (node (k i v c f ds du x) (node k i r c f ds d x))
+      (node-at (b dir rc sh fo w nv ndu) (node-at b dir rc sh fo w r d)))))
+
+(define node-has-value? (subr kfx (node) bool)
+  (lambda (n) (tagcase (node-kept n) (v-none () #f) (else other #t))))
+
+(define-rec
+  (rows-keys (subr qe ((arrayof (arrayof (listof node acyclic) @q) @q) i64 i64 sexps) sexps)
+    (lambda (rs sh k acc)
+      "Every node's key, shard `sh` from place `k` down, and the shards
+       before, onto `acc`: in order of number."
+      (cond ((i64< sh 0) acc)
+            ((i64< k 0)
+             (if (i64= sh 0) acc
+                 (rows-keys rs (i64- sh 1) (i64- (int->i64 (array-length (array-ref rs (i64->int (i64- sh 1))))) 1) acc)))
+            (else
+             (let ((x (array-ref (array-ref rs (i64->int sh)) (i64->int k))))
+               (rows-keys rs sh (i64- k 1) (if (null? x) acc (cons (node-key (car x)) acc)))))))))
+
 
 "A key of another file of a group's (C559's union): its label there, the
  key, its text."
@@ -1363,11 +1435,12 @@
                 (records-merged! d b dir (cdr recs) remap keys foreign added)
                 (let* ((e (im-get keys k))
                        (x (node-value-own b (rec-node b dir r (if (null? e) no-key (node-key (car e))) union-shard foreign))))
-                  (tagcase x
+                  (tagcase (node-whole x)
                     (node (key inp v c f ds du val)
                       (begin
                         (nodes-put! d j (node key inp v c f (deps-remapped ds remap keys) du val))
-                        (records-merged! d b dir (cdr recs) remap keys foreign #t)))))))))))
+                        (records-merged! d b dir (cdr recs) remap keys foreign #t)))
+                    (else other (records-merged! d b dir (cdr recs) remap keys foreign #t))))))))))
 
 "Another file of group `n`'s, its nodes the shard has no record of put in
  (C559's union, of files two runs at once wrote); whether any was."
@@ -1567,10 +1640,11 @@
     (let ((gs (segs-of d n))) (if (null? gs) -1 (segs-place-of gs text (key-hash text))))))
 
 (define-rec
-  (segs-node (subr qe ((listof seg acyclic) i64 i64) (listof (tupleof node string) acyclic))
+  (segs-node (subr qe ((listof seg acyclic) i64 i64) (listof node acyclic))
     (lambda (gs n p)
-      "Place `p`'s node of shard `n`, read from the newest segment that has
-       it, its value's text made if that is not the whole; and its key's
+      "Place `p`'s node of shard `n`, of the newest segment that has it, in
+       place (C693); its value cut out of it, if that is not the whole, when
+       asked; and none of its key's
        text."
       (if (null? gs)
           nil
@@ -1579,20 +1653,22 @@
               (let ((r (rec-of-place b dir 0 (seg-count b dir) p)))
                 (if (i64< r 0)
                     (segs-node (cdr gs) n p)
-                    (let* ((kt (rec-key b dir r)) (x (rec-node b dir r (extract kt 1) n foreign)))
-                      (list (tuple (if whole x (node-value-own b x)) (extract kt 2))))))))))))
+                    ;; In place (C693): its fields read when asked.
+                    (let ((at (rec-at b dir r)))
+                      (list (node-at b dir r n foreign whole (b-s64 b (i64+ at 8)) (i64-and (i64-shr (b-u32 b (i64+ at 4)) 4) 15))))))))))))
 
-"Node `i` read lazily (kayak-db 8), put in, its key interned; none if
- its shard was read whole or has no node there."
-(define lazy-node! (subr qe (db i64) (listof node acyclic))
-  (lambda (d i)
+"Node `i` read lazily (kayak-db 8), in place (C693), put in, its key
+ interned: its text `t` if the caller has it (`db-id`), else its
+ record's; none if its shard was read whole or has no node there."
+(define lazy-node! (subr qe (db i64 string) (listof node acyclic))
+  (lambda (d i t0)
     (let* ((n (shard-of-number i)) (gs (segs-of d n)))
       (if (null? gs)
           nil
           (let ((r (segs-node gs n (i64- i (i64* n shard-span)))))
             (if (null? r)
                 nil
-                (let ((x (extract (car r) 1)) (t (extract (car r) 2)))
+                (let* ((x (car r)) (t (if (string=? t0 "") (node-key-text x) t0)))
                   (begin
                     (if (i64< (ids-get d t) 0) (ids-put! d t i) #u)
                     (nodes-put! d i x)
@@ -1746,7 +1822,7 @@
           (tagcase (node-kept (car n))
             (v-file (j bin)
               (let ((raw ((get (extract d reads)) (value-file-of (get (extract d mark)) (node-key (car n)) (node-fp (car n))))))
-                (tagcase (car n)
+                (tagcase (node-whole (car n))
                   (node (k inp v c f ds du val)
                     (if bin
                         ;; A datum's bytes (kayak-db 10, C685): read back, as its
@@ -1762,7 +1838,8 @@
                         (let ((x (value-checked (db-bytes-text raw) f)))
                           (begin
                             (if (null? x) (db-said-why! d k (string-append "its value's file gone: " (value-file-of (get (extract d mark)) k f))) #u)
-                            (nodes-put! d i (node k inp v c f ds du (if (null? x) (v-none) (v-read (car x))))))))))))
+                            (nodes-put! d i (node k inp v c f ds du (if (null? x) (v-none) (v-read (car x)))))))))
+                  (else other #u))))
             (else other #u))))))
 
 ;;; ------------------------------------------------------------ the database
@@ -1814,7 +1891,7 @@
                  (p (if (i64>= j 0) (the i64 -1) (lazy-place d s t))))
             (cond
               ((i64>= j 0) j)
-              ((i64>= p 0) (let ((id (i64+ (i64* s shard-span) p))) (begin (lazy-node! d id) id)))
+              ((i64>= p 0) (let ((id (i64+ (i64* s shard-span) p))) (begin (lazy-node! d id t) id)))
               (else
                 (tagcase (db-shard d s)
                   (shard (h where text next loaded dirty)
@@ -1838,7 +1915,7 @@
   (lambda (d i)
     (let* ((n0 (begin (db-shard-read! d (shard-of-number i)) (nodes-get d i)))
            ;; Not yet read, of a shard opened lazily (kayak-db 8).
-           (n (if (null? n0) (lazy-node! d i) n0)))
+           (n (if (null? n0) (lazy-node! d i "") n0)))
       (if (or (null? n) (not (i64= (node-verified (car n)) -1)))
           n
           (if (i64< (node-changed (car n)) 0)
@@ -2117,8 +2194,10 @@
   (db-made-current (subr qe (db runner i64 sexp) unit)
     (lambda (d run i k)
       "`k` made current, its value not read: an input as set; a query
-       verified, or run again."
-      (let ((old (db-node-at d i)) (r (get (extract d rev))))
+       verified, or run again. `k` may be `no-key` (C693): made of its node
+       only where it is said or run."
+      (let* ((old (db-node-at d i)) (r (get (extract d rev)))
+             (k (if (and (key-none? k) (not (null? old))) (node-key (car old)) k)))
         (cond ((null? old) (begin (db-said-why! d k "no node") (db-execute d run i k old) #u))
               ((node-input? (car old)) #u)
               ((i64= (node-verified (car old)) r) #u)
@@ -2154,7 +2233,9 @@
                 (begin
                   ;; Made current, its value not read (C417): what a node read
                   ;; is verified by revisions and fingerprints alone.
-                  (db-made-current d run i (node-key (car n0)))
+                  ;; An input is current as set: its key not made (C693: a node
+                  ;; in place's key is made of its text, each time asked).
+                  (if (node-input? (car n0)) #u (db-made-current d run i no-key))
                   (let ((n (db-node-at d i)))
                     (if (or (null? n) (not (i64= (node-fp (car n)) (dep-fp (car is)))))
                         -1
@@ -2467,9 +2548,10 @@
                     (begin
                       (if (or (null? after) (not relocate))
                           #u
-                          (tagcase n
+                          (tagcase (node-whole n)
                             (node (k inp v c f ds du val)
-                              (nodes-put! d (car is) (node k inp v c f ds du (car after))))))
+                              (nodes-put! d (car is) (node k inp v c f ds du (car after))))
+                            (else other #u)))
                       (tagcase rd
                         (deps-out (dacc fk fr fnn)
                           (nodes-files d sh (cdr is) keep relocate
@@ -2479,7 +2561,7 @@
                                                        (i64-shl (node-durability n) 4))
                                                (node-verified n) (node-changed n) (node-fp n)
                                                (if (i64= kind 0) at (the i64 0)) vlen
-                                               (key-text (node-key n)) (reverse dacc))
+                                               (node-key-text n) (reverse dacc))
                                          recs)
                                    (tagcase p
                                      (in-file (bs vs bin) (if (null? bs) files (cons (db-file (value-file-of (get (extract d mark)) (node-key n) (node-fp n)) (car bs)) files)))

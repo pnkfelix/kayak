@@ -22572,3 +22572,33 @@ the mapped segments, or made from this run's text.
 - So a space of mapped data older than the tenured one (Fixpt's static
   area mapped from its file) would spare a fifth of what survives;
   load's own structures, made again for unchanged forms, are half.
+
+## C693. Nodes read in place: `node-at` (2026-12-04)
+
+The user, of C692's census: "why aren't you just using pointers into the
+segment record as those objects?"; then, of the step that needs no format
+change: "Yes do that".
+- **`node-at`**, a second constructor of `node`: a lazy shard's node
+  (`segs-node`, `lazy-node!`) is its segment's bytes, directory, record
+  index, shard, the segment's other groups' keys, whether it is the
+  shard's whole, and its verified revision and durability (read when it
+  is made, set when it is verified again, so that verifying makes
+  nothing). The accessors read the rest from the record when asked:
+  `node-input?`, `node-changed`, `node-fp` a load each; `node-key`,
+  `node-deps`, `node-kept` made each time asked (`rec-value`: a whole's
+  value `v-at`, a delta's cut out, a view or its text). `node-key-text`
+  gives a record's key text as it is (the save writes it, not
+  `key-text` of a parsed key); `node-whole` makes a whole `node` where
+  one is changed (`db-node-read!`, the save's relocation, a merge).
+- **No key made to be dropped**: `lazy-node!` takes the key's text from
+  `db-id`, which has it; the reads walk (`db-reads-durability`) skips an
+  input, current as set, and passes a query `no-key`, which
+  `db-made-current` makes of the node only where it says or runs it.
+- **The byte readers pure** (`kfx`, not `qe`): reads of frozen bytes.
+- **Measured**: the census (`plain` 1000 body) moved by minors 38.1 →
+  30.3 MB, the database's decoding gone from its top; kc-bench 1000 against
+  C691: comment 114 → 102, body 222 → 214, undo 177 → 166, fix-forward
+  240 → 231, add 315 → 255 ms; the 300s within noise.
+- **Not yet**: a whole shard read (`recs-noted!`, not lazily) still makes
+  stub nodes and parses each key; and `db-id` makes each key's text to
+  look it up.
