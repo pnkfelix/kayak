@@ -228,8 +228,19 @@
              (marks-use (ref bool @q))
              (marks-check (ref bool @q))
              ;; Shards another run's files were put into this run (C559's
-             ;; union): each node dirty unless verified this run (C716).
-             (merged (ref (listof i64 acyclic) @q))))
+             ;; union): each node queued (C719).
+             (merged (ref (listof i64 acyclic) @q))
+             ;; The queue (C719, docs/research/db-reverse-edges.md): nodes
+             ;; a read of which changed, to be made current before a node
+             ;; not queued is believed; `(I 1)` of `edges` `T` while queued.
+             ;; Kept on disk while not empty (`%marks-queue`), read once.
+             (queue (ref (listof i64 acyclic) @q))
+             ;; Whether each node is queued, `T`: a map of its own (C719:
+             ;; `edges` keys a node by its number alone, so its readers and
+             ;; its flag in one map were one entry).
+             (inq (ref pmap @q))
+             (draining (ref bool @q))
+             (queue-read (ref bool @q))))
 
 "What runs a query: given the database and a key, its value."
 "What a query's body gives (C661): its value as text, or as a datum.
@@ -997,9 +1008,7 @@
  read whole has no segments to read them from after."
 (define rec-edges-noted! (subr qe (db dbytes i64 i64 i64 i64 imap) unit)
   (lambda (d b dir r n id foreign)
-    (set (extract d edges)
-         (pm-put (pm-put (get (extract d edges)) id 0 (readers-data (rec-readers b dir r n foreign)))
-                 id 1 (sym (if (rec-dirty? b dir r) "T" "F") "" 0)))))
+    (set (extract d edges) (pm-put (get (extract d edges)) id 0 (readers-data (rec-readers b dir r n foreign))))))
 
 "Record `r`'s node, of key `key`, of shard `sh`: its value `(v-at SH O L
  BINARY)` in the segment's values, `(v-file PLACE BINARY)` its own file's
@@ -1912,7 +1921,11 @@
              (edges (the (ref pmap @q) (new (pm-none))))
              (marks-use (the (ref bool @q) (new #f)))
              (marks-check (the (ref bool @q) (new #f)))
-             (merged (the (ref (listof i64 acyclic) @q) (new nil))))))
+             (merged (the (ref (listof i64 acyclic) @q) (new nil)))
+             (queue (the (ref (listof i64 acyclic) @q) (new nil)))
+             (inq (the (ref pmap @q) (new (pm-none))))
+             (draining (the (ref bool @q) (new #f)))
+             (queue-read (the (ref bool @q) (new #f))))))
 
 (define db-revision (subr qe (db) i64) (lambda (d) (get (extract d rev))))
 
@@ -1976,20 +1989,19 @@
                   (node-at (b dir r sh fo w nv ndu) (readers-resolved d (items (readers-data (rec-readers b dir r sh fo))) nil))
                   (else other nil))))))))
 
-"Whether node `i` is dirty: as `edges` has it, else its record's, else not."
-(define db-node-dirty? (subr qe (db i64) bool)
-  (lambda (d i)
-    (let ((had (pm-get (get (extract d edges)) i 1)))
-      (cond
-        ((not (null? had)) (sym-is? (car had) "T"))
-        ((any? (lambda ((x i64)) (i64= x (shard-of-number i))) (get (extract d merged))) #t)
-        (else
-          (let ((x (rec-of-node d i)))
-            (if (null? x)
-                #f
-                (tagcase (car x)
-                  (node-at (b dir r sh fo w nv ndu) (rec-dirty? b dir r))
-                  (else other #f)))))))))
+(define-rec
+  (db-digits (subr kfx (string i64 i64 i64) i64)
+    (lambda (t i n acc) (if (i64>= i n) acc (db-digits t (i64+ i 1) n (i64+ (i64* acc 10) (i64- (char->i64 (string-ref-i64 t i)) 48)))))))
+"A number's text (C719), its sign too."
+(define string->i64-db (subr kfx (string) i64)
+  (lambda (t)
+    (let ((n (string-length-i64 t)))
+      (if (and (i64> n 0) (char=? (string-ref-i64 t 0) #\-)) (i64- 0 (db-digits t 1 n 0)) (db-digits t 0 n 0)))))
+
+"Whether node `i` is queued (C719): a read of it changed, it not yet made
+ current."
+(define db-queued? (subr qe (db i64) bool)
+  (lambda (d i) (let ((had (pm-get (get (extract d inq)) i 0))) (and (not (null? had)) (sym-is? (car had) "T")))))
 
 "Node `i` to be written with its shard (its readers or mark changed), its
  value as it is."
@@ -2001,13 +2013,15 @@
       (tagcase (db-shard d (shard-of-number i))
         (shard (h where text next loaded dirty) (sm-set! d (shard-of-number i) (shard h where text next loaded #t)))))))
 
-(define db-dirty-set! (subr qe (db i64 bool) unit)
-  (lambda (d i b)
-    (if (let ((was (db-node-dirty? d i))) (if b was (not was)))
+(define db-queue! (subr qe (db i64) unit)
+  (lambda (d i)
+    (if (db-queued? d i)
         #u
         (begin
-          (set (extract d edges) (pm-put (get (extract d edges)) i 1 (sym (if b "T" "F") "" 0)))
-          (db-touched! d i)))))
+          (set (extract d inq) (pm-put (get (extract d inq)) i 0 (sym "T" "" 0)))
+          (set (extract d queue) (cons i (get (extract d queue))))))))
+(define db-unqueue! (subr qe (db i64) unit)
+  (lambda (d i) (set (extract d inq) (pm-put (get (extract d inq)) i 0 (sym "F" "" 0)))))
 
 "Node `r` a reader of node `i` (its reads added to by a run of its body)."
 (define db-reader-added! (subr qe (db i64 i64) unit)
@@ -2019,20 +2033,43 @@
             (set (extract d edges) (pm-put (get (extract d edges)) i 0 (lst (map (lambda ((x i64)) (num x "" 0)) (cons r rs)) "" 0 0)))
             (db-touched! d i))))))
 
+"Node `i`'s value changed (an input set, a body run to a new value): its
+ readers queued (C719), its own alone: early cutoff stops the marks, as the
+ model's `push` has it."
 (define-rec
-  (db-marked-from! (subr qe (db (listof i64 acyclic)) unit)
-    (lambda (d is)
-      "Each of `is` marked dirty, and its readers, stopping at one marked
-       already: every mark goes on through its readers, so that the marks
-       stay closed upward (C715, the model's)."
-      (cond ((null? is) #u)
-            ((db-node-dirty? d (car is)) (db-marked-from! d (cdr is)))
-            (else (begin (db-dirty-set! d (car is) #t) (db-marked-from! d (onto (db-readers d (car is)) (cdr is)))))))))
+  (db-all-queued! (subr qe (db (listof i64 acyclic)) unit)
+    (lambda (d is) (if (null? is) #u (begin (db-queue! d (car is)) (db-all-queued! d (cdr is)))))))
+(define db-readers-queued! (subr qe (db i64) unit)
+  (lambda (d i) (db-all-queued! d (db-readers d i))))
 
-"Input `i` changed: its readers' closure marked dirty."
-(define db-changed-marked! (subr qe (db i64) unit)
-  (lambda (d i) (db-marked-from! d (db-readers d i))))
+(define-rec
+  (places-queued! (subr qe (db i64 i64 i64) unit)
+    (lambda (d base p next) (if (i64>= p next) #u (begin (db-queue! d (i64+ base p)) (places-queued! d base (i64+ p 1) next))))))
+"Each node of shards `ns` queued (C719): another run's files put into them,
+ what it changed reaches them by no change of this run's."
+(define-rec
+  (shards-queued! (subr qe (db (listof i64 acyclic)) unit)
+    (lambda (d ns)
+      (if (null? ns)
+          #u
+          (begin
+            (tagcase (db-shard d (car ns)) (shard (h w t next l dd) (places-queued! d (i64* (car ns) shard-span) 0 next)))
+            (shards-queued! d (cdr ns)))))))
 
+(define-rec
+  (deps-set (subr kfx ((listof db-dep acyclic) pmap) pmap)
+    (lambda (ds m) (if (null? ds) m (deps-set (cdr ds) (if (i64>= (dep-id (car ds)) 0) (pm-put m (dep-id (car ds)) 0 (sym "T" "" 0)) m))))))
+(define-rec
+  (readers-noted-in! (subr qe (db i64 (listof db-dep acyclic) pmap) unit)
+    (lambda (d i ds old)
+      "As `readers-noted!`, its reads before a set (C719: not a list walked
+       a read, which a node of thousands of reads made quadratic)."
+      (if (null? ds)
+          #u
+          (let ((j (dep-resolved d (car ds))))
+            (begin
+              (if (null? (pm-get old j 0)) (db-reader-added! d j i) #u)
+              (readers-noted-in! d i (cdr ds) old)))))))
 (define-rec
   (readers-noted! (subr qe (db i64 (listof db-dep acyclic) (listof db-dep acyclic)) unit)
     (lambda (d i ds old)
@@ -2306,8 +2343,8 @@
                                             (if (and (not (null? old)) (i64> (node-durability (car old)) du)) (node-durability (car old)) du)
                                             r 0))
               (db-put! d i (node k #t r r fp nil du val))
-              ;; Its readers' closure marked (C716).
-              (db-changed-marked! d i))))))))
+              ;; Its readers queued (C719).
+              (db-readers-queued! d i))))))))
 
 (define db-set! (subr qe (db sexp string i64) unit)
   (lambda (d k text du)
@@ -2423,26 +2460,75 @@
                   ;; A value given as data: its text.
                   (if (string=? x "") (node-value-in d (car (db-node-at d i))) x))))))))
 
+  (db-drain! (subr qe (db runner) unit)
+    (lambda (d run)
+      "The queue drained (C719), unless it is being: each queued node made
+       current (by its reads; its readers queued if its value changed),
+       until none is. In any order (the model's `push`). First the queue
+       kept on disk, read once, and each node of a shard another run's
+       files were put into."
+      (if (get (extract d draining))
+          #u
+          (begin
+            (if (get (extract d queue-read))
+                #u
+                (begin
+                  (set (extract d queue-read) #t)
+                  (db-all-queued! d (map string->i64-db (filter (lambda ((x string)) (not (string=? x ""))) (text-split (db-side d "%marks-queue") #\space))))))
+            (if (null? (get (extract d merged)))
+                #u
+                (let ((ms (get (extract d merged))))
+                  (begin (set (extract d merged) nil) (shards-queued! d ms))))
+            (if (null? (get (extract d queue)))
+                #u
+                (begin
+                  (set (extract d draining) #t)
+                  (db-drain-loop! d run)
+                  (set (extract d draining) #f)))))))
+
+  (db-drain-loop! (subr qe (db runner) unit)
+    (lambda (d run)
+      (let ((qs (get (extract d queue))))
+        (if (null? qs)
+            #u
+            (let ((i (car qs)))
+              (begin
+                (set (extract d queue) (cdr qs))
+                (if (db-queued? d i)
+                    (let ((n (db-node-at d i)))
+                      (begin
+                        (if (or (null? n) (node-input? (car n))) #u (db-made-current d run i no-key))
+                        (db-unqueue! d i)))
+                    #u)
+                (db-drain-loop! d run)))))))
+
   (db-made-current (subr qe (db runner i64 sexp) unit)
     (lambda (d run i k)
       "`k` made current, its value not read: an input as set; a query
        verified, or run again. `k` may be `no-key` (C693): made of its node
        only where it is said or run."
-      (let* ((old (db-node-at d i)) (r (get (extract d rev)))
-             (k (if (and (key-none? k) (not (null? old))) (node-key (car old)) k)))
+      (let* ((drained (db-drain! d run))
+             (old (db-node-at d i)) (r (get (extract d rev)))
+             (k (if (and (key-none? k) (not (null? old))) (node-key (car old)) k))
+             ;; Queued (C719): made current by its reads, no shortcut taken (a
+             ;; read changed after it was verified, maybe this revision).
+             (q (db-queued? d i)))
         (cond ((null? old) (begin (db-said-why! d k "no node") (db-execute d run i k old) #u))
               ((node-input? (car old)) #u)
-              ((i64= (node-verified (car old)) r) #u)
-              ;; Clean (C716, `--marks`): nothing it read changed since it was
-              ;; made current. Under `--marks-check`, verified by its reads too,
-              ;; and refused if it is not current.
-              ((and (get (extract d marks-use)) (not (get (extract d marks-check))) (not (db-node-dirty? d i)))
+              ((and (i64= (node-verified (car old)) r) (not q)) #u)
+              ;; Not queued, the queue drained (C719, `--marks`): nothing it read
+              ;; changed since it was made current. Under `--marks-check`,
+              ;; verified by its reads too, and refused if it is not current.
+              ((and (get (extract d marks-use)) (not (get (extract d marks-check))) (not q))
                (db-put-quiet! d i (node-verified-at (car old) r)))
-              ((and (get (extract d marks-check)) (not (db-node-dirty? d i))
+              ;; Not while draining: a node not queued yet may be stale then,
+              ;; its read's change not yet drained (the model allows it: what
+              ;; read it is queued again when it changes).
+              ((and (get (extract d marks-check)) (not q) (not (get (extract d draining)))
                     (i64< (db-reads-durability d run (node-deps (car old)) (i64- durabilities 1)) 0))
-               (begin (error (string-append "kayak-db: marks: a clean node not current: " (key-text k))) #u))
-              ((i64<= (db-nth (get (extract d last)) (node-durability (car old))) (node-verified (car old)))
-               (begin (db-put-quiet! d i (node-verified-at (car old) r)) (db-dirty-set! d i #f)))
+               (begin (error (string-append "kayak-db: marks: a node not queued not current: " (key-text k))) #u))
+              ((and (not q) (i64<= (db-nth (get (extract d last)) (node-durability (car old))) (node-verified (car old))))
+               (db-put-quiet! d i (node-verified-at (car old) r)))
               (else
                ;; Its reads, each made current in order: if each has the
                ;; fingerprint it had when read (kayak-db 4: whatever run made
@@ -2454,12 +2540,9 @@
                  (if (i64>= du 0)
                      ;; Quiet unless its durability moved, which the
                      ;; shortcut by `last` counts on (C566).
-                     (begin
-                       (if (i64= du (node-durability (car old)))
-                           (db-put-quiet! d i (node-reverified (car old) r du))
-                           (db-put! d i (node-reverified (car old) r du)))
-                       ;; Current by its reads: its mark cleared (C716).
-                       (db-dirty-set! d i #f))
+                     (if (i64= du (node-durability (car old)))
+                         (db-put-quiet! d i (node-reverified (car old) r du))
+                         (db-put! d i (node-reverified (car old) r du)))
                      (begin (db-said-why! d k (db-changed-read d (node-deps (car old)))) (db-execute d run i k old) #u))))))))
 
   (db-reads-durability (subr qe (db runner (listof db-dep acyclic) i64) i64)
@@ -2526,9 +2609,10 @@
                              (i64= (node-durability (car old)) du) (deps-same? (node-deps (car old)) (reverse ds)))
                         (db-put-quiet! d i n)
                         (db-put! d i n))
-                    ;; A reader of each read it had not (C716); its mark cleared.
-                    (readers-noted! d i (reverse ds) (if (null? old) nil (node-deps (car old))))
-                    (db-dirty-set! d i #f)))))
+                    ;; A reader of each read it had not (C716); its readers queued
+                    ;; if its value changed (C719).
+                    (readers-noted-in! d i (reverse ds) (deps-set (if (null? old) nil (node-deps (car old))) (pm-none)))
+                    (if (and (not (null? old)) (not (i64= (node-fp (car old)) fp))) (db-readers-queued! d i) #u)))))
             ;; Data: `` (`db-current` writes its text if asked for).
             x))))))
 
@@ -2810,8 +2894,9 @@
                                                (i64-or (i64-or (i64-or (i64-or (if (node-input? n) (the i64 1) (the i64 0)) (i64-shl kind 1))
                                                                        (if binary (the i64 8) (the i64 0)))
                                                                (i64-shl (node-durability n) 4))
-                                                       ;; Dirty (kayak-db 11, C716): bit 8.
-                                                       (if (db-node-dirty? d (car is)) (the i64 256) (the i64 0)))
+                                                       ;; Bit 8 (C716's dirty mark): none; the queue is kept
+                                                       ;; apart (C719).
+                                                       (the i64 0))
                                                (node-verified n) (node-changed n) (node-fp n)
                                                (if (i64= kind 0) at (the i64 0)) vlen
                                                (node-key-text n) (reverse dacc)
@@ -3057,9 +3142,22 @@
  heads it was made of, which it names (`db-opened`); it names no shard
  (kayak-db 6: a listing finds them). Its nodes after are as those files
  have them."
+(define-rec
+  (queue-texts (subr qe (db (listof i64 acyclic) (listof string acyclic)) (listof string acyclic))
+    (lambda (d is acc)
+      (cond ((null? is) (reverse acc))
+            ((db-queued? d (car is)) (queue-texts d (cdr is) (cons (i64->string (car is)) acc)))
+            (else (queue-texts d (cdr is) acc))))))
+
 (define db-saved (subr qe (db string (subr kfx (sexp) bool) string) (listof db-file acyclic))
   (lambda (d whose keep run)
-    (let* ((m (set (extract d mark) (db-mark whose)))
+    (let* (;; The queue kept while not empty (C719), its nodes' numbers: this
+           ;; run's still queued, and, if this run did not read it, the last's.
+           (was (db-side d "%marks-queue"))
+           (qt (db-words-joined (onto (queue-texts d (get (extract d queue)) nil)
+                                      (if (get (extract d queue-read)) nil (filter (lambda ((x string)) (not (string=? x ""))) (text-split was #\space))))))
+           (qk (if (string=? qt was) #u (db-side-put! d "%marks-queue" qt)))
+           (m (set (extract d mark) (db-mark whose)))
            (r (shards-saved d (sm-numbers (get (extract d shards)) nil) keep run nil nil nil))
            (g (i64+ (get (extract d gen)) 1))
            (name (db-head-name g run))

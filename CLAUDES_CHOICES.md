@@ -23274,3 +23274,33 @@ closure, while C717's check ran (on a copy, the tree not edited then).
 - docs/research/db-reverse-edges.md revised: a queue, not a closure; in
   any order; no shortcut for a queued node; the queue a small list on
   disk, not a bit a record.
+
+## C719. Marks as a queue in the database; C716's closure, and two bugs of its keeping, gone (2026-12-05)
+
+The user: "let's move ahead with the implementation work" (C718's model,
+`push`). C716's closure marking replaced.
+- **The queue** (lib/db.kfx): a node's value changed (an input set,
+  `db-set-value!`; a body run to a new fingerprint, `db-execute`) queues
+  its readers alone (`db-readers-queued!`). Every `db-made-current` first
+  drains it unless one is draining (`db-drain!`): each queued node made
+  current, until none is; in any order (the model's). A queued node takes
+  no shortcut ("verified this revision", the durability shortcut).
+  `--marks`: a node not queued is current; `--marks-check`: one not
+  queued verified by its reads too, refused if not current, but not while
+  draining (a node not yet queued may be stale then, as the model allows;
+  checking then was a false alarm, found by kc-steps).
+- **Kept apart**: queued or not in a map of its own (`inq`); the queue on
+  disk while not empty (`%marks-queue`, written at a save if changed, the
+  last run's kept if this one did not read it), not a bit of every record
+  (bit 8 now written 0). A shard another run's files were put into: each
+  of its nodes queued at the first drain.
+- **Found, C716's too**: `edges` (a `pmap`) keys a node by its number
+  alone, so its readers and its mark were one entry, each writing over the
+  other (a node marked lost its readers this run, read back from its
+  record, which misses readers added since). And `readers-noted!` walked
+  the old reads a read (quadratic: `checked`'s thousands).
+- **Measured** (queries, a body edit): plain 1000, default ~110 ms, save
+  ~5 (C716's ~50 gone), `--marks` ~90; plain 5000, default ~410 (C707's
+  ~400), `--marks` ~310, `--marks --forms-check` ~265 (`--forms-check`
+  alone was ~480). kc-steps: 0 wrong; `--marks`, `--marks-check`: 0;
+  `--marks-check --forms-check`: no node not queued found not current.
