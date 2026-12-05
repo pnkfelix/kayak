@@ -2442,16 +2442,33 @@
        made; or a refusal's message."
       (define-datatype check-outcome (check-passed string memos) (check-refused string))
 
+      "Whether `check-indices` shows a fact (C700: a link keeps those alone)."
+      (define index-fact? (subr kfx (fact) bool)
+        (lambda (f)
+          (tagcase f
+            (fact (file pos what)
+              (or (has-prefix? what "shared ") (has-prefix? what "extract-index ") (string=? what "vcall") (has-prefix? what "with-spec ")
+                  (has-prefix? what "with-names ") (has-prefix? what "module-arg ") (has-prefix? what "module-had ") (has-prefix? what "module-made "))))))
+
+      (define typed-shown (subr kfx (typed) string)
+        (lambda (t) (tagcase t (typed (n ty) (string-list-append (list "(" n " " (kc-datum ty) ")"))))))
+
       (define check-outcome-of (subr kfx (string sexps strings (listof i64 acyclic) mindex (listof dbytes acyclic) (subr kfx ((listof dbytes acyclic) sexp) sexp)) check-outcome)
         (lambda (path forms texts fps old gs whole)
-          (tagcase (with incremental-check (check-program-memo-fps forms texts fps old gs whole #f #f))
-            (checked-memo (done found made)
-              (begin
-                (if (string=? (kc-language path) "kfx") (with restrictions (restrict forms (cv-facts done))) #u)
-                (check-passed (words-of (append (map (lambda ((t typed)) (tagcase t (typed (n ty) (string-list-append (list "(" n " " (kc-datum ty) ")")))))
-                                                     found)
-                                                (check-indices (cv-facts done) nil)))
-                              made))))))
+          (if (string=? (kc-language path) "kfx")
+              (tagcase (with incremental-check (check-program-memo-fps forms texts fps old gs whole #f #f))
+                (checked-memo (done found made)
+                  (begin
+                    (with restrictions (restrict forms (cv-facts done)))
+                    (check-passed (words-of (append (map typed-shown found) (check-indices (cv-facts done) nil))) made))))
+              ;; Linked (C700): the forms after the last checked anew, if
+              ;; links reach the end, shown by their links, not walked.
+              (tagcase (with incremental-check (check-program-linked forms texts fps old gs whole typed-shown index-fact?))
+                (checked-out (c fl ff)
+                  (tagcase c
+                    (checked-memo (done found made)
+                      (check-passed (words-of (append fl (append (map typed-shown found) (check-indices (append ff (cv-facts done)) nil))))
+                                    made))))))))
 
       (define-rec
         (check-indices (subr kfx (facts strings) strings)

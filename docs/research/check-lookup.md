@@ -74,23 +74,29 @@ Each stage is exact: the same verdicts, messages and output as the
 walk. Each is verified the way C697 and C698 were: kc-steps against a
 cold build, and the corpus.
 
-### Stage 1: the output from fragments, and no walk past an unchanged interface
+### Stage 1: links past the last form checked anew (C700)
 
-- **Fragments.** Each memo also keeps its form's output fragment: its
-  found types as `(n ty)` text, and its `check-indices` lines. The
-  `checked` text is then the fragments joined, with no memo decoded for
-  it. A KFX-language program, which `restrict` needs every fact of,
-  keeps the walk.
-- **The suffix.** The walk replays up to the first miss as now, and
-  checks it. If the miss's change is the old memo's change, compared as
-  text, then every later form's key is unchanged and is a hit. Its
-  binds, effect definitions and ambient text are the same; its facts
-  may be placed elsewhere, but they reach no key except as ambient. So
-  the walk stops there, and the later forms' memos and fragments are
-  kept as they were. The change is the old memo's for a body edit, an
-  error and its undo.
-- Saves the replay and key walk of every form after the edit (half, for
-  kc-bench's middle edit), and the output's decoding.
+- **The state as a fingerprint.** `state-start` covers the context before
+  every form: `cv-unnamed-fingerprint`, plus every abbreviation. After
+  each form, `state-after` folds in the memo text's first line without
+  its line and offset, and the ambient text. A later form's key is a
+  function of that state and its own fingerprint.
+- **A link per form** (`link-onto`), a memo keyed by (state before, form
+  fingerprint). It holds the form's memo key, the state after it, and
+  what kc's `checked` text shows of it: its found types as one line, and
+  the facts `check-indices` shows, at offsets from the form's start. A
+  link is kept from the last check if it is there, else made.
+- **The suffix.** After a form checked anew, `links-reach?` asks whether
+  links reach from the new state to the program's end, each one's memo
+  present. If so, `links-taken` carries each form's link, memo and
+  summary, and its line and facts, newest first, and nothing after is
+  walked. The output is those lines and facts put before the walked
+  part's, in the order the walk would give.
+- **Only kc's FX-26 programs** (`check-program-linked`): kfx and kc's
+  KFX-language files keep the walk, since `restrict` asks every fact.
+  Nothing links past a module.
+- Content-addressed, not by position, so a form put in or taken out only
+  breaks the links of the forms whose state it changes.
 
 ### Stage 2: the prefix by lookup
 

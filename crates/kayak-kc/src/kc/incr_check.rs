@@ -57,6 +57,58 @@ pub fn checked_memo(f0: kayak_rt::data::DataAt<'static, Cv>, f1: Typeds, f2: Mem
     kayak_rt::data::data_heap::<CheckedMemo, 0>((f0, f1, f2,))
 }
 
+// A check, linked (C700): the check of the forms walked, then what kc's
+// `checked` text shows of the forms after them that links reached, not
+// walked: their found types' lines and their facts, newest first.
+#[derive(Clone, Copy)]
+pub enum CheckedOut {
+    CheckedOut(kayak_rt::data::DataAt<'static, CheckedMemo>, Strings, Facts),
+}
+
+impl kayak_rt::data::Variant<0> for CheckedOut {
+    type Fields = (kayak_rt::data::DataAt<'static, CheckedMemo>, Strings, Facts,);
+    #[inline(always)]
+    fn tag() -> &'static kayak_rt::SymObj {
+        kayak_rt::tag_lit!("checked-out")
+    }
+}
+
+#[allow(non_snake_case)]
+impl CheckedOut {
+    #[inline(always)]
+    pub fn __is_CheckedOut(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+        w.is::<0>()
+    }
+    #[inline(always)]
+    pub fn __CheckedOut(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
+        w.fields::<0>()
+    }
+}
+
+impl kayak_rt::data::Datatype for CheckedOut {
+    #[inline]
+    fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
+        if w.is::<0>() {
+            let (f0, f1, f2,) = w.fields::<0>();
+            Self::CheckedOut(f0, f1, f2)
+        } else {
+            kayak_rt::data::no_variant()
+        }
+    }
+    fn reach<'a>(w: kayak_rt::data::DataAt<'a, Self>, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
+        if w.is::<0>() { return t.reach(w.obj::<0>()); }
+    }
+    fn has(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+        if w.is::<0>() { return true; }
+        let _ = w;
+        false
+    }
+}
+
+pub fn checked_out(f0: kayak_rt::data::DataAt<'static, CheckedMemo>, f1: Strings, f2: Facts) -> kayak_rt::data::DataAt<'static, CheckedOut> {
+    kayak_rt::data::data_heap::<CheckedOut, 0>((f0, f1, f2,))
+}
+
 // What a form's check is keyed by besides its text (C384): the
 // fingerprints of the bindings of each name asked for so far, and how many
 // bindings each was of; the abbreviations' fingerprints by name, and the
@@ -958,11 +1010,11 @@ pub mod incremental_check {
     // A memo's change made again: the checker after the form, and the types found.
     #[derive(Clone, Copy)]
     pub enum Redone {
-        Redone(kayak_rt::data::DataAt<'static, Cv>, Typeds, Str),
+        Redone(kayak_rt::data::DataAt<'static, Cv>, Typeds, Str, Facts),
     }
 
     impl kayak_rt::data::Variant<0> for Redone {
-        type Fields = (kayak_rt::data::DataAt<'static, Cv>, Typeds, Str,);
+        type Fields = (kayak_rt::data::DataAt<'static, Cv>, Typeds, Str, Facts,);
         #[inline(always)]
         fn tag() -> &'static kayak_rt::SymObj {
             kayak_rt::tag_lit!("redone")
@@ -985,8 +1037,8 @@ pub mod incremental_check {
         #[inline]
         fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
             if w.is::<0>() {
-                let (f0, f1, f2,) = w.fields::<0>();
-                Self::Redone(f0, f1, f2)
+                let (f0, f1, f2, f3,) = w.fields::<0>();
+                Self::Redone(f0, f1, f2, f3)
             } else {
                 kayak_rt::data::no_variant()
             }
@@ -1001,8 +1053,8 @@ pub mod incremental_check {
         }
     }
 
-    pub fn redone(f0: kayak_rt::data::DataAt<'static, Cv>, f1: Typeds, f2: Str) -> kayak_rt::data::DataAt<'static, Redone> {
-        kayak_rt::data::data_heap::<Redone, 0>((f0, f1, f2,))
+    pub fn redone(f0: kayak_rt::data::DataAt<'static, Cv>, f1: Typeds, f2: Str, f3: Facts) -> kayak_rt::data::DataAt<'static, Redone> {
+        kayak_rt::data::data_heap::<Redone, 0>((f0, f1, f2, f3,))
     }
 
     pub fn change_applied(v: kayak_rt::data::DataAt<'static, Cv>, text: Str, uncode: kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, FactRec>, kayak_rt::data::DataAt<'static, Fact>>) -> kayak_rt::data::DataAt<'static, Redone> {
@@ -1023,7 +1075,7 @@ pub mod incremental_check {
         let tagcase_ = v;
         if Cv::__is_Cv(tagcase_) {
             let (bs, ds, als, es, h, g, ff, l, fs, t, a, ix, mk,) = Cv::__Cv(tagcase_);
-            redone(cv(onto(new_binds, bs), ds, als, onto(new_effs, es), here, group, f, line, onto(new_facts, fs), tv, at, bix_adds(ix, reverse(new_binds)), marks_adds(mk, reverse(new_binds))), found, ambient_text(new_effs, new_facts))
+            redone(cv(onto(new_binds, bs), ds, als, onto(new_effs, es), here, group, f, line, onto(new_facts, fs), tv, at, bix_adds(ix, reverse(new_binds)), marks_adds(mk, reverse(new_binds))), found, ambient_text(new_effs, new_facts), new_facts)
         } else { kayak_rt::data::no_variant() }
     }
 
@@ -1308,7 +1360,7 @@ pub mod incremental_check {
                         }))
                     });
                     if Redone::__is_Redone(tagcase_) {
-                        let (v2, more, ambient,) = Redone::__Redone(tagcase_);
+                        let (v2, more, ambient, new_facts,) = Redone::__Redone(tagcase_);
                         check_items_memo(v2, m, cdr(its), old, reads_after(r, v2, ambient), onto(more, found), kayak_rt::heap_cons(car(hit), made), src, from, positions, end, sliced)
                     } else { kayak_rt::data::no_variant() }
                 } else { kayak_rt::data::no_variant() }
@@ -1460,10 +1512,175 @@ pub mod incremental_check {
         }
     }
 
-    pub async fn check_tops_memo<C: Copy + 'static + kayak_rt::Trace>(mut v0: kayak_rt::data::DataAt<'static, Cv>, mut forms: Sexps, mut texts: Strings, mut fps: List<i64>, mut old: kayak_rt::data::DataAt<'static, Mindex>, mut ctx: C, mut whole: kayak_rt::Proc2<'static, C, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::suspend::Body<kayak_rt::data::DataAt<'static, Sexp>>>, mut r: kayak_rt::data::DataAt<'static, Reads>, mut found: Typeds, mut made: Memos, mut sliced: bool) -> Result<kayak_rt::data::DataAt<'static, CheckedMemo>, Unwind> {
+    // Links (C700; docs/research/check-lookup.md, stage 1). The state the
+    // forms before a form leave it, as a fingerprint (`state-after`), and
+    // the form's own fingerprint key a link: its memo's key, the state after
+    // it, and what of it kc's `checked` text shows (its found types, as
+    // `show` writes them, a line; its facts that `kept` keeps, at offsets
+    // from its start). So past a form checked anew, if links reach from the
+    // state after it to the program's end, the forms after it are not
+    // walked: their memos and summaries kept, nothing of them read but what
+    // kc shows. A body edited, its interface the same, walks no form after
+    // it.
+    #[inline]
+    pub fn link_key(h: i64, fp: i64) -> i64 {
+        fnv_i64(fp, fnv_i64(h, fnv_string(str_lit!("link"), fnv_offset())))
+    }
+
+    pub fn space_before(mut t: Str, mut i: i64) -> i64 {
+        loop {
+            if i64_lt_eq(i, 0i64) {
+                return 0i64;
+            } else if char_eq_p(string_ref_i64(t, i64_minus(i, 1i64)), ' ') {
+                return i64_minus(i, 1i64);
+            } else {
+                i = i64_minus(i, 1i64);
+                continue;
+            }
+        }
+    }
+
+    /// The state after a form whose memo's text is `text`, `h` the state
+    /// before it: the text's first line but its last two words, the
+    /// form's line and offset, which no later form's key reads; and what
+    /// of its change no name reaches (`ambient`). Its other facts are no
+    /// later form's.
+    pub fn state_after(h: i64, text: Str, ambient: Str) -> i64 {
+        let nl = char_from_memo(text, 0i64, string_length_i64(text), '\n');
+        fnv_string(ambient, fnv_string(substring(text, int_lit(0), i64_to_int(space_before(text, space_before(text, nl)))), h))
+    }
+
+    /// The state before the first form: `cv-unnamed-fingerprint`'s, and
+    /// every abbreviation, which a key reads by name.
+    pub fn state_start(v: kayak_rt::data::DataAt<'static, Cv>) -> i64 {
+        fnv_strings(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), a: kayak_rt::data::DataAt<'static, Alias>| {
+            let tagcase_ = a;
+            if Alias::__is_Alias(tagcase_) {
+                let (n, ps, body,) = Alias::__Alias(tagcase_);
+                string_append(quoted(n), string_append(quoted_all(ps), show_sexp(body)))
+            } else { kayak_rt::data::no_variant() }
+        })), cv_aliases(v)), cv_unnamed_fingerprint(v))
+    }
+
+    pub fn kept_codes(mut file: Str, mut start: i64, mut fs: Facts, mut kept: kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Fact>, bool>, mut acc: Strings) -> Strings {
+        loop {
+            if null_p(fs) {
+                return reverse(acc);
+            } else if kept.call(car(fs)) {
+                (fs, acc) = (cdr(fs), kayak_rt::heap_cons(fact_code(file, start, car(fs)), acc));
+                continue;
+            } else {
+                fs = cdr(fs);
+                continue;
+            }
+        }
+    }
+
+    /// `made` with the link of the form of fingerprint `fp` after state
+    /// `h`: the last check's if it made one, else made, its facts
+    /// `block`'s that `kept` keeps.
+    pub fn link_onto(old: kayak_rt::data::DataAt<'static, Mindex>, h: i64, fp: i64, key: i64, h2: i64, found: Str, file: Str, start: i64, block: Facts, kept: kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Fact>, bool>, made: Memos) -> Memos {
+        let k = link_key(h, fp);
+        let had = memo_at(old, k);
+        kayak_rt::heap_cons(if null_p(had) {
+            memo(k, string_list_append(kayak_rt::heap_cons(i64_to_string(key), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(h2), kayak_rt::heap_cons(str_lit!("\n"), kayak_rt::heap_cons(found, kayak_rt::heap_cons(str_lit!("\n"), kept_codes(file, start, block, kept, nil::<Str>())))))))))
+        } else {
+            car(had)
+        }, made)
+    }
+
+    #[inline]
+    pub fn link_main(t: Str) -> i64 {
+        decimal_at(t, 0i64, char_from_memo(t, 0i64, string_length_i64(t), ' '))
+    }
+
+    pub fn link_next(t: Str) -> i64 {
+        let n = string_length_i64(t);
+        let sp = char_from_memo(t, 0i64, n, ' ');
+        decimal_at(t, i64_plus(sp, 1i64), char_from_memo(t, i64_plus(sp, 1i64), n, '\n'))
+    }
+
+    pub fn link_found(t: Str) -> Str {
+        let n = string_length_i64(t);
+        let a = char_from_memo(t, 0i64, n, '\n');
+        let b = char_from_memo(t, i64_plus(a, 1i64), n, '\n');
+        substring(t, i64_to_int(i64_plus(a, 1i64)), i64_to_int(b))
+    }
+
+    pub fn link_facts(t: Str, file: Str, start: i64) -> Facts {
+        let n = string_length_i64(t);
+        let a = char_from_memo(t, 0i64, n, '\n');
+        let b = char_from_memo(t, i64_plus(a, 1i64), n, '\n');
+        map(kayak_rt::as_proc(kayak_rt::closure1s((file, start,), |(file, start,), r: kayak_rt::data::DataAt<'static, FactRec>| {
+            code_fact(file, start, r)
+        })), reverse(fact_records(t, i64_plus(b, 1i64), n, nil::<kayak_rt::data::DataAt<'static, FactRec>>())))
+    }
+
+    /// Whether from state `h` a link reaches each of `forms` in turn,
+    /// and each link's memo is `old`'s: none of a module, which is
+    /// walked always.
+    pub fn links_reach_p(mut old: kayak_rt::data::DataAt<'static, Mindex>, mut h: i64, mut forms: Sexps, mut fps: List<i64>) -> bool {
         loop {
             if null_p(forms) {
-                return Ok(checked_memo(v0, found, made));
+                return true;
+            } else if (null_p(fps) || module_def_p(car(forms))) {
+                return false;
+            } else {
+                let l = memo_at(old, link_key(h, car(fps)));
+                if not(null_p(l)) {
+                    let tagcase_ = car(l);
+                    if Memo::__is_Memo(tagcase_) {
+                        let (k, t,) = Memo::__Memo(tagcase_);
+                        if not(null_p(memo_at(old, link_main(t)))) {
+                            (h, forms, fps) = (link_next(t), cdr(forms), cdr(fps));
+                            continue;
+                        } else {
+                            return false;
+                        }
+                    } else { kayak_rt::data::no_variant() }
+                } else {
+                    return false;
+                }
+            }
+        }
+    }
+
+    /// The forms links reach (`links-reach?` first), each's link, memo
+    /// and summary onto `made`; its found types' line and its facts,
+    /// newest first, onto `fl` and `ff`. The check's own result is
+    /// the caller's: these are made into it there.
+    pub fn links_taken(mut old: kayak_rt::data::DataAt<'static, Mindex>, mut h: i64, mut forms: Sexps, mut fps: List<i64>, mut made: Memos, mut fl: Strings, mut ff: Facts) -> kayak_rt::data::DataAt<'static, CheckedOut> {
+        loop {
+            if null_p(forms) {
+                return checked_out(checked_memo(cv(nil::<kayak_rt::data::DataAt<'static, Bind>>(), nil::<kayak_rt::data::DataAt<'static, Dt>>(), nil::<kayak_rt::data::DataAt<'static, Alias>>(), nil::<kayak_rt::data::DataAt<'static, Effdef>>(), str_lit!(""), nil::<Str>(), str_lit!(""), 0i64, nil::<kayak_rt::data::DataAt<'static, Fact>>(), nil::<Str>(), 0i64, bempty(), nil::<kayak_rt::data::DataAt<'static, Bind>>()), nil::<kayak_rt::data::DataAt<'static, Typed>>(), made), fl, ff);
+            } else {
+                let (form, l) = (car(forms), car(memo_at(old, link_key(h, car(fps)))));
+                let tagcase_ = l;
+                if Memo::__is_Memo(tagcase_) {
+                    let (k, t,) = Memo::__Memo(tagcase_);
+                    let found = link_found(t);
+                    (h, forms, fps, made, fl, ff) = (link_next(t), cdr(forms), cdr(fps), kayak_rt::heap_cons(l, kayak_rt::heap_cons(car(memo_at(old, link_main(t))), if summarized_p(form) {
+                        kayak_rt::heap_cons(car(memo_at(old, summary_key(car(fps)))), made)
+                    } else {
+                        summary_kept(old, car(fps), form, false, made)
+                    })), if string_eq_p(found, str_lit!("")) {
+                        fl
+                    } else {
+                        kayak_rt::heap_cons(found, fl)
+                    }, onto(link_facts(t, datum_file(form), datum_pos(form)), ff));
+                    continue;
+                } else { kayak_rt::data::no_variant() }
+            }
+        }
+    }
+
+    /// `linked`: links made and followed (C700), `h` the state before
+    /// the first of `forms`; not past a module, which leaves no state
+    /// a link may name.
+    pub async fn check_tops_memo<C: Copy + 'static + kayak_rt::Trace>(mut v0: kayak_rt::data::DataAt<'static, Cv>, mut forms: Sexps, mut texts: Strings, mut fps: List<i64>, mut old: kayak_rt::data::DataAt<'static, Mindex>, mut ctx: C, mut whole: kayak_rt::Proc2<'static, C, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::suspend::Body<kayak_rt::data::DataAt<'static, Sexp>>>, mut r: kayak_rt::data::DataAt<'static, Reads>, mut found: Typeds, mut made: Memos, mut sliced: bool, mut linked: bool, mut h: i64, mut show: kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Typed>, Str>, mut kept: kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Fact>, bool>) -> Result<kayak_rt::data::DataAt<'static, CheckedOut>, Unwind> {
+        loop {
+            if null_p(forms) {
+                return Ok(checked_out(checked_memo(v0, found, made), nil::<Str>(), nil::<kayak_rt::data::DataAt<'static, Fact>>()));
             } else {
                 let v = toplevel_marked(v0);
                 let form = car(forms);
@@ -1509,29 +1726,39 @@ pub mod incremental_check {
                             let tagcase_ = module_finish(p, elab(done, items_found));
                             if Elab::__is_Elab(tagcase_) {
                                 let (v2, more,) = Elab::__Elab(tagcase_);
-                                (v0, forms, texts, fps, r, found, made) = (at(v2, str_lit!(""), nil::<Str>()), cdr(forms), cdr(texts), cdr(fps), reads_anew(r, v2, ambient_of(v, v2)), onto(more, found), made2);
+                                (v0, forms, texts, fps, r, found, made, linked, h) = (at(v2, str_lit!(""), nil::<Str>()), cdr(forms), cdr(texts), cdr(fps), reads_anew(r, v2, ambient_of(v, v2)), onto(more, found), made2, false, the::<i64>(0i64));
                                 continue;
                             } else { kayak_rt::data::no_variant() }
                         } else { kayak_rt::data::no_variant() }
                     } else {
                         let other = tagcase_;
-                        (v0, forms, texts, fps) = (v, cdr(forms), cdr(texts), cdr(fps));
+                        (v0, forms, texts, fps, linked, h) = (v, cdr(forms), cdr(texts), cdr(fps), false, the::<i64>(0i64));
                         continue;
                     }
                 } else if not(null_p(hit)) {
                     let tagcase_ = car(hit);
                     if Memo::__is_Memo(tagcase_) {
-                        let (h, text,) = Memo::__Memo(tagcase_);
+                        let (mh, text,) = Memo::__Memo(tagcase_);
                         let tagcase_ = change_applied(v, text, kayak_rt::as_proc(kayak_rt::closure1s((file, start,), |(file, start,), e: kayak_rt::data::DataAt<'static, FactRec>| {
                             code_fact(file, start, e)
                         })));
                         if Redone::__is_Redone(tagcase_) {
-                            let (v2, more, ambient,) = Redone::__Redone(tagcase_);
-                            (v0, forms, texts, fps, r, found, made) = (v2, cdr(forms), cdr(texts), cdr(fps), reads_after(keyed_reads(kd), v2, ambient), onto(more, found), kayak_rt::heap_cons(car(hit), if summarized_p(form) {
+                            let (v2, more, ambient, new_facts,) = Redone::__Redone(tagcase_);
+                            let h2 = if linked {
+                                state_after(h, text, ambient)
+                            } else {
+                                the::<i64>(0i64)
+                            };
+                            let made2 = kayak_rt::heap_cons(car(hit), if summarized_p(form) {
                                 kayak_rt::heap_cons(car(memo_at(old, summary_key(car(fps)))), made)
                             } else {
                                 summary_kept(old, car(fps), form, sliced, made)
-                            }));
+                            });
+                            (v0, forms, texts, fps, r, found, made, h) = (v2, cdr(forms), cdr(texts), cdr(fps), reads_after(keyed_reads(kd), v2, ambient), onto(more, found), if linked {
+                                link_onto(old, h, car(fps), key, h2, words_of(map(show, more)), file, start, new_facts, kept, made2)
+                            } else {
+                                made2
+                            }, h2);
                             continue;
                         } else { kayak_rt::data::no_variant() }
                     } else { kayak_rt::data::no_variant() }
@@ -1563,8 +1790,31 @@ pub mod incremental_check {
                         })));
                         if Change::__is_Change(tagcase_) {
                             let (text, ambient,) = Change::__Change(tagcase_);
-                            (v0, forms, texts, fps, r, found, made) = (v2, cdr(forms), cdr(texts), cdr(fps), reads_after(keyed_reads(kd), v2, ambient), onto(more, found), kayak_rt::heap_cons(memo(key, text), summary_kept(old, car(fps), form, sliced, made)));
-                            continue;
+                            let h2 = if linked {
+                                state_after(h, text, ambient)
+                            } else {
+                                the::<i64>(0i64)
+                            };
+                            let made2 = kayak_rt::heap_cons(memo(key, text), summary_kept(old, car(fps), form, sliced, made));
+                            let made3 = if linked {
+                                link_onto(old, h, car(fps), key, h2, words_of(map(show, more)), file, start, leading(cv_facts(v2), i64_minus(size(cv_facts(v2)), size(cv_facts(v)))), kept, made2)
+                            } else {
+                                made2
+                            };
+                            if (linked && links_reach_p(old, h2, cdr(forms), cdr(fps))) {
+                                let tagcase_ = links_taken(old, h2, cdr(forms), cdr(fps), made3, nil::<Str>(), nil::<kayak_rt::data::DataAt<'static, Fact>>());
+                                if CheckedOut::__is_CheckedOut(tagcase_) {
+                                    let (c, fl, ff,) = CheckedOut::__CheckedOut(tagcase_);
+                                    let tagcase_ = c;
+                                    if CheckedMemo::__is_CheckedMemo(tagcase_) {
+                                        let (u, nf, made4,) = CheckedMemo::__CheckedMemo(tagcase_);
+                                        return Ok(checked_out(checked_memo(v2, onto(more, found), made4), fl, ff));
+                                    } else { kayak_rt::data::no_variant() }
+                                } else { kayak_rt::data::no_variant() }
+                            } else {
+                                (v0, forms, texts, fps, r, found, made, h) = (v2, cdr(forms), cdr(texts), cdr(fps), reads_after(keyed_reads(kd), v2, ambient), onto(more, found), made3, h2);
+                                continue;
+                            }
                         } else { kayak_rt::data::no_variant() }
                     } else { kayak_rt::data::no_variant() }
                 }
@@ -1753,7 +2003,7 @@ pub mod incremental_check {
     // `e`, if its memo is not found or it has no summary: `ctx` given, not
     // held by `whole`, which may then be pure and hold nothing that a
     // procedure held on another thread may not (C102: frozen bytes).
-    pub async fn check_program_memo_fps<C: Copy + 'static + kayak_rt::Trace>(forms0: Sexps, texts: Strings, fps: List<i64>, old: kayak_rt::data::DataAt<'static, Mindex>, ctx: C, whole: kayak_rt::Proc2<'static, C, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::suspend::Body<kayak_rt::data::DataAt<'static, Sexp>>>, runtime: bool, sliced: bool) -> Result<kayak_rt::data::DataAt<'static, CheckedMemo>, Unwind> {
+    pub async fn check_program_with<C: Copy + 'static + kayak_rt::Trace>(forms0: Sexps, texts: Strings, fps: List<i64>, old: kayak_rt::data::DataAt<'static, Mindex>, ctx: C, whole: kayak_rt::Proc2<'static, C, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::suspend::Body<kayak_rt::data::DataAt<'static, Sexp>>>, runtime: bool, sliced: bool, linked: bool, show: kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Typed>, Str>, kept: kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Fact>, bool>) -> Result<kayak_rt::data::DataAt<'static, CheckedOut>, Unwind> {
         let sr = kayak_rt::suspend::body(stubs_read(forms0, old, ctx, whole, nil::<kayak_rt::data::DataAt<'static, Sexp>>(), nil::<List<Str>>())).await?;
         let forms = sr.0;
         let empty = cv(nil::<kayak_rt::data::DataAt<'static, Bind>>(), nil::<kayak_rt::data::DataAt<'static, Dt>>(), nil::<kayak_rt::data::DataAt<'static, Alias>>(), nil::<kayak_rt::data::DataAt<'static, Effdef>>(), str_lit!("a type"), nil::<Str>(), str_lit!("the program"), 0i64, nil::<kayak_rt::data::DataAt<'static, Fact>>(), nil::<Str>(), 0i64, bempty(), nil::<kayak_rt::data::DataAt<'static, Bind>>());
@@ -1779,7 +2029,32 @@ pub mod incremental_check {
             } else { kayak_rt::data::no_variant() }
         };
         let v = with_binds(typed, prim_binds(typed));
-        Ok(kayak_rt::suspend::body(check_tops_memo(v, forms, texts, fps, old, ctx, whole, reads_start(v, cv_unnamed_fingerprint(v)), nil::<kayak_rt::data::DataAt<'static, Typed>>(), nil::<kayak_rt::data::DataAt<'static, Memo>>(), sliced)).await?)
+        Ok(kayak_rt::suspend::body(check_tops_memo(v, forms, texts, fps, old, ctx, whole, reads_start(v, cv_unnamed_fingerprint(v)), nil::<kayak_rt::data::DataAt<'static, Typed>>(), nil::<kayak_rt::data::DataAt<'static, Memo>>(), sliced, linked, if linked {
+            state_start(v)
+        } else {
+            the::<i64>(0i64)
+        }, show, kept)).await?)
+    }
+
+    pub async fn check_program_memo_fps<C: Copy + 'static + kayak_rt::Trace>(forms0: Sexps, texts: Strings, fps: List<i64>, old: kayak_rt::data::DataAt<'static, Mindex>, ctx: C, whole: kayak_rt::Proc2<'static, C, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::suspend::Body<kayak_rt::data::DataAt<'static, Sexp>>>, runtime: bool, sliced: bool) -> Result<kayak_rt::data::DataAt<'static, CheckedMemo>, Unwind> {
+        let tagcase_ = kayak_rt::suspend::body(check_program_with(forms0, texts, fps, old, ctx, whole, runtime, sliced, false, kayak_rt::as_proc(kayak_rt::closure1s((), |(), t: kayak_rt::data::DataAt<'static, Typed>| {
+            str_lit!("")
+        })), kayak_rt::as_proc(kayak_rt::closure1s((), |(), f: kayak_rt::data::DataAt<'static, Fact>| {
+            false
+        })))).await?;
+        if CheckedOut::__is_CheckedOut(tagcase_) {
+            let (c, fl, ff,) = CheckedOut::__CheckedOut(tagcase_);
+            Ok(c)
+        } else { kayak_rt::data::no_variant() }
+    }
+
+    // `check-program-memo-fps` linked (C700): what kc's `checked` text shows
+    // of each form, its found types (`show`) and the facts `kept`, in the
+    // form's link, and the forms after one checked anew not walked if links
+    // reach the end. Not of a KFX program, which `restrict` asks every fact
+    // of.
+    pub async fn check_program_linked<C: Copy + 'static + kayak_rt::Trace>(forms0: Sexps, texts: Strings, fps: List<i64>, old: kayak_rt::data::DataAt<'static, Mindex>, ctx: C, whole: kayak_rt::Proc2<'static, C, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::suspend::Body<kayak_rt::data::DataAt<'static, Sexp>>>, show: kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Typed>, Str>, kept: kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Fact>, bool>) -> Result<kayak_rt::data::DataAt<'static, CheckedOut>, Unwind> {
+        Ok(kayak_rt::suspend::body(check_program_with(forms0, texts, fps, old, ctx, whole, false, false, true, show, kept)).await?)
     }
 }
 

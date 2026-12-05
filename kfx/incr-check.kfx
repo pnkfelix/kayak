@@ -6,6 +6,11 @@
 
 (define-datatype checked-memo (checked-memo cv typeds memos))
 
+"A check, linked (C700): the check of the forms walked, then what kc's
+ `checked` text shows of the forms after them that links reached, not
+ walked: their found types' lines and their facts, newest first."
+(define-datatype checked-out (checked-out checked-memo strings facts))
+
 "What a form's check is keyed by besides its text (C384): the
  fingerprints of the bindings of each name asked for so far, and how many
  bindings each was of; the abbreviations' fingerprints by name, and the
@@ -434,7 +439,7 @@
 
       "A memo's change made again: the checker after the form, and the types found."
 
-      (define-datatype redone (redone cv typeds string))
+      (define-datatype redone (redone cv typeds string facts))
 
       (define change-applied (subr kfx (cv string (subr kfx (fact-rec) fact)) redone)
         (lambda (v text uncode)
@@ -457,7 +462,8 @@
                 (redone (cv (onto new-binds bs) ds als (onto new-effs es) here group f line (onto new-facts fs) tv at
                             (bix-adds ix (reverse new-binds)) (marks-adds mk (reverse new-binds)))
                         found
-                        (ambient-text new-effs new-facts)))))))
+                        (ambient-text new-effs new-facts)
+                        new-facts))))))
 
       "The context every form is checked in, before the first: its fingerprint."
 
@@ -596,7 +602,7 @@
                       (tagcase (car hit)
                         (memo (h text)
                           (tagcase (change-applied v text (if placed (lambda ((e fact-rec)) (code-fact-at file ss e)) (lambda ((e fact-rec)) (code-fact file start e))))
-                            (redone (v2 more ambient)
+                            (redone (v2 more ambient new-facts)
                               (check-items-memo v2 m (cdr its) old (reads-after r v2 ambient) (onto more found) (cons (car hit) made) src from positions end sliced)))))
                       (tagcase (check-item v m it)
                         (elab (v2 more)
@@ -688,11 +694,126 @@
                           (stubs-read (cdr forms) old ctx whole (cons (extract (car r) 1) acc) (onto (extract (car r) 2) labels))))
                     (stubs-read (cdr forms) old ctx whole (cons (car forms) acc) labels))))))
 
+      "Links (C700; docs/research/check-lookup.md, stage 1). The state the
+       forms before a form leave it, as a fingerprint (`state-after`), and
+       the form's own fingerprint key a link: its memo's key, the state after
+       it, and what of it kc's `checked` text shows (its found types, as
+       `show` writes them, a line; its facts that `kept` keeps, at offsets
+       from its start). So past a form checked anew, if links reach from the
+       state after it to the program's end, the forms after it are not
+       walked: their memos and summaries kept, nothing of them read but what
+       kc shows. A body edited, its interface the same, walks no form after
+       it."
+      (define link-key (subr kfx (i64 i64) i64)
+        (lambda (h fp) (fnv-i64 fp (fnv-i64 h (fnv-string "link" fnv-offset)))))
+
       (define-rec
-        (check-tops-memo (poly ((e effect) (c type)) (subr (maxeff kfx e) (cv sexps strings (listof i64 acyclic) mindex c (subr e (c sexp) sexp) reads typeds memos bool) checked-memo))
-          (lambda (v0 forms texts fps old ctx whole r found made sliced)
+        (space-before (subr kfx (string i64) i64)
+          (lambda (t i)
+            (cond ((i64<= i 0) 0)
+                  ((char=? (string-ref-i64 t (i64- i 1)) #\space) (i64- i 1))
+                  (else (space-before t (i64- i 1)))))))
+
+      (define state-after (subr kfx (i64 string string) i64)
+        (lambda (h text ambient)
+          "The state after a form whose memo's text is `text`, `h` the state
+           before it: the text's first line but its last two words, the
+           form's line and offset, which no later form's key reads; and what
+           of its change no name reaches (`ambient`). Its other facts are no
+           later form's."
+          (let ((nl (char-from-memo text 0 (string-length-i64 text) #\newline)))
+            (fnv-string ambient (fnv-string (substring text 0 (i64->int (space-before text (space-before text nl)))) h)))))
+
+      (define state-start (subr kfx (cv) i64)
+        (lambda (v)
+          "The state before the first form: `cv-unnamed-fingerprint`'s, and
+           every abbreviation, which a key reads by name."
+          (fnv-strings (map (lambda ((a alias)) (tagcase a (alias (n ps body) (string-append (quoted n) (string-append (quoted-all ps) (show-sexp body))))))
+                            (cv-aliases v))
+                       (cv-unnamed-fingerprint v))))
+
+      (define-rec
+        (kept-codes (subr kfx (string i64 facts (subr kfx (fact) bool) strings) strings)
+          (lambda (file start fs kept acc)
+            (cond ((null? fs) (reverse acc))
+                  ((kept (car fs)) (kept-codes file start (cdr fs) kept (cons (fact-code file start (car fs)) acc)))
+                  (else (kept-codes file start (cdr fs) kept acc))))))
+
+      (define link-onto (subr kfx (mindex i64 i64 i64 i64 string string i64 facts (subr kfx (fact) bool) memos) memos)
+        (lambda (old h fp key h2 found file start block kept made)
+          "`made` with the link of the form of fingerprint `fp` after state
+           `h`: the last check's if it made one, else made, its facts
+           `block`'s that `kept` keeps."
+          (let* ((k (link-key h fp)) (had (memo-at old k)))
+            (cons (if (null? had)
+                      (memo k (string-list-append (cons (i64->string key) (cons " " (cons (i64->string h2) (cons "\n" (cons found (cons "\n" (kept-codes file start block kept nil)))))))))
+                      (car had))
+                  made))))
+
+      (define link-main (subr kfx (string) i64)
+        (lambda (t) (decimal-at t 0 (char-from-memo t 0 (string-length-i64 t) #\space))))
+
+      (define link-next (subr kfx (string) i64)
+        (lambda (t)
+          (let* ((n (string-length-i64 t)) (sp (char-from-memo t 0 n #\space)))
+            (decimal-at t (i64+ sp 1) (char-from-memo t (i64+ sp 1) n #\newline)))))
+
+      (define link-found (subr kfx (string) string)
+        (lambda (t)
+          (let* ((n (string-length-i64 t)) (a (char-from-memo t 0 n #\newline)) (b (char-from-memo t (i64+ a 1) n #\newline)))
+            (substring t (i64->int (i64+ a 1)) (i64->int b)))))
+
+      (define link-facts (subr kfx (string string i64) facts)
+        (lambda (t file start)
+          (let* ((n (string-length-i64 t)) (a (char-from-memo t 0 n #\newline)) (b (char-from-memo t (i64+ a 1) n #\newline)))
+            (map (lambda ((r fact-rec)) (code-fact file start r)) (reverse (fact-records t (i64+ b 1) n nil))))))
+
+      (define-rec
+        (links-reach? (subr kfx (mindex i64 sexps (listof i64 acyclic)) bool)
+          (lambda (old h forms fps)
+            "Whether from state `h` a link reaches each of `forms` in turn,
+             and each link's memo is `old`'s: none of a module, which is
+             walked always."
+            (cond ((null? forms) #t)
+                  ((or (null? fps) (module-def? (car forms))) #f)
+                  (else
+                   (let ((l (memo-at old (link-key h (car fps)))))
+                     (and (not (null? l))
+                          (tagcase (car l)
+                            (memo (k t)
+                              (and (not (null? (memo-at old (link-main t))))
+                                   (links-reach? old (link-next t) (cdr forms) (cdr fps))))))))))))
+
+      (define-rec
+        (links-taken (subr kfx (mindex i64 sexps (listof i64 acyclic) memos strings facts) checked-out)
+          (lambda (old h forms fps made fl ff)
+            "The forms links reach (`links-reach?` first), each's link, memo
+             and summary onto `made`; its found types' line and its facts,
+             newest first, onto `fl` and `ff`. The check's own result is
+             the caller's: these are made into it there."
             (if (null? forms)
-                (checked-memo v0 found made)
+                (checked-out (checked-memo (cv nil nil nil nil "" nil "" 0 nil nil 0 (bempty) nil) nil made) fl ff)
+                (let ((form (car forms))
+                      (l (car (memo-at old (link-key h (car fps))))))
+                  (tagcase l
+                    (memo (k t)
+                      (let ((found (link-found t)))
+                        (links-taken old (link-next t) (cdr forms) (cdr fps)
+                                     (cons l (cons (car (memo-at old (link-main t)))
+                                                   (if (summarized? form)
+                                                       (cons (car (memo-at old (summary-key (car fps)))) made)
+                                                       (summary-kept old (car fps) form #f made))))
+                                     (if (string=? found "") fl (cons found fl))
+                                     (onto (link-facts t (datum-file form) (datum-pos form)) ff))))))))))
+
+      (define-rec
+        (check-tops-memo (poly ((e effect) (c type)) (subr (maxeff kfx e) (cv sexps strings (listof i64 acyclic) mindex c (subr e (c sexp) sexp) reads typeds memos bool bool i64 (subr kfx (typed) string) (subr kfx (fact) bool)) checked-out))
+          (lambda (v0 forms texts fps old ctx whole r found made sliced linked h show kept)
+            "`linked`: links made and followed (C700), `h` the state before
+             the first of `forms`; not past a module, which leaves no state
+             a link may name."
+            (if (null? forms)
+                (checked-out (checked-memo v0 found made) nil nil)
                 (let* ((v (toplevel-marked v0))
                        (form (car forms))
                        (file (datum-file form))
@@ -727,19 +848,21 @@
                                  (checked-memo (done items-found made2)
                                    (tagcase (module-finish p (elab done items-found))
                                      (elab (v2 more)
-                                       (check-tops-memo (at v2 "" nil) (cdr forms) (cdr texts) (cdr fps) old ctx whole (reads-anew r v2 (ambient-of v v2)) (onto more found) made2 sliced)))))))
-                           (else other (check-tops-memo v (cdr forms) (cdr texts) (cdr fps) old ctx whole r found made sliced))))
+                                       (check-tops-memo (at v2 "" nil) (cdr forms) (cdr texts) (cdr fps) old ctx whole (reads-anew r v2 (ambient-of v v2)) (onto more found) made2 sliced #f (the i64 0) show kept)))))))
+                           (else other (check-tops-memo v (cdr forms) (cdr texts) (cdr fps) old ctx whole r found made sliced #f (the i64 0) show kept))))
                         ((not (null? hit))
                          (tagcase (car hit)
-                           (memo (h text)
+                           (memo (mh text)
                              (tagcase (change-applied v text (lambda ((e fact-rec)) (code-fact file start e)))
-                               (redone (v2 more ambient)
-                                 (check-tops-memo v2 (cdr forms) (cdr texts) (cdr fps) old ctx whole (reads-after (keyed-reads kd) v2 ambient) (onto more found)
-                                                  (cons (car hit) (if (summarized? form) (cons (car (memo-at old (summary-key (car fps)))) made) (summary-kept old (car fps) form sliced made)))
-                                                  sliced))))))
+                               (redone (v2 more ambient new-facts)
+                                 (let* ((h2 (if linked (state-after h text ambient) (the i64 0)))
+                                        (made2 (cons (car hit) (if (summarized? form) (cons (car (memo-at old (summary-key (car fps)))) made) (summary-kept old (car fps) form sliced made)))))
+                                   (check-tops-memo v2 (cdr forms) (cdr texts) (cdr fps) old ctx whole (reads-after (keyed-reads kd) v2 ambient) (onto more found)
+                                                    (if linked (link-onto old h (car fps) key h2 (words-of (map show more)) file start new-facts kept made2) made2)
+                                                    sliced linked h2 show kept)))))))
                         ;; A stub whose memo is not found: the form, whole (C697).
                         ((summarized? form)
-                         (check-tops-memo v0 (cons (whole ctx form) (cdr forms)) texts fps old ctx whole r found made sliced))
+                         (check-tops-memo v0 (cons (whole ctx form) (cdr forms)) texts fps old ctx whole r found made sliced linked h show kept))
                         (else
                          (let* ((done (if (untyped? form)
                                           (tagcase form
@@ -752,8 +875,22 @@
                              (elab (v2 more)
                                (tagcase (change-of v v2 more (lambda ((x fact)) (fact-code file start x)))
                                  (change (text ambient)
-                                   (check-tops-memo v2 (cdr forms) (cdr texts) (cdr fps) old ctx whole (reads-after (keyed-reads kd) v2 ambient) (onto more found)
-                                                    (cons (memo key text) (summary-kept old (car fps) form sliced made)) sliced))))))))))))))
+                                   (let* ((h2 (if linked (state-after h text ambient) (the i64 0)))
+                                          (made2 (cons (memo key text) (summary-kept old (car fps) form sliced made)))
+                                          (made3 (if linked
+                                                     (link-onto old h (car fps) key h2 (words-of (map show more)) file start
+                                                                (leading (cv-facts v2) (i64- (size (cv-facts v2)) (size (cv-facts v)))) kept made2)
+                                                     made2)))
+                                     ;; Checked anew: if links reach the end from here, the
+                                     ;; forms after it are as the last check left them.
+                                     (if (and linked (links-reach? old h2 (cdr forms) (cdr fps)))
+                                         (tagcase (links-taken old h2 (cdr forms) (cdr fps) made3 nil nil)
+                                           (checked-out (c fl ff)
+                                             (tagcase c
+                                               (checked-memo (u nf made4)
+                                                 (checked-out (checked-memo v2 (onto more found) made4) fl ff)))))
+                                         (check-tops-memo v2 (cdr forms) (cdr texts) (cdr fps) old ctx whole (reads-after (keyed-reads kd) v2 ambient) (onto more found)
+                                                          made3 sliced linked h2 show kept))))))))))))))))
 
     (hide
       "Where a datum that begins at offset `i` of `t` ends, before `q`, the
@@ -848,9 +985,9 @@
      `e`, if its memo is not found or it has no summary: `ctx` given, not
      held by `whole`, which may then be pure and hold nothing that a
      procedure held on another thread may not (C102: frozen bytes)."
-    (define check-program-memo-fps (poly ((e effect) (c type)) (subr (maxeff kfx e) (sexps strings (listof i64 acyclic) mindex c (subr e (c sexp) sexp) bool bool) checked-memo))
+    (define check-program-with (poly ((e effect) (c type)) (subr (maxeff kfx e) (sexps strings (listof i64 acyclic) mindex c (subr e (c sexp) sexp) bool bool bool (subr kfx (typed) string) (subr kfx (fact) bool)) checked-out))
       (plambda ((e effect) (c type))
-      (lambda (forms0 texts fps old ctx whole runtime sliced)
+      (lambda (forms0 texts fps old ctx whole runtime sliced linked show kept)
         ;; Each stub's summary read, or the form made whole (C697): the
         ;; passes before the forms' run see no stub's form, its labels
         ;; `shapes-apart`'s.
@@ -863,4 +1000,20 @@
                (named (tagcase start (cv (bs ds als es here group file line fs tv at ix mk) (cv bs (datatype-names start forms nil) als es here group file line fs tv at ix mk))))
                (typed (tagcase named (cv (bs ds als es here group file line fs tv at ix mk) (cv bs (declare-datatypes named forms nil) als es here group file line fs tv at ix mk))))
                (v (with-binds typed (prim-binds typed))))
-          (check-tops-memo v forms texts fps old ctx whole (reads-start v (cv-unnamed-fingerprint v)) nil nil sliced)))))))
+          (check-tops-memo v forms texts fps old ctx whole (reads-start v (cv-unnamed-fingerprint v)) nil nil sliced linked (if linked (state-start v) (the i64 0)) show kept)))))
+
+    (define check-program-memo-fps (poly ((e effect) (c type)) (subr (maxeff kfx e) (sexps strings (listof i64 acyclic) mindex c (subr e (c sexp) sexp) bool bool) checked-memo))
+      (plambda ((e effect) (c type))
+      (lambda (forms0 texts fps old ctx whole runtime sliced)
+        (tagcase (check-program-with forms0 texts fps old ctx whole runtime sliced #f (lambda ((t typed)) "") (lambda ((f fact)) #f))
+          (checked-out (c fl ff) c)))))
+
+    "`check-program-memo-fps` linked (C700): what kc's `checked` text shows
+     of each form, its found types (`show`) and the facts `kept`, in the
+     form's link, and the forms after one checked anew not walked if links
+     reach the end. Not of a KFX program, which `restrict` asks every fact
+     of."
+    (define check-program-linked (poly ((e effect) (c type)) (subr (maxeff kfx e) (sexps strings (listof i64 acyclic) mindex c (subr e (c sexp) sexp) (subr kfx (typed) string) (subr kfx (fact) bool)) checked-out))
+      (plambda ((e effect) (c type))
+      (lambda (forms0 texts fps old ctx whole show kept)
+        (check-program-with forms0 texts fps old ctx whole #f #f #t show kept))))))

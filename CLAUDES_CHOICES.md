@@ -22797,3 +22797,30 @@ other (`first-clash`, `mangle`, `mangled-length`): quadratic.
 - tests/kfx-stricter/mangled-alike-params.kfx: two parameters of one
   lambda mangled alike, the pairwise path; mangled-alike.kfx was a
   parameter against the scope.
+
+## C700. The check's forms after one checked anew found by links, not walked (2026-12-05)
+
+TODO §75's C5, stage 1 (docs/research/check-lookup.md). The check
+replayed every unchanged form after an edited one, decoding its memo, to
+end with the whole program's types and facts, which kc's `checked` text
+shows.
+- **A link a form** (incr-check.kfx, `link-onto`): a memo keyed by the
+  state before the form, as a fingerprint, and the form's fingerprint. Of
+  its memo's key, the state after it (`state-after`: the memo's first
+  line but its line and offset, and its ambient text), and what kc shows
+  of it: its found types, a line written by kc's `typed-shown`, and its
+  facts kc's `index-fact?` keeps, at offsets from its start. By content,
+  not position: a form put in breaks only the links of those whose state
+  it changes.
+- **Past a form checked anew**, if links reach the end from the state
+  after it (`links-reach?`, each one's memo present), `links-taken`
+  carries each form's link, memo and summary, and its line and facts,
+  newest first. kc puts those before the walked part's (`checked-out`), as
+  the walk would order them.
+- **Not** for a KFX-language file (`restrict` asks every fact) nor past a
+  module; kfx itself keeps `check-program-memo-fps`, now
+  `check-program-with` unlinked.
+- `redone` gives the form's new facts too (`change-applied`), for its link.
+- **Measured**: a body edit's walk 9.8% → 6.3% of the run, `reads-key`
+  3.1% → 1.1%; ~5 ms of a body edit, the prefix's replay left (stage 2).
+  kc-steps: 414 programs, 0 wrong.

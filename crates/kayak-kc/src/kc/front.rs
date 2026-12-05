@@ -5352,23 +5352,43 @@ pub mod kc_front {
         kayak_rt::data::data_heap::<CheckOutcome, 0>((f0,))
     }
 
-    pub fn check_outcome_of(path: Str, forms: Sexps, texts: Strings, fps: List<i64>, old: kayak_rt::data::DataAt<'static, Mindex>, gs: List<Dbytes>, whole: kayak_rt::Proc2s<'static, List<Dbytes>, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::data::DataAt<'static, Sexp>>) -> kayak_rt::data::DataAt<'static, CheckOutcome> {
-        let tagcase_ = kayak_rt::suspend::block(kayak_rt::suspend::body(incremental_check::check_program_memo_fps(forms, texts, fps, old, gs, kayak_rt::closure2((whole,), |(whole,), a__0, a__1| kayak_rt::suspend::body(async move { Ok((whole).call(a__0, a__1)) })), false, false))).unwrap_or_else(|u| unreachable_unwind(u));
-        if CheckedMemo::__is_CheckedMemo(tagcase_) {
-            let (done, found, made,) = CheckedMemo::__CheckedMemo(tagcase_);
-            if string_eq_p(kc_language(path), str_lit!("kfx")) {
-                restrictions::restrict(forms, cv_facts(done))
-            } else {
-                ()
-            };
-            check_passed(words_of(append(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), t: kayak_rt::data::DataAt<'static, Typed>| {
-                let tagcase_ = t;
-                if Typed::__is_Typed(tagcase_) {
-                    let (n, ty,) = Typed::__Typed(tagcase_);
-                    string_list_append(kayak_rt::heap_cons(str_lit!("("), kayak_rt::heap_cons(n, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(kc_datum(ty), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))))
-                } else { kayak_rt::data::no_variant() }
-            })), found), check_indices(cv_facts(done), nil::<Str>()))), made)
+    // Whether `check-indices` shows a fact (C700: a link keeps those alone).
+    pub fn index_fact_p(f: kayak_rt::data::DataAt<'static, Fact>) -> bool {
+        let tagcase_ = f;
+        if Fact::__is_Fact(tagcase_) {
+            let (file, pos, what,) = Fact::__Fact(tagcase_);
+            (has_prefix_p(what, str_lit!("shared ")) || has_prefix_p(what, str_lit!("extract-index ")) || string_eq_p(what, str_lit!("vcall")) || has_prefix_p(what, str_lit!("with-spec ")) || has_prefix_p(what, str_lit!("with-names ")) || has_prefix_p(what, str_lit!("module-arg ")) || has_prefix_p(what, str_lit!("module-had ")) || has_prefix_p(what, str_lit!("module-made ")))
         } else { kayak_rt::data::no_variant() }
+    }
+
+    #[inline]
+    pub fn typed_shown(t: kayak_rt::data::DataAt<'static, Typed>) -> Str {
+        let tagcase_ = t;
+        if Typed::__is_Typed(tagcase_) {
+            let (n, ty,) = Typed::__Typed(tagcase_);
+            string_list_append(kayak_rt::heap_cons(str_lit!("("), kayak_rt::heap_cons(n, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(kc_datum(ty), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))))
+        } else { kayak_rt::data::no_variant() }
+    }
+
+    pub fn check_outcome_of(path: Str, forms: Sexps, texts: Strings, fps: List<i64>, old: kayak_rt::data::DataAt<'static, Mindex>, gs: List<Dbytes>, whole: kayak_rt::Proc2s<'static, List<Dbytes>, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::data::DataAt<'static, Sexp>>) -> kayak_rt::data::DataAt<'static, CheckOutcome> {
+        if string_eq_p(kc_language(path), str_lit!("kfx")) {
+            let tagcase_ = kayak_rt::suspend::block(kayak_rt::suspend::body(incremental_check::check_program_memo_fps(forms, texts, fps, old, gs, kayak_rt::closure2((whole,), |(whole,), a__0, a__1| kayak_rt::suspend::body(async move { Ok((whole).call(a__0, a__1)) })), false, false))).unwrap_or_else(|u| unreachable_unwind(u));
+            if CheckedMemo::__is_CheckedMemo(tagcase_) {
+                let (done, found, made,) = CheckedMemo::__CheckedMemo(tagcase_);
+                restrictions::restrict(forms, cv_facts(done));
+                check_passed(words_of(append(map(kayak_rt::as_proc(typed_shown), found), check_indices(cv_facts(done), nil::<Str>()))), made)
+            } else { kayak_rt::data::no_variant() }
+        } else {
+            let tagcase_ = kayak_rt::suspend::block(kayak_rt::suspend::body(incremental_check::check_program_linked(forms, texts, fps, old, gs, kayak_rt::closure2((whole,), |(whole,), a__0, a__1| kayak_rt::suspend::body(async move { Ok((whole).call(a__0, a__1)) })), kayak_rt::as_proc(typed_shown), kayak_rt::as_proc(index_fact_p)))).unwrap_or_else(|u| unreachable_unwind(u));
+            if CheckedOut::__is_CheckedOut(tagcase_) {
+                let (c, fl, ff,) = CheckedOut::__CheckedOut(tagcase_);
+                let tagcase_ = c;
+                if CheckedMemo::__is_CheckedMemo(tagcase_) {
+                    let (done, found, made,) = CheckedMemo::__CheckedMemo(tagcase_);
+                    check_passed(words_of(append(fl, append(map(kayak_rt::as_proc(typed_shown), found), check_indices(append(ff, cv_facts(done)), nil::<Str>())))), made)
+                } else { kayak_rt::data::no_variant() }
+            } else { kayak_rt::data::no_variant() }
+        }
     }
 
     /// Each product's field the checker found by its label (C545,
