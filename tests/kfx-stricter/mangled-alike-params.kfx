@@ -1,0 +1,4 @@
+"Two names that are one in Rust, both bound by one form: the parameters
+ `ok?` and `ok-p` (both `ok_p`; C699, found by their manglings sorted)."
+(define-effect kfx (maxeff (read @globals) spin))
+(define f (subr kfx (i64 i64) i64) (lambda (ok? ok-p) (i64+ ok? ok-p)))

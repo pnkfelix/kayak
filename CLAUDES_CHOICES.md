@@ -22769,3 +22769,29 @@ spare nothing while every form is still read and made.
   index, C686: by name would leave them), a non-plain program (modules,
   macros); the check's own replay of each form's memo (`change-applied`
   reading its text, the memos' index of twice as many memos, §74).
+
+## C699. Names mangled alike found by sorting, not each against every other (2026-12-05)
+
+The user: "Then start in C1 and C5, in that order" (TODO §75; C1 there is
+the standard scope made once). Ten profiled body edits of plain 1000 put
+C1's cost elsewhere than §75 said: `prim-binds`' reading is ~0.7 ms (the
+~4.6 ms more charged to it is a collection that happens to start in it),
+while `with-binds` was ~7 ms of the check's own time, nearly all of it
+`mangled-clash` of each of the standard scope's ~500 names against every
+other (`first-clash`, `mangle`, `mangled-length`): quadratic.
+- **`binds-mangled-alike?`** (check.kfx): each of the names' mangling, a
+  space and the name, sorted once (`sorted-strings`; a space sorts before
+  any mangling's character, so one mangling's are neighbours), and two
+  neighbours of one mangling, other names, one `might-clash?`, as
+  `mangled-clash` asks. Only then the walk as before, which names the
+  pair: the refusal's words are the same, and a list of fewer than two
+  is never sorted.
+- **Not** the standard scope kept in the database or made once a
+  process: reading it is cheap, and `kc build` is a process an edit.
+- **Measured** (plain 1000, six body edits alternated): queries 136–145 →
+  109–118 ms, more than the profile's 7 ms (a cold build's queries 569 →
+  358 ms), so `with-binds` of long lists met elsewhere too; pre-check 40 s
+  against its 60 s mean.
+- tests/kfx-stricter/mangled-alike-params.kfx: two parameters of one
+  lambda mangled alike, the pairwise path; mangled-alike.kfx was a
+  parameter against the scope.

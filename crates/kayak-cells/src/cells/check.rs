@@ -16495,6 +16495,44 @@ pub fn remove_bind(b: kayak_rt::data::DataAt<'static, Bind>, bs: Binds) -> Binds
     }
 }
 
+/// Of `ks`, each a name's mangling, a space and the name, sorted (a
+/// space before any mangling's character, so one mangling's are
+/// together): whether two neighbours are two names mangled alike, one
+/// of which `might-clash?`, as `mangled-clash` asks it.
+pub fn alike_neighbours_p(mut ks: List<Str>) -> bool {
+    loop {
+        if (null_p(ks) || null_p(cdr(ks))) {
+            return false;
+        } else {
+            let (a, b) = (text_split(car(ks), ' '), text_split(car(cdr(ks)), ' '));
+            if (string_eq_p(car(a), car(b)) && not(string_eq_p(car(cdr(a)), car(cdr(b)))) && (might_clash_p(car(cdr(a))) || might_clash_p(car(cdr(b))))) {
+                return true;
+            } else {
+                ks = cdr(ks);
+                continue;
+            }
+        }
+    }
+}
+
+/// Whether two of `bs` may be one name in Rust (C699): their manglings
+/// sorted, once each, rather than each mangled against every other, as
+/// `mangled-clash` of each would (the standard scope's ~500 names, ~7 ms
+/// a check); if so, `mangled-clash` says which, as before.
+pub fn binds_mangled_alike_p(bs: Binds) -> bool {
+    (not(null_p(bs)) && not(null_p(cdr(bs))) && alike_neighbours_p(sorted_strings(concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), b: kayak_rt::data::DataAt<'static, Bind>| {
+        let tagcase_ = b;
+        if Bind::__is_Bind(tagcase_) {
+            let (n, sc, w,) = Bind::__Bind(tagcase_);
+            if (has_prefix_p(n, str_lit!("%")) || has_char_in_p(n, ' ')) {
+                nil::<Str>()
+            } else {
+                the::<Strings>(kayak_rt::heap_cons(string_append(mangle(n), string_append(str_lit!(" "), n)), kayak_rt::nil()))
+            }
+        } else { kayak_rt::data::no_variant() }
+    })), bs)))))
+}
+
 /// `v` with the names `more` binds; none with a `_`: KFX writes `-`, and
 /// every Rust name kfx and kayak-rt write that a KFX name could meet has
 /// a `_` (`i64_plus`, `tagcase_`), so none is ever hidden.
@@ -16524,13 +16562,17 @@ pub fn with_binds(v: kayak_rt::data::DataAt<'static, Cv>, more: Binds) -> kayak_
                 let (n, sc, w,) = Bind::__Bind(tagcase_);
                 scope_mangled_clash(n, v)
             } else { kayak_rt::data::no_variant() }
-        })), more)), concat(map(kayak_rt::as_proc(kayak_rt::closure1s((more,), |(more,), b: kayak_rt::data::DataAt<'static, Bind>| {
-            let tagcase_ = b;
-            if Bind::__is_Bind(tagcase_) {
-                let (n, sc, w,) = Bind::__Bind(tagcase_);
-                mangled_clash(n, remove_bind(b, more))
-            } else { kayak_rt::data::no_variant() }
-        })), more)));
+        })), more)), if binds_mangled_alike_p(more) {
+            concat(map(kayak_rt::as_proc(kayak_rt::closure1s((more,), |(more,), b: kayak_rt::data::DataAt<'static, Bind>| {
+                let tagcase_ = b;
+                if Bind::__is_Bind(tagcase_) {
+                    let (n, sc, w,) = Bind::__Bind(tagcase_);
+                    mangled_clash(n, remove_bind(b, more))
+                } else { kayak_rt::data::no_variant() }
+            })), more))
+        } else {
+            nil::<Str>()
+        });
         if not(null_p(clash)) {
             match refuse(v, string_append(str_lit!("two names that are one in Rust: "), car(clash))) {}
         } else {
