@@ -2455,13 +2455,13 @@ pub mod incremental_check {
 
     // The passes before the forms of a whole program (C713), as the whole
     // check runs them (`check-program-with`): its refusal, if one refuses,
-    // an `error`; else nothing. Of every form, not those that declare types
-    // alone: `shapes-apart` compares every form's labels.
-    pub fn program_passes(forms: Sexps) -> () {
+    // an `error`; else nothing. Of the forms that declare types, and every
+    // form's labels (`form-labels`), which `shapes-apart` compares (C714).
+    pub fn program_passes(forms: Sexps, labels: List<Strings>) -> () {
         let empty = cv(nil::<kayak_rt::data::DataAt<'static, Bind>>(), nil::<kayak_rt::data::DataAt<'static, Dt>>(), nil::<kayak_rt::data::DataAt<'static, Alias>>(), nil::<kayak_rt::data::DataAt<'static, Effdef>>(), str_lit!("a type"), nil::<Str>(), str_lit!("the program"), 0i64, nil::<kayak_rt::data::DataAt<'static, Fact>>(), nil::<Str>(), 0i64, bempty(), nil::<kayak_rt::data::DataAt<'static, Bind>>());
         let declared = declare_types(empty, forms, nil::<kayak_rt::data::DataAt<'static, Alias>>());
         let start = cv(nil::<kayak_rt::data::DataAt<'static, Bind>>(), nil::<kayak_rt::data::DataAt<'static, Dt>>(), declared, nil::<kayak_rt::data::DataAt<'static, Effdef>>(), str_lit!("a type"), nil::<Str>(), str_lit!("the program"), 0i64, nil::<kayak_rt::data::DataAt<'static, Fact>>(), nil::<Str>(), 0i64, bempty(), nil::<kayak_rt::data::DataAt<'static, Bind>>());
-        let types = type_names_free_with(start, forms, nil::<List<Str>>());
+        let types = type_names_free_with(start, forms, labels);
         let named = {
             let tagcase_ = start;
             if Cv::__is_Cv(tagcase_) {
@@ -2478,6 +2478,13 @@ pub mod incremental_check {
         };
         let v = with_binds(typed, prim_binds(typed));
         ()
+    }
+
+    // A form's labels, as `shapes-apart` compares them (C714): of each
+    // product and sum it writes.
+    #[inline]
+    pub fn form_labels(f: kayak_rt::data::DataAt<'static, Sexp>) -> List<Strings> {
+        label_lists(kayak_rt::heap_cons(f, kayak_rt::nil()))
     }
 
     // A verdict's found types, and its facts at form `f`'s place (C710).

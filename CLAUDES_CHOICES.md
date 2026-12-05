@@ -23142,3 +23142,34 @@ C710's comparison did not reach (only a check that passed was compared).
   a type error in a later form, an unbound name: the same message.
 - `pcheck` reads every form (its labels, for `shapes-apart`): O(forms)
   an edit, as `ptypes` is; its value the same, nothing after it runs.
+
+## C714. `checked` of the forms' queries, under `--forms-check`; not yet the default (2026-12-05)
+
+The plan's third step: `checked` made of the forms' queries, no walk, no
+memos. Correct, and compared; but slower than the walk with its links, so
+behind a flag until the database verifies a node for less.
+- **`--forms-check`** (kc; `db-forms-check!`): `q-checked` of a program a
+  query checks alone gives `forms-checked`: `pcheck`'s refusal, else the
+  first form's in order refused alone, else `(ok ...)` of each form's
+  `fshown PATH K` (its found types and facts' indices as kc writes them,
+  made once its `fcheck` is), the last form's first, as the whole check
+  orders them. Not under `--scope-compare`, which makes both and compares.
+- **The program's queries of the forms' own** (so a body edit runs none of
+  them): `fpre PATH K` (whether a query checks the form alone, whether it
+  declares a type, its labels); `pplain`, `ptypes`, `pcheck` of the
+  forms' `fpre`s; `program-passes` given the labels (`form-labels`).
+  **`ckeys PATH`**, the forms' keys in order, an input of the loaders (the
+  plain loader's: the last load's, but the forms made, as many, or more at
+  the end). A form that defines nothing is keyed `#I`, its place (a body
+  edited keeps it; two alike are two).
+- **Found by the comparison**: the refused form taken last, not first; the
+  forms' facts in the wrong order; the plain loader's keys after the forms
+  made taken from the list's start. kc-steps `--scope-compare`: no
+  difference; `--forms-check`: every answer right (its 17 are the lists of
+  bodies that ran).
+- **Measured, `--forms-check`**: a body edit runs `fpre`, `fcheck`,
+  `fshown` (and `fiface`), no program query. But the queries take ~120 ms
+  at plain 1000 (the walk's ~100) and ~480 at 5000 (~400): `checked`
+  verifies each form's `fcheck` and `fshown`, and `pplain`/`pcheck`
+  each form's `fpre`, ~25 µs a node (`db-made-current`, `lazy-node!`).
+  The database's verifying a node is now what the check costs.

@@ -215,7 +215,9 @@
              ;; keys' prefix: a whole save drops its others.
              (memo-live (ref (listof memo-live acyclic) @q))
              ;; Whether kc's check compares each form's own scope's (C708).
-             (scope-compare (ref bool @q))))
+             (scope-compare (ref bool @q))
+             ;; Whether kc's `checked` is its forms' queries' (C714).
+             (forms-check (ref bool @q))))
 
 "What runs a query: given the database and a key, its value."
 "What a query's body gives (C661): its value as text, or as a datum.
@@ -1782,6 +1784,9 @@
  scope too, the two compared."
 (define db-scope-compare! (subr qe (db) unit) (lambda (d) (set (extract d scope-compare) #t)))
 (define db-scope-compare? (subr qe (db) bool) (lambda (d) (get (extract d scope-compare))))
+"kc's `--forms-check` (C714): `checked` made of the forms' queries."
+(define db-forms-check! (subr qe (db) unit) (lambda (d) (set (extract d forms-check) #t)))
+(define db-forms-check? (subr qe (db) bool) (lambda (d) (get (extract d forms-check))))
 "The keys whose bodies ran, the newest first: so that a test can say what
  an edit made run again, and what it spared."
 (define db-ran (subr qe (db) sexps) (lambda (d) (get (extract d ran))))
@@ -1852,7 +1857,8 @@
              (fresh (the (ref pmap @q) (new (pm-none))))
              (memos (the (ref mindex @q) (new (mi-none))))
              (memo-live (the (ref (listof memo-live acyclic) @q) (new nil)))
-             (scope-compare (the (ref bool @q) (new #f))))))
+             (scope-compare (the (ref bool @q) (new #f)))
+             (forms-check (the (ref bool @q) (new #f))))))
 
 (define db-revision (subr qe (db) i64) (lambda (d) (get (extract d rev))))
 

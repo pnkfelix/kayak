@@ -1717,25 +1717,30 @@
      where it is in its form, so that a form moved is a form unchanged; of
      the files `loaded` too, whose nodes a program's forms have."
     (define-rec
+  (kc-keys-of (subr kfx (sexps i64 (listof string acyclic)) (listof string acyclic))
+    (lambda (forms i acc)
+      (if (null? forms) (reverse acc) (kc-keys-of (cdr forms) (i64+ i 1) (cons (extract (kc-check-key (car forms) i) 1) acc))))))
+
+(define-rec
   (kc-unset-cnames! (subr qe (db string (listof string acyclic)) unit)
     (lambda (d path ns)
       (if (null? ns) #u (begin (db-set! d (key2 "cname" path (car ns)) "" 0) (kc-unset-cnames! d path (cdr ns)))))))
 
 "The check's key of a form (C711): the first name it defines, as its
- text says (`defined-names`), else `#FP`, its fingerprint's; its names,
- none of a form not one item."
+ text says (`defined-names`), else `#I`, its place (C714: a body edited
+ keeps it); its names, none of a form not one item."
 (define kc-check-key (subr kfx (sexp i64) (tupleof string (listof string acyclic)))
-  (lambda (f fp)
+  (lambda (f i)
     (let* ((ys (import-items (list f)))
            (ns (if (and (not (null? ys)) (null? (cdr ys))) (with incremental-check (defined-names (car ys))) nil)))
-      (tuple (if (null? ns) (string-append "#" (i64->string fp)) (car ns)) ns))))
+      (tuple (if (null? ns) (string-append "#" (i64->string i)) (car ns)) ns))))
 
 "A form's keys for the check as queries a form (C711): `ck PATH K` its
  fingerprint, `cpos PATH K` its place, and `cname PATH NAME` of each name
  it defines, its key: each set where new."
 (define kc-set-ckeys! (subr qe (db string sexp i64 i64) unit)
   (lambda (d path f fp i)
-    (let* ((kn (kc-check-key f fp)) (k (extract kn 1)))
+    (let* ((kn (kc-check-key f i)) (k (extract kn 1)))
       (begin
         (db-set! d (key2 "ck" path k) (i64->string fp) 0)
         (db-set! d (key2 "cpos" path k) (i64->string i) 0)
@@ -1800,12 +1805,15 @@
                        ;; Every name the forms define (C711), a name no longer
                        ;; defined its `cname` emptied.
                        (names (concat (map (lambda ((f sexp)) (extract (kc-check-key f 0) 2)) forms)))
+                       ;; Their keys in order (C714): what `checked` is put together of.
+                       (cks (kc-keys-of forms 0 nil))
                        (cn (db-node d (key1 "cnames" path)))
                        (named (nset-of names))
                        (gone (if (null? cn) nil (filter (lambda ((x string)) (not (in-nset? x named))) (text-split (node-value d (car cn)) #\space)))))
                   (begin
                     (kc-unset-cnames! d path gone)
                     (db-set! d (key1 "cnames" path) (words-of names) 0)
+                    (db-set! d (key1 "ckeys" path) (words-of cks) 0)
                     (db-set-data! d (key1 "checks" path) (lst (cons (num (size forms) "" 0) fps) "" 0 0) 0))))
             ;; Each form's inputs, where its summary changed (C665).
             ;; The last summaries as data (C685: as their bytes, read back).
@@ -2176,6 +2184,21 @@
        they are), the last load's `old`; `#f`, nothing set, if a form not
        made would need its datum (a key's fingerprint not as it was, a
        `cform` at another index)."
+      (define-rec
+        (made-ckeys (subr kfx ((listof lmade acyclic) i64 (listof string acyclic)) (listof string acyclic))
+          (lambda (ms i acc)
+            "The check's keys of the forms made, from place `i`, in order."
+            (if (null? ms)
+                (reverse acc)
+                (tagcase (car ms)
+                  (lmade (e rs xs) (made-ckeys (cdr ms) (i64+ i (size rs)) (onto (reverse (rs-ckeys rs i nil)) acc)))))))
+        (rs-ckeys (subr kfx (sexps i64 (listof string acyclic)) (listof string acyclic))
+          (lambda (rs i acc)
+            (if (null? rs) (reverse acc) (rs-ckeys (cdr rs) (i64+ i 1) (cons (extract (kc-check-key (car rs) i) 1) acc))))))
+
+      (define-rec
+        (lents-names-drop (subr kfx ((listof string acyclic) i64) (listof string acyclic))
+          (lambda (xs n) (if (or (i64<= n 0) (null? xs)) xs (lents-names-drop (cdr xs) (i64- n 1))))))
       (define kc-plain-set! (subr qe (db string string (listof lent acyclic) (listof lmade acyclic) (listof lent acyclic) (listof lent acyclic)) bool)
         (lambda (d path text pre made post old)
           (let* ((ents (onto pre (onto (map lmade-ent made) post)))
@@ -2195,6 +2218,16 @@
                     (db-set! d (key1 "text" path) text 0)
                     (kc-fplaces-set! d path (list (kc-tops path (kc-tops-made (map lent-name ents) (map lent-start ents) (map lent-line ents) nil))))
                     (cforms-set! d path made (lents-sum pre 0) (lents-drop-fps ocfps (lents-sum pre 0)))
+                    ;; The check's keys (C714): the last load's, but those of the
+                    ;; forms made, which are as many, or more at the end.
+                    (let* ((cn (db-node d (key1 "ckeys" path)))
+                           (oks (if (null? cn) nil (filter (lambda ((k string)) (not (string=? k ""))) (text-split (node-value d (car cn)) #\space))))
+                           (npre (lents-sum pre 0)))
+                      (db-set! d (key1 "ckeys" path)
+                               (words-of (onto (lents-names-drop (reverse (lents-names-drop (reverse oks) (i64- (size oks) npre))) 0)
+                                               (onto (made-ckeys made npre nil)
+                                                     (lents-names-drop oks (i64- (size oks) (lents-sum post 0))))))
+                               0))
                     (db-set-data! d (key1 "checks" path) (lst (cons (num (size cfps) "" 0) (map (lambda ((c i64)) (num c "" 0)) cfps)) "" 0 0) 0)
                     (db-set-data! d (key1 "fsum" path) (lst (lsets-set! d path sets 0 (extract ok 1) (extract ok 2) nil) "" 0 0) 0)
                     (kc-unset-forms! d path (filter (lambda ((k string)) (not (string-member? k keys))) okeys))
@@ -2202,9 +2235,6 @@
                     (db-set! d (key1 "lsum" path) (lsum-text (text-fp text) ents) 0)
                     #t))))))
 
-      (define-rec
-        (lents-names-drop (subr kfx ((listof string acyclic) i64) (listof string acyclic))
-          (lambda (xs n) (if (or (i64<= n 0) (null? xs)) xs (lents-names-drop (cdr xs) (i64- n 1))))))
       (define-rec
         (lents-tops-drop (subr kfx ((listof kc-top acyclic) i64) (listof kc-top acyclic))
           (lambda (xs n) (if (or (i64<= n 0) (null? xs)) xs (lents-tops-drop (cdr xs) (i64- n 1))))))
@@ -2625,11 +2655,49 @@
               (let ((v (with incremental-check (program-base (types-datums d run path ts)))))
                 (begin (set base-memos (cons (base-memo k v) (get base-memos))) v))))))
 
+    "`fpre PATH K` (C714): what the passes before the forms ask of a form:
+     `(ALONE DECLARES LABELS...)`, `ALONE` whether a query checks it alone
+     (one item, no module), `DECLARES` whether it declares a type, then its
+     labels' lists. A body edited, the same."
+    (define q-fpre dbody
+      (lambda (d run a-path a-key)
+        (let* ((fpt (db-get d run (key2 "ck" a-path a-key)))
+               (ys (if (string=? fpt "") nil (kc-check-datums d run a-path (string->i64 fpt))))
+               (one (and (not (null? ys)) (null? (cdr ys)))))
+          (lst (cons (sym (if (and one (not (module-def? (car ys)))) "T" "F") "" 0)
+                     (cons (sym (if (and one (with incremental-check (declares-types? (car ys)))) "T" "F") "" 0)
+                           (if one
+                               (map (lambda ((ls strings)) (lst (map (lambda ((x string)) (str x "" 0)) ls) "" 0 0)) (with incremental-check (form-labels (car ys))))
+                               nil)))
+               "" 0 0))))
+
+    "The check's keys of a program's forms, in order (C714, `ckeys`)."
+    (define kc-ckeys (subr qe (db runner string) (listof string acyclic))
+      (lambda (d run path) (filter (lambda ((k string)) (not (string=? k ""))) (text-split (db-get d run (key1 "ckeys" path)) #\space))))
+    (define-rec
+      (fpres-of (subr qe (db runner string (listof string acyclic)) sexps)
+        (lambda (d run path ks) (if (null? ks) nil (cons (db-get-data d run (key2 "fpre" path (car ks))) (fpres-of d run path (cdr ks)))))))
+
+    (define-rec
+      (declaring-fps (subr qe (db runner string (listof string acyclic)) sexps)
+        (lambda (d run path ks)
+          "The fingerprints of the forms of keys `ks` that declare a type."
+          (cond ((null? ks) nil)
+                ((sym-is? (second (items (db-get-data d run (key2 "fpre" path (car ks))))) "T")
+                 (cons (num (string->i64 (db-get d run (key2 "ck" path (car ks)))) "" 0) (declaring-fps d run path (cdr ks))))
+                (else (declaring-fps d run path (cdr ks)))))))
+
+    "`pplain PATH` (C714): `T` if every form is one a query checks alone (no
+     module, no imports), `F` else; of the forms' `fpre`s."
+    (define q-pplain qbody
+      (lambda (d run a-path a-key)
+        (if (any? (lambda ((x sexp)) (sym-is? (car (items x)) "F")) (fpres-of d run a-path (kc-ckeys d run a-path))) "F" "T")))
+
     "`ptypes PATH` (C711): the fingerprints of the forms that declare a type,
      in order: what the passes before the forms read."
     (define q-ptypes dbody
       (lambda (d run a-path a-key)
-        (lst (ptypes-of d run a-path (kc-checks-fps d run a-path) nil) "" 0 0)))
+        (lst (declaring-fps d run a-path (kc-ckeys d run a-path)) "" 0 0)))
 
     (hide
       (define-rec
@@ -2637,12 +2705,36 @@
           (lambda (d run path fps)
             (if (null? fps) nil (onto (kc-check-datums d run path (fp-of (car fps))) (all-datums d run path (cdr fps))))))))
 
+    (define-rec
+      (plain-singles? (subr qe (db runner string sexps) bool)
+        (lambda (d run path fps)
+          (cond ((null? fps) #t)
+                ((let ((ys (kc-check-datums d run path (fp-of (car fps))))) (or (null? ys) (not (null? (cdr ys))))) #f)
+                (else (plain-singles? d run path (cdr fps)))))))
+
     "`pcheck PATH` (C713): the passes before the forms, of every form, as the
      whole check runs them: `` if none refuses, else its message."
     (define q-pcheck qbody
       (lambda (d run a-path a-key)
-        (let ((forms (all-datums d run a-path (kc-checks-fps d run a-path))))
-          (attempt (begin (with incremental-check (program-passes forms)) "") (lambda ((m string)) m)))))
+        (let* ((ks (kc-ckeys d run a-path))
+               (forms (types-datums d run a-path (items (db-get-data d run (key1 "ptypes" a-path)))))
+               (labels (concat (map (lambda ((x sexp)) (map (lambda ((l sexp)) (map (lambda ((y sexp)) (tagcase y (str (t f p) t) (else other ""))) (items l))) (cdr (cdr (items x)))))
+                                    (fpres-of d run a-path ks)))))
+          (attempt (begin (with incremental-check (program-passes forms labels)) "") (lambda ((m string)) m)))))
+
+
+    "`fshown PATH K` (C714): what `checked` shows of a form: its found types,
+     a line, then its facts' indices (`check-indices`), each as kc writes
+     them; made once its `fcheck` is, so that `checked` is put together, not
+     read again."
+    (define q-fshown qbody
+      (lambda (d run a-path a-key)
+        (let ((v (db-get d run (key2 "fcheck" a-path a-key))))
+          (if (has-prefix? v "%")
+              "\n"
+              (let ((f (car (kc-check-datums d run a-path (string->i64 (db-get d run (key2 "ck" a-path a-key)))))))
+                (string-append (words-of (map typed-shown (with incremental-check (verdict-found v))))
+                               (string-append "\n" (words-of (check-indices (with incremental-check (verdict-facts v (datum-file f) (datum-pos f))) nil)))))))))
 
     "`fcheck PATH K` (C710; by the check's key, C711: the first name a form
      defines, or `#FP`): the form checked in the scope a query of it has:
@@ -2679,9 +2771,7 @@
             "Each form's `fcheck`, the last first."
             (if (null? fps)
                 acc
-                (let ((f (car (kc-check-datums d run path (fp-of (car fps))))))
-                  (fchecks-read d run path (cdr fps)
-                                (cons (db-get d run (key2 "fcheck" path (extract (kc-check-key f (fp-of (car fps))) 1))) acc)))))))
+                (fchecks-read d run path (cdr fps) acc)))))
       (define-rec
         (forms-shown (subr qe (db runner string sexps (listof string acyclic) strings facts) string)
           (lambda (d run path rfps vs found fs)
@@ -2700,15 +2790,38 @@
        a query cannot check yet (a module, imports)."
       (define forms-checked (subr qe (db runner string sexps) string)
         (lambda (d run path fps)
-          (let* ((vs (fchecks-read d run path fps nil))
-                 (skip (any? (lambda ((v string)) (string=? v "%skip")) vs))
-                 (refused (filter (lambda ((v string)) (has-prefix? v "%refused ")) (reverse vs))))
-            (cond (skip "")
-                  ((not (string=? (db-get d run (key1 "pcheck" path)) ""))
-                   (string-append "(refused " (string-append (kc-datum (str (db-get d run (key1 "pcheck" path)) "" 0)) ")")))
-                  ((not (null? refused))
-                   (string-append "(refused " (string-append (kc-datum (str (after-prefix (car refused) "%refused ") "" 0)) ")")))
-                  (else (string-append "(ok " (string-append (forms-shown d run path (reverse fps) vs nil nil) ")")))))))
+          (if (not (string=? (db-get d run (key1 "pplain" path)) "T"))
+              ""
+              (let* ((ks (filter (lambda ((k string)) (not (string=? k ""))) (text-split (db-get d run (key1 "ckeys" path)) #\space)))
+                     (vs (fchecks-at d run path ks nil))
+                     ;; The first form's in order that refuses (`fchecks-at` gives them in order).
+                     (refused (filter (lambda ((v string)) (has-prefix? v "%refused ")) vs)))
+                (cond ((not (string=? (db-get d run (key1 "pcheck" path)) ""))
+                       (string-append "(refused " (string-append (kc-datum (str (db-get d run (key1 "pcheck" path)) "" 0)) ")")))
+                      ((not (null? refused))
+                       (string-append "(refused " (string-append (kc-datum (str (after-prefix (car refused) "%refused ") "" 0)) ")")))
+                      (else
+                       ;; The last form's first, as the whole check's facts and types are.
+                       (let ((ss (reverse (fshowns-at d run path ks nil))))
+                         (string-append "(ok " (string-append (words-of (onto (shown-parts ss #t nil) (shown-parts ss #f nil))) ")")))))))))
+      (define-rec
+        (fchecks-at (subr qe (db runner string (listof string acyclic) (listof string acyclic)) (listof string acyclic))
+          (lambda (d run path ks acc)
+            (if (null? ks) (reverse acc) (fchecks-at d run path (cdr ks) (cons (db-get d run (key2 "fcheck" path (car ks))) acc))))))
+      (define-rec
+        (fshowns-at (subr qe (db runner string (listof string acyclic) (listof string acyclic)) (listof string acyclic))
+          (lambda (d run path ks acc)
+            (if (null? ks) (reverse acc) (fshowns-at d run path (cdr ks) (cons (db-get d run (key2 "fshown" path (car ks))) acc))))))
+      (define-rec
+        (shown-parts (subr kfx ((listof string acyclic) bool (listof string acyclic)) (listof string acyclic))
+          (lambda (ss found acc)
+            "Of `fshown`s `ss`, the last form's first, their found types'
+             lines (`found`) or their indices' lines, the empty left out."
+            (if (null? ss)
+                (reverse acc)
+                (let* ((t (car ss)) (nl (string-search t "\n" 0))
+                       (part (if found (substring t 0 nl) (substring t (+ nl 1) (string-length t)))))
+                  (shown-parts (cdr ss) found (if (string=? part "") acc (cons part acc))))))))
 
       "Under `--scope-compare` (C710, C713): the `checked` value the forms'
        queries make against the whole check's, `whole`, passed or refused:
@@ -2772,6 +2885,15 @@
           ;; The checker's refusal, an `error`, caught (FX-26's `attempt`): the
           ;; check writes nothing, so a refusal half way leaves nothing to undo;
           ;; the memos are kept as they were.
+          ;; A program the forms' queries check (C714), under `--forms-check`:
+          ;; `checked` of them, no walk, no memos; under `--scope-compare` the
+          ;; whole check too, and the two compared. Not yet the default: the
+          ;; database's verifying each form's nodes costs more than the walk.
+          (let ((by-forms (if (and (db-forms-check? d) (not compare) (string=? (kc-expansion-refusal d run path) "") (not (string=? (kc-language path) "kfx")))
+                              (forms-checked d run path cfps)
+                              "")))
+          (if (not (string=? by-forms ""))
+              by-forms
           (tagcase (if (string=? (kc-expansion-refusal d run path) "")
                        (let ((o (check stubs)))
                          (tagcase o
@@ -2789,7 +2911,7 @@
                   (if (and compare (string=? (kc-expansion-refusal d run path) "")) (forms-compared d run path whole cfps) whole))))
             (check-refused (m)
               (let ((whole (string-append "(refused " (string-append (kc-datum (str m "" 0)) ")"))))
-                (if (and compare (string=? (kc-expansion-refusal d run path) "")) (forms-compared d run path whole cfps) whole)))))))
+                (if (and compare (string=? (kc-expansion-refusal d run path) "")) (forms-compared d run path whole cfps) whole)))))))))
 
     "A `checked`'s value: its refusal's message, `` if it passed; the types
      it found."

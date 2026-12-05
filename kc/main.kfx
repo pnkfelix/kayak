@@ -44,7 +44,7 @@
 (define kc-driver
   (module
     (hide
-      (import kc-front kc-refusal kc-placed kc-load-plain! kc-plain-summary! q-fplaces q-checks q-ptypes q-pcheck q-fcheck q-fiface q-cform q-seen q-form q-position q-lform q-interface q-checked q-type q-index q-mfacts q-mfacts-all q-ffiles q-kfx)
+      (import kc-front kc-refusal kc-placed kc-load-plain! kc-plain-summary! q-fplaces q-checks q-fpre q-ptypes q-pcheck q-pplain q-fshown q-fcheck q-fiface q-cform q-seen q-form q-position q-lform q-interface q-checked q-type q-index q-mfacts q-mfacts-all q-ffiles q-kfx)
       (import kc-l0 q-l0-item)
       (import kc-rust q-rust-item q-rust)
       (import kc-x64 q-asm-item q-asm-quotes q-asm q-asm-entry q-objects x64-object-text x64-run-support x64-services)
@@ -552,8 +552,11 @@
                     ;; The check, a query a form (C710).
                     ((string=? q "ptypes") (qr-data (q-ptypes d kc-run a b)))
                     ((string=? q "pcheck") (qr-text (q-pcheck d kc-run a b)))
+                    ((string=? q "pplain") (qr-text (q-pplain d kc-run a b)))
+                    ((string=? q "fpre") (qr-data (q-fpre d kc-run a b)))
+                    ((string=? q "fshown") (qr-text (q-fshown d kc-run a b)))
                     ;; The check's keys (C711): inputs, `` where none was set.
-                    ((or (string=? q "ck") (string=? q "cpos") (string=? q "cname") (string=? q "cnames")) (qr-text ""))
+                    ((or (string=? q "ck") (string=? q "cpos") (string=? q "cname") (string=? q "cnames") (string=? q "ckeys")) (qr-text ""))
                     ((string=? q "fcheck") (qr-text (q-fcheck d kc-run a b)))
                     ((string=? q "fiface") (qr-text (q-fiface d kc-run a b)))
                     ((string=? q "cform") (qr-text (q-cform d kc-run a b)))
@@ -632,6 +635,8 @@
                   ((string=? (car as) "--phases") (opts-of (cdr as) db stats rt rest))
                   ;; A form's check in its own scope compared (C708), read in `q-checked`.
                   ((string=? (car as) "--scope-compare") (opts-of (cdr as) db stats rt rest))
+                  ;; `checked` of the forms' queries (C714), read in `q-checked`.
+                  ((string=? (car as) "--forms-check") (opts-of (cdr as) db stats rt rest))
                   (else (opts-of (cdr as) db stats rt (cons (car as) rest))))))))
 
     "A run's phases timed (C628, `--phases`): when the last ended, and each
@@ -775,6 +780,7 @@
                    ;; `--why` (C559): why each body ran, said with the stats.
                    (why (if (string-member? "--why" (the (listof string acyclic) (args))) (db-why! d) #u))
                    (compared (if (string-member? "--scope-compare" (the (listof string acyclic) (args))) (db-scope-compare! d) #u))
+                   (by-forms (if (string-member? "--forms-check" (the (listof string acyclic) (args))) (db-forms-check! d) #u))
                    (guarded (kc-guard! d))
                    ;; The runtime, where not given, the one beside this kc (C447).
                    (rt (if (not (string=? rt0 ""))

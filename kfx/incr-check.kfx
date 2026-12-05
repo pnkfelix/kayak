@@ -1240,18 +1240,23 @@
 
     "The passes before the forms of a whole program (C713), as the whole
      check runs them (`check-program-with`): its refusal, if one refuses,
-     an `error`; else nothing. Of every form, not those that declare types
-     alone: `shapes-apart` compares every form's labels."
-    (define program-passes (subr kfx (sexps) unit)
-      (lambda (forms)
+     an `error`; else nothing. Of the forms that declare types, and every
+     form's labels (`form-labels`), which `shapes-apart` compares (C714)."
+    (define program-passes (subr kfx (sexps (listof strings acyclic)) unit)
+      (lambda (forms labels)
         (let* ((empty (cv nil nil nil nil "a type" nil "the program" 0 nil nil 0 (bempty) nil))
                (declared (declare-types empty forms nil))
                (start (cv nil nil declared nil "a type" nil "the program" 0 nil nil 0 (bempty) nil))
-               (types (type-names-free-with start forms nil))
+               (types (type-names-free-with start forms labels))
                (named (tagcase start (cv (bs ds als es here group file line fs tv at ix mk) (cv bs (datatype-names start forms nil) als es here group file line fs tv at ix mk))))
                (typed (tagcase named (cv (bs ds als es here group file line fs tv at ix mk) (cv bs (declare-datatypes named forms nil) als es here group file line fs tv at ix mk))))
                (v (with-binds typed (prim-binds typed))))
           #u)))
+
+    "A form's labels, as `shapes-apart` compares them (C714): of each
+     product and sum it writes."
+    (define form-labels (subr kfx (sexp) (listof strings acyclic))
+      (lambda (f) (label-lists (list f))))
 
     "A verdict's found types, and its facts at form `f`'s place (C710)."
     (define verdict-found (subr kfx (string) typeds)
