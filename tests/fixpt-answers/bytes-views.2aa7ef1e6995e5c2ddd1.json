@@ -1,0 +1,28 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"bytes-views.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define bv : bytevector ! pure",
+"define a : bytes ! (read (globals bv))",
+"define b : bytes ! (read (globals a))",
+"define main : (subr (read (globals a b bv)) () string) ! pure",
+"string ! (read (globals a b bv main))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@91d966ccc4627f4ab384ac8bd9d4fe06be3582b7"
+]
+}
+]
+}
