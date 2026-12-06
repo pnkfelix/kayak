@@ -23781,3 +23781,91 @@ kc-steps and kc-parity take `--whole-check`.
 - **Checked**: the pre-check; the full check in the default (kc-parity 0
   moved, kc-steps and `--marks-check` 0 wrong); kc-parity and kc-steps
   `--whole-check` 0 moved, 0 wrong.
+
+## C740. An edit in more places than one loaded as one in each (2026-12-06)
+
+The user's choice (3, then the macros' cold build, then cold builds),
+after kc-bench at C739: its `body` step, a comment taken out first and a
+body edited in the middle, 1319 ms at 5000 procedures, 1.2 s of it the
+load: `kc-load-local!` reads all between an edit's first change and its
+last, here half the program. `kc-load-steps!`: a region of 1024 bytes or
+more, old and new, split where a 128-byte piece of the old region's middle
+(else a quarter's, three quarters') is in the new, the nearest its old
+place (a program's forms alike, a piece of one is in others too: at 32
+bytes, the first found, the split was in the wrong form, 269 bodies run).
+The old text to `t1` (the new up to the piece, the old from it), then `t1`
+to the new, each loaded alone, 4 deep at most. Any `t1` makes the last
+load the new text's: a wrong split costs speed, not the answer. A step
+that fails, `kc-load-between!` from the text last loaded.
+- **kc-bench** (best of 3): `body` 232 → 61 ms at 1000, 1319 → 133 ms at
+  5000 (bodies 14, none beyond the need); variadic-300 82 → 54 ms; the
+  rest as before.
+- **kc-steps**: `plains` again with 80 forms alike in the middle (a name
+  and its use far apart, lines above a body, two bodies, both ends).
+- **Checked**: kc-steps `--edits --marks-check` 0 wrong; the full check.
+
+## C741. `made` of the forms that make alone (2026-12-06)
+
+The user's second (after C740): kc-bench's macros-300 cold build 2.1 s at
+C669, 8.3 s at C739, 7.3 s of it the load. `q-made` found the form before
+its own by `last-before` over every written key (`wkeys`), each's `wpos` a
+read: O(N) reads a form, O(N²) a load, each read now an edge kept too
+(C716's readers, `readers-resolved` a fifth of the time). Only a form
+written to define nothing (`#wN`) makes anything: `wexprs PATH`, an input
+the load sets with `wkeys`, those forms alone, and `made` of the last of
+them before the form, onto its own `made`: as before, unrolled. And
+`macros-for` and `expansion` read the form's own `made` once, not once a
+name (`macro-at`, `entries-of`: `kx`).
+- **The macros program's cold build** (300, on the dev CPUs, a check
+  running): load 7.3 s → 1.3 s, the build 8.5 → 2.0 s. What remains: the
+  expander's own (`kc-instance`), collection, the save.
+- **Checked**: kc-steps `--edits --marks-check` 0 wrong; the full check.
+
+## C742. The forms' check's base scope indexed once (2026-12-06)
+
+The user's third (after C740, C741): cold builds, 3× the whole check's
+with the forms' check (C739). Of 1000 procedures, a profile: `fcheck`'s
+`scope-verdict` a sixth of the build, most of it `cv-reindexed`, the
+base scope's index (`bix-adds`, its hundreds of standard bindings) made
+again for each form. `program-base` (memoized a run, `kc-program-base`)
+now indexed; `cv-indexed-onto` adds to its index and markers the
+bindings the form's interfaces put before it, oldest first: what
+`cv-reindexed` of the whole makes, both a fold from the oldest.
+- **Cold build of 1000 procedures** (dev CPUs): queries 1570 → 845 ms.
+- **Checked**: kc-steps `--edits --marks-check` 0 wrong; the full check
+  (kc-parity, the forms' check against Fixpt).
+
+## C743. A reader added to a node's readers as they are kept (2026-12-06)
+
+The user's third (cold builds), after C742. A profile of 1000 procedures
+cold: `readers-resolved` and the reader's `num` a third of the build.
+`db-reader-added!` (C716) read the node's readers whole, each resolved to
+an id (`db-readers`), and made the list again: an add O(readers), a node
+every form reads (a spine's root, `ptypes`) read a thousand times,
+quadratic. Now `db-readers-kept`, the list as `edges` keeps it (else the
+record's, `readers-data`), searched in place (`readers-have?`, a key of
+another group resolved only there) and `r` put before it: the same list
+as before, in the same order.
+- **Cold build of 1000 procedures** (a quiet machine, C742 → C743):
+  queries 841 → 423 ms, save 290 → 457 ms (a collection now falls in the
+  save: `pairs-sorted`'s own time the same), the two 1131 → 885 ms.
+- **Checked**: corpus re-blessed; kfx-corpus 4/4; models 0 wrong;
+  kc-steps `--edits --marks-check` 0 wrong; the full check.
+
+## C744. Whether a node has a reader a look-up (2026-12-06)
+
+After C743, 5000 procedures cold: `db-execute`'s own a fifth, the walk of
+a node's readers for the one added (`readers-have?`), still quadratic in a
+node each form reads. `edges` keys a node's readers' list by the node;
+now each pair too, at a number below -1 (`edge-key`, the two mixed),
+tagged with the node, its value the reader: `edge-seen?` a look-up, true
+only of the pair itself. Two pairs of a number: the later's kept, the
+other not found again and put again: a reader twice at worst, a superset
+as readers are already (C716), never one missed. A node's readers before
+the run made entries at its first add (marked by its own pair, `(I, I)`).
+A first try keyed `(I, R + 1)`: `pm`'s second number a fingerprint, not a
+key, so the readers' list overwritten (kc-steps, 57 wrong).
+- **Cold builds** (a quiet machine): 5000 procedures, queries 6154 →
+  3151 ms (C739: 41825), the build 44.5 → 5.7 s since C739.
+- **Checked**: corpus re-blessed; kfx-corpus 4/4; models 0 wrong;
+  kc-steps `--edits --marks-check` 0 wrong; the full check.

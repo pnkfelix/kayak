@@ -2428,7 +2428,35 @@ pub mod incremental_check {
                 cv(bs, declare_datatypes(named, forms, nil::<kayak_rt::data::DataAt<'static, Dt>>()), als, es, here, group, file, line, fs, tv, at, ix, mk)
             } else { kayak_rt::data::no_variant() }
         };
-        with_binds(typed, prim_binds(typed))
+        cv_reindexed(with_binds(typed, prim_binds(typed)))
+    }
+
+    pub fn binds_rev_take(mut bs: Binds, mut k: i64, mut acc: Binds) -> Binds {
+        loop {
+            if (i64_lt_eq(k, 0i64) || null_p(bs)) {
+                return acc;
+            } else {
+                (bs, k, acc) = (cdr(bs), i64_minus(k, 1i64), kayak_rt::heap_cons(car(bs), acc));
+                continue;
+            }
+        }
+    }
+
+    // `v`, made of `base` (indexed, `cv-reindexed`'s) by bindings put before
+    // its own, its index and markers `base`'s with those added, oldest
+    // first: as `cv-reindexed` of `v` makes them (both a fold from the
+    // oldest), not the base's made again for each form (C742).
+    pub fn cv_indexed_onto(base: kayak_rt::data::DataAt<'static, Cv>, v: kayak_rt::data::DataAt<'static, Cv>) -> kayak_rt::data::DataAt<'static, Cv> {
+        let tagcase_ = base;
+        if Cv::__is_Cv(tagcase_) {
+            let (bs0, ds0, als0, es0, here0, group0, file0, line0, fs0, tv0, at0, ix0, mk0,) = Cv::__Cv(tagcase_);
+            let tagcase_ = v;
+            if Cv::__is_Cv(tagcase_) {
+                let (bs, ds, als, es, here, group, file, line, fs, tv, at, ix, mk,) = Cv::__Cv(tagcase_);
+                let added = binds_rev_take(bs, i64_minus(size(bs), size(bs0)), nil::<kayak_rt::data::DataAt<'static, Bind>>());
+                cv(bs, ds, als, es, here, group, file, line, fs, tv, at, bix_adds(ix0, added), marks_adds(mk0, added))
+            } else { kayak_rt::data::no_variant() }
+        } else { kayak_rt::data::no_variant() }
     }
 
     pub fn iface_binds(mut bs: Binds, mut names: kayak_rt::data::DataAt<'static, Nset>, mut acc: Binds) -> Binds {
@@ -2482,7 +2510,7 @@ pub mod incremental_check {
     // its verdict (`verdict-text`), or the checker's refusal.
     pub fn scope_verdict(base: kayak_rt::data::DataAt<'static, Cv>, ts: List<Str>, f: kayak_rt::data::DataAt<'static, Sexp>, extra: List<Str>) -> Str {
         let names = nset_onto(extra, mentioned(f));
-        let v = toplevel_marked(cv_reindexed(ifaces_onto(base, ts, names)));
+        let v = toplevel_marked(cv_indexed_onto(base, ifaces_onto(base, ts, names)));
         let tagcase_ = if untyped_p(f) {
             let tagcase_ = f;
             if Sexp::__is_Lst(tagcase_) {

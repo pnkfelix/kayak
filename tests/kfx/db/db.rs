@@ -5316,16 +5316,100 @@ pub fn db_all_held_x(mut d: Db, mut is: List<i64>) -> () {
 }
 
 // Node `r` a reader of node `i` (its reads added to by a run of its body).
+
+// Node `i`'s readers as `edges` keeps them (`readers-data`'s), else its
+// record's, else none: not resolved (C743).
+pub fn db_readers_kept(d: Db, i: i64) -> Sexps {
+    let had = pm_get(get(d.32), i, 0i64);
+    if not(null_p(had)) {
+        items(car(had))
+    } else {
+        let x = rec_of_node(d, i);
+        if null_p(x) {
+            nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+        } else {
+            let tagcase_ = car(x);
+            if Node::__is_NodeAt(tagcase_) {
+                let (b, dir, r, sh, fo, w, nv, ndu,) = Node::__NodeAt(tagcase_);
+                items(readers_data(rec_readers(b, dir, r, sh, fo)))
+            } else {
+                let other = tagcase_;
+                nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+            }
+        }
+    }
+}
+
+// Whether `r` reads node `i` a look-up (C744), not a walk of its readers
+// (which, a node read by each of 5000 forms, was quadratic still): `edges`
+// keyed by a node, its readers' list, at a number below -1 keyed by the
+// pair, mixed, tagged `i`, its value `r`. Two pairs of a number: the
+// later's alone, the other then not found, and put again, a reader twice
+// at worst (readers a superset already, C716); never one found that is
+// not. A node's own pair, `(I, I)` (no node reads itself), that its
+// readers before the run are entries too.
+#[inline]
+pub fn edge_key(i: i64, r: i64) -> i64 {
+    i64_minus(-2i64, i64_xor(i64_shl(i, int_lit(23)), r))
+}
+
+pub fn edge_seen_p(d: Db, i: i64, r: i64) -> bool {
+    let had = pm_get(get(d.32), edge_key(i, r), i);
+    (not(null_p(had)) && {
+        let tagcase_ = car(had);
+        if Sexp::__is_Num(tagcase_) {
+            let (k, f, p,) = Sexp::__Num(tagcase_);
+            i64_eq(k, r)
+        } else {
+            let other = tagcase_;
+            false
+        }
+    })
+}
+
+#[inline]
+pub fn edge_seen_x(d: Db, i: i64, r: i64) -> () {
+    set(d.32, pm_put(get(d.32), edge_key(i, r), i, num(r, str_lit!(""), 0i64)))
+}
+
+pub fn readers_indexed_x(mut d: Db, mut i: i64, mut xs: Sexps) -> () {
+    loop {
+        if null_p(xs) {
+            return ();
+        } else {
+            edge_seen_x(d, i, {
+                let tagcase_ = car(xs);
+                if Sexp::__is_Num(tagcase_) {
+                    let (k, f, p,) = Sexp::__Num(tagcase_);
+                    k
+                } else {
+                    let other = tagcase_;
+                    db_id(d, other)
+                }
+            });
+            xs = cdr(xs);
+            continue;
+        }
+    }
+}
+
+// `r` a reader of node `i`, put before the others as they are kept (C743:
+// not each resolved and made again, an add, quadratic in a node every form
+// reads: a fifth of a cold build of 1000 procedures); whether it is one
+// already `edge-seen?` (C744).
 pub fn db_reader_added_x(d: Db, i: i64, r: i64) -> () {
-    let rs = db_readers(d, i);
-    if any_p(kayak_rt::as_proc(kayak_rt::closure1s((r,), |(r,), x: i64| {
-        i64_eq(x, r)
-    })), rs) {
+    let xs = db_readers_kept(d, i);
+    if edge_seen_p(d, i, i) {
         ()
     } else {
-        set(d.32, pm_put(get(d.32), i, 0i64, lst(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: i64| {
-            num(x, str_lit!(""), 0i64)
-        })), kayak_rt::heap_cons(r, rs)), str_lit!(""), 0i64, 0i64)));
+        readers_indexed_x(d, i, xs);
+        edge_seen_x(d, i, i)
+    };
+    if edge_seen_p(d, i, r) {
+        ()
+    } else {
+        set(d.32, pm_put(get(d.32), i, 0i64, lst(kayak_rt::heap_cons(num(r, str_lit!(""), 0i64), xs), str_lit!(""), 0i64, 0i64)));
+        edge_seen_x(d, i, r);
         db_touched_x(d, i)
     }
 }

@@ -2802,6 +2802,83 @@
                                                                              (i64->string (if (i64= c 0) (if (null? ments) bl (lent-line (car ments))) ln0))))
                                                    0)
                                           #t)))))))))))))
+
+      "An edit in more places than one (C740): `kc-load-local!` reads all
+       that lies between its first change and its last, a region of every
+       form between two edits far apart. A text of the first change alone,
+       `t1`, is made of the new text up to where a piece of the old region's
+       middle is in it and the old text from that piece on; the old text to
+       `t1`, then `t1` to the new, each loaded alone, each a smaller region.
+       Any `t1` makes the last load the new text's, so a piece found at
+       another place costs speed, not the answer."
+      (define kc-anchor-len i64 (the i64 128))
+      (define kc-split-min i64 (the i64 1024))
+      (define-rec
+        (kc-match-at? (subr kfx (string i64 string i64 i64) bool)
+          (lambda (a i b j k)
+            "Whether `a` from `i` is `b` from `j`, `k` characters."
+            (if (i64<= k 0)
+                #t
+                (if (char=? (string-ref-i64 a i) (string-ref-i64 b j)) (kc-match-at? a (i64+ i 1) b (i64+ j 1) (i64- k 1)) #f)))))
+      (define-rec
+        (kc-find-near (subr kfx (string i64 i64 i64 i64 string i64 i64) i64)
+          (lambda (t lo hi c r o s k)
+            "The place nearest `c` (`r` from it, then farther), from `lo` to
+             `hi`, where `t` is `o` from `s`, `k` characters; -1 if none. The
+             nearest: a program's forms much alike, a piece of one is likely
+             in others too, and the edits before it moved it little."
+            (let ((a (i64- c r)) (b (i64+ c r)))
+              (cond ((and (i64< a lo) (i64> b hi)) (the i64 -1))
+                    ((and (i64>= a lo) (i64<= a hi) (kc-match-at? t a o s k)) a)
+                    ((and (i64>= b lo) (i64<= b hi) (kc-match-at? t b o s k)) b)
+                    (else (kc-find-near t lo hi c (i64+ r 1) o s k)))))))
+      (define kc-split-try (subr kfx (string string i64 i64 i64 i64) i64)
+        (lambda (otext text pl oe ne s)
+          (if (i64> (i64+ s kc-anchor-len) oe)
+              (the i64 -1)
+              (kc-find-near text pl (i64- ne kc-anchor-len) s (the i64 0) otext s kc-anchor-len))))
+      "Where the old region (`pl` to `oe`) and the new (`pl` to `ne`) meet:
+       `(S P)`, the old text from `S` the new from `P`, a piece of the old
+       region's middle, or a quarter's or three quarters'; `()` if none is."
+      (define kc-split-at (subr kfx (string string i64 i64 i64) (listof i64 acyclic))
+        (lambda (otext text pl oe ne)
+          (let* ((ol (i64- oe pl))
+                 (s1 (i64+ pl (i64-quotient ol 2)))
+                 (p1 (kc-split-try otext text pl oe ne s1)))
+            (if (i64>= p1 0)
+                (list s1 p1)
+                (let* ((s2 (i64+ pl (i64-quotient ol 4)))
+                       (p2 (kc-split-try otext text pl oe ne s2)))
+                  (if (i64>= p2 0)
+                      (list s2 p2)
+                      (let* ((s3 (i64+ pl (i64-quotient (i64* ol 3) 4)))
+                             (p3 (kc-split-try otext text pl oe ne s3)))
+                        (if (i64>= p3 0) (list s3 p3) nil))))))))
+      (define kc-lsum-head (subr qe (db string) strings)
+        (lambda (d path)
+          (let ((n (db-node d (key1 "lsum" path))))
+            (if (null? n) nil (text-split (node-value d (car n)) #\space)))))
+      "`kc-load-local!`, of an edit in places apart by `kc-split-min` or
+       more split in two, `depth` times at most; `#f` if a load was not,
+       the text loaded then that of the last that was (`text PATH`)."
+      (define-rec
+        (kc-load-steps! (subr qe (db string string string strings i64) bool)
+          (lambda (d path text otext head depth)
+            (let* ((on (string-length-i64 otext)) (nn (string-length-i64 text))
+                   (m (if (i64< on nn) on nn))
+                   (pl (kc-prefix-len otext text 0 m))
+                   (sl (kc-suffix-len otext text on nn 0 (i64- m pl)))
+                   (oe (i64- on sl)) (ne (i64- nn sl))
+                   (sp (if (or (i64<= depth 0) (i64< (i64- oe pl) kc-split-min) (i64< (i64- ne pl) kc-split-min))
+                           nil
+                           (kc-split-at otext text pl oe ne))))
+              (if (null? sp)
+                  (kc-load-local! d path text otext head)
+                  (let* ((s (car sp)) (p (car (cdr sp)))
+                         (t1 (string-list-append (list (substring text 0 (i64->int p)) (substring otext (i64->int s) (string-length otext))))))
+                    (if (kc-load-steps! d path t1 otext head (i64- depth 1))
+                        (kc-load-steps! d path text t1 (kc-lsum-head d path) (i64- depth 1))
+                        #f)))))))
 )
 
     "`kc-load-plain! PATH TEXT` (C698): the file `PATH`'s text loaded as a
@@ -2818,8 +2895,15 @@
               (let ((otext (node-value d (car tn))))
                 (cond ((string=? otext text) #t)
                       ;; The forms an edit touched alone (C731), else every entry read.
-                      ((kc-load-local! d path text otext head) #t)
-                      (else (kc-load-between! d path text otext (lsum-lents d path head)))))))))
+                      ;; In more places than one, a load of each (C740).
+                      ((kc-load-steps! d path text otext head 4) #t)
+                      ;; Each entry read from the text last loaded: the old,
+                      ;; or a step's on the way.
+                      (else
+                       (let* ((head2 (kc-lsum-head d path))
+                              (tn2 (db-node d (key1 "text" path)))
+                              (otext2 (node-value d (car tn2))))
+                         (kc-load-between! d path text otext2 (lsum-lents d path head2))))))))))
 
     "After a load as any is (`kc-load-file!`) of `text`, its forms `as-read`
      (C698): `lsum PATH`, its forms' entries, if the program is plain and its

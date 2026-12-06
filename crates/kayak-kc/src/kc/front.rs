@@ -6144,6 +6144,140 @@ pub mod kc_front {
         }
     }
 
+    // An edit in more places than one (C740): `kc-load-local!` reads all
+    // that lies between its first change and its last, a region of every
+    // form between two edits far apart. A text of the first change alone,
+    // `t1`, is made of the new text up to where a piece of the old region's
+    // middle is in it and the old text from that piece on; the old text to
+    // `t1`, then `t1` to the new, each loaded alone, each a smaller region.
+    // Any `t1` makes the last load the new text's, so a piece found at
+    // another place costs speed, not the answer.
+    #[inline]
+    pub fn kc_anchor_len() -> i64 {
+        the::<i64>(128i64)
+    }
+
+    #[inline]
+    pub fn kc_split_min() -> i64 {
+        the::<i64>(1024i64)
+    }
+
+    /// Whether `a` from `i` is `b` from `j`, `k` characters.
+    pub fn kc_match_at_p(mut a: Str, mut i: i64, mut b: Str, mut j: i64, mut k: i64) -> bool {
+        loop {
+            if i64_lt_eq(k, 0i64) {
+                return true;
+            } else {
+                if char_eq_p(string_ref_i64(a, i), string_ref_i64(b, j)) {
+                    (i, j, k) = (i64_plus(i, 1i64), i64_plus(j, 1i64), i64_minus(k, 1i64));
+                    continue;
+                } else {
+                    return false;
+                }
+            }
+        }
+    }
+
+    /// The place nearest `c` (`r` from it, then farther), from `lo` to
+    /// `hi`, where `t` is `o` from `s`, `k` characters; -1 if none. The
+    /// nearest: a program's forms much alike, a piece of one is likely
+    /// in others too, and the edits before it moved it little.
+    pub fn kc_find_near(mut t: Str, mut lo: i64, mut hi: i64, mut c: i64, mut r: i64, mut o: Str, mut s: i64, mut k: i64) -> i64 {
+        loop {
+            let (a, b) = (i64_minus(c, r), i64_plus(c, r));
+            if (i64_lt(a, lo) && i64_gt(b, hi)) {
+                return the::<i64>(-1i64);
+            } else if (i64_gt_eq(a, lo) && i64_lt_eq(a, hi) && kc_match_at_p(t, a, o, s, k)) {
+                return a;
+            } else if (i64_gt_eq(b, lo) && i64_lt_eq(b, hi) && kc_match_at_p(t, b, o, s, k)) {
+                return b;
+            } else {
+                r = i64_plus(r, 1i64);
+                continue;
+            }
+        }
+    }
+
+    pub fn kc_split_try(otext: Str, text: Str, pl: i64, oe: i64, ne: i64, s: i64) -> i64 {
+        if i64_gt(i64_plus(s, kc_anchor_len()), oe) {
+            the::<i64>(-1i64)
+        } else {
+            kc_find_near(text, pl, i64_minus(ne, kc_anchor_len()), s, the::<i64>(0i64), otext, s, kc_anchor_len())
+        }
+    }
+
+    // Where the old region (`pl` to `oe`) and the new (`pl` to `ne`) meet:
+    // `(S P)`, the old text from `S` the new from `P`, a piece of the old
+    // region's middle, or a quarter's or three quarters'; `()` if none is.
+    pub fn kc_split_at(otext: Str, text: Str, pl: i64, oe: i64, ne: i64) -> List<i64> {
+        let ol = i64_minus(oe, pl);
+        let s1 = i64_plus(pl, i64_quotient(ol, 2i64));
+        let p1 = kc_split_try(otext, text, pl, oe, ne, s1);
+        if i64_gt_eq(p1, 0i64) {
+            kayak_rt::heap_cons(s1, kayak_rt::heap_cons(p1, kayak_rt::nil()))
+        } else {
+            let s2 = i64_plus(pl, i64_quotient(ol, 4i64));
+            let p2 = kc_split_try(otext, text, pl, oe, ne, s2);
+            if i64_gt_eq(p2, 0i64) {
+                kayak_rt::heap_cons(s2, kayak_rt::heap_cons(p2, kayak_rt::nil()))
+            } else {
+                let s3 = i64_plus(pl, i64_quotient(i64_star(ol, 3i64), 4i64));
+                let p3 = kc_split_try(otext, text, pl, oe, ne, s3);
+                if i64_gt_eq(p3, 0i64) {
+                    kayak_rt::heap_cons(s3, kayak_rt::heap_cons(p3, kayak_rt::nil()))
+                } else {
+                    nil::<i64>()
+                }
+            }
+        }
+    }
+
+    pub fn kc_lsum_head(d: Db, path: Str) -> Strings {
+        let n = db_node(d, key1(str_lit!("lsum"), path));
+        if null_p(n) {
+            nil::<Str>()
+        } else {
+            text_split(node_value(d, car(n)), ' ')
+        }
+    }
+
+    // `kc-load-local!`, of an edit in places apart by `kc-split-min` or
+    // more split in two, `depth` times at most; `#f` if a load was not,
+    // the text loaded then that of the last that was (`text PATH`).
+    pub fn kc_load_steps_x(mut d: Db, mut path: Str, mut text: Str, mut otext: Str, mut head: Strings, mut depth: i64) -> bool {
+        loop {
+            let on = string_length_i64(otext);
+            let nn = string_length_i64(text);
+            let m = if i64_lt(on, nn) {
+                on
+            } else {
+                nn
+            };
+            let pl = kc_prefix_len(otext, text, 0i64, m);
+            let sl = kc_suffix_len(otext, text, on, nn, 0i64, i64_minus(m, pl));
+            let oe = i64_minus(on, sl);
+            let ne = i64_minus(nn, sl);
+            let sp = if (i64_lt_eq(depth, 0i64) || i64_lt(i64_minus(oe, pl), kc_split_min()) || i64_lt(i64_minus(ne, pl), kc_split_min())) {
+                nil::<i64>()
+            } else {
+                kc_split_at(otext, text, pl, oe, ne)
+            };
+            if null_p(sp) {
+                return kc_load_local_x(d, path, text, otext, head);
+            } else {
+                let s = car(sp);
+                let p = car(cdr(sp));
+                let t1 = string_list_append(kayak_rt::heap_cons(substring(text, int_lit(0), i64_to_int(p)), kayak_rt::heap_cons(substring(otext, i64_to_int(s), string_length(otext)), kayak_rt::nil())));
+                if kc_load_steps_x(d, path, t1, otext, head, i64_minus(depth, 1i64)) {
+                    (otext, head, depth) = (t1, kc_lsum_head(d, path), i64_minus(depth, 1i64));
+                    continue;
+                } else {
+                    return false;
+                }
+            }
+        }
+    }
+
     // `kc-load-plain! PATH TEXT` (C698): the file `PATH`'s text loaded as a
     // plain program's, of the forms an edit touched alone, if the last load
     // was one's (`lsum PATH`, of the text `text PATH` is); whether it was.
@@ -6162,10 +6296,13 @@ pub mod kc_front {
             let otext = node_value(d, car(tn));
             if string_eq_p(otext, text) {
                 true
-            } else if kc_load_local_x(d, path, text, otext, head) {
+            } else if kc_load_steps_x(d, path, text, otext, head, 4i64) {
                 true
             } else {
-                kc_load_between_x(d, path, text, otext, lsum_lents(d, path, head))
+                let head2 = kc_lsum_head(d, path);
+                let tn2 = db_node(d, key1(str_lit!("text"), path));
+                let otext2 = node_value(d, car(tn2));
+                kc_load_between_x(d, path, text, otext2, lsum_lents(d, path, head2))
             }
         }
     }

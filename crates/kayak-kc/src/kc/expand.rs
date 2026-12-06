@@ -33040,6 +33040,11 @@ pub mod kc_expand {
     }
 
     #[inline]
+    pub fn q_wexprs(d: Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare_11forms_check_5edges_9marks_use_11marks_check_6merged_5queue_3inq_8draining_10queue_read_13barrier_query_14barrier_prefix_5ranks_10drained_to_4bars_9bars_list_4held_4rest<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>, Ref<bool>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<Str>, Ref<Str>, Ref<kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Sexp>, i64>>, Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, run: kayak_rt::Proc2<'static, Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare_11forms_check_5edges_9marks_use_11marks_check_6merged_5queue_3inq_8draining_10queue_read_13barrier_query_14barrier_prefix_5ranks_10drained_to_4bars_9bars_list_4held_4rest<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>, Ref<bool>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<Str>, Ref<Str>, Ref<kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Sexp>, i64>>, Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::data::DataAt<'static, Qresult>>, a_path: Str, a_key: Str) -> Str {
+        str_lit!("()")
+    }
+
+    #[inline]
     pub fn q_syntax_at(d: Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare_11forms_check_5edges_9marks_use_11marks_check_6merged_5queue_3inq_8draining_10queue_read_13barrier_query_14barrier_prefix_5ranks_10drained_to_4bars_9bars_list_4held_4rest<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>, Ref<bool>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<Str>, Ref<Str>, Ref<kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Sexp>, i64>>, Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, run: kayak_rt::Proc2<'static, Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare_11forms_check_5edges_9marks_use_11marks_check_6merged_5queue_3inq_8draining_10queue_read_13barrier_query_14barrier_prefix_5ranks_10drained_to_4bars_9bars_list_4held_4rest<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>, Ref<bool>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<Str>, Ref<Str>, Ref<kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Sexp>, i64>>, Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::data::DataAt<'static, Qresult>>, a_path: Str, a_key: Str) -> Str {
         str_lit!("()")
     }
@@ -33095,11 +33100,13 @@ pub mod kc_expand {
         last_before(d, run, path, keys_in(d, run, key2(str_lit!("syntax-at"), path, name)), wpos(d, run, path, key), str_lit!(""), -1i64)
     }
 
-    // `made PATH KEY` (C592): what the form before `key` made, if it is no
-    // form written to define (`#wN`): its expansion's entries, each `(NAME
-    // MAKER KIND)`; onto that form's own `made`.
+    // `made PATH KEY` (C592): what the forms before `key` made that are no
+    // form written to define (`#wN`): the last's expansion's entries, each
+    // `(NAME MAKER KIND)`, onto that form's own `made`. Of those forms alone
+    // (`wexprs`, C741): a form written to define makes nothing, and a
+    // search of every form's place, for each form, was quadratic.
     pub fn q_made(d: Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare_11forms_check_5edges_9marks_use_11marks_check_6merged_5queue_3inq_8draining_10queue_read_13barrier_query_14barrier_prefix_5ranks_10drained_to_4bars_9bars_list_4held_4rest<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>, Ref<bool>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<Str>, Ref<Str>, Ref<kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Sexp>, i64>>, Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, run: kayak_rt::Proc2<'static, Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare_11forms_check_5edges_9marks_use_11marks_check_6merged_5queue_3inq_8draining_10queue_read_13barrier_query_14barrier_prefix_5ranks_10drained_to_4bars_9bars_list_4held_4rest<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>, Ref<bool>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<Str>, Ref<Str>, Ref<kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Sexp>, i64>>, Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::data::DataAt<'static, Qresult>>, path: Str, key: Str) -> Str {
-        let prev = last_before(d, run, path, keys_in(d, run, key1(str_lit!("wkeys"), path)), wpos(d, run, path, key), str_lit!(""), -1i64);
+        let prev = last_before(d, run, path, keys_in(d, run, key1(str_lit!("wexprs"), path)), wpos(d, run, path, key), str_lit!(""), -1i64);
         if string_eq_p(prev, str_lit!("")) {
             str_lit!("()")
         } else {
@@ -33714,11 +33721,17 @@ pub mod kc_expand {
         items(db_get_data(d, run, key2(str_lit!("made"), path, at)))
     }
 
-    pub fn macro_at(d: Db, run: Runner, path: Str, at: Str, n: Str) -> Str {
-        newer(d, run, path, db_get(d, run, key3(str_lit!("macro-in"), path, at, n)), made_by(n, true, made_at(d, run, path, at)))
+    // `kx` the `made` of form `key`, read once (C741: `made` grows with
+    // the forms before; read again for each name, quadratic).
+    pub fn macro_at(d: Db, run: Runner, path: Str, key: Str, kx: Sexps, at: Str, n: Str) -> Str {
+        newer(d, run, path, db_get(d, run, key3(str_lit!("macro-in"), path, at, n)), made_by(n, true, if string_eq_p(at, key) {
+            kx
+        } else {
+            made_at(d, run, path, at)
+        }))
     }
 
-    pub fn needed(mut d: Db, mut run: Runner, mut path: Str, mut key: Str, mut todo: List<Product_11_12<Str, Str>>, mut asked: Strings, mut defs: Strings, mut names: Strings) -> kayak_rt::data::DataAt<'static, KxNeeds> {
+    pub fn needed(mut d: Db, mut run: Runner, mut path: Str, mut key: Str, mut kx: Sexps, mut todo: List<Product_11_12<Str, Str>>, mut asked: Strings, mut defs: Strings, mut names: Strings) -> kayak_rt::data::DataAt<'static, KxNeeds> {
         loop {
             if null_p(todo) {
                 return kx_needs(defs, names);
@@ -33730,16 +33743,16 @@ pub mod kc_expand {
                     todo = cdr(todo);
                     continue;
                 } else {
-                    let (m, names) = (macro_at(d, run, path, at, n), if string_member_p(n, names) {
+                    let (m, names) = (macro_at(d, run, path, key, kx, at, n), if string_member_p(n, names) {
                         names
                     } else {
                         kayak_rt::heap_cons(n, names)
                     });
                     if (string_eq_p(m, str_lit!("")) || string_member_p(m, defs)) {
-                        return needed(d, run, path, key, cdr(todo), kayak_rt::heap_cons(ask, asked), defs, names);
+                        return needed(d, run, path, key, kx, cdr(todo), kayak_rt::heap_cons(ask, asked), defs, names);
                     } else {
                         let ns = symbols_of(written_form(d, run, path, m), nil::<Str>());
-                        return needed(d, run, path, key, onto(map(kayak_rt::as_proc(kayak_rt::closure1s((m,), |(m,), x: Str| {
+                        return needed(d, run, path, key, kx, onto(map(kayak_rt::as_proc(kayak_rt::closure1s((m,), |(m,), x: Str| {
                             Product_11_12(m, x)
                         })), ns), onto(map(kayak_rt::as_proc(kayak_rt::closure1s((key,), |(key,), x: Str| {
                             Product_11_12(key, x)
@@ -33812,17 +33825,17 @@ pub mod kc_expand {
 
     // Of names `ns`, the entries each's global in scope at `key` gives: the
     // form's written to define it, or one that made it (C592), the newer.
-    pub fn entries_of(mut d: Db, mut run: Runner, mut path: Str, mut key: Str, mut ns: Strings) -> Sexps {
+    pub fn entries_of(mut d: Db, mut run: Runner, mut path: Str, mut key: Str, mut kx: Sexps, mut ns: Strings) -> Sexps {
         loop {
             if null_p(ns) {
                 return nil::<kayak_rt::data::DataAt<'static, Sexp>>();
             } else {
-                let g = newer(d, run, path, db_get(d, run, key3(str_lit!("global-in"), path, key, car(ns))), made_by(car(ns), false, made_at(d, run, path, key)));
+                let g = newer(d, run, path, db_get(d, run, key3(str_lit!("global-in"), path, key, car(ns))), made_by(car(ns), false, kx));
                 if string_eq_p(g, str_lit!("")) {
                     ns = cdr(ns);
                     continue;
                 } else {
-                    return onto(items(db_get_data(d, run, key3(str_lit!("entry"), path, g, car(ns)))), entries_of(d, run, path, key, cdr(ns)));
+                    return onto(items(db_get_data(d, run, key3(str_lit!("entry"), path, g, car(ns)))), entries_of(d, run, path, key, kx, cdr(ns)));
                 }
             }
         }
@@ -33965,7 +33978,7 @@ pub mod kc_expand {
     pub fn q_macros_for(d: Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare_11forms_check_5edges_9marks_use_11marks_check_6merged_5queue_3inq_8draining_10queue_read_13barrier_query_14barrier_prefix_5ranks_10drained_to_4bars_9bars_list_4held_4rest<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>, Ref<bool>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<Str>, Ref<Str>, Ref<kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Sexp>, i64>>, Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, run: kayak_rt::Proc2<'static, Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare_11forms_check_5edges_9marks_use_11marks_check_6merged_5queue_3inq_8draining_10queue_read_13barrier_query_14barrier_prefix_5ranks_10drained_to_4bars_9bars_list_4held_4rest<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>, Ref<bool>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<Str>, Ref<Str>, Ref<kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Sexp>, i64>>, Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::data::DataAt<'static, Qresult>>, path: Str, key: Str) -> Str {
         let tagcase_ = {
             let ns = symbols_of(written_form(d, run, path, key), nil::<Str>());
-            let found = needed(d, run, path, key, map(kayak_rt::as_proc(kayak_rt::closure1s((key,), |(key,), x: Str| {
+            let found = needed(d, run, path, key, made_at(d, run, path, key), map(kayak_rt::as_proc(kayak_rt::closure1s((key,), |(key,), x: Str| {
                 Product_11_12(key, x)
             })), ns), nil::<Str>(), for_syntax_onto(d, run, path, key, ns, nil::<Str>()), nil::<Str>());
             let tagcase_ = found;
@@ -34003,7 +34016,7 @@ pub mod kc_expand {
         });
         let defs = strs.call(car(m));
         let names = strs.call(second(m));
-        let es = sexps_datum(entries_of(d, run, path, key, names));
+        let es = sexps_datum(entries_of(d, run, path, key, made_at(d, run, path, key), names));
         let target = given(d, run, path, key);
         let ds = given_each(d, run, path, defs);
         let ls = if any_import_p(d, run, path, kayak_rt::heap_cons(key, defs)) {
@@ -35455,6 +35468,9 @@ pub mod kc_expand {
                 not(string_member_p(n, named_names(defs)))
             })), names)));
             db_set_x(d, key1(str_lit!("wkeys"), path), named_text(ks), 0i64);
+            db_set_x(d, key1(str_lit!("wexprs"), path), named_text(filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), k: Str| {
+                has_prefix_p(k, str_lit!("#w"))
+            })), ks)), 0i64);
             db_set_x(d, key1(str_lit!("wnames"), path), named_text(names), 0i64);
             db_set_x(d, key1(str_lit!("wforsyntax"), path), named_text(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: Product_11_12<Str, kayak_rt::data::DataAt<'static, Sexp>>| {
                 x.0

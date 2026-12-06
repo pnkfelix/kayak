@@ -58,7 +58,7 @@
       (import kc-asm asm-object asm-image)
       (import kc-native native-run native-routines native-sealed native-call native-output native-freed (type run-image))
       (import kc-expand kc-load-file! kc-expanded-lines q-expansion q-macros-for q-macro-in q-made q-global-in q-entry
-              q-written q-wseen q-wpos q-wkeys q-syntax-at q-defines-at q-wnames q-wforsyntax
+              q-written q-wseen q-wpos q-wkeys q-wexprs q-syntax-at q-defines-at q-wnames q-wforsyntax
               q-lpaths q-ltext q-file-macros q-file-places)
       (import kc-front q-expanded))
 
@@ -625,6 +625,7 @@
                     ((string=? q "wseen") (qr-text (q-wseen d kc-run a b)))
                     ((string=? q "wpos") (qr-text (q-wpos d kc-run a b)))
                     ((string=? q "wkeys") (qr-text (q-wkeys d kc-run a b)))
+                    ((string=? q "wexprs") (qr-text (q-wexprs d kc-run a b)))
                     ((string=? q "syntax-at") (qr-text (q-syntax-at d kc-run a b)))
                     ((string=? q "defines-at") (qr-text (q-defines-at d kc-run a b)))
                     ((string=? q "wnames") (qr-text (q-wnames d kc-run a b)))

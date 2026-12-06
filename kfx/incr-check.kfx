@@ -1215,7 +1215,25 @@
                (start (cv nil nil declared nil "a type" nil "the program" 0 nil nil 0 (bempty) nil))
                (named (tagcase start (cv (bs ds als es here group file line fs tv at ix mk) (cv bs (datatype-names start forms nil) als es here group file line fs tv at ix mk))))
                (typed (tagcase named (cv (bs ds als es here group file line fs tv at ix mk) (cv bs (declare-datatypes named forms nil) als es here group file line fs tv at ix mk)))))
-          (with-binds typed (prim-binds typed)))))
+          ;; Indexed once (C742): each form's scope this, its interfaces'
+          ;; bindings added to its index (`cv-indexed-onto`).
+          (cv-reindexed (with-binds typed (prim-binds typed))))))
+
+    (define-rec
+      (binds-rev-take (subr kfx (binds i64 binds) binds)
+        (lambda (bs k acc) (if (or (i64<= k 0) (null? bs)) acc (binds-rev-take (cdr bs) (i64- k 1) (cons (car bs) acc))))))
+    "`v`, made of `base` (indexed, `cv-reindexed`'s) by bindings put before
+     its own, its index and markers `base`'s with those added, oldest
+     first: as `cv-reindexed` of `v` makes them (both a fold from the
+     oldest), not the base's made again for each form (C742)."
+    (define cv-indexed-onto (subr kfx (cv cv) cv)
+      (lambda (base v)
+        (tagcase base
+          (cv (bs0 ds0 als0 es0 here0 group0 file0 line0 fs0 tv0 at0 ix0 mk0)
+            (tagcase v
+              (cv (bs ds als es here group file line fs tv at ix mk)
+                (let ((added (binds-rev-take bs (i64- (size bs) (size bs0)) nil)))
+                  (cv bs ds als es here group file line fs tv at (bix-adds ix0 added) (marks-adds mk0 added)))))))))
 
     (define-rec
       (iface-binds (subr kfx (binds nset binds) binds)
@@ -1249,7 +1267,7 @@
     (define scope-verdict (subr kfx (cv (listof string acyclic) sexp (listof string acyclic)) string)
       (lambda (base ts f extra)
         (let* ((names (nset-onto extra (mentioned f)))
-               (v (toplevel-marked (cv-reindexed (ifaces-onto base ts names)))))
+               (v (toplevel-marked (cv-indexed-onto base (ifaces-onto base ts names)))))
           (tagcase (if (untyped? f)
                        ;; As the walk checks an untyped form (`check-tops-memo`).
                        (tagcase f

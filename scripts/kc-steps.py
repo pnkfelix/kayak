@@ -665,23 +665,34 @@ PLAIN = """;; a plain program (C698)%(lead)s
   (od? (subr pure (int) bool) (lambda (n) (if (= n 0) #f (ev? (- n 1))))))
 %(e0)s(+ a 1)
 (define %(b)s int 2)%(mid)s
-%(dup)s%(ins)s(define c int (+ %(b)s (area (square %(k)s))))
+%(pad)s%(dup)s%(ins)s(define c int (+ %(b)s (area (square %(k)s))))
 (+ a 1)%(gap)s
 (if (ev? 4) c 0)%(tail)s
 """
 
-PLAIN_BASE = {"lead": "", "sq": "(* w w)", "e0": "", "b": "b", "mid": "", "dup": "", "ins": "", "k": "3", "gap": "", "tail": ""}
+PLAIN_BASE = {"lead": "", "sq": "(* w w)", "e0": "", "b": "b", "mid": "", "dup": "", "ins": "", "k": "3", "gap": "", "tail": "", "pad": ""}
+
+# Forms much alike between the edits (C740): an edit in two places far
+# apart loaded as one in each, through a text of the first alone.
+PLAIN_PAD = "".join("(define pad%d int %d)\n" % (i, i) for i in range(80))
 
 
 def plains():
     """A plain program's load of the forms an edit touched alone (C698):
     each edit's build, from the last one's database, as a cold build of the
-    same text gives (its refusal and its places, or its answer)."""
+    same text gives (its refusal and its places, or its answer); and so
+    with many forms between (C740: a name, and lines above it, edits in two
+    places far apart)."""
+    return plains_with("") + plains_with(PLAIN_PAD)
+
+
+def plains_with(pad):
     wrong = []
-    p = os.path.join(WORK, "plains.fx")
-    db = os.path.join(WORK, "plains.db")
-    cold = os.path.join(WORK, "plains-cold.db")
-    exe = os.path.join(WORK, "plains.exe")
+    tag = "-pad" if pad else ""
+    p = os.path.join(WORK, "plains%s.fx" % tag)
+    db = os.path.join(WORK, "plains%s.db" % tag)
+    cold = os.path.join(WORK, "plains%s-cold.db" % tag)
+    exe = os.path.join(WORK, "plains%s.exe" % tag)
     fresh(db)
 
     def outcome(d):
@@ -710,16 +721,20 @@ def plains():
              ("the last form", {"tail": "\n(+ c 7)"}),
              ("a form after it", {"tail": "\n(+ c 7)\n(define z int 9)"}),
              ("a macro", {"tail": "\n(define-syntax m (syntax-rules () ((m x) x)))"}),
-             ("none again", {})]
+             ("none again", {}),
+             ("two bodies far apart", {"sq": "(* w (+ w 1))", "k": "5"}),
+             ("a comment first, a form last", {"lead": "\n;; first\n", "tail": "\n(+ c 8)"}),
+             ("a form first, a body", {"e0": "(+ a 3)\n", "k": "6"}),
+             ("none at last", {})]
     for why, edit in steps:
-        args = dict(PLAIN_BASE)
+        args = dict(PLAIN_BASE, pad=pad)
         args.update(edit)
         open(p, "w").write(PLAIN % args)
         got = outcome(db)
         fresh(cold)
         want = outcome(cold)
         if got != want:
-            wrong.append("plains: %s: %s, a cold build %s" % (why, said(repr(got)), said(repr(want))))
+            wrong.append("plains%s: %s: %s, a cold build %s" % (tag, why, said(repr(got)), said(repr(want))))
     return wrong
 
 

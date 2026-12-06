@@ -195,6 +195,7 @@
     (define q-wseen qbody (lambda (d run a-path a-key) "()"))
     (define q-wpos qbody (lambda (d run a-path a-key) "-1"))
     (define q-wkeys qbody (lambda (d run a-path a-key) "()"))
+    (define q-wexprs qbody (lambda (d run a-path a-key) "()"))
     (define q-syntax-at qbody (lambda (d run a-path a-key) "()"))
     (define q-defines-at qbody (lambda (d run a-path a-key) "()"))
     (define q-wnames qbody (lambda (d run a-path a-key) "()"))
@@ -221,12 +222,14 @@
       (lambda (d run path key name)
         (last-before d run path (keys-in d run (key2 "syntax-at" path name)) (wpos d run path key) "" -1)))
 
-    "`made PATH KEY` (C592): what the form before `key` made, if it is no
-     form written to define (`#wN`): its expansion's entries, each `(NAME
-     MAKER KIND)`; onto that form's own `made`."
+    "`made PATH KEY` (C592): what the forms before `key` made that are no
+     form written to define (`#wN`): the last's expansion's entries, each
+     `(NAME MAKER KIND)`, onto that form's own `made`. Of those forms alone
+     (`wexprs`, C741): a form written to define makes nothing, and a
+     search of every form's place, for each form, was quadratic."
     (define q-made qbody
       (lambda (d run path key)
-        (let ((prev (last-before d run path (keys-in d run (key1 "wkeys" path)) (wpos d run path key) "" -1)))
+        (let ((prev (last-before d run path (keys-in d run (key1 "wexprs" path)) (wpos d run path key) "" -1)))
           (if (string=? prev "")
               "()"
               (let* ((before (items (db-get-data d run (key2 "made" path prev))))
@@ -454,23 +457,26 @@
                 (else w))))
       (define made-at (subr qe (db runner string string) sexps)
         (lambda (d run path at) (items (db-get-data d run (key2 "made" path at)))))
-      (define macro-at (subr qe (db runner string string string) string)
-        (lambda (d run path at n)
-          (newer d run path (db-get d run (key3 "macro-in" path at n)) (made-by n #t (made-at d run path at)))))
+      "`kx` the `made` of form `key`, read once (C741: `made` grows with
+       the forms before; read again for each name, quadratic)."
+      (define macro-at (subr qe (db runner string string sexps string string) string)
+        (lambda (d run path key kx at n)
+          (newer d run path (db-get d run (key3 "macro-in" path at n))
+                 (made-by n #t (if (string=? at key) kx (made-at d run path at))))))
       (define-rec
-        (needed (subr qe (db runner string string (listof (tupleof string string) acyclic) strings strings strings) kx-needs)
-          (lambda (d run path key todo asked defs names)
+        (needed (subr qe (db runner string string sexps (listof (tupleof string string) acyclic) strings strings strings) kx-needs)
+          (lambda (d run path key kx todo asked defs names)
             (if (null? todo)
                 (kx-needs defs names)
                 (let* ((at (extract (car todo) 1)) (n (extract (car todo) 2)) (ask (string-append at (string-append " " n))))
                   (if (string-member? ask asked)
-                      (needed d run path key (cdr todo) asked defs names)
-                      (let ((m (macro-at d run path at n))
+                      (needed d run path key kx (cdr todo) asked defs names)
+                      (let ((m (macro-at d run path key kx at n))
                             (names (if (string-member? n names) names (cons n names))))
                         (if (or (string=? m "") (string-member? m defs))
-                            (needed d run path key (cdr todo) (cons ask asked) defs names)
+                            (needed d run path key kx (cdr todo) (cons ask asked) defs names)
                             (let ((ns (symbols-of (written-form d run path m) nil)))
-                              (needed d run path key
+                              (needed d run path key kx
                                       (onto (map (lambda ((x string)) (tuple m x)) ns) (onto (map (lambda ((x string)) (tuple key x)) ns) (cdr todo)))
                                       (cons ask asked) (for-syntax-onto d run path m ns (cons m defs)) names))))))))))
 
@@ -509,16 +515,16 @@
       "Of names `ns`, the entries each's global in scope at `key` gives: the
        form's written to define it, or one that made it (C592), the newer."
       (define-rec
-        (entries-of (subr qe (db runner string string strings) sexps)
-          (lambda (d run path key ns)
+        (entries-of (subr qe (db runner string string sexps strings) sexps)
+          (lambda (d run path key kx ns)
             (if (null? ns)
                 nil
                 (let ((g (newer d run path (db-get d run (key3 "global-in" path key (car ns)))
-                                (made-by (car ns) #f (made-at d run path key)))))
+                                (made-by (car ns) #f kx))))
                   (if (string=? g "")
-                      (entries-of d run path key (cdr ns))
+                      (entries-of d run path key kx (cdr ns))
                       (onto (items (db-get-data d run (key3 "entry" path g (car ns))))
-                            (entries-of d run path key (cdr ns)))))))))
+                            (entries-of d run path key kx (cdr ns)))))))))
 
       "Form `k`, as the expander is given it: `(form counts)`, located."
       (define given (subr qe (db runner string string) datum)
@@ -606,7 +612,7 @@
     (define q-macros-for qbody
       (lambda (d run path key)
         (tagcase (let* ((ns (symbols-of (written-form d run path key) nil))
-                        (found (needed d run path key (map (lambda ((x string)) (tuple key x)) ns) nil (for-syntax-onto d run path key ns nil) nil)))
+                        (found (needed d run path key (made-at d run path key) (map (lambda ((x string)) (tuple key x)) ns) nil (for-syntax-onto d run path key ns nil) nil)))
                    (tagcase found (kx-needs (defs names) (loads-onto d run path (cons key defs) found))))
           (kx-needs (defs names)
             (string-list-append (list "((" (words-of (map (lambda ((k string)) (kc-datum (str k "" 0))) (by-place d run path defs nil))) ") ("
@@ -621,7 +627,7 @@
                (strs (lambda ((x sexp)) (map (lambda ((y sexp)) (tagcase y (str (t f p) t) (else other ""))) (items x))))
                (defs (strs (car m)))
                (names (strs (second m)))
-               (es (sexps-datum (entries-of d run path key names)))
+               (es (sexps-datum (entries-of d run path key (made-at d run path key) names)))
                (target (given d run path key))
                (ds (given-each d run path defs))
                (ls (if (any-import? d run path (cons key defs))
@@ -1110,6 +1116,7 @@
                       (set-named! d path "syntax-at" (map (lambda ((n string)) (kx-named n nil)) (filter (lambda ((n string)) (not (string-member? n (named-names macros)))) names)))
                       (set-named! d path "defines-at" (map (lambda ((n string)) (kx-named n nil)) (filter (lambda ((n string)) (not (string-member? n (named-names defs)))) names)))
                       (db-set! d (key1 "wkeys" path) (named-text ks) 0)
+                      (db-set! d (key1 "wexprs" path) (named-text (filter (lambda ((k string)) (has-prefix? k "#w")) ks)) 0)
                       (db-set! d (key1 "wnames" path) (named-text names) 0)
                       (db-set! d (key1 "wforsyntax" path)
                                (named-text (map (lambda ((x (tupleof string sexp))) (extract x 1))
