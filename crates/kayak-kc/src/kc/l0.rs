@@ -1830,11 +1830,24 @@ pub mod kc_l0 {
             f0
         };
         let at = key;
-        l0_item_of(d, run, path, at, f, if (string_eq_p(form_name().call(f), str_lit!("")) || null_p(lambda_of().call(define_value().call(f)))) {
-            nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+        if {
+            let tagcase_ = f;
+            if Sexp::__is_Lst(tagcase_) {
+                let (xs, fl, ll, pp,) = Sexp::__Lst(tagcase_);
+                null_p(xs)
+            } else {
+                let other = tagcase_;
+                false
+            }
+        } {
+            str_lit!("(none)")
         } else {
-            kayak_rt::heap_cons(db_get_data(d, run, key2(str_lit!("interface"), path, key)), kayak_rt::nil())
-        })
+            l0_item_of(d, run, path, at, f, if (string_eq_p(form_name().call(f), str_lit!("")) || null_p(lambda_of().call(define_value().call(f)))) {
+                nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+            } else {
+                kayak_rt::heap_cons(db_get_data(d, run, key2(str_lit!("interface"), path, key)), kayak_rt::nil())
+            })
+        }
     }
 
     // An item of the program, as a term.

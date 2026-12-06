@@ -6024,6 +6024,24 @@ pub fn db_current(d: Db, run: Runner, i: i64, k: kayak_rt::data::DataAt<'static,
     }
 }
 
+/// Queue `is`, its nodes of query `q` first, each part in order.
+pub fn db_firsts(mut d: Db, mut q: Str, mut is: List<i64>, mut firsts: List<i64>, mut rest: List<i64>) -> List<i64> {
+    loop {
+        if null_p(is) {
+            return onto(reverse(firsts), reverse(rest));
+        } else {
+            let n = db_node_at(d, car(is));
+            if (not(null_p(n)) && string_eq_p(key_query(node_key(car(n))), q)) {
+                (is, firsts) = (cdr(is), kayak_rt::heap_cons(car(is), firsts));
+                continue;
+            } else {
+                (is, rest) = (cdr(is), kayak_rt::heap_cons(car(is), rest));
+                continue;
+            }
+        }
+    }
+}
+
 /// The queue drained (C719), unless it is being: each queued node made
 /// current (by its reads; its readers queued if its value changed),
 /// until none is. In any order (the model's `push`). First the queue
@@ -6053,6 +6071,14 @@ pub fn db_drain_x(d: Db, run: Runner) -> () {
             ()
         } else {
             set(d.38, true);
+            {
+                let bq = get(d.40);
+                if string_eq_p(bq, str_lit!("")) {
+                    ()
+                } else {
+                    set(d.36, db_firsts(d, bq, get(d.36), nil::<i64>(), nil::<i64>()))
+                }
+            };
             db_drain_loop_x(d, run);
             set(d.38, false)
         }

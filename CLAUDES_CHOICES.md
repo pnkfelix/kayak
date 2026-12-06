@@ -23572,3 +23572,33 @@ checks them). `lsum:PATH`'s are a form's `cform`s and keys.
 - **Checked**: corpus blessed (`spine`), the pre-check, the full check,
   kc-steps plain and `--marks-check` 0 wrong, `--forms-check` the usual
   17 (../kayak-gate, ../kayak-promote).
+
+## C732. A deleted form no crash; the drain takes the check's nodes first; kc-steps' `structure` (2026-12-06)
+
+The user, shown that a form deleted mid-file crashed kc (found measuring
+L1's edits): "Yes" (fix it first). Both bugs older than the spines (a
+build of C724's tree had them).
+- **A deleted form's item** (kc/l0.kfx, `q-l0-item`): a key the program
+  no longer defines, its form `()`, is `(none)`, as a type's. A reader
+  of its item verified first asks it (`car or cdr of a non-pair`, every
+  mode). The guard tests an empty list, not a datum (a top-level `42`'s
+  form is a number: my first guard broke kc-steps' `cutoff`).
+- **The drain takes the barrier's query's nodes first** (lib/db.kfx,
+  `db-firsts`; the model's any order): under `--marks`, a form deleted
+  that another calls ran the caller's item (`not yet: a form, p19`)
+  before `checked` refused; now the check runs first, its refusal a
+  barrier, held through `interface`, which reads it.
+- **Not yet, under `--forms-check`**: there `interface` reads the forms'
+  queries, not `checked`; nothing holds the caller's item. Either the
+  queries after the check give a failure as their value, or the drain
+  makes current only what a request reaches (C720's option): the
+  user's choice, with `--forms-check` the default.
+- **kc-steps' `structure`** (in `--edits` too): a plain program's shape
+  edited mid-file, each step built and run against one from scratch: a
+  form put in and called, taken out; one nothing calls, put in, taken
+  out; renamed with its call; moved; one deleted that is called
+  (refused), put back. The old kc fails it; with `--forms-check` its
+  last step fails (above).
+- **Checked**: corpus blessed (`db`, `db-verify`, `spine`), the
+  pre-check, the models, the full check, kc-steps plain and
+  `--marks-check` 0 wrong, `--forms-check` 18 (17 and `structure`'s).

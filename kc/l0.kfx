@@ -1029,12 +1029,17 @@
                         ((kc-has-module? f0) (kc-form-lowered d run path key nil))
                         (else f0)))
                (at key))
-          ;; A procedure's own name in its scope from the first: it may call
-          ;; itself, and is no definition before it.
-          (l0-item-of d run path at f
-                      (if (or (string=? (form-name f) "") (null? (lambda-of (define-value f))))
-                          nil
-                          (list (db-get-data d run (key2 "interface" path key))))))))
+          ;; A key the program defines no longer (C732: a form deleted; a
+          ;; reader of its item last run verified, so this asked first): no
+          ;; item, `(none)` as a type's (what reads it reads nothing of it).
+          (if (tagcase f (lst (xs fl ll pp) (null? xs)) (else other #f))
+              "(none)"
+              ;; A procedure's own name in its scope from the first: it may call
+              ;; itself, and is no definition before it.
+              (l0-item-of d run path at f
+                          (if (or (string=? (form-name f) "") (null? (lambda-of (define-value f))))
+                              nil
+                              (list (db-get-data d run (key2 "interface" path key)))))))))
 
     "An item of the program, as a term."
     (define l0-item (subr qe (db runner string string) sexp)

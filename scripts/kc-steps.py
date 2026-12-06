@@ -205,6 +205,56 @@ def refusals():
     return wrong
 
 
+def structure():
+    """Edits of a plain program's shape mid-file (C732): a form put in, and
+    called; taken out again; one put in that nothing calls, taken out; a
+    form renamed with its call; one moved; one deleted that another calls
+    (refused), and put back. Each step's build, run, against one built from
+    scratch. Taking a form out crashed kc (its item asked as a reader of it
+    was verified, of a key the program no longer defines)."""
+    spec = importlib.util.spec_from_file_location("kc_bench", os.path.join(ROOT, "scripts", "kc-bench.py"))
+    kb = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(kb)
+    base = kb.program(20, {}).rstrip("\n").split("\n")
+    procs = [i for i, l in enumerate(base) if l.startswith("(define p")]
+    mid, last = procs[10], len(base) - 1
+    extra = "(define extra (subr pure (int) int) (lambda (n) (- n 1)))"
+
+    def text(lines):
+        return "\n".join(lines) + "\n"
+
+    called = base[:mid] + [extra] + base[mid:last] + ["(+ (extra 4) " + base[last] + ")"]
+    unused = base[:mid] + [extra] + base[mid:]
+    renamed = [l.replace("p12", "q12") for l in base]
+    moved = base[:procs[3]] + base[procs[3] + 1:procs[15]] + [base[procs[3]]] + base[procs[15]:]
+    callee = re.search(r"\((p[0-9]+) ", base[last]).group(1)
+    used = [l for l in base if not l.startswith("(define %s " % callee)]
+    steps = [("base", base), ("put in, called", called), ("taken out", base), ("put in", unused), ("taken out again", base),
+             ("renamed", renamed), ("named back", base), ("moved", moved), ("moved back", base),
+             ("deleted, called", used), ("put back", base)]
+    wrong = []
+    p = os.path.join(WORK, "structure.fx")
+    db = os.path.join(WORK, "structure.db")
+    fresh(db)
+
+    def built(d, out):
+        r = run([KC, "--db", d, "--rt", RT, "build", p, out])
+        if r.returncode != 0:
+            return ("refused", r.returncode, [l for l in r.stderr.splitlines() if "panicked" in l or "non-pair" in l])
+        x = subprocess.run([out], capture_output=True, text=True)
+        return ("ran", x.returncode, x.stdout)
+
+    for name, lines in steps:
+        open(p, "w").write(text(lines))
+        got = built(db, os.path.join(WORK, "structure"))
+        scratch = os.path.join(WORK, "structure-scratch.db")
+        fresh(scratch)
+        want = built(scratch, os.path.join(WORK, "structure-scratch"))
+        if got != want:
+            wrong.append("structure: %s: %s, from scratch %s" % (name, got, want))
+    return wrong
+
+
 def cutoff():
     """What runs again after edits: the wrongs found."""
     p = os.path.join(WORK, "cutoff.fx")
@@ -859,7 +909,7 @@ def rust(ps):
 def edits_only():
     """The edits alone, at once (`--edits`)."""
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex:
-        fs = [ex.submit(f) for f in (cutoff, moves, expansions, plains, refusals)]
+        fs = [ex.submit(f) for f in (cutoff, moves, expansions, plains, refusals, structure)]
         wrong = [w for f in fs for w in f.result()]
     for w in wrong:
         print("kc-steps: " + w)
@@ -881,7 +931,7 @@ def main():
         # Beside the sweep: Fixpt's answers, the edits, the convention, the
         # crate, none sharing a database with another.
         said = [ex.submit(fixpt_gives, fx, p) for p in ps] if fx else []
-        edits = [ex.submit(f) for f in (cutoff, moves, expansions, plains, convention, refusals)]
+        edits = [ex.submit(f) for f in (cutoff, moves, expansions, plains, convention, refusals, structure)]
         crate = ex.submit(rust, ps)
         totals = sweep(ps)
         wrong = totals["wrong"]

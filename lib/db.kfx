@@ -2625,6 +2625,16 @@
                   ;; A value given as data: its text.
                   (if (string=? x "") (node-value-in d (car (db-node-at d i))) x))))))))
 
+  (db-firsts (subr qe (db string (listof i64 acyclic) (listof i64 acyclic) (listof i64 acyclic)) (listof i64 acyclic))
+    (lambda (d q is firsts rest)
+      "Queue `is`, its nodes of query `q` first, each part in order."
+      (if (null? is)
+          (onto (reverse firsts) (reverse rest))
+          (let ((n (db-node-at d (car is))))
+            (if (and (not (null? n)) (string=? (key-query (node-key (car n))) q))
+                (db-firsts d q (cdr is) (cons (car is) firsts) rest)
+                (db-firsts d q (cdr is) firsts (cons (car is) rest)))))))
+
   (db-drain! (subr qe (db runner) unit)
     (lambda (d run)
       "The queue drained (C719), unless it is being: each queued node made
@@ -2652,6 +2662,14 @@
                 #u
                 (begin
                   (set (extract d draining) #t)
+                  ;; The barrier's query's nodes first (C732): the check made
+                  ;; current, a barrier if it refuses, before what it holds
+                  ;; (a form's item, a name the program no longer defines
+                  ;; asked of, failed before the refusal was found).
+                  (let ((bq (get (extract d barrier-query))))
+                    (if (string=? bq "")
+                        #u
+                        (set (extract d queue) (db-firsts d bq (get (extract d queue)) nil nil))))
                   (db-drain-loop! d run)
                   (set (extract d draining) #f)))))))
 
