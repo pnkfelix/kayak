@@ -23335,3 +23335,40 @@ it ran `mfacts-all` again, whose `kc-checked-types` raises the refusal
   and fix-forward under `--marks` alone re-verify the held closure, which
   is most of the program (every form's `mfacts` reads `mfacts-all`):
   a cutoff on release is to be measured before modelled.
+
+## C721. Released, a node held while clean is clean again, not drained (2026-12-06)
+
+The user: "Ok promote it" (exp/release-cutoff). C720's release queued
+every held node, each verified by its reads: at 5000 forms fixing a
+refused form (kc-bench's fix-forward) ran 7 bodies in ~1.4 s, every
+default and `--marks`.
+- **Held while clean** (lib/db.kfx, `C` in `inq`; `H` held while queued):
+  a node held as a reader of a held node, not queued then. Released (a
+  held read queued again, `db-held-released!`), it is clean again if none
+  of its reads is held or a barrier, not loaded or verified: its value is
+  what it was, and a released read that changes queues it as any read
+  does. Held while queued, queued, as before. Kept on disk apart
+  (`%marks-held-clean`).
+- **Not walked each time**: each such node's reads not yet found free
+  are kept (`rest`), a check resuming there; held again, started over.
+  First made walking them all at each release: 11 s at 5000 forms.
+- **Found, its first version**: a node queued by this run's load, read
+  back as held while clean (the held set loaded at the first drain over
+  it), was cleaned, its read's change lost (the built program wrong).
+  Now held while queued. kc-steps' `refusals` (kc-bench's session at 20
+  forms, each step built and run against one built from scratch) is the
+  case kc-steps lacked.
+- **The model** (`CUTOFF`; `barriersCutoff`, and `barriersCutoffAll`,
+  every released reader cleaned, which must fail): it could not fail at
+  first (I took Quint's sample traces for violations): `t` read `u`
+  alone, so a node held while queued was queued by the read it was held
+  by. `t` reads `m1` too; and so found, the model's own: a body run to a
+  new value queues its readers wherever it ran (a read pulled by a walk
+  of another's reads left its other readers clean; `db-execute` queues
+  them), and `verifiedSound` exempts a queued node, as the shortcut does.
+- **Measured** (plain 5000, queries ms, main / this, the same quiet
+  machine): fix-forward default 1421 / 656, `--marks` 1408 / 432; other
+  steps as they were; cold's total the same (save ~1.5 s more, queries
+  ~1.5 s less: a collection moved). Three of kc-parity's `diverge` runs,
+  orphaned 14 hours, killed (kc-parity's children outlive it when it is
+  killed).

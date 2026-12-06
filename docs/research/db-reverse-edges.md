@@ -159,3 +159,14 @@ never asks. So:
 - **The cost**: releasing re-verifies the held closure. Where most of the
   program reads the barrier (kc without `--forms-check`) fixing an error
   costs what a pull walk does.
+
+## Revised: released with cutoff (C721)
+
+Releasing every held node to be drained verified the closure a refusal
+held: most of kc's program without `--forms-check`. So a node held as a
+reader of a held node, while clean (not queued), is clean again when its
+held reads are released, if none of its reads is held or a barrier: not
+loaded, not verified. A released read that changes queues it then, as any
+read does. A node held while queued (a read changed) is queued, as
+before. The model's must-fail case (every released reader cleaned) needs a
+node queued by one read and held by another.

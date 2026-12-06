@@ -53,6 +53,7 @@ heap many times over.
 """
 
 import concurrent.futures
+import importlib.util
 import os
 import queue
 import re
@@ -170,6 +171,37 @@ def moves():
         line = 2 + len(pre)
         if "%s:%d:" % (p, line) not in r.stderr:
             wrong.append("moves: a refusal after %d blank lines: not said at line %d: %s" % (len(pre), line, r.stderr.strip()[-300:]))
+    return wrong
+
+
+def refusals():
+    """kc-bench's session (C721): a form's edit refused, undone, refused
+    again, then fixed by another edit; each step's build, run, against one
+    built from scratch. A node held past the refusal and cleaned when it
+    is fixed must be current then (the reload that lost a read's change)."""
+    spec = importlib.util.spec_from_file_location("kc_bench", os.path.join(ROOT, "scripts", "kc-bench.py"))
+    kb = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(kb)
+    wrong = []
+    p = os.path.join(WORK, "refusals.fx")
+    db = os.path.join(WORK, "refusals.db")
+    fresh(db)
+
+    def built(d, out):
+        r = run([KC, "--db", d, "--rt", RT, "build", p, out])
+        if r.returncode != 0:
+            return ("refused", r.returncode)
+        x = subprocess.run([out], capture_output=True, text=True)
+        return ("ran", x.returncode, x.stdout)
+
+    for name, text, need in kb.session(20):
+        open(p, "w").write(text)
+        got = built(db, os.path.join(WORK, "refusals"))
+        scratch = os.path.join(WORK, "refusals-scratch.db")
+        fresh(scratch)
+        want = built(scratch, os.path.join(WORK, "refusals-scratch"))
+        if got != want:
+            wrong.append("refusals: %s: %s, from scratch %s" % (name, got, want))
     return wrong
 
 
@@ -827,7 +859,7 @@ def rust(ps):
 def edits_only():
     """The edits alone, at once (`--edits`)."""
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as ex:
-        fs = [ex.submit(f) for f in (cutoff, moves, expansions, plains)]
+        fs = [ex.submit(f) for f in (cutoff, moves, expansions, plains, refusals)]
         wrong = [w for f in fs for w in f.result()]
     for w in wrong:
         print("kc-steps: " + w)
@@ -849,7 +881,7 @@ def main():
         # Beside the sweep: Fixpt's answers, the edits, the convention, the
         # crate, none sharing a database with another.
         said = [ex.submit(fixpt_gives, fx, p) for p in ps] if fx else []
-        edits = [ex.submit(f) for f in (cutoff, moves, expansions, plains, convention)]
+        edits = [ex.submit(f) for f in (cutoff, moves, expansions, plains, convention, refusals)]
         crate = ex.submit(rust, ps)
         totals = sweep(ps)
         wrong = totals["wrong"]

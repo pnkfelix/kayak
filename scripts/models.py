@@ -34,6 +34,11 @@ MODELS = [
     # what reads one, and what reads a held node; held alone, its readers
     # not, wanting.
     ("models/db.qnt", "sound", "barriers", ["barriersAlone"]),
+    # Released, a node held while clean is clean again if none of its reads
+    # is held (C721); every held reader so, one held while queued too,
+    # wanting.
+    ("models/db.qnt", "sound", "barriersCutoff", ["barriersCutoffAll"]),
+    ("models/db.qnt", "sound", "barriersCutoff", ["barriersCutoffAll"]),
 ]
 
 
