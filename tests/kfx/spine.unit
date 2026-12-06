@@ -1,0 +1,9 @@
+; Spines (lib/spine.kfx, C726), over the query database, and a program
+; that edits one at random against a list.
+../../kfx/base.kfx
+../../kfx/read.kfx
+../../lib/query.kfx
+../../lib/segs.kfx
+../../lib/db.kfx
+../../lib/spine.kfx
+spine/app.kfx

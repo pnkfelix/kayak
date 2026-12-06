@@ -543,6 +543,11 @@ pub mod shapes;
 
 #[allow(warnings, clippy::all)]
 #[rustfmt::skip]
+#[path = "../../../tests/kfx/spine/mod.rs"]
+pub mod spine;
+
+#[allow(warnings, clippy::all)]
+#[rustfmt::skip]
 #[path = "../../../tests/kfx/standard.rs"]
 pub mod standard;
 
@@ -737,6 +742,7 @@ pub const PROGRAMS: &[(&str, Main)] = &[
     ("rust-keywords", rust_keywords::main),
     ("seeded", seeded_main),
     ("shapes", shapes::main),
+    ("spine", spine::main),
     ("standard", standard::main),
     ("strings", strings::main),
     ("structural-sums", structural_sums::main),

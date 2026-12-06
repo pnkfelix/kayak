@@ -1,0 +1,366 @@
+;;; Spines (docs/research/spines.md, C726): a whole-program sequence kept
+;;; in the database as a tree of chunks, each an input node, so that an
+;;; edit writes the chunks around it and their path to the root, not the
+;;; sequence.
+;;;
+;;; An entry is a line: `FP N BYTES LINES REST`, its fingerprint, the
+;;; leaf entries it stands for (1 for a leaf), the bytes and lines it
+;;; spans, and the rest of what it says. A chunk is entries, a line each;
+;;; its node `(spine-chunk NAME CFP)`, CFP its text's fingerprint, never
+;;; set again (content addressed: a chunk there already is found, not
+;;; made). Its entry in the level above: `CFP N BYTES LINES`, its
+;;; entries' sums. The root `(spine NAME)`: `HEIGHT TOPFP N BYTES LINES`,
+;;; the top chunk's level (0: the leaves') and fingerprint, and its sums.
+;;;
+;;; Chunks are cut by content (prolly trees): after an entry whose
+;;; fingerprint is 0 modulo B (a power of two), or at 4B entries. So a
+;;; chunk's end depends on its entries alone, and an edit changes the
+;;; chunk it falls in, and, until a new chunk ends where an old one did,
+;;; the chunks after: about two at each level. Positions are not stored:
+;;; an entry's offset is the sums of what is before it, found on the way
+;;; down. A spine's tree is a function of its entries, however they were
+;;; made (history independence), which the corpus's `spine` checks.
+
+"An entry: fingerprint, leaf entries, bytes, lines, the rest."
+(define-datatype sentry (sentry i64 i64 i64 i64 string))
+(define sent-fp (subr kfx (sentry) i64) (lambda (e) (tagcase e (sentry (f n b l r) f))))
+(define sent-n (subr kfx (sentry) i64) (lambda (e) (tagcase e (sentry (f n b l r) n))))
+(define sent-bytes (subr kfx (sentry) i64) (lambda (e) (tagcase e (sentry (f n b l r) b))))
+(define sent-lines (subr kfx (sentry) i64) (lambda (e) (tagcase e (sentry (f n b l r) l))))
+(define sent-rest (subr kfx (sentry) string) (lambda (e) (tagcase e (sentry (f n b l r) r))))
+
+(define sent-text (subr kfx (sentry) string)
+  (lambda (e)
+    (tagcase e
+      (sentry (f n b l r)
+        (string-list-append (list (i64->string f) " " (i64->string n) " " (i64->string b) " " (i64->string l) " " r))))))
+
+(define sent-of-text (subr kfx (string) sentry)
+  (lambda (t)
+    (let* ((m (string-length-i64 t))
+           (xs (sc-ints t 0 m 4 nil))
+           (e (db-nth xs 4)))
+      (sentry (db-nth xs 0) (db-nth xs 1) (db-nth xs 2) (db-nth xs 3)
+            (if (i64< (i64+ e 1) m) (substring t (i64->int (i64+ e 1)) (i64->int m)) "")))))
+
+"Where an entry or a chunk is: the leaf entries, bytes and lines before it."
+(define-datatype spos (spos i64 i64 i64))
+
+"A chunk found going down: its entries, and where it starts; or none."
+(define-datatype sp-spot (sp-spot (listof sentry acyclic) spos) (sp-no-spot))
+
+"The root: height, top chunk's fingerprint, leaf entries, bytes, lines."
+(define-datatype sroot (sroot i64 i64 i64 i64 i64))
+
+(define spine-chunk-size i64 64)
+
+  (define-rec
+    (sp-joined (subr kfx ((listof string acyclic) (listof string acyclic)) (listof string acyclic))
+      (lambda (ts acc)
+        "`ts` with a newline between each, in order, to join once."
+        (cond ((null? ts) (reverse acc))
+              ((null? acc) (sp-joined (cdr ts) (list (car ts))))
+              (else (sp-joined (cdr ts) (cons (car ts) (cons "\n" acc))))))))
+
+  (define sp-chunk-text (subr kfx ((listof sentry acyclic)) string)
+    (lambda (es) (string-list-append (sp-joined (map sent-text es) nil))))
+
+  (define-rec
+    (sp-sums (subr kfx ((listof sentry acyclic) i64 i64 i64) spos)
+      (lambda (es n b l)
+        (if (null? es)
+            (spos n b l)
+            (sp-sums (cdr es) (i64+ n (sent-n (car es))) (i64+ b (sent-bytes (car es))) (i64+ l (sent-lines (car es))))))))
+
+  (define sp-chunk-key (subr kfx (string i64) sexp)
+    (lambda (name cfp) (key2 "spine-chunk" name (i64->string cfp))))
+
+  (define sp-root-key (subr kfx (string) sexp)
+    (lambda (name) (key1 "spine" name)))
+
+  "Chunk `cfp`'s entries; none if the database has it not."
+  (define sp-chunk (subr qe (db string i64) (listof sentry acyclic))
+    (lambda (d name cfp)
+      (let ((ns (db-node d (sp-chunk-key name cfp))))
+        (if (null? ns)
+            nil
+            (let ((t (node-value d (car ns))))
+              (if (string=? t "") nil (map sent-of-text (text-split t #\newline))))))))
+
+  "Chunk `es` put, if the database has it not; its entry in the level
+   above, and whether it was put."
+  (define sp-chunk-put! (subr qe (db string (listof sentry acyclic)) (tupleof sentry bool))
+    (lambda (d name es)
+      (let* ((t (sp-chunk-text es))
+             (cfp ((with queries fnv-string) t (with queries fnv-offset)))
+             (k (sp-chunk-key name cfp))
+             (made (null? (db-node d k))))
+        (begin
+          (if made (db-set! d k t 0) #u)
+          (tagcase (sp-sums es 0 0 0)
+            (spos (n b l) (tuple (sentry cfp n b l "") made)))))))
+
+  "Whether a chunk ends after `e`, its `count`th entry."
+  (define sp-cut? (subr kfx (sentry i64 i64) bool)
+    (lambda (e count b)
+      (or (i64= (i64-and (sent-fp e) (i64- b 1)) 0) (i64>= count (i64* 4 b)))))
+
+  (define sp-root (subr qe (db string) sroot)
+    (lambda (d name)
+      (let ((ns (db-node d (sp-root-key name))))
+        (if (null? ns)
+            (sroot 0 0 0 0 0)
+            (let* ((t (node-value d (car ns))) (xs (sc-ints t 0 (string-length-i64 t) 5 nil)))
+              (sroot (db-nth xs 0) (db-nth xs 1) (db-nth xs 2) (db-nth xs 3) (db-nth xs 4)))))))
+
+  (define sp-root-set! (subr qe (db string i64 sentry) unit)
+    (lambda (d name h top)
+      (db-set! d (sp-root-key name)
+               (string-list-append (list (i64->string h) " " (i64->string (sent-fp top)) " " (i64->string (sent-n top)) " "
+                                         (i64->string (sent-bytes top)) " " (i64->string (sent-lines top))))
+               0)))
+
+  (define sp-root-empty! (subr qe (db string) unit)
+    (lambda (d name) (db-set! d (sp-root-key name) "0 0 0 0 0" 0)))
+
+  (define-rec
+    (sp-down (subr qe (db string (listof sentry acyclic) i64 i64 i64 spos) sp-spot)
+      (lambda (d name es level want x at)
+        "From chunk `es` at `level`, starting at `at`, down to the chunk at
+         level `want` that holds leaf entry `x`."
+        (if (i64= level want)
+            (sp-spot es at)
+            (sp-down-in d name es level want x at))))
+    (sp-down-in (subr qe (db string (listof sentry acyclic) i64 i64 i64 spos) sp-spot)
+      (lambda (d name es level want x at)
+        (if (null? es)
+            (sp-no-spot)
+            (tagcase at
+              (spos (n b l)
+                (if (i64< x (i64+ n (sent-n (car es))))
+                    (sp-down d name (sp-chunk d name (sent-fp (car es))) (i64- level 1) want x at)
+                    (sp-down-in d name (cdr es) level want x
+                                (spos (i64+ n (sent-n (car es))) (i64+ b (sent-bytes (car es))) (i64+ l (sent-lines (car es))))))))))))
+
+  "The chunk at `level` that holds leaf entry `x` (the last, if `x` is
+   past the end); none of an empty spine."
+  (define sp-at-level (subr qe (db string sroot i64 i64) sp-spot)
+    (lambda (d name r level x)
+      (tagcase r
+        (sroot (h top n b l)
+          (if (i64<= n 0)
+              (sp-no-spot)
+              (sp-down d name (sp-chunk d name top) h level (if (i64< x n) x (i64- n 1)) (spos 0 0 0)))))))
+
+  (define-rec
+    (sp-before (subr kfx ((listof sentry acyclic) i64 i64 (listof sentry acyclic)) (listof sentry acyclic))
+      (lambda (es at x acc)
+        "Of `es`, starting at leaf entry `at`, those before `x`, in order."
+        (if (or (null? es) (i64>= at x))
+            (reverse acc)
+            (sp-before (cdr es) (i64+ at (sent-n (car es))) x (cons (car es) acc)))))
+    (sp-from (subr kfx ((listof sentry acyclic) i64 i64) (listof sentry acyclic))
+      (lambda (es at y)
+        "Of `es`, starting at `at`, those from `y`."
+        (if (or (null? es) (i64>= at y)) es (sp-from (cdr es) (i64+ at (sent-n (car es))) y)))))
+
+  "A level being cut: the chunk being made (its entries, newest first,
+   and how many), the chunks made (their entries above, newest first),
+   how many were put."
+  (define-datatype cutting (cutting (listof sentry acyclic) i64 (listof sentry acyclic) i64))
+
+  (define sp-fed (subr qe (db string i64 cutting sentry) cutting)
+    (lambda (d name b c e)
+      (tagcase c
+        (cutting (cur k outs puts)
+          (if (sp-cut? e (i64+ k 1) b)
+              (let ((p (sp-chunk-put! d name (reverse (cons e cur)))))
+                (cutting nil 0 (cons (extract p 1) outs) (if (extract p 2) (i64+ puts 1) puts)))
+              (cutting (cons e cur) (i64+ k 1) outs puts))))))
+
+  (define-rec
+    (sp-feed (subr qe (db string i64 cutting (listof sentry acyclic)) cutting)
+      (lambda (d name b c es)
+        (if (null? es) c (sp-feed d name b (sp-fed d name b c (car es)) (cdr es))))))
+
+  "The last chunk, if one is being made, made."
+  (define sp-closed (subr qe (db string cutting) cutting)
+    (lambda (d name c)
+      (tagcase c
+        (cutting (cur k outs puts)
+          (if (null? cur)
+              c
+              (let ((p (sp-chunk-put! d name (reverse cur))))
+                (cutting nil 0 (cons (extract p 1) outs) (if (extract p 2) (i64+ puts 1) puts))))))))
+
+  (define sp-empty? (subr kfx (cutting) bool)
+    (lambda (c) (tagcase c (cutting (cur k outs puts) (null? cur)))))
+
+  "A level cut: the chunks made (their entries above, in order), where
+   the old chunks they replace end (a leaf entry), how many were put."
+  (define-datatype sp-cutr (sp-cutr (listof sentry acyclic) i64 i64))
+
+  (define sp-cut-of (subr kfx (cutting i64) sp-cutr)
+    (lambda (c oend) (tagcase c (cutting (cur k outs puts) (sp-cutr (reverse outs) oend puts)))))
+
+  (define-rec
+    (sp-old (subr qe (db string i64 sroot i64 cutting (listof sentry acyclic) i64 i64) sp-cutr)
+      (lambda (d name b r level c es cstart y)
+        "The old entries of the chunk `es` at `level`, starting at leaf entry
+         `cstart`, from `y`, fed; then the chunks after, until one starts
+         where a new chunk has just ended (the rest as they were) or the
+         level ends."
+        (let* ((n (tagcase r (sroot (h top nn bb ll) nn)))
+               (next (i64+ cstart (tagcase (sp-sums es 0 0 0) (spos (k b2 l2) k))))
+               (c2 (sp-feed d name b c (sp-from es cstart y))))
+          (if (i64>= next n)
+              (sp-cut-of (sp-closed d name c2) n)
+              (sp-old-at d name b r level c2 next)))))
+    (sp-old-at (subr qe (db string i64 sroot i64 cutting i64) sp-cutr)
+      (lambda (d name b r level c y)
+        "From the start of the old chunk at `level` that holds `y`... `y`
+         is its start, or within it (past an edit's deleted entries)."
+        (tagcase (sp-at-level d name r level y)
+          (sp-no-spot () (sp-cut-of (sp-closed d name c) y))
+          (sp-spot (es at)
+            (tagcase at
+              (spos (s b2 l2)
+                (if (and (i64= s y) (sp-empty? c))
+                    (sp-cut-of c y)
+                    (sp-old d name b r level c es s y)))))))))
+
+  "Level `level`'s entries over leaf entries `[x, x + span)` replaced by
+   `ins` (`x` and `x + span` where entries of the level start): the
+   chunk holding `x`, cut again from its start, and those after until
+   cut as they were. Where they start, and the cut."
+  (define sp-level (subr qe (db string i64 sroot i64 i64 i64 (listof sentry acyclic)) (tupleof i64 sp-cutr))
+    (lambda (d name b r level x span ins)
+      (tagcase (sp-at-level d name r level x)
+        (sp-no-spot ()
+          (tuple 0 (sp-cut-of (sp-closed d name (sp-feed d name b (cutting nil 0 nil 0) ins)) 0)))
+        (sp-spot (es at)
+          (tagcase at
+            (spos (s b2 l2)
+              (let ((c (sp-feed d name b (cutting nil 0 nil 0) (onto (sp-before es s x nil) ins)))
+                    (y (i64+ x span)))
+                (tuple s (sp-old-at d name b r level c (if (i64< y s) s y))))))))))
+
+  "Entries `es` cut into chunks, put; their entries above."
+  (define sp-chunked (subr qe (db string i64 (listof sentry acyclic)) (listof sentry acyclic))
+    (lambda (d name b es)
+      (tagcase (sp-closed d name (sp-feed d name b (cutting nil 0 nil 0) es))
+        (cutting (cur k outs puts) (reverse outs)))))
+
+  (define-rec
+    (sp-grown (subr qe (db string i64 i64 (listof sentry acyclic)) unit)
+      (lambda (d name b h tops)
+        "The top level's chunks `tops`, at height `h`: one, the root; none,
+         empty; more, cut again a level up."
+        (cond ((null? tops) (sp-root-empty! d name))
+              ((null? (cdr tops)) (sp-shrunk d name h (car tops)))
+              (else (sp-grown d name b (i64+ h 1) (sp-chunked d name b tops))))))
+    (sp-shrunk (subr qe (db string i64 sentry) unit)
+      (lambda (d name h top)
+        "A top chunk of one entry, above the leaves, replaced by that entry's."
+        (if (i64= h 0)
+            (sp-root-set! d name h top)
+            (let ((es (sp-chunk d name (sent-fp top))))
+              (if (and (not (null? es)) (null? (cdr es)))
+                  (sp-shrunk d name (i64- h 1) (car es))
+                  (sp-root-set! d name h top)))))))
+
+  (define-rec
+    (sp-levels (subr qe (db string i64 sroot i64 i64 i64 (listof sentry acyclic) i64) i64)
+      (lambda (d name b r level x span ins puts)
+        "Each level from `level` up its edit made, the next's the chunks it
+         replaced; the root set; how many chunks were put."
+        (let* ((h (tagcase r (sroot (hh top n bb ll) hh)))
+               (top (tagcase r (sroot (hh tf n bb ll) (sentry tf n bb ll ""))))
+               (n (tagcase r (sroot (hh tf nn bb ll) nn)))
+               (lc (sp-level d name b r level x span ins))
+               (s (extract lc 1)))
+          (tagcase (extract lc 2)
+            (sp-cutr (outs oend p)
+              (if (or (i64>= level h) (i64<= n 0))
+                  ;; The top: its one old chunk kept after those made if
+                  ;; they ended where it starts.
+                  (begin
+                    (sp-grown d name b h (if (and (i64< oend n) (i64> n 0)) (onto outs (list top)) outs))
+                    (i64+ puts p))
+                  (sp-levels d name b r (i64+ level 1) s (i64- oend s) outs (i64+ puts p)))))))))
+
+"Spine `name`'s entries `[i, i + del)` replaced by `ins` (each a leaf's:
+ its N 1), its chunks cut at `b` (a power of two); how many chunks were
+ put."
+(define spine-splice-at! (subr qe (db string i64 i64 i64 (listof sentry acyclic)) i64)
+  (lambda (d name b i del ins)
+    (if (and (i64= del 0) (null? ins))
+        0
+        (sp-levels d name b (sp-root d name) 0 i del ins 0))))
+
+(define spine-splice! (subr qe (db string i64 i64 (listof sentry acyclic)) i64)
+  (lambda (d name i del ins) (spine-splice-at! d name spine-chunk-size i del ins)))
+
+"Spine `name`'s root's key: what a query that reads the spine notes a
+ read of (its chunks are content addressed, read as they are)."
+(define spine-root-key (subr kfx (string) sexp) (lambda (name) (sp-root-key name)))
+
+"How many entries spine `name` has."
+(define spine-size (subr qe (db string) i64)
+  (lambda (d name) (tagcase (sp-root d name) (sroot (h top n b l) n))))
+
+"The root's text, which says the whole spine (its top's fingerprint)."
+(define spine-root-fp (subr qe (db string) i64)
+  (lambda (d name) (tagcase (sp-root d name) (sroot (h top n b l) top))))
+
+(define-rec
+  (spine-in-chunk (subr kfx ((listof sentry acyclic) spos i64) (listof (tupleof sentry spos) acyclic))
+    (lambda (es at i)
+      (if (null? es)
+          nil
+          (tagcase at
+            (spos (n b l)
+              (if (i64= n i)
+                  (list (tuple (car es) at))
+                  (spine-in-chunk (cdr es) (spos (i64+ n 1) (i64+ b (sent-bytes (car es))) (i64+ l (sent-lines (car es)))) i))))))))
+
+"Entry `i` of spine `name`, and where it is (the leaf entries, bytes and
+ lines before it); none past the end."
+(define spine-at (subr qe (db string i64) (listof (tupleof sentry spos) acyclic))
+  (lambda (d name i)
+    (if (or (i64< i 0) (i64>= i (spine-size d name)))
+        nil
+        (tagcase (sp-at-level d name (sp-root d name) 0 i)
+          (sp-no-spot () nil)
+          (sp-spot (es at) (spine-in-chunk es at i))))))
+
+(define-rec
+  (spine-below (subr qe (db string i64 (listof sentry acyclic) i64 (listof sentry acyclic)) (listof sentry acyclic))
+    (lambda (d name level es want acc)
+      "The entries at level `want` under `es` at `level`, onto `acc`, in
+       order (newest last)."
+      (cond ((null? es) acc)
+            ((i64= level want) (onto (reverse es) acc))
+            (else (spine-below d name level (cdr es) want
+                               (spine-below d name (i64- level 1) (sp-chunk d name (sent-fp (car es))) want acc)))))))
+
+"Every entry of spine `name`, in order (a walk of all of it)."
+(define spine-all (subr qe (db string) (listof sentry acyclic))
+  (lambda (d name)
+    (tagcase (sp-root d name)
+      (sroot (h top n b l)
+        (if (i64<= n 0) nil (reverse (spine-below d name h (sp-chunk d name top) 0 nil)))))))
+
+"Its leaves' chunks, each as its entry in the level above (its
+ fingerprint the chunk's), in order: what a consumer a chunk asks of."
+(define spine-leaves (subr qe (db string) (listof sentry acyclic))
+  (lambda (d name)
+    (tagcase (sp-root d name)
+      (sroot (h top n b l)
+        (cond ((i64<= n 0) nil)
+              ((i64= h 0) (list (sentry top n b l "")))
+              (else (reverse (spine-below d name h (sp-chunk d name top) 1 nil))))))))
+
+"A leaf chunk's entries, by its fingerprint (`spine-leaves`)."
+(define spine-chunk (subr qe (db string i64) (listof sentry acyclic))
+  (lambda (d name cfp) (sp-chunk d name cfp)))

@@ -23460,3 +23460,26 @@ kc's is one shard (`shard-span` 2^24, every node in shard 0): 8.3 MB,
   kc-steps `--marks-check` 0 wrong, with `--forms-check` the usual 17
   (bodies' lists alone, C721's), the full check (in ../kayak-promote,
   C725's gate.sh).
+
+## C726. Spines: lib/spine.kfx, a sequence a tree of chunks in the database (2026-12-06)
+
+Spines' S2 (docs/research/spines.md). An entry a line, `FP N BYTES
+LINES REST`; a chunk an input node `(spine-chunk NAME CFP)`, content
+addressed, put once; its entry above `CFP` and its entries' sums; the
+root `(spine NAME)`, `HEIGHT TOPFP N BYTES LINES`. Cut by content: after
+an entry whose fingerprint is 0 modulo B, or at 4B entries.
+- **`spine-splice-at!`** a level at a time, in leaf entries: the chunk
+  holding the edit cut again from its start, and the chunks after until
+  a new chunk ends where an old one did; the chunks replaced the edit
+  of the level above; the top grown or shrunk to one chunk. Positions
+  not stored: `spine-at` sums on the way down. `spine-all`,
+  `spine-leaves`, `spine-chunk`, `spine-root-key`.
+- **The corpus's `spine`** (B 4, four levels): 80 random splices against
+  a list: entries, sizes, leaves, lookups and their offsets, and the root
+  a spine's made of the same entries from scratch (a tree its entries'
+  alone, however made), each step; then all deleted and made again.
+  Fixpt's answer and kayak's alike: 0 wrong, at most 12 chunks put an
+  edit.
+- **Names** in kc's one namespace: `hide` is a module's, so `sp-`
+  prefixes; `sentry`, `sp-cutr`, `sp-spot` (macros-port had renamed the
+  expander's `spot` to make room).
