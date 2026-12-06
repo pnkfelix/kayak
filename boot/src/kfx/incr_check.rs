@@ -2326,10 +2326,84 @@ pub mod incremental_check {
     }
 
     // Whether a form declares what the passes before the forms read (C710):
-    // a type, a datatype, an effect.
+    // a type, a datatype, an effect, a convention (C737: `declare-types`
+    // reads it, `%conv NAME`).
     #[inline]
     pub fn declares_types_p(f: kayak_rt::data::DataAt<'static, Sexp>) -> bool {
-        (head_is_p(f, str_lit!("define-type")) || head_is_p(f, str_lit!("define-datatype")) || head_is_p(f, str_lit!("define-generative")) || head_is_p(f, str_lit!("define-effect")))
+        (head_is_p(f, str_lit!("define-type")) || head_is_p(f, str_lit!("define-datatype")) || head_is_p(f, str_lit!("define-generative")) || head_is_p(f, str_lit!("define-effect")) || head_is_p(f, str_lit!("define-convention")))
+    }
+
+    // Whether a form proves a lemma (C737): a definition of a `proves` type,
+    // whose binding `%lemma NAME` a later form's check may use, unnamed.
+    pub fn proves_lemma_p(f: kayak_rt::data::DataAt<'static, Sexp>) -> bool {
+        let tagcase_ = f;
+        if Sexp::__is_Lst(tagcase_) {
+            let (xs, fl, l, p,) = Sexp::__Lst(tagcase_);
+            (i64_gt_eq(size(xs), 3i64) && (head_is_p(f, str_lit!("define")) || head_is_p(f, str_lit!("define*"))) && head_is_p(third(xs), str_lit!("proves")))
+        } else {
+            let other = tagcase_;
+            false
+        }
+    }
+
+    pub fn alias_closure_from(mut als: Aliases, mut todo: List<Str>, mut seen: kayak_rt::data::DataAt<'static, Nset>, mut acc: List<Str>, mut fuel: i64) -> List<Str> {
+        loop {
+            if (null_p(todo) || i64_lt_eq(fuel, 0i64)) {
+                return reverse(acc);
+            } else if in_nset_p(car(todo), seen) {
+                todo = cdr(todo);
+                continue;
+            } else {
+                let more = alias_body_names(als, car(todo));
+                (todo, seen, acc, fuel) = (onto(more, cdr(todo)), nset_added(car(todo), seen), kayak_rt::heap_cons(car(todo), acc), i64_minus(fuel, 1i64));
+                continue;
+            }
+        }
+    }
+
+    pub fn alias_body_names(mut als: Aliases, mut n: Str) -> List<Str> {
+        loop {
+            if null_p(als) {
+                return nil::<Str>();
+            } else if {
+                let tagcase_ = car(als);
+                if Alias::__is_Alias(tagcase_) {
+                    let (an, ps, body,) = Alias::__Alias(tagcase_);
+                    string_eq_p(an, n)
+                } else { kayak_rt::data::no_variant() }
+            } {
+                let tagcase_ = car(als);
+                if Alias::__is_Alias(tagcase_) {
+                    let (an, ps, body,) = Alias::__Alias(tagcase_);
+                    return names_onto(kayak_rt::heap_cons(body, kayak_rt::nil()), nil::<Str>());
+                } else { kayak_rt::data::no_variant() }
+            } else {
+                als = cdr(als);
+                continue;
+            }
+        }
+    }
+
+    pub fn nset_onto(mut xs: List<Str>, mut s: kayak_rt::data::DataAt<'static, Nset>) -> kayak_rt::data::DataAt<'static, Nset> {
+        loop {
+            if null_p(xs) {
+                return s;
+            } else {
+                (xs, s) = (cdr(xs), nset_added(car(xs), s));
+                continue;
+            }
+        }
+    }
+
+    // `names` and the names the type abbreviations among them name, theirs
+    // too (C737): an effect a form reaches through a type it mentions (a
+    // prompt's `composable` of an effect defined apart).
+    pub fn alias_closure(v: kayak_rt::data::DataAt<'static, Cv>, names: List<Str>) -> List<Str> {
+        let tagcase_ = v;
+        if Cv::__is_Cv(tagcase_) {
+            let (bs, ds, als, es, here, group, file, line, fs, tv, at, ix, mk,) = Cv::__Cv(tagcase_);
+            alias_closure_from(als, names, nset_of(nil::<Str>()), nil::<Str>(), 100000i64)
+        } else { kayak_rt::data::no_variant() }
     }
 
     // The scope every form of a program is checked in, before any form's
@@ -2406,8 +2480,8 @@ pub mod incremental_check {
     // Form `f` checked in the scope a query of it has (C710): `base`, then the
     // interfaces `ts` (`iface-of`'s, oldest first) of the names it mentions;
     // its verdict (`verdict-text`), or the checker's refusal.
-    pub fn scope_verdict(base: kayak_rt::data::DataAt<'static, Cv>, ts: List<Str>, f: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
-        let names = mentioned(f);
+    pub fn scope_verdict(base: kayak_rt::data::DataAt<'static, Cv>, ts: List<Str>, f: kayak_rt::data::DataAt<'static, Sexp>, extra: List<Str>) -> Str {
+        let names = nset_onto(extra, mentioned(f));
         let v = toplevel_marked(cv_reindexed(ifaces_onto(base, ts, names)));
         let tagcase_ = if untyped_p(f) {
             let tagcase_ = f;

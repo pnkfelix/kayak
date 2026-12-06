@@ -1163,10 +1163,46 @@
                 (else nil)))))
 
     "Whether a form declares what the passes before the forms read (C710):
-     a type, a datatype, an effect."
+     a type, a datatype, an effect, a convention (C737: `declare-types`
+     reads it, `%conv NAME`)."
     (define declares-types? (subr kfx (sexp) bool)
       (lambda (f)
-        (or (head-is? f "define-type") (head-is? f "define-datatype") (head-is? f "define-generative") (head-is? f "define-effect"))))
+        (or (head-is? f "define-type") (head-is? f "define-datatype") (head-is? f "define-generative") (head-is? f "define-effect")
+            (head-is? f "define-convention"))))
+
+    "Whether a form proves a lemma (C737): a definition of a `proves` type,
+     whose binding `%lemma NAME` a later form's check may use, unnamed."
+    (define proves-lemma? (subr kfx (sexp) bool)
+      (lambda (f)
+        (tagcase f
+          (lst (xs fl l p)
+            (and (i64>= (size xs) 3) (or (head-is? f "define") (head-is? f "define*"))
+                 (head-is? (third xs) "proves")))
+          (else other #f))))
+
+    (define-rec
+      (alias-closure-from (subr kfx (aliases (listof string acyclic) nset (listof string acyclic) i64) (listof string acyclic))
+        (lambda (als todo seen acc fuel)
+          (cond ((or (null? todo) (i64<= fuel 0)) (reverse acc))
+                ((in-nset? (car todo) seen) (alias-closure-from als (cdr todo) seen acc fuel))
+                (else
+                 (let ((more (alias-body-names als (car todo))))
+                   (alias-closure-from als (onto more (cdr todo)) (nset-added (car todo) seen) (cons (car todo) acc) (i64- fuel 1)))))))
+      (alias-body-names (subr kfx (aliases string) (listof string acyclic))
+        (lambda (als n)
+          (cond ((null? als) nil)
+                ((tagcase (car als) (alias (an ps body) (string=? an n)))
+                 (tagcase (car als) (alias (an ps body) (names-onto (list body) nil))))
+                (else (alias-body-names (cdr als) n))))))
+    (define-rec
+      (nset-onto (subr kfx ((listof string acyclic) nset) nset)
+        (lambda (xs s) (if (null? xs) s (nset-onto (cdr xs) (nset-added (car xs) s))))))
+    "`names` and the names the type abbreviations among them name, theirs
+     too (C737): an effect a form reaches through a type it mentions (a
+     prompt's `composable` of an effect defined apart)."
+    (define alias-closure (subr kfx (cv (listof string acyclic)) (listof string acyclic))
+      (lambda (v names)
+        (tagcase v (cv (bs ds als es here group file line fs tv at ix mk) (alias-closure-from als names (nset-of nil) nil 100000)))))
 
     "The scope every form of a program is checked in, before any form's
      bindings (C710): the passes before the forms, of `forms` (those that
@@ -1210,9 +1246,9 @@
     "Form `f` checked in the scope a query of it has (C710): `base`, then the
      interfaces `ts` (`iface-of`'s, oldest first) of the names it mentions;
      its verdict (`verdict-text`), or the checker's refusal."
-    (define scope-verdict (subr kfx (cv (listof string acyclic) sexp) string)
-      (lambda (base ts f)
-        (let* ((names (mentioned f))
+    (define scope-verdict (subr kfx (cv (listof string acyclic) sexp (listof string acyclic)) string)
+      (lambda (base ts f extra)
+        (let* ((names (nset-onto extra (mentioned f)))
                (v (toplevel-marked (cv-reindexed (ifaces-onto base ts names)))))
           (tagcase (if (untyped? f)
                        ;; As the walk checks an untyped form (`check-tops-memo`).

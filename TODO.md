@@ -3295,12 +3295,9 @@ and C5, in that order."
   `tenured` place, deferred by the user. E1 (§74) a better base for C5's
   and L1's indexes, not needed first; E2 (§73) not on this path.
 
-- **The forms' check the default** (C734, the user's): not yet. Under
-  `--forms-check` kc is unlike the whole check on 19 of Fixpt's programs
-  (C734's entry: lemmas, higher kinds, captures, frames, redefinitions,
-  `processes/relied-defined-later` accepted); each to be found and made
-  as the whole check is, kc-parity's whole run with the flag 0 moved;
-  then its root (`forms-checked`, ~51% of kc's own time at 5000 forms,
+- **The forms' check the default** (C734, the user's): its 19 programs
+  as the whole check's (C737, kc-parity `--forms-check` 0 moved); its
+  cost measured, then the default; then its root (`forms-checked`, ~51% of kc's own time at 5000 forms,
   every form's two values read) a root over a query a chunk, as
   `objects` is (C727).
 

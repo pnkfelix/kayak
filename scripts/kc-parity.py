@@ -22,7 +22,7 @@ program whose status is otherwise fails the check, with both statuses
 said; `--bless` writes the file anew, after a step that moves programs
 on. The count of `alike` is the measure, kept as kc-bench's times are.
 
-usage: python3 -I scripts/kc-parity.py [--bless] [-v] [PROGRAM ...]
+usage: python3 -I scripts/kc-parity.py [--bless] [-v] [--forms-check] [--no-marks] [PROGRAM ...]
 """
 
 import collections
@@ -40,6 +40,9 @@ KC = os.path.join(ROOT, "target", "release", "kc")
 PROGRAMS = os.path.realpath(os.path.join(ROOT, "..", "kayak-refs", "fixpt", "crates", "fixpt-fx26", "tests", "programs"))
 EXPECTED = os.path.join(ROOT, "tests", "kc", "parity.txt")
 TIMEOUT = 60
+# kc's own options a run is given (C737): `--forms-check`, so that its
+# status is checked against the same list (the whole check's).
+KC_FLAGS = [f for f in ("--forms-check", "--no-marks") if f in sys.argv[1:]]
 
 
 def programs():
@@ -61,7 +64,7 @@ def status(rel, scratch):
     cwd = os.path.dirname(path)
     db = tempfile.mkdtemp(dir=scratch)
     e = run([ENGINE, path], cwd)
-    k = run([KC, "--db", os.path.join(db, "db"), "run", path], cwd)
+    k = run([KC] + KC_FLAGS + ["--db", os.path.join(db, "db"), "run", path], cwd)
     shutil.rmtree(db, ignore_errors=True)
     if k[0] == 0:
         if e[0] != 0:

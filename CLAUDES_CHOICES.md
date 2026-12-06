@@ -23711,3 +23711,40 @@ items' entry code and failures' calls, their slots' most, whether
 `asm-entry` reads one a leaf, its text as before (quotes made unique
 across the chunks, in order; the entry object the same as C734's but its
 header's path). Rank 4 (C733), as `asm-entry`.
+
+## C737. The forms' check as the whole on every one of Fixpt's programs (2026-12-06)
+
+The user: "Yeah look at the per form 19" (C734's: kc under
+`--forms-check` unlike the whole check on 19 of Fixpt's programs). Each
+was a program-wide fact a form's own check lacked:
+- **Conventions** (3, `made-code-x86_64/`): `define-convention` a form
+  that declares (`declares-types?`), its `%conv NAME` in the base.
+- **Effects through types** (3: `bench/captures`, `control/frames-hold-
+  private-state`, `higher-kinds/container-functor`): an effect a form
+  reaches only through a type it names (`resume`'s `deep-loop`): a
+  form's names its own and those its types' abbreviations name
+  (`alias-closure`, kfx/incr-check.kfx), their forms' interfaces read.
+- **Lemmas** (3, `lemmas/`): `plemmas PATH`, the keys of the forms that
+  prove one (`fpre`'s third, `proves-lemma?`); each form's check has
+  those before it, their `%lemma NAME` (`scope-verdict`'s names, more).
+- **A name defined twice** (8, `redefine/`, `native/`,
+  `run/redefinition`, `macros/toplevel-redefined`): its forms one check
+  key; `pplain` `F` (the whole check's, "not yet" as before).
+- **A name read before its definition** (`processes/relied-defined-
+  later`, the one kc accepted that Fixpt refuses): a name a form's types
+  name, defined by a later form, is relied on, which the whole check
+  says (`%later`). Its own text's names not so: a module made in a
+  lambda defines names a later form does too (`modules/constructors-in-
+  lambda`, which the first way broke). `pforms PATH`: `T` if the forms'
+  queries check the program (`pplain`, none `%later`); what `checked`,
+  `mfacts` and `index` go by alike (the first way, `checked` the whole's
+  and `mfacts` the forms', made an item of no facts).
+- **A macro's index** (`macros/ellipsis-nested-labelled`): an `extract`
+  a macro's expansion made is of the macro's form, its facts the use's:
+  `index` reads every form's (as `checked` has them) where its form's
+  have none.
+- kc-parity takes `--forms-check`, `--no-marks`; kc-steps' and
+  kc-bench's check queries `pforms`, `plemmas` too.
+- **Checked**: kc-parity 0 moved, and with `--forms-check` 0 moved (all
+  1491); the pre-check, the full check, kc-steps `--forms-check
+  --marks-check` 0 wrong.

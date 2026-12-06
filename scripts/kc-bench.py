@@ -190,7 +190,7 @@ def ran(stderr):
 
 # The check's own queries (C734: under `--forms-check`; as
 # kc-steps' `CHECK_QUERIES`): an edit's need is of what runs after it.
-CHECK_QUERIES = {"fcheck", "fpre", "fshown", "fiface", "pcheck", "ptypes", "pplain", "cname", "mfacts", "mfacts-all"}
+CHECK_QUERIES = {"fcheck", "fpre", "fshown", "fiface", "pcheck", "ptypes", "pplain", "pforms", "plemmas", "cname", "mfacts", "mfacts-all"}
 
 
 def beyond(got, need):

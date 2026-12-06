@@ -3156,9 +3156,11 @@
                (one (and (not (null? ys)) (null? (cdr ys)))))
           (lst (cons (sym (if (and one (not (module-def? (car ys)))) "T" "F") "" 0)
                      (cons (sym (if (and one (with incremental-check (declares-types? (car ys)))) "T" "F") "" 0)
-                           (if one
-                               (map (lambda ((ls strings)) (lst (map (lambda ((x string)) (str x "" 0)) ls) "" 0 0)) (with incremental-check (form-labels (car ys))))
-                               nil)))
+                           ;; Whether it proves a lemma (C737), `plemmas`'.
+                           (cons (sym (if (and one (with incremental-check (proves-lemma? (car ys)))) "T" "F") "" 0)
+                                 (if one
+                                     (map (lambda ((ls strings)) (lst (map (lambda ((x string)) (str x "" 0)) ls) "" 0 0)) (with incremental-check (form-labels (car ys))))
+                                     nil))))
                "" 0 0))))
 
     "The check's keys of a program's forms, in order (C714, `ckeys`)."
@@ -3181,7 +3183,41 @@
      module, no imports), `F` else; of the forms' `fpre`s."
     (define q-pplain qbody
       (lambda (d run a-path a-key)
-        (if (any? (lambda ((x sexp)) (sym-is? (car (items x)) "F")) (fpres-of d run a-path (kc-ckeys d run a-path))) "F" "T")))
+        (let ((ks (kc-ckeys d run a-path)))
+          ;; Nor a name defined twice (C737: a key a form, its `cname` and
+          ;; `cpos` the last's; the whole check says what it is).
+          (if (or (any? (lambda ((x sexp)) (sym-is? (car (items x)) "F")) (fpres-of d run a-path ks))
+                  (not (keys-distinct? ks (nset-of nil))))
+              "F" "T"))))
+    (define-rec
+      (keys-distinct? (subr kfx ((listof string acyclic) nset) bool)
+        (lambda (ks seen) (cond ((null? ks) #t) ((in-nset? (car ks) seen) #f) (else (keys-distinct? (cdr ks) (nset-added (car ks) seen)))))))
+
+    "`pforms PATH` (C737): `T` if the forms' queries check the program:
+     each form one a query checks alone (`pplain`), none reading a name a
+     later form defines (`%later`, relied on, the whole check's); what
+     `checked`, `mfacts` and `index` go by, alike."
+    (define q-pforms qbody
+      (lambda (d run a-path a-key)
+        (if (and (string=? (db-get d run (key1 "pplain" a-path)) "T")
+                 (no-later? d run a-path (kc-ckeys d run a-path)))
+            "T" "F")))
+    (define-rec
+      (no-later? (subr qe (db runner string (listof string acyclic)) bool)
+        (lambda (d run path ks)
+          (or (null? ks) (and (not (string=? (db-get d run (key2 "fcheck" path (car ks))) "%later")) (no-later? d run path (cdr ks)))))))
+
+    "`plemmas PATH` (C737): the check keys of the forms that prove a lemma,
+     in order: their bindings `%lemma NAME` every later form's check has."
+    (define-rec
+      (lemma-keys (subr qe (db runner string (listof string acyclic) (listof string acyclic)) (listof string acyclic))
+        (lambda (d run path ks acc)
+          (cond ((null? ks) (reverse acc))
+                ((sym-is? (third (items (db-get-data d run (key2 "fpre" path (car ks))))) "T") (lemma-keys d run path (cdr ks) (cons (car ks) acc)))
+                (else (lemma-keys d run path (cdr ks) acc))))))
+    (define q-plemmas qbody
+      (lambda (d run a-path a-key)
+        (words-of (lemma-keys d run a-path (kc-ckeys d run a-path) nil))))
 
     "`ptypes PATH` (C711): the fingerprints of the forms that declare a type,
      in order: what the passes before the forms read."
@@ -3208,7 +3244,7 @@
       (lambda (d run a-path a-key)
         (let* ((ks (kc-ckeys d run a-path))
                (forms (types-datums d run a-path (items (db-get-data d run (key1 "ptypes" a-path)))))
-               (labels (concat (map (lambda ((x sexp)) (map (lambda ((l sexp)) (map (lambda ((y sexp)) (tagcase y (str (t f p) t) (else other ""))) (items l))) (cdr (cdr (items x)))))
+               (labels (concat (map (lambda ((x sexp)) (map (lambda ((l sexp)) (map (lambda ((y sexp)) (tagcase y (str (t f p) t) (else other ""))) (items l))) (cdr (cdr (cdr (items x))))))
                                     (fpres-of d run a-path ks)))))
           (attempt (begin (with incremental-check (program-passes forms labels)) "") (lambda ((m string)) m)))))
 
@@ -3242,10 +3278,38 @@
                     "%skip"
                     (let* ((f (car ys))
                            (at (string->i64 (db-get d run (key2 "cpos" a-path a-key))))
-                           (ks (scope-keys d run a-path a-key at (with incremental-check (form-mentions f)) nil))
-                           (ts (ifaces-read d run a-path ks))
-                           (base (kc-program-base d run a-path)))
-                      (attempt (with incremental-check (scope-verdict base ts f)) (lambda ((m string)) (string-append "%refused " m))))))))))
+                           (base (kc-program-base d run a-path))
+                           ;; Its names, and those the types it names name (C737).
+                           (direct (with incremental-check (form-mentions f)))
+                           (names (with incremental-check (alias-closure base direct)))
+                           ;; The lemmas proved before it (C737), their names its too.
+                           (lemmas (lemmas-before d run a-path a-key at (filter (lambda ((k string)) (not (string=? k ""))) (text-split (db-get d run (key1 "plemmas" a-path)) #\space)) nil))
+                           (ks (scope-keys d run a-path a-key at (onto names lemmas) nil)))
+                      ;; A name defined by a form after it (C737): read before its
+                      ;; definition, which the whole check takes as relied on.
+                      ;; Of those its types name alone: its own text's may be its
+                      ;; own (a module's in a lambda), which the check scopes.
+                      (if (defined-later? d run a-path a-key at (let ((dn (nset-of direct))) (filter (lambda ((x string)) (not (in-nset? x dn))) names)))
+                          "%later"
+                          (let ((ts (ifaces-read d run a-path ks)))
+                            (attempt (with incremental-check (scope-verdict base ts f lemmas))
+                                     (lambda ((m string)) (string-append "%refused " m))))))))))))
+    (define-rec
+      (lemmas-before (subr qe (db runner string string i64 (listof string acyclic) (listof string acyclic)) (listof string acyclic))
+        (lambda (d run path me at ks acc)
+          (cond ((null? ks) (reverse acc))
+                ((and (not (string=? (car ks) me)) (i64< (string->i64 (db-get d run (key2 "cpos" path (car ks)))) at))
+                 (lemmas-before d run path me at (cdr ks) (cons (car ks) acc)))
+                (else (lemmas-before d run path me at (cdr ks) acc))))))
+    (define-rec
+      (defined-later? (subr qe (db runner string string i64 (listof string acyclic)) bool)
+        (lambda (d run path me at names)
+          (if (null? names)
+              #f
+              (let ((k (db-get d run (key2 "cname" path (car names)))))
+                (if (and (not (string=? k "")) (not (string=? k me)) (i64>= (string->i64 (db-get d run (key2 "cpos" path k))) at))
+                    #t
+                    (defined-later? d run path me at (cdr names))))))))
 
     "`fiface PATH K` (C710, C711): what another form's check reads of a form:
      its bindings, effects and the facts later forms read (`iface-of`)."
@@ -3280,7 +3344,7 @@
        a query cannot check yet (a module, imports)."
       (define forms-checked (subr qe (db runner string sexps) string)
         (lambda (d run path fps)
-          (if (not (string=? (db-get d run (key1 "pplain" path)) "T"))
+          (if (not (string=? (db-get d run (key1 "pforms" path)) "T"))
               ""
               (let* ((ks (filter (lambda ((k string)) (not (string=? k ""))) (text-split (db-get d run (key1 "ckeys" path)) #\space)))
                      (vs (fchecks-at d run path ks nil))
@@ -3423,7 +3487,7 @@
      every edit changes."
     (define kc-by-forms? (subr qe (db runner string) bool)
       (lambda (d run path)
-        (and (db-forms-check? d) (not (string=? (kc-language path) "kfx")) (string=? (db-get d run (key1 "pplain" path)) "T"))))
+        (and (db-forms-check? d) (not (string=? (kc-language path) "kfx")) (string=? (db-get d run (key1 "pforms" path)) "T"))))
 
     "The verdict of the form whose check key is `k`, and its datum (C717); none
      if refused or none."
@@ -3479,13 +3543,15 @@
      check this, and nothing else of it."
     (define q-index qbody
       (lambda (d run a-path a-key)
-        (let ((found (filter (lambda ((x sexp))
-                               (let ((i (items x)))
-                                 (and (sym-is? (car i) "%index") (tagcase (second i) (str (t f p) (string=? t a-key)) (else other #f)))))
-                             (if (kc-by-forms? d run a-path)
-                                 ;; Of the facts of the form its file is of (C717).
-                                 (kc-form-indices d run a-path (kc-key-file a-key))
-                                 (kc-checked-types d run a-path)))))
+        (let* ((is-it (lambda ((x sexp))
+                        (let ((i (items x)))
+                          (and (sym-is? (car i) "%index") (tagcase (second i) (str (t f p) (string=? t a-key)) (else other #f))))))
+               ;; Of the facts of the form its file is of (C717); a node a
+               ;; macro's expansion made is of the macro's form, whose facts
+               ;; are another's, the use's (C737): then of every form's, as
+               ;; `checked` has them.
+               (by-form (if (kc-by-forms? d run a-path) (filter is-it (kc-form-indices d run a-path (kc-key-file a-key))) nil))
+               (found (if (null? by-form) (filter is-it (kc-checked-types d run a-path)) by-form)))
           (if (null? found) "-1" (kc-datum (third (items (car found))))))))
 
     (hide

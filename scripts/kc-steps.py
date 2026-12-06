@@ -126,7 +126,7 @@ def bodies_ran(stderr):
 # runs is compared without them. These lists are of what runs after the
 # check, the items, their code, `objects`; the check's own cutoff is its
 # queries' (docs/research/check-per-form.md).
-CHECK_QUERIES = {"fcheck", "fpre", "fshown", "fiface", "pcheck", "ptypes", "pplain", "cname", "mfacts", "mfacts-all"}
+CHECK_QUERIES = {"fcheck", "fpre", "fshown", "fiface", "pcheck", "ptypes", "pplain", "pforms", "plemmas", "cname", "mfacts", "mfacts-all"}
 
 
 def ran_as(got, want):
