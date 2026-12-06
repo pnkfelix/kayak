@@ -3274,8 +3274,23 @@ and C5, in that order."
   a step with it. **L2. Modules** on that path (unmeasured; M–L). **L3.
   Macros** on it: a macro's users made again when it changes, nothing
   else (unmeasured, maybe large; L; measure macros-300 first).
-- **B1. `objects` and assembly profiled** (90 ms, unexplored): what of
-  them does not scale with the edit.
+- ~~**B1. `objects` and assembly profiled**~~ (C722): nearly every cost
+  of an edit grows with the program (queries ~125 ms at 1000 forms, ~500
+  at 5000; the edited form's own queries ~0.1 ms). Whole-file values
+  (`fplaces`, `text`, `lsum`, `fsum`, `checks`, `checked`, `objects`)
+  rewritten and read whole on every edit, ~1.9 MB at 5000; and kayak-db
+  7's compaction every 9th save, ~2 s at 5000. **Spines**,
+  docs/research/spines.md, the order there:
+  - S0. Bytes written per run in `--stats`, recorded by kc-bench; a test
+    that a body edit at 5000 writes no more than at 1000 but a constant.
+  - S1. Compaction by size, not every 9th save.
+  - S2. `lib/spine.kfx`: chunks by content, positions relative; its
+    property test.
+  - S3. The load layer rewritten on spines, beside the old one behind a
+    flag, compared, then the old one deleted.
+  - S4. Consumers per chunk: `objects` (much of L1), `kc-get-all`'s
+    callers, `checked`'s output.
+  - S5. C5 on spines.
 - M1. Collection falls with the rest (C1 alone ~8 ms of it); M2, a
   `tenured` place, deferred by the user. E1 (§74) a better base for C5's
   and L1's indexes, not needed first; E2 (§73) not on this path.

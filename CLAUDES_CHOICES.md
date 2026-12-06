@@ -23372,3 +23372,28 @@ default and `--marks`.
   ~1.5 s less: a collection moved). Three of kc-parity's `diverge` runs,
   orphaned 14 hours, killed (kc-parity's children outlive it when it is
   killed).
+
+## C722. B1: an edit's cost grows with the program; spines, the design (2026-12-06)
+
+The user, offered B1 or a bisect: "No, let's take care of B1 first. I
+want more confidence this is even the right road to go down. I'm worried
+there are deeper architectural problems here." Then, to the design:
+"Yes"; asked whether to rewrite kc, or go back on main before C716 (kept
+at their word over my options to drop it): neither; "Okay".
+- **Profiled** (`perf --call-graph fp`, plain 1000 and 5000, a body
+  edit, default and `--marks`): queries ~125 / ~500 ms default, ~86 /
+  ~337 `--marks`; the edited form's own queries ~0.1 ms. At 5000,
+  `--marks`: `checked` 28%, the load's fast path ~28% with its helpers,
+  `kc-get-all` 9%, save 8%, verify and `objects` 11% (106 ms default,
+  22 `--marks`), `ld` ~10%; collection ~35% within them.
+- **Whole-file values**: the load sets seven each edit; at 5000 a body
+  edit writes `fplaces` 676 KB, `text` 422, `lsum` 378, `fsum` 276,
+  `checks` 93. kayak-db 7's compaction, every 9th save, ~2 s at 5000
+  (measured over 12 edits), ~250 ms an edit on average.
+- **Design** (docs/research/spines.md): a whole-program sequence or map
+  a tree of chunks, each an ordinary node, cut by content (prolly
+  trees), positions relative to the chunk; a KFX library, the engine
+  and its models unchanged; consumers per chunk with a root over them;
+  C5's indexes spines too. Compaction by size first. The load layer
+  rewritten beside the old one, not patched; no rewrite of kc, no
+  backtrack. TODO §75, S0–S5.
