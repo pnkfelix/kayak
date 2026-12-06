@@ -779,6 +779,30 @@
        program (`kc-placed`), then that place taken off
        (`phase1-unplaced`); the program a file named by its text's
        fingerprint, whose places are its content."
+    "Each query's stage in kc's pipeline (C733; the database's
+     `db-ranks-set!`, by `kc-rank`): the load and the check 1; then the items' terms
+     (`l0-item`, `rust-item`), their code (`asm-item`, `asm-quotes`), what
+     is made of the items (`objects-chunk`, `asm-entry`, `asm`, `rust`), and
+     `objects` last. A query reads only queries of its stage or before (the
+     database refuses a read past it). The driver asks `checked` first, and
+     the rest only if it passes: the drain, staged, makes no item of a
+     program the check refuses (C732's deleted callee)."
+    (define kc-stage (subr kfx (string) i64)
+      (lambda (q)
+        (cond ((or (string=? q "l0-item") (string=? q "rust-item")) (the i64 2))
+              ((or (string=? q "asm-item") (string=? q "asm-quotes")) (the i64 3))
+              ((or (string=? q "objects-chunk") (string=? q "asm-entry") (string=? q "asm") (string=? q "rust")) (the i64 4))
+              ((string=? q "objects") (the i64 5))
+              (else (the i64 1)))))
+    "A key's rank: its query's stage; a macro's phase-1 program's (its
+     file `%phase1-...`, C447) before every stage of a file's, its own in
+     order, as the expansion that runs it is in the file's first stage."
+    (define kc-rank (subr kfx (sexp) i64)
+      (lambda (k)
+        (if (has-prefix? (key-arg k 0) "%phase1-")
+            (i64- (kc-stage (key-query k)) 10)
+            (kc-stage (key-query k)))))
+
     (define kc-guard! (subr qe (db) unit)
       (lambda (d)
         (begin
@@ -811,6 +835,10 @@
                    ;; The check refused a barrier (C720): the drain runs nothing
                    ;; that reads it (what reads it would raise its refusal).
                    (barrier (db-barrier-set! d "checked" "(refused "))
+                   ;; The pipeline's stages (C733): the drain, asked `checked`,
+                   ;; drains nothing after the check, so that no item is made of a
+                   ;; program it refuses.
+                   (ranked (db-ranks-set! d kc-rank))
                    (guarded (kc-guard! d))
                    ;; The runtime, where not given, the one beside this kc (C447).
                    (rt (if (not (string=? rt0 ""))

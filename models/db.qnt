@@ -81,18 +81,35 @@ module dbModel {
   // held while queued too (which the model must find wanting). 0, none:
   // each released held reader queued, verified by its reads.
   const CUTOFF: int
+  // GATED (C733): `w`, a node after the check, as kc's items are: it reads
+  // `m0`, not `s`, and its body assumes `s` passed (`s` not 0, as `l0`
+  // assumes a program `checked` passed); its body run while `s` refuses
+  // is `ranUngated` (kc's `not yet: a form` of a deleted callee, C732). An
+  // ask of a node past the check (rank above `s`'s) asks `s` first, and
+  // stops there if it refuses, as kc's driver does. STAGED: the drain in
+  // the pipeline's order: an ask of a node drains only the nodes of its
+  // rank or below (each reads only nodes of its rank or below), what is
+  // past the check left queued until it is asked; false, the whole queue
+  // (which the model must find wanting: `w` drained while `s` refuses).
+  const GATED: bool
+  const STAGED: bool
 
   type Input = { value: int, dur: int, changed: int }
   // What a node read: each key and the fingerprint it had when read (a
   // value is its own fingerprint here).
   type Node = { verified: int, changed: int, value: int, deps: List[(str, int)], dur: int, dirty: bool }
   type St = { rev: int, inputs: str -> Input, nodes: str -> Node, last: int -> int, runs: int,
-              held: Set[str], heldClean: Set[str], ranPast: bool, draining: bool }
+              held: Set[str], heldClean: Set[str], ranPast: bool, draining: bool, ranUngated: bool }
 
   pure val INPUTS = Set("x0", "x1", "x2")
   // `t` (BARRIERS alone): a reader of `u`, so of what may be held, and of
   // `m1`.
-  pure val QUERIES = if (BARRIERS) Set("m0", "m1", "m2", "s", "u", "t") else Set("m0", "m1", "m2", "s", "u")
+  pure val QUERIES0 = if (BARRIERS) Set("m0", "m1", "m2", "s", "u", "t") else Set("m0", "m1", "m2", "s", "u")
+  pure val QUERIES = if (GATED) QUERIES0.union(Set("w")) else QUERIES0
+  // A query's rank in the pipeline (C733): what it reads is of its rank or
+  // below; `s` the check, 2.
+  pure def rank(k: str): int =
+    if (k == "s") 2 else if (k == "u" or k == "w") 3 else if (k == "t") 4 else if (INPUTS.contains(k)) 0 else 1
   pure val DURS = 0.to(2)
   pure val TOP = 2
 
@@ -110,6 +127,7 @@ module dbModel {
     else if (k == "s") specS(st)
     else if (k == "u") specU(st)
     else if (k == "t") specU(st) + specM(st, "x1") + 1
+    else if (k == "w") specM(st, "x0") + 10
     else x(st, k)
 
   // ---------------------------------------------------------- the engine
@@ -296,8 +314,30 @@ module dbModel {
         else if (ok._2) (reverified(ok._1, k, ok._3), n.value) else body3(ok._1, k)
       }
     }
+  // Level 3 (GATED): w, after the check, reading m0 alone; its body
+  // assumes the program passed the check (`s` not 0).
+  pure def bodyW(st: St, k: str): (St, int) = {
+    val st0 = { ...st, ranUngated: st.ranUngated or specS(st) == 0 }
+    val r0 = read2({ st: st0, reads: [], dur: TOP, v: 0 }, "m0")
+    val v = r0.v + 10
+    (stored(r0, k, v), v)
+  }
+  pure def askedW(st: St, k: str): (St, int) =
+    if (not(st.nodes.keys().contains(k))) bodyW(st, k)
+    else {
+      val n = st.nodes.get(k)
+      if (BARRIERS and st.draining and st.held.contains(k)) (st, n.value) else
+      if (n.verified == st.rev and not(PUSH and n.dirty)) (st, n.value)
+      else if (MARKS and not(n.dirty)) (st, n.value)
+      else if (st.last.get(n.dur) <= n.verified and not(PUSH and n.dirty)) (marked(st, k), n.value)
+      else {
+        val ok = depsOk2(st, n.deps, n.verified)
+        if (ok._4) (heldFrom(ok._1, k), n.value)
+        else if (ok._2) (reverified(ok._1, k, ok._3), n.value) else bodyW(ok._1, k)
+      }
+    }
   pure def current3(st: St, k: str): (St, int) =
-    if (k == "u") asked3(st, k) else current2(st, k)
+    if (k == "u") asked3(st, k) else if (k == "w") askedW(st, k) else current2(st, k)
   pure def read3(r: Reading, k: str): Reading = {
     val got = current3(r.st, k)
     { st: got._1, reads: r.reads.append((k, got._2)), dur: minI(r.dur, durOf(got._1, k)), v: got._2 }
@@ -412,9 +452,9 @@ module dbModel {
 
   // A pass over the nodes, readers first: each queued node made current
   // (it is dirty: by its reads), and its readers queued if its value is new.
-  pure def drainPass(st: St): St =
-    ["t", "u", "s", "m0", "m1", "m2"].foldl(st, (s0, k) =>
-      if (s0.nodes.keys().contains(k) and s0.nodes.get(k).dirty and not(BARRIERS and s0.held.contains(k))) {
+  pure def drainPass(st: St, upTo: int): St =
+    ["t", "w", "u", "s", "m0", "m1", "m2"].foldl(st, (s0, k) =>
+      if (rank(k) <= upTo and s0.nodes.keys().contains(k) and s0.nodes.get(k).dirty and not(BARRIERS and s0.held.contains(k))) {
         val before = s0.nodes.get(k).value
         // Its reads walked in order, each made current, to the first that
         // is a barrier (it is held) or changed (it runs).
@@ -440,10 +480,11 @@ module dbModel {
           }
         }
       } else s0)
-  pure def drained(st: St): St = {
-    val s1 = 1.to(PASSES).fold({ ...st, draining: true }, (s0, i) => drainPass(s0))
+  pure def drainedUpTo(st: St, upTo: int): St = {
+    val s1 = 1.to(PASSES).fold({ ...st, draining: true }, (s0, i) => drainPass(s0, upTo))
     { ...s1, draining: false }
   }
+  pure def drained(st: St): St = drainedUpTo(st, 4)
   pure def queueEmpty(st: St): bool = st.nodes.keys().forall(k => not(st.nodes.get(k).dirty) or (BARRIERS and st.held.contains(k)))
 
   // -------------------------------------------------------------- the system
@@ -466,7 +507,8 @@ module dbModel {
       held: Set(),
       heldClean: Set(),
       ranPast: false,
-      draining: false
+      draining: false,
+      ranUngated: false
     },
     answer' = { key: "", got: 0, want: 0 },
   }
@@ -494,14 +536,23 @@ module dbModel {
     }
   }
 
-  // A query asked.
+  // A query asked. GATED: one past the check asks `s` first, and stops
+  // there if it refuses (kc's driver: `checked`, then the build). STAGED:
+  // the drain to the asked node's rank alone.
   action ask = {
     nondet k = QUERIES.oneOf()
-    val st0 = if (PUSH) drained(st) else st
-    val got = current4(st0, k)
-    all {
-      st' = got._1,
-      answer' = { key: k, got: got._2, want: spec(st, k) },
+    val upTo = if (STAGED) rank(k) else 4
+    if (GATED and rank(k) > 2) {
+      val sc = current4(if (PUSH) drainedUpTo(st, if (STAGED) 2 else 4) else st, "s")
+      if (sc._2 == 0)
+        all { st' = sc._1, answer' = { key: "s", got: sc._2, want: spec(st, "s") } }
+      else {
+        val got = current4(if (PUSH) drainedUpTo(sc._1, upTo) else sc._1, k)
+        all { st' = got._1, answer' = { key: k, got: got._2, want: spec(st, k) } }
+      }
+    } else {
+      val got = current4(if (PUSH) drainedUpTo(st, upTo) else st, k)
+      all { st' = got._1, answer' = { key: k, got: got._2, want: spec(st, k) } }
     }
   }
 
@@ -581,42 +632,46 @@ module dbModel {
   val noRunPastBarrier = not(st.ranPast)
 
   val sound = answerIsSpec and shortcutSound and verifiedSound and cleanSound and noRunPastBarrier
+
+  // No body after the check ran while the program refuses it (GATED, C733).
+  val gated = not(st.ranUngated)
+  val soundGated = sound and gated
 }
 
 // The engine as lib/db.kfx has it (kayak-db 4): verified by fingerprints,
 // another run's nodes put in.
 module fixed {
-  import dbModel(FIXED = true, BYFP = true, MERGES = true, MAXREV = 6, MARKS = false, DEEP = true, PUSH = false, PASSES = 1, BARRIERS = false, CASCADE = true, CUTOFF = 0).*
+  import dbModel(FIXED = true, BYFP = true, MERGES = true, MAXREV = 6, MARKS = false, DEEP = true, PUSH = false, PASSES = 1, BARRIERS = false, CASCADE = true, CUTOFF = 0, GATED = false, STAGED = false).*
 }
 
 // The engine before C399's and C400's fixes, which the model must find
 // wanting.
 module unfixed {
-  import dbModel(FIXED = false, BYFP = true, MERGES = false, MAXREV = 6, MARKS = false, DEEP = true, PUSH = false, PASSES = 1, BARRIERS = false, CASCADE = true, CUTOFF = 0).*
+  import dbModel(FIXED = false, BYFP = true, MERGES = false, MAXREV = 6, MARKS = false, DEEP = true, PUSH = false, PASSES = 1, BARRIERS = false, CASCADE = true, CUTOFF = 0, GATED = false, STAGED = false).*
 }
 
 // Verified by revisions (kayak-db 3) with another run's nodes put in, which
 // the model must find wanting: one run's revisions say nothing of the
 // other's changes.
 module byRevisions {
-  import dbModel(FIXED = true, BYFP = false, MERGES = true, MAXREV = 6, MARKS = false, DEEP = true, PUSH = false, PASSES = 1, BARRIERS = false, CASCADE = true, CUTOFF = 0).*
+  import dbModel(FIXED = true, BYFP = false, MERGES = true, MAXREV = 6, MARKS = false, DEEP = true, PUSH = false, PASSES = 1, BARRIERS = false, CASCADE = true, CUTOFF = 0, GATED = false, STAGED = false).*
 }
 
 // Verified by revisions, one run alone (kayak-db 3 as it was): sound.
 module oneRun {
-  import dbModel(FIXED = true, BYFP = false, MERGES = false, MAXREV = 6, MARKS = false, DEEP = true, PUSH = false, PASSES = 1, BARRIERS = false, CASCADE = true, CUTOFF = 0).*
+  import dbModel(FIXED = true, BYFP = false, MERGES = false, MAXREV = 6, MARKS = false, DEEP = true, PUSH = false, PASSES = 1, BARRIERS = false, CASCADE = true, CUTOFF = 0, GATED = false, STAGED = false).*
 }
 
 // Marks (docs/research/db-reverse-edges.md): a clean node current, an
 // input's change marking its readers' closure, and any superset.
 module marks {
-  import dbModel(FIXED = true, BYFP = true, MERGES = true, MAXREV = 6, MARKS = true, DEEP = true, PUSH = false, PASSES = 1, BARRIERS = false, CASCADE = true, CUTOFF = 0).*
+  import dbModel(FIXED = true, BYFP = true, MERGES = true, MAXREV = 6, MARKS = true, DEEP = true, PUSH = false, PASSES = 1, BARRIERS = false, CASCADE = true, CUTOFF = 0, GATED = false, STAGED = false).*
 }
 
 // Marks of an input's own readers alone, which the model must find
 // wanting: a reader's reader, clean, keeps a value its read no longer gives.
 module marksShallow {
-  import dbModel(FIXED = true, BYFP = true, MERGES = false, MAXREV = 6, MARKS = true, DEEP = false, PUSH = false, PASSES = 1, BARRIERS = false, CASCADE = true, CUTOFF = 0).*
+  import dbModel(FIXED = true, BYFP = true, MERGES = false, MAXREV = 6, MARKS = true, DEEP = false, PUSH = false, PASSES = 1, BARRIERS = false, CASCADE = true, CUTOFF = 0, GATED = false, STAGED = false).*
 }
 
 // A queue, not a closure: an input's readers queued; asking drains it,
@@ -624,36 +679,49 @@ module marksShallow {
 // value changed. Sound in any order (a reader drained too soon is queued
 // again by its read's change).
 module push {
-  import dbModel(FIXED = true, BYFP = true, MERGES = true, MAXREV = 6, MARKS = true, DEEP = false, PUSH = true, PASSES = 3, BARRIERS = false, CASCADE = true, CUTOFF = 0).*
+  import dbModel(FIXED = true, BYFP = true, MERGES = true, MAXREV = 6, MARKS = true, DEEP = false, PUSH = true, PASSES = 3, BARRIERS = false, CASCADE = true, CUTOFF = 0, GATED = false, STAGED = false).*
 }
 
 // One pass of the drain, readers first, which the model must find wanting:
 // a reader drained before its read changed is queued again, and left so,
 // and asked it gives its stale value.
 module pushOnce {
-  import dbModel(FIXED = true, BYFP = true, MERGES = false, MAXREV = 6, MARKS = true, DEEP = false, PUSH = true, PASSES = 1, BARRIERS = false, CASCADE = true, CUTOFF = 0).*
+  import dbModel(FIXED = true, BYFP = true, MERGES = false, MAXREV = 6, MARKS = true, DEEP = false, PUSH = true, PASSES = 1, BARRIERS = false, CASCADE = true, CUTOFF = 0, GATED = false, STAGED = false).*
 }
 
 // Barriers (C720): the drain runs nothing past a barrier value; what reads
 // a held node is held too, made current by its reads when asked.
 module barriers {
-  import dbModel(FIXED = true, BYFP = true, MERGES = false, MAXREV = 6, MARKS = true, DEEP = false, PUSH = true, PASSES = 4, BARRIERS = true, CASCADE = true, CUTOFF = 0).*
+  import dbModel(FIXED = true, BYFP = true, MERGES = false, MAXREV = 6, MARKS = true, DEEP = false, PUSH = true, PASSES = 4, BARRIERS = true, CASCADE = true, CUTOFF = 0, GATED = false, STAGED = false).*
 }
 
 // A node held alone, its readers not, which the model must find wanting: a
 // reader drained before its read was held keeps its old value.
 module barriersAlone {
-  import dbModel(FIXED = true, BYFP = true, MERGES = false, MAXREV = 6, MARKS = true, DEEP = false, PUSH = true, PASSES = 4, BARRIERS = true, CASCADE = false, CUTOFF = 0).*
+  import dbModel(FIXED = true, BYFP = true, MERGES = false, MAXREV = 6, MARKS = true, DEEP = false, PUSH = true, PASSES = 4, BARRIERS = true, CASCADE = false, CUTOFF = 0, GATED = false, STAGED = false).*
 }
 
 // Released, a reader held while clean is clean again if none of its reads
 // is held or a barrier (C721): not drained, not verified.
 module barriersCutoff {
-  import dbModel(FIXED = true, BYFP = true, MERGES = false, MAXREV = 6, MARKS = true, DEEP = false, PUSH = true, PASSES = 4, BARRIERS = true, CASCADE = true, CUTOFF = 1).*
+  import dbModel(FIXED = true, BYFP = true, MERGES = false, MAXREV = 6, MARKS = true, DEEP = false, PUSH = true, PASSES = 4, BARRIERS = true, CASCADE = true, CUTOFF = 1, GATED = false, STAGED = false).*
 }
 
 // Every held reader released cleaned, one held while queued too, which the
 // model must find wanting: its read changed before it was held.
 module barriersCutoffAll {
-  import dbModel(FIXED = true, BYFP = true, MERGES = false, MAXREV = 6, MARKS = true, DEEP = false, PUSH = true, PASSES = 4, BARRIERS = true, CASCADE = true, CUTOFF = 2).*
+  import dbModel(FIXED = true, BYFP = true, MERGES = false, MAXREV = 6, MARKS = true, DEEP = false, PUSH = true, PASSES = 4, BARRIERS = true, CASCADE = true, CUTOFF = 2, GATED = false, STAGED = false).*
+}
+
+// Gated (C733): a node after the check, its body assuming the check
+// passed; the drain staged, in the pipeline's order: asking the check
+// drains nothing past it.
+module gated {
+  import dbModel(FIXED = true, BYFP = true, MERGES = false, MAXREV = 6, MARKS = true, DEEP = false, PUSH = true, PASSES = 4, BARRIERS = true, CASCADE = true, CUTOFF = 1, GATED = true, STAGED = true).*
+}
+
+// The whole queue drained, as before C733, which the model must find
+// wanting: the node after the check run while the check refuses (C732).
+module gatedUnstaged {
+  import dbModel(FIXED = true, BYFP = true, MERGES = false, MAXREV = 6, MARKS = true, DEEP = false, PUSH = true, PASSES = 4, BARRIERS = true, CASCADE = true, CUTOFF = 1, GATED = true, STAGED = false).*
 }

@@ -23602,3 +23602,40 @@ build of C724's tree had them).
 - **Checked**: corpus blessed (`db`, `db-verify`, `spine`), the
   pre-check, the models, the full check, kc-steps plain and
   `--marks-check` 0 wrong, `--forms-check` 18 (17 and `structure`'s).
+
+## C733. The drain staged in the pipeline's order (2026-12-06)
+
+The user, of C732's open case: "I see compilation as a pipeline. It
+sounds like you are trying to run two pipelines stages in parallel and
+are discovering a downstream one actually relied on invariants
+established by the upstream one", then: "Maybe we do (3) but add this
+split as a todo to consider?" ((3): the drain makes current only what a
+request reaches; the split, a cheap speculative check, TODO §77).
+- **Staged** (lib/db.kfx): each key a rank in the client's pipeline
+  (`db-ranks-set!`); a node made current drains only the queued nodes of
+  its rank or below (`db-drain-loop!`, the rest given back, queued still,
+  kept on disk as the queue is); `drained-to`, so that a second ask of a
+  rank as drained drains nothing. A read of a key ranked past the reader
+  is refused (`db-guard-refusal`): what the staged drain left queued
+  would be read stale.
+- **kc's ranks** (kc/main.kfx, `kc-rank`): the load and the check 1;
+  `l0-item`, `rust-item` 2; `asm-item`, `asm-quotes` 3; `objects-chunk`,
+  `asm-entry`, `asm`, `rust` 4; `objects` 5. A macro's phase-1 program's
+  (`%phase1-...`) each 10 lower: the expansion that runs it, in the
+  file's first stage, reads its `asm` (found by the refusal of a read
+  past its rank, kc-steps' `expansions`). The driver asks `checked`
+  first: nothing after the check runs for a program it refuses.
+- **The model** (`models/db.qnt`, `GATED`, `STAGED`): `w`, a node after
+  the check reading `m0`, not `s`, its body assuming `s` passed; an ask
+  past the check asks `s` first, as kc's driver does. `gated` (staged)
+  holds `soundGated` (60,000 runs); `gatedUnstaged` (the whole queue
+  drained) keeps `sound` and fails `gated`: C732's deleted callee.
+  scripts/models.py's duplicate entry gone.
+- **Measured** (body edit, the machine quiet, C731 → this): `--marks`
+  as it was (~64 / ~225 ms queries at 1000 / 5000); `--marks
+  --forms-check` ~57 → ~62, ~188 → ~204 (two drains an edit, the
+  check's and the build's: to look at with the default's change).
+- **Checked**: corpus blessed (`db`, `db-verify`, `spine`), the models
+  (6, 0 wrong), the pre-check, the full check, kc-steps plain and
+  `--marks-check` 0 wrong, `--forms-check` the usual 17 (C732's
+  `structure` case gone).

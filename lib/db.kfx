@@ -250,6 +250,15 @@
              ;; (`%marks-held`) as `held` says.
              (barrier-query (ref string @q))
              (barrier-prefix (ref string @q))
+             ;; The drain staged (C733): each query's rank in the client's
+             ;; pipeline, by its key (`db-ranks-set!`; kc's, its check before
+             ;; its items, a macro's phase-1 program's before the file's),
+             ;; a node reading only nodes of its rank or below; an ask drains
+             ;; only the queued nodes of its rank or below, the rest left
+             ;; queued. `drained-to`: the rank the queue is drained to, -1 once
+             ;; a node is queued outside a drain.
+             (ranks (ref (subr kfx (sexp) i64) @q))
+             (drained-to (ref i64 @q))
              (bars (ref pmap @q))
              (bars-list (ref (listof i64 acyclic) @q))
              (held (ref (listof i64 acyclic) @q))
@@ -1889,6 +1898,9 @@
 "A barrier (C720): a node of query `q` whose value's text begins `prefix`."
 (define db-barrier-set! (subr qe (db string string) unit)
   (lambda (d q prefix) (begin (set (extract d barrier-query) q) (set (extract d barrier-prefix) prefix))))
+"Each query's rank in the client's pipeline (C733): the drain staged."
+(define db-ranks-set! (subr qe (db (subr kfx (sexp) i64)) unit)
+  (lambda (d f) (begin (set (extract d ranks) f) (set (extract d drained-to) -1))))
 "kc's `--forms-check` (C714): `checked` made of the forms' queries."
 (define db-forms-check! (subr qe (db) unit) (lambda (d) (set (extract d forms-check) #t)))
 (define db-forms-check? (subr qe (db) bool) (lambda (d) (get (extract d forms-check))))
@@ -1974,6 +1986,8 @@
              (queue-read (the (ref bool @q) (new #f)))
              (barrier-query (the (ref string @q) (new "")))
              (barrier-prefix (the (ref string @q) (new "")))
+             (ranks (the (ref (subr kfx (sexp) i64) @q) (new (lambda ((q sexp)) (the i64 0)))))
+             (drained-to (the (ref i64 @q) (new -1)))
              (bars (the (ref pmap @q) (new (pm-none))))
              (bars-list (the (ref (listof i64 acyclic) @q) (new nil)))
              (held (the (ref (listof i64 acyclic) @q) (new nil)))
@@ -2126,6 +2140,7 @@
             ((db-queued? d i) #u)
             (else
              (begin
+               (if (get (extract d draining)) #u (set (extract d drained-to) -1))
                (set (extract d inq) (pm-put (get (extract d inq)) i 0 (sym "T" "" 0)))
                (set (extract d queue) (cons i (get (extract d queue)))))))))
   (db-held-released! (subr qe (db (listof i64 acyclic)) unit)
@@ -2582,12 +2597,20 @@
 (define db-guard-refusal (subr qe (db sexp) string)
   (lambda (d k)
     (let ((gs (get (extract d guards))) (fs (get (extract d frames))))
-      (if (or (null? gs) (null? fs))
+      (if (null? fs)
           ""
           (let ((q (key-query k)) (r (tagcase (car fs) (frame (fk ds du fq) fq))))
-            (if (guard-refuses? gs q r)
-                (string-append "the database: query " (string-append r (string-append " may not read " (string-append (key-text k) " (`db-guard!`, TODO.md §62)"))))
-                ""))))))
+            (cond ((and (not (null? gs)) (guard-refuses? gs q r))
+                   (string-append "the database: query " (string-append r (string-append " may not read " (string-append (key-text k) " (`db-guard!`, TODO.md §62)")))))
+                  ;; A read past the reader's rank (C733): the staged drain
+                  ;; would leave it stale.
+                  ((let ((fk (tagcase (car fs) (frame (fk ds du fq) fk))))
+                     (let ((rn (db-node-at d fk)))
+                       (and (not (null? rn)) (i64> ((get (extract d ranks)) k) ((get (extract d ranks)) (node-key (car rn)))))))
+                   (let ((rk (node-key (car (db-node-at d (tagcase (car fs) (frame (fk ds du fq) fk)))))))
+                     (string-list-append (list "the database: query " (key-text rk) " (rank " (i64->string ((get (extract d ranks)) rk)) ") may not read "
+                                               (key-text k) " (rank " (i64->string ((get (extract d ranks)) k)) ", `db-ranks-set!`)"))))
+                  (else "")))))))
 
 "That the query being run may read `k` (`db-guard!`)."
 (define db-guarded (subr qe (db sexp) unit)
@@ -2625,6 +2648,12 @@
                   ;; A value given as data: its text.
                   (if (string=? x "") (node-value-in d (car (db-node-at d i))) x))))))))
 
+  (db-rank (subr qe (db i64) i64)
+    (lambda (d i)
+      "Node `i`'s query's rank (C733; an input's, 0)."
+      (let ((n (db-node-at d i)))
+        (if (or (null? n) (node-input? (car n))) (the i64 0) ((get (extract d ranks)) (node-key (car n)))))))
+
   (db-firsts (subr qe (db string (listof i64 acyclic) (listof i64 acyclic) (listof i64 acyclic)) (listof i64 acyclic))
     (lambda (d q is firsts rest)
       "Queue `is`, its nodes of query `q` first, each part in order."
@@ -2635,8 +2664,8 @@
                 (db-firsts d q (cdr is) (cons (car is) firsts) rest)
                 (db-firsts d q (cdr is) firsts (cons (car is) rest)))))))
 
-  (db-drain! (subr qe (db runner) unit)
-    (lambda (d run)
+  (db-drain! (subr qe (db runner i64) unit)
+    (lambda (d run up-to)
       "The queue drained (C719), unless it is being: each queued node made
        current (by its reads; its readers queued if its value changed),
        until none is. In any order (the model's `push`). First the queue
@@ -2658,7 +2687,7 @@
                 #u
                 (let ((ms (get (extract d merged))))
                   (begin (set (extract d merged) nil) (shards-queued! d ms))))
-            (if (null? (get (extract d queue)))
+            (if (or (null? (get (extract d queue))) (i64<= up-to (get (extract d drained-to))))
                 #u
                 (begin
                   (set (extract d draining) #t)
@@ -2670,24 +2699,30 @@
                     (if (string=? bq "")
                         #u
                         (set (extract d queue) (db-firsts d bq (get (extract d queue)) nil nil))))
-                  (db-drain-loop! d run)
+                  ;; Those past `up-to` left queued, in order (C733).
+                  (set (extract d queue) (db-drain-loop! d run up-to nil))
+                  (set (extract d drained-to) up-to)
                   (set (extract d draining) #f)))))))
 
-  (db-drain-loop! (subr qe (db runner) unit)
-    (lambda (d run)
+  (db-drain-loop! (subr qe (db runner i64 (listof i64 acyclic)) (listof i64 acyclic))
+    (lambda (d run up-to later)
+      "The queue drained of nodes of rank `up-to` or below; those past it
+       given back (`later`, kept in order), queued still."
       (let ((qs (get (extract d queue))))
         (if (null? qs)
-            #u
+            (reverse later)
             (let ((i (car qs)))
               (begin
                 (set (extract d queue) (cdr qs))
                 (if (and (db-queued? d i) (not (db-held? d i)))
                     (let ((n (db-node-at d i)))
-                      (cond ((or (null? n) (node-input? (car n))) (db-unqueue! d i))
+                      (cond ((or (null? n) (node-input? (car n))) (begin (db-unqueue! d i) (db-drain-loop! d run up-to later)))
+                            ;; Past the asked rank (C733): left queued.
+                            ((i64> (db-rank d i) up-to) (db-drain-loop! d run up-to (cons i later)))
                             ;; Held as it was made current (C720): left so.
-                            (else (begin (db-made-current d run i no-key) (if (db-held? d i) #u (db-unqueue! d i))))))
-                    #u)
-                (db-drain-loop! d run)))))))
+                            (else (begin (db-made-current d run i no-key) (if (db-held? d i) #u (db-unqueue! d i))
+                                         (db-drain-loop! d run up-to later)))))
+                    (db-drain-loop! d run up-to later))))))))
 
   (db-walk-holds? (subr qe (db runner (listof db-dep acyclic)) bool)
     (lambda (d run is)
@@ -2713,7 +2748,11 @@
       "`k` made current, its value not read: an input as set; a query
        verified, or run again. `k` may be `no-key` (C693): made of its node
        only where it is said or run."
-      (let* ((drained (db-drain! d run))
+      (let* ((old (db-node-at d i))
+             ;; The queue drained to this node's rank (C733).
+             (drained (db-drain! d run (if (or (null? old) (node-input? (car old)))
+                                            (if (key-none? k) (the i64 0) ((get (extract d ranks)) k))
+                                            ((get (extract d ranks)) (node-key (car old))))))
              (old (db-node-at d i)) (r (get (extract d rev)))
              (k (if (and (key-none? k) (not (null? old))) (node-key (car old)) k))
              ;; Queued (C719): made current by its reads, no shortcut taken (a

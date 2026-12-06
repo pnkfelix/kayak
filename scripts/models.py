@@ -38,7 +38,11 @@ MODELS = [
     # is held (C721); every held reader so, one held while queued too,
     # wanting.
     ("models/db.qnt", "sound", "barriersCutoff", ["barriersCutoffAll"]),
-    ("models/db.qnt", "sound", "barriersCutoff", ["barriersCutoffAll"]),
+    # Staged (C733): the drain in the pipeline's order, an ask of the check
+    # draining nothing past it; a node after the check, its body assuming
+    # it passed, never run while it refuses. The whole queue drained, as
+    # before, wanting (C732's deleted callee).
+    ("models/db.qnt", "soundGated", "gated", ["gatedUnstaged"]),
 ]
 
 
