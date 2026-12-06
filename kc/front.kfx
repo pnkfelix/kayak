@@ -1776,6 +1776,23 @@
                   (kc-set-cforms! d path (cdr forms) (i64+ i 1) (if (null? old) nil (cdr old))
                                   (cons (num fp "" 0) acc))))))))
 
+    "The program's keys as a spine (docs/research/spines.md, S3; C727),
+     `keys:PATH`: a key an entry, its fingerprint its name's. Made again of
+     every key at each load (its chunks found as they were, but those
+     around a change: what is put is what changed)."
+    (define kc-keys-spine (subr kfx (string) string) (lambda (path) (string-append "keys:" path)))
+    (define kc-key-entry (subr kfx (string) sentry)
+      (lambda (k) (sentry ((with queries fnv-string) k (with queries fnv-offset)) 1 0 0 k)))
+    (define kc-keys-chunk i64 16)
+    (define kc-keys-spined! (subr qe (db string (listof string acyclic)) unit)
+      (lambda (d path keys)
+        (let ((name (kc-keys-spine path)))
+          ;; Chunks of 16 or so (C727): a leaf's object is assembled again
+          ;; whole when one of its procedures changes, and the chunk an
+          ;; edit falls in is twice the mean, by size; the root reads one
+          ;; line a chunk.
+          (if (i64>= (spine-splice-at! d name kc-keys-chunk 0 (spine-size d name) (map kc-key-entry keys)) 0) #u #u))))
+
     (define kc-load-forms! (subr qe (db string string sexps sexps string fileds) unit)
       (lambda (d path text as-read forms0 expanded loaded)
         (let* ((forms (kc-forms-relocated! d path text as-read forms0 loaded))
@@ -1826,7 +1843,8 @@
             (if (and (not (null? old)) (not (string=? (node-value d (car old)) keys-text)))
                 (kc-unset-forms! d path (filter (lambda ((k string)) (not (string-member? k keys))) (old-keys)))
                 #u)
-            (db-set! d (key1 "keys" path) keys-text 0)))))
+            (db-set! d (key1 "keys" path) keys-text 0)
+            (kc-keys-spined! d path keys)))))
 
     "`kc-load! PATH TEXT`: the file `PATH`'s text, read once, and its forms'
      inputs, as read (`kc-load-forms!`)."
@@ -2235,6 +2253,7 @@
                     (db-set-data! d (key1 "fsum" path) (lst (lsets-set! d path sets 0 (extract ok 1) (extract ok 2) nil) "" 0 0) 0)
                     (kc-unset-forms! d path (filter (lambda ((k string)) (not (string-member? k keys))) okeys))
                     (db-set! d (key1 "keys" path) (string-append "(" (string-append (words-of keys) ")")) 0)
+                    (kc-keys-spined! d path keys)
                     (db-set! d (key1 "lsum" path) (lsum-text (text-fp text) ents) 0)
                     #t))))))
 
@@ -2437,6 +2456,13 @@
     (define kc-keys (subr qe (db runner string) (listof string acyclic))
       (lambda (d run path)
         (map (lambda ((x sexp)) (tagcase x (sym (n f p) n) (else other ""))) (items (db-get-data d run (key1 "keys" path))))))
+
+    "The leaves of `keys:PATH`, each its chunk's entry (`spine-leaves`), the
+     spine's root read (noted): what a query a chunk is asked of."
+    (define kc-key-leaves (subr qe (db runner string) (listof sentry acyclic))
+      (lambda (d run path)
+        (let ((name (kc-keys-spine path)))
+          (begin (db-get d run (spine-root-key name)) (spine-leaves d name)))))
 
     "`form PATH KEY` of a key `kc-load!` set none of: a name the program does
      not define, `()`; and `position PATH KEY`, -1 (C414)."

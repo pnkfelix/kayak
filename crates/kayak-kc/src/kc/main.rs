@@ -219,6 +219,11 @@ pub mod kc_driver {
     }
 
     #[inline]
+    pub fn q_objects_chunk() -> kayak_rt::Proc4<'static, Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare_11forms_check_5edges_9marks_use_11marks_check_6merged_5queue_3inq_8draining_10queue_read_13barrier_query_14barrier_prefix_4bars_9bars_list_4held_4rest<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>, Ref<bool>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<Str>, Ref<Str>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, kayak_rt::Proc2<'static, Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare_11forms_check_5edges_9marks_use_11marks_check_6merged_5queue_3inq_8draining_10queue_read_13barrier_query_14barrier_prefix_4bars_9bars_list_4held_4rest<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>, Ref<bool>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<Str>, Ref<Str>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::data::DataAt<'static, Qresult>>, Str, Str, Str> {
+        kayak_rt::as_proc(kc_x64::q_objects_chunk)
+    }
+
+    #[inline]
     pub fn x64_object_text() -> kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Sexp>, Str> {
         kayak_rt::as_proc(kc_x64::x64_object_text)
     }
@@ -1469,6 +1474,10 @@ pub mod kc_driver {
             qr_text(q_asm_entry().call(d, kayak_rt::as_proc(kc_run), a, b))
         } else if string_eq_p(q, str_lit!("objects")) {
             qr_text(q_objects().call(d, kayak_rt::as_proc(kc_run), a, b))
+        } else if string_eq_p(q, str_lit!("objects-chunk")) {
+            qr_text(q_objects_chunk().call(d, kayak_rt::as_proc(kc_run), a, b))
+        } else if (string_eq_p(q, str_lit!("spine")) || string_eq_p(q, str_lit!("spine-chunk"))) {
+            qr_text(str_lit!(""))
         } else if string_eq_p(q, str_lit!("expanded")) {
             qr_text(q_expanded().call(d, kayak_rt::as_proc(kc_run), a, b))
         } else if string_eq_p(q, str_lit!("expansion")) {

@@ -19,6 +19,7 @@
 ../lib/segs.kfx
 ../kfx/incr-check.kfx
 ../lib/db.kfx
+../lib/spine.kfx
 ; The macro expander's bridge (C445): kc expands each form of a file that
 ; defines a macro by an instance of Fixpt's expander of its own
 ; (expand.kfx; ../fx26/macros/expander.fx, a file of a place).

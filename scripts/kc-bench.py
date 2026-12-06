@@ -157,7 +157,9 @@ def session(n, kind="plain"):
     # (`objects`, C419: what a build is assembled of, by fingerprint;
     # `ffiles`, C663: the files the form's nodes are of, its facts' keys;
     # `asm-quotes`, C666: its quotes, what `asm-entry` reads of a procedure.)
-    one = ["asm-item", "asm-quotes", "checked", "ffiles", "interface", "l0-item", "objects"]
+    # (`objects-chunk`, C727: the object of the keys' leaf chunk the form
+    # is in.)
+    one = ["asm-item", "asm-quotes", "checked", "ffiles", "interface", "l0-item", "objects", "objects-chunk"]
     return [
         ("cold", base, None),
         ("same", base, []),

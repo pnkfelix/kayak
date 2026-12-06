@@ -49,7 +49,7 @@
 (define kc-x64
   (module
     (hide
-      (import kc-front kc-hex kc-datum kc-items-of kc-keys (type qbody) (type dbody))
+      (import kc-front kc-hex kc-datum kc-items-of kc-keys kc-keys-spine kc-key-leaves (type qbody) (type dbody))
       (import kc-l0 not-yet l0-item term-head item-kind item-name item-params item-body call-name call-args var-number let-bindings let-body if-parts seq-terms prim-name prim-args term-number term-text lambda-params lambda-free app-fn app-args gproc-arity tagcase-arms letrec-binders letrec-values)
       (import kc-rust sexp-at))
 
@@ -1943,41 +1943,51 @@
           (lambda (ks kinds acc)
             (cond ((or (null? ks) (null? kinds)) (reverse acc))
                   ((string=? (car kinds) "proc") (x64-not-procs (cdr ks) (cdr kinds) acc))
-                  (else (x64-not-procs (cdr ks) (cdr kinds) (cons (car ks) acc)))))))
+                  (else (x64-not-procs (cdr ks) (cdr kinds) (cons (car ks) acc))))))))
 
-      "How many procedures an object holds, at most (C419): one each would
-       start the assembler once for each and give the linker as many (25 s
-       cold at 5000 procedures); a run of them, in order, reassembled whole
-       when one of them changes."
-      (define x64-chunk i64 64)
+    (define-rec
+      (x64-chunk-object (subr qe (db runner string (listof string acyclic) (listof string acyclic) (listof string acyclic) i64) string)
+        (lambda (d run path ks kinds members fp)
+          "A chunk's object's line (`objects-chunk`), of its keys `ks` and
+           their kinds, the procedures' so far `members`, newest first."
+          (cond ((or (null? ks) (null? kinds))
+                 (if (null? members)
+                     ""
+                     (string-list-append (list "((" (words-of (map (lambda ((k string)) (kc-datum (str k "" 0))) (reverse members))) ") " (i64->string fp) ")"))))
+                ((not (string=? (car kinds) "proc")) (x64-chunk-object d run path (cdr ks) (cdr kinds) members fp))
+                (else (x64-chunk-object d run path (cdr ks) (cdr kinds) (cons (car ks) members)
+                                        ((with queries fnv-i64) (db-get-fingerprint d run (key2 "asm-item" path (car ks))) fp)))))))
 
-      (define-rec
-        (x64-object-lines (subr qe (db runner string (listof string acyclic) (listof string acyclic) (listof string acyclic) i64 i64 (listof string acyclic)) (listof string acyclic))
-          (lambda (d run path ks kinds members n fp acc)
-            "The objects: each a run of up to `x64-chunk` procedures, in order,
-             `((KEY ...) FP)`, FP its members' code's fingerprints folded."
-            (let ((done (lambda ((acc (listof string acyclic)))
-                          (if (null? members)
-                              acc
-                              (cons (string-list-append (list "((" (words-of (map (lambda ((k string)) (kc-datum (str k "" 0))) (reverse members))) ") " (i64->string fp) ")")) acc)))))
-              (cond ((or (null? ks) (null? kinds)) (reverse (done acc)))
-                    ((not (string=? (car kinds) "proc")) (x64-object-lines d run path (cdr ks) (cdr kinds) members n fp acc))
-                    ((i64>= n x64-chunk) (x64-object-lines d run path ks kinds nil 0 (with queries fnv-offset) (done acc)))
-                    (else
-                     (x64-object-lines d run path (cdr ks) (cdr kinds) (cons (car ks) members) (i64+ n 1)
-                                       ((with queries fnv-i64) (db-get-fingerprint d run (key2 "asm-item" path (car ks))) fp)
-                                       acc))))))))
+    (define-rec
+      (x64-chunk-lines (subr qe (db runner string (listof sentry acyclic) (listof string acyclic)) (listof string acyclic))
+        (lambda (d run path ls acc)
+          "Each leaf chunk's object's line, those not empty, in order."
+          (if (null? ls)
+              (reverse acc)
+              (let ((t (db-get d run (key2 "objects-chunk" path (i64->string (sent-fp (car ls)))))))
+                (x64-chunk-lines d run path (cdr ls) (if (string=? t "") acc (cons t acc))))))))
 
-    "`objects PATH` (C419): the program's objects, each by the fingerprint of
-     what it is assembled from, read without that being read: `((KEY ...)
-     FP)` of each run of procedures (their `asm-item`s'), then `(() FP)` of
-     what is no procedure's (`asm-entry`'s). An edit that leaves every
+    "`objects-chunk PATH CFP` (C727; spines, S3): the object of a leaf chunk
+     of `keys:PATH`, by its fingerprint: `((KEY ...) FP)` of its procedures,
+     in order, FP their `asm-item`s' fingerprints folded; `` if it has
+     none. Its chunk read as it is (content addressed), each key's
+     interface and code noted."
+    (define q-objects-chunk qbody
+      (lambda (d run path a-key)
+        (let* ((keys (map sent-rest (spine-chunk d (kc-keys-spine path) (string->i64-db a-key))))
+               (kinds (map item-kind (kc-items-of d run "interface" path keys))))
+          (x64-chunk-object d run path keys kinds nil (with queries fnv-offset)))))
+
+    "`objects PATH` (C419; C727, an object a leaf chunk of `keys:PATH`, so
+     that an edit makes one object's line again, and this reads one line a
+     chunk, not every key): the program's objects, each by the fingerprint
+     of what it is assembled from, read without that being read: `((KEY
+     ...) FP)` of each chunk's procedures (`objects-chunk`), then `(() FP)`
+     of what is no procedure's (`asm-entry`'s). An edit that leaves every
      procedure's code as it was leaves this as it was."
     (define q-objects qbody
       (lambda (d run path a-key)
-        (let* ((keys (kc-keys d run path))
-               (kinds (map item-kind (kc-items-of d run "interface" path keys))))
-          (string-list-append
-            (append (list "(")
-              (append (x64-object-lines d run path keys kinds nil 0 (with queries fnv-offset) nil)
-                (list "(() " (i64->string (db-get-fingerprint d run (key1 "asm-entry" path))) "))")))))))))
+        (string-list-append
+          (append (list "(")
+            (append (x64-chunk-lines d run path (kc-key-leaves d run path) nil)
+              (list "(() " (i64->string (db-get-fingerprint d run (key1 "asm-entry" path))) "))"))))))))

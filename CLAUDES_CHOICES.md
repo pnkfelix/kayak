@@ -23483,3 +23483,27 @@ an entry whose fingerprint is 0 modulo B, or at 4B entries.
 - **Names** in kc's one namespace: `hide` is a module's, so `sp-`
   prefixes; `sentry`, `sp-cutr`, `sp-spot` (macros-port had renamed the
   expander's `spot` to make room).
+
+## C727. The keys a spine, and `objects` a root over a query a leaf chunk (2026-12-06)
+
+Spines' S3, its first slice (docs/research/spines.md, "S3 in practice").
+- **`keys:PATH`** (kc/front.kfx, `kc-keys-spined!`): a key an entry, its
+  fingerprint its name's; both loads splice all of it (its chunks found
+  again but around a change). Chunks of 16 (`kc-keys-chunk`): with 64 a
+  body edit at 1000 was slower (81 → 106 ms): an object is assembled
+  whole when one of its procedures changes, and the chunk an edit falls
+  in is twice the mean, by size; the positional runs of C419 were 64 at
+  most.
+- **`objects-chunk PATH CFP`** (kc/x64.kfx): a leaf chunk's object,
+  `((KEY ...) FP)` of its procedures, its chunk read as it is (content
+  addressed), its keys' interfaces and code noted; `objects` the root's
+  read noted, a line a leaf. The positional runs (`x64-object-lines`,
+  `x64-chunk`) gone. kc-bench's need has `objects-chunk`.
+- **Measured** (`--marks`, a body edit and back, both kcs pinned to the
+  dev CPUs, the machine quiet): queries 81 → 63 ms at 1000, 328 → 214
+  at 5000; every answer right. `objects` and verification ~22 → ~2 ms at
+  5000; `ld` ~16 → ~28 ms (four times the objects: a partial link a
+  chunk of chunks, later).
+- **Checked**: the pre-check, kc-steps plain and `--marks-check` 0
+  wrong (../kayak-gate), the full check, `--forms-check` the usual 17
+  (../kayak-promote).

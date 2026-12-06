@@ -3849,6 +3849,34 @@ pub mod kc_front {
         }
     }
 
+    // The program's keys as a spine (docs/research/spines.md, S3; C727),
+    // `keys:PATH`: a key an entry, its fingerprint its name's. Made again of
+    // every key at each load (its chunks found as they were, but those
+    // around a change: what is put is what changed).
+    #[inline]
+    pub fn kc_keys_spine(path: Str) -> Str {
+        string_append(str_lit!("keys:"), path)
+    }
+
+    #[inline]
+    pub fn kc_key_entry(k: Str) -> kayak_rt::data::DataAt<'static, Sentry> {
+        sentry(queries::fnv_string(k, queries::fnv_offset()), 1i64, 0i64, 0i64, k)
+    }
+
+    #[inline]
+    pub fn kc_keys_chunk() -> i64 {
+        16i64
+    }
+
+    pub fn kc_keys_spined_x(d: Db, path: Str, keys: List<Str>) -> () {
+        let name = kc_keys_spine(path);
+        if i64_gt_eq(spine_splice_at_x(d, name, kc_keys_chunk(), 0i64, spine_size(d, name), map(kayak_rt::as_proc(kc_key_entry), keys)), 0i64) {
+            ()
+        } else {
+            ()
+        }
+    }
+
     pub fn kc_load_forms_x(d: Db, path: Str, text: Str, as_read: Sexps, forms0: Sexps, expanded: Str, loaded: Fileds) -> () {
         let forms = kc_forms_relocated_x(d, path, text, as_read, forms0, loaded);
         let kd = kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
@@ -3952,7 +3980,8 @@ pub mod kc_front {
         } else {
             ()
         };
-        db_set_x(d, key1(str_lit!("keys"), path), keys_text, 0i64)
+        db_set_x(d, key1(str_lit!("keys"), path), keys_text, 0i64);
+        kc_keys_spined_x(d, path, keys)
     }
 
     // `kc-load! PATH TEXT`: the file `PATH`'s text, read once, and its forms'
@@ -4931,6 +4960,7 @@ pub mod kc_front {
                 not(string_member_p(k, keys))
             })), okeys));
             db_set_x(d, key1(str_lit!("keys"), path), kayak_rt::strings_appended(&[str_lit!("("), words_of(keys), str_lit!(")")]), 0i64);
+            kc_keys_spined_x(d, path, keys);
             db_set_x(d, key1(str_lit!("lsum"), path), lsum_text(text_fp(text), ents), 0i64);
             true
         }
@@ -5294,6 +5324,15 @@ pub mod kc_front {
                 str_lit!("")
             }
         })), items(db_get_data(d, run, key1(str_lit!("keys"), path))))
+    }
+
+    // The leaves of `keys:PATH`, each its chunk's entry (`spine-leaves`), the
+    // spine's root read (noted): what a query a chunk is asked of.
+    #[inline]
+    pub fn kc_key_leaves(d: Db, run: Runner, path: Str) -> List<kayak_rt::data::DataAt<'static, Sentry>> {
+        let name = kc_keys_spine(path);
+        db_get(d, run, spine_root_key(name));
+        spine_leaves(d, name)
     }
 
     // `form PATH KEY` of a key `kc-load!` set none of: a name the program does

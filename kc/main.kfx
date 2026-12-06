@@ -47,7 +47,7 @@
       (import kc-front kc-refusal kc-placed kc-load-plain! kc-plain-summary! q-fplaces q-checks q-fpre q-ptypes q-pcheck q-pplain q-fshown q-fcheck q-fiface q-cform q-seen q-form q-position q-lform q-interface q-checked q-type q-index q-mfacts q-mfacts-all q-ffiles q-kfx)
       (import kc-l0 q-l0-item)
       (import kc-rust q-rust-item q-rust)
-      (import kc-x64 q-asm-item q-asm-quotes q-asm q-asm-entry q-objects x64-object-text x64-run-support x64-services)
+      (import kc-x64 q-asm-item q-asm-quotes q-asm q-asm-entry q-objects q-objects-chunk x64-object-text x64-run-support x64-services)
       (import kc-asm asm-object asm-image)
       (import kc-native native-run native-routines native-sealed native-call native-output native-freed (type run-image))
       (import kc-expand kc-load-file! kc-expanded-lines q-expansion q-macros-for q-macro-in q-made q-global-in q-entry
@@ -595,6 +595,9 @@
                     ((string=? q "asm") (qr-text (q-asm d kc-run a b)))
                     ((string=? q "asm-entry") (qr-text (q-asm-entry d kc-run a b)))
                     ((string=? q "objects") (qr-text (q-objects d kc-run a b)))
+                    ((string=? q "objects-chunk") (qr-text (q-objects-chunk d kc-run a b)))
+                    ;; A spine's root and chunks (C727): inputs, `` where none was set.
+                    ((or (string=? q "spine") (string=? q "spine-chunk")) (qr-text ""))
                     ;; A file's macros (C445): its forms each expanded, and
                     ;; the inputs, written, they are expanded from.
                     ((string=? q "expanded") (qr-text (q-expanded d kc-run a b)))
