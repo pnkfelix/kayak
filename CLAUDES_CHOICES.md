@@ -23507,3 +23507,18 @@ Spines' S3, its first slice (docs/research/spines.md, "S3 in practice").
 - **Checked**: the pre-check, kc-steps plain and `--marks-check` 0
   wrong (../kayak-gate), the full check, `--forms-check` the usual 17
   (../kayak-promote).
+
+## C728. The load's keys gone found by a set, not a search each (2026-12-06)
+
+Found profiling a 5000-form body edit after C727: `filter_at` 15% of
+the samples, the fast path's keys gone (`kc-plain-set!`: each old key
+`string-member?` of the new, N² comparisons), and the general load's
+alike (`kc-load-forms!`, when its keys changed). Both by a name set
+(`nset-of`, `in-nset?`).
+- **Measured** (`--marks`, a body edit, the machine quiet, main's kc and
+  this, alternated): load 112 → 60 ms at 5000, 13 → 11 at 1000; queries
+  as they were. (A first measure, while a check ran on the other CPUs,
+  had queries 10-15% slower for both: timings that decide wait for a
+  quiet machine.)
+- **Checked**: the pre-check, kc-steps plain and `--marks-check` 0 wrong
+  (../kayak-gate).

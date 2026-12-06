@@ -1841,7 +1841,7 @@
                    (all (if (null? n) nil (items (db-node-data d (car n))))))
               (db-set-data! d (key1 "fsum" path) (lst (kc-set-forms! d path keyed 0 all all nil) "" 0 0) 0))
             (if (and (not (null? old)) (not (string=? (node-value d (car old)) keys-text)))
-                (kc-unset-forms! d path (filter (lambda ((k string)) (not (string-member? k keys))) (old-keys)))
+                (kc-unset-forms! d path (let ((kn (nset-of keys))) (filter (lambda ((k string)) (not (in-nset? k kn))) (old-keys))))
                 #u)
             (db-set! d (key1 "keys" path) keys-text 0)
             (kc-keys-spined! d path keys)))))
@@ -2251,7 +2251,9 @@
                                0))
                     (db-set-data! d (key1 "checks" path) (lst (cons (num (size cfps) "" 0) (map (lambda ((c i64)) (num c "" 0)) cfps)) "" 0 0) 0)
                     (db-set-data! d (key1 "fsum" path) (lst (lsets-set! d path sets 0 (extract ok 1) (extract ok 2) nil) "" 0 0) 0)
-                    (kc-unset-forms! d path (filter (lambda ((k string)) (not (string-member? k keys))) okeys))
+                    ;; Those gone, by a set (C728: a list's search each, quadratic, 15%
+                    ;; of an edit at 5000 forms).
+                    (kc-unset-forms! d path (let ((kn (nset-of keys))) (filter (lambda ((k string)) (not (in-nset? k kn))) okeys)))
                     (db-set! d (key1 "keys" path) (string-append "(" (string-append (words-of keys) ")")) 0)
                     (kc-keys-spined! d path keys)
                     (db-set! d (key1 "lsum" path) (lsum-text (text-fp text) ents) 0)

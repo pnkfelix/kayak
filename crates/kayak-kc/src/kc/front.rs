@@ -3974,9 +3974,12 @@ pub mod kc_front {
             db_set_data_x(d, key1(str_lit!("fsum"), path), lst(kc_set_forms_x(d, path, keyed, 0i64, all, all, nil::<kayak_rt::data::DataAt<'static, Sexp>>()), str_lit!(""), 0i64, 0i64), 0i64)
         };
         if (not(null_p(old)) && not(string_eq_p(node_value(d, car(old)), keys_text))) {
-            kc_unset_forms_x(d, path, filter(kayak_rt::as_proc(kayak_rt::closure1s((keys,), |(keys,), k: Str| {
-                not(string_member_p(k, keys))
-            })), old_keys.call()))
+            kc_unset_forms_x(d, path, {
+                let kn = nset_of(keys);
+                filter(kayak_rt::as_proc(kayak_rt::closure1s((kn,), |(kn,), k: Str| {
+                    not(in_nset_p(k, kn))
+                })), old_keys.call())
+            })
         } else {
             ()
         };
@@ -4956,9 +4959,12 @@ pub mod kc_front {
                 num(c, str_lit!(""), 0i64)
             })), cfps)), str_lit!(""), 0i64, 0i64), 0i64);
             db_set_data_x(d, key1(str_lit!("fsum"), path), lst(lsets_set_x(d, path, sets, 0i64, ok.0, ok.1, nil::<kayak_rt::data::DataAt<'static, Sexp>>()), str_lit!(""), 0i64, 0i64), 0i64);
-            kc_unset_forms_x(d, path, filter(kayak_rt::as_proc(kayak_rt::closure1s((keys,), |(keys,), k: Str| {
-                not(string_member_p(k, keys))
-            })), okeys));
+            kc_unset_forms_x(d, path, {
+                let kn = nset_of(keys);
+                filter(kayak_rt::as_proc(kayak_rt::closure1s((kn,), |(kn,), k: Str| {
+                    not(in_nset_p(k, kn))
+                })), okeys)
+            });
             db_set_x(d, key1(str_lit!("keys"), path), kayak_rt::strings_appended(&[str_lit!("("), words_of(keys), str_lit!(")")]), 0i64);
             kc_keys_spined_x(d, path, keys);
             db_set_x(d, key1(str_lit!("lsum"), path), lsum_text(text_fp(text), ents), 0i64);
