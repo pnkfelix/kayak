@@ -1058,6 +1058,34 @@ pub mod kc_front {
         }
     }
 
+    // A plain program's places (C729: its load sets `fplaces` ``): each
+    // form's `("K" "FILE" LINE START)`, from `lsum:PATH`, its sums.
+    pub fn kc_lsum_places_of(mut xs: List<kayak_rt::data::DataAt<'static, Sentry>>, mut path: Str, mut st: i64, mut ln: i64, mut acc: Sexps) -> Sexps {
+        loop {
+            if null_p(xs) {
+                return reverse(acc);
+            } else {
+                let ws = text_split(sent_rest(car(xs)), ' ');
+                (xs, st, ln, acc) = (cdr(xs), i64_plus(st, sent_bytes(car(xs))), i64_plus(ln, sent_lines(car(xs))), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(str(if null_p(cdr(ws)) {
+                    str_lit!("")
+                } else {
+                    car(cdr(ws))
+                }, str_lit!(""), 0i64), kayak_rt::heap_cons(str(path, str_lit!(""), 0i64), kayak_rt::heap_cons(num(ln, str_lit!(""), 0i64), kayak_rt::heap_cons(num(st, str_lit!(""), 0i64), kayak_rt::nil())))), str_lit!(""), 0i64, 0i64), acc));
+                continue;
+            }
+        }
+    }
+
+    pub fn kc_lsum_places(d: Db, run: Runner, path: Str) -> Sexps {
+        let (h, name) = (text_split(db_get(d, run, key1(str_lit!("lsum"), path)), ' '), string_append(str_lit!("lsum:"), path));
+        if (null_p(h) || not(string_eq_p(car(h), str_lit!("plain"))) || null_p(cdr(h)) || null_p(cdr(cdr(h))) || null_p(cdr(cdr(cdr(h))))) {
+            nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+        } else {
+            db_get(d, run, spine_root_key(name));
+            kc_lsum_places_of(spine_all(d, name), path, string_to_i64(car(cdr(cdr(h)))), string_to_i64(car(cdr(cdr(cdr(h))))), nil::<kayak_rt::data::DataAt<'static, Sexp>>())
+        }
+    }
+
     // A message of a check of relative places (C609), each `%form:K:LINE` in it
     // where it is: `FILE:LINE`, as `fplaces PATH` says (C694: read only if
     // there is one).
@@ -1065,7 +1093,12 @@ pub mod kc_front {
         kc_placed_from(if i64_lt(kc_search(m, str_lit!("%form:"), 0i64), 0i64) {
             nil::<kayak_rt::data::DataAt<'static, Sexp>>()
         } else {
-            read_all(db_get(d, run, key1(str_lit!("fplaces"), path)), str_lit!("fplaces"), 1i64)
+            let t = db_get(d, run, key1(str_lit!("fplaces"), path));
+            if string_eq_p(t, str_lit!("")) {
+                kc_lsum_places(d, run, path)
+            } else {
+                read_all(t, str_lit!("fplaces"), 1i64)
+            }
         }, m, 0i64, nil::<Str>())
     }
 
@@ -3860,7 +3893,7 @@ pub mod kc_front {
 
     #[inline]
     pub fn kc_key_entry(k: Str) -> kayak_rt::data::DataAt<'static, Sentry> {
-        sentry(queries::fnv_string(k, queries::fnv_offset()), 1i64, 0i64, 0i64, k)
+        sentry(queries::fnv_string(k, queries::fnv_offset()), 1i64, 0i64, 0i64, 0i64, 0i64, k)
     }
 
     #[inline]
@@ -3875,6 +3908,88 @@ pub mod kc_front {
         } else {
             ()
         }
+    }
+
+    // `checks` and `fsum` as spines (C730; spines, S3a): `cforms:PATH`, an
+    // entry a `cform` (its fingerprint), `checks PATH` their count and the
+    // spine's root's fingerprint (or `(refused ...)`), what the check notes a
+    // read of; `fsum:PATH`, an entry a key, `KEY AT FP`. An edit writes the
+    // chunks around it, not every form's fingerprint, every key's.
+    #[inline]
+    pub fn cforms_spine(path: Str) -> Str {
+        string_append(str_lit!("cforms:"), path)
+    }
+
+    #[inline]
+    pub fn fsum_spine(path: Str) -> Str {
+        string_append(str_lit!("fsum:"), path)
+    }
+
+    #[inline]
+    pub fn num_of(x: kayak_rt::data::DataAt<'static, Sexp>) -> i64 {
+        let tagcase_ = x;
+        if Sexp::__is_Num(tagcase_) {
+            let (v, f, p,) = Sexp::__Num(tagcase_);
+            v
+        } else {
+            let other = tagcase_;
+            the::<i64>(0i64)
+        }
+    }
+
+    pub fn kc_cforms_set_x(d: Db, path: Str, fps: Sexps) -> () {
+        let name = cforms_spine(path);
+        if i64_gt_eq(spine_splice_x(d, name, 0i64, spine_size(d, name), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
+            sentry(num_of(x), 1i64, 0i64, 0i64, 0i64, 0i64, str_lit!(""))
+        })), fps)), 0i64) {
+            ()
+        } else {
+            ()
+        };
+        db_set_data_x(d, key1(str_lit!("checks"), path), lst(kayak_rt::heap_cons(num(size(fps), str_lit!(""), 0i64), kayak_rt::heap_cons(num(spine_root_fp(d, name), str_lit!(""), 0i64), kayak_rt::nil())), str_lit!(""), 0i64, 0i64), 0i64)
+    }
+
+    // The `cform`s' fingerprints, as `checks`' were: `(num FP)` each.
+    #[inline]
+    pub fn kc_cforms_fps(d: Db, path: Str) -> Sexps {
+        map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), e: kayak_rt::data::DataAt<'static, Sentry>| {
+            num(sent_fp(e), str_lit!(""), 0i64)
+        })), spine_all(d, cforms_spine(path)))
+    }
+
+    pub fn fsum_entry(x: kayak_rt::data::DataAt<'static, Sexp>) -> kayak_rt::data::DataAt<'static, Sentry> {
+        let ys = items(x);
+        let t = string_list_append(kayak_rt::heap_cons({
+            let tagcase_ = car(ys);
+            if Sexp::__is_Str(tagcase_) {
+                let (k, f, p,) = Sexp::__Str(tagcase_);
+                k
+            } else {
+                let other = tagcase_;
+                str_lit!("")
+            }
+        }, kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(num_of(second(ys))), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(num_of(third(ys))), kayak_rt::nil()))))));
+        sentry(queries::fnv_string(t, queries::fnv_offset()), 1i64, 0i64, 0i64, 0i64, 0i64, t)
+    }
+
+    pub fn fsum_of_entry(e: kayak_rt::data::DataAt<'static, Sentry>) -> kayak_rt::data::DataAt<'static, Sexp> {
+        let ws = text_split(sent_rest(e), ' ');
+        lst(kayak_rt::heap_cons(str(car(ws), str_lit!(""), 0i64), kayak_rt::heap_cons(num(string_to_i64(car(cdr(ws))), str_lit!(""), 0i64), kayak_rt::heap_cons(num(string_to_i64(car(cdr(cdr(ws)))), str_lit!(""), 0i64), kayak_rt::nil()))), str_lit!(""), 0i64, 0i64)
+    }
+
+    pub fn kc_fsum_set_x(d: Db, path: Str, xs: Sexps) -> () {
+        let name = fsum_spine(path);
+        if i64_gt_eq(spine_splice_x(d, name, 0i64, spine_size(d, name), map(kayak_rt::as_proc(fsum_entry), xs)), 0i64) {
+            ()
+        } else {
+            ()
+        }
+    }
+
+    // The last load's summary, as `fsum`'s was: `(KEY AT FP)` each.
+    #[inline]
+    pub fn kc_fsum_all(d: Db, path: Str) -> Sexps {
+        map(kayak_rt::as_proc(fsum_of_entry), spine_all(d, fsum_spine(path)))
     }
 
     pub fn kc_load_forms_x(d: Db, path: Str, text: Str, as_read: Sexps, forms0: Sexps, expanded: Str, loaded: Fileds) -> () {
@@ -3941,7 +4056,7 @@ pub mod kc_front {
                     false
                 }
             }) {
-                cdr(was)
+                kc_cforms_fps(d, path)
             } else {
                 nil::<kayak_rt::data::DataAt<'static, Sexp>>()
             };
@@ -3962,16 +4077,11 @@ pub mod kc_front {
             kc_unset_cnames_x(d, path, gone);
             db_set_x(d, key1(str_lit!("cnames"), path), words_of(names), 0i64);
             db_set_x(d, key1(str_lit!("ckeys"), path), words_of(cks), 0i64);
-            db_set_data_x(d, key1(str_lit!("checks"), path), lst(kayak_rt::heap_cons(num(size(forms), str_lit!(""), 0i64), fps), str_lit!(""), 0i64, 0i64), 0i64)
+            kc_cforms_set_x(d, path, fps)
         };
         {
-            let n = db_node(d, key1(str_lit!("fsum"), path));
-            let all = if null_p(n) {
-                nil::<kayak_rt::data::DataAt<'static, Sexp>>()
-            } else {
-                items(db_node_data(d, car(n)))
-            };
-            db_set_data_x(d, key1(str_lit!("fsum"), path), lst(kc_set_forms_x(d, path, keyed, 0i64, all, all, nil::<kayak_rt::data::DataAt<'static, Sexp>>()), str_lit!(""), 0i64, 0i64), 0i64)
+            let all = kc_fsum_all(d, path);
+            kc_fsum_set_x(d, path, kc_set_forms_x(d, path, keyed, 0i64, all, all, nil::<kayak_rt::data::DataAt<'static, Sexp>>()))
         };
         if (not(null_p(old)) && not(string_eq_p(node_value(d, car(old)), keys_text))) {
             kc_unset_forms_x(d, path, {
@@ -4861,17 +4971,110 @@ pub mod kc_front {
         concat(map(kayak_rt::as_proc(lent_cfps), es))
     }
 
-    // The summary of a plain program's entries, of its text's fingerprint:
-    // `plain TEXTFP`, then a line each (`lent-text`).
-    pub fn lsum_text(tfp: i64, es: List<kayak_rt::data::DataAt<'static, Lent>>) -> Str {
-        string_list_append(kayak_rt::heap_cons(str_lit!("plain "), kayak_rt::heap_cons(i64_to_string(tfp), concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), e: kayak_rt::data::DataAt<'static, Lent>| {
-            the::<Strings>(kayak_rt::heap_cons(str_lit!("\n"), kayak_rt::heap_cons(lent_text(e), kayak_rt::nil())))
-        })), es)))))
-    }
-
     #[inline]
     pub fn text_fp(t: Str) -> i64 {
         queries::fnv_string(t, queries::fnv_offset())
+    }
+
+    // `lsum` a spine (C729; spines, S3a): `lsum:PATH`, an entry a form, its
+    // rest its `lent-text` but its start and line, its bytes the span to the
+    // next form's start, its lines theirs (the last's, to the text's end, and
+    // 0): a form's start and line their sums, the first's in `lsum PATH`,
+    // `plain TEXTFP START LINE`. An edit writes the chunks around it.
+    #[inline]
+    pub fn lsum_spine(path: Str) -> Str {
+        string_append(str_lit!("lsum:"), path)
+    }
+
+    pub fn words_but_2_3(mut ws: Strings, mut i: i64, mut acc: Strings) -> Strings {
+        loop {
+            if null_p(ws) {
+                return reverse(acc);
+            } else if (i64_eq(i, 2i64) || i64_eq(i, 3i64)) {
+                (ws, i) = (cdr(ws), i64_plus(i, 1i64));
+                continue;
+            } else {
+                (ws, i, acc) = (cdr(ws), i64_plus(i, 1i64), kayak_rt::heap_cons(car(ws), acc));
+                continue;
+            }
+        }
+    }
+
+    #[inline]
+    pub fn lent_rest_text(e: kayak_rt::data::DataAt<'static, Lent>) -> Str {
+        words_of(words_but_2_3(text_split(lent_text(e), ' '), 0i64, nil::<Str>()))
+    }
+
+    pub fn lent_of_rest(r: Str, st: i64, ln: i64) -> kayak_rt::data::DataAt<'static, Lent> {
+        let ws = text_split(r, ' ');
+        lent_of_text(words_of(kayak_rt::heap_cons(car(ws), kayak_rt::heap_cons(car(cdr(ws)), kayak_rt::heap_cons(i64_to_string(st), kayak_rt::heap_cons(i64_to_string(ln), cdr(cdr(ws))))))))
+    }
+
+    pub fn lsum_entries(mut es: List<kayak_rt::data::DataAt<'static, Lent>>, mut tlen: i64, mut acc: List<kayak_rt::data::DataAt<'static, Sentry>>) -> List<kayak_rt::data::DataAt<'static, Sentry>> {
+        loop {
+            if null_p(es) {
+                return reverse(acc);
+            } else {
+                let e = car(es);
+                let r = lent_rest_text(e);
+                let b = if null_p(cdr(es)) {
+                    i64_minus(tlen, lent_start(e))
+                } else {
+                    i64_minus(lent_start(car(cdr(es))), lent_start(e))
+                };
+                let l = if null_p(cdr(es)) {
+                    the::<i64>(0i64)
+                } else {
+                    i64_minus(lent_line(car(cdr(es))), lent_line(e))
+                };
+                (es, acc) = (cdr(es), kayak_rt::heap_cons(sentry(text_fp(r), 1i64, b, l, size(lent_cfps(e)), size(lent_keys(e)), r), acc));
+                continue;
+            }
+        }
+    }
+
+    pub fn lsum_spined_x(d: Db, path: Str, tfp: i64, tlen: i64, es: List<kayak_rt::data::DataAt<'static, Lent>>) -> () {
+        let name = lsum_spine(path);
+        if i64_gt_eq(spine_splice_x(d, name, 0i64, spine_size(d, name), lsum_entries(es, tlen, nil::<kayak_rt::data::DataAt<'static, Sentry>>())), 0i64) {
+            ()
+        } else {
+            ()
+        };
+        db_set_x(d, key1(str_lit!("lsum"), path), string_list_append(kayak_rt::heap_cons(str_lit!("plain "), kayak_rt::heap_cons(i64_to_string(tfp), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(if null_p(es) {
+            the::<i64>(0i64)
+        } else {
+            lent_start(car(es))
+        }), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(if null_p(es) {
+            the::<i64>(1i64)
+        } else {
+            lent_line(car(es))
+        }), kayak_rt::nil()))))))), 0i64)
+    }
+
+    pub fn lsum_lents_of(mut xs: List<kayak_rt::data::DataAt<'static, Sentry>>, mut st: i64, mut ln: i64, mut acc: List<kayak_rt::data::DataAt<'static, Lent>>) -> List<kayak_rt::data::DataAt<'static, Lent>> {
+        loop {
+            if null_p(xs) {
+                return reverse(acc);
+            } else {
+                (xs, st, ln, acc) = (cdr(xs), i64_plus(st, sent_bytes(car(xs))), i64_plus(ln, sent_lines(car(xs))), kayak_rt::heap_cons(lent_of_rest(sent_rest(car(xs)), st, ln), acc));
+                continue;
+            }
+        }
+    }
+
+    // The entries `lsum:PATH` holds, of a header `plain TEXTFP START LINE`'s
+    // words `head`.
+    pub fn lsum_lents(d: Db, path: Str, head: Strings) -> List<kayak_rt::data::DataAt<'static, Lent>> {
+        let (st, ln) = (if null_p(cdr(cdr(head))) {
+            the::<i64>(0i64)
+        } else {
+            string_to_i64(car(cdr(cdr(head))))
+        }, if (null_p(cdr(cdr(head))) || null_p(cdr(cdr(cdr(head))))) {
+            the::<i64>(1i64)
+        } else {
+            string_to_i64(car(cdr(cdr(cdr(head)))))
+        });
+        lsum_lents_of(spine_all(d, lsum_spine(path)), st, ln, nil::<kayak_rt::data::DataAt<'static, kc_front::Lent>>())
     }
 
     // The inputs of a plain program's forms (`kc-load-forms!`'s), its
@@ -4941,7 +5144,7 @@ pub mod kc_front {
                 } else { kayak_rt::data::no_variant() }
             })), olds));
             db_set_x(d, key1(str_lit!("text"), path), text, 0i64);
-            kc_fplaces_set_x(d, path, kayak_rt::heap_cons(kc_tops(path, kc_tops_made(map(kayak_rt::as_proc(lent_name), ents), map(kayak_rt::as_proc(lent_start), ents), map(kayak_rt::as_proc(lent_line), ents), nil::<kayak_rt::data::DataAt<'static, kc_front::KcTop>>())), kayak_rt::nil()));
+            db_set_x(d, key1(str_lit!("fplaces"), path), str_lit!(""), 0i64);
             cforms_set_x(d, path, made, lents_sum(pre, 0i64), lents_drop_fps(ocfps, lents_sum(pre, 0i64)));
             {
                 let cn = db_node(d, key1(str_lit!("ckeys"), path));
@@ -4955,10 +5158,10 @@ pub mod kc_front {
                 let npre = lents_sum(pre, 0i64);
                 db_set_x(d, key1(str_lit!("ckeys"), path), words_of(onto(lents_names_drop(reverse(lents_names_drop(reverse(oks), i64_minus(size(oks), npre))), 0i64), onto(made_ckeys(made, npre, nil::<Str>()), lents_names_drop(oks, i64_minus(size(oks), lents_sum(post, 0i64)))))), 0i64)
             };
-            db_set_data_x(d, key1(str_lit!("checks"), path), lst(kayak_rt::heap_cons(num(size(cfps), str_lit!(""), 0i64), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), c: i64| {
+            kc_cforms_set_x(d, path, map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), c: i64| {
                 num(c, str_lit!(""), 0i64)
-            })), cfps)), str_lit!(""), 0i64, 0i64), 0i64);
-            db_set_data_x(d, key1(str_lit!("fsum"), path), lst(lsets_set_x(d, path, sets, 0i64, ok.0, ok.1, nil::<kayak_rt::data::DataAt<'static, Sexp>>()), str_lit!(""), 0i64, 0i64), 0i64);
+            })), cfps));
+            kc_fsum_set_x(d, path, lsets_set_x(d, path, sets, 0i64, ok.0, ok.1, nil::<kayak_rt::data::DataAt<'static, Sexp>>()));
             kc_unset_forms_x(d, path, {
                 let kn = nset_of(keys);
                 filter(kayak_rt::as_proc(kayak_rt::closure1s((kn,), |(kn,), k: Str| {
@@ -4967,7 +5170,7 @@ pub mod kc_front {
             });
             db_set_x(d, key1(str_lit!("keys"), path), kayak_rt::strings_appended(&[str_lit!("("), words_of(keys), str_lit!(")")]), 0i64);
             kc_keys_spined_x(d, path, keys);
-            db_set_x(d, key1(str_lit!("lsum"), path), lsum_text(text_fp(text), ents), 0i64);
+            lsum_spined_x(d, path, text_fp(text), string_length_i64(text), ents);
             true
         }
     }
@@ -5113,21 +5316,321 @@ pub mod kc_front {
         }
     }
 
+    // An edit's load of the forms it touched alone (C731; spines, S3b),
+    // when they keep the names, keys and `cform`s of the forms they replace
+    // (a body edit, an edit inside a form): those forms found by bytes in
+    // `lsum:PATH`, their `cform`s' and keys' places in `cforms:PATH` and
+    // `fsum:PATH` by its sums (C1 and C2), and each spliced there; nothing
+    // else read or set (`keys`, `ckeys`, `cnames` as they were). `#f`,
+    // nothing set, otherwise (`kc-load-between!` then).
+    #[inline]
+    pub fn eq_bools_p(a: bool, b: bool) -> bool {
+        if a {
+            b
+        } else {
+            not(b)
+        }
+    }
+
+    pub fn lkeys_same_p(mut a: List<kayak_rt::data::DataAt<'static, Lkey>>, mut b: List<kayak_rt::data::DataAt<'static, Lkey>>) -> bool {
+        loop {
+            if null_p(a) {
+                return null_p(b);
+            } else if null_p(b) {
+                return false;
+            } else {
+                if {
+                    let tagcase_ = car(a);
+                    if Lkey::__is_Lkey(tagcase_) {
+                        let (n, s, f,) = Lkey::__Lkey(tagcase_);
+                        let tagcase_ = car(b);
+                        if Lkey::__is_Lkey(tagcase_) {
+                            let (n2, s2, f2,) = Lkey::__Lkey(tagcase_);
+                            (string_eq_p(n, n2) && eq_bools_p(s, s2))
+                        } else { kayak_rt::data::no_variant() }
+                    } else { kayak_rt::data::no_variant() }
+                } {
+                    (a, b) = (cdr(a), cdr(b));
+                    continue;
+                } else {
+                    return false;
+                }
+            }
+        }
+    }
+
+    pub fn lents_same_shape_p(mut a: List<kayak_rt::data::DataAt<'static, Lent>>, mut b: List<kayak_rt::data::DataAt<'static, Lent>>) -> bool {
+        loop {
+            if null_p(a) {
+                return null_p(b);
+            } else if null_p(b) {
+                return false;
+            } else {
+                if string_eq_p(lent_base(car(a)), lent_base(car(b))) {
+                    if string_eq_p(lent_name(car(a)), lent_name(car(b))) {
+                        if i64_eq(size(lent_cfps(car(a))), size(lent_cfps(car(b)))) {
+                            if lkeys_same_p(lent_keys(car(a)), lent_keys(car(b))) {
+                                (a, b) = (cdr(a), cdr(b));
+                                continue;
+                            } else {
+                                return false;
+                            }
+                        } else {
+                            return false;
+                        }
+                    } else {
+                        return false;
+                    }
+                } else {
+                    return false;
+                }
+            }
+        }
+    }
+
+    /// The number of the first expression's key of `xs` (`#exprN`); 0 if none.
+    pub fn fsum_k_of(mut xs: List<kayak_rt::data::DataAt<'static, Sentry>>) -> i64 {
+        loop {
+            if null_p(xs) {
+                return the::<i64>(0i64);
+            } else {
+                let k = car(text_split(sent_rest(car(xs)), ' '));
+                if has_prefix_p(k, str_lit!("#expr")) {
+                    return string_to_i64(substring(k, int_lit(5), string_length(k)));
+                } else {
+                    xs = cdr(xs);
+                    continue;
+                }
+            }
+        }
+    }
+
+    /// Entries `KEY AT FP`: each key's fingerprint, and its position and one.
+    pub fn fsum_maps(mut xs: List<kayak_rt::data::DataAt<'static, Sentry>>, mut fps: kayak_rt::data::DataAt<'static, Fmap>, mut ats: kayak_rt::data::DataAt<'static, Fmap>) -> Product_11_12<kayak_rt::data::DataAt<'static, Fmap>, kayak_rt::data::DataAt<'static, Fmap>> {
+        loop {
+            if null_p(xs) {
+                return Product_11_12(fps, ats);
+            } else {
+                let ws = text_split(sent_rest(car(xs)), ' ');
+                (xs, fps, ats) = (cdr(xs), queries::fmap_put(fps, car(ws), string_to_i64(car(cdr(cdr(ws))))), queries::fmap_put(ats, car(ws), i64_plus(string_to_i64(car(cdr(ws))), 1i64)));
+                continue;
+            }
+        }
+    }
+
+    /// `lsum:PATH`'s entries of `es`, the last's span to `end` (at line
+    /// `eline`), or to the text's end (`eline` -1: its lines 0).
+    pub fn lents_made_entries(mut es: List<kayak_rt::data::DataAt<'static, Lent>>, mut end: i64, mut eline: i64, mut acc: List<kayak_rt::data::DataAt<'static, Sentry>>) -> List<kayak_rt::data::DataAt<'static, Sentry>> {
+        loop {
+            if null_p(es) {
+                return reverse(acc);
+            } else {
+                let e = car(es);
+                let r = lent_rest_text(e);
+                let b = if null_p(cdr(es)) {
+                    i64_minus(end, lent_start(e))
+                } else {
+                    i64_minus(lent_start(car(cdr(es))), lent_start(e))
+                };
+                let l = if not(null_p(cdr(es))) {
+                    i64_minus(lent_line(car(cdr(es))), lent_line(e))
+                } else if i64_lt(eline, 0i64) {
+                    the::<i64>(0i64)
+                } else {
+                    i64_minus(eline, lent_line(e))
+                };
+                (es, acc) = (cdr(es), kayak_rt::heap_cons(sentry(text_fp(r), 1i64, b, l, size(lent_cfps(e)), size(lent_keys(e)), r), acc));
+                continue;
+            }
+        }
+    }
+
+    pub fn sentries_lents(mut xs: List<kayak_rt::data::DataAt<'static, Sentry>>, mut st: i64, mut ln: i64, mut acc: List<kayak_rt::data::DataAt<'static, Lent>>) -> List<kayak_rt::data::DataAt<'static, Lent>> {
+        loop {
+            if null_p(xs) {
+                return reverse(acc);
+            } else {
+                (xs, st, ln, acc) = (cdr(xs), i64_plus(st, sent_bytes(car(xs))), i64_plus(ln, sent_lines(car(xs))), kayak_rt::heap_cons(lent_of_rest(sent_rest(car(xs)), st, ln), acc));
+                continue;
+            }
+        }
+    }
+
+    pub fn sentries_sum(mut xs: List<kayak_rt::data::DataAt<'static, Sentry>>, mut which: i64, mut acc: i64) -> i64 {
+        loop {
+            if null_p(xs) {
+                return acc;
+            } else {
+                (xs, acc) = (cdr(xs), i64_plus(acc, if i64_eq(which, 1i64) {
+                    sent_c1(car(xs))
+                } else {
+                    sent_c2(car(xs))
+                }));
+                continue;
+            }
+        }
+    }
+
+    pub fn kc_load_local_x(d: Db, path: Str, text: Str, otext: Str, head: Strings) -> bool {
+        if (null_p(cdr(cdr(head))) || null_p(cdr(cdr(cdr(head))))) {
+            false
+        } else {
+            let lname = lsum_spine(path);
+            let st0 = string_to_i64(car(cdr(cdr(head))));
+            let ln0 = string_to_i64(car(cdr(cdr(cdr(head)))));
+            let n = spine_size(d, lname);
+            let on = string_length_i64(otext);
+            let nn = string_length_i64(text);
+            let m = if i64_lt(on, nn) {
+                on
+            } else {
+                nn
+            };
+            let pl = kc_prefix_len(otext, text, 0i64, m);
+            let sl = kc_suffix_len(otext, text, on, nn, 0i64, i64_minus(m, pl));
+            let delta = i64_minus(nn, on);
+            let ce = spine_at_bytes(d, lname, i64_minus(pl, st0));
+            let ze = spine_at_bytes(d, lname, i64_minus(i64_minus(on, sl), st0));
+            if (i64_lt_eq(n, 0i64) || null_p(ce) || null_p(ze)) {
+                false
+            } else {
+                let cpos = car(ce).1;
+                let c = spos_n(cpos);
+                let zpos = car(ze).1;
+                let z0 = if i64_gt_eq(i64_plus(st0, spos_bytes(zpos)), i64_minus(on, sl)) {
+                    spos_n(zpos)
+                } else {
+                    i64_plus(spos_n(zpos), 1i64)
+                };
+                let z = if i64_lt(z0, c) {
+                    c
+                } else {
+                    z0
+                };
+                let rs = spine_range(d, lname, c, i64_minus(z, c));
+                let olds = sentries_lents(rs, i64_plus(st0, spos_bytes(cpos)), i64_plus(ln0, spos_lines(cpos)), nil::<kayak_rt::data::DataAt<'static, kc_front::Lent>>());
+                let post = if i64_gt_eq(z, n) {
+                    nil::<Product_11_12<kayak_rt::data::DataAt<'static, Sentry>, kayak_rt::data::DataAt<'static, Spos>>>()
+                } else {
+                    spine_at(d, lname, z)
+                };
+                let ldelta = i64_minus(kc_newlines(text, pl, i64_minus(nn, sl), 0i64), kc_newlines(otext, pl, i64_minus(on, sl), 0i64));
+                let a = if i64_eq(c, 0i64) {
+                    the::<i64>(0i64)
+                } else {
+                    i64_plus(st0, spos_bytes(cpos))
+                };
+                let la = if i64_eq(c, 0i64) {
+                    the::<i64>(1i64)
+                } else {
+                    i64_plus(ln0, spos_lines(cpos))
+                };
+                let b = if null_p(post) {
+                    the::<i64>(-1i64)
+                } else {
+                    i64_plus(i64_plus(st0, spos_bytes(car(post).1)), delta)
+                };
+                let bl = if null_p(post) {
+                    the::<i64>(0i64)
+                } else {
+                    i64_plus(i64_plus(ln0, spos_lines(car(post).1)), ldelta)
+                };
+                let got = if null_p(rs) {
+                    nil::<List<kayak_rt::data::DataAt<'static, Sexp>>>()
+                } else {
+                    kc_read_between(text, path, la, a, b, bl, nil::<kayak_rt::data::DataAt<'static, Sexp>>())
+                };
+                if (null_p(got) || not(i64_eq(size(car(got)), size(rs)))) {
+                    false
+                } else {
+                    let fs = car(got);
+                    if not(all_p(kayak_rt::as_proc(kayak_rt::closure1s((path,), |(path,), f: kayak_rt::data::DataAt<'static, Sexp>| {
+                        (kc_plain_read_p(f, path) && kc_plain_made_p(with_loads(kayak_rt::heap_cons(f, kayak_rt::nil()), path, nil::<kayak_rt::data::DataAt<'static, Filed>>())))
+                    })), fs)) {
+                        false
+                    } else {
+                        let mbases = map(kayak_rt::as_proc(kc_name_base), fs);
+                        let names = map(kayak_rt::as_proc(lent_name), olds);
+                        let tops = kc_tops_made(names, map(kayak_rt::as_proc(datum_pos), fs), map(kayak_rt::as_proc(kayak_rt::closure1s((text,), |(text,), f: kayak_rt::data::DataAt<'static, Sexp>| {
+                            form_line(text, f)
+                        })), fs), nil::<kayak_rt::data::DataAt<'static, kc_front::KcTop>>());
+                        let fname = fsum_spine(path);
+                        let kk = spos_c2(cpos);
+                        let nk = sentries_sum(rs, 2i64, 0i64);
+                        let ofs = spine_range(d, fname, kk, nk);
+                        let made = kc_lmades(fs, mbases, path, kayak_rt::heap_cons(kc_tops(path, tops), kayak_rt::nil()), tops, fsum_k_of(ofs), nil::<kayak_rt::data::DataAt<'static, kc_front::Lmade>>()).0;
+                        let ments = map(kayak_rt::as_proc(lmade_ent), made);
+                        if not(lents_same_shape_p(olds, ments)) {
+                            false
+                        } else {
+                            let cname = cforms_spine(path);
+                            let cc = spos_c1(cpos);
+                            let nc = sentries_sum(rs, 1i64, 0i64);
+                            let ocfps = map(kayak_rt::as_proc(sent_fp), spine_range(d, cname, cc, nc));
+                            let ok = fsum_maps(ofs, fm_none(), fm_none());
+                            let sets = lsets_all(nil::<kayak_rt::data::DataAt<'static, kc_front::Lent>>(), made, nil::<kayak_rt::data::DataAt<'static, kc_front::Lent>>(), fsum_k_of(ofs), nil::<kayak_rt::data::DataAt<'static, kc_front::Lset>>());
+                            let first_at = if null_p(ofs) {
+                                the::<i64>(0i64)
+                            } else {
+                                string_to_i64(car(cdr(text_split(sent_rest(car(ofs)), ' '))))
+                            };
+                            let nfsum = lsets_set_x(d, path, sets, first_at, ok.0, ok.1, nil::<kayak_rt::data::DataAt<'static, Sexp>>());
+                            db_set_x(d, key1(str_lit!("text"), path), text, 0i64);
+                            db_set_x(d, key1(str_lit!("fplaces"), path), str_lit!(""), 0i64);
+                            cforms_set_x(d, path, made, cc, ocfps);
+                            if i64_gt_eq(spine_splice_x(d, cname, cc, nc, map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), c2: i64| {
+                                sentry(c2, 1i64, 0i64, 0i64, 0i64, 0i64, str_lit!(""))
+                            })), lents_cfps(ments))), 0i64) {
+                                ()
+                            } else {
+                                ()
+                            };
+                            db_set_data_x(d, key1(str_lit!("checks"), path), lst(kayak_rt::heap_cons(num(spine_size(d, cname), str_lit!(""), 0i64), kayak_rt::heap_cons(num(spine_root_fp(d, cname), str_lit!(""), 0i64), kayak_rt::nil())), str_lit!(""), 0i64, 0i64), 0i64);
+                            if i64_gt_eq(spine_splice_x(d, fname, kk, nk, map(kayak_rt::as_proc(fsum_entry), nfsum)), 0i64) {
+                                ()
+                            } else {
+                                ()
+                            };
+                            if i64_gt_eq(spine_splice_x(d, lname, c, i64_minus(z, c), lents_made_entries(ments, if null_p(post) {
+                                nn
+                            } else {
+                                b
+                            }, if null_p(post) {
+                                the::<i64>(-1i64)
+                            } else {
+                                bl
+                            }, nil::<kayak_rt::data::DataAt<'static, Sentry>>())), 0i64) {
+                                ()
+                            } else {
+                                ()
+                            };
+                            db_set_x(d, key1(str_lit!("lsum"), path), string_list_append(kayak_rt::heap_cons(str_lit!("plain "), kayak_rt::heap_cons(i64_to_string(text_fp(text)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(if i64_eq(c, 0i64) {
+                                lent_start(car(ments))
+                            } else {
+                                st0
+                            }), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(if i64_eq(c, 0i64) {
+                                lent_line(car(ments))
+                            } else {
+                                ln0
+                            }), kayak_rt::nil()))))))), 0i64);
+                            true
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // `kc-load-plain! PATH TEXT` (C698): the file `PATH`'s text loaded as a
     // plain program's, of the forms an edit touched alone, if the last load
     // was one's (`lsum PATH`, of the text `text PATH` is); whether it was.
     // The text as it was, `#t`, as `kc-load-file!` sets nothing then.
     pub fn kc_load_plain_x(d: Db, path: Str, text: Str) -> bool {
         let n = db_node(d, key1(str_lit!("lsum"), path));
-        let ls = if null_p(n) {
+        let head = if null_p(n) {
             nil::<Str>()
         } else {
-            text_split(node_value(d, car(n)), '\n')
-        };
-        let head = if null_p(ls) {
-            nil::<Str>()
-        } else {
-            text_split(car(ls), ' ')
+            text_split(node_value(d, car(n)), ' ')
         };
         let tn = db_node(d, key1(str_lit!("text"), path));
         if (null_p(head) || null_p(cdr(head)) || not(string_eq_p(car(head), str_lit!("plain"))) || null_p(tn) || not(i64_eq(node_fp(car(tn)), string_to_i64(car(cdr(head)))))) {
@@ -5136,8 +5639,10 @@ pub mod kc_front {
             let otext = node_value(d, car(tn));
             if string_eq_p(otext, text) {
                 true
+            } else if kc_load_local_x(d, path, text, otext, head) {
+                true
             } else {
-                kc_load_between_x(d, path, text, otext, map(kayak_rt::as_proc(lent_of_text), cdr(ls)))
+                kc_load_between_x(d, path, text, otext, lsum_lents(d, path, head))
             }
         }
     }
@@ -5153,7 +5658,7 @@ pub mod kc_front {
         let head = if null_p(n) {
             nil::<Str>()
         } else {
-            text_split(car(text_split(node_value(d, car(n)), '\n')), ' ')
+            text_split(node_value(d, car(n)), ' ')
         };
         if (not(null_p(head)) && not(null_p(cdr(head))) && i64_eq(string_to_i64(car(cdr(head))), tfp)) {
             ()
@@ -5175,17 +5680,16 @@ pub mod kc_front {
                 let made = kc_lmades(as_read, map(kayak_rt::as_proc(kc_name_base), as_read), path, ts, tops, 0i64, nil::<kayak_rt::data::DataAt<'static, kc_front::Lmade>>()).0;
                 let ents = map(kayak_rt::as_proc(lmade_ent), made);
                 let cfps = lents_cfps(ents);
-                let checks = lst(kayak_rt::heap_cons(num(size(cfps), str_lit!(""), 0i64), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), c: i64| {
+                let checks = lst(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), c: i64| {
                     num(c, str_lit!(""), 0i64)
-                })), cfps)), str_lit!(""), 0i64, 0i64);
+                })), cfps), str_lit!(""), 0i64, 0i64);
                 let fsum = lst(fsum_of(lsets_all(nil::<kayak_rt::data::DataAt<'static, kc_front::Lent>>(), made, nil::<kayak_rt::data::DataAt<'static, kc_front::Lent>>(), 0i64, nil::<kayak_rt::data::DataAt<'static, kc_front::Lset>>()), 0i64, nil::<kayak_rt::data::DataAt<'static, Sexp>>()), str_lit!(""), 0i64, 0i64);
                 let cn = db_node(d, key1(str_lit!("checks"), path));
-                let r#fn = db_node(d, key1(str_lit!("fsum"), path));
-                db_set_x(d, key1(str_lit!("lsum"), path), if (not(null_p(cn)) && not(null_p(r#fn)) && i64_eq(node_fp(car(cn)), db_datum_fingerprint(checks)) && i64_eq(node_fp(car(r#fn)), db_datum_fingerprint(fsum))) {
-                    lsum_text(tfp, ents)
+                if (not(null_p(cn)) && not(has_prefix_p(node_value(d, car(cn)), str_lit!("(refused "))) && i64_eq(db_datum_fingerprint(lst(kc_cforms_fps(d, path), str_lit!(""), 0i64, 0i64)), db_datum_fingerprint(checks)) && i64_eq(db_datum_fingerprint(lst(kc_fsum_all(d, path), str_lit!(""), 0i64, 0i64)), db_datum_fingerprint(fsum))) {
+                    lsum_spined_x(d, path, tfp, string_length_i64(text), ents)
                 } else {
-                    other
-                }, 0i64)
+                    db_set_x(d, key1(str_lit!("lsum"), path), other, 0i64)
+                }
             }
         }
     }
@@ -5287,7 +5791,7 @@ pub mod kc_front {
         } else if sym_is_p(car(x), str_lit!("refused")) {
             nil::<kayak_rt::data::DataAt<'static, Sexp>>()
         } else {
-            cdr(x)
+            kc_cforms_fps(d, path)
         }
     }
 
@@ -5298,7 +5802,7 @@ pub mod kc_front {
         } else if sym_is_p(car(x), str_lit!("refused")) {
             nil::<kayak_rt::data::DataAt<'static, Sexp>>()
         } else {
-            kc_cforms(d, path, 0i64, cdr(x), nil::<kayak_rt::data::DataAt<'static, Sexp>>())
+            kc_cforms(d, path, 0i64, kc_cforms_fps(d, path), nil::<kayak_rt::data::DataAt<'static, Sexp>>())
         }
     }
 

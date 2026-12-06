@@ -23522,3 +23522,53 @@ alike (`kc-load-forms!`, when its keys changed). Both by a name set
   quiet machine.)
 - **Checked**: the pre-check, kc-steps plain and `--marks-check` 0 wrong
   (../kayak-gate).
+
+## C729. `lsum` a spine; a plain program's places from it (2026-12-06)
+
+Spines' S3a (docs/research/spines.md, "S3 in practice"). `lsum:PATH`, an
+entry a form: its rest `lent-text` but its start and line, its bytes the
+span to the next form's start, its lines theirs; a start and line their
+sums, the first's in `lsum PATH`, `plain TEXTFP START LINE`. Both loads
+splice it; `kc-load-plain!` reads it. The fast path sets `fplaces` ``,
+and `kc-placed` (a refusal's message alone) finds a plain program's
+places in `lsum:PATH` (`kc-lsum-places`); `lsum` read there by `phase1`
+too, on kc's guard list for it, and a query default ``.
+
+## C730. `checks` and `fsum` spines too (2026-12-06)
+
+`cforms:PATH`, an entry a `cform` (its fingerprint), `checks PATH` their
+count and the spine's root's fingerprint, or `(refused ...)`: what the
+check notes a read of, changing when a `cform` does; its readers
+(`kc-checks-fps`, `kc-program-forms`) read the spine. `fsum:PATH`, an
+entry a key, `KEY AT FP`. A load's summary (`kc-plain-summary!`)
+compares the spines' entries with the forms made. Measured with C729
+(`--marks`, a body edit, the machine quiet, against C728): written 1859
+→ 470 KB at 5000 forms (`text` most of the rest), save ~40 → ~4 ms; the
+load ~60 → ~76 ms (whole splices and reads), until C731.
+
+## C731. The load of the forms an edit touched alone, spliced (2026-12-06)
+
+Spines' S3b. A spine's entry has two counts more, summed as the others
+(`FP N BYTES LINES C1 C2 REST`; `spos` their sums; the corpus's `spine`
+checks them). `lsum:PATH`'s are a form's `cform`s and keys. 
+- **`kc-load-local!`**, before C698's fast path: the forms an edit
+  touched found by bytes (`spine-at-bytes`), the first whose span
+  reaches the shared prefix's end and the first that starts in the
+  shared suffix; read again (`kc-read-between`); taken if they keep the
+  bases, names, keys (and `define-rec` members) and `cform` counts of
+  those they replace (`lents-same-shape?`); then `cforms:PATH` spliced at
+  the sum of C1, `fsum:PATH` at the sum of C2 (its expressions' numbers
+  from the entries replaced, `#exprN`), `lsum:PATH` at the form: no
+  other entry read or written; `keys`, `ckeys`, `cnames` as they were.
+  Else `#f`, nothing set, C698's path.
+- **Found on the way**: macros-port's reader refused kc/front.kfx (one
+  `)` too many in `fsum-maps`, closing its `hide`); my paren checker
+  had passed it, misreading `#\"` (it scans the port's tokens now).
+- **Measured** (`--marks`, a body edit, the machine quiet; C728 → this):
+  load ~60 → ~11 ms at 5000, ~11.5 → ~6 at 1000; save ~40 → ~4.5 at
+  5000; queries as they were; ~315 → ~240 ms at 5000 in all. kc-bench's
+  session (plain, modules, macros, variadic, 200 forms) gives C728's
+  answers and messages.
+- **Checked**: corpus blessed (`spine`), the pre-check, the full check,
+  kc-steps plain and `--marks-check` 0 wrong, `--forms-check` the usual
+  17 (../kayak-gate, ../kayak-promote).

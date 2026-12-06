@@ -6,11 +6,11 @@ use super::*;
 // An entry: fingerprint, leaf entries, bytes, lines, the rest.
 #[derive(Clone, Copy)]
 pub enum Sentry {
-    Sentry(i64, i64, i64, i64, Str),
+    Sentry(i64, i64, i64, i64, i64, i64, Str),
 }
 
 impl kayak_rt::data::Variant<0> for Sentry {
-    type Fields = (i64, i64, i64, i64, Str,);
+    type Fields = (i64, i64, i64, i64, i64, i64, Str,);
     #[inline(always)]
     fn tag() -> &'static kayak_rt::SymObj {
         kayak_rt::tag_lit!("sentry")
@@ -33,8 +33,8 @@ impl kayak_rt::data::Datatype for Sentry {
     #[inline]
     fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
         if w.is::<0>() {
-            let (f0, f1, f2, f3, f4,) = w.fields::<0>();
-            Self::Sentry(f0, f1, f2, f3, f4)
+            let (f0, f1, f2, f3, f4, f5, f6,) = w.fields::<0>();
+            Self::Sentry(f0, f1, f2, f3, f4, f5, f6)
         } else {
             kayak_rt::data::no_variant()
         }
@@ -49,15 +49,15 @@ impl kayak_rt::data::Datatype for Sentry {
     }
 }
 
-pub fn sentry(f0: i64, f1: i64, f2: i64, f3: i64, f4: Str) -> kayak_rt::data::DataAt<'static, Sentry> {
-    kayak_rt::data::data_heap::<Sentry, 0>((f0, f1, f2, f3, f4,))
+pub fn sentry(f0: i64, f1: i64, f2: i64, f3: i64, f4: i64, f5: i64, f6: Str) -> kayak_rt::data::DataAt<'static, Sentry> {
+    kayak_rt::data::data_heap::<Sentry, 0>((f0, f1, f2, f3, f4, f5, f6,))
 }
 
 #[inline]
 pub fn sent_fp(e: kayak_rt::data::DataAt<'static, Sentry>) -> i64 {
     let tagcase_ = e;
     if Sentry::__is_Sentry(tagcase_) {
-        let (f, n, b, l, r,) = Sentry::__Sentry(tagcase_);
+        let (f, n, b, l, c1, c2, r,) = Sentry::__Sentry(tagcase_);
         f
     } else { kayak_rt::data::no_variant() }
 }
@@ -66,7 +66,7 @@ pub fn sent_fp(e: kayak_rt::data::DataAt<'static, Sentry>) -> i64 {
 pub fn sent_n(e: kayak_rt::data::DataAt<'static, Sentry>) -> i64 {
     let tagcase_ = e;
     if Sentry::__is_Sentry(tagcase_) {
-        let (f, n, b, l, r,) = Sentry::__Sentry(tagcase_);
+        let (f, n, b, l, c1, c2, r,) = Sentry::__Sentry(tagcase_);
         n
     } else { kayak_rt::data::no_variant() }
 }
@@ -75,7 +75,7 @@ pub fn sent_n(e: kayak_rt::data::DataAt<'static, Sentry>) -> i64 {
 pub fn sent_bytes(e: kayak_rt::data::DataAt<'static, Sentry>) -> i64 {
     let tagcase_ = e;
     if Sentry::__is_Sentry(tagcase_) {
-        let (f, n, b, l, r,) = Sentry::__Sentry(tagcase_);
+        let (f, n, b, l, c1, c2, r,) = Sentry::__Sentry(tagcase_);
         b
     } else { kayak_rt::data::no_variant() }
 }
@@ -84,8 +84,26 @@ pub fn sent_bytes(e: kayak_rt::data::DataAt<'static, Sentry>) -> i64 {
 pub fn sent_lines(e: kayak_rt::data::DataAt<'static, Sentry>) -> i64 {
     let tagcase_ = e;
     if Sentry::__is_Sentry(tagcase_) {
-        let (f, n, b, l, r,) = Sentry::__Sentry(tagcase_);
+        let (f, n, b, l, c1, c2, r,) = Sentry::__Sentry(tagcase_);
         l
+    } else { kayak_rt::data::no_variant() }
+}
+
+#[inline]
+pub fn sent_c1(e: kayak_rt::data::DataAt<'static, Sentry>) -> i64 {
+    let tagcase_ = e;
+    if Sentry::__is_Sentry(tagcase_) {
+        let (f, n, b, l, c1, c2, r,) = Sentry::__Sentry(tagcase_);
+        c1
+    } else { kayak_rt::data::no_variant() }
+}
+
+#[inline]
+pub fn sent_c2(e: kayak_rt::data::DataAt<'static, Sentry>) -> i64 {
+    let tagcase_ = e;
+    if Sentry::__is_Sentry(tagcase_) {
+        let (f, n, b, l, c1, c2, r,) = Sentry::__Sentry(tagcase_);
+        c2
     } else { kayak_rt::data::no_variant() }
 }
 
@@ -93,7 +111,7 @@ pub fn sent_lines(e: kayak_rt::data::DataAt<'static, Sentry>) -> i64 {
 pub fn sent_rest(e: kayak_rt::data::DataAt<'static, Sentry>) -> Str {
     let tagcase_ = e;
     if Sentry::__is_Sentry(tagcase_) {
-        let (f, n, b, l, r,) = Sentry::__Sentry(tagcase_);
+        let (f, n, b, l, c1, c2, r,) = Sentry::__Sentry(tagcase_);
         r
     } else { kayak_rt::data::no_variant() }
 }
@@ -101,16 +119,16 @@ pub fn sent_rest(e: kayak_rt::data::DataAt<'static, Sentry>) -> Str {
 pub fn sent_text(e: kayak_rt::data::DataAt<'static, Sentry>) -> Str {
     let tagcase_ = e;
     if Sentry::__is_Sentry(tagcase_) {
-        let (f, n, b, l, r,) = Sentry::__Sentry(tagcase_);
-        string_list_append(kayak_rt::heap_cons(i64_to_string(f), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(n), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(b), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(l), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(r, kayak_rt::nil()))))))))))
+        let (f, n, b, l, c1, c2, r,) = Sentry::__Sentry(tagcase_);
+        string_list_append(kayak_rt::heap_cons(i64_to_string(f), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(n), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(b), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(l), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(c1), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(c2), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(r, kayak_rt::nil()))))))))))))))
     } else { kayak_rt::data::no_variant() }
 }
 
 pub fn sent_of_text(t: Str) -> kayak_rt::data::DataAt<'static, Sentry> {
     let m = string_length_i64(t);
-    let xs = sc_ints(t, 0i64, m, 4i64, nil::<i64>());
-    let e = db_nth(xs, 4i64);
-    sentry(db_nth(xs, 0i64), db_nth(xs, 1i64), db_nth(xs, 2i64), db_nth(xs, 3i64), if i64_lt(i64_plus(e, 1i64), m) {
+    let xs = sc_ints(t, 0i64, m, 6i64, nil::<i64>());
+    let e = db_nth(xs, 6i64);
+    sentry(db_nth(xs, 0i64), db_nth(xs, 1i64), db_nth(xs, 2i64), db_nth(xs, 3i64), db_nth(xs, 4i64), db_nth(xs, 5i64), if i64_lt(i64_plus(e, 1i64), m) {
         substring(t, i64_to_int(i64_plus(e, 1i64)), i64_to_int(m))
     } else {
         str_lit!("")
@@ -120,11 +138,11 @@ pub fn sent_of_text(t: Str) -> kayak_rt::data::DataAt<'static, Sentry> {
 // Where an entry or a chunk is: the leaf entries, bytes and lines before it.
 #[derive(Clone, Copy)]
 pub enum Spos {
-    Spos(i64, i64, i64),
+    Spos(i64, i64, i64, i64, i64),
 }
 
 impl kayak_rt::data::Variant<0> for Spos {
-    type Fields = (i64, i64, i64,);
+    type Fields = (i64, i64, i64, i64, i64,);
     #[inline(always)]
     fn tag() -> &'static kayak_rt::SymObj {
         kayak_rt::tag_lit!("spos")
@@ -147,8 +165,8 @@ impl kayak_rt::data::Datatype for Spos {
     #[inline]
     fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
         if w.is::<0>() {
-            let (f0, f1, f2,) = w.fields::<0>();
-            Self::Spos(f0, f1, f2)
+            let (f0, f1, f2, f3, f4,) = w.fields::<0>();
+            Self::Spos(f0, f1, f2, f3, f4)
         } else {
             kayak_rt::data::no_variant()
         }
@@ -163,8 +181,62 @@ impl kayak_rt::data::Datatype for Spos {
     }
 }
 
-pub fn spos(f0: i64, f1: i64, f2: i64) -> kayak_rt::data::DataAt<'static, Spos> {
-    kayak_rt::data::data_heap::<Spos, 0>((f0, f1, f2,))
+pub fn spos(f0: i64, f1: i64, f2: i64, f3: i64, f4: i64) -> kayak_rt::data::DataAt<'static, Spos> {
+    kayak_rt::data::data_heap::<Spos, 0>((f0, f1, f2, f3, f4,))
+}
+
+// Where `at`, past entry `e`.
+pub fn sp_past(at: kayak_rt::data::DataAt<'static, Spos>, e: kayak_rt::data::DataAt<'static, Sentry>) -> kayak_rt::data::DataAt<'static, Spos> {
+    let tagcase_ = at;
+    if Spos::__is_Spos(tagcase_) {
+        let (n, b, l, c1, c2,) = Spos::__Spos(tagcase_);
+        spos(i64_plus(n, sent_n(e)), i64_plus(b, sent_bytes(e)), i64_plus(l, sent_lines(e)), i64_plus(c1, sent_c1(e)), i64_plus(c2, sent_c2(e)))
+    } else { kayak_rt::data::no_variant() }
+}
+
+#[inline]
+pub fn spos_n(at: kayak_rt::data::DataAt<'static, Spos>) -> i64 {
+    let tagcase_ = at;
+    if Spos::__is_Spos(tagcase_) {
+        let (n, b, l, c1, c2,) = Spos::__Spos(tagcase_);
+        n
+    } else { kayak_rt::data::no_variant() }
+}
+
+#[inline]
+pub fn spos_bytes(at: kayak_rt::data::DataAt<'static, Spos>) -> i64 {
+    let tagcase_ = at;
+    if Spos::__is_Spos(tagcase_) {
+        let (n, b, l, c1, c2,) = Spos::__Spos(tagcase_);
+        b
+    } else { kayak_rt::data::no_variant() }
+}
+
+#[inline]
+pub fn spos_lines(at: kayak_rt::data::DataAt<'static, Spos>) -> i64 {
+    let tagcase_ = at;
+    if Spos::__is_Spos(tagcase_) {
+        let (n, b, l, c1, c2,) = Spos::__Spos(tagcase_);
+        l
+    } else { kayak_rt::data::no_variant() }
+}
+
+#[inline]
+pub fn spos_c1(at: kayak_rt::data::DataAt<'static, Spos>) -> i64 {
+    let tagcase_ = at;
+    if Spos::__is_Spos(tagcase_) {
+        let (n, b, l, c1, c2,) = Spos::__Spos(tagcase_);
+        c1
+    } else { kayak_rt::data::no_variant() }
+}
+
+#[inline]
+pub fn spos_c2(at: kayak_rt::data::DataAt<'static, Spos>) -> i64 {
+    let tagcase_ = at;
+    if Spos::__is_Spos(tagcase_) {
+        let (n, b, l, c1, c2,) = Spos::__Spos(tagcase_);
+        c2
+    } else { kayak_rt::data::no_variant() }
 }
 
 // A chunk found going down: its entries, and where it starts; or none.
@@ -250,11 +322,11 @@ pub fn sp_no_spot() -> kayak_rt::data::DataAt<'static, SpSpot> {
 // The root: height, top chunk's fingerprint, leaf entries, bytes, lines.
 #[derive(Clone, Copy)]
 pub enum Sroot {
-    Sroot(i64, i64, i64, i64, i64),
+    Sroot(i64, i64, i64, i64, i64, i64, i64),
 }
 
 impl kayak_rt::data::Variant<0> for Sroot {
-    type Fields = (i64, i64, i64, i64, i64,);
+    type Fields = (i64, i64, i64, i64, i64, i64, i64,);
     #[inline(always)]
     fn tag() -> &'static kayak_rt::SymObj {
         kayak_rt::tag_lit!("sroot")
@@ -277,8 +349,8 @@ impl kayak_rt::data::Datatype for Sroot {
     #[inline]
     fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
         if w.is::<0>() {
-            let (f0, f1, f2, f3, f4,) = w.fields::<0>();
-            Self::Sroot(f0, f1, f2, f3, f4)
+            let (f0, f1, f2, f3, f4, f5, f6,) = w.fields::<0>();
+            Self::Sroot(f0, f1, f2, f3, f4, f5, f6)
         } else {
             kayak_rt::data::no_variant()
         }
@@ -293,8 +365,8 @@ impl kayak_rt::data::Datatype for Sroot {
     }
 }
 
-pub fn sroot(f0: i64, f1: i64, f2: i64, f3: i64, f4: i64) -> kayak_rt::data::DataAt<'static, Sroot> {
-    kayak_rt::data::data_heap::<Sroot, 0>((f0, f1, f2, f3, f4,))
+pub fn sroot(f0: i64, f1: i64, f2: i64, f3: i64, f4: i64, f5: i64, f6: i64) -> kayak_rt::data::DataAt<'static, Sroot> {
+    kayak_rt::data::data_heap::<Sroot, 0>((f0, f1, f2, f3, f4, f5, f6,))
 }
 
 #[inline]
@@ -322,12 +394,12 @@ pub fn sp_chunk_text(es: List<kayak_rt::data::DataAt<'static, Sentry>>) -> Str {
     string_list_append(sp_joined(map(kayak_rt::as_proc(sent_text), es), nil::<Str>()))
 }
 
-pub fn sp_sums(mut es: List<kayak_rt::data::DataAt<'static, Sentry>>, mut n: i64, mut b: i64, mut l: i64) -> kayak_rt::data::DataAt<'static, Spos> {
+pub fn sp_sums(mut es: List<kayak_rt::data::DataAt<'static, Sentry>>, mut at: kayak_rt::data::DataAt<'static, Spos>) -> kayak_rt::data::DataAt<'static, Spos> {
     loop {
         if null_p(es) {
-            return spos(n, b, l);
+            return at;
         } else {
-            (es, n, b, l) = (cdr(es), i64_plus(n, sent_n(car(es))), i64_plus(b, sent_bytes(car(es))), i64_plus(l, sent_lines(car(es))));
+            (es, at) = (cdr(es), sp_past(at, car(es)));
             continue;
         }
     }
@@ -370,10 +442,10 @@ pub fn sp_chunk_put_x(d: Db, name: Str, es: List<kayak_rt::data::DataAt<'static,
     } else {
         ()
     };
-    let tagcase_ = sp_sums(es, 0i64, 0i64, 0i64);
+    let tagcase_ = sp_sums(es, spos(0i64, 0i64, 0i64, 0i64, 0i64));
     if Spos::__is_Spos(tagcase_) {
-        let (n, b, l,) = Spos::__Spos(tagcase_);
-        Product_11_12(sentry(cfp, n, b, l, str_lit!("")), made)
+        let (n, b, l, c1, c2,) = Spos::__Spos(tagcase_);
+        Product_11_12(sentry(cfp, n, b, l, c1, c2, str_lit!("")), made)
     } else { kayak_rt::data::no_variant() }
 }
 
@@ -386,21 +458,21 @@ pub fn sp_cut_p(e: kayak_rt::data::DataAt<'static, Sentry>, count: i64, b: i64) 
 pub fn sp_root(d: Db, name: Str) -> kayak_rt::data::DataAt<'static, Sroot> {
     let ns = db_node(d, sp_root_key(name));
     if null_p(ns) {
-        sroot(0i64, 0i64, 0i64, 0i64, 0i64)
+        sroot(0i64, 0i64, 0i64, 0i64, 0i64, 0i64, 0i64)
     } else {
         let t = node_value(d, car(ns));
-        let xs = sc_ints(t, 0i64, string_length_i64(t), 5i64, nil::<i64>());
-        sroot(db_nth(xs, 0i64), db_nth(xs, 1i64), db_nth(xs, 2i64), db_nth(xs, 3i64), db_nth(xs, 4i64))
+        let xs = sc_ints(t, 0i64, string_length_i64(t), 7i64, nil::<i64>());
+        sroot(db_nth(xs, 0i64), db_nth(xs, 1i64), db_nth(xs, 2i64), db_nth(xs, 3i64), db_nth(xs, 4i64), db_nth(xs, 5i64), db_nth(xs, 6i64))
     }
 }
 
 pub fn sp_root_set_x(d: Db, name: Str, h: i64, top: kayak_rt::data::DataAt<'static, Sentry>) -> () {
-    db_set_x(d, sp_root_key(name), string_list_append(kayak_rt::heap_cons(i64_to_string(h), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(sent_fp(top)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(sent_n(top)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(sent_bytes(top)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(sent_lines(top)), kayak_rt::nil())))))))))), 0i64)
+    db_set_x(d, sp_root_key(name), string_list_append(kayak_rt::heap_cons(i64_to_string(h), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(sent_fp(top)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(sent_n(top)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(sent_bytes(top)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(sent_lines(top)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(sent_c1(top)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(sent_c2(top)), kayak_rt::nil())))))))))))))), 0i64)
 }
 
 #[inline]
 pub fn sp_root_empty_x(d: Db, name: Str) -> () {
-    db_set_x(d, sp_root_key(name), str_lit!("0 0 0 0 0"), 0i64)
+    db_set_x(d, sp_root_key(name), str_lit!("0 0 0 0 0 0 0"), 0i64)
 }
 
 /// From chunk `es` at `level`, starting at `at`, down to the chunk at
@@ -421,11 +493,11 @@ pub fn sp_down_in(mut d: Db, mut name: Str, mut es: List<kayak_rt::data::DataAt<
         } else {
             let tagcase_ = at;
             if Spos::__is_Spos(tagcase_) {
-                let (n, b, l,) = Spos::__Spos(tagcase_);
+                let (n, b, l, c1, c2,) = Spos::__Spos(tagcase_);
                 if i64_lt(x, i64_plus(n, sent_n(car(es)))) {
                     return sp_down(d, name, sp_chunk(d, name, sent_fp(car(es))), i64_minus(level, 1i64), want, x, at);
                 } else {
-                    (es, at) = (cdr(es), spos(i64_plus(n, sent_n(car(es))), i64_plus(b, sent_bytes(car(es))), i64_plus(l, sent_lines(car(es)))));
+                    (es, at) = (cdr(es), sp_past(at, car(es)));
                     continue;
                 }
             } else { kayak_rt::data::no_variant() }
@@ -438,7 +510,7 @@ pub fn sp_down_in(mut d: Db, mut name: Str, mut es: List<kayak_rt::data::DataAt<
 pub fn sp_at_level(d: Db, name: Str, r: kayak_rt::data::DataAt<'static, Sroot>, level: i64, x: i64) -> kayak_rt::data::DataAt<'static, SpSpot> {
     let tagcase_ = r;
     if Sroot::__is_Sroot(tagcase_) {
-        let (h, top, n, b, l,) = Sroot::__Sroot(tagcase_);
+        let (h, top, n, b, l, c1, c2,) = Sroot::__Sroot(tagcase_);
         if i64_lt_eq(n, 0i64) {
             sp_no_spot()
         } else {
@@ -446,7 +518,7 @@ pub fn sp_at_level(d: Db, name: Str, r: kayak_rt::data::DataAt<'static, Sroot>, 
                 x
             } else {
                 i64_minus(n, 1i64)
-            }, spos(0i64, 0i64, 0i64))
+            }, spos(0i64, 0i64, 0i64, 0i64, 0i64))
         }
     } else { kayak_rt::data::no_variant() }
 }
@@ -650,17 +722,11 @@ pub fn sp_old(d: Db, name: Str, b: i64, r: kayak_rt::data::DataAt<'static, Sroot
     let n = {
         let tagcase_ = r;
         if Sroot::__is_Sroot(tagcase_) {
-            let (h, top, nn, bb, ll,) = Sroot::__Sroot(tagcase_);
+            let (h, top, nn, bb, ll, x1, x2,) = Sroot::__Sroot(tagcase_);
             nn
         } else { kayak_rt::data::no_variant() }
     };
-    let next = i64_plus(cstart, {
-        let tagcase_ = sp_sums(es, 0i64, 0i64, 0i64);
-        if Spos::__is_Spos(tagcase_) {
-            let (k, b2, l2,) = Spos::__Spos(tagcase_);
-            k
-        } else { kayak_rt::data::no_variant() }
-    });
+    let next = i64_plus(cstart, spos_n(sp_sums(es, spos(0i64, 0i64, 0i64, 0i64, 0i64))));
     let c2 = sp_feed(d, name, b, c, sp_from(es, cstart, y));
     if i64_gt_eq(next, n) {
         sp_cut_of(sp_closed(d, name, c2), n)
@@ -679,7 +745,7 @@ pub fn sp_old_at(d: Db, name: Str, b: i64, r: kayak_rt::data::DataAt<'static, Sr
         let (es, at,) = SpSpot::__SpSpot(tagcase_);
         let tagcase_ = at;
         if Spos::__is_Spos(tagcase_) {
-            let (s, b2, l2,) = Spos::__Spos(tagcase_);
+            let (s, b2, l2, x1, x2,) = Spos::__Spos(tagcase_);
             if (i64_eq(s, y) && sp_empty_p(c)) {
                 sp_cut_of(c, y)
             } else {
@@ -701,7 +767,7 @@ pub fn sp_level(d: Db, name: Str, b: i64, r: kayak_rt::data::DataAt<'static, Sro
         let (es, at,) = SpSpot::__SpSpot(tagcase_);
         let tagcase_ = at;
         if Spos::__is_Spos(tagcase_) {
-            let (s, b2, l2,) = Spos::__Spos(tagcase_);
+            let (s, b2, l2, x1, x2,) = Spos::__Spos(tagcase_);
             let (c, y) = (sp_feed(d, name, b, cutting(nil::<kayak_rt::data::DataAt<'static, Sentry>>(), 0i64, nil::<kayak_rt::data::DataAt<'static, Sentry>>(), 0i64), onto(sp_before(es, s, x, nil::<kayak_rt::data::DataAt<'static, Sentry>>()), ins)), i64_plus(x, span));
             Product_11_12(s, sp_old_at(d, name, b, r, level, c, if i64_lt(y, s) {
                 s
@@ -760,21 +826,21 @@ pub fn sp_levels(mut d: Db, mut name: Str, mut b: i64, mut r: kayak_rt::data::Da
         let h = {
             let tagcase_ = r;
             if Sroot::__is_Sroot(tagcase_) {
-                let (hh, top, n, bb, ll,) = Sroot::__Sroot(tagcase_);
+                let (hh, top, n, bb, ll, x1, x2,) = Sroot::__Sroot(tagcase_);
                 hh
             } else { kayak_rt::data::no_variant() }
         };
         let top = {
             let tagcase_ = r;
             if Sroot::__is_Sroot(tagcase_) {
-                let (hh, tf, n, bb, ll,) = Sroot::__Sroot(tagcase_);
-                sentry(tf, n, bb, ll, str_lit!(""))
+                let (hh, tf, n, bb, ll, x1, x2,) = Sroot::__Sroot(tagcase_);
+                sentry(tf, n, bb, ll, x1, x2, str_lit!(""))
             } else { kayak_rt::data::no_variant() }
         };
         let n = {
             let tagcase_ = r;
             if Sroot::__is_Sroot(tagcase_) {
-                let (hh, tf, nn, bb, ll,) = Sroot::__Sroot(tagcase_);
+                let (hh, tf, nn, bb, ll, x1, x2,) = Sroot::__Sroot(tagcase_);
                 nn
             } else { kayak_rt::data::no_variant() }
         };
@@ -826,7 +892,7 @@ pub fn spine_root_key(name: Str) -> kayak_rt::data::DataAt<'static, Sexp> {
 pub fn spine_size(d: Db, name: Str) -> i64 {
     let tagcase_ = sp_root(d, name);
     if Sroot::__is_Sroot(tagcase_) {
-        let (h, top, n, b, l,) = Sroot::__Sroot(tagcase_);
+        let (h, top, n, b, l, c1, c2,) = Sroot::__Sroot(tagcase_);
         n
     } else { kayak_rt::data::no_variant() }
 }
@@ -836,7 +902,7 @@ pub fn spine_size(d: Db, name: Str) -> i64 {
 pub fn spine_root_fp(d: Db, name: Str) -> i64 {
     let tagcase_ = sp_root(d, name);
     if Sroot::__is_Sroot(tagcase_) {
-        let (h, top, n, b, l,) = Sroot::__Sroot(tagcase_);
+        let (h, top, n, b, l, c1, c2,) = Sroot::__Sroot(tagcase_);
         top
     } else { kayak_rt::data::no_variant() }
 }
@@ -848,11 +914,11 @@ pub fn spine_in_chunk(mut es: List<kayak_rt::data::DataAt<'static, Sentry>>, mut
         } else {
             let tagcase_ = at;
             if Spos::__is_Spos(tagcase_) {
-                let (n, b, l,) = Spos::__Spos(tagcase_);
+                let (n, b, l, c1, c2,) = Spos::__Spos(tagcase_);
                 if i64_eq(n, i) {
                     return kayak_rt::heap_cons(Product_11_12(car(es), at), kayak_rt::nil());
                 } else {
-                    (es, at) = (cdr(es), spos(i64_plus(n, 1i64), i64_plus(b, sent_bytes(car(es))), i64_plus(l, sent_lines(car(es)))));
+                    (es, at) = (cdr(es), sp_past(at, car(es)));
                     continue;
                 }
             } else { kayak_rt::data::no_variant() }
@@ -876,6 +942,65 @@ pub fn spine_at(d: Db, name: Str, i: i64) -> List<Product_11_12<kayak_rt::data::
     }
 }
 
+/// From chunk `es` at `level`, starting at `at`: the first leaf entry
+/// whose span ends at byte `x` or after (the last, if none does).
+pub fn sp_bytes_down(mut d: Db, mut name: Str, mut es: List<kayak_rt::data::DataAt<'static, Sentry>>, mut level: i64, mut x: i64, mut at: kayak_rt::data::DataAt<'static, Spos>) -> List<Product_11_12<kayak_rt::data::DataAt<'static, Sentry>, kayak_rt::data::DataAt<'static, Spos>>> {
+    loop {
+        if null_p(es) {
+            return nil::<Product_11_12<kayak_rt::data::DataAt<'static, Sentry>, kayak_rt::data::DataAt<'static, Spos>>>();
+        } else if (null_p(cdr(es)) || i64_gt_eq(i64_plus(spos_bytes(at), sent_bytes(car(es))), x)) {
+            if i64_eq(level, 0i64) {
+                return kayak_rt::heap_cons(Product_11_12(car(es), at), kayak_rt::nil());
+            } else {
+                (es, level) = (sp_chunk(d, name, sent_fp(car(es))), i64_minus(level, 1i64));
+                continue;
+            }
+        } else {
+            (es, at) = (cdr(es), sp_past(at, car(es)));
+            continue;
+        }
+    }
+}
+
+// The first entry of spine `name` whose span (its bytes, from the sums of
+// those before) ends at byte `x` or after, the last if none does, and
+// where it is (C731: a form found by where an edit is); none of an empty
+// spine.
+pub fn spine_at_bytes(d: Db, name: Str, x: i64) -> List<Product_11_12<kayak_rt::data::DataAt<'static, Sentry>, kayak_rt::data::DataAt<'static, Spos>>> {
+    let tagcase_ = sp_root(d, name);
+    if Sroot::__is_Sroot(tagcase_) {
+        let (h, top, n, b, l, c1, c2,) = Sroot::__Sroot(tagcase_);
+        if i64_lt_eq(n, 0i64) {
+            nil::<Product_11_12<kayak_rt::data::DataAt<'static, Sentry>, kayak_rt::data::DataAt<'static, Spos>>>()
+        } else {
+            sp_bytes_down(d, name, sp_chunk(d, name, top), h, x, spos(0i64, 0i64, 0i64, 0i64, 0i64))
+        }
+    } else { kayak_rt::data::no_variant() }
+}
+
+pub fn spine_range_onto(mut d: Db, mut name: Str, mut i: i64, mut k: i64, mut acc: List<kayak_rt::data::DataAt<'static, Sentry>>) -> List<kayak_rt::data::DataAt<'static, Sentry>> {
+    loop {
+        if i64_lt_eq(k, 0i64) {
+            return reverse(acc);
+        } else {
+            let e = spine_at(d, name, i);
+            if null_p(e) {
+                return reverse(acc);
+            } else {
+                (i, k, acc) = (i64_plus(i, 1i64), i64_minus(k, 1i64), kayak_rt::heap_cons(car(e).0, acc));
+                continue;
+            }
+        }
+    }
+}
+
+// Entries `[i, i + k)` of spine `name` (each found from the root: for a
+// few).
+#[inline]
+pub fn spine_range(d: Db, name: Str, i: i64, k: i64) -> List<kayak_rt::data::DataAt<'static, Sentry>> {
+    spine_range_onto(d, name, i, k, nil::<kayak_rt::data::DataAt<'static, Sentry>>())
+}
+
 /// The entries at level `want` under `es` at `level`, onto `acc`, in
 /// order (newest last).
 pub fn spine_below(mut d: Db, mut name: Str, mut level: i64, mut es: List<kayak_rt::data::DataAt<'static, Sentry>>, mut want: i64, mut acc: List<kayak_rt::data::DataAt<'static, Sentry>>) -> List<kayak_rt::data::DataAt<'static, Sentry>> {
@@ -895,7 +1020,7 @@ pub fn spine_below(mut d: Db, mut name: Str, mut level: i64, mut es: List<kayak_
 pub fn spine_all(d: Db, name: Str) -> List<kayak_rt::data::DataAt<'static, Sentry>> {
     let tagcase_ = sp_root(d, name);
     if Sroot::__is_Sroot(tagcase_) {
-        let (h, top, n, b, l,) = Sroot::__Sroot(tagcase_);
+        let (h, top, n, b, l, c1, c2,) = Sroot::__Sroot(tagcase_);
         if i64_lt_eq(n, 0i64) {
             nil::<kayak_rt::data::DataAt<'static, Sentry>>()
         } else {
@@ -909,11 +1034,11 @@ pub fn spine_all(d: Db, name: Str) -> List<kayak_rt::data::DataAt<'static, Sentr
 pub fn spine_leaves(d: Db, name: Str) -> List<kayak_rt::data::DataAt<'static, Sentry>> {
     let tagcase_ = sp_root(d, name);
     if Sroot::__is_Sroot(tagcase_) {
-        let (h, top, n, b, l,) = Sroot::__Sroot(tagcase_);
+        let (h, top, n, b, l, c1, c2,) = Sroot::__Sroot(tagcase_);
         if i64_lt_eq(n, 0i64) {
             nil::<kayak_rt::data::DataAt<'static, Sentry>>()
         } else if i64_eq(h, 0i64) {
-            kayak_rt::heap_cons(sentry(top, n, b, l, str_lit!("")), kayak_rt::nil())
+            kayak_rt::heap_cons(sentry(top, n, b, l, c1, c2, str_lit!("")), kayak_rt::nil())
         } else {
             reverse(spine_below(d, name, h, sp_chunk(d, name, top), 1i64, nil::<kayak_rt::data::DataAt<'static, Sentry>>()))
         }

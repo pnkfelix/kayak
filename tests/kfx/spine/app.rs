@@ -18,7 +18,7 @@ pub fn lcg(x: i64) -> i64 {
 
 pub fn leaf(id: i64) -> kayak_rt::data::DataAt<'static, Sentry> {
     let r = string_append(str_lit!("e"), i64_to_string(id));
-    sentry(queries::fnv_string(r, queries::fnv_offset()), 1i64, i64_plus(10i64, i64_remainder(id, 7i64)), i64_remainder(id, 3i64), r)
+    sentry(queries::fnv_string(r, queries::fnv_offset()), 1i64, i64_plus(10i64, i64_remainder(id, 7i64)), i64_remainder(id, 3i64), i64_remainder(id, 2i64), i64_remainder(id, 5i64), r)
 }
 
 pub fn leaves(mut id: i64, mut k: i64, mut acc: List<kayak_rt::data::DataAt<'static, Sentry>>) -> List<kayak_rt::data::DataAt<'static, Sentry>> {
@@ -98,6 +98,28 @@ pub fn lines_before(mut xs: List<kayak_rt::data::DataAt<'static, Sentry>>, mut i
     }
 }
 
+pub fn c1_before(mut xs: List<kayak_rt::data::DataAt<'static, Sentry>>, mut i: i64, mut acc: i64) -> i64 {
+    loop {
+        if (i64_lt_eq(i, 0i64) || null_p(xs)) {
+            return acc;
+        } else {
+            (xs, i, acc) = (cdr(xs), i64_minus(i, 1i64), i64_plus(acc, sent_c1(car(xs))));
+            continue;
+        }
+    }
+}
+
+pub fn c2_before(mut xs: List<kayak_rt::data::DataAt<'static, Sentry>>, mut i: i64, mut acc: i64) -> i64 {
+    loop {
+        if (i64_lt_eq(i, 0i64) || null_p(xs)) {
+            return acc;
+        } else {
+            (xs, i, acc) = (cdr(xs), i64_minus(i, 1i64), i64_plus(acc, sent_c2(car(xs))));
+            continue;
+        }
+    }
+}
+
 // Whether entry `i` of the spine is the list's, where the list has it.
 pub fn looked_up_p(d: Db, name: Str, xs: List<kayak_rt::data::DataAt<'static, Sentry>>, i: i64) -> bool {
     let got = spine_at(d, name, i);
@@ -107,8 +129,8 @@ pub fn looked_up_p(d: Db, name: Str, xs: List<kayak_rt::data::DataAt<'static, Se
         let (e, at) = (car(got).0, car(got).1);
         let tagcase_ = at;
         if Spos::__is_Spos(tagcase_) {
-            let (n, b, l,) = Spos::__Spos(tagcase_);
-            (string_eq_p(sent_text(e), sent_text(car(drop_n(xs, i)))) && i64_eq(n, i) && i64_eq(b, bytes_before(xs, i, 0i64)) && i64_eq(l, lines_before(xs, i, 0i64)))
+            let (n, b, l, c1, c2,) = Spos::__Spos(tagcase_);
+            (string_eq_p(sent_text(e), sent_text(car(drop_n(xs, i)))) && i64_eq(n, i) && i64_eq(b, bytes_before(xs, i, 0i64)) && i64_eq(l, lines_before(xs, i, 0i64)) && i64_eq(c1, c1_before(xs, i, 0i64)) && i64_eq(c2, c2_before(xs, i, 0i64)))
         } else { kayak_rt::data::no_variant() }
     }
 }

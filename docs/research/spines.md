@@ -168,6 +168,40 @@ maps, chunked by key. If they were built as single values, they would
 have this same problem. So spines come first, and C5 builds on them.
 Spines alone do not remove the check's walk; C5 still does that.
 
+## S3 in practice (2026-12-06)
+
+The first slice (C727, exp/spine-objects): the keys a spine, `keys:PATH`,
+its chunks 16 (an object a leaf, assembled whole when one of its
+procedures changes, and the chunk an edit falls in is twice the mean, by
+size), `objects` a root over `objects-chunk PATH CFP`. A body edit,
+`--marks`, queries: 81 → 63 ms at 1000, 328 → 214 at 5000; `objects` and
+verification 22 → 2 ms. `ld` links four times the objects (16 a chunk,
+not runs of 64): ~16 → ~28 ms at 5000, a partial link a chunk of chunks
+its fix later. Then (C728) the load's keys gone found by a set: the
+load at 5000, 110 → 74 ms.
+
+What the load sets is not one sequence: `checks` is the cforms' (a form
+may make several), `fsum` the keys' (a `define-rec` several), `lsum` the
+forms' and only a plain program's, `fplaces` every file's forms, the
+files it loads too. So a spine each, each of its own granularity:
+1. `cforms:PATH`, an entry a cform (its fingerprint); `checks PATH` the
+   count and the spine's root's fingerprint, or the refusal: what the
+   check notes a read of, changing when a cform does, as before.
+2. `fsum:PATH`, an entry a key (`KEY FP`, its position its index).
+3. `lsum:PATH`, an entry a form, its start and line not stored (its
+   bytes the span to the next form's start, its lines theirs);
+   `lsum PATH` the header (`plain TEXTFP`).
+4. A plain program's places from `lsum:PATH` (`kc-placed`, a refusal's
+   message alone); `fplaces` as it is for the rest.
+Both load paths write them (a splice of all, the chunks as they were
+found again: what is written is what changed); the readers read the
+spines. Then **the same-names path**: an edit whose made forms define the
+names, keys and expressions of the forms they replace (a body edit, an
+edit inside a form), its spines spliced at the forms found by bytes
+(`spine-at` down by sums), nothing else read: O(log N). Inserts, deletes
+and renames keep today's path until L1. `text` last: a spine of the
+forms' text, so that a save writes the chunk edited.
+
 ## Compaction (separate, first)
 
 kayak-db 7 rewrites a shard whole when its chain reaches 9 segments.

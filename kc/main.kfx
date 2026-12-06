@@ -598,6 +598,8 @@
                     ((string=? q "objects-chunk") (qr-text (q-objects-chunk d kc-run a b)))
                     ;; A spine's root and chunks (C727): inputs, `` where none was set.
                     ((or (string=? q "spine") (string=? q "spine-chunk")) (qr-text ""))
+                    ;; A plain program's summary (C729): an input, `` where none was set.
+                    ((string=? q "lsum") (qr-text ""))
                     ;; A file's macros (C445): its forms each expanded, and
                     ;; the inputs, written, they are expanded from.
                     ((string=? q "expanded") (qr-text (q-expanded d kc-run a b)))
@@ -784,8 +786,10 @@
           (db-guard! d "expanded" nil)
           (db-guard! d "ltext" (list "file-macros" "file-places"))
           (db-guard! d "fplaces" (list "phase1"))
-          ;; A plain program's forms' entries (C698): load's alone.
-          (db-guard! d "lsum" nil)
+          ;; A plain program's forms' entries (C698): load's alone; and
+          ;; `phase1`'s, its places read there by `kc-placed` where `fplaces`
+          ;; is `` (C729: a plain program's, `lsum:PATH`'s).
+          (db-guard! d "lsum" (list "phase1"))
           (db-guard! d "file-places" nil))))
 
     (define kc-main (subr driving () int)

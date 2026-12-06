@@ -1478,6 +1478,8 @@ pub mod kc_driver {
             qr_text(q_objects_chunk().call(d, kayak_rt::as_proc(kc_run), a, b))
         } else if (string_eq_p(q, str_lit!("spine")) || string_eq_p(q, str_lit!("spine-chunk"))) {
             qr_text(str_lit!(""))
+        } else if string_eq_p(q, str_lit!("lsum")) {
+            qr_text(str_lit!(""))
         } else if string_eq_p(q, str_lit!("expanded")) {
             qr_text(q_expanded().call(d, kayak_rt::as_proc(kc_run), a, b))
         } else if string_eq_p(q, str_lit!("expansion")) {
@@ -1906,7 +1908,7 @@ pub mod kc_driver {
         db_guard_x(d, str_lit!("expanded"), nil::<Str>());
         db_guard_x(d, str_lit!("ltext"), kayak_rt::heap_cons(str_lit!("file-macros"), kayak_rt::heap_cons(str_lit!("file-places"), kayak_rt::nil())));
         db_guard_x(d, str_lit!("fplaces"), kayak_rt::heap_cons(str_lit!("phase1"), kayak_rt::nil()));
-        db_guard_x(d, str_lit!("lsum"), nil::<Str>());
+        db_guard_x(d, str_lit!("lsum"), kayak_rt::heap_cons(str_lit!("phase1"), kayak_rt::nil()));
         db_guard_x(d, str_lit!("file-places"), nil::<Str>())
     }
 

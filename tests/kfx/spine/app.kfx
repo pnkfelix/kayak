@@ -12,7 +12,7 @@
 (define leaf (subr kfx (i64) sentry)
   (lambda (id)
     (let ((r (string-append "e" (i64->string id))))
-      (sentry ((with queries fnv-string) r (with queries fnv-offset)) 1 (i64+ 10 (i64-remainder id 7)) (i64-remainder id 3) r))))
+      (sentry ((with queries fnv-string) r (with queries fnv-offset)) 1 (i64+ 10 (i64-remainder id 7)) (i64-remainder id 3) (i64-remainder id 2) (i64-remainder id 5) r))))
 
 (define-rec
   (leaves (subr kfx (i64 i64 (listof sentry acyclic)) (listof sentry acyclic))
@@ -42,6 +42,13 @@
   (lines-before (subr kfx ((listof sentry acyclic) i64 i64) i64)
     (lambda (xs i acc) (if (or (i64<= i 0) (null? xs)) acc (lines-before (cdr xs) (i64- i 1) (i64+ acc (sent-lines (car xs))))))))
 
+(define-rec
+  (c1-before (subr kfx ((listof sentry acyclic) i64 i64) i64)
+    (lambda (xs i acc) (if (or (i64<= i 0) (null? xs)) acc (c1-before (cdr xs) (i64- i 1) (i64+ acc (sent-c1 (car xs))))))))
+(define-rec
+  (c2-before (subr kfx ((listof sentry acyclic) i64 i64) i64)
+    (lambda (xs i acc) (if (or (i64<= i 0) (null? xs)) acc (c2-before (cdr xs) (i64- i 1) (i64+ acc (sent-c2 (car xs))))))))
+
 "Whether entry `i` of the spine is the list's, where the list has it."
 (define looked-up? (subr qe (db string (listof sentry acyclic) i64) bool)
   (lambda (d name xs i)
@@ -50,9 +57,10 @@
           (i64>= i (size xs))
           (let ((e (extract (car got) 1)) (at (extract (car got) 2)))
             (tagcase at
-              (spos (n b l)
+              (spos (n b l c1 c2)
                 (and (string=? (sent-text e) (sent-text (car (drop-n xs i))))
-                     (i64= n i) (i64= b (bytes-before xs i 0)) (i64= l (lines-before xs i 0))))))))))
+                     (i64= n i) (i64= b (bytes-before xs i 0)) (i64= l (lines-before xs i 0))
+                     (i64= c1 (c1-before xs i 0)) (i64= c2 (c2-before xs i 0))))))))))
 
 (define-rec
   (leaves-count (subr kfx ((listof sentry acyclic) i64) i64)
