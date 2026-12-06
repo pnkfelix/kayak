@@ -142,3 +142,20 @@ one whose readers are all nodes, which it marks wholesale.
    tests (tests/kfx/db, db-verify) and kc-steps.
 3. Popular nodes by group; their sweep and re-counting at compaction.
 4. On by default, `--forms-check` measured again at 1000 and 5000 forms.
+
+## Revised: barriers (C720)
+
+Drained in any order, a queued node may be run whose read a refusal
+makes meaningless: kc's `mfacts-all` past `checked` refused, which pulling
+never asks. So:
+- **A barrier** is a node of a named query whose value begins with a
+  named prefix (kc: `checked`, `"(refused "`).
+- **Draining, a node whose read is a barrier or held is held**, its reads
+  checked in order so that none past the barrier is made current; its
+  readers are held too (else one drained earlier keeps a stale value the
+  shortcuts trust: the model's). The drain skips held nodes.
+- **Released** when queued again (a read changed), with its held readers;
+  asked outside the drain, pulled as before.
+- **The cost**: releasing re-verifies the held closure. Where most of the
+  program reads the barrier (kc without `--forms-check`) fixing an error
+  costs what a pull walk does.

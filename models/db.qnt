@@ -57,15 +57,33 @@ module dbModel {
   // queued again).
   const PUSH: bool
   const PASSES: int
+  // BARRIERS (with PUSH): a node's value may be a barrier (here `s` of 0,
+  // as kc's `checked` refused): the drain runs no body past it (C720,
+  // docs/research/db-reverse-edges.md). Draining a queued node walks its
+  // reads in order, each made current, as verifying does; a read whose
+  // value is a barrier, or that is held, holds the node, else the first
+  // read changed runs it. A node held is left queued, not drained (so it
+  // takes no shortcut, made current by its reads when asked, as a run
+  // without marks would), and so is each node reading it, by its readers
+  // (CASCADE; found by this model: a reader drained before its read was
+  // held kept its old value as verified this revision, and by the
+  // durability shortcut). A held node queued by a read's change is
+  // released, with the held nodes reading it, to be drained again.
+  // CASCADE: false, the node alone held (which the model must find
+  // wanting).
+  const BARRIERS: bool
+  const CASCADE: bool
 
   type Input = { value: int, dur: int, changed: int }
   // What a node read: each key and the fingerprint it had when read (a
   // value is its own fingerprint here).
   type Node = { verified: int, changed: int, value: int, deps: List[(str, int)], dur: int, dirty: bool }
-  type St = { rev: int, inputs: str -> Input, nodes: str -> Node, last: int -> int, runs: int }
+  type St = { rev: int, inputs: str -> Input, nodes: str -> Node, last: int -> int, runs: int,
+              held: Set[str], ranPast: bool, draining: bool }
 
   pure val INPUTS = Set("x0", "x1", "x2")
-  pure val QUERIES = Set("m0", "m1", "m2", "s", "u")
+  // `t` (BARRIERS alone): a reader of `u`, so of what may be held.
+  pure val QUERIES = if (BARRIERS) Set("m0", "m1", "m2", "s", "u", "t") else Set("m0", "m1", "m2", "s", "u")
   pure val DURS = 0.to(2)
   pure val TOP = 2
 
@@ -82,6 +100,7 @@ module dbModel {
     else if (k == "m2") specM(st, "x2")
     else if (k == "s") specS(st)
     else if (k == "u") specU(st)
+    else if (k == "t") specU(st) + 1
     else x(st, k)
 
   // ---------------------------------------------------------- the engine
@@ -119,9 +138,13 @@ module dbModel {
     val old = st.nodes
     val changed =
       if (old.keys().contains(k) and old.get(k).value == v) old.get(k).changed else st.rev
+    // A body run while draining that read a barrier (`noRunPastBarrier`;
+    // kc's raises its refusal).
+    val past = BARRIERS and st.draining and r.reads.foldl(false, (b, kv) => b or isBarrier(kv._1, kv._2))
     { ...st,
       nodes: old.put(k, { verified: st.rev, changed: changed, value: v, deps: r.reads, dur: r.dur, dirty: false }),
-      runs: st.runs + 1 }
+      runs: st.runs + 1,
+      ranPast: st.ranPast or past }
   }
 
   // Level 0: inputs, always current.
@@ -146,6 +169,8 @@ module dbModel {
     if (not(st.nodes.keys().contains(k))) body1(st, k)
     else {
       val n = st.nodes.get(k)
+      // Held, while draining: not made current (C720).
+      if (BARRIERS and st.draining and st.held.contains(k)) (st, n.value) else
       // Queued again this revision (PUSH): made current again, though
       // verified this revision before (found by this model: a reader
       // drained, then queued by its read's change, kept its old value).
@@ -165,10 +190,15 @@ module dbModel {
     val got = current1(r.st, k)
     { st: got._1, reads: r.reads.append((k, got._2)), dur: minI(r.dur, durOf(got._1, k)), v: got._2 }
   }
-  pure def depsOk1(st: St, deps: List[(str, int)], since: int): (St, bool, int) =
-    deps.foldl((st, true, TOP), (acc, kf) =>
-      if (not(acc._2)) acc
-      else { val got = current1(acc._1, kf._1); (got._1, unchanged(got._1, kf, got._2, since), minI(acc._3, durOf(got._1, kf._1))) })
+  pure def depsOk1(st: St, deps: List[(str, int)], since: int): (St, bool, int, bool) =
+    deps.foldl((st, true, TOP, false), (acc, kf) =>
+      if (not(acc._2) or acc._4) acc
+      else {
+        val got = current1(acc._1, kf._1)
+        // While draining, a read a barrier or held stops it (C720).
+        if (blocks(got._1, kf._1, got._2)) (got._1, true, acc._3, true)
+        else (got._1, unchanged(got._1, kf, got._2, since), minI(acc._3, durOf(got._1, kf._1)), false)
+      })
 
   // Level 2: s, its reads depending on what it read.
   pure def body2(st: St, k: str): (St, int) = {
@@ -188,6 +218,8 @@ module dbModel {
     if (not(st.nodes.keys().contains(k))) body2(st, k)
     else {
       val n = st.nodes.get(k)
+      // Held, while draining: not made current (C720).
+      if (BARRIERS and st.draining and st.held.contains(k)) (st, n.value) else
       // Queued again this revision (PUSH): made current again, though
       // verified this revision before (found by this model: a reader
       // drained, then queued by its read's change, kept its old value).
@@ -198,7 +230,8 @@ module dbModel {
       else if (st.last.get(n.dur) <= n.verified and not(PUSH and n.dirty)) (marked(st, k), n.value)
       else {
         val ok = depsOk1(st, n.deps, n.verified)
-        if (ok._2) (reverified(ok._1, k, ok._3), n.value) else body2(ok._1, k)
+        if (ok._4) (heldFrom(ok._1, k), n.value)
+        else if (ok._2) (reverified(ok._1, k, ok._3), n.value) else body2(ok._1, k)
       }
     }
   pure def current2(st: St, k: str): (St, int) =
@@ -207,10 +240,15 @@ module dbModel {
     val got = current2(r.st, k)
     { st: got._1, reads: r.reads.append((k, got._2)), dur: minI(r.dur, durOf(got._1, k)), v: got._2 }
   }
-  pure def depsOk2(st: St, deps: List[(str, int)], since: int): (St, bool, int) =
-    deps.foldl((st, true, TOP), (acc, kf) =>
-      if (not(acc._2)) acc
-      else { val got = current2(acc._1, kf._1); (got._1, unchanged(got._1, kf, got._2, since), minI(acc._3, durOf(got._1, kf._1))) })
+  pure def depsOk2(st: St, deps: List[(str, int)], since: int): (St, bool, int, bool) =
+    deps.foldl((st, true, TOP, false), (acc, kf) =>
+      if (not(acc._2) or acc._4) acc
+      else {
+        val got = current2(acc._1, kf._1)
+        // While draining, a read a barrier or held stops it (C720).
+        if (blocks(got._1, kf._1, got._2)) (got._1, true, acc._3, true)
+        else (got._1, unchanged(got._1, kf, got._2, since), minI(acc._3, durOf(got._1, kf._1)), false)
+      })
 
   // Level 3: u, which reads an input only sometimes.
   pure def body3(st: St, k: str): (St, int) = {
@@ -225,6 +263,8 @@ module dbModel {
     if (not(st.nodes.keys().contains(k))) body3(st, k)
     else {
       val n = st.nodes.get(k)
+      // Held, while draining: not made current (C720).
+      if (BARRIERS and st.draining and st.held.contains(k)) (st, n.value) else
       // Queued again this revision (PUSH): made current again, though
       // verified this revision before (found by this model: a reader
       // drained, then queued by its read's change, kept its old value).
@@ -235,11 +275,47 @@ module dbModel {
       else if (st.last.get(n.dur) <= n.verified and not(PUSH and n.dirty)) (marked(st, k), n.value)
       else {
         val ok = depsOk2(st, n.deps, n.verified)
-        if (ok._2) (reverified(ok._1, k, ok._3), n.value) else body3(ok._1, k)
+        if (ok._4) (heldFrom(ok._1, k), n.value)
+        else if (ok._2) (reverified(ok._1, k, ok._3), n.value) else body3(ok._1, k)
       }
     }
   pure def current3(st: St, k: str): (St, int) =
     if (k == "u") asked3(st, k) else current2(st, k)
+  pure def read3(r: Reading, k: str): Reading = {
+    val got = current3(r.st, k)
+    { st: got._1, reads: r.reads.append((k, got._2)), dur: minI(r.dur, durOf(got._1, k)), v: got._2 }
+  }
+  pure def depsOk3(st: St, deps: List[(str, int)], since: int): (St, bool, int, bool) =
+    deps.foldl((st, true, TOP, false), (acc, kf) =>
+      if (not(acc._2) or acc._4) acc
+      else {
+        val got = current3(acc._1, kf._1)
+        // While draining, a read a barrier or held stops it (C720).
+        if (blocks(got._1, kf._1, got._2)) (got._1, true, acc._3, true)
+        else (got._1, unchanged(got._1, kf, got._2, since), minI(acc._3, durOf(got._1, kf._1)), false)
+      })
+
+  // Level 4 (BARRIERS): t, a reader of u.
+  pure def body4(st: St, k: str): (St, int) = {
+    val r0 = read3({ st: st, reads: [], dur: TOP, v: 0 }, "u")
+    (stored(r0, k, r0.v + 1), r0.v + 1)
+  }
+  pure def asked4(st: St, k: str): (St, int) =
+    if (not(st.nodes.keys().contains(k))) body4(st, k)
+    else {
+      val n = st.nodes.get(k)
+      if (BARRIERS and st.draining and st.held.contains(k)) (st, n.value) else
+      if (n.verified == st.rev and not(PUSH and n.dirty)) (st, n.value)
+      else if (MARKS and not(n.dirty)) (st, n.value)
+      else if (st.last.get(n.dur) <= n.verified and not(PUSH and n.dirty)) (marked(st, k), n.value)
+      else {
+        val ok = depsOk3(st, n.deps, n.verified)
+        if (ok._4) (heldFrom(ok._1, k), n.value)
+        else if (ok._2) (reverified(ok._1, k, ok._3), n.value) else body4(ok._1, k)
+      }
+    }
+  pure def current4(st: St, k: str): (St, int) =
+    if (k == "t") asked4(st, k) else current3(st, k)
 
   // ------------------------------------------------------------- marking
 
@@ -267,20 +343,70 @@ module dbModel {
     dirtied(s2, m3)
   }
 
+  // --------------------------------------------------------------- barriers
+
+  pure def isBarrier(k: str, v: int): bool = BARRIERS and k == "s" and v == 0
+  pure def blocks(st: St, k: str, v: int): bool =
+    BARRIERS and st.draining and (isBarrier(k, v) or st.held.contains(k))
+  // `ns` and what reads them, through readers (three levels: the graph's
+  // depth above a barrier).
+  pure def upward(st: St, ns: Set[str]): Set[str] = {
+    val h2 = ns.union(ns.fold(Set(), (acc, n) => acc.union(readers(st, n))))
+    h2.union(h2.fold(Set(), (acc, n) => acc.union(readers(st, n))))
+  }
+  // `k` held (CASCADE: and what reads it).
+  pure def heldFrom(st: St, k: str): St = {
+    val h = if (CASCADE) upward(st, Set(k)) else Set(k)
+    { ...dirtied(st, h), held: st.held.union(h) }
+  }
+  // Of `ns`, those held released, and the held nodes reading them: queued.
+  pure def released(st: St, ns: Set[str]): St = {
+    val r1 = ns.intersect(st.held)
+    val r2 = r1.union(r1.fold(Set(), (acc, n) => acc.union(readers(st, n))).intersect(st.held))
+    val r3 = r2.union(r2.fold(Set(), (acc, n) => acc.union(readers(st, n))).intersect(st.held))
+    { ...dirtied(st, r3), held: st.held.exclude(r3) }
+  }
+  // Whether a node reads a barrier now.
+  pure def readsBarrier(st: St, k: str): bool =
+    st.nodes.get(k).deps.foldl(false, (b, kf) => b or (st.nodes.keys().contains(kf._1) and isBarrier(kf._1, st.nodes.get(kf._1).value)))
+
   // ---------------------------------------------------------------- the drain
 
   // A pass over the nodes, readers first: each queued node made current
   // (it is dirty: by its reads), and its readers queued if its value is new.
   pure def drainPass(st: St): St =
-    ["u", "s", "m0", "m1", "m2"].foldl(st, (s0, k) =>
-      if (s0.nodes.keys().contains(k) and s0.nodes.get(k).dirty) {
+    ["t", "u", "s", "m0", "m1", "m2"].foldl(st, (s0, k) =>
+      if (s0.nodes.keys().contains(k) and s0.nodes.get(k).dirty and not(BARRIERS and s0.held.contains(k))) {
         val before = s0.nodes.get(k).value
-        val got = current3(s0, k)
-        if (got._2 != before) dirtied(got._1, readers(got._1, k)) else got._1
+        // Its reads walked in order, each made current, to the first that
+        // is a barrier (it is held) or changed (it runs).
+        val w = if (not(BARRIERS)) (s0, false, false)
+                else s0.nodes.get(k).deps.foldl((s0, false, false), (acc, kf) =>
+                  if (acc._2 or acc._3) acc
+                  else {
+                    val g = current4(acc._1, kf._1)
+                    (g._1, isBarrier(kf._1, g._2) or g._1.held.contains(kf._1), g._2 != kf._2)
+                  })
+        if (BARRIERS and w._2) heldFrom(w._1, k)
+        else {
+          // The drain runs no node past a barrier (`noRunPastBarrier`).
+          val s0b = w._1
+          val past = BARRIERS and readsBarrier(s0b, k) and s0b.nodes.get(k).dirty
+          val got = current4({ ...s0b, ranPast: s0b.ranPast or past }, k)
+          val s1 = got._1
+          if (got._2 == before) s1
+          else {
+            // Its readers queued, and released.
+            val rs = readers(s1, k)
+            released(dirtied(s1, rs), rs)
+          }
+        }
       } else s0)
-  pure def drained(st: St): St =
-    1.to(PASSES).fold(st, (s0, i) => drainPass(s0))
-  pure def queueEmpty(st: St): bool = st.nodes.keys().forall(k => not(st.nodes.get(k).dirty))
+  pure def drained(st: St): St = {
+    val s1 = 1.to(PASSES).fold({ ...st, draining: true }, (s0, i) => drainPass(s0))
+    { ...s1, draining: false }
+  }
+  pure def queueEmpty(st: St): bool = st.nodes.keys().forall(k => not(st.nodes.get(k).dirty) or (BARRIERS and st.held.contains(k)))
 
   // -------------------------------------------------------------- the system
 
@@ -298,7 +424,10 @@ module dbModel {
                   "x2" -> { value: 0, dur: d2, changed: 1 }),
       nodes: Map(),
       last: DURS.mapBy(i => 1),
-      runs: 0
+      runs: 0,
+      held: Set(),
+      ranPast: false,
+      draining: false
     },
     answer' = { key: "", got: 0, want: 0 },
   }
@@ -315,7 +444,9 @@ module dbModel {
       not(old.value == v and old.dur == d),
       val r = st.rev + 1
       val counted = if (FIXED) maxI(old.dur, d) else d
-      val st1 = if (MARKS) markedFrom(st, k, extra) else st
+      val st0 = if (MARKS) markedFrom(st, k, extra) else st
+      // Barriers: what it queued, released.
+      val st1 = if (BARRIERS) released(st0, readers(st, k).union(extra)) else st0
       st' = { ...st1,
               rev: r,
               inputs: st.inputs.set(k, { value: v, dur: d, changed: r }),
@@ -328,7 +459,7 @@ module dbModel {
   action ask = {
     nondet k = QUERIES.oneOf()
     val st0 = if (PUSH) drained(st) else st
-    val got = current3(st0, k)
+    val got = current4(st0, k)
     all {
       st' = got._1,
       answer' = { key: k, got: got._2, want: spec(st, k) },
@@ -354,7 +485,7 @@ module dbModel {
     val theirInputs = Map("x0" -> { ...st.inputs.get("x0"), value: a0 },
                           "x1" -> { ...st.inputs.get("x1"), value: a1 },
                           "x2" -> { ...st.inputs.get("x2"), value: a2 })
-    val theirs = current3({ ...st, inputs: theirInputs, nodes: Map() }, asked)._1.nodes
+    val theirs = current4({ ...st, inputs: theirInputs, nodes: Map() }, asked)._1.nodes
     val took = taken.intersect(theirs.keys())
     val r = st.rev + 1
     all {
@@ -388,11 +519,13 @@ module dbModel {
       (not(PUSH) and st.last.get(n.dur) <= n.verified) implies (n.value == spec(st, k))
     })
 
-  // A node verified this revision has the value a run from scratch gives.
+  // A node verified this revision has the value a run from scratch gives
+  // (BARRIERS: but a held node, queued, which that shortcut does not
+  // believe).
   val verifiedSound =
     st.nodes.keys().forall(k => {
       val n = st.nodes.get(k)
-      (n.verified == st.rev) implies (n.value == spec(st, k))
+      (n.verified == st.rev and not(BARRIERS and st.held.contains(k))) implies (n.value == spec(st, k))
     })
 
   // A clean node (MARKS) has the value a run from scratch gives.
@@ -402,43 +535,46 @@ module dbModel {
       (MARKS and not(n.dirty) and (not(PUSH) or queueEmpty(st))) implies (n.value == spec(st, k))
     })
 
-  val sound = answerIsSpec and shortcutSound and verifiedSound and cleanSound
+  // The drain ran no node that reads a barrier (BARRIERS).
+  val noRunPastBarrier = not(st.ranPast)
+
+  val sound = answerIsSpec and shortcutSound and verifiedSound and cleanSound and noRunPastBarrier
 }
 
 // The engine as lib/db.kfx has it (kayak-db 4): verified by fingerprints,
 // another run's nodes put in.
 module fixed {
-  import dbModel(FIXED = true, BYFP = true, MERGES = true, MAXREV = 6, MARKS = false, DEEP = true, PUSH = false, PASSES = 1).*
+  import dbModel(FIXED = true, BYFP = true, MERGES = true, MAXREV = 6, MARKS = false, DEEP = true, PUSH = false, PASSES = 1, BARRIERS = false, CASCADE = true).*
 }
 
 // The engine before C399's and C400's fixes, which the model must find
 // wanting.
 module unfixed {
-  import dbModel(FIXED = false, BYFP = true, MERGES = false, MAXREV = 6, MARKS = false, DEEP = true, PUSH = false, PASSES = 1).*
+  import dbModel(FIXED = false, BYFP = true, MERGES = false, MAXREV = 6, MARKS = false, DEEP = true, PUSH = false, PASSES = 1, BARRIERS = false, CASCADE = true).*
 }
 
 // Verified by revisions (kayak-db 3) with another run's nodes put in, which
 // the model must find wanting: one run's revisions say nothing of the
 // other's changes.
 module byRevisions {
-  import dbModel(FIXED = true, BYFP = false, MERGES = true, MAXREV = 6, MARKS = false, DEEP = true, PUSH = false, PASSES = 1).*
+  import dbModel(FIXED = true, BYFP = false, MERGES = true, MAXREV = 6, MARKS = false, DEEP = true, PUSH = false, PASSES = 1, BARRIERS = false, CASCADE = true).*
 }
 
 // Verified by revisions, one run alone (kayak-db 3 as it was): sound.
 module oneRun {
-  import dbModel(FIXED = true, BYFP = false, MERGES = false, MAXREV = 6, MARKS = false, DEEP = true, PUSH = false, PASSES = 1).*
+  import dbModel(FIXED = true, BYFP = false, MERGES = false, MAXREV = 6, MARKS = false, DEEP = true, PUSH = false, PASSES = 1, BARRIERS = false, CASCADE = true).*
 }
 
 // Marks (docs/research/db-reverse-edges.md): a clean node current, an
 // input's change marking its readers' closure, and any superset.
 module marks {
-  import dbModel(FIXED = true, BYFP = true, MERGES = true, MAXREV = 6, MARKS = true, DEEP = true, PUSH = false, PASSES = 1).*
+  import dbModel(FIXED = true, BYFP = true, MERGES = true, MAXREV = 6, MARKS = true, DEEP = true, PUSH = false, PASSES = 1, BARRIERS = false, CASCADE = true).*
 }
 
 // Marks of an input's own readers alone, which the model must find
 // wanting: a reader's reader, clean, keeps a value its read no longer gives.
 module marksShallow {
-  import dbModel(FIXED = true, BYFP = true, MERGES = false, MAXREV = 6, MARKS = true, DEEP = false, PUSH = false, PASSES = 1).*
+  import dbModel(FIXED = true, BYFP = true, MERGES = false, MAXREV = 6, MARKS = true, DEEP = false, PUSH = false, PASSES = 1, BARRIERS = false, CASCADE = true).*
 }
 
 // A queue, not a closure: an input's readers queued; asking drains it,
@@ -446,12 +582,24 @@ module marksShallow {
 // value changed. Sound in any order (a reader drained too soon is queued
 // again by its read's change).
 module push {
-  import dbModel(FIXED = true, BYFP = true, MERGES = true, MAXREV = 6, MARKS = true, DEEP = false, PUSH = true, PASSES = 3).*
+  import dbModel(FIXED = true, BYFP = true, MERGES = true, MAXREV = 6, MARKS = true, DEEP = false, PUSH = true, PASSES = 3, BARRIERS = false, CASCADE = true).*
 }
 
 // One pass of the drain, readers first, which the model must find wanting:
 // a reader drained before its read changed is queued again, and left so,
 // and asked it gives its stale value.
 module pushOnce {
-  import dbModel(FIXED = true, BYFP = true, MERGES = false, MAXREV = 6, MARKS = true, DEEP = false, PUSH = true, PASSES = 1).*
+  import dbModel(FIXED = true, BYFP = true, MERGES = false, MAXREV = 6, MARKS = true, DEEP = false, PUSH = true, PASSES = 1, BARRIERS = false, CASCADE = true).*
+}
+
+// Barriers (C720): the drain runs nothing past a barrier value; what reads
+// a held node is held too, made current by its reads when asked.
+module barriers {
+  import dbModel(FIXED = true, BYFP = true, MERGES = false, MAXREV = 6, MARKS = true, DEEP = false, PUSH = true, PASSES = 4, BARRIERS = true, CASCADE = true).*
+}
+
+// A node held alone, its readers not, which the model must find wanting: a
+// reader drained before its read was held keeps its old value.
+module barriersAlone {
+  import dbModel(FIXED = true, BYFP = true, MERGES = false, MAXREV = 6, MARKS = true, DEEP = false, PUSH = true, PASSES = 4, BARRIERS = true, CASCADE = false).*
 }

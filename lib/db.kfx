@@ -240,7 +240,19 @@
              ;; its flag in one map were one entry).
              (inq (ref pmap @q))
              (draining (ref bool @q))
-             (queue-read (ref bool @q))))
+             (queue-read (ref bool @q))
+             ;; Barriers (C720, docs/research/db-reverse-edges.md): a node
+             ;; whose query is `barrier-query` and value begins
+             ;; `barrier-prefix` (kc's: `checked`, refused) is one; the drain
+             ;; runs no body past it. `bars`: each node's, `T` if one, kept on
+             ;; disk (`%barriers`) as `bars-list` says. A node held is `H` in
+             ;; `inq` (queued, so no shortcut, but not drained), kept on disk
+             ;; (`%marks-held`) as `held` says.
+             (barrier-query (ref string @q))
+             (barrier-prefix (ref string @q))
+             (bars (ref pmap @q))
+             (bars-list (ref (listof i64 acyclic) @q))
+             (held (ref (listof i64 acyclic) @q))))
 
 "What runs a query: given the database and a key, its value."
 "What a query's body gives (C661): its value as text, or as a datum.
@@ -1843,6 +1855,9 @@
  such verified by its reads too, and refused if it is not current."
 (define db-marks-use! (subr qe (db) unit) (lambda (d) (set (extract d marks-use) #t)))
 (define db-marks-check! (subr qe (db) unit) (lambda (d) (set (extract d marks-check) #t)))
+"A barrier (C720): a node of query `q` whose value's text begins `prefix`."
+(define db-barrier-set! (subr qe (db string string) unit)
+  (lambda (d q prefix) (begin (set (extract d barrier-query) q) (set (extract d barrier-prefix) prefix))))
 "kc's `--forms-check` (C714): `checked` made of the forms' queries."
 (define db-forms-check! (subr qe (db) unit) (lambda (d) (set (extract d forms-check) #t)))
 (define db-forms-check? (subr qe (db) bool) (lambda (d) (get (extract d forms-check))))
@@ -1925,7 +1940,12 @@
              (queue (the (ref (listof i64 acyclic) @q) (new nil)))
              (inq (the (ref pmap @q) (new (pm-none))))
              (draining (the (ref bool @q) (new #f)))
-             (queue-read (the (ref bool @q) (new #f))))))
+             (queue-read (the (ref bool @q) (new #f)))
+             (barrier-query (the (ref string @q) (new "")))
+             (barrier-prefix (the (ref string @q) (new "")))
+             (bars (the (ref pmap @q) (new (pm-none))))
+             (bars-list (the (ref (listof i64 acyclic) @q) (new nil)))
+             (held (the (ref (listof i64 acyclic) @q) (new nil))))))
 
 (define db-revision (subr qe (db) i64) (lambda (d) (get (extract d rev))))
 
@@ -1998,10 +2018,30 @@
     (let ((n (string-length-i64 t)))
       (if (and (i64> n 0) (char=? (string-ref-i64 t 0) #\-)) (i64- 0 (db-digits t 1 n 0)) (db-digits t 0 n 0)))))
 
+"Whether text `t` begins with `p` (C720; not empty)."
+(define db-text-begins? (subr kfx (string string) bool)
+  (lambda (t p)
+    (let ((n (string-length-i64 p)))
+      (and (i64> n 0) (i64<= n (string-length-i64 t)) (string=? (substring t 0 (i64->int n)) p)))))
+
 "Whether node `i` is queued (C719): a read of it changed, it not yet made
  current."
 (define db-queued? (subr qe (db i64) bool)
-  (lambda (d i) (let ((had (pm-get (get (extract d inq)) i 0))) (and (not (null? had)) (sym-is? (car had) "T")))))
+  (lambda (d i) (let ((had (pm-get (get (extract d inq)) i 0))) (and (not (null? had)) (not (sym-is? (car had) "F"))))))
+"Whether node `i` is held (C720): queued, not drained, past a barrier."
+(define db-held? (subr qe (db i64) bool)
+  (lambda (d i) (let ((had (pm-get (get (extract d inq)) i 0))) (and (not (null? had)) (sym-is? (car had) "H")))))
+"Whether node `i`'s value is a barrier (C720)."
+(define db-barrier? (subr qe (db i64) bool)
+  (lambda (d i) (let ((had (pm-get (get (extract d bars)) i 0))) (and (not (null? had)) (sym-is? (car had) "T")))))
+"Node `i`'s value a barrier or not (C720), as its body gave it."
+(define db-barrier-noted! (subr qe (db i64 bool) unit)
+  (lambda (d i b)
+    (if (if b (db-barrier? d i) (not (db-barrier? d i)))
+        #u
+        (begin
+          (set (extract d bars) (pm-put (get (extract d bars)) i 0 (sym (if b "T" "F") "" 0)))
+          (if b (set (extract d bars-list) (cons i (get (extract d bars-list)))) #u)))))
 
 "Node `i` to be written with its shard (its readers or mark changed), its
  value as it is."
@@ -2013,13 +2053,39 @@
       (tagcase (db-shard d (shard-of-number i))
         (shard (h where text next loaded dirty) (sm-set! d (shard-of-number i) (shard h where text next loaded #t)))))))
 
-(define db-queue! (subr qe (db i64) unit)
-  (lambda (d i)
-    (if (db-queued? d i)
-        #u
-        (begin
-          (set (extract d inq) (pm-put (get (extract d inq)) i 0 (sym "T" "" 0)))
-          (set (extract d queue) (cons i (get (extract d queue))))))))
+(define-rec
+  (db-queue! (subr qe (db i64) unit)
+    (lambda (d i)
+      "Node `i` queued; held, released (C720), and the held nodes reading it,
+       to be drained again (the model's `released`)."
+      (cond ((db-held? d i)
+             (begin
+               (set (extract d inq) (pm-put (get (extract d inq)) i 0 (sym "T" "" 0)))
+               (set (extract d queue) (cons i (get (extract d queue))))
+               (db-held-released! d (db-readers d i))))
+            ((db-queued? d i) #u)
+            (else
+             (begin
+               (set (extract d inq) (pm-put (get (extract d inq)) i 0 (sym "T" "" 0)))
+               (set (extract d queue) (cons i (get (extract d queue)))))))))
+  (db-held-released! (subr qe (db (listof i64 acyclic)) unit)
+    (lambda (d is)
+      (if (null? is) #u (begin (if (db-held? d (car is)) (db-queue! d (car is)) #u) (db-held-released! d (cdr is)))))))
+
+"Node `i` held (C720), and each node reading it, by its readers: queued,
+ so no shortcut believes them, but not drained (the model's `heldFrom`)."
+(define-rec
+  (db-hold! (subr qe (db i64) unit)
+    (lambda (d i)
+      (if (db-held? d i)
+          #u
+          (begin
+            (set (extract d inq) (pm-put (get (extract d inq)) i 0 (sym "H" "" 0)))
+            (set (extract d held) (cons i (get (extract d held))))
+            (db-all-held! d (db-readers d i))))))
+  (db-all-held! (subr qe (db (listof i64 acyclic)) unit)
+    (lambda (d is) (if (null? is) #u (begin (db-hold! d (car is)) (db-all-held! d (cdr is)))))))
+
 (define db-unqueue! (subr qe (db i64) unit)
   (lambda (d i) (set (extract d inq) (pm-put (get (extract d inq)) i 0 (sym "F" "" 0)))))
 
@@ -2236,6 +2302,24 @@
       ;; Its fingerprint its text's (C473): a value read from a file is
       ;; believed only if its fingerprint is the graph's.
       (db-put! d (db-id d key) (node key #t 0 0 ((with queries fnv-string) text (with queries fnv-offset)) nil 0 (v-text text))))))
+
+
+"The numbers a side text of the database keeps (C719, C720)."
+(define side-numbers (subr qe (db string) (listof i64 acyclic))
+  (lambda (d name) (map string->i64-db (filter (lambda ((x string)) (not (string=? x ""))) (text-split (db-side d name) #\space)))))
+(define-rec
+  (db-all-barriers! (subr qe (db (listof i64 acyclic)) unit)
+    (lambda (d is) (if (null? is) #u (begin (db-barrier-noted! d (car is) #t) (db-all-barriers! d (cdr is)))))))
+"Nodes held, as the last run left them (their readers held then too)."
+(define-rec
+  (db-all-held-again! (subr qe (db (listof i64 acyclic)) unit)
+    (lambda (d is)
+      (if (null? is)
+          #u
+          (begin
+            (set (extract d inq) (pm-put (get (extract d inq)) (car is) 0 (sym "H" "" 0)))
+            (set (extract d held) (cons (car is) (get (extract d held))))
+            (db-all-held-again! d (cdr is)))))))
 
 "The check's memos (C701), each a node of its file's group, `(%memo PATH
  K)`, its text the memo's: an input no query reads, as `db-side-put!`'s,
@@ -2474,7 +2558,10 @@
                 #u
                 (begin
                   (set (extract d queue-read) #t)
-                  (db-all-queued! d (map string->i64-db (filter (lambda ((x string)) (not (string=? x ""))) (text-split (db-side d "%marks-queue") #\space))))))
+                  (db-all-queued! d (side-numbers d "%marks-queue"))
+                  ;; The barriers and held nodes kept (C720): as they were.
+                  (db-all-barriers! d (side-numbers d "%barriers"))
+                  (db-all-held-again! d (side-numbers d "%marks-held"))))
             (if (null? (get (extract d merged)))
                 #u
                 (let ((ms (get (extract d merged))))
@@ -2494,13 +2581,32 @@
             (let ((i (car qs)))
               (begin
                 (set (extract d queue) (cdr qs))
-                (if (db-queued? d i)
+                (if (and (db-queued? d i) (not (db-held? d i)))
                     (let ((n (db-node-at d i)))
-                      (begin
-                        (if (or (null? n) (node-input? (car n))) #u (db-made-current d run i no-key))
-                        (db-unqueue! d i)))
+                      (cond ((or (null? n) (node-input? (car n))) (db-unqueue! d i))
+                            ;; Held as it was made current (C720): left so.
+                            (else (begin (db-made-current d run i no-key) (if (db-held? d i) #u (db-unqueue! d i))))))
                     #u)
                 (db-drain-loop! d run)))))))
+
+  (db-walk-holds? (subr qe (db runner (listof db-dep acyclic)) bool)
+    (lambda (d run is)
+      "Whether, of reads `is` made current in turn, one is a barrier or held
+       (C720) before one changed (whose node's body then runs: what it reads
+       after may be other)."
+      (if (null? is)
+          #f
+          (let* ((i (dep-resolved d (car is))) (n0 (db-node-at d i)))
+            (if (null? n0)
+                #f
+                (begin
+                  (if (node-input? (car n0)) #u (db-made-current d run i no-key))
+                  (cond ((or (db-barrier? d i) (db-held? d i)) #t)
+                        (else
+                         (let ((n (db-node-at d i)))
+                           (if (or (null? n) (not (i64= (node-fp (car n)) (dep-fp (car is)))))
+                               #f
+                               (db-walk-holds? d run (cdr is))))))))))))
 
   (db-made-current (subr qe (db runner i64 sexp) unit)
     (lambda (d run i k)
@@ -2513,8 +2619,12 @@
              ;; Queued (C719): made current by its reads, no shortcut taken (a
              ;; read changed after it was verified, maybe this revision).
              (q (db-queued? d i)))
+        (begin
         (cond ((null? old) (begin (db-said-why! d k "no node") (db-execute d run i k old) #u))
               ((node-input? (car old)) #u)
+              ;; Held, while draining (C720): not made current, what reads it
+              ;; held in turn.
+              ((and (get (extract d draining)) (db-held? d i)) #u)
               ((and (i64= (node-verified (car old)) r) (not q)) #u)
               ;; Not queued, the queue drained (C719, `--marks`): nothing it read
               ;; changed since it was made current. Under `--marks-check`,
@@ -2529,6 +2639,11 @@
                (begin (error (string-append "kayak-db: marks: a node not queued not current: " (key-text k))) #u))
               ((and (not q) (i64<= (db-nth (get (extract d last)) (node-durability (car old))) (node-verified (car old))))
                (db-put-quiet! d i (node-verified-at (car old) r)))
+              ;; While draining, its reads walked first (C720): one a barrier,
+              ;; or held, holds it and what reads it, its body not run past one
+              ;; (kc's would raise the refusal; found by the model's
+              ;; `noRunPastBarrier`, any body run while draining).
+              ((and (get (extract d draining)) (db-walk-holds? d run (node-deps (car old)))) (db-hold! d i))
               (else
                ;; Its reads, each made current in order: if each has the
                ;; fingerprint it had when read (kayak-db 4: whatever run made
@@ -2543,7 +2658,10 @@
                      (if (i64= du (node-durability (car old)))
                          (db-put-quiet! d i (node-reverified (car old) r du))
                          (db-put! d i (node-reverified (car old) r du)))
-                     (begin (db-said-why! d k (db-changed-read d (node-deps (car old)))) (db-execute d run i k old) #u))))))))
+                     (begin (db-said-why! d k (db-changed-read d (node-deps (car old)))) (db-execute d run i k old) #u)))))
+        ;; Held, asked outside the drain (C720): made current by its reads,
+        ;; so no longer queued (what reads it stays held).
+        (if (and q (not (get (extract d draining))) (db-held? d i)) (db-unqueue! d i) #u)))))
 
   (db-reads-durability (subr qe (db runner (listof db-dep acyclic) i64) i64)
     (lambda (d run is du)
@@ -2612,6 +2730,10 @@
                     ;; A reader of each read it had not (C716); its readers queued
                     ;; if its value changed (C719).
                     (readers-noted-in! d i (reverse ds) (deps-set (if (null? old) nil (node-deps (car old))) (pm-none)))
+                    ;; A barrier or not (C720): kc's `checked` refused.
+                    (if (string=? (key-query k) (get (extract d barrier-query)))
+                        (db-barrier-noted! d i (db-text-begins? x (get (extract d barrier-prefix))))
+                        #u)
                     (if (and (not (null? old)) (not (i64= (node-fp (car old)) fp))) (db-readers-queued! d i) #u)))))
             ;; Data: `` (`db-current` writes its text if asked for).
             x))))))
@@ -3149,6 +3271,29 @@
             ((db-queued? d (car is)) (queue-texts d (cdr is) (cons (i64->string (car is)) acc)))
             (else (queue-texts d (cdr is) acc))))))
 
+"Side text `name`, the numbers of `is` that `keep?` keeps (each once), if
+ this run read it (C720); else as it was."
+(define-rec
+  (kept-texts (subr qe ((subr qe (i64) bool) (listof i64 acyclic) pmap (listof string acyclic)) (listof string acyclic))
+    (lambda (keep? is seen acc)
+      (cond ((null? is) (reverse acc))
+            ((or (not (null? (pm-get seen (car is) 0))) (not (keep? (car is)))) (kept-texts keep? (cdr is) seen acc))
+            (else (kept-texts keep? (cdr is) (pm-put seen (car is) 0 (sym "T" "" 0)) (cons (i64->string (car is)) acc)))))))
+(define-rec
+  (spaced (subr kfx ((listof string acyclic) (listof string acyclic)) (listof string acyclic))
+    (lambda (ws acc)
+      (cond ((null? ws) (reverse acc))
+            ((null? acc) (spaced (cdr ws) (list (car ws))))
+            (else (spaced (cdr ws) (cons (car ws) (cons " " acc))))))))
+(define side-kept! (subr qe (db string (subr qe (i64) bool) (listof i64 acyclic)) unit)
+  (lambda (d name keep? is)
+    (if (get (extract d queue-read))
+        ;; Joined once (held nodes may be thousands: no `string-append`
+        ;; a word).
+        (let ((t (string-list-append (spaced (kept-texts keep? is (pm-none) nil) nil))))
+          (if (string=? t (db-side d name)) #u (db-side-put! d name t)))
+        #u)))
+
 (define db-saved (subr qe (db string (subr kfx (sexp) bool) string) (listof db-file acyclic))
   (lambda (d whose keep run)
     (let* (;; The queue kept while not empty (C719), its nodes' numbers: this
@@ -3157,6 +3302,9 @@
            (qt (db-words-joined (onto (queue-texts d (get (extract d queue)) nil)
                                       (if (get (extract d queue-read)) nil (filter (lambda ((x string)) (not (string=? x ""))) (text-split was #\space))))))
            (qk (if (string=? qt was) #u (db-side-put! d "%marks-queue" qt)))
+           ;; The held nodes and barriers (C720), as the queue.
+           (hk (side-kept! d "%marks-held" (lambda ((i i64)) (db-held? d i)) (get (extract d held))))
+           (bk (side-kept! d "%barriers" (lambda ((i i64)) (db-barrier? d i)) (get (extract d bars-list))))
            (m (set (extract d mark) (db-mark whose)))
            (r (shards-saved d (sm-numbers (get (extract d shards)) nil) keep run nil nil nil))
            (g (i64+ (get (extract d gen)) 1))

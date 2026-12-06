@@ -1231,7 +1231,7 @@ pub type Reader = kayak_rt::Proc1<'static, Str, Dbytes>;
 // queries being run, the innermost first; for each durability, 0 to 3, the
 // revision an input of it or more last changed in; how many times a body
 // has run, and whose (for tests and measures).
-pub type Db = Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare_11forms_check_5edges_9marks_use_11marks_check_6merged_5queue_3inq_8draining_10queue_read<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<Reader>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<Sexps>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>, Ref<bool>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>>;
+pub type Db = Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare_11forms_check_5edges_9marks_use_11marks_check_6merged_5queue_3inq_8draining_10queue_read_13barrier_query_14barrier_prefix_4bars_9bars_list_4held<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<Reader>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<Sexps>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>, Ref<bool>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<Str>, Ref<Str>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<List<i64>>, Ref<List<i64>>>;
 
 // What runs a query: given the database and a key, its value.
 
@@ -4826,6 +4826,13 @@ pub fn db_marks_check_x(d: Db) -> () {
     set(d.34, true)
 }
 
+// A barrier (C720): a node of query `q` whose value's text begins `prefix`.
+#[inline]
+pub fn db_barrier_set_x(d: Db, q: Str, prefix: Str) -> () {
+    set(d.40, q);
+    set(d.41, prefix)
+}
+
 // kc's `--forms-check` (C714): `checked` made of the forms' queries.
 #[inline]
 pub fn db_forms_check_x(d: Db) -> () {
@@ -4893,9 +4900,9 @@ pub fn db_node_read_x(d: Db, i: i64) -> () {
 }
 
 pub fn db_make() -> Db {
-    Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare_11forms_check_5edges_9marks_use_11marks_check_6merged_5queue_3inq_8draining_10queue_read(the::<Ref<i64>>(kayak_rt::heap_new(1i64)), the::<Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>>(kayak_rt::heap_new(the::<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>(make_array(int_lit(0), the::<Array<List<kayak_rt::data::DataAt<'static, Node>>>>(make_array(int_lit(0), nil::<kayak_rt::data::DataAt<'static, Node>>())))))), the::<Ref<kayak_rt::data::DataAt<'static, Imap>>>(kayak_rt::heap_new(im_none())), the::<Ref<kayak_rt::data::DataAt<'static, Ktab>>>(kayak_rt::heap_new(ktab_made(64i64))), the::<Ref<kayak_rt::data::DataAt<'static, Smap>>>(kayak_rt::heap_new(sm_none())), the::<Ref<kayak_rt::data::DataAt<'static, Kmap>>>(kayak_rt::heap_new(km_none())), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<Reader>>(kayak_rt::heap_new(kayak_rt::closure1((), |(), name: Str| {
+    Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare_11forms_check_5edges_9marks_use_11marks_check_6merged_5queue_3inq_8draining_10queue_read_13barrier_query_14barrier_prefix_4bars_9bars_list_4held(the::<Ref<i64>>(kayak_rt::heap_new(1i64)), the::<Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>>(kayak_rt::heap_new(the::<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>(make_array(int_lit(0), the::<Array<List<kayak_rt::data::DataAt<'static, Node>>>>(make_array(int_lit(0), nil::<kayak_rt::data::DataAt<'static, Node>>())))))), the::<Ref<kayak_rt::data::DataAt<'static, Imap>>>(kayak_rt::heap_new(im_none())), the::<Ref<kayak_rt::data::DataAt<'static, Ktab>>>(kayak_rt::heap_new(ktab_made(64i64))), the::<Ref<kayak_rt::data::DataAt<'static, Smap>>>(kayak_rt::heap_new(sm_none())), the::<Ref<kayak_rt::data::DataAt<'static, Kmap>>>(kayak_rt::heap_new(km_none())), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<Reader>>(kayak_rt::heap_new(kayak_rt::closure1((), |(), name: Str| {
         bytes_none()
-    }))), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<List<kayak_rt::data::DataAt<'static, Frame>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, Frame>>())), the::<Ref<kayak_rt::data::DataAt<'static, Imap>>>(kayak_rt::heap_new(im_none())), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<Str>>(kayak_rt::heap_new(str_lit!(""))), the::<Ref<List<i64>>>(kayak_rt::heap_new(zeros(durabilities()))), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<Sexps>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, Sexp>>())), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, DbGuard>>())), the::<Ref<List<i64>>>(kayak_rt::heap_new(nil::<i64>())), the::<Ref<List<i64>>>(kayak_rt::heap_new(nil::<i64>())), the::<Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, ShardChain>>())), the::<Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, ShardSegs>>())), the::<Ref<kayak_rt::data::DataAt<'static, Pmap>>>(kayak_rt::heap_new(pm_none())), the::<Ref<kayak_rt::data::DataAt<'static, Pmap>>>(kayak_rt::heap_new(pm_none())), the::<Ref<kayak_rt::data::DataAt<'static, Mindex>>>(kayak_rt::heap_new(mi_none())), the::<Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, MemoLive>>())), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<kayak_rt::data::DataAt<'static, Pmap>>>(kayak_rt::heap_new(pm_none())), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<List<i64>>>(kayak_rt::heap_new(nil::<i64>())), the::<Ref<List<i64>>>(kayak_rt::heap_new(nil::<i64>())), the::<Ref<kayak_rt::data::DataAt<'static, Pmap>>>(kayak_rt::heap_new(pm_none())), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<bool>>(kayak_rt::heap_new(false)))
+    }))), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<List<kayak_rt::data::DataAt<'static, Frame>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, Frame>>())), the::<Ref<kayak_rt::data::DataAt<'static, Imap>>>(kayak_rt::heap_new(im_none())), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<Str>>(kayak_rt::heap_new(str_lit!(""))), the::<Ref<List<i64>>>(kayak_rt::heap_new(zeros(durabilities()))), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<Sexps>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, Sexp>>())), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, DbGuard>>())), the::<Ref<List<i64>>>(kayak_rt::heap_new(nil::<i64>())), the::<Ref<List<i64>>>(kayak_rt::heap_new(nil::<i64>())), the::<Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, ShardChain>>())), the::<Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, ShardSegs>>())), the::<Ref<kayak_rt::data::DataAt<'static, Pmap>>>(kayak_rt::heap_new(pm_none())), the::<Ref<kayak_rt::data::DataAt<'static, Pmap>>>(kayak_rt::heap_new(pm_none())), the::<Ref<kayak_rt::data::DataAt<'static, Mindex>>>(kayak_rt::heap_new(mi_none())), the::<Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, MemoLive>>())), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<kayak_rt::data::DataAt<'static, Pmap>>>(kayak_rt::heap_new(pm_none())), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<List<i64>>>(kayak_rt::heap_new(nil::<i64>())), the::<Ref<List<i64>>>(kayak_rt::heap_new(nil::<i64>())), the::<Ref<kayak_rt::data::DataAt<'static, Pmap>>>(kayak_rt::heap_new(pm_none())), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<Str>>(kayak_rt::heap_new(str_lit!(""))), the::<Ref<Str>>(kayak_rt::heap_new(str_lit!(""))), the::<Ref<kayak_rt::data::DataAt<'static, Pmap>>>(kayak_rt::heap_new(pm_none())), the::<Ref<List<i64>>>(kayak_rt::heap_new(nil::<i64>())), the::<Ref<List<i64>>>(kayak_rt::heap_new(nil::<i64>())))
 }
 
 #[inline]
@@ -5024,11 +5031,51 @@ pub fn string_to_i64_db(t: Str) -> i64 {
     }
 }
 
+// Whether text `t` begins with `p` (C720; not empty).
+pub fn db_text_begins_p(t: Str, p: Str) -> bool {
+    let n = string_length_i64(p);
+    (i64_gt(n, 0i64) && i64_lt_eq(n, string_length_i64(t)) && string_eq_p(substring(t, int_lit(0), i64_to_int(n)), p))
+}
+
 // Whether node `i` is queued (C719): a read of it changed, it not yet made
 // current.
 pub fn db_queued_p(d: Db, i: i64) -> bool {
     let had = pm_get(get(d.37), i, 0i64);
+    (not(null_p(had)) && not(sym_is_p(car(had), str_lit!("F"))))
+}
+
+// Whether node `i` is held (C720): queued, not drained, past a barrier.
+pub fn db_held_p(d: Db, i: i64) -> bool {
+    let had = pm_get(get(d.37), i, 0i64);
+    (not(null_p(had)) && sym_is_p(car(had), str_lit!("H")))
+}
+
+// Whether node `i`'s value is a barrier (C720).
+pub fn db_barrier_p(d: Db, i: i64) -> bool {
+    let had = pm_get(get(d.42), i, 0i64);
     (not(null_p(had)) && sym_is_p(car(had), str_lit!("T")))
+}
+
+// Node `i`'s value a barrier or not (C720), as its body gave it.
+pub fn db_barrier_noted_x(d: Db, i: i64, b: bool) -> () {
+    if if b {
+        db_barrier_p(d, i)
+    } else {
+        not(db_barrier_p(d, i))
+    } {
+        ()
+    } else {
+        set(d.42, pm_put(get(d.42), i, 0i64, sym(if b {
+            str_lit!("T")
+        } else {
+            str_lit!("F")
+        }, str_lit!(""), 0i64)));
+        if b {
+            set(d.43, kayak_rt::heap_cons(i, get(d.43)))
+        } else {
+            ()
+        }
+    }
 }
 
 // Node `i` to be written with its shard (its readers or mark changed), its
@@ -5043,12 +5090,58 @@ pub fn db_touched_x(d: Db, i: i64) -> () {
     } else { kayak_rt::data::no_variant() }
 }
 
+/// Node `i` queued; held, released (C720), and the held nodes reading it,
+/// to be drained again (the model's `released`).
 pub fn db_queue_x(d: Db, i: i64) -> () {
-    if db_queued_p(d, i) {
+    if db_held_p(d, i) {
+        set(d.37, pm_put(get(d.37), i, 0i64, sym(str_lit!("T"), str_lit!(""), 0i64)));
+        set(d.36, kayak_rt::heap_cons(i, get(d.36)));
+        db_held_released_x(d, db_readers(d, i))
+    } else if db_queued_p(d, i) {
         ()
     } else {
         set(d.37, pm_put(get(d.37), i, 0i64, sym(str_lit!("T"), str_lit!(""), 0i64)));
         set(d.36, kayak_rt::heap_cons(i, get(d.36)))
+    }
+}
+
+pub fn db_held_released_x(mut d: Db, mut is: List<i64>) -> () {
+    loop {
+        if null_p(is) {
+            return ();
+        } else {
+            if db_held_p(d, car(is)) {
+                db_queue_x(d, car(is))
+            } else {
+                ()
+            };
+            is = cdr(is);
+            continue;
+        }
+    }
+}
+
+// Node `i` held (C720), and each node reading it, by its readers: queued,
+// so no shortcut believes them, but not drained (the model's `heldFrom`).
+pub fn db_hold_x(d: Db, i: i64) -> () {
+    if db_held_p(d, i) {
+        ()
+    } else {
+        set(d.37, pm_put(get(d.37), i, 0i64, sym(str_lit!("H"), str_lit!(""), 0i64)));
+        set(d.44, kayak_rt::heap_cons(i, get(d.44)));
+        db_all_held_x(d, db_readers(d, i))
+    }
+}
+
+pub fn db_all_held_x(mut d: Db, mut is: List<i64>) -> () {
+    loop {
+        if null_p(is) {
+            return ();
+        } else {
+            db_hold_x(d, car(is));
+            is = cdr(is);
+            continue;
+        }
     }
 }
 
@@ -5448,6 +5541,40 @@ pub fn db_side_put_x(d: Db, k: Str, text: Str) -> () {
     db_put_x(d, db_id(d, key), node(key, true, 0i64, 0i64, queries::fnv_string(text, queries::fnv_offset()), nil::<kayak_rt::data::DataAt<'static, DbDep>>(), 0i64, v_text(text)))
 }
 
+// The numbers a side text of the database keeps (C719, C720).
+#[inline]
+pub fn side_numbers(d: Db, name: Str) -> List<i64> {
+    map(kayak_rt::as_proc(string_to_i64_db), filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: Str| {
+        not(string_eq_p(x, str_lit!("")))
+    })), text_split(db_side(d, name), ' ')))
+}
+
+pub fn db_all_barriers_x(mut d: Db, mut is: List<i64>) -> () {
+    loop {
+        if null_p(is) {
+            return ();
+        } else {
+            db_barrier_noted_x(d, car(is), true);
+            is = cdr(is);
+            continue;
+        }
+    }
+}
+
+// Nodes held, as the last run left them (their readers held then too).
+pub fn db_all_held_again_x(mut d: Db, mut is: List<i64>) -> () {
+    loop {
+        if null_p(is) {
+            return ();
+        } else {
+            set(d.37, pm_put(get(d.37), car(is), 0i64, sym(str_lit!("H"), str_lit!(""), 0i64)));
+            set(d.44, kayak_rt::heap_cons(car(is), get(d.44)));
+            is = cdr(is);
+            continue;
+        }
+    }
+}
+
 // The check's memos (C701), each a node of its file's group, `(%memo PATH
 // K)`, its text the memo's: an input no query reads, as `db-side-put!`'s,
 // read where it is by the check (`store-at`, lib/segs.kfx), so that a run
@@ -5783,9 +5910,9 @@ pub fn db_drain_x(d: Db, run: Runner) -> () {
             ()
         } else {
             set(d.39, true);
-            db_all_queued_x(d, map(kayak_rt::as_proc(string_to_i64_db), filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: Str| {
-                not(string_eq_p(x, str_lit!("")))
-            })), text_split(db_side(d, str_lit!("%marks-queue")), ' '))))
+            db_all_queued_x(d, side_numbers(d, str_lit!("%marks-queue")));
+            db_all_barriers_x(d, side_numbers(d, str_lit!("%barriers")));
+            db_all_held_again_x(d, side_numbers(d, str_lit!("%marks-held")))
         };
         if null_p(get(d.35)) {
             ()
@@ -5812,18 +5939,56 @@ pub fn db_drain_loop_x(mut d: Db, mut run: Runner) -> () {
         } else {
             let i = car(qs);
             set(d.36, cdr(qs));
-            if db_queued_p(d, i) {
+            if (db_queued_p(d, i) && not(db_held_p(d, i))) {
                 let n = db_node_at(d, i);
                 if (null_p(n) || node_input_p(car(n))) {
-                    ()
+                    db_unqueue_x(d, i)
                 } else {
-                    db_made_current(d, run, i, no_key())
-                };
-                db_unqueue_x(d, i)
+                    db_made_current(d, run, i, no_key());
+                    if db_held_p(d, i) {
+                        ()
+                    } else {
+                        db_unqueue_x(d, i)
+                    }
+                }
             } else {
                 ()
             };
             continue;
+        }
+    }
+}
+
+/// Whether, of reads `is` made current in turn, one is a barrier or held
+/// (C720) before one changed (whose node's body then runs: what it reads
+/// after may be other).
+pub fn db_walk_holds_p(mut d: Db, mut run: Runner, mut is: List<kayak_rt::data::DataAt<'static, DbDep>>) -> bool {
+    loop {
+        if null_p(is) {
+            return false;
+        } else {
+            let i = dep_resolved(d, car(is));
+            let n0 = db_node_at(d, i);
+            if null_p(n0) {
+                return false;
+            } else {
+                if node_input_p(car(n0)) {
+                    ()
+                } else {
+                    db_made_current(d, run, i, no_key())
+                };
+                if (db_barrier_p(d, i) || db_held_p(d, i)) {
+                    return true;
+                } else {
+                    let n = db_node_at(d, i);
+                    if (null_p(n) || not(i64_eq(node_fp(car(n)), dep_fp(car(is))))) {
+                        return false;
+                    } else {
+                        is = cdr(is);
+                        continue;
+                    }
+                }
+            }
         }
     }
 }
@@ -5847,6 +6012,8 @@ pub fn db_made_current(d: Db, run: Runner, i: i64, k: kayak_rt::data::DataAt<'st
         ()
     } else if node_input_p(car(old)) {
         ()
+    } else if (get(d.38) && db_held_p(d, i)) {
+        ()
     } else if (i64_eq(node_verified(car(old)), r) && not(q)) {
         ()
     } else if (get(d.33) && not(get(d.34)) && not(q)) {
@@ -5856,6 +6023,8 @@ pub fn db_made_current(d: Db, run: Runner, i: i64, k: kayak_rt::data::DataAt<'st
         ()
     } else if (not(q) && i64_lt_eq(db_nth(get(d.16), node_durability(car(old))), node_verified(car(old)))) {
         db_put_quiet_x(d, i, node_verified_at(car(old), r))
+    } else if (get(d.38) && db_walk_holds_p(d, run, node_deps(car(old)))) {
+        db_hold_x(d, i)
     } else {
         let du = db_reads_durability(d, run, node_deps(car(old)), i64_minus(durabilities(), 1i64));
         if i64_gt_eq(du, 0i64) {
@@ -5869,6 +6038,11 @@ pub fn db_made_current(d: Db, run: Runner, i: i64, k: kayak_rt::data::DataAt<'st
             db_execute(d, run, i, k, old);
             ()
         }
+    };
+    if (q && not(get(d.38)) && db_held_p(d, i)) {
+        db_unqueue_x(d, i)
+    } else {
+        ()
     }
 }
 
@@ -5991,6 +6165,11 @@ pub fn db_execute(d: Db, run: Runner, i: i64, k: kayak_rt::data::DataAt<'static,
             } else {
                 node_deps(car(old))
             }, pm_none()));
+            if string_eq_p(key_query(k), get(d.40)) {
+                db_barrier_noted_x(d, i, db_text_begins_p(x, get(d.41)))
+            } else {
+                ()
+            };
             if (not(null_p(old)) && not(i64_eq(node_fp(car(old)), fp))) {
                 db_readers_queued_x(d, i)
             } else {
@@ -7160,6 +7339,49 @@ pub fn queue_texts(mut d: Db, mut is: List<i64>, mut acc: List<Str>) -> List<Str
     }
 }
 
+// Side text `name`, the numbers of `is` that `keep?` keeps (each once), if
+// this run read it (C720); else as it was.
+pub fn kept_texts(mut keep_p: kayak_rt::Proc1<'static, i64, bool>, mut is: List<i64>, mut seen: kayak_rt::data::DataAt<'static, Pmap>, mut acc: List<Str>) -> List<Str> {
+    loop {
+        if null_p(is) {
+            return reverse(acc);
+        } else if (not(null_p(pm_get(seen, car(is), 0i64))) || not(keep_p.call(car(is)))) {
+            is = cdr(is);
+            continue;
+        } else {
+            (is, seen, acc) = (cdr(is), pm_put(seen, car(is), 0i64, sym(str_lit!("T"), str_lit!(""), 0i64)), kayak_rt::heap_cons(i64_to_string(car(is)), acc));
+            continue;
+        }
+    }
+}
+
+pub fn spaced(mut ws: List<Str>, mut acc: List<Str>) -> List<Str> {
+    loop {
+        if null_p(ws) {
+            return reverse(acc);
+        } else if null_p(acc) {
+            (ws, acc) = (cdr(ws), kayak_rt::heap_cons(car(ws), kayak_rt::nil()));
+            continue;
+        } else {
+            (ws, acc) = (cdr(ws), kayak_rt::heap_cons(car(ws), kayak_rt::heap_cons(str_lit!(" "), acc)));
+            continue;
+        }
+    }
+}
+
+pub fn side_kept_x(d: Db, name: Str, keep_p: kayak_rt::Proc1<'static, i64, bool>, is: List<i64>) -> () {
+    if get(d.39) {
+        let t = string_list_append(spaced(kept_texts(keep_p, is, pm_none(), nil::<Str>()), nil::<Str>()));
+        if string_eq_p(t, db_side(d, name)) {
+            ()
+        } else {
+            db_side_put_x(d, name, t)
+        }
+    } else {
+        ()
+    }
+}
+
 pub fn db_saved(d: Db, whose: Str, keep: kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Sexp>, bool>, run: Str) -> List<kayak_rt::data::DataAt<'static, DbFile>> {
     let was = db_side(d, str_lit!("%marks-queue"));
     let qt = db_words_joined(onto(queue_texts(d, get(d.36), nil::<Str>()), if get(d.39) {
@@ -7174,6 +7396,12 @@ pub fn db_saved(d: Db, whose: Str, keep: kayak_rt::Proc1s<'static, kayak_rt::dat
     } else {
         db_side_put_x(d, str_lit!("%marks-queue"), qt)
     };
+    let hk = side_kept_x(d, str_lit!("%marks-held"), kayak_rt::closure1((d,), |(d,), i: i64| {
+        db_held_p(d, i)
+    }), get(d.44));
+    let bk = side_kept_x(d, str_lit!("%barriers"), kayak_rt::closure1((d,), |(d,), i: i64| {
+        db_barrier_p(d, i)
+    }), get(d.43));
     let m = set(d.15, db_mark(whose));
     let r = shards_saved(d, sm_numbers(get(d.4), nil::<i64>()), keep, run, nil::<kayak_rt::data::DataAt<'static, DbFile>>(), nil::<kayak_rt::data::DataAt<'static, DbFile>>(), nil::<Str>());
     let g = i64_plus(get(d.11), 1i64);

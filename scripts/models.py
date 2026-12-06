@@ -30,6 +30,10 @@ MODELS = [
     # clean node is believed, a node's readers queued only if its value
     # changed; one pass of the drain in the worst order, wanting.
     ("models/db.qnt", "sound", "push", ["pushOnce"]),
+    # Barriers (C720): the drain runs no body past a barrier value, holding
+    # what reads one, and what reads a held node; held alone, its readers
+    # not, wanting.
+    ("models/db.qnt", "sound", "barriers", ["barriersAlone"]),
 ]
 
 

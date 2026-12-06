@@ -23304,3 +23304,34 @@ The user: "let's move ahead with the implementation work" (C718's model,
   ~400), `--marks` ~310, `--marks --forms-check` ~265 (`--forms-check`
   alone was ~480). kc-steps: 0 wrong; `--marks`, `--marks-check`: 0;
   `--marks-check --forms-check`: no node not queued found not current.
+
+## C720. Barriers: the drain runs no body past kc's refused check; what reads one held (2026-12-05)
+
+The user chose "Barriers, on a branch (Recommended)" (exp/marks-barrier,
+the branch workflow's first). C719's drain crashed kc-bench's error step:
+it ran `mfacts-all` again, whose `kc-checked-types` raises the refusal
+`checked` gave; pulling, nothing past the refusal is asked.
+- **A barrier** (lib/db.kfx, `db-barrier-set!`): a node of a given query
+  whose value begins so; kc: `checked` refused (`"(refused "`). Noted at
+  each run of such a node; kept on disk (`%barriers`).
+- **Held.** Draining, a node's reads are made current in order; one that
+  is a barrier or held holds the node (`db-hold!`), and the drain neither
+  runs it nor takes it as current. Holding goes up the reverse edges: what
+  reads a held node is held (`db-all-held!`). Held is queued-like (no
+  shortcut); kept on disk (`%marks-held`).
+- **Released**: queued again (`db-queue!` on a held node), its held
+  readers with it; asked outside the drain, pulled, as before marks.
+- **The model found** (models/db.qnt, `BARRIERS`, `CASCADE`; instances
+  `barriers`, and `barriersAlone`, which must fail): readers of a held
+  node drained before it was held kept stale values the shortcuts then
+  trusted (hence the cascade); and a pull inside the drain, verifying
+  `mfacts`, ran `mfacts-all` past the refusal (the bench's crash again;
+  the model checked only bodies the drain ran itself until `stored`
+  flagged any body run so).
+- **Measured** (plain 5000, queries ms; default / `--marks` /
+  `--marks --forms-check`): body 496 / 320 / 299; error 103 / 246 / 192;
+  undo 1256 / 1277 / 210; fix-forward 1353 / 1354 / 272. No mode slower
+  than before (default does not drain; `--marks` crashed on error). Undo
+  and fix-forward under `--marks` alone re-verify the held closure, which
+  is most of the program (every form's `mfacts` reads `mfacts-all`):
+  a cutoff on release is to be measured before modelled.

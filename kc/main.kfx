@@ -786,6 +786,9 @@
                    ;; A clean node current, the database's marks (C716).
                    (marks (if (string-member? "--marks" (the (listof string acyclic) (args))) (db-marks-use! d) #u))
                    (marks-checked (if (string-member? "--marks-check" (the (listof string acyclic) (args))) (db-marks-check! d) #u))
+                   ;; The check refused a barrier (C720): the drain runs nothing
+                   ;; that reads it (what reads it would raise its refusal).
+                   (barrier (db-barrier-set! d "checked" "(refused "))
                    (guarded (kc-guard! d))
                    ;; The runtime, where not given, the one beside this kc (C447).
                    (rt (if (not (string=? rt0 ""))
