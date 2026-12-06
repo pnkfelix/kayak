@@ -23397,3 +23397,16 @@ at their word over my options to drop it): neither; "Okay".
   C5's indexes spines too. Compaction by size first. The load layer
   rewritten beside the old one, not patched; no rewrite of kc, no
   backtrack. TODO §75, S0–S5.
+
+## C723. What a save wrote, said: spines' S0 (2026-12-06)
+
+The user: "Okay" (to C722's order: the measure first). `kc --phases` says
+`kc: written: FILES files BYTES bytes` of each save (`written-said`,
+kc/main.kfx); kc-bench shows the KB after load/queries/save.
+- **Measured** (plain, `--marks`, a body edit then back, twelve runs):
+  405 KB an edit at 1000 forms, 2.05 MB at 5000 (5.07 times); every 9th
+  save (kayak-db 7's compaction) 8.3 MB and 41.6 MB, the whole database,
+  ~300 ms and ~2 s.
+- **Not yet a test**: one that fails if an edit's bytes grow with the
+  program would fail today; it comes with S3, when it can pass. Not
+  recorded in bench/kc.tsv (its columns as they were).

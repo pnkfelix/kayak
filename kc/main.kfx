@@ -213,6 +213,20 @@
                 (begin (tagcase (delete-file (car paths)) (done u #u) (gone u #u) (failed e #u))
                        (files-deleted! (cdr paths)))))))
 
+      (define-rec
+        (files-bytes (subr kfx ((listof db-file acyclic) i64) i64)
+          (lambda (fs n) (if (null? fs) n (files-bytes (cdr fs) (tagcase (car fs) (db-file (name b) (i64+ n (bytes-count b)))))))))
+
+      "With `--phases` (spines, S0: docs/research/spines.md), what a save
+       wrote: `kc: written: FILES files BYTES bytes`, on the standard error.
+       A one-form edit's should not grow with the program."
+      (define written-said (subr driving ((listof db-file acyclic)) unit)
+        (lambda (fs)
+          (if (string-member? "--phases" (the (listof string acyclic) (args)))
+              (tagcase (write-err (string-list-append (list "kc: written: " (i64->string (size fs)) " files " (i64->string (files-bytes fs 0)) " bytes\n")))
+                (done u #u) (failed e #u))
+              #u)))
+
       (define save-db (subr driving (db string) unit)
         (lambda (d dbp)
           (let ((dir (string-append dbp ".d")) (run (run-name)))
@@ -222,7 +236,8 @@
                   (tagcase (file-info dir)
                     (info x #u)
                     (failed e (begin (directories-made! dir) #u)))
-                  (files-written dbp (db-saved d kc-whose (lambda ((k sexp)) (not (or (string=? (key-query k) "asm") (string=? (key-query k) "rust")))) run))
+                  (let ((fs (db-saved d kc-whose (lambda ((k sexp)) (not (or (string=? (key-query k) "asm") (string=? (key-query k) "rust")))) run)))
+                    (begin (files-written dbp fs) (written-said fs)))
                   (collected d dbp (digits-of (string-chars (substring run 0 12)) 0)))))))
 
       (define-rec

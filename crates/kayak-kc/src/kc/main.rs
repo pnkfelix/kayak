@@ -681,6 +681,42 @@ pub mod kc_driver {
         }
     }
 
+    pub fn files_bytes(mut fs: List<kayak_rt::data::DataAt<'static, DbFile>>, mut n: i64) -> i64 {
+        loop {
+            if null_p(fs) {
+                return n;
+            } else {
+                (fs, n) = (cdr(fs), {
+                    let tagcase_ = car(fs);
+                    if DbFile::__is_DbFile(tagcase_) {
+                        let (name, b,) = DbFile::__DbFile(tagcase_);
+                        i64_plus(n, bytes_count(b))
+                    } else { kayak_rt::data::no_variant() }
+                });
+                continue;
+            }
+        }
+    }
+
+    // With `--phases` (spines, S0: docs/research/spines.md), what a save
+    // wrote: `kc: written: FILES files BYTES bytes`, on the standard error.
+    // A one-form edit's should not grow with the program.
+    pub fn written_said(fs: List<kayak_rt::data::DataAt<'static, DbFile>>) -> () {
+        if string_member_p(str_lit!("--phases"), the::<List<Str>>(args())) {
+            let tagcase_ = write_err(string_list_append(kayak_rt::heap_cons(str_lit!("kc: written: "), kayak_rt::heap_cons(i64_to_string(size(fs)), kayak_rt::heap_cons(str_lit!(" files "), kayak_rt::heap_cons(i64_to_string(files_bytes(fs, 0i64)), kayak_rt::heap_cons(str_lit!(" bytes\n"), kayak_rt::nil())))))));
+            let tag_ = kayak_rt::sum_tag(tagcase_);
+            if tag_ == const { kayak_rt::tag_hash("done") } {
+                let u: () = kayak_rt::sum_payload::<()>(tagcase_);
+                ()
+            } else if tag_ == const { kayak_rt::tag_hash("failed") } {
+                let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
+                ()
+            } else { unreachable!() }
+        } else {
+            ()
+        }
+    }
+
     pub fn save_db(d: Db, dbp: Str) -> () {
         let (dir, run) = (string_append(dbp, str_lit!(".d")), run_name());
         if i64_lt(string_length_i64(run), 13i64) {
@@ -698,9 +734,13 @@ pub mod kc_driver {
                     ()
                 } else { unreachable!() }
             };
-            files_written(dbp, db_saved(d, kc_whose(), kayak_rt::as_proc(kayak_rt::closure1s((), |(), k: kayak_rt::data::DataAt<'static, Sexp>| {
-                not((string_eq_p(key_query(k), str_lit!("asm")) || string_eq_p(key_query(k), str_lit!("rust"))))
-            })), run));
+            {
+                let fs = db_saved(d, kc_whose(), kayak_rt::as_proc(kayak_rt::closure1s((), |(), k: kayak_rt::data::DataAt<'static, Sexp>| {
+                    not((string_eq_p(key_query(k), str_lit!("asm")) || string_eq_p(key_query(k), str_lit!("rust"))))
+                })), run);
+                files_written(dbp, fs);
+                written_said(fs)
+            };
             collected(d, dbp, digits_of(string_chars(substring(run, int_lit(0), int_lit(12))), 0i64))
         }
     }

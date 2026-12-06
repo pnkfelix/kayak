@@ -233,13 +233,18 @@ def kc_step(src, db, path, exe):
 
 def phases_of(stderr):
     """kc's phases (C628, `--phases`): `load L queries Q save S` in ms, the
-    database's opening, lazy, within `load`."""
+    database's opening, lazy, within `load`; then the KB the save wrote
+    (`kc: written:`, spines S0, C723: a one-form edit's should not grow
+    with the program)."""
+    ph, kb = "-", ""
     for line in stderr.splitlines():
         if line.startswith("kc: phases:"):
             ws = line.split()[2:-1]
             d = dict(zip(ws[0::2], ws[1::2]))
-            return "%s/%s/%s" % (d.get("load", "?"), d.get("queries", "?"), d.get("save", "?"))
-    return "-"
+            ph = "%s/%s/%s" % (d.get("load", "?"), d.get("queries", "?"), d.get("save", "?"))
+        elif line.startswith("kc: written:"):
+            kb = " %dK" % (int(line.split()[4]) // 1024)
+    return ph + kb
 
 
 class Serve:
@@ -341,10 +346,10 @@ def main():
     for kind, n in [("plain", n) for n in sizes] + [(k, FAMILY_SIZE) for k in FAMILIES if k != "plain"]:
         label = str(n) if kind == "plain" else "%s-%d" % (kind, n)
         print("kc-bench: %s, %d procedures, best of %d (ms)" % (kind, n, runs))
-        print("  %-12s %8s %8s %8s %8s %7s  %-20s %-24s %s" % ("step", "kc", "serve", "+run", "Fixpt", "bodies", "load/queries/save", "beyond the need", "answers (kc / Fixpt)"))
+        print("  %-12s %8s %8s %8s %8s %7s  %-26s %-24s %s" % ("step", "kc", "serve", "+run", "Fixpt", "bodies", "load/queries/save written", "beyond the need", "answers (kc / Fixpt)"))
         for name, kc_t, link_t, ft, nb, over, kgot, fgot, need, sv_t, ph in bench(n, runs, fx, kind):
             extra = "-" if need is None else (counted(over) or "none")
-            print("  %-12s %8.1f %8.1f %8.1f %8.1f %7d  %-20s %-24s %s / %s" % (name, kc_t * 1000, sv_t * 1000, link_t * 1000,
+            print("  %-12s %8.1f %8.1f %8.1f %8.1f %7d  %-26s %-24s %s / %s" % (name, kc_t * 1000, sv_t * 1000, link_t * 1000,
                                                                             ft * 1000, nb, ph, extra, kgot, fgot))
             out.append("\t".join([commit, label, name, "%.1f" % (kc_t * 1000), "%.1f" % (sv_t * 1000), "%.1f" % (link_t * 1000), "%.1f" % (ft * 1000), str(nb), extra]))
     verdicts(out)
