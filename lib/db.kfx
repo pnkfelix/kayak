@@ -1759,6 +1759,30 @@
         (set (extract d foreign) (seg-foreign b dir n (get (extract d foreign))))
         (recs-noted! d b dir 0 (seg-count b dir) n)))))
 
+"A group's files, the newest first, without those a newer delta of it
+ says it replaces (C724: a merge's, `x` and the file's name in its first
+ line), each such old (`db-dropped`), as a whole's replaced are; up to
+ its first whole, the rest as they are."
+(define-rec
+  (where-live (subr qe (db (listof string acyclic) (listof string acyclic) (listof string acyclic)) (listof string acyclic))
+    (lambda (d gs skip acc)
+      (if (null? gs)
+          (reverse acc)
+          (let* ((t ((get (extract d reads)) (car gs)))
+                 (delta (string=? (shard-kind t) "delta"))
+                 ;; What it replaces skipped too, though it is (a merge
+                 ;; over a merge: the first's deltas are the second's too).
+                 (more (if delta
+                           (onto (map (lambda ((x string)) (substring x 1 (string-length x)))
+                                      (filter (lambda ((x string)) (db-prefix? x "x")) (shard-names t)))
+                                 skip)
+                           skip)))
+            (cond ((string-member? (car gs) skip)
+                   (begin (set (extract d dropped) (cons (car gs) (get (extract d dropped))))
+                          (where-live d (cdr gs) more acc)))
+                  (delta (where-live d (cdr gs) more (cons (car gs) acc)))
+                  (else (onto (reverse acc) gs))))))))
+
 "Shard `n` read, if the database has it and it is not yet (C472): its
  file's keys numbered, its nodes' records noted, read when asked for. A
  file not there, or not a shard's, has nothing: its numbers stay its own
@@ -1773,7 +1797,8 @@
             (shard (h where text0 next loaded dirty)
               (if loaded
                   #u
-                  (let* ((ch (chain-of d (where-files where) nil))
+                  (let* ((wl (where-live d (where-files where) nil nil))
+                         (ch (chain-of d wl nil))
                          ;; The chain's whole, read as kayak-db 6's one file was;
                          ;; its deltas laid over it after (kayak-db 7).
                          (deltas (tagcase ch (chain (ds f t r) ds)))
@@ -1789,8 +1814,8 @@
                              (segs-all-ok? deltas)
                              (null? (filter (lambda ((x string)) (and (db-prefix? x "g") (not (string-member? x names))))
                                             (tagcase ch (chain (ds f t r) r))))
-                             (segs-linear? deltas (append (reverse (chain-names (where-files where) (size deltas) nil)) (list file))))
-                        (let* ((dn (reverse (chain-names (where-files where) (size deltas) nil)))
+                             (segs-linear? deltas (append (reverse (chain-names wl (size deltas) nil)) (list file))))
+                        (let* ((dn (reverse (chain-names wl (size deltas) nil)))
                                (newest (if (null? deltas) text (car deltas)))
                                (nx (seg-next newest)))
                           (begin
@@ -1799,7 +1824,7 @@
                                                    (list (segment-opened text n #t))))
                             (chain-set! d n (append dn (list file)))))
                     (begin
-                      (if (string=? file "") #u (chain-set! d n (append (tagcase ch (chain (ds f t r) (reverse (chain-names (where-files where) (size ds) nil)))) (list file))))
+                      (if (string=? file "") #u (chain-set! d n (append (tagcase ch (chain (ds f t r) (reverse (chain-names wl (size ds) nil)))) (list file))))
                       ;; Its next place, its file's count of its keys (kayak-db 5).
                       (sm-set! d n (shard h where (if ok text (bytes-none)) (if ok (seg-next text) next) #t dirty))
                       ;; Its keys interned, its records noted (kayak-db 9).
@@ -3237,6 +3262,27 @@
   (lambda (d n)
     (ids-sorted (filter (lambda ((i i64)) (i64= (shard-of-number i) n)) (get (extract d touched))))))
 
+"A chain's deltas (C724): its files but its whole, the last."
+(define-rec
+  (chain-deltas (subr kfx ((listof string acyclic) (listof string acyclic)) (listof string acyclic))
+    (lambda (ch acc) (if (or (null? ch) (null? (cdr ch))) (reverse acc) (chain-deltas (cdr ch) (cons (car ch) acc))))))
+(define-rec
+  (chain-last (subr kfx ((listof string acyclic)) string)
+    (lambda (ch) (cond ((null? ch) "") ((null? (cdr ch)) (car ch)) (else (chain-last (cdr ch)))))))
+(define-rec
+  (files-bytes-count (subr qe (db (listof string acyclic) i64) i64)
+    (lambda (d fs n) (if (null? fs) n (files-bytes-count d (cdr fs) (i64+ n (bytes-count ((get (extract d reads)) (car fs)))))))))
+(define-rec
+  (deltas-places (subr qe (db i64 (listof string acyclic) (listof i64 acyclic)) (listof i64 acyclic))
+    (lambda (d n fs acc)
+      "The numbers of the nodes the deltas `fs` of shard `n` hold."
+      (if (null? fs)
+          acc
+          (let* ((b ((get (extract d reads)) (car fs))) (dir (seg-dir b)))
+            (deltas-places d n (cdr fs)
+                           (onto (map (lambda ((x (tupleof i64 i64))) (i64+ (i64* n shard-span) (extract x 1))) (seg-recs b dir 0 (seg-count b dir) nil))
+                                 acc)))))))
+
 (define-rec
   (shards-saved (subr qe (db (listof i64 acyclic) (subr kfx (sexp) bool) string (listof db-file acyclic) (listof db-file acyclic) (listof string acyclic))
                       (tupleof (listof db-file acyclic) (listof db-file acyclic) (listof string acyclic)))
@@ -3260,14 +3306,25 @@
                          ;; the chain is long (a compaction).
                          (put (touched-of d (car ns)))
                          (ch (chain-at d (car ns)))
-                         (delta (and (not (null? ch)) (i64> (bytes-count text) 0) (not (null? put))
-                                     (not (i64-member? (car ns) (get (extract d wholes))))
-                                     (i64< (size ch) chain-most)))
+                         (can (and (not (null? ch)) (i64> (bytes-count text) 0) (not (null? put))
+                                   (not (i64-member? (car ns) (get (extract d wholes))))))
+                         ;; The chain long: its deltas merged into one over its
+                         ;; whole (C724: the format kayak-db 7's), unless they are half its
+                         ;; size or more; then the whole written again. Their
+                         ;; cost what the edits wrote, not the database.
+                         (long (not (i64< (size ch) chain-most)))
+                         (olds (if (and can long) (chain-deltas ch nil) nil))
+                         (merge (and can long (not (null? olds))
+                                     (i64< (i64* 2 (files-bytes-count d olds 0)) (bytes-count text))))
+                         (delta (and can (or merge (not long))))
+                         (whole-file (chain-last ch))
                          ;; A delta's: the nodes put, and every place past the
-                         ;; chain's (`shard-chain`).
+                         ;; chain's (`shard-chain`); a merge's, every node its
+                         ;; deltas held too.
                          (base (chain-base d (car ns)))
                          (is (if delta
-                                 (ids-merged put (numbers-from (i64* (car ns) shard-span) base next nil) nil)
+                                 (ids-merged put (ids-merged (numbers-from (i64* (car ns) shard-span) base next nil)
+                                                             (if merge (ids-sorted (deltas-places d (car ns) olds nil)) nil) nil) nil)
                                  ;; Whole: no memo a file's last check did not use (C704).
                                  (ids-unstale d (numbers-from (i64* (car ns) shard-span) 0 next nil) nil))))
                     (tagcase (nodes-files d (car ns) is keep (not delta) (made9 nil nil nil 0 (km-none) nil 0))
@@ -3280,16 +3337,25 @@
                                (t (segment-bytes
                                     (string-list-append
                                       (list shard-head (i64->string next) " " (i64->string at) (if delta " delta" " whole")
-                                            (string-list-append (map (lambda ((x string)) (string-append " " x)) (append vs (if delta ch old))))
+                                            (string-list-append (map (lambda ((x string)) (string-append " " x)) (append vs (if delta (if merge (cons whole-file (map (lambda ((x string)) (string-append "x" x)) olds)) ch) old))))
                                             ")\n"))
                                     (reverse payload) (reverse recs) (reverse frecs)
                                     (ids-hashes d had nil)))
-                               (w (if delta
-                                      ;; The chain kept, and its values' files.
-                                      (where-of (cons file (append old (append (where-values where) vs))))
-                                      (where-of (cons file vs)))))
+                               ;; A merge's values kept: its whole's and its own;
+                               ;; the old deltas' others not named again.
+                               (wvals (if merge (filter (lambda ((x string)) (db-prefix? x "v")) (shard-names text)) nil))
+                               (w (cond (merge (where-of (cons file (cons whole-file (append wvals vs)))))
+                                        (delta
+                                         ;; The chain kept, and its values' files.
+                                         (where-of (cons file (append old (append (where-values where) vs)))))
+                                        (else (where-of (cons file vs))))))
                           (begin
-                            (chain-set! d (car ns) (if delta (cons file ch) (list file)))
+                            (chain-set! d (car ns) (cond (merge (list file whole-file)) (delta (cons file ch)) (else (list file))))
+                            (if merge
+                                (set (extract d dropped)
+                                     (onto olds (onto (filter (lambda ((x string)) (not (or (string-member? x vs) (string-member? x wvals)))) (where-values where))
+                                                      (get (extract d dropped)))))
+                                #u)
                             ;; Written whole, every node read (`nodes-files`): its
                             ;; segments not read again.
                             (if delta #u (segs-set! d (car ns) nil))

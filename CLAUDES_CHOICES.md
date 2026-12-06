@@ -23430,3 +23430,33 @@ the tests run!"; then "Yes. Stop the running test and set it up asap".
   (C277); my rule against them came from committing with `--amend -a`
   after. The work goes on now, on a branch stacked on the one being
   checked, rebased if its check fails.
+
+## C724. A long chain's deltas merged into one over its whole, not the whole rewritten (2026-12-06)
+
+Spines' S1 (docs/research/spines.md; exp/compaction-tiered, promoted
+after C725, which its check waited on). kayak-db 7 wrote a shard whole
+when its chain reached 9 files: every 9th save, the whole database, as
+kc's is one shard (`shard-span` 2^24, every node in shard 0): 8.3 MB,
+~300 ms at plain 1000; 41.6 MB, ~2 s at 5000 (C723's measure).
+- **Merged** (lib/db.kfx, `shards-saved`): the chain long, its deltas
+  merged into one delta over its whole, every node they held (their
+  records' places, `deltas-places`) and those put; the whole written
+  again only if the deltas are half its size or more. Its first line
+  names the whole beneath it (`segs-linear?` as for any delta), and the
+  deltas it replaces, each `x` and its name; their values' files not
+  its whole's nor its own old (`db-dropped`).
+- **Read** (`where-live`): a group's files without those a newer delta
+  says it replaces, and those they replace (a merge over a merge's:
+  without, a second merge's chain had the first's deltas again, the
+  union's slow path, 4 s an edit at 5000), each old; up to its first
+  whole. A replaced file is removed once not written for a minute, as a
+  whole's replaced are (a run at once may read it).
+- **Measured** (`--marks`, a body edit and back, 40 at 1000, 30 at 5000,
+  each program run): every answer right; a merge at every 9th save, its
+  bytes about a delta's (405 KB, 2.05 MB), its save as any (~6, ~33 ms);
+  no whole written after the first. The files back-dated: the next save
+  merged, the replaced removed, 58 files to 19.
+- **Checked**: corpus blessed (`db`, `db-verify`), the pre-check,
+  kc-steps `--marks-check` 0 wrong, with `--forms-check` the usual 17
+  (bodies' lists alone, C721's), the full check (in ../kayak-promote,
+  C725's gate.sh).

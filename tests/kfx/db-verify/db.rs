@@ -4609,6 +4609,40 @@ pub fn seg_scanned_x(d: Db, b: Dbytes, n: i64) -> () {
     recs_noted_x(d, b, dir, 0i64, seg_count(b, dir), n)
 }
 
+// A group's files, the newest first, without those a newer delta of it
+// says it replaces (C724: a merge's, `x` and the file's name in its first
+// line), each such old (`db-dropped`), as a whole's replaced are; up to
+// its first whole, the rest as they are.
+pub fn where_live(mut d: Db, mut gs: List<Str>, mut skip: List<Str>, mut acc: List<Str>) -> List<Str> {
+    loop {
+        if null_p(gs) {
+            return reverse(acc);
+        } else {
+            let t = (get(d.7)).call(car(gs));
+            let delta = string_eq_p(shard_kind(t), str_lit!("delta"));
+            let more = if delta {
+                onto(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: Str| {
+                    substring(x, int_lit(1), string_length(x))
+                })), filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: Str| {
+                    db_prefix_p(x, str_lit!("x"))
+                })), shard_names(t))), skip)
+            } else {
+                skip
+            };
+            if string_member_p(car(gs), skip) {
+                set(d.14, kayak_rt::heap_cons(car(gs), get(d.14)));
+                (gs, skip) = (cdr(gs), more);
+                continue;
+            } else if delta {
+                (gs, skip, acc) = (cdr(gs), more, kayak_rt::heap_cons(car(gs), acc));
+                continue;
+            } else {
+                return onto(reverse(acc), gs);
+            }
+        }
+    }
+}
+
 // Shard `n` read, if the database has it and it is not yet (C472): its
 // file's keys numbered, its nodes' records noted, read when asked for. A
 // file not there, or not a shard's, has nothing: its numbers stay its own
@@ -4625,7 +4659,8 @@ pub fn db_shard_read_x(d: Db, n: i64) -> () {
             if loaded {
                 ()
             } else {
-                let ch = chain_of(d, where_files(r#where), nil::<Bytes>());
+                let wl = where_live(d, where_files(r#where), nil::<Str>(), nil::<Str>());
+                let ch = chain_of(d, wl, nil::<Bytes>());
                 let deltas = {
                     let tagcase_ = ch;
                     if Chain::__is_Chain(tagcase_) {
@@ -4668,8 +4703,8 @@ pub fn db_shard_read_x(d: Db, n: i64) -> () {
                         let (ds, f, t, r,) = Chain::__Chain(tagcase_);
                         r
                     } else { kayak_rt::data::no_variant() }
-                })) && segs_linear_p(deltas, append(reverse(chain_names(where_files(r#where), size(deltas), nil::<Str>())), kayak_rt::heap_cons(file, kayak_rt::nil())))) {
-                    let dn = reverse(chain_names(where_files(r#where), size(deltas), nil::<Str>()));
+                })) && segs_linear_p(deltas, append(reverse(chain_names(wl, size(deltas), nil::<Str>())), kayak_rt::heap_cons(file, kayak_rt::nil())))) {
+                    let dn = reverse(chain_names(wl, size(deltas), nil::<Str>()));
                     let newest = if null_p(deltas) {
                         text
                     } else {
@@ -4687,7 +4722,7 @@ pub fn db_shard_read_x(d: Db, n: i64) -> () {
                             let tagcase_ = ch;
                             if Chain::__is_Chain(tagcase_) {
                                 let (ds, f, t, r,) = Chain::__Chain(tagcase_);
-                                reverse(chain_names(where_files(r#where), size(ds), nil::<Str>()))
+                                reverse(chain_names(wl, size(ds), nil::<Str>()))
                             } else { kayak_rt::data::no_variant() }
                         }, kayak_rt::heap_cons(file, kayak_rt::nil())))
                     };
@@ -7311,6 +7346,58 @@ pub fn touched_of(d: Db, n: i64) -> List<i64> {
     })), get(d.22)))
 }
 
+// A chain's deltas (C724): its files but its whole, the last.
+pub fn chain_deltas(mut ch: List<Str>, mut acc: List<Str>) -> List<Str> {
+    loop {
+        if (null_p(ch) || null_p(cdr(ch))) {
+            return reverse(acc);
+        } else {
+            (ch, acc) = (cdr(ch), kayak_rt::heap_cons(car(ch), acc));
+            continue;
+        }
+    }
+}
+
+pub fn chain_last(mut ch: List<Str>) -> Str {
+    loop {
+        if null_p(ch) {
+            return str_lit!("");
+        } else if null_p(cdr(ch)) {
+            return car(ch);
+        } else {
+            ch = cdr(ch);
+            continue;
+        }
+    }
+}
+
+pub fn files_bytes_count(mut d: Db, mut fs: List<Str>, mut n: i64) -> i64 {
+    loop {
+        if null_p(fs) {
+            return n;
+        } else {
+            (fs, n) = (cdr(fs), i64_plus(n, bytes_count((get(d.7)).call(car(fs)))));
+            continue;
+        }
+    }
+}
+
+/// The numbers of the nodes the deltas `fs` of shard `n` hold.
+pub fn deltas_places(mut d: Db, mut n: i64, mut fs: List<Str>, mut acc: List<i64>) -> List<i64> {
+    loop {
+        if null_p(fs) {
+            return acc;
+        } else {
+            let b = (get(d.7)).call(car(fs));
+            let dir = seg_dir(b);
+            (fs, acc) = (cdr(fs), onto(map(kayak_rt::as_proc(kayak_rt::closure1s((n,), |(n,), x: Product_11_12<i64, i64>| {
+                i64_plus(i64_star(n, shard_span()), x.0)
+            })), seg_recs(b, dir, 0i64, seg_count(b, dir), nil::<Product_11_12<i64, i64>>())), acc));
+            continue;
+        }
+    }
+}
+
 /// Each shard of `ns`: if a node of it changed, its file written anew,
 /// `gMARKHASH.RUN` (kayak-db 5: never written again, so that a run
 /// reading older files finds them as they were written), and its
@@ -7332,10 +7419,23 @@ pub fn shards_saved(mut d: Db, mut ns: List<i64>, mut keep: kayak_rt::Proc1s<'st
                     let old = where_files(r#where);
                     let put = touched_of(d, car(ns));
                     let ch = chain_at(d, car(ns));
-                    let delta = (not(null_p(ch)) && i64_gt(bytes_count(text), 0i64) && not(null_p(put)) && not(i64_member_p(car(ns), get(d.23))) && i64_lt(size(ch), chain_most()));
+                    let can = (not(null_p(ch)) && i64_gt(bytes_count(text), 0i64) && not(null_p(put)) && not(i64_member_p(car(ns), get(d.23))));
+                    let long = not(i64_lt(size(ch), chain_most()));
+                    let olds = if (can && long) {
+                        chain_deltas(ch, nil::<Str>())
+                    } else {
+                        nil::<Str>()
+                    };
+                    let merge = (can && long && not(null_p(olds)) && i64_lt(i64_star(2i64, files_bytes_count(d, olds, 0i64)), bytes_count(text)));
+                    let delta = (can && (merge || not(long)));
+                    let whole_file = chain_last(ch);
                     let base = chain_base(d, car(ns));
                     let is = if delta {
-                        ids_merged(put, numbers_from(i64_star(car(ns), shard_span()), base, next, nil::<i64>()), nil::<i64>())
+                        ids_merged(put, ids_merged(numbers_from(i64_star(car(ns), shard_span()), base, next, nil::<i64>()), if merge {
+                            ids_sorted(deltas_places(d, car(ns), olds, nil::<i64>()))
+                        } else {
+                            nil::<i64>()
+                        }, nil::<i64>()), nil::<i64>())
                     } else {
                         ids_unstale(d, numbers_from(i64_star(car(ns), shard_span()), 0i64, next, nil::<i64>()), nil::<i64>())
                     };
@@ -7352,20 +7452,44 @@ pub fn shards_saved(mut d: Db, mut ns: List<i64>, mut keep: kayak_rt::Proc1s<'st
                         }, kayak_rt::heap_cons(string_list_append(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: Str| {
                             string_append(str_lit!(" "), x)
                         })), append(vs, if delta {
-                            ch
+                            if merge {
+                                kayak_rt::heap_cons(whole_file, map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: Str| {
+                                    string_append(str_lit!("x"), x)
+                                })), olds))
+                            } else {
+                                ch
+                            }
                         } else {
                             old
                         }))), kayak_rt::heap_cons(str_lit!(")\n"), kayak_rt::nil())))))))), reverse(payload), reverse(recs), reverse(frecs), ids_hashes(d, had, nil::<i64>()));
-                        let w = if delta {
+                        let wvals = if merge {
+                            filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: Str| {
+                                db_prefix_p(x, str_lit!("v"))
+                            })), shard_names(text))
+                        } else {
+                            nil::<Str>()
+                        };
+                        let w = if merge {
+                            where_of(kayak_rt::heap_cons(file, kayak_rt::heap_cons(whole_file, append(wvals, vs))))
+                        } else if delta {
                             where_of(kayak_rt::heap_cons(file, append(old, append(where_values(r#where), vs))))
                         } else {
                             where_of(kayak_rt::heap_cons(file, vs))
                         };
-                        chain_set_x(d, car(ns), if delta {
+                        chain_set_x(d, car(ns), if merge {
+                            kayak_rt::heap_cons(file, kayak_rt::heap_cons(whole_file, kayak_rt::nil()))
+                        } else if delta {
                             kayak_rt::heap_cons(file, ch)
                         } else {
                             kayak_rt::heap_cons(file, kayak_rt::nil())
                         });
+                        if merge {
+                            set(d.14, onto(olds, onto(filter(kayak_rt::as_proc(kayak_rt::closure1s((vs, wvals,), |(vs, wvals,), x: Str| {
+                                not((string_member_p(x, vs) || string_member_p(x, wvals)))
+                            })), where_values(r#where)), get(d.14))))
+                        } else {
+                            ()
+                        };
                         if delta {
                             ()
                         } else {
