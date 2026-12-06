@@ -23665,3 +23665,49 @@ refuses, K1's half broken). Each the forms' check's (with
 - **Checked**: the pre-check, the full check (kc-parity 0 moved, kc-steps
   plain and `--marks-check` 0 wrong), kc-steps `--forms-check
   --marks-check` 0 wrong.
+
+## C735. L1: a form put in or taken out loaded alone; positions as gapped labels (2026-12-06)
+
+The user: "L1" (TODO §75). After C734 a form put in mid-file at 5000
+forms cost ~1.45 s (load ~780 ms, the general path: C698's fast path
+refused a change of the forms' count, as a form's index keyed its place
+`cpos`, its keys' `position`, and a nameless form's check key `#I`).
+- **Positions labels** (kc/front.kfx, `kc-gap`, 65536): a form's
+  `cpos` and a key's `position` its index's label when a load makes
+  every form (the general path, C698's: `cpos-renumbered!`,
+  `lsets-labels`; C698's old labels read from `fsum:PATH`); a form put in
+  locally, between its neighbours' (`labels-between`), no other's moved.
+  What reads them compares them alone (`seen`, `scope-keys`).
+- **A nameless form's check key** `#J`, `J` the nameless forms before it
+  (as `#exprN` counts expressions alone): a form put in that names
+  something moves none. `cforms:PATH`'s entries' C1 says which are
+  nameless (their count before a form its sums'); a bug of C731's found
+  so: the local path took `lsum`'s C1 (its forms' cforms) for it.
+- **`kc-load-local!`** takes a change of the forms' count: the spines
+  spliced so; `keys`, `ckeys`, `cnames` too (the last two whole yet);
+  gone forms and names unset; new names' `cname` set (by `cforms-set!`).
+  Not where a name's meaning may move: a nameless form or expression
+  put in or taken out, a name `~N`, a new name defined by another form
+  (`cname`), a region read that begins with space, or is space (the form
+  before's span would change), a gap spent; then C698's path.
+- **Measured** (the machine quiet, C734 → this; a form put in mid-file,
+  then taken out): 1000 forms ~230 → ~76 ms, 5000 ~1450 → ~263 (load
+  ~780 → ~26, queries ~610 → ~231 with C736, save ~54 → ~6): a body
+  edit's cost. kc-steps' `moves`, a form put first: `seen` no longer
+  runs again (no other label moved).
+- **Checked**: the four families' sessions as C734's (answers and
+  messages), the built entry object's text as C734's; the pre-check;
+  the full check (kc-parity 0 moved, kc-steps and `--marks-check` 0
+  wrong); kc-steps `--forms-check --marks-check` 0 wrong.
+
+## C736. `asm-entry` a root over a part a chunk (2026-12-06)
+
+Profiling C735's insert at 5000 forms: half its queries' time
+`asm-entry`, which read every key's interface, every non-procedure's
+code, every key's quotes, when the keys changed. `entry-chunk PATH CFP`
+(kc/x64.kfx), a leaf chunk of `keys:PATH`'s: its values' cells, its
+items' entry code and failures' calls, their slots' most, whether
+`%phase1-apply` is there, the scheduler's members, its quotes each once;
+`asm-entry` reads one a leaf, its text as before (quotes made unique
+across the chunks, in order; the entry object the same as C734's but its
+header's path). Rank 4 (C733), as `asm-entry`.

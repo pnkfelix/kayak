@@ -152,8 +152,10 @@ def moves():
     for (pre, mid), want, why in [(("", ""), None, "cold"),
                                   (("\n\n", ""), [], "blank lines above every form"),
                                   (("\n\n", "\n  ; a comment\n"), [], "a comment after a form"),
+                                  # (C735: positions labels, an inserted form's below the
+                                  # first's, no other moved: `seen` not again, as it was.)
                                   (("(define zz int 1)\n", "\n  ; a comment\n"),
-                                   ["asm", "asm-item", "checked", "ffiles", "l0-item", "mfacts", "seen", "seen", "seen"], "a form put first: it alone, and `seen`")]:
+                                   ["asm", "asm-item", "checked", "ffiles", "l0-item", "mfacts"], "a form put first: it alone")]:
         open(p, "w").write(MOVES % (pre, mid))
         r = run([KC, "--db", db, "--stats", "--asm", p, s])
         got = bodies_ran(r.stderr)

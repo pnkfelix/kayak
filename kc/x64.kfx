@@ -1904,33 +1904,89 @@
                    (append (map2 (lambda ((k string) (x sexp)) (if (string=? k "proc") "" (x64-part x 3))) kinds its)
                            (list (x64-quotes-text its) (x64-entry-support (x64-applies? kinds names) (x64-scheduler-proc kinds names "%adopt") (x64-scheduler-proc kinds names "%turn")) "    .section .note.GNU-stack,\"\",@progbits\n")))))))))))))
 
-    "`asm-entry PATH` (C419): the object of what is no procedure's: each
-     global's cell; `kc_entry`, which keeps the heap in `%r12` and `%r13` and
-     makes the value definitions and expressions in order; their failures'
-     calls. With each procedure's object (`x64-object-text`), what `asm`
-     writes as one file, `kc build` assembles apart."
-    (define q-asm-entry qbody
+    (hide
+      (define x64-part-str (subr kfx (sexp i64) string)
+        (lambda (x i) (tagcase (sexp-at (items x) i) (str (t f p) t) (else other ""))))
+      (define x64-part-quotes (subr kfx (sexp) (listof string acyclic))
+        (lambda (x) (tagcase (sexp-at (items x) 7) (lst (ys f l p) (map (lambda ((y sexp)) (tagcase y (str (t f2 p2) t) (else other ""))) ys)) (else other nil))))
+      (define-rec
+        (x64-parts-slots (subr kfx (sexps i64) i64)
+          (lambda (ps m)
+            (if (null? ps) m (x64-parts-slots (cdr ps) (let ((k (tagcase (sexp-at (items (car ps)) 3) (num (v f p) v) (else other (the i64 0))))) (if (i64> k m) k m)))))))
+      (define-rec
+        (x64-parts-applies? (subr kfx (sexps) bool)
+          (lambda (ps) (and (not (null? ps)) (or (sym-is? (sexp-at (items (car ps)) 4) "T") (x64-parts-applies? (cdr ps)))))))
+      (define-rec
+        (x64-parts-proc (subr kfx (sexps i64) string)
+          (lambda (ps i)
+            (if (null? ps) "" (let ((t (x64-part-str (car ps) i))) (if (string=? t "") (x64-parts-proc (cdr ps) i) t))))))
+      (define-rec
+        (x64-entry-parts (subr qe (db runner string (listof sentry acyclic) sexps) sexps)
+          (lambda (d run path ls acc)
+            (if (null? ls)
+                (reverse acc)
+                (x64-entry-parts d run path (cdr ls) (cons (db-get-data d run (key2 "entry-chunk" path (i64->string (sent-fp (car ls))))) acc))))))
+      "Every quote's data of a chunk's keys, each once, in order (as
+       `x64-quotes-list-text`'s)."
+      (define x64-quotes-list (subr kfx ((listof string acyclic) sexps) (listof string acyclic))
+        (lambda (kinds qs)
+          (x64-unique (concat (map (lambda ((q sexp))
+                                     (tagcase q
+                                       (lst (ys f l p) (map (lambda ((y sexp)) (tagcase y (str (t f2 p2) t) (else other ""))) ys))
+                                       (else other nil)))
+                                   qs))
+                      (fm-none) nil))))
+
+    "`entry-chunk PATH CFP` (C736): what `asm-entry` takes of a leaf chunk
+     of `keys:PATH` (its keys' interfaces, the items that are no
+     procedure's, every key's quotes): `(CELLS CODE FAILS SLOTS APPLIES
+     ADOPT TURN (QUOTE ...))`, the values' cells, those items' code and
+     failures' calls in order, their slots' most, whether `%phase1-apply`
+     is a procedure of it, the scheduler's members it has, its quotes each
+     once. Its chunk read as it is (content addressed)."
+    (define q-entry-chunk dbody
       (lambda (d run path a-key)
-        (let* ((keys (kc-keys d run path))
+        (let* ((keys (map sent-rest (spine-chunk d (kc-keys-spine path) (string->i64-db a-key))))
                (ifs (kc-items-of d run "interface" path keys))
                (kinds (map item-kind ifs))
                (names (map item-name ifs))
                (rest (x64-not-procs keys kinds nil))
                (its (kc-items-of d run "asm-item" path rest))
-               ;; Every item's quotes, the procedures' too, which their objects
-               ;; name (C611): each its `asm-quotes`, not its code.
-               (quotes (x64-quotes-list-text (kc-items-of d run "asm-quotes" path keys)))
-               (frame (x64-frame (x64-max-slots (filter (lambda ((x sexp)) (i64> (x64-slots-of x) -1)) its) 0))))
+               (qs (kc-items-of d run "asm-quotes" path keys)))
+          (lst (list (str (string-list-append (map2 (lambda ((k string) (n string)) (if (string=? k "value") (x64-cell n) "")) kinds names)) "" 0)
+                     (str (string-list-append (map (lambda ((x sexp)) (x64-part x 2)) its)) "" 0)
+                     (str (string-list-append (map (lambda ((x sexp)) (x64-part x 3)) its)) "" 0)
+                     (num (x64-max-slots (filter (lambda ((x sexp)) (i64> (x64-slots-of x) -1)) its) 0) "" 0)
+                     (sym (if (x64-applies? kinds names) "T" "F") "" 0)
+                     (str (x64-scheduler-proc kinds names "%adopt") "" 0)
+                     (str (x64-scheduler-proc kinds names "%turn") "" 0)
+                     (lst (map (lambda ((q string)) (str q "" 0)) (x64-quotes-list kinds qs)) "" 0 0))
+               "" 0 0))))
+
+    "`asm-entry PATH` (C419): the object of what is no procedure's: each
+     global's cell; `kc_entry`, which keeps the heap in `%r12` and `%r13` and
+     makes the value definitions and expressions in order; their failures'
+     calls. With each procedure's object (`x64-object-text`), what `asm`
+     writes as one file, `kc build` assembles apart. Made of a part a leaf
+     chunk of `keys:PATH` (`entry-chunk`, C736), so that a form put in or
+     taken out makes one part again, not every form's read."
+    (define q-asm-entry qbody
+      (lambda (d run path a-key)
+        (let* ((parts (x64-entry-parts d run path (kc-key-leaves d run path) nil))
+               (frame (x64-frame (x64-parts-slots parts 0))))
           (string-list-append
             (append (list "# Made by kc (docs/research/kc.md) from " path ".\n    .bss\n    .p2align 3\nkc_cells_lo:\n")
-             (append (map2 (lambda ((k string) (n string)) (if (string=? k "value") (x64-cell n) "")) kinds names)
+             (append (map (lambda ((x sexp)) (x64-part-str x 0)) parts)
               (append (list "kc_cells_hi:\n    .text\n    .globl kc_entry\nkc_entry:\n    pushq %r15\n    pushq %r14\n    pushq %r13\n    pushq %r12\n    movq %rdi, %r12\n    movq %rsi, %r13\n    movq %rdx, %r15\n"
                             "    call kc_gc_init\n    subq $" (i64->string frame) ", %rsp\n" (x64-frame-zeroed frame 0 nil)
                             "    movq %rsp, 672(%r15)\n")
-               (append (map (lambda ((x sexp)) (x64-part x 2)) its)
+               (append (map (lambda ((x sexp)) (x64-part-str x 1)) parts)
                 (append (list "    movq %r12, 680(%r15)\n" "    addq $" (i64->string frame) ", %rsp\n    popq %r12\n    popq %r13\n    popq %r14\n    popq %r15\n    ret\n")
-                 (append (map (lambda ((x sexp)) (x64-part x 3)) its)
-                         (list quotes (x64-entry-support (x64-applies? kinds names) (x64-scheduler-proc kinds names "%adopt") (x64-scheduler-proc kinds names "%turn")) "    .section .note.GNU-stack,\"\",@progbits\n")))))))))))
+                 (append (map (lambda ((x sexp)) (x64-part-str x 2)) parts)
+                         (list (string-list-append (x64-unique (concat (map x64-part-quotes parts)) (fm-none) nil))
+                               (x64-entry-support (x64-parts-applies? parts)
+                                                  (x64-parts-proc parts 5) (x64-parts-proc parts 6))
+                               "    .section .note.GNU-stack,\"\",@progbits\n")))))))))))
 
     "A procedure's object's assembly (C419), of its `asm-item`."
     (define x64-object-text (subr kfx (sexp) string)

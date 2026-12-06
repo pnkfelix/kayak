@@ -689,11 +689,12 @@
                           (db-set! d (key2 "form" path k) (kc-datum (second x)) 0)
                           (db-set! d (key2 "lform" path k) (kc-located-short (second x)) 0))
                         #u)
-                    (if (or (null? was) (not (i64= (fsum-num (car was) 1) at)))
-                        (db-set! d (key2 "position" path k) (i64->string at) 0)
+                    ;; Its position a label (C735), its index's.
+                    (if (or (null? was) (not (i64= (fsum-num (car was) 1) (i64* at kc-gap))))
+                        (db-set! d (key2 "position" path k) (i64->string (i64* at kc-gap)) 0)
                         #u)
                     (kc-set-forms! d path (cdr keyed) (i64+ at 1) (if (null? ahead) old (cdr ahead)) all
-                                   (cons (lst (list (str k "" 0) (num at "" 0) (num fp "" 0)) "" 0 0) acc))))))))
+                                   (cons (lst (list (str k "" 0) (num (i64* at kc-gap) "" 0) (num fp "" 0)) "" 0 0) acc))))))))
 
       (define-rec
         (kc-unset-forms! (subr qe (db string (listof string acyclic)) unit)
@@ -1742,8 +1743,12 @@
      the files `loaded` too, whose nodes a program's forms have."
     (define-rec
   (kc-keys-of (subr kfx (sexps i64 (listof string acyclic)) (listof string acyclic))
-    (lambda (forms i acc)
-      (if (null? forms) (reverse acc) (kc-keys-of (cdr forms) (i64+ i 1) (cons (extract (kc-check-key (car forms) i) 1) acc))))))
+    (lambda (forms j acc)
+      "The forms' check keys, `j` the nameless forms' count before them."
+      (if (null? forms)
+          (reverse acc)
+          (let ((kn (kc-check-key (car forms) j)))
+            (kc-keys-of (cdr forms) (if (null? (extract kn 2)) (i64+ j 1) j) (cons (extract kn 1) acc)))))))
 
 (define-rec
   (kc-unset-cnames! (subr qe (db string (listof string acyclic)) unit)
@@ -1751,35 +1756,46 @@
       (if (null? ns) #u (begin (db-set! d (key2 "cname" path (car ns)) "" 0) (kc-unset-cnames! d path (cdr ns)))))))
 
 "The check's key of a form (C711): the first name it defines, as its
- text says (`defined-names`), else `#I`, its place (C714: a body edited
- keeps it); its names, none of a form not one item."
+ text says (`defined-names`), else `#J`, `j` the count of the forms before
+ it that define none (C735: a form put in that defines a name moves no
+ other's key; C714: a body edited keeps it); its names, none of a form
+ not one item."
 (define kc-check-key (subr kfx (sexp i64) (tupleof string (listof string acyclic)))
-  (lambda (f i)
+  (lambda (f j)
     (let* ((ys (import-items (list f)))
            (ns (if (and (not (null? ys)) (null? (cdr ys))) (with incremental-check (defined-names (car ys))) nil)))
-      (tuple (if (null? ns) (string-append "#" (i64->string i)) (car ns)) ns))))
+      (tuple (if (null? ns) (string-append "#" (i64->string j)) (car ns)) ns))))
+
+"Positions as labels (C735): a form's (`cpos`) and a key's (`position`)
+ its index times this, made anew so whole by a load of every form; one
+ put in by an edit between its neighbours', no other's moved. What reads
+ them compares them alone."
+(define kc-gap i64 65536)
 
 "A form's keys for the check as queries a form (C711): `ck PATH K` its
- fingerprint, `cpos PATH K` its place, and `cname PATH NAME` of each name
- it defines, its key: each set where new."
-(define kc-set-ckeys! (subr qe (db string sexp i64 i64) unit)
-  (lambda (d path f fp i)
-    (let* ((kn (kc-check-key f i)) (k (extract kn 1)))
+ fingerprint, `cpos PATH K` its place (`pos`, a label, C735; -2, as it
+ was), and `cname PATH NAME` of each name it defines, its key: each set
+ where new. `j`, the nameless forms before it; the count after it given
+ back."
+(define kc-set-ckeys! (subr qe (db string sexp i64 i64 i64) i64)
+  (lambda (d path f fp pos j)
+    (let* ((kn (kc-check-key f j)) (k (extract kn 1)))
       (begin
         (db-set! d (key2 "ck" path k) (i64->string fp) 0)
-        (db-set! d (key2 "cpos" path k) (i64->string i) 0)
+        (if (i64= pos -2) #u (db-set! d (key2 "cpos" path k) (i64->string pos) 0))
         ;; Its facts' file, `%form:X` (C717): the key of the form whose
         ;; facts are of it, for `index` and `mfacts` to read that form's.
         (db-set! d (key2 "cfile" path (datum-file (kc-unlocated (kc-located-short-datum f)))) k 0)
-        (kc-set-cnames! d path (extract kn 2) k)))))
+        (kc-set-cnames! d path (extract kn 2) k)
+        (if (null? (extract kn 2)) (i64+ j 1) j)))))
 (define-rec
   (kc-set-cnames! (subr qe (db string (listof string acyclic) string) unit)
     (lambda (d path ns k)
       (if (null? ns) #u (begin (db-set! d (key2 "cname" path (car ns)) k 0) (kc-set-cnames! d path (cdr ns) k))))))
 
 (define-rec
-      (kc-set-cforms! (subr qe (db string sexps i64 sexps sexps) sexps)
-        (lambda (d path forms i old acc)
+      (kc-set-cforms! (subr qe (db string sexps i64 i64 sexps sexps) sexps)
+        (lambda (d path forms i j old acc)
           "Form `i` and those after it, each its located datum (C662), as
            `cform PATH I` (C686), `old` the last load's fingerprints from `i`
            on: one of the fingerprint it had not set, nor its node looked
@@ -1796,8 +1812,9 @@
                       #u
                       (db-set-data-fp! d (key2 "cform" path (i64->string fp)) (kc-located-short-datum (car forms)) fp 0))
                   (db-fresh-put! d fp (car forms))
-                  (kc-set-ckeys! d path (car forms) fp i)
-                  (kc-set-cforms! d path (cdr forms) (i64+ i 1) (if (null? old) nil (cdr old))
+                  ;; Its place a label (C735), its index's; the nameless before it, `j`.
+                  (kc-set-cforms! d path (cdr forms) (i64+ i 1) (kc-set-ckeys! d path (car forms) fp (i64* i kc-gap) j)
+                                  (if (null? old) nil (cdr old))
                                   (cons (num fp "" 0) acc))))))))
 
     "The program's keys as a spine (docs/research/spines.md, S3; C727),
@@ -1825,11 +1842,21 @@
     (define cforms-spine (subr kfx (string) string) (lambda (path) (string-append "cforms:" path)))
     (define fsum-spine (subr kfx (string) string) (lambda (path) (string-append "fsum:" path)))
     (define num-of (subr kfx (sexp) i64) (lambda (x) (tagcase x (num (v f p) v) (else other (the i64 0)))))
-    (define kc-cforms-set! (subr qe (db string sexps) unit)
-      (lambda (d path fps)
+    "A `cform`'s entry: its fingerprint, C1 1 if its check key is a
+     nameless form's (`#J`, C735: their count before a form its own key's)."
+    (define cform-entry (subr kfx (i64 string) sentry)
+      (lambda (fp ck) (sentry fp 1 0 0 (if (has-prefix? ck "#") (the i64 1) (the i64 0)) 0 "")))
+    (define-rec
+      (cform-entries (subr kfx (sexps (listof string acyclic) (listof sentry acyclic)) (listof sentry acyclic))
+        (lambda (fps cks acc)
+          (if (null? fps)
+              (reverse acc)
+              (cform-entries (cdr fps) (if (null? cks) nil (cdr cks)) (cons (cform-entry (num-of (car fps)) (if (null? cks) "" (car cks))) acc))))))
+    (define kc-cforms-set! (subr qe (db string sexps (listof string acyclic)) unit)
+      (lambda (d path fps cks)
         (let ((name (cforms-spine path)))
           (begin
-            (if (i64>= (spine-splice! d name 0 (spine-size d name) (map (lambda ((x sexp)) (sentry (num-of x) 1 0 0 0 0 "")) fps)) 0) #u #u)
+            (if (i64>= (spine-splice! d name 0 (spine-size d name) (cform-entries fps cks nil)) 0) #u #u)
             (db-set-data! d (key1 "checks" path) (lst (list (num (size fps) "" 0) (num (spine-root-fp d name) "" 0)) "" 0 0) 0)))))
     "The `cform`s' fingerprints, as `checks`' were: `(num FP)` each."
     (define kc-cforms-fps (subr qe (db string) sexps)
@@ -1879,7 +1906,7 @@
                 (let* ((n (db-node d (key1 "checks" path)))
                        (was (if (null? n) nil (items (db-node-data d (car n)))))
                        (old (if (and (not (null? was)) (tagcase (car was) (num (v f p) #t) (else other #f))) (kc-cforms-fps d path) nil))
-                       (fps (kc-set-cforms! d path forms 0 old nil))
+                       (fps (kc-set-cforms! d path forms 0 0 old nil))
                        ;; Every name the forms define (C711), a name no longer
                        ;; defined its `cname` emptied.
                        (names (concat (map (lambda ((f sexp)) (extract (kc-check-key f 0) 2)) forms)))
@@ -1892,7 +1919,7 @@
                     (kc-unset-cnames! d path gone)
                     (db-set! d (key1 "cnames" path) (words-of names) 0)
                     (db-set! d (key1 "ckeys" path) (words-of cks) 0)
-                    (kc-cforms-set! d path fps))))
+                    (kc-cforms-set! d path fps cks))))
             ;; Each form's inputs, where its summary changed (C665).
             ;; The last summaries as data (C685: as their bytes, read back).
             (let ((all (kc-fsum-all d path)))
@@ -2173,6 +2200,42 @@
                    (let ((r (lsets-of (lent-keys (car post)) nil k acc))) (lsets-all pre mid (cdr post) (extract r 2) (extract r 1))))
                   (else (reverse acc))))))
 
+      (define-rec
+        (fsum-maps (subr kfx ((listof sentry acyclic) fmap fmap) (tupleof fmap fmap))
+          (lambda (xs fps ats)
+            "Entries `KEY AT FP`: each key's fingerprint, and its position and one."
+            (if (null? xs)
+                (tuple fps ats)
+                (let ((ws (text-split (sent-rest (car xs)) #\space)))
+                  (fsum-maps (cdr xs)
+                             ((with queries fmap-put) fps (car ws) (string->i64 (car (cdr (cdr ws)))))
+                             ((with queries fmap-put) ats (car ws) (i64+ (string->i64 (car (cdr ws))) 1))))))))
+      (define-rec
+        (lsets-labels (subr kfx ((listof lset acyclic) i64 (listof i64 acyclic)) (listof i64 acyclic))
+          (lambda (ss i acc)
+            "Each key's position as a label (C735), its index's, a `define-rec`'s
+             member after the first at the one before's."
+            (if (null? ss)
+                (reverse acc)
+                (tagcase (car ss)
+                  (lset (k same fp ds)
+                    (let ((at (if same (i64- i 1) i)))
+                      (lsets-labels (cdr ss) (i64+ at 1) (cons (i64* at kc-gap) acc)))))))))
+      (define-rec
+        (cpos-renumbered! (subr qe (db string (listof string acyclic) i64) unit)
+          (lambda (d path ks i)
+            "Each check key's place its index's label (C735: a load that makes
+             every form so, the labels an edit put between others made anew)."
+            (if (null? ks)
+                #u
+                (begin (db-set! d (key2 "cpos" path (car ks)) (i64->string (i64* i kc-gap)) 0)
+                       (cpos-renumbered! d path (cdr ks) (i64+ i 1)))))))
+      (define-rec
+        (nameless-count (subr kfx ((listof string acyclic) i64 i64) i64)
+          (lambda (ks n acc)
+            "Of the first `n` check keys, the nameless forms' (`#J`)."
+            (if (or (null? ks) (i64<= n 0)) acc (nameless-count (cdr ks) (i64- n 1) (if (has-prefix? (car ks) "#") (i64+ acc 1) acc))))))
+
       "The last load's keys: each key's fingerprint, and its position and
        one (`fmap`s, 0 none)."
       (define-rec
@@ -2196,17 +2259,17 @@
                   (else (lsets-as-were? (cdr ss) fps))))))
 
       (define-rec
-        (lsets-set! (subr qe (db string (listof lset acyclic) i64 fmap fmap sexps) sexps)
-          (lambda (d path ss i fps ats acc)
+        (lsets-set! (subr qe (db string (listof lset acyclic) (listof i64 acyclic) fmap fmap sexps) sexps)
+          (lambda (d path ss labels fps ats acc)
             "As `kc-set-forms!`, of keys whose last fingerprints and positions
-             are `fps` and `ats`: a form made, its `form` and `lform` if its
-             fingerprint is new; each its position if it moved. The summary
-             (`fsum PATH`) given back."
-            (if (null? ss)
+             are `fps` and `ats` (a label and one, C735): a form made, its
+             `form` and `lform` if its fingerprint is new; each its position,
+             `labels`', if it moved. The summary (`fsum PATH`) given back."
+            (if (or (null? ss) (null? labels))
                 (reverse acc)
                 (tagcase (car ss)
                   (lset (k same fp ds)
-                    (let ((at (if same (i64- i 1) i)))
+                    (let ((at (car labels)))
                       (begin
                         (if (and (not (null? ds)) (not (i64= ((with queries fmap-get) fps k) fp)))
                             (begin
@@ -2216,30 +2279,30 @@
                         (if (not (i64= ((with queries fmap-get) ats k) (i64+ at 1)))
                             (db-set! d (key2 "position" path k) (i64->string at) 0)
                             #u)
-                        (lsets-set! d path (cdr ss) (i64+ at 1) fps ats
+                        (lsets-set! d path (cdr ss) (cdr labels) fps ats
                                     (cons (lst (list (str k "" 0) (num at "" 0) (num fp "" 0)) "" 0 0) acc))))))))))
 
       (define-rec
         (cforms-set! (subr qe (db string (listof lmade acyclic) i64 (listof i64 acyclic)) unit)
-          (lambda (d path ms i old)
-            "Each made form's `cform`s from index `i`, `old` the last
-             fingerprints there: set where new (`kc-set-cforms!`), each kept
-             for the check as made (`db-fresh-put!`)."
+          (lambda (d path ms j old)
+            "Each made form's `cform`s, `j` the nameless forms before them, `old`
+             the last fingerprints there: set where new (`kc-set-cforms!`),
+             each kept for the check as made (`db-fresh-put!`); their places
+             (`cpos`) as they were (C735: set by the caller, if new)."
             (if (null? ms)
                 #u
                 (tagcase (car ms)
-                  (lmade (e rs xs) (cforms-set-each! d path ms rs (lent-cfps e) i old))))))
+                  (lmade (e rs xs) (cforms-set-each! d path ms rs (lent-cfps e) j old))))))
         (cforms-set-each! (subr qe (db string (listof lmade acyclic) sexps (listof i64 acyclic) i64 (listof i64 acyclic)) unit)
-          (lambda (d path ms rs fps i old)
+          (lambda (d path ms rs fps j old)
             (if (null? rs)
-                (cforms-set! d path (cdr ms) i old)
+                (cforms-set! d path (cdr ms) j old)
                 (begin
                   (if (and (not (null? old)) (i64= (car old) (car fps)))
                       #u
                       (db-set-data-fp! d (key2 "cform" path (i64->string (car fps))) (kc-located-short-datum (car rs)) (car fps) 0))
                   (db-fresh-put! d (car fps) (car rs))
-                  (kc-set-ckeys! d path (car rs) (car fps) i)
-                  (cforms-set-each! d path ms (cdr rs) (cdr fps) (i64+ i 1) (if (null? old) nil (cdr old))))))))
+                  (cforms-set-each! d path ms (cdr rs) (cdr fps) (kc-set-ckeys! d path (car rs) (car fps) -2 j) (if (null? old) nil (cdr old))))))))
 
       (define-rec
         (lents-drop-fps (subr kfx ((listof i64 acyclic) i64) (listof i64 acyclic))
@@ -2311,15 +2374,15 @@
        `cform` at another index)."
       (define-rec
         (made-ckeys (subr kfx ((listof lmade acyclic) i64 (listof string acyclic)) (listof string acyclic))
-          (lambda (ms i acc)
-            "The check's keys of the forms made, from place `i`, in order."
+          (lambda (ms j acc)
+            "The check's keys of the forms made, in order, `j` the nameless
+             forms before them (C735)."
             (if (null? ms)
                 (reverse acc)
                 (tagcase (car ms)
-                  (lmade (e rs xs) (made-ckeys (cdr ms) (i64+ i (size rs)) (onto (reverse (rs-ckeys rs i nil)) acc)))))))
-        (rs-ckeys (subr kfx (sexps i64 (listof string acyclic)) (listof string acyclic))
-          (lambda (rs i acc)
-            (if (null? rs) (reverse acc) (rs-ckeys (cdr rs) (i64+ i 1) (cons (extract (kc-check-key (car rs) i) 1) acc))))))
+                  (lmade (e rs xs) (made-ckeys (cdr ms) (i64+ j (rs-nameless rs 0)) (onto (reverse (kc-keys-of rs j nil)) acc)))))))
+        (rs-nameless (subr kfx (sexps i64) i64)
+          (lambda (rs n) (if (null? rs) n (rs-nameless (cdr rs) (if (null? (extract (kc-check-key (car rs) 0) 2)) (i64+ n 1) n))))))
 
       (define-rec
         (lents-names-drop (subr kfx ((listof string acyclic) i64) (listof string acyclic))
@@ -2329,7 +2392,8 @@
           (let* ((ents (onto pre (onto (map lmade-ent made) post)))
                  (sets (lsets-all pre made post 0 nil))
                  (olds (lsets-all old nil nil 0 nil))
-                 (ok (old-keyed olds 0 (fm-none) (fm-none)))
+                 ;; The last load's fingerprints and labels (C735), as it set them.
+                 (ok (fsum-maps (spine-all d (fsum-spine path)) (fm-none) (fm-none)))
                  (cfps (lents-cfps ents))
                  (ocfps (lents-cfps old)))
             (if (or (not (lsets-as-were? sets (extract ok 1)))
@@ -2344,19 +2408,23 @@
                     ;; Its places `lsum:PATH`'s (C729: `kc-placed`, a refusal's
                     ;; message alone, reads them there).
                     (db-set! d (key1 "fplaces" path) "" 0)
-                    (cforms-set! d path made (lents-sum pre 0) (lents-drop-fps ocfps (lents-sum pre 0)))
                     ;; The check's keys (C714): the last load's, but those of the
                     ;; forms made, which are as many, or more at the end.
                     (let* ((cn (db-node d (key1 "ckeys" path)))
                            (oks (if (null? cn) nil (filter (lambda ((k string)) (not (string=? k ""))) (text-split (node-value d (car cn)) #\space))))
-                           (npre (lents-sum pre 0)))
-                      (db-set! d (key1 "ckeys" path)
-                               (words-of (onto (lents-names-drop (reverse (lents-names-drop (reverse oks) (i64- (size oks) npre))) 0)
-                                               (onto (made-ckeys made npre nil)
-                                                     (lents-names-drop oks (i64- (size oks) (lents-sum post 0))))))
-                               0))
-                    (kc-cforms-set! d path (map (lambda ((c i64)) (num c "" 0)) cfps))
-                    (kc-fsum-set! d path (lsets-set! d path sets 0 (extract ok 1) (extract ok 2) nil))
+                           (npre (lents-sum pre 0))
+                           (j0 (nameless-count oks npre 0))
+                           (cks (onto (lents-names-drop (reverse (lents-names-drop (reverse oks) (i64- (size oks) npre))) 0)
+                                      (onto (made-ckeys made j0 nil)
+                                            (lents-names-drop oks (i64- (size oks) (lents-sum post 0)))))))
+                      (begin
+                        (cforms-set! d path made j0 (lents-drop-fps ocfps npre))
+                        (db-set! d (key1 "ckeys" path) (words-of cks) 0)
+                        ;; Every form's place its index's (C735), as a load of
+                        ;; every form makes them.
+                        (cpos-renumbered! d path cks 0)
+                        (kc-cforms-set! d path (map (lambda ((c i64)) (num c "" 0)) cfps) cks)))
+                    (kc-fsum-set! d path (lsets-set! d path sets (lsets-labels sets 0 nil) (extract ok 1) (extract ok 2) nil))
                     ;; Those gone, by a set (C728: a list's search each, quadratic, 15%
                     ;; of an edit at 5000 forms).
                     (kc-unset-forms! d path (let ((kn (nset-of keys))) (filter (lambda ((k string)) (not (in-nset? k kn))) okeys)))
@@ -2378,7 +2446,7 @@
                 (tagcase (car ss)
                   (lset (k same fp ds)
                     (let ((at (if same (i64- i 1) i)))
-                      (fsum-of (cdr ss) (i64+ at 1) (cons (lst (list (str k "" 0) (num at "" 0) (num fp "" 0)) "" 0 0) acc)))))))))
+                      (fsum-of (cdr ss) (i64+ at 1) (cons (lst (list (str k "" 0) (num (i64* at kc-gap) "" 0) (num fp "" 0)) "" 0 0) acc)))))))))
 
       (define lent-shifted (subr kfx (lent i64 i64) lent)
         (lambda (e dp dl) (tagcase e (lent (b k s l cs ks) (lent b k (i64+ s dp) (i64+ l dl) cs ks)))))
@@ -2468,16 +2536,6 @@
                 (let ((k (car (text-split (sent-rest (car xs)) #\space))))
                   (if (has-prefix? k "#expr") (string->i64 (substring k 5 (string-length k))) (fsum-k-of (cdr xs))))))))
       (define-rec
-        (fsum-maps (subr kfx ((listof sentry acyclic) fmap fmap) (tupleof fmap fmap))
-          (lambda (xs fps ats)
-            "Entries `KEY AT FP`: each key's fingerprint, and its position and one."
-            (if (null? xs)
-                (tuple fps ats)
-                (let ((ws (text-split (sent-rest (car xs)) #\space)))
-                  (fsum-maps (cdr xs)
-                             ((with queries fmap-put) fps (car ws) (string->i64 (car (cdr (cdr ws)))))
-                             ((with queries fmap-put) ats (car ws) (i64+ (string->i64 (car (cdr ws))) 1))))))))
-      (define-rec
         (lents-made-entries (subr kfx ((listof lent acyclic) i64 i64 (listof sentry acyclic)) (listof sentry acyclic))
           (lambda (es end eline acc)
             "`lsum:PATH`'s entries of `es`, the last's span to `end` (at line
@@ -2502,6 +2560,99 @@
           (lambda (xs which acc)
             (if (null? xs) acc (sentries-sum (cdr xs) which (i64+ acc (if (i64= which 1) (sent-c1 (car xs)) (sent-c2 (car xs)))))))))
 
+      (define-rec
+        (labels-from (subr kfx (i64 i64 i64 i64 (listof i64 acyclic)) (listof i64 acyclic))
+          (lambda (prev step i m acc)
+            (if (i64> i m) (reverse acc) (labels-from prev step (i64+ i 1) m (cons (i64+ prev (i64* step i)) acc))))))
+      "`m` labels strictly between `prev` and `next`, evenly; `()` if there
+       is no room (C735: then a load of every form makes them anew)."
+      (define labels-between (subr kfx (i64 i64 i64) (listof i64 acyclic))
+        (lambda (prev next m)
+          (let ((step (i64-quotient (i64- next prev) (i64+ m 1))))
+            (if (i64< step 1) nil (labels-from prev step 1 m nil)))))
+      (define-rec
+        (labels-shared (subr kfx ((listof lset acyclic) (listof i64 acyclic) i64 (listof i64 acyclic)) (listof i64 acyclic))
+          (lambda (ss ls last acc)
+            "Each key's label, a `define-rec`'s member after the first the one
+             before's, the rest `ls` in turn."
+            (if (null? ss)
+                (reverse acc)
+                (tagcase (car ss)
+                  (lset (k same fp ds)
+                    (if (or same (null? ls))
+                        (labels-shared (cdr ss) ls last (cons last acc))
+                        (labels-shared (cdr ss) (cdr ls) (car ls) (cons (car ls) acc)))))))))
+      (define-rec
+        (lsets-fresh (subr kfx ((listof lset acyclic) i64) i64)
+          (lambda (ss n) (if (null? ss) n (lsets-fresh (cdr ss) (tagcase (car ss) (lset (k same fp ds) (if same n (i64+ n 1)))))))))
+      (define-rec
+        (words-take (subr kfx ((listof string acyclic) i64 (listof string acyclic)) (listof string acyclic))
+          (lambda (xs n acc) (if (or (i64<= n 0) (null? xs)) (reverse acc) (words-take (cdr xs) (i64- n 1) (cons (car xs) acc)))))
+        (words-drop (subr kfx ((listof string acyclic) i64) (listof string acyclic))
+          (lambda (xs n) (if (or (i64<= n 0) (null? xs)) xs (words-drop (cdr xs) (i64- n 1))))))
+      (define words-spliced (subr kfx ((listof string acyclic) i64 i64 (listof string acyclic)) (listof string acyclic))
+        (lambda (xs i k ys) (onto (words-take xs i nil) (onto ys (words-drop xs (i64+ i k))))))
+      (define-rec
+        (count-nameless (subr kfx ((listof string acyclic) i64) i64)
+          (lambda (ks n) (if (null? ks) n (count-nameless (cdr ks) (if (has-prefix? (car ks) "#") (i64+ n 1) n))))))
+      (define nameless-base? (subr kfx (string) bool) (lambda (b) (has-prefix? b "#")))
+      (define-rec
+        (names-made (subr kfx ((listof string acyclic) (listof string acyclic) (listof string acyclic)) (listof string acyclic))
+          (lambda (bases onameless acc)
+            "The made forms' names: a name its base; a nameless form's the
+             one it replaces, in turn (their bases the same)."
+            (cond ((null? bases) (reverse acc))
+                  ((and (nameless-base? (car bases)) (not (null? onameless)))
+                   (names-made (cdr bases) (cdr onameless) (cons (car onameless) acc)))
+                  (else (names-made (cdr bases) onameless (cons (car bases) acc)))))))
+      (define-rec
+        (strings-same? (subr kfx ((listof string acyclic) (listof string acyclic)) bool)
+          (lambda (a b)
+            (cond ((null? a) (null? b)) ((null? b) #f) ((string=? (car a) (car b)) (strings-same? (cdr a) (cdr b))) (else #f)))))
+      (define-rec
+        (any-tilde? (subr kfx ((listof string acyclic)) bool)
+          (lambda (ns) (and (not (null? ns)) (or (i64>= (kc-search (car ns) "~" 0) 0) (any-tilde? (cdr ns)))))))
+      (define-rec
+        (names-distinct? (subr kfx ((listof string acyclic) (listof string acyclic)) bool)
+          (lambda (ns seen)
+            (cond ((null? ns) #t) ((string-member? (car ns) seen) #f) (else (names-distinct? (cdr ns) (cons (car ns) seen)))))))
+      (define-rec
+        (names-free? (subr qe (db string (listof string acyclic) nset) bool)
+          (lambda (d path ns olds)
+            "Whether each of `ns` is one of the forms replaced, or defined by
+             no other form (`cname`)."
+            (cond ((null? ns) #t)
+                  ((nameless-base? (car ns)) (names-free? d path (cdr ns) olds))
+                  ((in-nset? (car ns) olds) (names-free? d path (cdr ns) olds))
+                  (else (let ((cn (db-node d (key2 "cname" path (car ns)))))
+                          (and (or (null? cn) (string=? (node-value d (car cn)) ""))
+                               (names-free? d path (cdr ns) olds))))))))
+      (define-rec
+        (cpos-set-all! (subr qe (db string (listof string acyclic) (listof i64 acyclic)) unit)
+          (lambda (d path ks ls)
+            (if (or (null? ks) (null? ls)) #u
+                (begin (db-set! d (key2 "cpos" path (car ks)) (i64->string (car ls)) 0) (cpos-set-all! d path (cdr ks) (cdr ls)))))))
+      (define cpos-of (subr qe (db string string) i64)
+        (lambda (d path k)
+          (let ((n (db-node d (key2 "cpos" path k)))) (if (null? n) (the i64 0) (string->i64 (node-value d (car n)))))))
+      (define fsum-at (subr kfx (sentry) i64) (lambda (e) (string->i64 (car (cdr (text-split (sent-rest e) #\space))))))
+      (define fsum-key (subr kfx (sentry) string) (lambda (e) (car (text-split (sent-rest e) #\space))))
+      "The sums of spine `name`'s entries before `i` (its size: all)."
+      (define spine-before (subr qe (db string i64) spos)
+        (lambda (d name i)
+          (if (i64<= i 0)
+              (spos 0 0 0 0 0)
+              (let ((e (spine-at d name (i64- i 1))))
+                (if (null? e) (spos 0 0 0 0 0) (sp-past (extract (car e) 2) (extract (car e) 1)))))))
+
+      "An edit's load of the forms it touched alone (C731, C735; spines,
+       S3b, L1): those forms found by bytes in `lsum:PATH`, their `cform`s'
+       and keys' places in `cforms:PATH` and `fsum:PATH` by its sums, and
+       each spliced there, as many or not: a form put in or taken out too,
+       if no other's name or count moves (the nameless forms, expressions,
+       the same; no name `~N`; a name put in defined by no other form), the
+       new forms' places labels between their neighbours' (C735). `#f`,
+       nothing set, otherwise (`kc-load-between!` then)."
       (define kc-load-local! (subr qe (db string string string strings) bool)
         (lambda (d path text otext head)
           (if (or (null? (cdr (cdr head))) (null? (cdr (cdr (cdr head)))))
@@ -2533,46 +2684,107 @@
                            (la (if (i64= c 0) (the i64 1) (i64+ ln0 (spos-lines cpos))))
                            (b (if (null? post) (the i64 -1) (i64+ (i64+ st0 (spos-bytes (extract (car post) 2))) delta)))
                            (bl (if (null? post) (the i64 0) (i64+ (i64+ ln0 (spos-lines (extract (car post) 2))) ldelta)))
-                           (got (if (null? rs) nil (kc-read-between text path la a b bl nil))))
-                      (if (or (null? got) (not (i64= (size (car got)) (size rs))))
+                           (got (kc-read-between text path la a b bl nil)))
+                      (if (null? got)
                           #f
-                          (let ((fs (car got)))
-                            (if (not (all? (lambda ((f sexp)) (and (kc-plain-read? f path) (kc-plain-made? (with-loads (list f) path nil)))) fs))
+                          (let* ((fs (car got))
+                                 (mbases (map kc-name-base fs))
+                                 (obases (map lent-base olds))
+                                 (onames (map lent-name olds))
+                                 (same-count (i64= (size fs) (size rs))))
+                            (if (or (not (all? (lambda ((f sexp)) (and (kc-plain-read? f path) (kc-plain-made? (with-loads (list f) path nil)))) fs))
+                                    ;; What lies between the forms the form's before them
+                                    ;; (its span to the next's start): a region read that
+                                    ;; begins, or is, but space would change it.
+                                    (and (null? fs) (not (i64= b a)))
+                                    (and (not (null? fs)) (i64> c 0) (not (i64= (datum-pos (car fs)) a)))
+                                    ;; The nameless forms as they were; no name numbered.
+                                    (not (strings-same? (filter nameless-base? mbases) (filter nameless-base? obases)))
+                                    (any-tilde? onames)
+                                    (and (not same-count)
+                                         (or (not (all? (lambda ((f sexp)) (or (nameless-base? (kc-name-base f)) (string=? (kc-name-base f) (kc-top-name f)))) fs))
+                                             (not (names-free? d path mbases (nset-of onames)))
+                                             (not (names-distinct? (filter (lambda ((x string)) (not (nameless-base? x))) mbases) nil)))))
                                 #f
-                                (let* ((mbases (map kc-name-base fs))
-                                       (names (map lent-name olds))
+                                (let* ((names (if same-count onames (names-made mbases (filter nameless-base? onames) nil)))
                                        (tops (kc-tops-made names (map datum-pos fs) (map (lambda ((f sexp)) (form-line text f)) fs) nil))
                                        (fname (fsum-spine path))
                                        (kk (spos-c2 cpos))
                                        (nk (sentries-sum rs 2 0))
                                        (ofs (spine-range d fname kk nk))
                                        (made (extract (kc-lmades fs mbases path (list (kc-tops path tops)) tops (fsum-k-of ofs) nil) 1))
-                                       (ments (map lmade-ent made)))
-                                  (if (not (lents-same-shape? olds ments))
+                                       (ments (map lmade-ent made))
+                                       (shape (and same-count (lents-same-shape? olds ments)))
+                                       (cname (cforms-spine path))
+                                       (cc (spos-c1 cpos))
+                                       (nc (sentries-sum rs 1 0))
+                                       (jj (spos-c1 (spine-before d cname cc)))
+                                       (mcks (made-ckeys made jj nil))
+                                       (ckn (db-node d (key1 "ckeys" path)))
+                                       (oks (if (null? ckn) nil (filter (lambda ((k string)) (not (string=? k ""))) (text-split (node-value d (car ckn)) #\space))))
+                                       (ocks (words-take (words-drop oks cc) nc nil))
+                                       (sets (lsets-all nil made nil (fsum-k-of ofs) nil))
+                                       (fsize (spine-size d fname))
+                                       ;; Labels: as they were, the same forms; else between the
+                                       ;; neighbours' (C735).
+                                       (kprev (if (i64<= kk 0) (the i64 0) (fsum-at (car (spine-range d fname (i64- kk 1) 1)))))
+                                       (knext (if (i64>= (i64+ kk nk) fsize) (the i64 0) (fsum-at (car (spine-range d fname (i64+ kk nk) 1)))))
+                                       (kfresh (lsets-fresh sets 0))
+                                       (klo (cond ((i64> kk 0) kprev) ((i64< (i64+ kk nk) fsize) (i64- knext (i64* (i64+ kfresh 1) kc-gap))) (else (the i64 0))))
+                                       (khi (if (i64< (i64+ kk nk) fsize) knext (i64+ klo (i64* (i64+ kfresh 1) kc-gap))))
+                                       (klabels (if shape (map fsum-at ofs) (labels-shared sets (labels-between klo khi kfresh) 0 nil)))
+                                       (cprev (if (i64<= cc 0) (the i64 0) (cpos-of d path (car (words-drop oks (i64- cc 1))))))
+                                       (cnext (if (i64>= (i64+ cc nc) (size oks)) (the i64 0) (cpos-of d path (car (words-drop oks (i64+ cc nc))))))
+                                       (mc (size mcks))
+                                       (clo (cond ((i64> cc 0) cprev) ((i64< (i64+ cc nc) (size oks)) (i64- cnext (i64* (i64+ mc 1) kc-gap))) (else (the i64 0))))
+                                       (chi (if (i64< (i64+ cc nc) (size oks)) cnext (i64+ clo (i64* (i64+ mc 1) kc-gap))))
+                                       (clabels (if shape nil (labels-between clo chi mc))))
+                                  (if (or (and (not shape)
+                                               (or (i64< (size (labels-between klo khi kfresh)) kfresh) (i64< (size clabels) mc)))
+                                          ;; The nameless `cform`s as many (their keys `#J` kept).
+                                          (not (i64= (count-nameless mcks 0) (count-nameless ocks 0)))
+                                          (and (null? fs) (i64= c 0) (null? post)))
                                       #f
-                                      (let* ((cname (cforms-spine path))
-                                             (cc (spos-c1 cpos))
-                                             (nc (sentries-sum rs 1 0))
+                                      (let* ((ok (fsum-maps ofs (fm-none) (fm-none)))
+                                             (nfsum (lsets-set! d path sets klabels (extract ok 1) (extract ok 2) nil))
                                              (ocfps (map sent-fp (spine-range d cname cc nc)))
-                                             (ok (fsum-maps ofs (fm-none) (fm-none)))
-                                             (sets (lsets-all nil made nil (fsum-k-of ofs) nil))
-                                             (first-at (if (null? ofs) (the i64 0) (string->i64 (car (cdr (text-split (sent-rest (car ofs)) #\space))))))
-                                             (nfsum (lsets-set! d path sets first-at (extract ok 1) (extract ok 2) nil)))
+                                             (okeys (map fsum-key ofs))
+                                             (nkeys (map (lambda ((x sexp)) (tagcase (car (items x)) (str (t f2 p2) t) (else other ""))) nfsum)))
                                         (begin
                                           (db-set! d (key1 "text" path) text 0)
                                           (db-set! d (key1 "fplaces" path) "" 0)
-                                          (cforms-set! d path made cc ocfps)
-                                          (if (i64>= (spine-splice! d cname cc nc (map (lambda ((c2 i64)) (sentry c2 1 0 0 0 0 "")) (lents-cfps ments))) 0) #u #u)
+                                          (cforms-set! d path made jj ocfps)
+                                          (if shape #u (cpos-set-all! d path mcks clabels))
+                                          (if (i64>= (spine-splice! d cname cc nc (cform-entries (map (lambda ((c2 i64)) (num c2 "" 0)) (lents-cfps ments)) mcks nil)) 0) #u #u)
                                           (db-set-data! d (key1 "checks" path) (lst (list (num (spine-size d cname) "" 0) (num (spine-root-fp d cname) "" 0)) "" 0 0) 0)
                                           (if (i64>= (spine-splice! d fname kk nk (map fsum-entry nfsum)) 0) #u #u)
+                                          (if shape
+                                              #u
+                                              (let* ((kn (nset-of nkeys))
+                                                     (gone (filter (lambda ((k string)) (not (in-nset? k kn))) okeys))
+                                                     (on2 (nset-of okeys))
+                                                     (gone-names (filter (lambda ((x string)) (not (nameless-base? x))) (filter (lambda ((x string)) (not (in-nset? x (nset-of names)))) onames)))
+                                                     (cnn (db-node d (key1 "cnames" path)))
+                                                     (ocn (if (null? cnn) nil (filter (lambda ((x string)) (not (string=? x ""))) (text-split (node-value d (car cnn)) #\space))))
+                                                     (gn (nset-of gone-names))
+                                                     (added (filter (lambda ((x string)) (and (not (nameless-base? x)) (not (in-nset? x (nset-of onames))))) names))
+                                                     (kspine (kc-keys-spine path))
+                                                     (allkeys (words-spliced (map fsum-key (spine-all d fname)) 0 0 nil)))
+                                                (begin
+                                                  (kc-unset-forms! d path gone)
+                                                  (kc-unset-cnames! d path gone-names)
+                                                  (db-set! d (key1 "cnames" path) (words-of (onto (filter (lambda ((x string)) (not (in-nset? x gn))) ocn) added)) 0)
+                                                  (db-set! d (key1 "ckeys" path) (words-of (words-spliced oks cc nc mcks)) 0)
+                                                  (db-set! d (key1 "keys" path) (string-append "(" (string-append (words-of allkeys) ")")) 0)
+                                                  (if (i64>= (spine-splice-at! d kspine kc-keys-chunk kk nk (map kc-key-entry nkeys)) 0) #u #u))))
                                           (if (i64>= (spine-splice! d lname c (i64- z c)
                                                                     (lents-made-entries ments (if (null? post) nn b) (if (null? post) (the i64 -1) bl) nil))
                                                      0)
                                               #u #u)
                                           (db-set! d (key1 "lsum" path)
                                                    (string-list-append (list "plain " (i64->string (text-fp text)) " "
-                                                                             (i64->string (if (i64= c 0) (lent-start (car ments)) st0)) " "
-                                                                             (i64->string (if (i64= c 0) (lent-line (car ments)) ln0))))
+                                                                             (i64->string (if (i64= c 0) (if (null? ments) b (lent-start (car ments))) st0)) " "
+                                                                             (i64->string (if (i64= c 0) (if (null? ments) bl (lent-line (car ments))) ln0))))
                                                    0)
                                           #t)))))))))))))
 )

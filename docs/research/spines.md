@@ -202,6 +202,26 @@ edit inside a form), its spines spliced at the forms found by bytes
 and renames keep today's path until L1. `text` last: a spine of the
 forms' text, so that a save writes the chunk edited.
 
+## L1: inserts and deletes (2026-12-06)
+
+After C734 (the marks the default), a form put in mid-file at 5000 forms
+costs ~1.4 s (load ~770 ms, queries ~610, save ~50), a body edit ~240:
+13 bodies run, the time is the load's and the program-wide reads.
+- **The load** takes the general path: C698's fast path refuses a change
+  of the forms' count, as what is keyed by a form's index would move:
+  `cpos PATH K` (a form's place), `position PATH K` (a key's), `#I` (the
+  check key of a form that names nothing), `#exprN` (an expression's
+  key, its count before it). Their readers compare order alone (`seen`,
+  a definition before its use; `scope-keys`, the forms before one).
+- **The plan**: (1) positions as gapped labels, an inserted form's
+  between its neighbours', none other moved (all made anew only when a
+  gap is spent); (2) the keys of forms that name nothing by their
+  content, not their count; (3) `kc-load-local!` taking a change of the
+  forms' count, the spines spliced with it, new names' `cname` set, gone
+  forms unset, falling back where a name's meaning would change; (4)
+  then measured: `asm-entry` reads every form's interface when the keys
+  change (~20% of the insert at 5000).
+
 ## Compaction (separate, first)
 
 kayak-db 7 rewrites a shard whole when its chain reaches 9 segments.

@@ -2720,33 +2720,184 @@ pub mod kc_x64 {
         })), kinds, its), kayak_rt::heap_cons(x64_quotes_text(its), kayak_rt::heap_cons(x64_entry_support(x64_applies_p(kinds, names), x64_scheduler_proc(kinds, names, str_lit!("%adopt")), x64_scheduler_proc(kinds, names, str_lit!("%turn"))), kayak_rt::heap_cons(str_lit!("    .section .note.GNU-stack,\"\",@progbits\n"), kayak_rt::nil()))))))))))))
     }
 
-    // `asm-entry PATH` (C419): the object of what is no procedure's: each
-    // global's cell; `kc_entry`, which keeps the heap in `%r12` and `%r13` and
-    // makes the value definitions and expressions in order; their failures'
-    // calls. With each procedure's object (`x64-object-text`), what `asm`
-    // writes as one file, `kc build` assembles apart.
-    pub fn q_asm_entry(d: Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare_11forms_check_5edges_9marks_use_11marks_check_6merged_5queue_3inq_8draining_10queue_read_13barrier_query_14barrier_prefix_5ranks_10drained_to_4bars_9bars_list_4held_4rest<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>, Ref<bool>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<Str>, Ref<Str>, Ref<kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Sexp>, i64>>, Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, run: kayak_rt::Proc2<'static, Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare_11forms_check_5edges_9marks_use_11marks_check_6merged_5queue_3inq_8draining_10queue_read_13barrier_query_14barrier_prefix_5ranks_10drained_to_4bars_9bars_list_4held_4rest<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>, Ref<bool>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<Str>, Ref<Str>, Ref<kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Sexp>, i64>>, Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::data::DataAt<'static, Qresult>>, path: Str, a_key: Str) -> Str {
-        let keys = kc_keys().call(d, run, path);
+    #[inline]
+    pub fn x64_part_str(x: kayak_rt::data::DataAt<'static, Sexp>, i: i64) -> Str {
+        let tagcase_ = sexp_at().call(items(x), i);
+        if Sexp::__is_Str(tagcase_) {
+            let (t, f, p,) = Sexp::__Str(tagcase_);
+            t
+        } else {
+            let other = tagcase_;
+            str_lit!("")
+        }
+    }
+
+    pub fn x64_part_quotes(x: kayak_rt::data::DataAt<'static, Sexp>) -> List<Str> {
+        let tagcase_ = sexp_at().call(items(x), 7i64);
+        if Sexp::__is_Lst(tagcase_) {
+            let (ys, f, l, p,) = Sexp::__Lst(tagcase_);
+            map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), y: kayak_rt::data::DataAt<'static, Sexp>| {
+                let tagcase_ = y;
+                if Sexp::__is_Str(tagcase_) {
+                    let (t, f2, p2,) = Sexp::__Str(tagcase_);
+                    t
+                } else {
+                    let other = tagcase_;
+                    str_lit!("")
+                }
+            })), ys)
+        } else {
+            let other = tagcase_;
+            nil::<Str>()
+        }
+    }
+
+    pub fn x64_parts_slots(mut ps: Sexps, mut m: i64) -> i64 {
+        loop {
+            if null_p(ps) {
+                return m;
+            } else {
+                (ps, m) = (cdr(ps), {
+                    let k = {
+                        let tagcase_ = sexp_at().call(items(car(ps)), 3i64);
+                        if Sexp::__is_Num(tagcase_) {
+                            let (v, f, p,) = Sexp::__Num(tagcase_);
+                            v
+                        } else {
+                            let other = tagcase_;
+                            the::<i64>(0i64)
+                        }
+                    };
+                    if i64_gt(k, m) {
+                        k
+                    } else {
+                        m
+                    }
+                });
+                continue;
+            }
+        }
+    }
+
+    pub fn x64_parts_applies_p(mut ps: Sexps) -> bool {
+        loop {
+            if not(null_p(ps)) {
+                if sym_is_p(sexp_at().call(items(car(ps)), 4i64), str_lit!("T")) {
+                    return true;
+                } else {
+                    ps = cdr(ps);
+                    continue;
+                }
+            } else {
+                return false;
+            }
+        }
+    }
+
+    pub fn x64_parts_proc(mut ps: Sexps, mut i: i64) -> Str {
+        loop {
+            if null_p(ps) {
+                return str_lit!("");
+            } else {
+                let t = x64_part_str(car(ps), i);
+                if string_eq_p(t, str_lit!("")) {
+                    ps = cdr(ps);
+                    continue;
+                } else {
+                    return t;
+                }
+            }
+        }
+    }
+
+    pub fn x64_entry_parts(mut d: Db, mut run: Runner, mut path: Str, mut ls: List<kayak_rt::data::DataAt<'static, Sentry>>, mut acc: Sexps) -> Sexps {
+        loop {
+            if null_p(ls) {
+                return reverse(acc);
+            } else {
+                (ls, acc) = (cdr(ls), kayak_rt::heap_cons(db_get_data(d, run, key2(str_lit!("entry-chunk"), path, i64_to_string(sent_fp(car(ls))))), acc));
+                continue;
+            }
+        }
+    }
+
+    // Every quote's data of a chunk's keys, each once, in order (as
+    // `x64-quotes-list-text`'s).
+    pub fn x64_quotes_list(kinds: List<Str>, qs: Sexps) -> List<Str> {
+        x64_unique(concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), q: kayak_rt::data::DataAt<'static, Sexp>| {
+            let tagcase_ = q;
+            if Sexp::__is_Lst(tagcase_) {
+                let (ys, f, l, p,) = Sexp::__Lst(tagcase_);
+                map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), y: kayak_rt::data::DataAt<'static, Sexp>| {
+                    let tagcase_ = y;
+                    if Sexp::__is_Str(tagcase_) {
+                        let (t, f2, p2,) = Sexp::__Str(tagcase_);
+                        t
+                    } else {
+                        let other = tagcase_;
+                        str_lit!("")
+                    }
+                })), ys)
+            } else {
+                let other = tagcase_;
+                nil::<Str>()
+            }
+        })), qs)), fm_none(), nil::<Str>())
+    }
+
+    // `entry-chunk PATH CFP` (C736): what `asm-entry` takes of a leaf chunk
+    // of `keys:PATH` (its keys' interfaces, the items that are no
+    // procedure's, every key's quotes): `(CELLS CODE FAILS SLOTS APPLIES
+    // ADOPT TURN (QUOTE ...))`, the values' cells, those items' code and
+    // failures' calls in order, their slots' most, whether `%phase1-apply`
+    // is a procedure of it, the scheduler's members it has, its quotes each
+    // once. Its chunk read as it is (content addressed).
+    pub fn q_entry_chunk(d: Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare_11forms_check_5edges_9marks_use_11marks_check_6merged_5queue_3inq_8draining_10queue_read_13barrier_query_14barrier_prefix_5ranks_10drained_to_4bars_9bars_list_4held_4rest<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>, Ref<bool>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<Str>, Ref<Str>, Ref<kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Sexp>, i64>>, Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, run: kayak_rt::Proc2<'static, Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare_11forms_check_5edges_9marks_use_11marks_check_6merged_5queue_3inq_8draining_10queue_read_13barrier_query_14barrier_prefix_5ranks_10drained_to_4bars_9bars_list_4held_4rest<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>, Ref<bool>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<Str>, Ref<Str>, Ref<kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Sexp>, i64>>, Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::data::DataAt<'static, Qresult>>, path: Str, a_key: Str) -> kayak_rt::data::DataAt<'static, Sexp> {
+        let keys = map(kayak_rt::as_proc(sent_rest), spine_chunk(d, kc_keys_spine().call(path), string_to_i64_db(a_key)));
         let ifs = kc_items_of().call(d, run, str_lit!("interface"), path, keys);
         let kinds = map(item_kind(), ifs);
         let names = map(item_name(), ifs);
         let rest = x64_not_procs(keys, kinds, nil::<Str>());
         let its = kc_items_of().call(d, run, str_lit!("asm-item"), path, rest);
-        let quotes = x64_quotes_list_text(kc_items_of().call(d, run, str_lit!("asm-quotes"), path, keys));
-        let frame = x64_frame(x64_max_slots(filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
-            i64_gt(x64_slots_of(x), -1i64)
-        })), its), 0i64));
-        string_list_append(append(kayak_rt::heap_cons(str_lit!("# Made by kc (docs/research/kc.md) from "), kayak_rt::heap_cons(path, kayak_rt::heap_cons(str_lit!(".\n    .bss\n    .p2align 3\nkc_cells_lo:\n"), kayak_rt::nil()))), append(map2(kayak_rt::as_proc(kayak_rt::closure2s((), |(), k: Str, n: Str| {
+        let qs = kc_items_of().call(d, run, str_lit!("asm-quotes"), path, keys);
+        lst(kayak_rt::heap_cons(str(string_list_append(map2(kayak_rt::as_proc(kayak_rt::closure2s((), |(), k: Str, n: Str| {
             if string_eq_p(k, str_lit!("value")) {
                 x64_cell(n)
             } else {
                 str_lit!("")
             }
-        })), kinds, names), append(kayak_rt::heap_cons(str_lit!("kc_cells_hi:\n    .text\n    .globl kc_entry\nkc_entry:\n    pushq %r15\n    pushq %r14\n    pushq %r13\n    pushq %r12\n    movq %rdi, %r12\n    movq %rsi, %r13\n    movq %rdx, %r15\n"), kayak_rt::heap_cons(str_lit!("    call kc_gc_init\n    subq $"), kayak_rt::heap_cons(i64_to_string(frame), kayak_rt::heap_cons(str_lit!(", %rsp\n"), kayak_rt::heap_cons(x64_frame_zeroed(frame, 0i64, nil::<Str>()), kayak_rt::heap_cons(str_lit!("    movq %rsp, 672(%r15)\n"), kayak_rt::nil())))))), append(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
+        })), kinds, names)), str_lit!(""), 0i64), kayak_rt::heap_cons(str(string_list_append(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
             x64_part(x, 2i64)
-        })), its), append(kayak_rt::heap_cons(str_lit!("    movq %r12, 680(%r15)\n"), kayak_rt::heap_cons(str_lit!("    addq $"), kayak_rt::heap_cons(i64_to_string(frame), kayak_rt::heap_cons(str_lit!(", %rsp\n    popq %r12\n    popq %r13\n    popq %r14\n    popq %r15\n    ret\n"), kayak_rt::nil())))), append(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
+        })), its)), str_lit!(""), 0i64), kayak_rt::heap_cons(str(string_list_append(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
             x64_part(x, 3i64)
-        })), its), kayak_rt::heap_cons(quotes, kayak_rt::heap_cons(x64_entry_support(x64_applies_p(kinds, names), x64_scheduler_proc(kinds, names, str_lit!("%adopt")), x64_scheduler_proc(kinds, names, str_lit!("%turn"))), kayak_rt::heap_cons(str_lit!("    .section .note.GNU-stack,\"\",@progbits\n"), kayak_rt::nil()))))))))))
+        })), its)), str_lit!(""), 0i64), kayak_rt::heap_cons(num(x64_max_slots(filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
+            i64_gt(x64_slots_of(x), -1i64)
+        })), its), 0i64), str_lit!(""), 0i64), kayak_rt::heap_cons(sym(if x64_applies_p(kinds, names) {
+            str_lit!("T")
+        } else {
+            str_lit!("F")
+        }, str_lit!(""), 0i64), kayak_rt::heap_cons(str(x64_scheduler_proc(kinds, names, str_lit!("%adopt")), str_lit!(""), 0i64), kayak_rt::heap_cons(str(x64_scheduler_proc(kinds, names, str_lit!("%turn")), str_lit!(""), 0i64), kayak_rt::heap_cons(lst(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), q: Str| {
+            str(q, str_lit!(""), 0i64)
+        })), x64_quotes_list(kinds, qs)), str_lit!(""), 0i64, 0i64), kayak_rt::nil())))))))), str_lit!(""), 0i64, 0i64)
+    }
+
+    // `asm-entry PATH` (C419): the object of what is no procedure's: each
+    // global's cell; `kc_entry`, which keeps the heap in `%r12` and `%r13` and
+    // makes the value definitions and expressions in order; their failures'
+    // calls. With each procedure's object (`x64-object-text`), what `asm`
+    // writes as one file, `kc build` assembles apart. Made of a part a leaf
+    // chunk of `keys:PATH` (`entry-chunk`, C736), so that a form put in or
+    // taken out makes one part again, not every form's read.
+    pub fn q_asm_entry(d: Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare_11forms_check_5edges_9marks_use_11marks_check_6merged_5queue_3inq_8draining_10queue_read_13barrier_query_14barrier_prefix_5ranks_10drained_to_4bars_9bars_list_4held_4rest<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>, Ref<bool>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<Str>, Ref<Str>, Ref<kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Sexp>, i64>>, Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, run: kayak_rt::Proc2<'static, Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5fresh_5memos_9memo_live_13scope_compare_11forms_check_5edges_9marks_use_11marks_check_6merged_5queue_3inq_8draining_10queue_read_13barrier_query_14barrier_prefix_5ranks_10drained_to_4bars_9bars_list_4held_4rest<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<kayak_rt::Proc1<'static, Str, Bytes>>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<List<kayak_rt::data::DataAt<'static, Sexp>>>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>, Ref<bool>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<bool>, Ref<bool>, Ref<Str>, Ref<Str>, Ref<kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Sexp>, i64>>, Ref<i64>, Ref<kayak_rt::data::DataAt<'static, Pmap>>, Ref<List<i64>>, Ref<List<i64>>, Ref<kayak_rt::data::DataAt<'static, Pmap>>>, kayak_rt::data::DataAt<'static, Sexp>, kayak_rt::data::DataAt<'static, Qresult>>, path: Str, a_key: Str) -> Str {
+        let parts = x64_entry_parts(d, run, path, kc_key_leaves().call(d, run, path), nil::<kayak_rt::data::DataAt<'static, Sexp>>());
+        let frame = x64_frame(x64_parts_slots(parts, 0i64));
+        string_list_append(append(kayak_rt::heap_cons(str_lit!("# Made by kc (docs/research/kc.md) from "), kayak_rt::heap_cons(path, kayak_rt::heap_cons(str_lit!(".\n    .bss\n    .p2align 3\nkc_cells_lo:\n"), kayak_rt::nil()))), append(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
+            x64_part_str(x, 0i64)
+        })), parts), append(kayak_rt::heap_cons(str_lit!("kc_cells_hi:\n    .text\n    .globl kc_entry\nkc_entry:\n    pushq %r15\n    pushq %r14\n    pushq %r13\n    pushq %r12\n    movq %rdi, %r12\n    movq %rsi, %r13\n    movq %rdx, %r15\n"), kayak_rt::heap_cons(str_lit!("    call kc_gc_init\n    subq $"), kayak_rt::heap_cons(i64_to_string(frame), kayak_rt::heap_cons(str_lit!(", %rsp\n"), kayak_rt::heap_cons(x64_frame_zeroed(frame, 0i64, nil::<Str>()), kayak_rt::heap_cons(str_lit!("    movq %rsp, 672(%r15)\n"), kayak_rt::nil())))))), append(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
+            x64_part_str(x, 1i64)
+        })), parts), append(kayak_rt::heap_cons(str_lit!("    movq %r12, 680(%r15)\n"), kayak_rt::heap_cons(str_lit!("    addq $"), kayak_rt::heap_cons(i64_to_string(frame), kayak_rt::heap_cons(str_lit!(", %rsp\n    popq %r12\n    popq %r13\n    popq %r14\n    popq %r15\n    ret\n"), kayak_rt::nil())))), append(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
+            x64_part_str(x, 2i64)
+        })), parts), kayak_rt::heap_cons(string_list_append(x64_unique(concat(map(kayak_rt::as_proc(x64_part_quotes), parts)), fm_none(), nil::<Str>())), kayak_rt::heap_cons(x64_entry_support(x64_parts_applies_p(parts), x64_parts_proc(parts, 5i64), x64_parts_proc(parts, 6i64)), kayak_rt::heap_cons(str_lit!("    .section .note.GNU-stack,\"\",@progbits\n"), kayak_rt::nil()))))))))))
     }
 
     // A procedure's object's assembly (C419), of its `asm-item`.
