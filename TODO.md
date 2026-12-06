@@ -3295,9 +3295,10 @@ and C5, in that order."
   `tenured` place, deferred by the user. E1 (§74) a better base for C5's
   and L1's indexes, not needed first; E2 (§73) not on this path.
 
-- **The forms' check the default** (C734, the user's): its 19 programs
-  as the whole check's (C737, kc-parity `--forms-check` 0 moved); its
-  cost measured, then the default; then its root (`forms-checked`, ~51% of kc's own time at 5000 forms,
+- ~~**The forms' check the default**~~ (C739; its 19 programs C737, its
+  program-wide queries per chunk C738). Its cold build three times the
+  whole check's (each form's scope its own: interfaces parsed again).
+  Was: its root (`forms-checked`, ~51% of kc's own time at 5000 forms,
   every form's two values read) a root over a query a chunk, as
   `objects` is (C727).
 

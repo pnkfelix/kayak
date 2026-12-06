@@ -42,7 +42,7 @@ EXPECTED = os.path.join(ROOT, "tests", "kc", "parity.txt")
 TIMEOUT = 60
 # kc's own options a run is given (C737): `--forms-check`, so that its
 # status is checked against the same list (the whole check's).
-KC_FLAGS = [f for f in ("--forms-check", "--no-marks") if f in sys.argv[1:]]
+KC_FLAGS = [f for f in ("--forms-check", "--no-marks", "--whole-check") if f in sys.argv[1:]]
 
 
 def programs():

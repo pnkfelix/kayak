@@ -100,8 +100,8 @@ def programs():
 # `--scope-compare` (C708): every kc run so, each form checked anew
 # checked too in the scope a query of it would have, a difference a refusal.
 # `--forms-check` (C714): every kc run so, `checked` its forms' queries'.
-# `--no-marks` (C734): the default's opposite.
-KC_FLAGS = [f for f in ("--scope-compare", "--forms-check", "--marks", "--marks-check", "--no-marks") if f in sys.argv[1:]]
+# `--no-marks` (C734), `--whole-check` (C739): the default's opposites.
+KC_FLAGS = [f for f in ("--scope-compare", "--forms-check", "--marks", "--marks-check", "--no-marks", "--whole-check") if f in sys.argv[1:]]
 
 
 def run(args, **kw):
@@ -126,7 +126,7 @@ def bodies_ran(stderr):
 # runs is compared without them. These lists are of what runs after the
 # check, the items, their code, `objects`; the check's own cutoff is its
 # queries' (docs/research/check-per-form.md).
-CHECK_QUERIES = {"fcheck", "fpre", "fshown", "fiface", "pcheck", "ptypes", "pplain", "pforms", "plemmas", "cname", "mfacts", "mfacts-all"}
+CHECK_QUERIES = {"fcheck", "fpre", "fshown", "fiface", "pcheck", "ptypes", "pplain", "pforms", "plemmas", "fpre-chunk", "fcheck-chunk", "cname", "mfacts", "mfacts-all"}
 
 
 def ran_as(got, want):
@@ -936,7 +936,7 @@ def edits_only():
 
 
 def main():
-    argv = [a for a in sys.argv[1:] if a not in ("--scope-compare", "--forms-check", "--marks", "--marks-check", "--no-marks")]
+    argv = [a for a in sys.argv[1:] if a not in ("--scope-compare", "--forms-check", "--marks", "--marks-check", "--no-marks", "--whole-check")]
     if argv == ["--edits"]:
         os.makedirs(WORK, exist_ok=True)
         edits_only()

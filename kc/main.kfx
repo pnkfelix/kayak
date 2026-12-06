@@ -32,9 +32,9 @@
  By default (C734) a node not queued is current, the queue drained first
  in the pipeline's order (C719-C721, C733): `--no-marks`, every node
  verified by its reads. `--marks-check`: verified so too, a node the
- marks took as current found stale a refusal. `--forms-check` (C714):
- `checked` made of a query a form (not yet the default: kc-parity finds
- it unlike the whole check on 19 of Fixpt's programs).
+ marks took as current found stale a refusal. The check a query a form
+ (C714, C737, C738: `checked` made of them, the default since C739):
+ `--whole-check`, the file checked as one query (C700).
 
  A checker's refusal is the `checked` query's value (C415): said, and the
  run ends with status 1, its database written back as any run's is.
@@ -51,7 +51,7 @@
 (define kc-driver
   (module
     (hide
-      (import kc-front kc-refusal kc-placed kc-load-plain! kc-plain-summary! q-fplaces q-checks q-fpre q-ptypes q-pcheck q-pplain q-plemmas q-pforms q-fshown q-fcheck q-fiface q-cform q-seen q-form q-position q-lform q-interface q-checked q-type q-index q-mfacts q-mfacts-all q-ffiles q-kfx)
+      (import kc-front kc-refusal kc-placed kc-load-plain! kc-plain-summary! q-fplaces q-checks q-fpre q-ptypes q-pcheck q-pplain q-plemmas q-pforms q-fpre-chunk q-fcheck-chunk q-fshown q-fcheck q-fiface q-cform q-seen q-form q-position q-lform q-interface q-checked q-type q-index q-mfacts q-mfacts-all q-ffiles q-kfx)
       (import kc-l0 q-l0-item)
       (import kc-rust q-rust-item q-rust)
       (import kc-x64 q-asm-item q-asm-quotes q-asm q-asm-entry q-entry-chunk q-objects q-objects-chunk x64-object-text x64-run-support x64-services)
@@ -577,6 +577,8 @@
                     ((string=? q "pplain") (qr-text (q-pplain d kc-run a b)))
                     ((string=? q "plemmas") (qr-text (q-plemmas d kc-run a b)))
                     ((string=? q "pforms") (qr-text (q-pforms d kc-run a b)))
+                    ((string=? q "fpre-chunk") (qr-data (q-fpre-chunk d kc-run a b)))
+                    ((string=? q "fcheck-chunk") (qr-data (q-fcheck-chunk d kc-run a b)))
                     ((string=? q "fpre") (qr-data (q-fpre d kc-run a b)))
                     ((string=? q "fshown") (qr-text (q-fshown d kc-run a b)))
                     ;; The check's keys (C711): inputs, `` where none was set.
@@ -665,8 +667,11 @@
                   ((string=? (car as) "--phases") (opts-of (cdr as) db stats rt rest))
                   ;; A form's check in its own scope compared (C708), read in `q-checked`.
                   ((string=? (car as) "--scope-compare") (opts-of (cdr as) db stats rt rest))
-                  ;; `checked` of the forms' queries (C714), read in `q-checked`.
+                  ;; `checked` of the forms' queries (C714), the default since
+                  ;; C739: `--forms-check` says so, as before; `--whole-check`,
+                  ;; the file checked as one query (C700).
                   ((string=? (car as) "--forms-check") (opts-of (cdr as) db stats rt rest))
+                  ((string=? (car as) "--whole-check") (opts-of (cdr as) db stats rt rest))
                   ;; The database's marks (C716-C721), the default since C734:
                   ;; `--marks` says so, as before; `--no-marks` says not.
                   ((string=? (car as) "--marks") (opts-of (cdr as) db stats rt rest))
@@ -841,7 +846,8 @@
                    ;; `--why` (C559): why each body ran, said with the stats.
                    (why (if (string-member? "--why" (the (listof string acyclic) (args))) (db-why! d) #u))
                    (compared (if (string-member? "--scope-compare" (the (listof string acyclic) (args))) (db-scope-compare! d) #u))
-                   (by-forms (if (string-member? "--forms-check" (the (listof string acyclic) (args))) (db-forms-check! d) #u))
+                   ;; The forms' check, the default (C739).
+                   (by-forms (if (string-member? "--whole-check" (the (listof string acyclic) (args))) #u (db-forms-check! d)))
                    ;; The marks, the default (C734).
                    ;; A clean node current, the database's marks (C716).
                    (marks (if (string-member? "--no-marks" (the (listof string acyclic) (args))) #u (db-marks-use! d)))

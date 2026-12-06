@@ -23748,3 +23748,36 @@ was a program-wide fact a form's own check lacked:
 - **Checked**: kc-parity 0 moved, and with `--forms-check` 0 moved (all
   1491); the pre-check, the full check, kc-steps `--forms-check
   --marks-check` 0 wrong.
+
+## C738. The forms' check's program-wide queries roots over a query a chunk (2026-12-06)
+
+The user: "Yes" (C737's cost measured: `--forms-check` +12% a body edit
+at 5000 forms, 3-6 times an insert's: `checked`'s root reading each
+form's `fcheck` and `fshown`, and `pplain`, `ptypes`, `pcheck`,
+`plemmas` each every form's `fpre`, ~10,000 reads an edit).
+- **`ckeys:PATH`** (kc/front.kfx), the check's keys a spine, chunks of
+  16, kept by every load (the local one spliced).
+- **`fpre-chunk PATH CFP`**: of a leaf chunk's forms' `fpre`s, `(ALONE
+  (FP ...) (KEY ...) (LABELS ...))`; **`fcheck-chunk PATH CFP`**: of their
+  `fcheck`s and `fshown`s, `(LATER REFUSED (FOUND ...) (INDICES ...))`,
+  the parts the last form's first.
+- **Roots**: `pplain` (each chunk `ALONE`, and no key twice, of the
+  spine's entries), `ptypes`, `plemmas`, `pcheck`'s labels (of
+  `fpre-chunk`s), `pforms`, `checked` (`forms-checked`: the first chunk's
+  refusal in order, else the chunks' parts, the last chunk's first, of
+  `fcheck-chunk`s).
+- **Measured** (the machine quiet; total a build, ms; whole check →
+  forms' check): body edit 70 → 54 at 1000, 232 → 125 at 5000; a form
+  put in or taken out 80 → 70, 268 → 185; a cold build 1.0 → 1.6 s,
+  14 → 44 s (each form's scope its own, every interface it mentions
+  parsed again: to make cheaper).
+
+## C739. The forms' check kc's default (2026-12-06)
+
+The user's (C734: "Make it the default"), now that it is as the whole
+check (C737) and cheaper an edit (C738). `--whole-check` the file
+checked as one query (C700); `--forms-check` as before (no change).
+kc-steps and kc-parity take `--whole-check`.
+- **Checked**: the pre-check; the full check in the default (kc-parity 0
+  moved, kc-steps and `--marks-check` 0 wrong); kc-parity and kc-steps
+  `--whole-check` 0 moved, 0 wrong.

@@ -1834,6 +1834,18 @@
           ;; line a chunk.
           (if (i64>= (spine-splice-at! d name kc-keys-chunk 0 (spine-size d name) (map kc-key-entry keys)) 0) #u #u))))
 
+    "The check's keys as a spine (C738), `ckeys:PATH`, as `keys:PATH`: what
+     the program-wide queries of the forms' check are roots over, a query a
+     leaf chunk (`fpre-chunk`, `fcheck-chunk`)."
+    (define kc-ckeys-spine (subr kfx (string) string) (lambda (path) (string-append "ckeys:" path)))
+    (define kc-ckeys-spined! (subr qe (db string (listof string acyclic)) unit)
+      (lambda (d path cks)
+        (let ((name (kc-ckeys-spine path)))
+          (if (i64>= (spine-splice-at! d name kc-keys-chunk 0 (spine-size d name) (map kc-key-entry cks)) 0) #u #u))))
+    (define kc-ckeys-spliced! (subr qe (db string i64 i64 (listof string acyclic)) unit)
+      (lambda (d path i k cks)
+        (if (i64>= (spine-splice-at! d (kc-ckeys-spine path) kc-keys-chunk i k (map kc-key-entry cks)) 0) #u #u)))
+
     "`checks` and `fsum` as spines (C730; spines, S3a): `cforms:PATH`, an
      entry a `cform` (its fingerprint), `checks PATH` their count and the
      spine's root's fingerprint (or `(refused ...)`), what the check notes a
@@ -1919,6 +1931,7 @@
                     (kc-unset-cnames! d path gone)
                     (db-set! d (key1 "cnames" path) (words-of names) 0)
                     (db-set! d (key1 "ckeys" path) (words-of cks) 0)
+                    (kc-ckeys-spined! d path cks)
                     (kc-cforms-set! d path fps cks))))
             ;; Each form's inputs, where its summary changed (C665).
             ;; The last summaries as data (C685: as their bytes, read back).
@@ -2420,6 +2433,7 @@
                       (begin
                         (cforms-set! d path made j0 (lents-drop-fps ocfps npre))
                         (db-set! d (key1 "ckeys" path) (words-of cks) 0)
+                        (kc-ckeys-spined! d path cks)
                         ;; Every form's place its index's (C735), as a load of
                         ;; every form makes them.
                         (cpos-renumbered! d path cks 0)
@@ -2775,6 +2789,7 @@
                                                   (kc-unset-cnames! d path gone-names)
                                                   (db-set! d (key1 "cnames" path) (words-of (onto (filter (lambda ((x string)) (not (in-nset? x gn))) ocn) added)) 0)
                                                   (db-set! d (key1 "ckeys" path) (words-of (words-spliced oks cc nc mcks)) 0)
+                                                  (kc-ckeys-spliced! d path cc nc mcks)
                                                   (db-set! d (key1 "keys" path) (string-append "(" (string-append (words-of allkeys) ")")) 0)
                                                   (if (i64>= (spine-splice-at! d kspine kc-keys-chunk kk nk (map kc-key-entry nkeys)) 0) #u #u))))
                                           (if (i64>= (spine-splice! d lname c (i64- z c)
@@ -3179,15 +3194,78 @@
                  (cons (num (string->i64 (db-get d run (key2 "ck" path (car ks)))) "" 0) (declaring-fps d run path (cdr ks))))
                 (else (declaring-fps d run path (cdr ks)))))))
 
+    "The leaves of `ckeys:PATH`, the spine's root read (C738)."
+    (define kc-ckey-leaves (subr qe (db runner string) (listof sentry acyclic))
+      (lambda (d run path)
+        (let ((name (kc-ckeys-spine path)))
+          (begin (db-get d run (spine-root-key name)) (spine-leaves d name)))))
+    (define-rec
+      (chunk-parts (subr qe (db runner string string (listof sentry acyclic) sexps) sexps)
+        (lambda (d run path q ls acc)
+          "Each leaf's `q PATH CFP`, in order."
+          (if (null? ls) (reverse acc) (chunk-parts d run path q (cdr ls) (cons (db-get-data d run (key2 q path (i64->string (sent-fp (car ls))))) acc))))))
+    (define chunk-keys (subr qe (db string string) (listof string acyclic))
+      (lambda (d path cfp) (map sent-rest (spine-chunk d (kc-ckeys-spine path) (string->i64-db cfp)))))
+    (define-rec
+      (item-at (subr kfx (sexps i64) sexp)
+        (lambda (xs i) (cond ((null? xs) (lst nil "" 0 0)) ((i64<= i 0) (car xs)) (else (item-at (cdr xs) (i64- i 1)))))))
+    (define part-list (subr kfx (sexp i64) sexps) (lambda (x i) (items (item-at (items x) i))))
+    (define part-strs (subr kfx (sexp i64) (listof string acyclic))
+      (lambda (x i) (map (lambda ((y sexp)) (tagcase y (str (t f p) t) (else other ""))) (part-list x i))))
+
+    "`fpre-chunk PATH CFP` (C738): of a leaf chunk of `ckeys:PATH`, what the
+     passes before the forms ask of its forms (`fpre`): `(ALONE (FP ...)
+     (KEY ...) (LABELS ...))`, `T` if each is one a query checks alone, the
+     fingerprints of those that declare a type, the keys of those that prove
+     a lemma, every one's labels' lists, in order."
+    (define-rec
+      (fpre-chunk-of (subr qe (db runner string (listof string acyclic) bool sexps sexps sexps) sexp)
+        (lambda (d run path ks alone fps lemmas labels)
+          (if (null? ks)
+              (lst (list (sym (if alone "T" "F") "" 0) (lst (reverse fps) "" 0 0) (lst (reverse lemmas) "" 0 0) (lst labels "" 0 0)) "" 0 0)
+              (let ((xs (items (db-get-data d run (key2 "fpre" path (car ks))))))
+                (fpre-chunk-of d run path (cdr ks)
+                               (and alone (sym-is? (car xs) "T"))
+                               (if (sym-is? (second xs) "T") (cons (num (string->i64 (db-get d run (key2 "ck" path (car ks)))) "" 0) fps) fps)
+                               (if (sym-is? (third xs) "T") (cons (str (car ks) "" 0) lemmas) lemmas)
+                               (onto labels (cdr (cdr (cdr xs))))))))))
+    (define q-fpre-chunk dbody
+      (lambda (d run a-path a-key)
+        (fpre-chunk-of d run a-path (chunk-keys d a-path a-key) #t nil nil nil)))
+
+    "`fcheck-chunk PATH CFP` (C738): of a leaf chunk's forms, their checks
+     (`fcheck`, `fshown`): `(LATER REFUSED (FOUND ...) (INDICES ...))`, `T`
+     if one reads a name a later form defines, the first one's refusal in
+     order (`` if none), and the parts of `checked` they show, found types
+     and indices, the last form's first."
+    (define-rec
+      (fcheck-chunk-of (subr qe (db runner string (listof string acyclic) bool string sexps sexps) sexp)
+        (lambda (d run path ks later refused found idx)
+          (if (null? ks)
+              (lst (list (sym (if later "T" "F") "" 0) (str refused "" 0) (lst found "" 0 0) (lst idx "" 0 0)) "" 0 0)
+              (let* ((v (db-get d run (key2 "fcheck" path (car ks))))
+                     (t (db-get d run (key2 "fshown" path (car ks))))
+                     (nl (string-search t "\n" 0))
+                     (fp (substring t 0 nl))
+                     (ip (substring t (+ nl 1) (string-length t))))
+                (fcheck-chunk-of d run path (cdr ks)
+                                 (or later (string=? v "%later"))
+                                 (if (and (string=? refused "") (has-prefix? v "%refused ")) (after-prefix v "%refused ") refused)
+                                 (if (string=? fp "") found (cons (str fp "" 0) found))
+                                 (if (string=? ip "") idx (cons (str ip "" 0) idx))))))))
+    (define q-fcheck-chunk dbody
+      (lambda (d run a-path a-key)
+        (fcheck-chunk-of d run a-path (chunk-keys d a-path a-key) #f "" nil nil)))
+
     "`pplain PATH` (C714): `T` if every form is one a query checks alone (no
-     module, no imports), `F` else; of the forms' `fpre`s."
+     module, no imports), and no name is defined twice (C737: a key a form,
+     its `cname` and `cpos` the last's; the whole check says what it is);
+     `F` else. A root over `fpre-chunk`s (C738)."
     (define q-pplain qbody
       (lambda (d run a-path a-key)
-        (let ((ks (kc-ckeys d run a-path)))
-          ;; Nor a name defined twice (C737: a key a form, its `cname` and
-          ;; `cpos` the last's; the whole check says what it is).
-          (if (or (any? (lambda ((x sexp)) (sym-is? (car (items x)) "F")) (fpres-of d run a-path ks))
-                  (not (keys-distinct? ks (nset-of nil))))
+        (let ((ps (chunk-parts d run a-path "fpre-chunk" (kc-ckey-leaves d run a-path) nil)))
+          (if (or (any? (lambda ((x sexp)) (sym-is? (car (items x)) "F")) ps)
+                  (not (keys-distinct? (map sent-rest (spine-all d (kc-ckeys-spine a-path))) (nset-of nil))))
               "F" "T"))))
     (define-rec
       (keys-distinct? (subr kfx ((listof string acyclic) nset) bool)
@@ -3196,34 +3274,28 @@
     "`pforms PATH` (C737): `T` if the forms' queries check the program:
      each form one a query checks alone (`pplain`), none reading a name a
      later form defines (`%later`, relied on, the whole check's); what
-     `checked`, `mfacts` and `index` go by, alike."
+     `checked`, `mfacts` and `index` go by, alike. A root over
+     `fcheck-chunk`s (C738)."
     (define q-pforms qbody
       (lambda (d run a-path a-key)
         (if (and (string=? (db-get d run (key1 "pplain" a-path)) "T")
-                 (no-later? d run a-path (kc-ckeys d run a-path)))
+                 (not (any? (lambda ((x sexp)) (sym-is? (car (items x)) "T"))
+                            (chunk-parts d run a-path "fcheck-chunk" (kc-ckey-leaves d run a-path) nil))))
             "T" "F")))
-    (define-rec
-      (no-later? (subr qe (db runner string (listof string acyclic)) bool)
-        (lambda (d run path ks)
-          (or (null? ks) (and (not (string=? (db-get d run (key2 "fcheck" path (car ks))) "%later")) (no-later? d run path (cdr ks)))))))
 
     "`plemmas PATH` (C737): the check keys of the forms that prove a lemma,
-     in order: their bindings `%lemma NAME` every later form's check has."
-    (define-rec
-      (lemma-keys (subr qe (db runner string (listof string acyclic) (listof string acyclic)) (listof string acyclic))
-        (lambda (d run path ks acc)
-          (cond ((null? ks) (reverse acc))
-                ((sym-is? (third (items (db-get-data d run (key2 "fpre" path (car ks))))) "T") (lemma-keys d run path (cdr ks) (cons (car ks) acc)))
-                (else (lemma-keys d run path (cdr ks) acc))))))
+     in order: their bindings `%lemma NAME` every later form's check has.
+     A root over `fpre-chunk`s (C738)."
     (define q-plemmas qbody
       (lambda (d run a-path a-key)
-        (words-of (lemma-keys d run a-path (kc-ckeys d run a-path) nil))))
+        (words-of (concat (map (lambda ((x sexp)) (part-strs x 2)) (chunk-parts d run a-path "fpre-chunk" (kc-ckey-leaves d run a-path) nil))))))
 
     "`ptypes PATH` (C711): the fingerprints of the forms that declare a type,
-     in order: what the passes before the forms read."
+     in order: what the passes before the forms read. A root over
+     `fpre-chunk`s (C738)."
     (define q-ptypes dbody
       (lambda (d run a-path a-key)
-        (lst (declaring-fps d run a-path (kc-ckeys d run a-path)) "" 0 0)))
+        (lst (concat (map (lambda ((x sexp)) (part-list x 1)) (chunk-parts d run a-path "fpre-chunk" (kc-ckey-leaves d run a-path) nil))) "" 0 0)))
 
     (hide
       (define-rec
@@ -3242,10 +3314,10 @@
      whole check runs them: `` if none refuses, else its message."
     (define q-pcheck qbody
       (lambda (d run a-path a-key)
-        (let* ((ks (kc-ckeys d run a-path))
-               (forms (types-datums d run a-path (items (db-get-data d run (key1 "ptypes" a-path)))))
-               (labels (concat (map (lambda ((x sexp)) (map (lambda ((l sexp)) (map (lambda ((y sexp)) (tagcase y (str (t f p) t) (else other ""))) (items l))) (cdr (cdr (cdr (items x))))))
-                                    (fpres-of d run a-path ks)))))
+        (let* ((forms (types-datums d run a-path (items (db-get-data d run (key1 "ptypes" a-path)))))
+               ;; Every form's labels, of the `fpre-chunk`s (C738).
+               (labels (concat (map (lambda ((x sexp)) (map (lambda ((l sexp)) (map (lambda ((y sexp)) (tagcase y (str (t f p) t) (else other ""))) (items l))) (part-list x 3)))
+                                    (chunk-parts d run a-path "fpre-chunk" (kc-ckey-leaves d run a-path) nil)))))
           (attempt (begin (with incremental-check (program-passes forms labels)) "") (lambda ((m string)) m)))))
 
 
@@ -3346,18 +3418,20 @@
         (lambda (d run path fps)
           (if (not (string=? (db-get d run (key1 "pforms" path)) "T"))
               ""
-              (let* ((ks (filter (lambda ((k string)) (not (string=? k ""))) (text-split (db-get d run (key1 "ckeys" path)) #\space)))
-                     (vs (fchecks-at d run path ks nil))
-                     ;; The first form's in order that refuses (`fchecks-at` gives them in order).
-                     (refused (filter (lambda ((v string)) (has-prefix? v "%refused ")) vs)))
+              ;; A root over `fcheck-chunk`s (C738): each chunk's first refusal,
+              ;; its shown parts, the last form's first.
+              (let* ((ps (chunk-parts d run path "fcheck-chunk" (kc-ckey-leaves d run path) nil))
+                     (refused (filter (lambda ((m string)) (not (string=? m "")))
+                                      (map (lambda ((x sexp)) (tagcase (second (items x)) (str (t f p) t) (else other ""))) ps)))
+                     (rps (reverse ps)))
                 (cond ((not (string=? (db-get d run (key1 "pcheck" path)) ""))
                        (string-append "(refused " (string-append (kc-datum (str (db-get d run (key1 "pcheck" path)) "" 0)) ")")))
                       ((not (null? refused))
-                       (string-append "(refused " (string-append (kc-datum (str (after-prefix (car refused) "%refused ") "" 0)) ")")))
+                       (string-append "(refused " (string-append (kc-datum (str (car refused) "" 0)) ")")))
                       (else
-                       ;; The last form's first, as the whole check's facts and types are.
-                       (let ((ss (reverse (fshowns-at d run path ks nil))))
-                         (string-append "(ok " (string-append (words-of (onto (shown-parts ss #t nil) (shown-parts ss #f nil))) ")")))))))))
+                       (string-append "(ok " (string-append (words-of (onto (concat (map (lambda ((x sexp)) (part-strs x 2)) rps))
+                                                                             (concat (map (lambda ((x sexp)) (part-strs x 3)) rps))))
+                                                            ")"))))))))
       (define-rec
         (fchecks-at (subr qe (db runner string (listof string acyclic) (listof string acyclic)) (listof string acyclic))
           (lambda (d run path ks acc)
