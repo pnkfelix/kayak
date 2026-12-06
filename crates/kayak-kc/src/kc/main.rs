@@ -34,6 +34,13 @@ use super::*;
 // --stats, how many query bodies ran, and which queries they
 // were, on the standard error.
 //
+// By default (C734) a node not queued is current, the queue drained first
+// in the pipeline's order (C719-C721, C733): `--no-marks`, every node
+// verified by its reads. `--marks-check`: verified so too, a node the
+// marks took as current found stale a refusal. `--forms-check` (C714):
+// `checked` made of a query a form (not yet the default: kc-parity finds
+// it unlike the whole check on 19 of Fixpt's programs).
+//
 // A checker's refusal is the `checked` query's value (C415): said, and the
 // run ends with status 1, its database written back as any run's is.
 //
@@ -1623,6 +1630,9 @@ pub mod kc_driver {
             } else if string_eq_p(car(r#as), str_lit!("--marks")) {
                 r#as = cdr(r#as);
                 continue;
+            } else if string_eq_p(car(r#as), str_lit!("--no-marks")) {
+                r#as = cdr(r#as);
+                continue;
             } else if string_eq_p(car(r#as), str_lit!("--marks-check")) {
                 r#as = cdr(r#as);
                 continue;
@@ -1977,10 +1987,10 @@ pub mod kc_driver {
             } else {
                 ()
             };
-            let marks = if string_member_p(str_lit!("--marks"), the::<List<Str>>(args())) {
-                db_marks_use_x(d)
-            } else {
+            let marks = if string_member_p(str_lit!("--no-marks"), the::<List<Str>>(args())) {
                 ()
+            } else {
+                db_marks_use_x(d)
             };
             let marks_checked = if string_member_p(str_lit!("--marks-check"), the::<List<Str>>(args())) {
                 db_marks_check_x(d)

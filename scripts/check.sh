@@ -124,6 +124,9 @@ engine_job kayak-checks --path tests --except tests/kc --path kfx --path fx26 --
 kc_steps() {
     tstep kc-steps python3 -I scripts/kc-steps.py
     step python3 -I scripts/kc-objects.py
+    # The marks, the default (C734), checked: every node they took as
+    # current verified by its reads too, one stale a wrong.
+    tstep kc-steps-marks-check python3 -I scripts/kc-steps.py --marks-check
 }
 job kc-steps kc_steps
 job io-programs step python3 -I scripts/io-programs.py

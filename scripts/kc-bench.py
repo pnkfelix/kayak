@@ -188,11 +188,16 @@ def ran(stderr):
     return []
 
 
+# The check's own queries (C734: under `--forms-check`; as
+# kc-steps' `CHECK_QUERIES`): an edit's need is of what runs after it.
+CHECK_QUERIES = {"fcheck", "fpre", "fshown", "fiface", "pcheck", "ptypes", "pplain", "cname", "mfacts", "mfacts-all"}
+
+
 def beyond(got, need):
-    """The bodies run beyond `need`, as a multiset."""
+    """The bodies run beyond `need`, as a multiset, the check's own aside."""
     left = list(need)
     out = []
-    for g in got:
+    for g in [g for g in got if g not in CHECK_QUERIES]:
         if g in left:
             left.remove(g)
         else:

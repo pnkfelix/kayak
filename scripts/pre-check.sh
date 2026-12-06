@@ -34,6 +34,9 @@ scripts/timed --at-least 5 gen python3 -I scripts/gen.py || failed="$failed gen"
 python3 -I scripts/lint-kfx.py || failed="$failed lint-kfx"
 # Fast, not because its work is done: recorded however short.
 scripts/timed kc-steps-edits python3 -I scripts/kc-steps.py --edits || failed="$failed kc-steps-edits"
+# The marks, the default (C734), checked on the edits: a node they took as
+# current verified by its reads too.
+scripts/timed kc-steps-edits-marks-check python3 -I scripts/kc-steps.py --edits --marks-check || failed="$failed kc-steps-edits-marks-check"
 run clippy-workspace cargo clippy --release --workspace --all-targets --quiet -- -D warnings
 run clippy-heap-stats cargo clippy --release -p kayak-rt --all-targets --features heap-stats --quiet -- -D warnings
 run clippy-unsafe-par cargo clippy --release -p kayak-rt --all-targets --features unsafe-par --quiet -- -D warnings

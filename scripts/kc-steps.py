@@ -3,7 +3,7 @@ compiled by each of kc's back ends that takes it, run, and its value
 compared with the one it states (`;; => V`), which must be Fixpt's (the
 pinned Fixpt's `eval`, on the fx-cells-rsinterp machine).
 
-usage: python3 -I scripts/kc-steps.py [--edits] [--scope-compare] [--forms-check] [--marks] [--marks-check]
+usage: python3 -I scripts/kc-steps.py [--edits] [--scope-compare] [--forms-check] [--no-marks] [--marks-check]
 
   --edits  the edits alone (`cutoff`, `moves`, `expansions`, `plains`): what runs
            again as programs are edited, each its own database, cold; no
@@ -100,7 +100,8 @@ def programs():
 # `--scope-compare` (C708): every kc run so, each form checked anew
 # checked too in the scope a query of it would have, a difference a refusal.
 # `--forms-check` (C714): every kc run so, `checked` its forms' queries'.
-KC_FLAGS = [f for f in ("--scope-compare", "--forms-check", "--marks", "--marks-check") if f in sys.argv[1:]]
+# `--no-marks` (C734): the default's opposite.
+KC_FLAGS = [f for f in ("--scope-compare", "--forms-check", "--marks", "--marks-check", "--no-marks") if f in sys.argv[1:]]
 
 
 def run(args, **kw):
@@ -118,6 +119,21 @@ def bodies_ran(stderr):
         if "query bodies ran:" in line:
             return sorted(line.split("query bodies ran:")[1].split())
     return None
+
+
+# The check's own queries (C714's forms' check, under `--forms-check`;
+# `mfacts`, `mfacts-all`, made of the check either way): what an edit
+# runs is compared without them. These lists are of what runs after the
+# check, the items, their code, `objects`; the check's own cutoff is its
+# queries' (docs/research/check-per-form.md).
+CHECK_QUERIES = {"fcheck", "fpre", "fshown", "fiface", "pcheck", "ptypes", "pplain", "cname", "mfacts", "mfacts-all"}
+
+
+def ran_as(got, want):
+    """Whether the bodies `got` ran are `want`, the check's own aside."""
+    if got is None:
+        return False
+    return [g for g in got if g not in CHECK_QUERIES] == [w for w in want if w not in CHECK_QUERIES]
 
 
 TWO = """(define inc (subr pure (int) int) (lambda (n) %s))
@@ -143,7 +159,7 @@ def moves():
         got = bodies_ran(r.stderr)
         if r.returncode != 0:
             wrong.append("moves: %s: kc --asm: %s" % (why, r.stderr.strip()[-300:]))
-        elif want is not None and got != want:
+        elif want is not None and not ran_as(got, want):
             wrong.append("moves: %s: ran %s, not %s" % (why, got, want))
     # A file's macros imported (C608), the file's forms moved: `file-macros`
     # packs them (each where the one before ends), its value as it was, so
@@ -160,7 +176,7 @@ def moves():
         got = bodies_ran(r.stderr)
         if r.returncode != 0:
             wrong.append("moves: %s: kc --check: %s" % (why, r.stderr.strip()[-300:]))
-        elif want is not None and got != want:
+        elif want is not None and not ran_as(got, want):
             wrong.append("moves: %s: ran %s, not %s" % (why, got, want))
     # A refusal said where it is, its form moved: a form's places are its
     # own, `fplace` says where it is (`kc-placed`).
@@ -285,7 +301,7 @@ def cutoff():
         open(p, "w").write(text)
         r = run([KC, "--db", db, "--stats", "--asm", p, s])
         got = bodies_ran(r.stderr)
-        if want is not None and got != want:
+        if want is not None and not ran_as(got, want):
             wrong.append("cutoff: after %r, ran %s, not %s" % (text, got, want))
     # A core form's keyword and a literal, never a global's name (C463): a
     # program of them, cold, runs what `42` does, no `form` or `interface`
@@ -294,7 +310,7 @@ def cutoff():
         fresh(db)
         open(p, "w").write(text)
         got = bodies_ran(run([KC, "--db", db, "--stats", "--asm", p, s]).stderr)
-        if got != ["asm", "asm-item", "checked", "ffiles", "l0-item", "mfacts", "mfacts-all"]:
+        if not ran_as(got, ["asm", "asm-item", "checked", "ffiles", "l0-item", "mfacts", "mfacts-all"]):
             wrong.append("cutoff: %r, cold, ran %s, not as `42`" % (text, got))
     # The kinds of item since (C463), each: cold; the same; another
     # procedure's body edited, it alone; then the kind's own edit.
@@ -308,7 +324,7 @@ def cutoff():
             if r.returncode != 0:
                 wrong.append("cutoff: %s: kc --asm: %s" % (kind, r.stderr.strip()[-300:]))
                 break
-            if w is not None and got != w:
+            if w is not None and not ran_as(got, w):
                 wrong.append("cutoff: %s, edit %s %s: ran %s, not %s" % (kind, args[0], args[1], got, w))
     # A load (C471): what a program loads an input too, its forms spliced in
     # as the program's; an edit of the loaded file, the program's own text as
@@ -324,7 +340,7 @@ def cutoff():
             if r.returncode != 0:
                 wrong.append("cutoff: %s: kc --asm: %s" % (kind, r.stderr.strip()[-300:]))
                 break
-            if w is not None and got != w:
+            if w is not None and not ran_as(got, w):
                 wrong.append("cutoff: %s, edit %s: ran %s, not %s" % (kind, edits[k], got, w))
     return wrong
 
@@ -918,7 +934,7 @@ def edits_only():
 
 
 def main():
-    argv = [a for a in sys.argv[1:] if a not in ("--scope-compare", "--forms-check", "--marks", "--marks-check")]
+    argv = [a for a in sys.argv[1:] if a not in ("--scope-compare", "--forms-check", "--marks", "--marks-check", "--no-marks")]
     if argv == ["--edits"]:
         os.makedirs(WORK, exist_ok=True)
         edits_only()

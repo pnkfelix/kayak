@@ -29,6 +29,13 @@
  --stats, how many query bodies ran, and which queries they
  were, on the standard error.
 
+ By default (C734) a node not queued is current, the queue drained first
+ in the pipeline's order (C719-C721, C733): `--no-marks`, every node
+ verified by its reads. `--marks-check`: verified so too, a node the
+ marks took as current found stale a refusal. `--forms-check` (C714):
+ `checked` made of a query a form (not yet the default: kc-parity finds
+ it unlike the whole check on 19 of Fixpt's programs).
+
  A checker's refusal is the `checked` query's value (C415): said, and the
  run ends with status 1, its database written back as any run's is.
 
@@ -657,7 +664,10 @@
                   ((string=? (car as) "--scope-compare") (opts-of (cdr as) db stats rt rest))
                   ;; `checked` of the forms' queries (C714), read in `q-checked`.
                   ((string=? (car as) "--forms-check") (opts-of (cdr as) db stats rt rest))
+                  ;; The database's marks (C716-C721), the default since C734:
+                  ;; `--marks` says so, as before; `--no-marks` says not.
                   ((string=? (car as) "--marks") (opts-of (cdr as) db stats rt rest))
+                  ((string=? (car as) "--no-marks") (opts-of (cdr as) db stats rt rest))
                   ((string=? (car as) "--marks-check") (opts-of (cdr as) db stats rt rest))
                   (else (opts-of (cdr as) db stats rt (cons (car as) rest))))))))
 
@@ -829,8 +839,9 @@
                    (why (if (string-member? "--why" (the (listof string acyclic) (args))) (db-why! d) #u))
                    (compared (if (string-member? "--scope-compare" (the (listof string acyclic) (args))) (db-scope-compare! d) #u))
                    (by-forms (if (string-member? "--forms-check" (the (listof string acyclic) (args))) (db-forms-check! d) #u))
+                   ;; The marks, the default (C734).
                    ;; A clean node current, the database's marks (C716).
-                   (marks (if (string-member? "--marks" (the (listof string acyclic) (args))) (db-marks-use! d) #u))
+                   (marks (if (string-member? "--no-marks" (the (listof string acyclic) (args))) #u (db-marks-use! d)))
                    (marks-checked (if (string-member? "--marks-check" (the (listof string acyclic) (args))) (db-marks-check! d) #u))
                    ;; The check refused a barrier (C720): the drain runs nothing
                    ;; that reads it (what reads it would raise its refusal).

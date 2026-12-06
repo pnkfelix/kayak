@@ -23639,3 +23639,29 @@ request reaches; the split, a cheap speculative check, TODO §77).
   (6, 0 wrong), the pre-check, the full check, kc-steps plain and
   `--marks-check` 0 wrong, `--forms-check` the usual 17 (C732's
   `structure` case gone).
+
+## C734. The marks kc's default; the forms' check not yet (2026-12-06)
+
+The user: "Okay. Make it the default" (`--marks --forms-check`). The
+marks are; the forms' check is not: the full check's kc-parity found
+kc with it unlike the whole check, and Fixpt, on 19 of Fixpt's programs:
+six alike now refused (`lemmas/cross`, `nest`, `tree-up`,
+`higher-kinds/container-functor`, `bench/captures`,
+`control/frames-hold-private-state`), eleven not-yet now refused (the
+`redefine/` and `native/` redefinitions, `made-code-x86_64/`), one alike
+now not-yet (`macros/ellipsis-nested-labelled`), and one both-refused
+now accepted (`processes/relied-defined-later`: kc accepting what Fixpt
+refuses, K1's half broken). Each the forms' check's (with
+`--whole-check`, as it was).
+- **kc** (kc/main.kfx): the marks on unless `--no-marks`; `--marks`
+  as before (no change); `--forms-check` still asked for.
+- **kc-steps and kc-bench** compare what an edit ran without the check's
+  own queries (`CHECK_QUERIES`: `fcheck`, `fpre`, `fshown`, `fiface`,
+  `pcheck`, `ptypes`, `pplain`, `cname`, `mfacts`, `mfacts-all`): their
+  lists are of what runs after the check. So `--forms-check`'s 17 are
+  none.
+- **Checked so**: the full check runs kc-steps `--marks-check` too, the
+  pre-check its edits so.
+- **Checked**: the pre-check, the full check (kc-parity 0 moved, kc-steps
+  plain and `--marks-check` 0 wrong), kc-steps `--forms-check
+  --marks-check` 0 wrong.
