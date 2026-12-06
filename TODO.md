@@ -3307,3 +3307,23 @@ pass or fail; and it samples, so "no violation" is of the runs it took
 - **Exhaustive** (`quint verify`, Apalache): it wants a Java of 17 or
   more, which this machine has not; with one, the `push` and `marks`
   instances checked at small bounds, beside the simulator.
+
+## 77. The check split: a cheap speculative stage, and the full check that confirms it (to consider; the user, 2026-12-06)
+
+The user, of C732's finding (under `--marks`, the drain ran a form's item
+before `checked` refused: a later stage relying on an earlier's
+invariant): "One could try to break the earlier check stage into two: a
+cheap speculative one that downstream stage continues to depend upon,
+and the full check itself that confirms the speculation. Maybe we do (3)
+but add this split as a todo to consider?" ((3): the drain makes current
+only what a request reaches, the pipeline's order kept.)
+- **The cheap stage**, a query a form: what the lowering (`l0`) and the
+  code after it assume of the program, each name it calls defined, the
+  forms the shapes `l0` takes. Read by the items as any input is, so the
+  precondition is a dependency the database sees (not C415's whole
+  check, which a refusal then a fix would make every item's change).
+- **The full check** confirms it; the build links nothing until it has.
+- **What it buys**: the stages' invariant recorded, not assumed; code
+  made while the full check runs (K8's parallelism).
+- **To weigh**: two stages kept in agreement; a speculation wrong, its
+  code made and dropped.
