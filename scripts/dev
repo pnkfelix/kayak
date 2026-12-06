@@ -1,0 +1,6 @@
+#!/bin/sh
+# A command of the work here run on KAYAK_DEV_CPUS (default 64-127; C725),
+# apart from the checks' (scripts/gate.sh, scripts/check-snapshot.sh, on
+# KAYAK_CHECK_CPUS, 0-63), so that a build here does not skew their
+# timings. usage: scripts/dev CMD [ARG...]
+exec taskset -c "${KAYAK_DEV_CPUS-64-127}" "$@"

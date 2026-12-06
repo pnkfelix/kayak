@@ -23410,3 +23410,23 @@ kc/main.kfx); kc-bench shows the KB after load/queries/save.
 - **Not yet a test**: one that fails if an edit's bytes grow with the
   program would fail today; it comes with S3, when it can pass. Not
   recorded in bench/kc.tsv (its columns as they were).
+
+## C725. Checks in worktrees of their own, on CPUs of their own (2026-12-06)
+
+The user: "Should we start using worktrees and use them to run each test
+suite, so that we can speculatively start the next phase of work while
+the tests run!"; then "Yes. Stop the running test and set it up asap".
+- **scripts/gate.sh** `[--at REV] [--name NAME] -- CMD`: CMD in
+  ../kayak-NAME (`gate` by default), a worktree kept from run to run, on
+  a snapshot of the working tree (as check-snapshot's) or on REV; its log
+  there, `gate.log`. The pre-check, kc-steps, a branch's promotion gate
+  run there while the work goes on here.
+- **CPUs apart**: check-snapshot's check and kc-bench, and gate.sh's
+  command, on `KAYAK_CHECK_CPUS` (0-63); **scripts/dev** runs a command
+  of the work here on `KAYAK_DEV_CPUS` (64-127), so that a build here
+  does not skew kc-bench's timings (its verdicts at 15%). 128 CPUs, 251
+  GB: room for both.
+- **Edits while a check runs** were always allowed by check-snapshot
+  (C277); my rule against them came from committing with `--amend -a`
+  after. The work goes on now, on a branch stacked on the one being
+  checked, rebased if its check fails.

@@ -115,7 +115,8 @@ echo "check-snapshot: directory $snap"
 echo "check-snapshot: snapshot $commit (tree $tree)"
 echo "check-snapshot: log $snap/check.log"
 status=0
-(cd "$snap" && scripts/check.sh "$@") > "$snap/check.log" 2>&1 || status=$?
+# On KAYAK_CHECK_CPUS (C725), apart from the work here (scripts/dev).
+(cd "$snap" && taskset -c "${KAYAK_CHECK_CPUS-0-63}" scripts/check.sh "$@") > "$snap/check.log" 2>&1 || status=$?
 tail -n 3 "$snap/check.log"
 if [ $status -ne 0 ] || ! tail -n 1 "$snap/check.log" | grep -q '^check: all passed'; then
     echo "check-snapshot: FAILED (directory $snap, log $snap/check.log)"
@@ -131,7 +132,7 @@ other=$(cd "$snap" && git status --porcelain --untracked-files=all | grep -v ' t
 [ -z "$other" ] || { echo "check-snapshot: the check also changed, left in $snap:"; echo "$other"; }
 # kc's timings (C463): a full check's, not a quick one's.
 if [ "${1-}" != --quick ]; then
-    if (cd "$snap" && python3 -I scripts/kc-bench.py --rows "$snap/target/bench-rows") > "$snap/target/bench.log" 2>&1; then
+    if (cd "$snap" && taskset -c "${KAYAK_CHECK_CPUS-0-63}" python3 -I scripts/kc-bench.py --rows "$snap/target/bench-rows") > "$snap/target/bench.log" 2>&1; then
         echo "check-snapshot: kc-bench's rows kept (log $snap/target/bench.log)"
         # Its verdicts against the last commit's rows (C626): said, not gated.
         grep '^kc-bench: verdict:' "$snap/target/bench.log" || true
