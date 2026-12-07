@@ -2031,6 +2031,7 @@ const IMM_NULL: usize = subtag(kayak_layout::value::Value::NULL);
 const IMM_FALSE: usize = subtag(kayak_layout::value::Value::FALSE);
 const IMM_TRUE: usize = subtag(kayak_layout::value::Value::TRUE);
 const IMM_UNIT: usize = subtag(kayak_layout::value::Value::UNIT);
+const IMM_UNBOUND: usize = subtag(kayak_layout::value::Value::UNBOUND);
 pub(crate) const IMM_CHAR: usize = subtag(kayak_layout::value::Value::char('\0'));
 pub(crate) const IMM_F32: usize = subtag(kayak_layout::value::Value::f32(0.0));
 const KIND_FLONUM: u8 = kayak_layout::kind("flonum");
@@ -2066,6 +2067,8 @@ impl HeapWord {
     }
 
     pub const UNIT: HeapWord = HeapWord::imm(IMM_UNIT, 0);
+    /// Fixpt's unbound, a value not yet made (`state::StateSlot`, C753).
+    pub const UNBOUND: HeapWord = HeapWord::imm(IMM_UNBOUND, 0);
     /// Fixpt's empty list (C497).
     pub const NULL: HeapWord = HeapWord::imm(IMM_NULL, 0);
 
@@ -2276,7 +2279,7 @@ impl HeapWord {
     /// The word to an object whose suffix starts at `at` (8-aligned):
     /// `at`, tagged `100`, its provenance kept.
     #[inline(always)]
-    pub(crate) const fn object_at(at: *const u64) -> HeapWord {
+    pub const fn object_at(at: *const u64) -> HeapWord {
         // An 8-aligned address's low three bits are clear: adding the tag
         // sets them, as `|` would, and rustc can do it as it builds.
         HeapWord(at.wrapping_byte_add(TAG_OBJECT))

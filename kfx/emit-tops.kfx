@@ -1354,7 +1354,7 @@
                  ;; name are (C436).
                  (state-path (concat-strings (list (mangle name) "::" state-named)))
                  (c (with-locals c (cons (string-append "%maker-needs " name) (cons (string-append "%maker-place " p)
-                                         (cons (concat-strings (list "%maker-state-type &" (lifetime p) " " state-named))
+                                         (cons (concat-strings (list "%maker-state-type &" (lifetime p) " kayak_rt::state::StateObj<" state-named ">"))
                                                (onto (map (lambda ((d sexp)) (string-append "%maker-state " (sym-name (car (items d))))) states)
                                                      ;; An item that takes the instance, given as a value: a
                                                      ;; closure over it, of its arity (C434).
@@ -1380,16 +1380,18 @@
                  ;; call the items, which are given the state, its refs so far made.
                  (body (put "pub fn maker_state" (put "\n\n" body)))
                  (body (put-place-generics c name binders nil (list p) body))
-                 (body (put (concat-strings (list "(" (mangle p) ": &" (lifetime p) " " pt ") -> &" (lifetime p) " " state-named " {\n"
-                                                  "    let maker_st: &" (lifetime p) " " state-named " = kayak_rt::alloc(" iface "State {\n"))
+                 ;; In the heap, of its format (C753): a header, a word for each
+                 ;; value, unset till made, and a trailer (`kayak_rt::state`).
+                 (body (put (concat-strings (list "(" (mangle p) ": &" (lifetime p) " " pt ") -> &" (lifetime p) " kayak_rt::state::StateObj<" state-named "> {\n"
+                                                  "    let maker_st: &" (lifetime p) " kayak_rt::state::StateObj<" state-named "> = kayak_rt::state::StateObj::put(" iface "State {\n"))
                             body))
-                 (body (put-sep (lambda ((d sexp) (acc chars)) (put (concat-strings (list "        " (mangle (sym-name (car (items d)))) ": std::cell::Cell::new(None),\n")) acc))
+                 (body (put-sep (lambda ((d sexp) (acc chars)) (put (concat-strings (list "        " (mangle (sym-name (car (items d)))) ": kayak_rt::state::StateSlot::unset(),\n")) acc))
                                 "" states body))
-                 (body (put "        phantom_: std::marker::PhantomData,\n    }).to_ref();\n" body))
+                 (body (put "        phantom_: std::marker::PhantomData,\n    });\n" body))
                  (body (put-sep (lambda ((d sexp) (acc chars))
                                   (let ((ys (items d)))
-                                    (put "));\n" (put-exp (with-locals cp (list p "maker-st")) (place-given p siblings (third ys)) 1 (value)
-                                                          (put (concat-strings (list "    maker_st." (mangle (sym-name (car ys))) ".set(Some(")) acc)))))
+                                    (put ");\n" (put-exp (with-locals cp (list p "maker-st")) (place-given p siblings (third ys)) 1 (value)
+                                                          (put (concat-strings (list "    maker_st." (mangle (sym-name (car ys))) ".set(")) acc)))))
                                 "" states body))
                  (body (put "    maker_st\n}" body))
                  ;; Before the items: the module's types, then the state's struct.
@@ -1399,24 +1401,28 @@
                                                   "pub struct " state-named " {\n"))
                             head))
                  (head (put-sep (lambda ((d sexp) (acc chars))
-                                  (put ">>,\n" (put-type cp (second (items d)) (put (concat-strings (list "    pub " (mangle (sym-name (car (items d)))) ": std::cell::Cell<Option<")) acc))))
+                                  (put ">,\n" (put-type cp (second (items d)) (put (concat-strings (list "    pub " (mangle (sym-name (car (items d)))) ": kayak_rt::state::StateSlot<")) acc))))
                                 "" states head))
                  (head (put (concat-strings (list "    pub phantom_: std::marker::PhantomData<&" (lifetime p) " " pt ">,\n}\n\n")) head))
                  ;; Its `Visit` (C492): each value it holds, once made.
                  (head (put "    }\n}\n\n"
                             (put-sep (lambda ((d sexp) (acc chars))
-                                       (put (concat-strings (list "        if let Some(v) = self." (mangle (sym-name (car (items d)))) ".get() {\n            kayak_rt::Trace::trace(v, t);\n        }\n")) acc))
+                                       (put (concat-strings (list "        if let Some(v) = self." (mangle (sym-name (car (items d)))) ".made() {\n            kayak_rt::Trace::trace(v, t);\n        }\n")) acc))
                                      "" states
                                      (put (concat-strings (list "impl<" (lifetime p) ", " pt "> kayak_rt::Visit for " state-named " {\n"
                                                                 (if (null? states) "    fn visit<'a>(&'a self, _: &mut kayak_rt::Tracer<'a>) {\n" "    fn visit<'a>(&'a self, t: &mut kayak_rt::Tracer<'a>) {\n")))
                                           head))))
                  (body (onto body head))
-                 (acc (put (concat-strings (list "pub struct " named "(pub &" (lifetime p) " " pt ", pub &" (lifetime p) " " state-path ");\n\n"
+                 (acc (put (concat-strings (list "pub struct " named "(pub &" (lifetime p) " " pt ", pub &" (lifetime p) " kayak_rt::state::StateObj<" state-path ">);\n\n"
                                                  "impl<" (lifetime p) ", " pt "> Clone for " named " {\n    fn clone(&self) -> Self {\n        *self\n    }\n}\n\n"
                                                  "impl<" (lifetime p) ", " pt "> Copy for " named " {}\n\n"
                                                  ;; Its `Trace` (C481): two references, the place and the
-                                                 ;; state, each visited (C492).
-                                                 "impl<" (lifetime p) ", " pt ": kayak_rt::Visit> kayak_rt::Trace for " named " {\n    kayak_rt::trace_whole!();\n"
+                                                 ;; state, each visited (C492); held as the place's address
+                                                 ;; and the state's word (C753), which a collection follows.
+                                                 "impl<" (lifetime p) ", " pt ": kayak_rt::Visit> kayak_rt::Trace for " named " {\n"
+                                                 "    type Stored = (&" (lifetime p) " " pt ", kayak_rt::HeapWord);\n"
+                                                 "    #[inline(always)]\n    fn store(self) -> Self::Stored {\n        (self.0, self.1.word())\n    }\n"
+                                                 "    #[inline(always)]\n    fn load(s: Self::Stored) -> Self {\n        " iface "(s.0, kayak_rt::state::StateObj::of_word(s.1))\n    }\n"
                                                  "    fn trace<'a>(self, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {\n"
                                                  "        kayak_rt::Trace::trace(self.0, t);\n        kayak_rt::Trace::trace(self.1, t);\n    }\n}\n\n"))
                            acc))

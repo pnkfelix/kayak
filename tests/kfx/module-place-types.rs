@@ -85,7 +85,7 @@ pub fn rect(f0: i64, f1: i64) -> kayak_rt::data::DataAt<'static, Shape> {
     kayak_rt::data::data_heap::<Shape, 0>((f0, f1,))
 }
 
-pub struct Shapes<'p, Place_P>(pub &'p Place_P, pub &'p shapes_in::ShapesState<'p, Place_P>);
+pub struct Shapes<'p, Place_P>(pub &'p Place_P, pub &'p kayak_rt::state::StateObj<shapes_in::ShapesState<'p, Place_P>>);
 
 impl<'p, Place_P> Clone for Shapes<'p, Place_P> {
     fn clone(&self) -> Self {
@@ -96,7 +96,15 @@ impl<'p, Place_P> Clone for Shapes<'p, Place_P> {
 impl<'p, Place_P> Copy for Shapes<'p, Place_P> {}
 
 impl<'p, Place_P: kayak_rt::Visit> kayak_rt::Trace for Shapes<'p, Place_P> {
-    kayak_rt::trace_whole!();
+    type Stored = (&'p Place_P, kayak_rt::HeapWord);
+    #[inline(always)]
+    fn store(self) -> Self::Stored {
+        (self.0, self.1.word())
+    }
+    #[inline(always)]
+    fn load(s: Self::Stored) -> Self {
+        Shapes(s.0, kayak_rt::state::StateObj::of_word(s.1))
+    }
     fn trace<'a>(self, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
         kayak_rt::Trace::trace(self.0, t);
         kayak_rt::Trace::trace(self.1, t);
@@ -109,13 +117,13 @@ pub mod shapes_in {
     /// What shapes-in makes (C274): its module's items, the place given, and its
     /// values, made as it is made (C433).
     pub struct ShapesState<'p, Place_P> {
-        pub kept: std::cell::Cell<Option<RefAt<'p, List<kayak_rt::data::DataAt<'static, Shape>>>>>,
+        pub kept: kayak_rt::state::StateSlot<RefAt<'p, List<kayak_rt::data::DataAt<'static, Shape>>>>,
         pub phantom_: std::marker::PhantomData<&'p Place_P>,
     }
 
     impl<'p, Place_P> kayak_rt::Visit for ShapesState<'p, Place_P> {
         fn visit<'a>(&'a self, t: &mut kayak_rt::Tracer<'a>) {
-            if let Some(v) = self.kept.get() {
+            if let Some(v) = self.kept.made() {
                 kayak_rt::Trace::trace(v, t);
             }
         }
@@ -139,12 +147,12 @@ pub mod shapes_in {
     }
 
     #[inline]
-    pub fn add<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p ShapesState<'p, Place_P>, w: i64, h: i64) -> () {
-        set(maker_st.kept.get().unwrap(), cons(if i64_eq(w, h) {
+    pub fn add<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p kayak_rt::state::StateObj<ShapesState<'p, Place_P>>, w: i64, h: i64) -> () {
+        set(maker_st.kept.get(), cons(if i64_eq(w, h) {
             square(w)
         } else {
             rect(w, h)
-        }, get(maker_st.kept.get().unwrap())))
+        }, get(maker_st.kept.get())))
     }
 
     #[inline]
@@ -157,18 +165,18 @@ pub mod shapes_in {
     }
 
     #[inline]
-    pub fn area<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p ShapesState<'p, Place_P>) -> i64 {
-        total_of(get(maker_st.kept.get().unwrap()))
+    pub fn area<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p kayak_rt::state::StateObj<ShapesState<'p, Place_P>>) -> i64 {
+        total_of(get(maker_st.kept.get()))
     }
 
 
 
-    pub fn maker_state<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P) -> &'p ShapesState<'p, Place_P> {
-        let maker_st: &'p ShapesState<'p, Place_P> = kayak_rt::alloc(ShapesState {
-            kept: std::cell::Cell::new(None),
+    pub fn maker_state<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P) -> &'p kayak_rt::state::StateObj<ShapesState<'p, Place_P>> {
+        let maker_st: &'p kayak_rt::state::StateObj<ShapesState<'p, Place_P>> = kayak_rt::state::StateObj::put(ShapesState {
+            kept: kayak_rt::state::StateSlot::unset(),
             phantom_: std::marker::PhantomData,
-        }).to_ref();
-        maker_st.kept.set(Some(new(nil::<kayak_rt::data::DataAt<'static, Shape>>())));
+        });
+        maker_st.kept.set(new(nil::<kayak_rt::data::DataAt<'static, Shape>>()));
         maker_st
     }
 }

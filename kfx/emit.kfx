@@ -1108,7 +1108,7 @@
                 ((string-member? (string-append "%maker-state " s) (ctx-locals c))
                  "A module maker's ref, its instance's (C433): made when the maker
                   is called, before any item runs."
-                 (put ".get().unwrap()" (put (mangle s) (put "maker_st." acc))))
+                 (put ".get()" (put (mangle s) (put "maker_st." acc))))
                 (else (put ")" (put (mangle s) (put "kayak_rt::as_proc(" acc)))))))
 
       (define put-spaces (subr kfx (i64 chars) chars)

@@ -7,7 +7,7 @@ use kayak_rt::*;
 // `poly`; ones named other than called, given to another as a value, one
 // a plain function, one that takes the instance.
 
-pub struct Parser<'p, Place_P>(pub &'p Place_P, pub &'p parser_in::ParserState<'p, Place_P>);
+pub struct Parser<'p, Place_P>(pub &'p Place_P, pub &'p kayak_rt::state::StateObj<parser_in::ParserState<'p, Place_P>>);
 
 impl<'p, Place_P> Clone for Parser<'p, Place_P> {
     fn clone(&self) -> Self {
@@ -18,7 +18,15 @@ impl<'p, Place_P> Clone for Parser<'p, Place_P> {
 impl<'p, Place_P> Copy for Parser<'p, Place_P> {}
 
 impl<'p, Place_P: kayak_rt::Visit> kayak_rt::Trace for Parser<'p, Place_P> {
-    kayak_rt::trace_whole!();
+    type Stored = (&'p Place_P, kayak_rt::HeapWord);
+    #[inline(always)]
+    fn store(self) -> Self::Stored {
+        (self.0, self.1.word())
+    }
+    #[inline(always)]
+    fn load(s: Self::Stored) -> Self {
+        Parser(s.0, kayak_rt::state::StateObj::of_word(s.1))
+    }
     fn trace<'a>(self, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
         kayak_rt::Trace::trace(self.0, t);
         kayak_rt::Trace::trace(self.1, t);
@@ -31,25 +39,25 @@ pub mod parser_in {
     /// What parser-in makes (C274): its module's items, the place given, and its
     /// values, made as it is made (C433).
     pub struct ParserState<'p, Place_P> {
-        pub tag: std::cell::Cell<Option<Tag<Str, Str>>>,
-        pub tries: std::cell::Cell<Option<RefAt<'p, i64>>>,
+        pub tag: kayak_rt::state::StateSlot<Tag<Str, Str>>,
+        pub tries: kayak_rt::state::StateSlot<RefAt<'p, i64>>,
         pub phantom_: std::marker::PhantomData<&'p Place_P>,
     }
 
     impl<'p, Place_P> kayak_rt::Visit for ParserState<'p, Place_P> {
         fn visit<'a>(&'a self, t: &mut kayak_rt::Tracer<'a>) {
-            if let Some(v) = self.tag.get() {
+            if let Some(v) = self.tag.made() {
                 kayak_rt::Trace::trace(v, t);
             }
-            if let Some(v) = self.tries.get() {
+            if let Some(v) = self.tries.made() {
                 kayak_rt::Trace::trace(v, t);
             }
         }
     }
 
     #[inline]
-    pub fn refuse<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p ParserState<'p, Place_P>, why: Str) -> Result<i64, Unwind> {
-        (return Err(unwind(maker_st.tag.get().unwrap(), why)))
+    pub fn refuse<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p kayak_rt::state::StateObj<ParserState<'p, Place_P>>, why: Str) -> Result<i64, Unwind> {
+        (return Err(unwind(maker_st.tag.get(), why)))
     }
 
     #[inline]
@@ -63,18 +71,18 @@ pub mod parser_in {
     }
 
     #[inline]
-    pub fn bumped<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p ParserState<'p, Place_P>, n: i64) -> i64 {
-        set(maker_st.tries.get().unwrap(), i64_plus(get(maker_st.tries.get().unwrap()), 10i64));
-        i64_plus(n, get(maker_st.tries.get().unwrap()))
+    pub fn bumped<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p kayak_rt::state::StateObj<ParserState<'p, Place_P>>, n: i64) -> i64 {
+        set(maker_st.tries.get(), i64_plus(get(maker_st.tries.get()), 10i64));
+        i64_plus(n, get(maker_st.tries.get()))
     }
 
     #[inline]
-    pub fn applied<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p ParserState<'p, Place_P>, f: kayak_rt::Proc1<'p, i64, i64>, x: i64) -> i64 {
+    pub fn applied<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p kayak_rt::state::StateObj<ParserState<'p, Place_P>>, f: kayak_rt::Proc1<'p, i64, i64>, x: i64) -> i64 {
         f.call(x)
     }
 
-    pub fn checked<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p ParserState<'p, Place_P>, n: i64) -> Result<i64, Unwind> {
-        set(maker_st.tries.get().unwrap(), i64_plus(get(maker_st.tries.get().unwrap()), 1i64));
+    pub fn checked<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p kayak_rt::state::StateObj<ParserState<'p, Place_P>>, n: i64) -> Result<i64, Unwind> {
+        set(maker_st.tries.get(), i64_plus(get(maker_st.tries.get()), 1i64));
         if i64_lt(n, 0i64) {
             Ok(refuse(p, maker_st, str_lit!("negative"))?)
         } else {
@@ -82,11 +90,11 @@ pub mod parser_in {
         }
     }
 
-    pub fn parse<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p ParserState<'p, Place_P>, n: i64) -> Result<Str, Unwind> {
+    pub fn parse<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p kayak_rt::state::StateObj<ParserState<'p, Place_P>>, n: i64) -> Result<Str, Unwind> {
         Ok({
-            let prompt_tag__ = maker_st.tag.get().unwrap();
+            let prompt_tag__ = maker_st.tag.get();
             match (move || -> Result<_, Unwind> {
-                Ok(kayak_rt::strings_appended(&[i64_to_string(checked(p, maker_st, n)?), str_lit!(" after "), i64_to_string(get(maker_st.tries.get().unwrap()))]))
+                Ok(kayak_rt::strings_appended(&[i64_to_string(checked(p, maker_st, n)?), str_lit!(" after "), i64_to_string(get(maker_st.tries.get()))]))
             })() {
                 Ok(v_) => v_,
                 Err(u_) if u_.is(prompt_tag__) => (kayak_rt::closure1((), |(), why: Str| {
@@ -99,14 +107,14 @@ pub mod parser_in {
 
 
 
-    pub fn maker_state<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P) -> &'p ParserState<'p, Place_P> {
-        let maker_st: &'p ParserState<'p, Place_P> = kayak_rt::alloc(ParserState {
-            tag: std::cell::Cell::new(None),
-            tries: std::cell::Cell::new(None),
+    pub fn maker_state<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P) -> &'p kayak_rt::state::StateObj<ParserState<'p, Place_P>> {
+        let maker_st: &'p kayak_rt::state::StateObj<ParserState<'p, Place_P>> = kayak_rt::state::StateObj::put(ParserState {
+            tag: kayak_rt::state::StateSlot::unset(),
+            tries: kayak_rt::state::StateSlot::unset(),
             phantom_: std::marker::PhantomData,
-        }).to_ref();
-        maker_st.tag.set(Some(make_continuation_prompt_tag()));
-        maker_st.tries.set(Some(new(0i64)));
+        });
+        maker_st.tag.set(make_continuation_prompt_tag());
+        maker_st.tries.set(new(0i64));
         maker_st
     }
 }

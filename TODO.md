@@ -2137,9 +2137,11 @@ over its 1664 definitions, 335 of them refused:
      suffix ref's word since C747, the verifier's failure), now six
      fixnums. Still raw there, asserting `Free` finds: a continuation's
      `&Cont` (`suspend`), a `&FlatArr` (`bloblets.kfx`'s `total`), a
-     place's handles (`module-place-held`, `-star`'s `Cnt`): each an
-     aligned address, tag `000`, which no collector reads as a pointer,
-     so the assertion waits on their Fixpt words; an I-cell and a mailbox
+     place's handles (`module-place-held`, `-star`'s `Cnt`, a module
+     maker's instance: its state a heap object since C753, held as its
+     word, its place still its address): each an aligned address, tag
+     `000`, which no collector reads as a pointer, so the assertion waits
+     on their Fixpt words; an I-cell and a mailbox
      kayak-rt's, not Fixpt's objects (kinds 46, 47), what they hold the
      roots' (step 3), as the shared heap's to be (§55 item 2); a
      string's and a bytevector's header counting no field though a

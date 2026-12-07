@@ -24132,3 +24132,35 @@ fix-forward after a cold build paid a third cycle's: ~180 ms each to ~55.
   scan of every kept object's words each minor (`drain_kept_one`, 16% of a
   cold build: 304 objects, ~110k words, 113 minors), which a mark of the
   kept objects written since the last would spare; `save` 350 ms.
+
+## C753. A module maker's instance in the heap, of its format (2026-12-07)
+
+C752 left a cold build of macros-300 with ~600 ms of minor collections, a
+quarter of them a scan of every kept block's words (`drain_kept_one`). The
+user, on a per-block dirty bit for the kept blocks: "go straight to a
+Fixpt-format version. (Or, more precisely: a GC-heap format version.)" A
+census of kc's kept blocks (`leak_collected`'s, a cold build): all 303
+were one module maker's instances (`made__load__1__expand`'s state, 2.9
+KB each, one an expansion, `kc_instance`), no eq table among them; none
+freed, no major collection running (C752).
+
+- **`kayak_rt::state`**: `StateObj<V>`, an instance laid out as the heap's
+  objects are (a header, kind bloblet, F the values and the trailer; the
+  maker's values `V`, each a `StateSlot`; a trailer; no suffix), put in
+  the heap's space as a native closure is (`StateObj::put`), read through
+  `Deref`; its word (`word`, `of_word`) what a heap object holds of it.
+  `StateSlot<T>`: a `Slot<T>` holding `UNBOUND` (Fixpt's, a global's
+  before its definition) till made, read so a failure ("a module maker's
+  value read before it was made"), made through the write barrier.
+- **kfx's emitter** (`emit-tops.kfx`'s maker, `emit.kfx`'s read): the
+  state's struct each value a `StateSlot`, made with `StateObj::put`, each
+  value `set` once, read `.get()`; the instance `(&place, &StateObj)`, its
+  `Trace` no longer `trace_whole!`: held as the place's address and the
+  state's word, which a collection follows and moves (the closures that
+  capture an instance held its address raw, which only the kept blocks'
+  lookup by address found).
+- **macros-300 cold** (kc-bench): serve 873 → 600 ms, kc build 1244 → 865
+  (Fixpt 277); a build's collections 631 → 264 ms, their pin phase 275 →
+  10 ms; warm undo 52 → 38 ms. kc-steps 0 wrong; corpus, gc-stress pass.
+- **Left**: the other kept blocks (eq tables, continuations, marks,
+  mailboxes) as they were; TODO §54 step 2's list.

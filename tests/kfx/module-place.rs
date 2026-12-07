@@ -6,7 +6,7 @@ use kayak_rt::*;
 // a module of procedures, each closing over the place; its interface a
 // module type over the place.
 
-pub struct Builder<'p, Place_P>(pub &'p Place_P, pub &'p builder_in::BuilderState<'p, Place_P>);
+pub struct Builder<'p, Place_P>(pub &'p Place_P, pub &'p kayak_rt::state::StateObj<builder_in::BuilderState<'p, Place_P>>);
 
 impl<'p, Place_P> Clone for Builder<'p, Place_P> {
     fn clone(&self) -> Self {
@@ -17,7 +17,15 @@ impl<'p, Place_P> Clone for Builder<'p, Place_P> {
 impl<'p, Place_P> Copy for Builder<'p, Place_P> {}
 
 impl<'p, Place_P: kayak_rt::Visit> kayak_rt::Trace for Builder<'p, Place_P> {
-    kayak_rt::trace_whole!();
+    type Stored = (&'p Place_P, kayak_rt::HeapWord);
+    #[inline(always)]
+    fn store(self) -> Self::Stored {
+        (self.0, self.1.word())
+    }
+    #[inline(always)]
+    fn load(s: Self::Stored) -> Self {
+        Builder(s.0, kayak_rt::state::StateObj::of_word(s.1))
+    }
     fn trace<'a>(self, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
         kayak_rt::Trace::trace(self.0, t);
         kayak_rt::Trace::trace(self.1, t);
@@ -38,7 +46,7 @@ pub mod builder_in {
         }
     }
 
-    pub fn count_from<'p, Place_P: kayak_rt::Visit + Holds<Cons<'p, i64>>>(mut p: &'p Place_P, mut maker_st: &'p BuilderState<'p, Place_P>, mut k: i64, mut n: i64, mut acc: ListAt<'p, i64>) -> ListAt<'p, i64> {
+    pub fn count_from<'p, Place_P: kayak_rt::Visit + Holds<Cons<'p, i64>>>(mut p: &'p Place_P, mut maker_st: &'p kayak_rt::state::StateObj<BuilderState<'p, Place_P>>, mut k: i64, mut n: i64, mut acc: ListAt<'p, i64>) -> ListAt<'p, i64> {
         loop {
             if i64_gt(k, n) {
                 return acc;
@@ -50,12 +58,12 @@ pub mod builder_in {
     }
 
     #[inline]
-    pub fn count_to<'p, Place_P: kayak_rt::Visit + Holds<Cons<'p, i64>>>(p: &'p Place_P, maker_st: &'p BuilderState<'p, Place_P>, n: i64) -> ListAt<'p, i64> {
+    pub fn count_to<'p, Place_P: kayak_rt::Visit + Holds<Cons<'p, i64>>>(p: &'p Place_P, maker_st: &'p kayak_rt::state::StateObj<BuilderState<'p, Place_P>>, n: i64) -> ListAt<'p, i64> {
         count_from(p, maker_st, 1i64, n, nil::<i64>())
     }
 
     #[inline]
-    pub fn total<'p, Place_P: kayak_rt::Visit + Holds<Cons<'p, i64>>>(p: &'p Place_P, maker_st: &'p BuilderState<'p, Place_P>, xs: ListAt<'p, i64>) -> i64 {
+    pub fn total<'p, Place_P: kayak_rt::Visit + Holds<Cons<'p, i64>>>(p: &'p Place_P, maker_st: &'p kayak_rt::state::StateObj<BuilderState<'p, Place_P>>, xs: ListAt<'p, i64>) -> i64 {
         if null_p(xs) {
             0i64
         } else {
@@ -65,10 +73,10 @@ pub mod builder_in {
 
 
 
-    pub fn maker_state<'p, Place_P: kayak_rt::Visit + Holds<Cons<'p, i64>>>(p: &'p Place_P) -> &'p BuilderState<'p, Place_P> {
-        let maker_st: &'p BuilderState<'p, Place_P> = kayak_rt::alloc(BuilderState {
+    pub fn maker_state<'p, Place_P: kayak_rt::Visit + Holds<Cons<'p, i64>>>(p: &'p Place_P) -> &'p kayak_rt::state::StateObj<BuilderState<'p, Place_P>> {
+        let maker_st: &'p kayak_rt::state::StateObj<BuilderState<'p, Place_P>> = kayak_rt::state::StateObj::put(BuilderState {
             phantom_: std::marker::PhantomData,
-        }).to_ref();
+        });
         maker_st
     }
 }

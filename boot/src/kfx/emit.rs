@@ -2406,7 +2406,7 @@ pub mod emitter {
         } else if string_member_p(string_append(str_lit!("%maker-state "), s), ctx_locals(c)) {
             // A module maker's ref, its instance's (C433): made when the maker
             // is called, before any item runs.
-            put(str_lit!(".get().unwrap()"), put(mangle(s), put(str_lit!("maker_st."), acc)))
+            put(str_lit!(".get()"), put(mangle(s), put(str_lit!("maker_st."), acc)))
         } else {
             put(str_lit!(")"), put(mangle(s), put(str_lit!("kayak_rt::as_proc("), acc)))
         }

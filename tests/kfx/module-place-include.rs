@@ -91,7 +91,7 @@ pub mod shapes {
     }
 }
 
-pub struct Tally<'p, Place_P>(pub &'p Place_P, pub &'p tally_in::TallyState<'p, Place_P>);
+pub struct Tally<'p, Place_P>(pub &'p Place_P, pub &'p kayak_rt::state::StateObj<tally_in::TallyState<'p, Place_P>>);
 
 impl<'p, Place_P> Clone for Tally<'p, Place_P> {
     fn clone(&self) -> Self {
@@ -102,7 +102,15 @@ impl<'p, Place_P> Clone for Tally<'p, Place_P> {
 impl<'p, Place_P> Copy for Tally<'p, Place_P> {}
 
 impl<'p, Place_P: kayak_rt::Visit> kayak_rt::Trace for Tally<'p, Place_P> {
-    kayak_rt::trace_whole!();
+    type Stored = (&'p Place_P, kayak_rt::HeapWord);
+    #[inline(always)]
+    fn store(self) -> Self::Stored {
+        (self.0, self.1.word())
+    }
+    #[inline(always)]
+    fn load(s: Self::Stored) -> Self {
+        Tally(s.0, kayak_rt::state::StateObj::of_word(s.1))
+    }
     fn trace<'a>(self, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
         kayak_rt::Trace::trace(self.0, t);
         kayak_rt::Trace::trace(self.1, t);
@@ -117,21 +125,21 @@ pub mod tally_in {
     /// What tally-in makes (C274): its module's items, the place given, and its
     /// values, made as it is made (C433).
     pub struct TallyState<'p, Place_P> {
-        pub kept: std::cell::Cell<Option<RefAt<'p, List<kayak_rt::data::DataAt<'static, Shape>>>>>,
-        pub bonus: std::cell::Cell<Option<RefAt<'p, i64>>>,
-        pub words: std::cell::Cell<Option<kayak_rt::value::Value>>,
+        pub kept: kayak_rt::state::StateSlot<RefAt<'p, List<kayak_rt::data::DataAt<'static, Shape>>>>,
+        pub bonus: kayak_rt::state::StateSlot<RefAt<'p, i64>>,
+        pub words: kayak_rt::state::StateSlot<kayak_rt::value::Value>,
         pub phantom_: std::marker::PhantomData<&'p Place_P>,
     }
 
     impl<'p, Place_P> kayak_rt::Visit for TallyState<'p, Place_P> {
         fn visit<'a>(&'a self, t: &mut kayak_rt::Tracer<'a>) {
-            if let Some(v) = self.kept.get() {
+            if let Some(v) = self.kept.made() {
                 kayak_rt::Trace::trace(v, t);
             }
-            if let Some(v) = self.bonus.get() {
+            if let Some(v) = self.bonus.made() {
                 kayak_rt::Trace::trace(v, t);
             }
-            if let Some(v) = self.words.get() {
+            if let Some(v) = self.words.made() {
                 kayak_rt::Trace::trace(v, t);
             }
         }
@@ -159,12 +167,12 @@ pub mod tally_in {
     }
 
     #[inline]
-    pub fn with_bonus<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p TallyState<'p, Place_P>, n: i64) -> i64 {
-        i64_plus(n, get(maker_st.bonus.get().unwrap()))
+    pub fn with_bonus<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p kayak_rt::state::StateObj<TallyState<'p, Place_P>>, n: i64) -> i64 {
+        i64_plus(n, get(maker_st.bonus.get()))
     }
 
     #[inline]
-    pub fn applied<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p TallyState<'p, Place_P>, f: kayak_rt::Proc1<'p, i64, i64>, n: i64) -> i64 {
+    pub fn applied<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p kayak_rt::state::StateObj<TallyState<'p, Place_P>>, f: kayak_rt::Proc1<'p, i64, i64>, n: i64) -> i64 {
         f.call(n)
     }
 
@@ -173,36 +181,36 @@ pub mod tally_in {
         f.call(f.call(x))
     }
 
-    pub fn add<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p TallyState<'p, Place_P>, w: i64, h: i64) -> () {
-        set(maker_st.bonus.get().unwrap(), twice(kayak_rt::as_proc(kayak_rt::closure1s((), |(), k: i64| {
+    pub fn add<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p kayak_rt::state::StateObj<TallyState<'p, Place_P>>, w: i64, h: i64) -> () {
+        set(maker_st.bonus.get(), twice(kayak_rt::as_proc(kayak_rt::closure1s((), |(), k: i64| {
             i64_plus(k, 1i64)
-        })), get(maker_st.bonus.get().unwrap())));
-        set(maker_st.kept.get().unwrap(), cons(if i64_eq(w, h) {
+        })), get(maker_st.bonus.get())));
+        set(maker_st.kept.get(), cons(if i64_eq(w, h) {
             sq(w)
         } else {
             rect(w, h)
-        }, get(maker_st.kept.get().unwrap())))
+        }, get(maker_st.kept.get())))
     }
 
     #[inline]
-    pub fn total<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p TallyState<'p, Place_P>) -> i64 {
+    pub fn total<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p kayak_rt::state::StateObj<TallyState<'p, Place_P>>) -> i64 {
         applied(p, maker_st, kayak_rt::closure1((p, maker_st,), |(p, maker_st,), n: i64| {
             with_bonus(p, maker_st, n)
-        }), total_of(get(maker_st.kept.get().unwrap())))
+        }), total_of(get(maker_st.kept.get())))
     }
 
 
 
-    pub fn maker_state<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P) -> &'p TallyState<'p, Place_P> {
-        let maker_st: &'p TallyState<'p, Place_P> = kayak_rt::alloc(TallyState {
-            kept: std::cell::Cell::new(None),
-            bonus: std::cell::Cell::new(None),
-            words: std::cell::Cell::new(None),
+    pub fn maker_state<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P) -> &'p kayak_rt::state::StateObj<TallyState<'p, Place_P>> {
+        let maker_st: &'p kayak_rt::state::StateObj<TallyState<'p, Place_P>> = kayak_rt::state::StateObj::put(TallyState {
+            kept: kayak_rt::state::StateSlot::unset(),
+            bonus: kayak_rt::state::StateSlot::unset(),
+            words: kayak_rt::state::StateSlot::unset(),
             phantom_: std::marker::PhantomData,
-        }).to_ref();
-        maker_st.kept.set(Some(new(nil::<kayak_rt::data::DataAt<'static, shapes::Shape>>())));
-        maker_st.bonus.set(Some(new(0i64)));
-        maker_st.words.set(Some(kayak_rt::quoted!(r##"(lambda plambda sq)"##)));
+        });
+        maker_st.kept.set(new(nil::<kayak_rt::data::DataAt<'static, shapes::Shape>>()));
+        maker_st.bonus.set(new(0i64));
+        maker_st.words.set(kayak_rt::quoted!(r##"(lambda plambda sq)"##));
         maker_st
     }
 }

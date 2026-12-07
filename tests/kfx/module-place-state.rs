@@ -8,7 +8,7 @@ use kayak_rt::*;
 // procedures and name the values defined before it. Two counters, made in two places,
 // count apart.
 
-pub struct Counter<'p, Place_P>(pub &'p Place_P, pub &'p counter_in::CounterState<'p, Place_P>);
+pub struct Counter<'p, Place_P>(pub &'p Place_P, pub &'p kayak_rt::state::StateObj<counter_in::CounterState<'p, Place_P>>);
 
 impl<'p, Place_P> Clone for Counter<'p, Place_P> {
     fn clone(&self) -> Self {
@@ -19,7 +19,15 @@ impl<'p, Place_P> Clone for Counter<'p, Place_P> {
 impl<'p, Place_P> Copy for Counter<'p, Place_P> {}
 
 impl<'p, Place_P: kayak_rt::Visit> kayak_rt::Trace for Counter<'p, Place_P> {
-    kayak_rt::trace_whole!();
+    type Stored = (&'p Place_P, kayak_rt::HeapWord);
+    #[inline(always)]
+    fn store(self) -> Self::Stored {
+        (self.0, self.1.word())
+    }
+    #[inline(always)]
+    fn load(s: Self::Stored) -> Self {
+        Counter(s.0, kayak_rt::state::StateObj::of_word(s.1))
+    }
     fn trace<'a>(self, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
         kayak_rt::Trace::trace(self.0, t);
         kayak_rt::Trace::trace(self.1, t);
@@ -32,21 +40,21 @@ pub mod counter_in {
     /// What counter-in makes (C274): its module's items, the place given, and its
     /// values, made as it is made (C433).
     pub struct CounterState<'p, Place_P> {
-        pub base: std::cell::Cell<Option<i64>>,
-        pub n: std::cell::Cell<Option<RefAt<'p, i64>>>,
-        pub bumps: std::cell::Cell<Option<RefAt<'p, i64>>>,
+        pub base: kayak_rt::state::StateSlot<i64>,
+        pub n: kayak_rt::state::StateSlot<RefAt<'p, i64>>,
+        pub bumps: kayak_rt::state::StateSlot<RefAt<'p, i64>>,
         pub phantom_: std::marker::PhantomData<&'p Place_P>,
     }
 
     impl<'p, Place_P> kayak_rt::Visit for CounterState<'p, Place_P> {
         fn visit<'a>(&'a self, t: &mut kayak_rt::Tracer<'a>) {
-            if let Some(v) = self.base.get() {
+            if let Some(v) = self.base.made() {
                 kayak_rt::Trace::trace(v, t);
             }
-            if let Some(v) = self.n.get() {
+            if let Some(v) = self.n.made() {
                 kayak_rt::Trace::trace(v, t);
             }
-            if let Some(v) = self.bumps.get() {
+            if let Some(v) = self.bumps.made() {
                 kayak_rt::Trace::trace(v, t);
             }
         }
@@ -58,29 +66,29 @@ pub mod counter_in {
     }
 
     #[inline]
-    pub fn bump<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p CounterState<'p, Place_P>) -> i64 {
-        set(maker_st.n.get().unwrap(), i64_plus(get(maker_st.n.get().unwrap()), 1i64));
-        set(maker_st.bumps.get().unwrap(), i64_plus(get(maker_st.bumps.get().unwrap()), 1i64));
-        get(maker_st.n.get().unwrap())
+    pub fn bump<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p kayak_rt::state::StateObj<CounterState<'p, Place_P>>) -> i64 {
+        set(maker_st.n.get(), i64_plus(get(maker_st.n.get()), 1i64));
+        set(maker_st.bumps.get(), i64_plus(get(maker_st.bumps.get()), 1i64));
+        get(maker_st.n.get())
     }
 
     #[inline]
-    pub fn total<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p CounterState<'p, Place_P>) -> i64 {
-        i64_plus(get(maker_st.n.get().unwrap()), i64_star(100i64, get(maker_st.bumps.get().unwrap())))
+    pub fn total<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p kayak_rt::state::StateObj<CounterState<'p, Place_P>>) -> i64 {
+        i64_plus(get(maker_st.n.get()), i64_star(100i64, get(maker_st.bumps.get())))
     }
 
 
 
-    pub fn maker_state<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P) -> &'p CounterState<'p, Place_P> {
-        let maker_st: &'p CounterState<'p, Place_P> = kayak_rt::alloc(CounterState {
-            base: std::cell::Cell::new(None),
-            n: std::cell::Cell::new(None),
-            bumps: std::cell::Cell::new(None),
+    pub fn maker_state<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P) -> &'p kayak_rt::state::StateObj<CounterState<'p, Place_P>> {
+        let maker_st: &'p kayak_rt::state::StateObj<CounterState<'p, Place_P>> = kayak_rt::state::StateObj::put(CounterState {
+            base: kayak_rt::state::StateSlot::unset(),
+            n: kayak_rt::state::StateSlot::unset(),
+            bumps: kayak_rt::state::StateSlot::unset(),
             phantom_: std::marker::PhantomData,
-        }).to_ref();
-        maker_st.base.set(Some(i64_star(2i64, start())));
-        maker_st.n.set(Some(new(i64_minus(maker_st.base.get().unwrap(), start()))));
-        maker_st.bumps.set(Some(new(0i64)));
+        });
+        maker_st.base.set(i64_star(2i64, start()));
+        maker_st.n.set(new(i64_minus(maker_st.base.get(), start())));
+        maker_st.bumps.set(new(0i64));
         maker_st
     }
 }
