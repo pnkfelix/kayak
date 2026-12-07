@@ -675,6 +675,7 @@ fn pool_page(owner: u64) -> (&'static Chunk, usize) {
 /// A page for the thread, freed by a collection or new, now its page.
 fn take_page(b: &Bump) {
     note_me(b);
+    TAKEN_WORDS.fetch_add(PAGE_WORDS as u64, Ordering::Relaxed);
     let (chunk, page) = pool_page(b.me.get());
     let start = chunk.page_start(page);
     if crate::origins::on() {
@@ -924,6 +925,7 @@ unsafe fn large_free(at: *mut u64, w: usize) {
 /// An object of `w` words, a block of its own, zeroed: counted as the
 /// pages it would fill, toward the next collection.
 fn large(b: &Bump, w: usize) -> *mut u64 {
+    TAKEN_WORDS.fetch_add(w as u64, Ordering::Relaxed);
     let p = large_memory(w);
     // Written again by a collection, by its address (`word_mut`).
     let _ = p.expose_provenance();
@@ -1596,11 +1598,33 @@ pub fn end_collection(freed: &[(&'static Chunk, usize)], minor: bool) {
         if !minor {
             b.due.set(3 * (pages.len() + b.large_pages.get()));
         }
+        MOST_HELD.fetch_max(
+            ((pages.len() + b.large_pages.get()) * PAGE_WORDS) as u64,
+            Ordering::Relaxed,
+        );
         b.since.set(0);
         b.held.set(b.held.get() - 1);
         Epochs::end(b.epoch.get());
     });
     free_retired();
+}
+
+/// Words the program took to allocate in (C754, `KAYAK_GC_SUMMARY`): each
+/// page its bump took, whole, and each large object's; the collector's
+/// copies not among them.
+static TAKEN_WORDS: AtomicU64 = AtomicU64::new(0);
+/// The most words a thread held after one of its collections: its pages
+/// and its large objects' pages.
+static MOST_HELD: AtomicU64 = AtomicU64::new(0);
+
+/// What the run allocated in (`TAKEN_WORDS`) and the most a collection left
+/// held (`MOST_HELD`), in words: Fixpt's `FIXPT_GC_SUMMARY`'s "words
+/// allocated" and "at most … words in use", as near as pages count them.
+pub fn summary_words() -> (u64, u64) {
+    (
+        TAKEN_WORDS.load(Ordering::Relaxed),
+        MOST_HELD.load(Ordering::Relaxed),
+    )
 }
 
 /// A thread's pages and large objects, given to another as the thread

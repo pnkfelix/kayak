@@ -722,7 +722,15 @@ fn verify_barrier(
 /// run's threads, and said when the run ends (`report_stats`).
 fn stats_on() -> bool {
     static V: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *V.get_or_init(|| std::env::var("KAYAK_GC_STATS").is_ok_and(|v| v != "0"))
+    *V.get_or_init(|| std::env::var("KAYAK_GC_STATS").is_ok_and(|v| v != "0") || summary_on())
+}
+
+/// `KAYAK_GC_SUMMARY=1` (C754): one line at the run's end, as Fixpt's
+/// `FIXPT_GC_SUMMARY` writes, its collections timed as `KAYAK_GC_STATS`'s
+/// are; its report itself only with that.
+fn summary_on() -> bool {
+    static V: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *V.get_or_init(|| std::env::var("KAYAK_GC_SUMMARY").is_ok_and(|v| v != "0"))
 }
 
 /// The phases a collection is timed by: its roots read (and orphans
@@ -835,9 +843,26 @@ pub fn report_stats() {
     if !stats_on() {
         return;
     }
-    report_cycles();
     let r = Ordering::Relaxed;
     let n = COLLECTIONS.load(r);
+    if summary_on() {
+        let total: u64 = STATS.phase_ns.iter().map(|a| a.load(r)).sum();
+        let minors = STATS.minors.load(r);
+        let (taken, held) = space::summary_words();
+        eprintln!(
+            "; kayak: {} major collection(s), {:.1} ms; {} minor, {:.1} ms; {:.1} M words allocated (pages taken); at most {:.1} M words held after a collection",
+            n - minors,
+            (total - STATS.minor_ns.load(r)) as f64 / 1e6,
+            minors,
+            STATS.minor_ns.load(r) as f64 / 1e6,
+            taken as f64 / 1e6,
+            held as f64 / 1e6,
+        );
+        if std::env::var("KAYAK_GC_STATS").is_err() {
+            return;
+        }
+    }
+    report_cycles();
     let ns: Vec<u64> = STATS.phase_ns.iter().map(|a| a.load(r)).collect();
     let total: u64 = ns.iter().sum();
     let ms = |x: u64| x as f64 / 1e6;

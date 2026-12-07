@@ -24164,3 +24164,22 @@ freed, no major collection running (C752).
   10 ms; warm undo 52 → 38 ms. kc-steps 0 wrong; corpus, gc-stress pass.
 - **Left**: the other kept blocks (eq tables, continuations, marks,
   mailboxes) as they were; TODO §54 step 2's list.
+
+## C754. `KAYAK_GC_SUMMARY`: Fixpt's one line of what the heap did (2026-12-07)
+
+The user: compare kc's memory with Fixpt's self-hosted mode (its checker
+and compilers written in FX-26, run on its heap: `fixpt eval`'s default,
+`fx-regs-rsjit-nativecc`, not `lower`). Fixpt says it with
+`FIXPT_GC_SUMMARY=1`; kayak now with `KAYAK_GC_SUMMARY=1`: its majors and
+minors and their times, the words it allocated in (each page its bump
+took, whole, and each large object's; the collector's copies not among
+them), and the most a collection left held (pages and large objects).
+
+- **macros-300, cold** (kc build, compiled and run): Fixpt 8.8 M words
+  allocated, at most 2.4 M in use, 8 minors in 6.9 ms; kc 132.7 M words
+  (98.2 M without a database), 22.6 M held after a collection (old
+  garbage among it, no major), 113 minors in 262 ms. kc allocates 11–15×.
+- **Where** (a `heap-stats` census, 694 MB): 30% one type, `lib/db.kfx`'s
+  `pmap` node (205 MB, 2.1 M): the database's per-node state (`inq`,
+  `bars`, `rest`, `edges`, `parsed`, `fresh`) kept as AVL trees in refs, a
+  put a path of ~17 nodes copied, on `db_get`'s path (`db_execute`).
