@@ -481,6 +481,31 @@ pub fn last_sealed() -> usize {
 }
 
 impl Code {
+    /// Its six parts, each less than 2^60 (an address, a count, its
+    /// generation): what a heap object holds of it, each a fixnum (C749).
+    pub fn parts(self) -> [u64; 6] {
+        [
+            self.suffix as u64,
+            self.fields as u64,
+            self.bytes as u64,
+            self.block as u64,
+            self.size as u64,
+            self.id,
+        ]
+    }
+
+    /// The code whose parts `parts` gave.
+    pub fn of_parts(p: [u64; 6]) -> Code {
+        Code {
+            suffix: p[0] as usize,
+            fields: p[1] as usize,
+            bytes: p[2] as usize,
+            block: p[3] as usize,
+            size: p[4] as usize,
+            id: p[5],
+        }
+    }
+
     /// Its reference, a value of Fixpt's layout: its suffix, tagged.
     pub fn reference(self) -> u64 {
         self.suffix as u64 | layout::TAG_BLOBLET

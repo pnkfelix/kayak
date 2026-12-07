@@ -2131,7 +2131,15 @@ over its 1664 definitions, 335 of them refused:
      build at 1000 procedures). Left: `Option`, a handle, a continuation,
      a blobref and kayak-jit's `Code` still held as themselves, which the
      assertion keeps out of every heap object (none is, in the
-     workspace's programs and the check's); an I-cell and a mailbox
+     workspace's programs and the check's). Not so (C749): a closure's
+     free values (`Free`, `closureN`'s) were never asserted; `Code`, in
+     a native procedure's closure, its words raw (its generation 10 a
+     suffix ref's word since C747, the verifier's failure), now six
+     fixnums. Still raw there, asserting `Free` finds: a continuation's
+     `&Cont` (`suspend`), a `&FlatArr` (`bloblets.kfx`'s `total`), a
+     place's handles (`module-place-held`, `-star`'s `Cnt`): each an
+     aligned address, tag `000`, which no collector reads as a pointer,
+     so the assertion waits on their Fixpt words; an I-cell and a mailbox
      kayak-rt's, not Fixpt's objects (kinds 46, 47), what they hold the
      roots' (step 3), as the shared heap's to be (§55 item 2); a
      string's and a bytevector's header counting no field though a

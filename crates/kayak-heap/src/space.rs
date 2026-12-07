@@ -121,8 +121,11 @@ struct Bump {
     /// While a collection runs, or a caller holds what no root sees
     /// (`NoCollect`), none starts.
     held: Cell<usize>,
-    /// Allocations under stress, counted.
-    ticks: Cell<u64>,
+    /// Allocations under stress since its last collection, and their
+    /// words; its collections under stress.
+    ticks_since: Cell<u64>,
+    words_since: Cell<usize>,
+    stressed: Cell<u64>,
     /// The thread's number, noted as it takes its first page or large
     /// object (its number's thread local may be gone as the thread ends).
     me: Cell<u64>,
@@ -190,7 +193,9 @@ thread_local! {
             since: Cell::new(0),
             due: Cell::new(0),
             held: Cell::new(0),
-            ticks: Cell::new(0),
+            ticks_since: Cell::new(0),
+            words_since: Cell::new(0),
+            stressed: Cell::new(0),
             me: Cell::new(0),
             large_pages: Cell::new(0),
             epoch: Cell::new(0),
@@ -566,12 +571,25 @@ fn refill(b: &Bump, w: usize) -> *mut u64 {
         // last major one kept, the heap past its least.
         let nursery = nursery();
         let (due, major) = if stress > 0 {
-            b.ticks.set(b.ticks.get() + 1);
-            let due = b.ticks.get().is_multiple_of(stress);
-            (
-                due,
-                nursery == 0 || (b.ticks.get() / stress).is_multiple_of(4),
-            )
+            // Every `stress`th; or, with `KAYAK_GC_STRESS_GROWTH=k` (C749),
+            // no sooner than `stress` allocations and the heap grown by a
+            // kth since the last (an inverse load of 1 + 1/k): a
+            // collection's cost, the heap's, then paid for by the k-th of
+            // it allocated, linear in what a program allocates, where a
+            // fixed interval's grows with the heap too.
+            b.ticks_since.set(b.ticks_since.get() + 1);
+            b.words_since.set(b.words_since.get() + w);
+            let growth = stress_growth();
+            let due = b.ticks_since.get() >= stress
+                && (growth == 0
+                    || b.words_since.get() * growth
+                        >= (b.pages.borrow().len() + b.large_pages.get()) * PAGE_WORDS);
+            if due {
+                b.ticks_since.set(0);
+                b.words_since.set(0);
+                b.stressed.set(b.stressed.get() + 1);
+            }
+            (due, nursery == 0 || b.stressed.get().is_multiple_of(4))
         } else {
             let total = b.pages.borrow().len() + b.large_pages.get();
             let old = if nursery > 0 {
@@ -1956,6 +1974,13 @@ fn enabled() -> bool {
 fn stress() -> u64 {
     static N: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
     *N.get_or_init(|| env_number("KAYAK_GC_STRESS").unwrap_or(0))
+}
+
+/// `KAYAK_GC_STRESS_GROWTH=k`: under stress, a collection no sooner than
+/// the thread's heap has grown by a kth since its last (C749); 0, none.
+fn stress_growth() -> usize {
+    static K: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
+    *K.get_or_init(|| env_number("KAYAK_GC_STRESS_GROWTH").map_or(0, |k| k as usize))
 }
 
 /// Whether collections run under stress.

@@ -24005,3 +24005,48 @@ the checker already found, now kept for kc (`index-fact?`, `%mfact`):
 - **Seen, not this step's**: gc-stress's corpus part takes ~7 min a run
   (its mean ~86 s before), already at 53e5fed56 (C738/C739), so before
   C747's range; neither kc nor kcrt-core is in it. Left for its own look.
+
+## C749. gc-stress at a load, not a fixed interval; a native procedure's code held as fixnums (2026-12-07)
+
+The user (after C748's note that gc-stress's corpus part had grown to ~7
+min): "reframing the GC-stress pass as something that sets a harsher
+inverse-load factor, rather than a fixed policy of 'full GC every 97
+allocations'"; then "make the stress policy change; we can't afford so
+much time on every blind prepublish check".
+
+- **Why it grew**: not a slowdown of any code. `spine` (C726) makes ~15M
+  allocations, its heap up to ~400 pages: at a collection every 97th, ~150k
+  collections, each over the whole heap and verified (the verifier walks
+  every old object, ~70% of it): 418 s of the part's 452. A fixed interval
+  costs allocations × heap.
+- **`KAYAK_GC_STRESS_GROWTH=k`** (`space::refill`): under
+  `KAYAK_GC_STRESS=n`, a collection no sooner than `n` allocations *and*
+  the thread's heap grown by a kth (its words allocated since the last, ×
+  k, past its pages' words): an inverse load of 1 + 1/k, a collection's
+  cost paid by the kth of the heap allocated, linear in what a program
+  allocates. A small program's heap (a page or two) never waits past the
+  `n`; so the corpus's small programs are collected as often as before.
+  Without it, `n` alone, as before (its majors one in four, counted by
+  collections now, the same). No random offset or sampled verification:
+  not needed at these times.
+- **The corpus part** (`scripts/gc-stress.sh`): every program at 97 and a
+  64th, one run; the longest two's own run at 9973 (C555) gone (they take
+  2 s at 97 fixed now). `spine` 418 s → 5.6 s (k 16: 1.5 s; 256–511
+  collections against 32k–65k); the whole corpus ~7 min → 11.5 s.
+- **What it found at once**: the verifier's "a field's word 0xa points
+  into the allocation …, at no object", in `replay`, only after
+  `made-linked-x86_64` and others ran before it on the same threads. rr: a
+  native procedure's closure (`native_procedure1`, kind 41) held
+  kayak-jit's `Code` as itself (`trace_bytes!`), six raw words; its
+  generation, 10 (`0b1010`), is a suffix ref's tag since C747, so a slot
+  of it the barrier noted, the closure dead and its pages an heir's, read
+  as a pointer to the range's base. `Code`'s `Trace` now holds its six
+  parts as fixnums (`Code::parts`, `of_parts`; each under 2^60); a test
+  (`a_code_held_is_fixnums`). The fixed interval never collected at that
+  moment.
+- **Why C508's assertion missed it**: it is on `Captures` (tuples' words)
+  and the other makers, not on `Free`, which `closureN` uses. Asserting
+  `Free` finds four more raw captures, each an aligned address (tag
+  `000`, no pointer to a collector): `&Cont`, a `&FlatArr`, a place's
+  `Cnt` handles. TODO §54 step 2's text corrected; the assertion waits on
+  their words.

@@ -2,7 +2,9 @@
 # The collector's stress mode (C511; TODO §54, step 4): collections where
 # no threshold would make them, each at a different allocation, so that a
 # root missed, or a word not followed, shows. `KAYAK_GC_STRESS=n`: a
-# collection at every nth allocation; freed pages poisoned.
+# collection at every nth allocation; freed pages poisoned. With
+# `KAYAK_GC_STRESS_GROWTH=k` too (C749), no sooner than the heap has grown
+# by a kth since the last: linear in what a program allocates.
 #
 # usage: scripts/gc-stress.sh [rt | corpus | kc | compiler]...
 #
@@ -34,16 +36,15 @@ KAYAK_GC_STRESS=1 KAYAK_GC_POISON=1 cargo test --release --quiet -p kayak-rt -p 
 echo "gc-stress: kayak-rt's tests, a collection at every allocation, freed memory poisoned"
 fi
 if wants corpus; then
-# The corpus, every 97th; the two programs that run longest (400 s each
-# so), every 9973rd.
-big=made-generated-x86_64,made-frames-x86_64,made-generated-aarch64,made-frames-aarch64
-for run in "97 SKIP" "9973 ONLY"; do
-    set -- $run
-    env KAYAK_GC_STRESS="$1" "KAYAK_CORPUS_$2=$big" cargo nextest run --release -p kfx-corpus \
-        --hide-progress-bar --status-level fail -E 'test(every_program_gives_fixpts_answer)' > /dev/null 2>&1 \
-        || { echo "gc-stress: the corpus, every $1 ($2 the longest), differs or fails" >&2; exit 1; }
-done
-echo "gc-stress: the corpus gives Fixpt's answers, a collection every 97 allocations (its longest two, 9973)"
+# The corpus, every 97th allocation at the least, and no sooner than the
+# heap has grown by a 64th (C749: a fixed interval's cost grows with the
+# heap as well as the allocations, spine's alone 418 s; so, 6 s). Every
+# program so: the longest two, once every 9973rd (C555), now take 2 s at
+# 97 fixed.
+env KAYAK_GC_STRESS=97 KAYAK_GC_STRESS_GROWTH=64 cargo nextest run --release -p kfx-corpus \
+    --hide-progress-bar --status-level fail -E 'test(every_program_gives_fixpts_answer)' > /dev/null 2>&1 \
+    || { echo "gc-stress: the corpus, every 97 (the heap grown by a 64th), differs or fails" >&2; exit 1; }
+echo "gc-stress: the corpus gives Fixpt's answers, a collection every 97 allocations, the heap grown by a 64th"
 # Its programs of processes and `par`, small, at every allocation, their
 # freed pages poisoned: each thread collecting as the others run (C512).
 threads=processes,tasks,monitors,promises,frozen-shared,responsive

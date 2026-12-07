@@ -460,6 +460,44 @@ pub fn native_procedure4<
     })
 }
 
-// A sealed copy's code: plain bytes to a trace (C481), its own block
-// kayak-jit's.
-crate::trace_bytes!(kayak_jit::Code);
+/// A sealed copy's code: nothing to a trace (C481), its own block
+/// kayak-jit's; held, as a native procedure's closure holds it, as six
+/// fixnums, as every word a heap object holds is a Fixpt word (C508). Held
+/// as itself, before C749, its generation 10 was a suffix ref's word to
+/// the copying collector (C747's tag), and its verifier failed.
+impl crate::Trace for kayak_jit::Code {
+    #[inline(always)]
+    fn trace<'a>(self, _: &mut crate::Tracer<'a>)
+    where
+        Self: 'a,
+    {
+    }
+    type Stored = [crate::HeapWord; 6];
+    #[inline]
+    fn store(self) -> Self::Stored {
+        self.parts().map(|p| crate::HeapWord::fixnum(p as i64))
+    }
+    #[inline]
+    fn load(s: Self::Stored) -> Self {
+        kayak_jit::Code::of_parts(s.map(|w| w.small().expect("a code's part, a fixnum") as u64))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::Trace;
+
+    /// A code's parts, held as a closure holds them, are fixnums, and come
+    /// back the same (C749: its generation 10, held as itself, was a suffix
+    /// ref's word to the collector).
+    #[test]
+    fn a_code_held_is_fixnums() {
+        let code =
+            kayak_jit::Code::of_parts([0x7cf5_e7e0_07a0, 2, 0xb0, 0x7cf5_e7e0_0780, 0xd0, 10]);
+        let held = code.store();
+        for w in held {
+            assert!(w.small().is_some(), "{:#x} is no fixnum", w.raw());
+        }
+        assert_eq!(kayak_jit::Code::load(held), code);
+    }
+}
