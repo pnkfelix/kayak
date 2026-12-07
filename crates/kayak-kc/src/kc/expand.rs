@@ -35078,6 +35078,23 @@ pub mod kc_expand {
 
     // Each form's expansion, in order: what they make, moved where they are,
     // or the first refusal.
+
+    // Each form's place, its key's: its line and position in `text`.
+    pub fn kx_places_of(text: Str, ks: Strings, forms: Sexps) -> List<kayak_rt::data::DataAt<'static, KxPlace>> {
+        map2(kayak_rt::as_proc(kayak_rt::closure2s((text,), |(text,), k: Str, f: kayak_rt::data::DataAt<'static, Sexp>| {
+            kx_place(k, {
+                let tagcase_ = f;
+                if Sexp::__is_Lst(tagcase_) {
+                    let (xs, f2, l, p,) = Sexp::__Lst(tagcase_);
+                    l
+                } else {
+                    let other = tagcase_;
+                    lines_to(text, the::<i64>(0i64), datum_pos(f), the::<i64>(1i64))
+                }
+            }, datum_pos(f))
+        })), ks, forms)
+    }
+
     pub fn expand_each(mut d: Db, mut run: Runner, mut path: Str, mut ks: Strings, mut fs: List<kayak_rt::data::DataAt<'static, KxFact>>, mut forms: Sexps, mut ps: List<kayak_rt::data::DataAt<'static, KxPlace>>, mut lps: List<kayak_rt::data::DataAt<'static, KxLplace>>, mut i: i64, mut ds: List<kayak_rt::data::DataAt<'static, KxDefd>>, mut out: Sexps) -> kayak_rt::data::DataAt<'static, KxExpanded> {
         loop {
             if null_p(ks) {
@@ -35279,7 +35296,7 @@ pub mod kc_expand {
             let ls = loads_own_expanded(d, run, loaded);
             if string_eq_p(loads_refusal(ls), str_lit!("")) {
                 let ys = with_loads(includes_imported(xs, directory_of(path), ls, nil::<Product_11_12<Str, Str>>()), path, ls);
-                kc_load_forms_x().call(d, path, text, file_read, ys, words_of(map(kc_located(), ys)), loaded)
+                kc_load_forms_x().call(d, path, text, file_read, ys, str_lit!("%spliced"), loaded)
             } else {
                 kc_load_forms_x().call(d, path, text, file_read, nil::<kayak_rt::data::DataAt<'static, Sexp>>(), kayak_rt::strings_appended(&[str_lit!("(refused "), kc_datum().call(str(loads_refusal(ls), str_lit!(""), 0i64)), str_lit!(")")]), nil::<kayak_rt::data::DataAt<'static, Filed>>())
             }
@@ -35431,18 +35448,7 @@ pub mod kc_expand {
             let fs = facts_of(forms);
             let ks = keys_of(fs, 0i64, nil::<Str>());
             let texts = incremental_check::form_texts(text, string_length_i64(text), map(kayak_rt::as_proc(datum_pos), forms));
-            let ps = map2(kayak_rt::as_proc(kayak_rt::closure2s((text,), |(text,), k: Str, f: kayak_rt::data::DataAt<'static, Sexp>| {
-                kx_place(k, {
-                    let tagcase_ = f;
-                    if Sexp::__is_Lst(tagcase_) {
-                        let (xs, f2, l, p,) = Sexp::__Lst(tagcase_);
-                        l
-                    } else {
-                        let other = tagcase_;
-                        lines_to(text, the::<i64>(0i64), datum_pos(f), the::<i64>(1i64))
-                    }
-                }, datum_pos(f))
-            })), ks, forms);
+            let ps = kx_places_of(text, ks, forms);
             let macros = fold_named(fs, ks, true, nil::<kayak_rt::data::DataAt<'static, kc_expand::KxNamed>>());
             let defs = fold_named(fs, ks, false, nil::<kayak_rt::data::DataAt<'static, kc_expand::KxNamed>>());
             let old_keys = keys_in(d, run, key1(str_lit!("wkeys"), path));
@@ -35486,7 +35492,7 @@ pub mod kc_expand {
                 kc_set_spliced_x(d, run, path, text, forms, xs, loaded, if null_p(xs) {
                     str_lit!("%none")
                 } else {
-                    words_of(map(kc_located(), xs))
+                    str_lit!("%expanded")
                 });
                 ()
             } else if KxExpanded::__is_ExpandedRefused(tagcase_) {
@@ -35495,6 +35501,24 @@ pub mod kc_expand {
                 ()
             } else { kayak_rt::data::no_variant() }
         }
+    }
+
+    // The program's expansion, `text` its: what `kc-forms-spliced!` made of
+    // its forms, made again of the queries it left (C750: each edit keeps
+    // no text of it, `%expanded`, which `kc-expanded-lines` alone would read;
+    // made at each, its located text was most of a comment's edit).
+    pub fn kc_expansion_now(d: Db, run: Runner, path: Str, text: Str) -> Sexps {
+        let forms = read_all(text, path, 1i64);
+        let fs = facts_of(forms);
+        let ks = keys_of(fs, 0i64, nil::<Str>());
+        let tagcase_ = expand_each(d, run, path, ks, fs, forms, kx_places_of(text, ks, forms), kx_lplaces(d, run, keys_in(d, run, key1(str_lit!("lpaths"), path))), 0i64, nil::<kayak_rt::data::DataAt<'static, kc_expand::KxDefd>>(), nil::<kayak_rt::data::DataAt<'static, Sexp>>());
+        if KxExpanded::__is_ExpandedForms(tagcase_) {
+            let (xs0,) = KxExpanded::__ExpandedForms(tagcase_);
+            expansions_renumbered(xs0, 0i64)
+        } else if KxExpanded::__is_ExpandedRefused(tagcase_) {
+            let (m,) = KxExpanded::__ExpandedRefused(tagcase_);
+            nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+        } else { kayak_rt::data::no_variant() }
     }
 
     // The program as expanded, located, each node a line, as the engine's
@@ -35517,6 +35541,8 @@ pub mod kc_expand {
             located_lines(sexps_located(read_all(db_get(d, run, key1(str_lit!("text"), path)), path, 1i64)))
         } else if string_eq_p(x, str_lit!("%none")) {
             nil::<Str>()
+        } else if string_eq_p(x, str_lit!("%expanded")) {
+            located_lines(sexps_located(kc_expansion_now(d, run, path, db_get(d, run, key1(str_lit!("text"), path)))))
         } else if has_prefix_p(x, str_lit!("(refused ")) {
             kayak_rt::heap_cons(string_append({
                 let tagcase_ = second(items(car(read_all(x, str_lit!("expanded"), 1i64))));

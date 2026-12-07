@@ -875,12 +875,23 @@ fn large_layout(w: usize) -> std::alloc::Layout {
         .expect("a large object")
 }
 
+/// The span of the range a large object of `w` words takes: whole pages
+/// (C750). Aligned to a page, it leaves the rest of its last page to no
+/// one either way; taken whole, the range's free runs are whole pages, each
+/// fitting the next, where a span of the system's pages left a sliver
+/// behind each (kc serve's: thousands, each `take` passing them all).
+/// What it does not write is never committed.
+#[cfg(target_os = "linux")]
+fn large_span(w: usize) -> usize {
+    (8 * w).next_multiple_of(PAGE_BYTES)
+}
+
 /// A large object's `w` words, zeroed, aligned to a page: on Linux of the
 /// heap's one range (C747), elsewhere the allocator's.
 fn large_memory(w: usize) -> *mut u64 {
     #[cfg(target_os = "linux")]
     {
-        crate::range::take((8 * w).next_multiple_of(os_page()), PAGE_BYTES).cast::<u64>()
+        crate::range::take(large_span(w), PAGE_BYTES).cast::<u64>()
     }
     #[cfg(not(target_os = "linux"))]
     {
@@ -902,7 +913,7 @@ fn large_memory(w: usize) -> *mut u64 {
 /// reaches; given back once.
 unsafe fn large_free(at: *mut u64, w: usize) {
     #[cfg(target_os = "linux")]
-    crate::range::give_back(at.cast(), (8 * w).next_multiple_of(os_page()), false);
+    crate::range::give_back(at.cast(), large_span(w), false);
     #[cfg(not(target_os = "linux"))]
     // SAFETY: as the caller says.
     unsafe {

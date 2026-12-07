@@ -24050,3 +24050,40 @@ much time on every blind prepublish check".
   `000`, no pointer to a collector): `&Cont`, a `&FlatArr`, a place's
   `Cnt` handles. TODO §54 step 2's text corrected; the assertion waits on
   their words.
+
+## C750. kc serve's macros-300 comment edit: a large object's span whole pages; the expansion's text made only when asked (2026-12-07)
+
+The user's order of work (2026-12-07): "1. Warm Incremental compilation
+remains significantly better than Fixpt batch compilation; 2. Cold
+compilation isn't egregiously bad compared to Fixpt, 3. If above two are
+satisfied, then focus on meeting feature parity in `kc`". kc-bench at
+HEAD (its rows unrecorded since C669, the gate not check-snapshot): every
+family well ahead of Fixpt warm but macros-300, its `serve` comment 269 ms
+to Fixpt's 272, no body run.
+
+- **The range's free runs** (`space::large_span`): a large object (past
+  8 KiB) is taken of the heap's range aligned to a page (32 KiB) but in
+  the system's pages, so each left a sliver of its last page that no
+  aligned take fits; serve's thousands of 12–16 KiB objects left
+  thousands of runs, each `range::take` passing them all (18% of a
+  comment edit's time, and each edit slower than the one before: 133 →
+  435 ms over 30). Taken and given back as whole pages: the runs fit the
+  next take, and joined, a few hundred at most; what an object does not
+  write never committed.
+- **The expansion's located text** (`kc-forms-spliced!`): each edit of a
+  program that expands made the whole expanded program's located text,
+  `words-of (map kc-located xs)`, kept as `expanded PATH` for
+  `--expanded-located` alone (`kc-expanded-lines`, scripts/kc-expanded.py;
+  `kc-load-forms!` reads it only for `(refused`): ~60% of a comment edit,
+  its allocation 13 minor collections an edit. Now `%expanded` (and
+  `%spliced`, the loads' spliced program's, read by none), and
+  `kc-expanded-lines` makes the expansion again of the queries it left
+  (`kc-expansion-now`; `kx-places-of` shared with `kc-forms-spliced!`).
+  kc-expanded: 313 programs, 307 agree, 6 known to differ, as before.
+- **macros-300** (kc-bench, kc build / serve ms): comment 84 / 269 → 65 /
+  105; error 96 / 94 → 77 / 55; fix-forward 132 / 140 → 113 / 91; add 161
+  / 173 → 137 / 113; a comment edit alone, serve's steady state, ~130 → ~48.
+- **Left**: serve's first edits after a cold build pay its garbage (a
+  minor of ~2000 young pages, the nursery 256; a major cycle's 2.3M marks),
+  `body`'s serve 189–449 ms by where it lands; `body` runs 774 query
+  bodies (other families 14–23); cold 948 ms to Fixpt's 275.

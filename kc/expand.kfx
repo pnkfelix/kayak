@@ -902,6 +902,13 @@
 
       "Each form's expansion, in order: what they make, moved where they are,
        or the first refusal."
+      "Each form's place, its key's: its line and position in `text`."
+      (define kx-places-of (subr kfx (string strings sexps) (listof kx-place acyclic))
+        (lambda (text ks forms)
+          (map2 (lambda ((k string) (f sexp))
+                  (kx-place k (tagcase f (lst (xs f2 l p) l) (else other (lines-to text (the i64 0) (datum-pos f) (the i64 1)))) (datum-pos f)))
+                ks forms)))
+
       (define-rec
         (expand-each (subr qe (db runner string strings (listof kx-fact acyclic) sexps (listof kx-place acyclic) (listof kx-lplace acyclic) i64 (listof kx-defd acyclic) sexps) kx-expanded)
           (lambda (d run path ks fs forms ps lps i ds out)
@@ -1013,7 +1020,7 @@
                (let ((ls (loads-own-expanded d run loaded)))
                  (if (string=? (loads-refusal ls) "")
                      (let ((ys (with-loads (includes-imported xs (directory-of path) ls nil) path ls)))
-                       (kc-load-forms! d path text file-read ys (words-of (map kc-located ys)) loaded))
+                       (kc-load-forms! d path text file-read ys "%spliced" loaded))
                      (kc-load-forms! d path text file-read nil (string-append "(refused " (string-append (kc-datum (str (loads-refusal ls) "" 0)) ")")) nil)))))))))
 
       "Each of `fs` that defines a macro, its own expanded (C595, `kc-file-own`,
@@ -1098,9 +1105,7 @@
                   (let* ((fs (facts-of forms))
                          (ks (keys-of fs 0 nil))
                          (texts (with incremental-check (form-texts text (string-length-i64 text) (map datum-pos forms))))
-                         (ps (map2 (lambda ((k string) (f sexp))
-                                     (kx-place k (tagcase f (lst (xs f2 l p) l) (else other (lines-to text (the i64 0) (datum-pos f) (the i64 1)))) (datum-pos f)))
-                                   ks forms))
+                         (ps (kx-places-of text ks forms))
                          (macros (fold-named fs ks #t nil))
                          (defs (fold-named fs ks #f nil))
                          (old-keys (keys-in d run (key1 "wkeys" path)))
@@ -1128,8 +1133,21 @@
                           (let ((xs (expansions-renumbered xs0 0)))
                             ;; None (a file of macros alone): `%none`, not ``, a
                             ;; file kc expanded none of (`kc-expanded-lines`).
-                            (begin (kc-set-spliced! d run path text forms xs loaded (if (null? xs) "%none" (words-of (map kc-located xs)))) #u)))
+                            (begin (kc-set-spliced! d run path text forms xs loaded (if (null? xs) "%none" "%expanded")) #u)))
                         (expanded-refused (m) (begin (kc-load-forms! d path text forms nil (string-append "(refused " (string-append (kc-datum (str m "" 0)) ")")) nil) #u))))))))
+
+    "The program's expansion, `text` its: what `kc-forms-spliced!` made of
+     its forms, made again of the queries it left (C750: each edit keeps
+     no text of it, `%expanded`, which `kc-expanded-lines` alone would read;
+     made at each, its located text was most of a comment's edit)."
+    (define kc-expansion-now (subr qe (db runner string string) sexps)
+      (lambda (d run path text)
+        (let* ((forms (read-all text path 1))
+               (fs (facts-of forms))
+               (ks (keys-of fs 0 nil)))
+          (tagcase (expand-each d run path ks fs forms (kx-places-of text ks forms) (kx-lplaces d run (keys-in d run (key1 "lpaths" path))) 0 nil nil)
+            (expanded-forms (xs0) (expansions-renumbered xs0 0))
+            (expanded-refused (m) nil)))))
 
     "The program as expanded, located, each node a line, as the engine's
      `--expanded-located` writes it (C445; scripts/kc-expanded.py)."
@@ -1145,6 +1163,7 @@
           (cond ((string=? x "") (located-lines (sexps-located (read-all (db-get d run (key1 "text" path)) path 1))))
                 ;; Expanded to nothing: a file of macros alone, as the engine's.
                 ((string=? x "%none") nil)
+                ((string=? x "%expanded") (located-lines (sexps-located (kc-expansion-now d run path (db-get d run (key1 "text" path))))))
                 ((has-prefix? x "(refused ")
                  (list (string-append (tagcase (second (items (car (read-all x "expanded" 1)))) (str (m f p) m) (else other "?")) "\n")))
                 (else (located-lines (sexps-located (map kc-unlocated (read-all x "expanded" 1)))))))))))
