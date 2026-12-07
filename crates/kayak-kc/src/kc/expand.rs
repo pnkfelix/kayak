@@ -35367,6 +35367,13 @@ pub mod kc_expand {
         4294967296i64
     }
 
+    // A form's room for its expansions' numbers (`expansions-based`): 2^12,
+    // so that 2^19 forms have rooms below 2^31.
+    #[inline]
+    pub fn expansion_room() -> i64 {
+        4096i64
+    }
+
     pub fn expansion_most(e: kayak_rt::data::DataAt<'static, Sexp>, most: i64) -> i64 {
         let x = i64_quotient(datum_pos(e), expansion_span());
         let m = if i64_gt(x, most) {
@@ -35432,12 +35439,33 @@ pub mod kc_expand {
         } else { kayak_rt::data::no_variant() }
     }
 
-    /// Each form's expansion numbers past those of the forms before it.
+    /// Each form's expansion numbers past those of the forms before it:
+    /// the engine's, which `--expanded-located` writes.
     pub fn expansions_renumbered(xs: Sexps, base: i64) -> Sexps {
         if null_p(xs) {
             nil::<kayak_rt::data::DataAt<'static, Sexp>>()
         } else {
             kayak_rt::heap_cons(expansion_shifted(car(xs), base), expansions_renumbered(cdr(xs), i64_plus(base, expansion_most(car(xs), 0i64))))
+        }
+    }
+
+    /// Each form's expansion numbers from a base of its own (C751): the
+    /// `i`th form's `i` × `expansion-room`, or past the form's before it
+    /// if that one made more. So an edit of one form that makes more
+    /// or fewer expansions moves no other's numbers, each form's
+    /// inputs and the checker's work of it as they were (the
+    /// engine's numbering, `expansions-renumbered`, moved every form
+    /// after it: macros-300's `body`, 150 forms checked again).
+    pub fn expansions_based(xs: Sexps, i: i64, floor: i64) -> Sexps {
+        if null_p(xs) {
+            nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+        } else {
+            let base = if i64_gt(i64_star(i, expansion_room()), floor) {
+                i64_star(i, expansion_room())
+            } else {
+                floor
+            };
+            kayak_rt::heap_cons(expansion_shifted(car(xs), base), expansions_based(cdr(xs), i64_plus(i, 1i64), i64_plus(base, expansion_most(car(xs), 0i64))))
         }
     }
 
@@ -35488,7 +35516,7 @@ pub mod kc_expand {
             let tagcase_ = expand_each(d, run, path, ks, fs, forms, ps, kx_lplaces(d, run, keys_in(d, run, key1(str_lit!("lpaths"), path))), 0i64, nil::<kayak_rt::data::DataAt<'static, kc_expand::KxDefd>>(), nil::<kayak_rt::data::DataAt<'static, Sexp>>());
             if KxExpanded::__is_ExpandedForms(tagcase_) {
                 let (xs0,) = KxExpanded::__ExpandedForms(tagcase_);
-                let xs = expansions_renumbered(xs0, 0i64);
+                let xs = expansions_based(xs0, 0i64, 0i64);
                 kc_set_spliced_x(d, run, path, text, forms, xs, loaded, if null_p(xs) {
                     str_lit!("%none")
                 } else {

@@ -1064,6 +1064,9 @@
      before it (`expansions-renumbered`), and are the program's as the
      engine's are: a fact of one form's expansion is not another's."
     (define expansion-span i64 4294967296)
+    "A form's room for its expansions' numbers (`expansions-based`): 2^12,
+     so that 2^19 forms have rooms below 2^31."
+    (define expansion-room i64 4096)
     (define-rec
       (expansion-most (subr kfx (sexp i64) i64)
         (lambda (e most)
@@ -1089,11 +1092,26 @@
             (real (t f p) (real t f (expansion-moved p base))))))
       (expansions-renumbered (subr kfx (sexps i64) sexps)
         (lambda (xs base)
-          "Each form's expansion numbers past those of the forms before it."
+          "Each form's expansion numbers past those of the forms before it:
+           the engine's, which `--expanded-located` writes."
           (if (null? xs)
               nil
               (cons (expansion-shifted (car xs) base)
-                    (expansions-renumbered (cdr xs) (i64+ base (expansion-most (car xs) 0))))))))
+                    (expansions-renumbered (cdr xs) (i64+ base (expansion-most (car xs) 0)))))))
+      (expansions-based (subr kfx (sexps i64 i64) sexps)
+        (lambda (xs i floor)
+          "Each form's expansion numbers from a base of its own (C751): the
+           `i`th form's `i` × `expansion-room`, or past the form's before it
+           if that one made more. So an edit of one form that makes more
+           or fewer expansions moves no other's numbers, each form's
+           inputs and the checker's work of it as they were (the
+           engine's numbering, `expansions-renumbered`, moved every form
+           after it: macros-300's `body`, 150 forms checked again)."
+          (if (null? xs)
+              nil
+              (let ((base (if (i64> (i64* i expansion-room) floor) (i64* i expansion-room) floor)))
+                (cons (expansion-shifted (car xs) base)
+                      (expansions-based (cdr xs) (i64+ i 1) (i64+ base (expansion-most (car xs) 0)))))))))
 
     (define kc-forms-spliced! (subr qe (db runner string string sexps fileds) unit)
       (lambda (d run path text forms loaded)
@@ -1130,7 +1148,7 @@
                                0)
                       (tagcase (expand-each d run path ks fs forms ps (kx-lplaces d run (keys-in d run (key1 "lpaths" path))) 0 nil nil)
                         (expanded-forms (xs0)
-                          (let ((xs (expansions-renumbered xs0 0)))
+                          (let ((xs (expansions-based xs0 0 0)))
                             ;; None (a file of macros alone): `%none`, not ``, a
                             ;; file kc expanded none of (`kc-expanded-lines`).
                             (begin (kc-set-spliced! d run path text forms xs loaded (if (null? xs) "%none" "%expanded")) #u)))

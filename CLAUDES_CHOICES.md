@@ -24087,3 +24087,27 @@ to Fixpt's 272, no body run.
   minor of ~2000 young pages, the nursery 256; a major cycle's 2.3M marks),
   `body`'s serve 189–449 ms by where it lands; `body` runs 774 query
   bodies (other families 14–23); cold 948 ms to Fixpt's 275.
+
+## C751. Each form's expansion numbers from a base of its own (2026-12-07)
+
+macros-300's `body` edit (one procedure's `(twice n)` made `(+ n 1)`) ran
+774 query bodies, the other families 14–23: `ffiles`, `fpre`, `fcheck`,
+`fshown`, `mfacts` of 150 forms, every one after it. An expansion's parts
+carry its number above `expansion-span` in their positions (C557), and
+kc numbered each form's past all the forms' before it
+(`expansions-renumbered`, the engine's numbering): one macro use fewer
+moved every later form's numbers, so each later form's inputs.
+
+- **`expansions-based`**: the `i`th form's numbers from `i` ×
+  `expansion-room` (4096; 2^19 forms below 2^31), or past the form's
+  before it if that one made more; still distinct across the program, as
+  the checker's facts need, and no location reads them (`kc-low` strips
+  them). An edit inside a form moves no other's.
+- **The engine's numbering** stays where it is compared:
+  `kc-expansion-now` (C750's, `--expanded-located`) renumbers as before.
+  kc-expanded: 313, 307 agree, 6 known to differ; kc-steps: 0 wrong of 429.
+- **macros-300 `body`**: 774 → 19 bodies; kc build 197 → 107 ms.
+- **Left**: a form put before others moves their rooms (its ordinal); the
+  major cycle after a cold build (~2.3M objects marked, serve's database
+  in memory) lands on serve's `undo`, `error2`, `fix-forward`: ~175 ms
+  each to ~60 without, `error2` level with Fixpt's ~180.
