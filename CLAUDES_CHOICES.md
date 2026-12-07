@@ -24254,3 +24254,29 @@ value, Fixpt's description `1` (`keys.rs`: `int`, `bool`, `char`, `unit`,
   (`mapping-lookup-few`, `-kept`, `-many`, `mapping-walk-nowhere`): past
   `identity-of int` now, they stop at `mapping-lookup` and
   `mapping-walk`, which KFX has not (an unbound name, no `not yet`).
+
+## C757. The database's per-node tables, mappings by node number (2026-12-07)
+
+C754's census: `lib/db.kfx`'s `pmap` (an AVL tree in a ref, each put a
+path of ~17 nodes copied) 30% of a cold macros-300 build's allocation. Its
+six per-node tables (`parsed`, `fresh`, `edges`, `inq`, `bars`, `rest`),
+made once as the database opens, only put and got, no old version read,
+are now mappings by node number (C755, C756): `(mapping i64 pentry @q)`,
+`pentry` a `pmap` node's fingerprint and datum, one entry a put;
+`tab-get` and `tab-put!` as `pm-get` and `pm-put` were. The two local sets
+(`deps-set`, `kept-texts`) stay trees.
+
+- **macros-300 cold** (kc build, `KAYAK_GC_SUMMARY`): 132.7 → 109.3 M
+  words allocated (−18%), 113 → 92 minors, their time as before (~262
+  ms, with C755's growing outside the barrier; ~308 ms through it).
+- **kc-bench** (against C753's rows): cold builds 2–6% faster (macros-300
+  865 → 817 ms, serve 600 → 552; plain 1000 860 → 818); serve's warm
+  edits of plain 1000 faster (comment 30 → 17, add 87 → 65 ms); the rest
+  within noise.
+- **corpus** (`db`, `db-verify`, `spine`'s Rust regenerated, answers as
+  they were), kc-steps 0 wrong, models.
+- **gc-stress's task programs** (found by C757's first gate, not of it):
+  `tests/kc/tasks/icell-claim.fx`, placed at 2 workers, wrote 1042 where
+  one worker writes 1033, its two waiters' sends in the other order,
+  admissible (C657, C667); kc-steps admits it (`ADMITTED_AT_MANY`), and now
+  gc-stress's `tasks_program` too. Not again in 20 runs of this build.

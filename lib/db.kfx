@@ -114,6 +114,10 @@
 "Text values read as data (C659, `db-get-data`), by their nodes' numbers:
  each the fingerprint it was read at, and the datum."
 (define-datatype pmap (pm-none) (pm-node pmap i64 i64 sexp i64 pmap))
+"A table's entry (C757): the fingerprint its datum was read at, and the
+ datum, as a `pmap`'s node holds them; the database's per-node tables are
+ mappings by node number (C755, C756), each put one entry, not a path."
+(define-datatype pentry (pentry i64 sexp))
 
 "A query being run: its key's number, what it has read so far (the newest
  first), the least durability of that, and its query's name (`db-guard!`)."
@@ -203,11 +207,11 @@
              ;; (kayak-db 8); one read whole, none.
              (segs (ref (listof shard-segs acyclic) @q))
              ;; Text values read as data (C659, `db-get-data`).
-             (parsed (ref pmap @q))
+             (parsed (mapping i64 pentry @q))
              ;; Data the caller made this run of inputs it knows are as they
              ;; were, by their keys' hashes and fingerprints (C686,
              ;; `db-data-as-was!`, `db-data-known`): no node looked at.
-             (fresh (ref pmap @q))
+             (fresh (mapping i64 pentry @q))
              ;; The check's memos written since opened (C701), which the
              ;; segments read then have not, by key and file (lib/segs.kfx).
              (memos (ref mindex @q))
@@ -222,7 +226,7 @@
              ;; docs/research/db-reverse-edges.md), as changed or read this
              ;; run: `(I 0)` its readers, each `(num ID)` or another group's
              ;; key; `(I 1)` `T` if dirty. Else its record's.
-             (edges (ref pmap @q))
+             (edges (mapping i64 pentry @q))
              ;; Whether a clean node is taken as current (`--marks`), and
              ;; whether it is checked so (`--marks-check`).
              (marks-use (ref bool @q))
@@ -238,7 +242,7 @@
              ;; Whether each node is queued, `T`: a map of its own (C719:
              ;; `edges` keys a node by its number alone, so its readers and
              ;; its flag in one map were one entry).
-             (inq (ref pmap @q))
+             (inq (mapping i64 pentry @q))
              (draining (ref bool @q))
              (queue-read (ref bool @q))
              ;; Barriers (C720, docs/research/db-reverse-edges.md): a node
@@ -259,7 +263,7 @@
              ;; a node is queued outside a drain.
              (ranks (ref (subr kfx (sexp) i64) @q))
              (drained-to (ref i64 @q))
-             (bars (ref pmap @q))
+             (bars (mapping i64 pentry @q))
              (bars-list (ref (listof i64 acyclic) @q))
              (held (ref (listof i64 acyclic) @q))
              ;; Of each node held while clean (C721), its reads not yet
@@ -267,7 +271,7 @@
              ;; resumes there, so a node of thousands of reads released one
              ;; by one is not walked each time (as it was first: 11 s at
              ;; 5000 forms). Its being held again starts it over.
-             (rest (ref pmap @q))))
+             (rest (mapping i64 pentry @q))))
 
 "What runs a query: given the database and a key, its value."
 "What a query's body gives (C661): its value as text, or as a datum.
@@ -583,6 +587,19 @@
                      (tagcase rl (pm-node (ml mk mf mx mh mr) (pm-make (pm-make l k f x ml) mk mf mx (pm-make mr rk rf rx rr))) (pm-none () (pm-make l k f x r)))))
                (pm-none () (pm-make l k f x r))))
             (else (pm-make l k f x r))))))
+
+"Table `m`'s datum for `n` read at `fp`, as a list of one, or none
+ (`pm-get`'s, of a mapping: C757)."
+(define tab-get (subr qe ((mapping i64 pentry @q) i64 i64) (listof sexp acyclic))
+  (lambda (m n fp)
+    (if (mapping-has? m n)
+        (tagcase (mapping-ref m n (pentry fp (lst nil "" 0 0)))
+          (pentry (f x) (if (i64= f fp) (list x) nil)))
+        nil)))
+
+"`n` given datum `x` read at `fp` in table `m` (`pm-put`'s)."
+(define tab-put! (subr qe ((mapping i64 pentry @q) i64 i64 sexp) unit)
+  (lambda (m n fp x) (mapping-set! m n (pentry fp x))))
 
 (define-rec
   (pm-put (subr kfx (pmap i64 i64 sexp) pmap)
@@ -1039,7 +1056,7 @@
  read whole has no segments to read them from after."
 (define rec-edges-noted! (subr qe (db dbytes i64 i64 i64 i64 imap) unit)
   (lambda (d b dir r n id foreign)
-    (set (extract d edges) (pm-put (get (extract d edges)) id 0 (readers-data (rec-readers b dir r n foreign))))))
+    (tab-put! (extract d edges) id 0 (readers-data (rec-readers b dir r n foreign)))))
 
 "Record `r`'s node, of key `key`, of shard `sh`: its value `(v-at SH O L
  BINARY)` in the segment's values, `(v-file PLACE BINARY)` its own file's
@@ -1931,7 +1948,7 @@
                         (let ((e (bin-data raw)))
                           (if (i64= (db-datum-fingerprint e) f)
                               (begin
-                                (set (extract d parsed) (pm-put (get (extract d parsed)) i f e))
+                                (tab-put! (extract d parsed) i f e)
                                 (nodes-put! d i (node k inp v c f ds du (v-bin raw))))
                               (begin
                                 (db-said-why! d k (string-append "its value's file gone: " (value-file-of (get (extract d mark)) k f)))
@@ -1974,28 +1991,28 @@
              (wholes (the (ref (listof i64 acyclic) @q) (new nil)))
              (chains (the (ref (listof shard-chain acyclic) @q) (new nil)))
              (segs (the (ref (listof shard-segs acyclic) @q) (new nil)))
-             (parsed (the (ref pmap @q) (new (pm-none))))
-             (fresh (the (ref pmap @q) (new (pm-none))))
+             (parsed (the (mapping i64 pentry @q) (make-mapping (identity-of i64))))
+             (fresh (the (mapping i64 pentry @q) (make-mapping (identity-of i64))))
              (memos (the (ref mindex @q) (new (mi-none))))
              (memo-live (the (ref (listof memo-live acyclic) @q) (new nil)))
              (scope-compare (the (ref bool @q) (new #f)))
              (forms-check (the (ref bool @q) (new #f)))
-             (edges (the (ref pmap @q) (new (pm-none))))
+             (edges (the (mapping i64 pentry @q) (make-mapping (identity-of i64))))
              (marks-use (the (ref bool @q) (new #f)))
              (marks-check (the (ref bool @q) (new #f)))
              (merged (the (ref (listof i64 acyclic) @q) (new nil)))
              (queue (the (ref (listof i64 acyclic) @q) (new nil)))
-             (inq (the (ref pmap @q) (new (pm-none))))
+             (inq (the (mapping i64 pentry @q) (make-mapping (identity-of i64))))
              (draining (the (ref bool @q) (new #f)))
              (queue-read (the (ref bool @q) (new #f)))
              (barrier-query (the (ref string @q) (new "")))
              (barrier-prefix (the (ref string @q) (new "")))
              (ranks (the (ref (subr kfx (sexp) i64) @q) (new (lambda ((q sexp)) (the i64 0)))))
              (drained-to (the (ref i64 @q) (new -1)))
-             (bars (the (ref pmap @q) (new (pm-none))))
+             (bars (the (mapping i64 pentry @q) (make-mapping (identity-of i64))))
              (bars-list (the (ref (listof i64 acyclic) @q) (new nil)))
              (held (the (ref (listof i64 acyclic) @q) (new nil)))
-             (rest (the (ref pmap @q) (new (pm-none)))))))
+             (rest (the (mapping i64 pentry @q) (make-mapping (identity-of i64)))))))
 
 (define db-revision (subr qe (db) i64) (lambda (d) (get (extract d rev))))
 
@@ -2049,7 +2066,7 @@
 "Node `i`'s readers: as `edges` has them, else its record's, else none."
 (define db-readers (subr qe (db i64) (listof i64 acyclic))
   (lambda (d i)
-    (let ((had (pm-get (get (extract d edges)) i 0)))
+    (let ((had (tab-get (extract d edges) i 0)))
       (if (not (null? had))
           (readers-resolved d (items (car had)) nil)
           (let ((x (rec-of-node d i)))
@@ -2077,25 +2094,25 @@
 "Whether node `i` is queued (C719): a read of it changed, it not yet made
  current."
 (define db-queued? (subr qe (db i64) bool)
-  (lambda (d i) (let ((had (pm-get (get (extract d inq)) i 0))) (and (not (null? had)) (not (sym-is? (car had) "F"))))))
+  (lambda (d i) (let ((had (tab-get (extract d inq) i 0))) (and (not (null? had)) (not (sym-is? (car had) "F"))))))
 "Whether node `i` is held (C720): queued, not drained, past a barrier;
  held while queued (`H`) or while clean (`C`, C721)."
 (define db-held? (subr qe (db i64) bool)
-  (lambda (d i) (let ((had (pm-get (get (extract d inq)) i 0))) (and (not (null? had)) (or (sym-is? (car had) "H") (sym-is? (car had) "C"))))))
+  (lambda (d i) (let ((had (tab-get (extract d inq) i 0))) (and (not (null? had)) (or (sym-is? (car had) "H") (sym-is? (car had) "C"))))))
 "Whether node `i` is held while clean (C721): held as a reader of a held
  node, not queued then."
 (define db-held-clean? (subr qe (db i64) bool)
-  (lambda (d i) (let ((had (pm-get (get (extract d inq)) i 0))) (and (not (null? had)) (sym-is? (car had) "C")))))
+  (lambda (d i) (let ((had (tab-get (extract d inq) i 0))) (and (not (null? had)) (sym-is? (car had) "C")))))
 "Whether node `i`'s value is a barrier (C720)."
 (define db-barrier? (subr qe (db i64) bool)
-  (lambda (d i) (let ((had (pm-get (get (extract d bars)) i 0))) (and (not (null? had)) (sym-is? (car had) "T")))))
+  (lambda (d i) (let ((had (tab-get (extract d bars) i 0))) (and (not (null? had)) (sym-is? (car had) "T")))))
 "Node `i`'s value a barrier or not (C720), as its body gave it."
 (define db-barrier-noted! (subr qe (db i64 bool) unit)
   (lambda (d i b)
     (if (if b (db-barrier? d i) (not (db-barrier? d i)))
         #u
         (begin
-          (set (extract d bars) (pm-put (get (extract d bars)) i 0 (sym (if b "T" "F") "" 0)))
+          (tab-put! (extract d bars) i 0 (sym (if b "T" "F") "" 0))
           (if b (set (extract d bars-list) (cons i (get (extract d bars-list)))) #u)))))
 
 "Node `i` to be written with its shard (its readers or mark changed), its
@@ -2129,7 +2146,7 @@
                   (list x))))))))
 
 (define db-unqueue! (subr qe (db i64) unit)
-  (lambda (d i) (set (extract d inq) (pm-put (get (extract d inq)) i 0 (sym "F" "" 0)))))
+  (lambda (d i) (tab-put! (extract d inq) i 0 (sym "F" "" 0))))
 
 (define-rec
   (db-queue! (subr qe (db i64) unit)
@@ -2138,14 +2155,14 @@
        (the model's `released`)."
       (cond ((db-held? d i)
              (begin
-               (set (extract d inq) (pm-put (get (extract d inq)) i 0 (sym "T" "" 0)))
+               (tab-put! (extract d inq) i 0 (sym "T" "" 0))
                (set (extract d queue) (cons i (get (extract d queue))))
                (db-held-released! d (db-readers d i))))
             ((db-queued? d i) #u)
             (else
              (begin
                (if (get (extract d draining)) #u (set (extract d drained-to) -1))
-               (set (extract d inq) (pm-put (get (extract d inq)) i 0 (sym "T" "" 0)))
+               (tab-put! (extract d inq) i 0 (sym "T" "" 0))
                (set (extract d queue) (cons i (get (extract d queue)))))))))
   (db-held-released! (subr qe (db (listof i64 acyclic)) unit)
     (lambda (d is)
@@ -2169,7 +2186,7 @@
     (lambda (d r)
       "Whether none of node `r`'s reads is held or a barrier, from where
        the last check stopped (`rest`)."
-      (let ((had (pm-get (get (extract d rest)) r 0)))
+      (let ((had (tab-get (extract d rest) r 0)))
         (if (or (null? had) (sym-is? (car had) "N"))
             (let ((n (db-node-at d r)))
               (if (null? n) #f (db-rest-free? d r (dep-nums d (node-deps (car n)) nil))))
@@ -2178,7 +2195,7 @@
     (lambda (d r xs)
       (let ((left (free-dropped d xs)))
         (begin
-          (set (extract d rest) (pm-put (get (extract d rest)) r 0 (lst left "" 0 0)))
+          (tab-put! (extract d rest) r 0 (lst left "" 0 0))
           (null? left)))))
   (free-dropped (subr qe (db sexps) sexps)
     (lambda (d xs)
@@ -2197,11 +2214,11 @@
     (lambda (d i)
       (if (db-held? d i)
           ;; Held again: its reads looked at anew (C721).
-          (if (db-held-clean? d i) (set (extract d rest) (pm-put (get (extract d rest)) i 0 (sym "N" "" 0))) #u)
+          (if (db-held-clean? d i) (tab-put! (extract d rest) i 0 (sym "N" "" 0)) #u)
           (begin
-            (set (extract d rest) (pm-put (get (extract d rest)) i 0 (sym "N" "" 0)))
+            (tab-put! (extract d rest) i 0 (sym "N" "" 0))
             ;; Held while clean (C721) if not queued.
-            (set (extract d inq) (pm-put (get (extract d inq)) i 0 (sym (if (db-queued? d i) "H" "C") "" 0)))
+            (tab-put! (extract d inq) i 0 (sym (if (db-queued? d i) "H" "C") "" 0))
             (set (extract d held) (cons i (get (extract d held))))
             (db-all-held! d (db-readers d i))))))
   (db-all-held! (subr qe (db (listof i64 acyclic)) unit)
@@ -2212,7 +2229,7 @@
  record's, else none: not resolved (C743)."
 (define db-readers-kept (subr qe (db i64) sexps)
   (lambda (d i)
-    (let ((had (pm-get (get (extract d edges)) i 0)))
+    (let ((had (tab-get (extract d edges) i 0)))
       (if (not (null? had))
           (items (car had))
           (let ((x (rec-of-node d i)))
@@ -2233,10 +2250,10 @@
   (lambda (i r) (i64- -2 (i64-xor (i64-shl i 23) r))))
 (define edge-seen? (subr qe (db i64 i64) bool)
   (lambda (d i r)
-    (let ((had (pm-get (get (extract d edges)) (edge-key i r) i)))
+    (let ((had (tab-get (extract d edges) (edge-key i r) i)))
       (and (not (null? had)) (tagcase (car had) (num (k f p) (i64= k r)) (else other #f))))))
 (define edge-seen! (subr qe (db i64 i64) unit)
-  (lambda (d i r) (set (extract d edges) (pm-put (get (extract d edges)) (edge-key i r) i (num r "" 0)))))
+  (lambda (d i r) (tab-put! (extract d edges) (edge-key i r) i (num r "" 0))))
 (define-rec
   (readers-indexed! (subr qe (db i64 sexps) unit)
     (lambda (d i xs)
@@ -2257,7 +2274,7 @@
         (if (edge-seen? d i r)
             #u
             (begin
-              (set (extract d edges) (pm-put (get (extract d edges)) i 0 (lst (cons (num r "" 0) xs) "" 0 0)))
+              (tab-put! (extract d edges) i 0 (lst (cons (num r "" 0) xs) "" 0 0))
               (edge-seen! d i r)
               (db-touched! d i)))))))
 
@@ -2409,7 +2426,7 @@
  an empty list if there is none."
 (define db-data-known (subr qe (db sexp i64) sexp)
   (lambda (d k fp)
-    (let ((had (pm-get (get (extract d fresh)) (key-hash (key-text k)) fp)))
+    (let ((had (tab-get (extract d fresh) (key-hash (key-text k)) fp)))
       (if (not (null? had))
           (car had)
           (let ((n (db-node d k)))
@@ -2421,11 +2438,11 @@
  that the query reading them neither reads nor unlocates the data). Not
  a value of the database's."
 (define db-fresh-put! (subr qe (db i64 sexp) unit)
-  (lambda (d fp e) (set (extract d fresh) (pm-put (get (extract d fresh)) fp fp e))))
+  (lambda (d fp e) (tab-put! (extract d fresh) fp fp e)))
 
 "The datum kept by `fp` (`db-fresh-put!`), or `()`."
 (define db-fresh-get (subr qe (db i64) (listof sexp acyclic))
-  (lambda (d fp) (pm-get (get (extract d fresh)) fp fp)))
+  (lambda (d fp) (tab-get (extract d fresh) fp fp)))
 
 "A side store (C415): text kept with the database under a name, no
  query's input and no query's value: no revision for it, nothing depends
@@ -2461,7 +2478,7 @@
           (begin
             ;; Queued by this run's load, held while queued, though held
             ;; while clean then (C721: else cleaned, its read's change lost).
-            (set (extract d inq) (pm-put (get (extract d inq)) (car is) 0 (sym (if (db-queued? d (car is)) "H" st) "" 0)))
+            (tab-put! (extract d inq) (car is) 0 (sym (if (db-queued? d (car is)) "H" st) "" 0))
             (set (extract d held) (cons (car is) (get (extract d held))))
             (db-all-held-again! d st (cdr is)))))))
 
@@ -2589,7 +2606,7 @@
            (old (db-node-at d i)))
       (begin
         (if (and (not (null? old)) (node-input? (car old)) (i64= (node-fp (car old)) fp))
-            (set (extract d parsed) (pm-put (get (extract d parsed)) i fp e))
+            (tab-put! (extract d parsed) i fp e)
             #u)
         (db-set-value! d k fp (v-data e) du)))))
 
@@ -2602,7 +2619,7 @@
  set."
 (define db-data-as-was! (subr qe (db sexp sexp i64) unit)
   (lambda (d k e fp)
-    (set (extract d fresh) (pm-put (get (extract d fresh)) (key-hash (key-text k)) fp e))))
+    (tab-put! (extract d fresh) (key-hash (key-text k)) fp e)))
 
 "Whether input `k` is `text`, by its fingerprint, as `db-set!` finds it
  so: its value not read."
@@ -2937,14 +2954,14 @@
  file than it was."
 (define db-data-of-text (subr qe (db i64 node string string) sexp)
   (lambda (d i n text file)
-    (let ((had (pm-get (get (extract d parsed)) i (node-fp n))))
+    (let ((had (tab-get (extract d parsed) i (node-fp n))))
       (if (and (not (null? had)) (string=? (db-datum-file (car had)) file))
           (car had)
           (let* ((t (if (string=? text "") (node-value-in d n) text))
                  (es (read-all t file 1))
                  (e (if (null? es) (lst nil "" 0 0) (car es))))
             (begin
-              (set (extract d parsed) (pm-put (get (extract d parsed)) i (node-fp n) e))
+              (tab-put! (extract d parsed) i (node-fp n) e)
               e))))))
 
 "`k`'s value as data (C659), current, and that the query being run read
@@ -2977,17 +2994,17 @@
                   (v-at (sh o len esc)
                     (if (not esc)
                         (db-data-of-text d i n text file)
-                        (let ((had (pm-get (get (extract d parsed)) i (node-fp n))))
+                        (let ((had (tab-get (extract d parsed) i (node-fp n))))
                           (if (not (null? had))
                               (car had)
                               (let ((e (seg-value-data (shard-text (db-shard d sh)) o len)))
-                                (begin (set (extract d parsed) (pm-put (get (extract d parsed)) i (node-fp n) e)) e))))))
+                                (begin (tab-put! (extract d parsed) i (node-fp n) e) e))))))
                   (v-bin (b)
-                    (let ((had (pm-get (get (extract d parsed)) i (node-fp n))))
+                    (let ((had (tab-get (extract d parsed) i (node-fp n))))
                       (if (not (null? had))
                           (car had)
                           (let ((e (bin-data b)))
-                            (begin (set (extract d parsed) (pm-put (get (extract d parsed)) i (node-fp n) e)) e)))))
+                            (begin (tab-put! (extract d parsed) i (node-fp n) e) e)))))
                   (else other (db-data-of-text d i n text file))))))))))
 
 "`k`'s value as data, as of its query's name as its file."

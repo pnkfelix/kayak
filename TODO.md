@@ -2385,7 +2385,9 @@ over its 1664 definitions, 335 of them refused:
   while its output's pipe still holds text (kayak-rt's polling, C295).
   Again at C504's check (2026-11-21), the machine at a load average of
   ~450 from elsewhere: under cells, timed out at 600 s (a hang, not a
-  lost line); 30 runs alone after, each right in under a second.
+  lost line); 30 runs alone after, each right in under a second. Again at
+  C757's check (2026-12-07), under cells, a 600 s hang; 5 runs alone
+  after, each right in 0.7 s.
 
 - **`cargo build --workspace --all-targets` fails to link kayak-kcrt's
   lib test** (found at C506, 2026-11-21; so at C505 too): its `#[no_mangle]
@@ -3269,6 +3271,16 @@ first item): `eqtable.rs`, a `RefCell<HashMap<usize, (K, V)>>` by address.
   carried form to form). Where a walk's order is seen (the save writes
   nodes by place), ordered mappings or walks (§65's last item) too.
 - **Measure** the database's maps before and after: the larger win.
+- **Done** (2026-12-07): the mapping in the heap, Fixpt's table's format
+  (C755); keys by value, `int`, `i64`, `bool`, `char` (C756); the
+  database's six per-node tables (`parsed`, `fresh`, `edges`, `inq`,
+  `bars`, `rest`) mappings by node number (C757). **Left**: `string`
+  keys; `mapping-lookup`, `mapping-update!`, `mapping-clear!`, walks;
+  `imap`, `kmap`, `mindex`, the two local `pmap` sets (`deps-set`,
+  `kept-texts`); the engine's table (`fx26/vprims.kfx`, C220) compares and
+  hashes a key by its word, so two `int` keys alike but each a bignum made
+  apart are two keys there (kayak-rt's compares them by value):
+  `eqtables.kfx` keys fixnums alone till it does.
 
 ## 75. A one-form edit's rebuild: the roadmap (the user, 2026-12-05)
 

@@ -138,6 +138,14 @@ tasks_program() {
     rc2=0
     KAYAK_GC_MAJOR=cycle KAYAK_WORKERS=2 KAYAK_PLACE=spread KAYAK_GC_STRESS=31 KAYAK_GC_POISON=1 KAYAK_GC_VERIFY=1 "$db/exe" >"$db/out2" 2>"$db/err2" </dev/null || rc2=$?
     grep -v '^kayak: placed ' "$db/err2" >"$db/err2b" || true
+    # What a task program may also write at more than one worker (C667,
+    # kc-steps' `ADMITTED_AT_MANY`): `icell-claim.fx`'s two waiters' sends
+    # in either order, 1042 where one worker writes 1033 (C657).
+    case "$(basename "$f")" in
+        icell-claim.fx) printf '#u\n#u\n#u\n#u\n#u\n1042\n' >"$db/also" ;;
+        *) : >"$db/also" ;;
+    esac
+    if [ -s "$db/also" ] && cmp -s "$db/also" "$db/out2"; then cp "$db/out1" "$db/out2"; fi
     if [ $rc1 != $rc2 ] || ! cmp -s "$db/out1" "$db/out2" || ! cmp -s "$db/err1" "$db/err2b"; then
         echo "gc-stress: kc's $f built, placed at 2 workers: status $rc2, not $rc1; or what it writes differs" >&2
         tail -3 "$db/err2" >&2
