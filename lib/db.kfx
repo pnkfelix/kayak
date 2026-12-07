@@ -964,8 +964,12 @@
 (define-effect bw (maxeff (read @globals) spin))
 (define b-u32-set! (poly ((w region)) (subr (maxeff bw (write w)) ((bytevectorof w) i64 i64) unit))
   (lambda (b at x) (bytevector-u32-set! b (i64->int at) (i64->int x) 'little)))
+"An `s64` written as its two `u32`s, little-endian (C745): not through an
+ `int`, a bignum past 61 bits, as most fingerprints and hashes are."
 (define b-s64-set! (poly ((w region)) (subr (maxeff bw (write w)) ((bytevectorof w) i64 i64) unit))
-  (lambda (b at x) (bytevector-s64-set! b (i64->int at) (i64->int x) 'little)))
+  (lambda (b at x)
+    (begin (b-u32-set! b at (i64-and x 4294967295))
+           (b-u32-set! b (i64+ at 4) (i64-and (i64-shr x 32) 4294967295)))))
 "A segment's first line, as kayak-db 8's: `(kayak-shard 9 NEXT VLEN KIND
  NAME ...)`, `VLEN` its values' bytes; `` if it is no shard's."
 (define seg-head-line (subr qe (dbytes) string)

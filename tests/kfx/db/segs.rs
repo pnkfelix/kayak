@@ -46,9 +46,12 @@ pub fn b_u32(b: Dbytes, at: i64) -> i64 {
     kayak_rt::bytes_u32_le_i64(b, at)
 }
 
+// An `s64` read as its two `u32`s, little-endian (C745): an `int` past 61
+// bits, as most fingerprints and hashes are, is a bignum made to be read
+// (`bytes-s64-ref`); halves of 32 bits are not.
 #[inline]
 pub fn b_s64(b: Dbytes, at: i64) -> i64 {
-    kayak_rt::bytes_s64_le_i64(b, at)
+    i64_or(i64_shl(b_u32(b, i64_plus(at, 4i64)), int_lit(32)), b_u32(b, at))
 }
 
 // The text of `len` bytes at `at`.

@@ -23869,3 +23869,24 @@ key, so the readers' list overwritten (kc-steps, 57 wrong).
   3151 ms (C739: 41825), the build 44.5 → 5.7 s since C739.
 - **Checked**: corpus re-blessed; kfx-corpus 4/4; models 0 wrong;
   kc-steps `--edits --marks-check` 0 wrong; the full check.
+
+## C745. `string_ref`'s bound no bignum; an `s64` read and written as two `u32`s (2026-12-06)
+
+After a heap census of a cold build of 300 macro procedures: 1.5M
+bignums, 49 MB, each an `i64` past 61 bits (C494: Fixpt words in the
+heap), most of them 64-bit fingerprints and hashes. The user asked for
+fingerprints held as two words of 32 bits; done on `exp/fp-halves`
+(`node`, `db-dep`, `pm-node`, `rec9`, the save's index, `sentry`,
+`sroot`, `scanned`), every bignum gone, but no speed (collection 1734 →
+1719 ms at 5000 procedures: the bignums a twentieth of the bytes, the
+collector's time the survivors' copying). The user's: promote only these
+two, the branch kept.
+- **kayak-rt's `string_ref`**: its bound `int_lit(i64::MAX)` was a bignum
+  made at every call (the expander's `a-or-d?`, `mx-syntax-steps`: 188K
+  of the macros' build). A fixnum index read as one; a bignum's checked
+  as an `i128`.
+- **`b-s64`, `b-s64-set!`**: the two `u32`s, little-endian, not through
+  an `int` (`bytes-s64-ref`, `bytevector-s64-set!`), a bignum for most
+  fingerprints read or written. The bytes the same.
+- **Checked**: corpus re-blessed; kfx-corpus and kayak-rt 86/86; kc-steps
+  `--edits --marks-check` 0 wrong; the full check.

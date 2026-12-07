@@ -25,7 +25,12 @@
 
 (define b-u32 (subr kfx (dbytes i64) i64) (lambda (b at) (int->i64 (bytes-u32-ref b (i64->int at) 'little))))
 
-(define b-s64 (subr kfx (dbytes i64) i64) (lambda (b at) (int->i64 (bytes-s64-ref b (i64->int at) 'little))))
+"An `s64` read as its two `u32`s, little-endian (C745): an `int` past 61
+ bits, as most fingerprints and hashes are, is a bignum made to be read
+ (`bytes-s64-ref`); halves of 32 bits are not."
+(define b-s64 (subr kfx (dbytes i64) i64)
+  (lambda (b at)
+    (i64-or (i64-shl (b-u32 b (i64+ at 4)) 32) (b-u32 b at))))
 
 "The text of `len` bytes at `at`."
 (define b-slice-text (subr kfx (dbytes i64 i64) string)

@@ -743,10 +743,17 @@ pub fn string_length(s: Str) -> Int {
 /// `string-ref` at an `int`, as FX-26 has it.
 #[inline]
 pub fn string_ref(s: Str, i: Int) -> char {
-    if _lt(i, int_lit(0)) || _gt(i, int_lit(i64::MAX)) {
-        string_index_failed(s)
+    // A fixnum, as an index nearly always is, read as one (C745: the bound
+    // was `int_lit(i64::MAX)`, a bignum made at every call: 188K of a cold
+    // build of 300 procedures, the expander's).
+    match i.small() {
+        Some(n) if n >= 0 => string_ref_i64(s, n),
+        Some(_) => string_index_failed(s),
+        None => match int_to_i128(i) {
+            Some(n) if n >= 0 && n <= i64::MAX as i128 => string_ref_i64(s, n as i64),
+            _ => string_index_failed(s),
+        },
     }
-    string_ref_i64(s, int_to_i64(i))
 }
 
 #[inline]

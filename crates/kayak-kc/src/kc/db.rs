@@ -2982,9 +2982,12 @@ pub fn b_u32_set_x<'w>(b: BytesAt<'w>, at: i64, x: i64) -> () {
     bytevector_u32_set_x(b, i64_to_int(at), i64_to_int(x), kayak_rt::sym_lit!("little"))
 }
 
+// An `s64` written as its two `u32`s, little-endian (C745): not through an
+// `int`, a bignum past 61 bits, as most fingerprints and hashes are.
 #[inline]
 pub fn b_s64_set_x<'w>(b: BytesAt<'w>, at: i64, x: i64) -> () {
-    bytevector_s64_set_x(b, i64_to_int(at), i64_to_int(x), kayak_rt::sym_lit!("little"))
+    b_u32_set_x(b, at, i64_and(x, 4294967295i64));
+    b_u32_set_x(b, i64_plus(at, 4i64), i64_and(i64_shr(x, int_lit(32)), 4294967295i64))
 }
 
 // A segment's first line, as kayak-db 8's: `(kayak-shard 9 NEXT VLEN KIND
