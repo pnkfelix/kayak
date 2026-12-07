@@ -23924,3 +23924,47 @@ rest, wait no program): bloblets, planned in four commits (TODO §63 step
   (a byte past the suffix 0; a byte of 256 taken): filed, TODO §63.
 - **kc-parity**: 7 moved, alike (538 → 545 alike, 151 → 144 `not yet`).
 - **Checked**: kc-steps; kc-parity; the full check.
+
+## C747. §63 step 6a.2: blobrefs, the heap one range; fixed-width integers (2026-12-06)
+
+A blobref is Fixpt's suffix ref (tag `010`, `object-model.md`): a byte
+offset (bits 37..64) and its owner as a word index of 34 bits from a base.
+kayak-heap mapped each chunk where the system put it, no base reaching
+all. The user's choice: "Whole heap reservation. Especially since Fixpt
+is also doing it" (Fixpt's heap one reservation below 2^34 words,
+`MEM_WORDS`); revisit (only bloblets and flat arrays in range) later.
+- **kayak-heap's `range.rs`**: 128 GiB of addresses reserved at the
+  heap's first use (`PROT_NONE`, `MAP_NORESERVE`), aligned to a chunk;
+  every chunk taken from its front, large objects and files mapped from
+  runs given back (first fit) or the front, given back dropped
+  (`MADV_DONTNEED`) and inaccessible, a file's span reserved again; its
+  test. kc's host answers its start (`suffix_ref_base`).
+- **The collector**: a suffix ref's owner field is its suffix's address
+  less the base, so a moved owner's ref is the word plus the distance, as
+  a pointer's; only its decoding is new (`object_word_at`, every site a
+  bloblet pointer was). The barriers (kayak-heap's `before_store`, kc's
+  `x64-barrier`) take tag `010` as a pointer too.
+- **kc**: the checker's `blob-scalar`, `blob-size` and `blob-tagcase`
+  facts kept (`index-fact?`, `%mfact`); the front's lowering, as Fixpt's
+  `cellular.rs`: `blobref-get`/`-set!` given their layout (`FLAT_*`),
+  `blobref-at`/`+` checked to hold their flat (`%suffix-fits`) past a
+  byte; `blobref-owner`, `-offset` in l0; kcrt's `kcrt_suffix_ref`,
+  `_fits`, `_ref_add`, `kc_suffix_ref_owner`, `_offset`, `kcrt_blobref_get`
+  (a heap routine: an `i64`/`u64` past a fixnum a bignum, an `f64` a
+  flonum; its value may be 0, so its failure in `%rdx`), `kcrt_blobref_set`
+  (Fixpt's `flat_bits_of`, then only into a bloblet or a flat array, not a
+  frozen suffix); Fixpt's messages.
+- **A flat sum's `tagcase`** (6a.3): read as an ordinary sum's, a crash;
+  now `not yet` (`flat-tagcase`).
+- **Fixed-width integers** (§63's small forms, which the blobref programs
+  read): `i8` to `u64`'s `+ - * quotient remainder and or xor < <= > >= =
+  shl shr not`, `int->T`, `T->int`, as Fixpt's `fixed_op` (wrapping; an
+  operand not of the width "expected T"), kcrt's `kcrt_fixed_op` by code;
+  kc's own `i64` operations (C572) first, as they were.
+- **Tests**: `tests/kc/bloblets/` 13 (blobrefs kept across collections,
+  in a frame and a ref cell; each scalar; past the suffix; fixed widths
+  wrapping); `gc-stress.sh kc` runs those that answer, stressed and
+  verified under each major.
+- **kc-parity**: 14 moved (545 → 557 alike; 144 → 130 `not yet`).
+- **Checked**: kayak-heap's tests; kc-steps 0 wrong (427); gc-stress kc;
+  kc-parity; the full check.

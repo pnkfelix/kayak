@@ -54,6 +54,31 @@ const TAG_FORWARD: u64 = kayak_layout::tag("forward");
 const TAG_MASK: u64 = kayak_layout::TAG_MASK;
 const TAG_PAIR: u64 = kayak_layout::tag("pair");
 const TAG_OBJECT: u64 = kayak_layout::tag("bloblet");
+/// A suffix ref (Fixpt's tag `010`, §63 step 6a.2, C747): a pointer into
+/// a bloblet's suffix, its owner's suffix's address less the heap's
+/// range's base in bits 3..37 (so that adding the distance its owner
+/// moved moves it, as a pointer's word), its byte offset above.
+const TAG_SUFFIX_REF: u64 = kayak_layout::tag("suffix-ref");
+const SUFFIX_OWNER_FIELD: u64 = ((1u64 << kayak_layout::value::SUFFIX_OWNER_BITS) - 1) << 3;
+
+/// A suffix ref's owner's suffix's address (C747): as a bloblet pointer's
+/// word less its tag.
+#[inline]
+pub fn suffix_at(w: u64) -> usize {
+    crate::range::base().unwrap_or(0) + (w & SUFFIX_OWNER_FIELD) as usize
+}
+
+/// The address a pointer word names, as an object pointer's: a bloblet
+/// pointer's less its tag, a suffix ref's owner's suffix's (C747); `None`
+/// of a word of another tag (a pair's is its own).
+#[inline]
+fn object_word_at(w: u64) -> Option<usize> {
+    match w & TAG_MASK {
+        TAG_OBJECT => Some((w & !TAG_MASK) as usize),
+        TAG_SUFFIX_REF => Some(suffix_at(w)),
+        _ => None,
+    }
+}
 const TAG_HEADER: u64 = kayak_layout::tag("header");
 
 /// Addresses, hashed by a multiply: they are spread already.
@@ -1287,9 +1312,9 @@ impl Mark<'_> {
     fn field(&mut self, w: u64, way: Way) -> u64 {
         let s = match w & TAG_MASK {
             TAG_PAIR => (w & !TAG_MASK) as usize,
-            TAG_OBJECT => match self
+            TAG_OBJECT | TAG_SUFFIX_REF => match self
                 .view
-                .object_of(((w & !TAG_MASK) as usize).wrapping_sub(8))
+                .object_of(object_word_at(w).unwrap_or(0).wrapping_sub(8))
             {
                 Some(s) => s,
                 None => return w,
@@ -1461,9 +1486,9 @@ impl Mark<'_> {
         // would not take for one.
         let s = match w & TAG_MASK {
             TAG_PAIR => (w & !TAG_MASK) as usize,
-            TAG_OBJECT => match self
+            TAG_OBJECT | TAG_SUFFIX_REF => match self
                 .view
-                .object_of(((w & !TAG_MASK) as usize).wrapping_sub(8))
+                .object_of(object_word_at(w).unwrap_or(0).wrapping_sub(8))
             {
                 Some(s) => s,
                 None => return w,
@@ -1665,8 +1690,8 @@ pub fn target_word(view: &View, w: u64) -> Option<usize> {
             let t = (w & !TAG_MASK) as usize;
             (view.object_of(t) == Some(t) && read(t) & TAG_MASK != TAG_HEADER).then_some(t)
         }
-        TAG_OBJECT => {
-            let at = (w & !TAG_MASK) as usize;
+        TAG_OBJECT | TAG_SUFFIX_REF => {
+            let at = object_word_at(w)?;
             let s = view.object_of(at.wrapping_sub(8))?;
             let before = read(at - 8);
             let main = if before & TAG_MASK == TAG_HEADER {
@@ -1881,7 +1906,7 @@ fn summarize(view: &View, slot: usize, w: u64) {
 fn summarize_into(sm: &mut Summary, view: &View, slot: usize, w: u64) {
     let t = match w & TAG_MASK {
         TAG_PAIR => (w & !TAG_MASK) as usize,
-        TAG_OBJECT => ((w & !TAG_MASK) as usize).wrapping_sub(8),
+        TAG_OBJECT | TAG_SUFFIX_REF => object_word_at(w).unwrap_or(0).wrapping_sub(8),
         _ => return,
     };
     let Some((c, p)) = view.page_of(t) else {
@@ -1928,7 +1953,7 @@ fn verify_summaries(view: &View, sm: &Summary, snapshot: &Set<(usize, usize)>) {
                     let w = *f;
                     let t = match w & TAG_MASK {
                         TAG_PAIR => (w & !TAG_MASK) as usize,
-                        TAG_OBJECT => ((w & !TAG_MASK) as usize).wrapping_sub(8),
+                        TAG_OBJECT | TAG_SUFFIX_REF => object_word_at(w).unwrap_or(0).wrapping_sub(8),
                         _ => continue,
                     };
                     let Some((tc, tp)) = view.page_of(t) else { continue };
@@ -2069,9 +2094,9 @@ impl Mark<'_> {
     ) -> u64 {
         let s = match w & TAG_MASK {
             TAG_PAIR => (w & !TAG_MASK) as usize,
-            TAG_OBJECT => match self
+            TAG_OBJECT | TAG_SUFFIX_REF => match self
                 .view
-                .object_of(((w & !TAG_MASK) as usize).wrapping_sub(8))
+                .object_of(object_word_at(w).unwrap_or(0).wrapping_sub(8))
             {
                 Some(s) => s,
                 None => return w,
@@ -2318,7 +2343,9 @@ fn verify_promoted(
     let into = |w: u64| -> Option<usize> {
         let s = match w & TAG_MASK {
             TAG_PAIR => (w & !TAG_MASK) as usize,
-            TAG_OBJECT => view.object_of(((w & !TAG_MASK) as usize).wrapping_sub(8))?,
+            TAG_OBJECT | TAG_SUFFIX_REF => {
+                view.object_of(object_word_at(w).unwrap_or(0).wrapping_sub(8))?
+            }
             _ => return None,
         };
         gone.contains(&s).then_some(s)
@@ -2490,7 +2517,7 @@ fn verify_evacuated(
     let into = |w: u64| -> Option<usize> {
         let t = match w & TAG_MASK {
             TAG_PAIR => (w & !TAG_MASK) as usize,
-            TAG_OBJECT => ((w & !TAG_MASK) as usize).wrapping_sub(8),
+            TAG_OBJECT | TAG_SUFFIX_REF => object_word_at(w).unwrap_or(0).wrapping_sub(8),
             _ => return None,
         };
         let (c, p) = view.page_of(t)?;

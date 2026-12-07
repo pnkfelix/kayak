@@ -145,7 +145,10 @@ tasks_program() {
 }
 pids=
 k=0
-for f in tests/kc/heap/*.fx; do
+# The bloblets' too (C747): fields stored through the barrier, blobrefs
+# (tag 010) whose owners the collections move; those that answer (one
+# that fails, `;; => !`, fails its first run, which `set -e` ends).
+for f in tests/kc/heap/*.fx $(grep -L '^;; => !' tests/kc/bloblets/*.fx); do
     k=$((k + 1))
     mkdir "$kcdb/$k"
     heap_program "$f" "$kcdb/$k" &

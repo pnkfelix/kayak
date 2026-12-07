@@ -1482,6 +1482,14 @@
                       (tagcase (third i) (str (t f p) (after-prefix t prefix)) (else other ""))
                       (mfact-at (cdr fs) file pos prefix)))))))
 
+      "A blobref's scalar's layout (C747), Fixpt's `layout::FLAT_*`, by the
+       checker's name of it (`blob-scalar`); -1 of another."
+      (define blob-scalar-code (subr kfx (string) i64)
+        (lambda (n)
+          (cond ((string=? n "i32") (the i64 0)) ((string=? n "u32") (the i64 1)) ((string=? n "i64") (the i64 2))
+                ((string=? n "u64") (the i64 3)) ((string=? n "f32") (the i64 4)) ((string=? n "f64") (the i64 5))
+                (else (the i64 -1)))))
+
       (define standard-variadic? (subr kfx (sexp) bool)
         (lambda (e)
           "Whether `e` names a standard variadic operation l0 makes of any
@@ -1679,6 +1687,29 @@
                       ;; A module's own module's (C615, `with-names`).
                       ((and (sym-is? (car xs) "with") (i64>= (size xs) 3) (not (string=? (mfact-at fs f p "with-names ") "")))
                        (reshaped (with-made (lowered-all xs fs) (fact-words (mfact-at fs f p "with-names ")) f p) fs f p))
+                      ;; Blobrefs (§63 step 6a.2, C747), as Fixpt lowers them
+                      ;; (`cellular.rs`): a read or write given its scalar's
+                      ;; layout (`FLAT_*`, the checker's `blob-scalar`); a new
+                      ;; one checked to hold its flat's bytes (`blob-size`),
+                      ;; past one byte.
+                      ((and (or (sym-is? (car xs) "blobref-get") (sym-is? (car xs) "blobref-set!"))
+                            (i64>= (blob-scalar-code (mfact-at fs f p "blob-scalar ")) 0))
+                       (let ((ys (lowered-all (cdr xs) fs))
+                             (code (num (blob-scalar-code (mfact-at fs f p "blob-scalar ")) f p)))
+                         (lst (if (sym-is? (car xs) "blobref-get")
+                                  (list (sym "%blobref-get" f p) (car ys) code)
+                                  (list (sym "%blobref-set" f p) (car ys) code (second ys)))
+                              f l p)))
+                      ;; A flat sum's `tagcase` (§63 step 6a.3, not yet): l0's
+                      ;; `not yet`, not an ordinary sum's (C747: read as one, a
+                      ;; crash).
+                      ((and (sym-is? (car xs) "tagcase") (not (string=? (mfact-at fs f p "blob-tagcase ") "")))
+                       (lst (cons (sym "flat-tagcase" f p) (cdr xs)) f l p))
+                      ((and (or (sym-is? (car xs) "blobref-at") (sym-is? (car xs) "blobref+")) (i64= (size xs) 3))
+                       (let* ((ys (lowered-all (cdr xs) fs))
+                              (r (lst (list (sym (if (sym-is? (car xs) "blobref-at") "%suffix-ref" "%suffix-ref+") f p) (car ys) (second ys)) f l p))
+                              (n (string->i64 (mfact-at fs f p "blob-size "))))
+                         (if (i64> n 1) (lst (list (sym "%suffix-fits" f p) r (num n f p)) f l p) r)))
                       ;; A variadic procedure's call (C621, the checker's
                       ;; `vcall`): given its arguments' list.
                       ;; Not the standard ones l0 makes as they are (`list`,
@@ -3109,7 +3140,9 @@
           (tagcase f
             (fact (file pos what)
               (or (has-prefix? what "shared ") (has-prefix? what "extract-index ") (string=? what "vcall") (has-prefix? what "with-spec ")
-                  (has-prefix? what "with-names ") (has-prefix? what "module-arg ") (has-prefix? what "module-had ") (has-prefix? what "module-made "))))))
+                  (has-prefix? what "with-names ") (has-prefix? what "module-arg ") (has-prefix? what "module-had ") (has-prefix? what "module-made ")
+                  ;; A blobref's scalar and flat's size, a flat sum's `tagcase` (C747).
+                  (has-prefix? what "blob-scalar ") (has-prefix? what "blob-size ") (has-prefix? what "blob-tagcase "))))))
 
       (define typed-shown (subr kfx (typed) string)
         (lambda (t) (tagcase t (typed (n ty) (string-list-append (list "(" n " " (kc-datum ty) ")"))))))
@@ -3156,8 +3189,10 @@
                                                 acc))
                                          ;; A module's facts (C614), as the engine's
                                          ;; generator reads them (fx26/cg.kfx).
+                                         ;; And a blobref's scalar and flat's size (C747).
                                          ((or (string=? what "vcall") (has-prefix? what "with-spec ") (has-prefix? what "with-names ") (has-prefix? what "module-arg ")
-                                              (has-prefix? what "module-had ") (has-prefix? what "module-made "))
+                                              (has-prefix? what "module-had ") (has-prefix? what "module-made ")
+                                              (has-prefix? what "blob-scalar ") (has-prefix? what "blob-size ") (has-prefix? what "blob-tagcase "))
                                           (cons (string-list-append (list "(%mfact " (kc-datum (str file "" 0)) " " (i64->string pos) " " (kc-datum (str what "" 0)) ")"))
                                                 acc))
                                          (else acc))))))))))

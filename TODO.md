@@ -2882,10 +2882,12 @@ times are. In order:
    - 6a.1 ~~**Plain bloblets**~~ (C746): `make-bloblet`, `rmake-bloblet`
      (its place nothing), `bloblet-ref`, `-set!`, `-byte`, `-set-byte!`,
      `-bytes`, `-freeze` (the checker's too, `%fbloblet`).
-   - 6a.2 **Suffix refs**: kayak-heap's collector given tag `010` (the
-     owner forwarded, the offset kept; Fixpt's `object-model.md`), then
-     `blobref-at`, `blobref+`, `-owner`, `-offset`, `-get`, `-set!`
-     (`blobref-width`, `blobref`, `blobref-sees-bytes`, ...).
+   - 6a.2 ~~**Suffix refs**~~ (C747): the heap one reserved range (the
+     user's), tag `010` in the collector and the barriers, `blobref-at`,
+     `blobref+`, `-owner`, `-offset`, `-get`, `-set!`; and the fixed-width
+     integers' operations (`i8` to `u64`), which their programs read.
+     A flat sum's `tagcase` stops at `not yet` (it read as a sum's, a
+     crash) till 6a.3.
    - 6a.3 **Flat layouts**: `blobref-index`, `-length`, `-variant!`, by
      the checker's layout codes (Fixpt's `facts.operand`, `%fx26-suffix-*`);
      flat products and sums; the seven `bloblet-errors` programs.

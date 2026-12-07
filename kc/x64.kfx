@@ -244,7 +244,8 @@
        and the state block, both registers kept across its call, which never
        collects) only where it may matter (C590, C591). First, a fixnum
        stored over a fixnum (their words' or, its tag bits 0): nothing, in
-       any case, the store at once. Else: the value a heap pointer (a pair's
+       any case, the store at once. Else: the value a heap pointer (a suffix
+       ref's, tag 010, too, C747; a pair's
        tag, 001, or an object's, 100), the call (the generational barrier's);
        else only while a cycle marks (the thread's marking word, its address
        the state block's word 1216, which the call fills; not yet known, the
@@ -259,11 +260,13 @@
                                        "testq $7, %r11" (string-append "jz " store)
                                        (string-append "movq " (string-append v ", %r11")) "andq $7, %r11"
                                        "cmpq $1, %r11" (string-append "je " slow)
+                                       "cmpq $2, %r11" (string-append "je " slow)
                                        "cmpq $4, %r11" (string-append "je " slow)
                                        "movq 1216(%r15), %r11" "testq %r11, %r11" (string-append "jz " slow)
                                        "movq (%r11), %r11" "testq %r11, %r11" (string-append "jz " store)
                                        (string-append "movq " (string-append old ", %r11")) "andq $7, %r11"
                                        "cmpq $1, %r11" (string-append "je " slow)
+                                       "cmpq $2, %r11" (string-append "je " slow)
                                        "cmpq $4, %r11" (string-append "jne " store))))
                  (c (x64-emit-label c slow))
                  (c (x64-emits c (list (string-append "pushq " v) (string-append "pushq " o)
@@ -838,6 +841,17 @@
                             (c (x64-emit c "subq %rcx, %rax")))
                        (x64-emit (x64-emit (x64-barrier c "%rax" "%rdx") "movq %rdx, -20(%rax)")
                                  (string-append "movq $" (string-append (i64->string (x64-constant-of (car (read-all "(unit)" "l0" 1)))) ", %rax")))))
+                    ((and (string=? h "prim") (string=? (prim-name t) "%fixed"))
+                     ;; A fixed-width integer's operation (C747): kcrt's, by its
+                     ;; code, which may make a bignum (a `u64`'s).
+                     (let* ((c (x64-emit-args c (prim-args t) si env))
+                            (c (x64-moved-args c x64-arg-registers si 3)))
+                       (x64-emit c "call kc_fixed_op")))
+                    ((and (string=? h "prim") (string=? (prim-name t) "%blobref-set"))
+                     ;; A blobref's scalar written (C747): kcrt's, checked; unit.
+                     (let* ((c (x64-emit-args c (prim-args t) si env))
+                            (c (x64-moved-args c x64-arg-registers si 3)))
+                       (x64-emit c "call kcrt_blobref_set")))
                     ((and (string=? h "prim") (string=? (prim-name t) "%bloblet-set-byte"))
                      ;; A byte set (C746): kcrt's, checked; unit.
                      (let* ((c (x64-emit-args c (prim-args t) si env))
@@ -1177,6 +1191,9 @@
                   ;; Bloblets (C746): a suffix's length; its fields frozen, kcrt's.
                   ((string=? n "%bloblet-bytes") (x64-emit (x64-emit c "movq %rax, %rdi") "call kc_bloblet_bytes"))
                   ((string=? n "%bloblet-freeze") (x64-emit (x64-emit c "movq %rax, %rdi") "call kcrt_bloblet_freeze"))
+                  ;; Blobrefs (C747): an owner, an offset, kcrt's.
+                  ((string=? n "%suffix-ref-owner") (x64-emit (x64-emit c "movq %rax, %rdi") "call kc_suffix_ref_owner"))
+                  ((string=? n "%suffix-ref-offset") (x64-emit (x64-emit c "movq %rax, %rdi") "call kc_suffix_ref_offset"))
                   ((string=? n "u8->int") c)
                   ;; A datum's `utf8`: whether one, whole or a slice; its text.
                   ((string=? n "utf8?") (x64-emit (x64-emit c "movq %rax, %rdi") "call kc_is_utf8"))
@@ -1359,6 +1376,12 @@
                    (x64-emit (x64-emit (x64-emit (x64-emit c "movq %rax, %rdi") "movq %rcx, %rsi") "call kcrt_bloblet_byte") "subq $8, %rax"))
                   ;; Whether field `i` may be set: the bloblet, or the failure.
                   ((string=? n "%bloblet-settable") (x64-calling c "kcrt_bloblet_settable"))
+                  ;; Blobrefs (C747), kcrt's: made, fitted, moved; a scalar
+                  ;; read (it may make a bignum or a flonum).
+                  ((string=? n "%suffix-ref") (x64-calling c "kcrt_suffix_ref"))
+                  ((string=? n "%suffix-fits") (x64-calling c "kcrt_suffix_fits"))
+                  ((string=? n "%suffix-ref+") (x64-calling c "kcrt_suffix_ref_add"))
+                  ((string=? n "%blobref-get") (x64-calling c "kc_blobref_get"))
                   ((string=? n "make-array")
                    ;; `%rax` the length, `%rcx` the value: a bloblet of kind 32 of
                    ;; as many fields and a trailer (Fixpt's `make-array`,
@@ -1794,6 +1817,8 @@
                   (x64-heap-routine "kc_list_to_vector" "kcrt_list_to_vector" 1)
                   (x64-heap-routine "kc_given" "kcrt_given" 1)
                   (x64-heap-routine "kc_make_bloblet" "kcrt_make_bloblet" 2)
+                  (x64-heap-routine "kc_blobref_get" "kcrt_blobref_get" 2)
+                  (x64-heap-routine "kc_fixed_op" "kcrt_fixed_op" 3)
                   "    .text\n    .globl kc_apply_run\nkc_apply_run:\n    pushq %r15\n    pushq %r13\n    pushq %r12\n    movq %rdi, %r15\n"
                   "    call kc_apply_address\n    testq %rax, %rax\n    jne .Lkc_apply_have\n    movl $9, %edi\n    call kc_fail\n"
                   ".Lkc_apply_have:\n    subq $16, %rsp\n    movq %rax, 0(%rsp)\n    movq $0, 8(%rsp)\n"
@@ -1820,7 +1845,11 @@
             ;; The scheduler's operations (C544), and its preemption at a poll.
             "kcrt_sched" "kcrt_preempt_due" "kcrt_preempt_done"
             ;; Bloblets (C746).
-            "kcrt_make_bloblet" "kc_bloblet_bytes" "kcrt_bloblet_byte" "kcrt_bloblet_set_byte" "kcrt_bloblet_settable" "kcrt_bloblet_freeze"))
+            "kcrt_make_bloblet" "kc_bloblet_bytes" "kcrt_bloblet_byte" "kcrt_bloblet_set_byte" "kcrt_bloblet_settable" "kcrt_bloblet_freeze"
+            ;; Blobrefs (C747).
+            "kcrt_suffix_ref" "kcrt_suffix_fits" "kcrt_suffix_ref_add" "kc_suffix_ref_owner" "kc_suffix_ref_offset" "kcrt_blobref_get" "kcrt_blobref_set"
+            ;; Fixed-width integers (C747).
+            "kcrt_fixed_op"))
 
     (hide
       "Routines that always fail, and those that may (C452): each called,
@@ -1829,10 +1858,11 @@
       (define x64-may-fail strings (list "kcrt_string_append" "kcrt_substring" "kcrt_append" "kcrt_given" "kc_collect" "kcrt_capture" "kcrt_resume_copy" "kcrt_current_marks" "kcrt_marks_of" "kcrt_reverse" "kcrt_int_to_string"
                                          "kcrt_char_to_string" "kcrt_f64_to_string" "kcrt_list_to_vector" "kcrt_bytevector_u8_ref" "kcrt_utf8_to_string" "kcrt_written"
                                          "kcrt_native_convention" "kcrt_datum_made"
-                                         "kcrt_make_bloblet" "kcrt_bloblet_byte" "kcrt_bloblet_set_byte" "kcrt_bloblet_settable" "kcrt_bloblet_freeze"))
+                                         "kcrt_make_bloblet" "kcrt_bloblet_byte" "kcrt_bloblet_set_byte" "kcrt_bloblet_settable" "kcrt_bloblet_freeze"
+                                         "kcrt_suffix_ref" "kcrt_suffix_fits" "kcrt_suffix_ref_add" "kcrt_blobref_set"))
 
       ;; Of these a value may be 0, a fixnum's (`%sched`'s; an `int`'s, C572).
-      (define x64-may-fail-in-rdx strings (list "kcrt_sched" "kcrt_int_op" "kcrt_float_op"))
+      (define x64-may-fail-in-rdx strings (list "kcrt_sched" "kcrt_int_op" "kcrt_float_op" "kcrt_blobref_get" "kcrt_fixed_op"))
 
       (define-rec
         (x64-routine-stubs (subr kfx (strings i64 (listof string acyclic)) string)

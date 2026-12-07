@@ -826,40 +826,12 @@ fn new_chunk() -> &'static Chunk {
 /// touched. Elsewhere `alloc_zeroed`.
 #[cfg(target_os = "linux")]
 fn chunk_memory() -> *mut u64 {
-    let layout = std::alloc::Layout::from_size_align(CHUNK_BYTES, CHUNK_BYTES).expect("a chunk");
-    // Twice its size mapped, the aligned chunk within it kept, the rest
-    // given back.
-    let span = 2 * CHUNK_BYTES;
-    // SAFETY: an anonymous private mapping, of no memory of ours.
-    let m = unsafe {
-        libc::mmap(
-            std::ptr::null_mut(),
-            span,
-            libc::PROT_READ | libc::PROT_WRITE,
-            libc::MAP_PRIVATE | libc::MAP_ANONYMOUS,
-            -1,
-            0,
-        )
-    };
-    if m == libc::MAP_FAILED {
-        std::alloc::handle_alloc_error(layout)
-    }
-    let start = m.addr();
-    let base = start.next_multiple_of(CHUNK_BYTES);
-    let (head, tail) = (base - start, start + span - (base + CHUNK_BYTES));
-    // SAFETY: the parts of the mapping just made outside the chunk, which
-    // nothing has seen; the advice of the chunk only a hint.
-    unsafe {
-        let base_p = m.cast::<u8>().add(head);
-        if head > 0 {
-            libc::munmap(m, head);
-        }
-        if tail > 0 {
-            libc::munmap(base_p.add(CHUNK_BYTES).cast(), tail);
-        }
-        libc::madvise(base_p.cast(), CHUNK_BYTES, libc::MADV_HUGEPAGE);
-        base_p.cast::<u64>()
-    }
+    // From the heap's one range (C747), aligned to its size; advised as
+    // huge pages, one fault for the chunk (C568).
+    let p = crate::range::take(CHUNK_BYTES, CHUNK_BYTES);
+    // SAFETY: the chunk just taken, ours; the advice only a hint.
+    unsafe { libc::madvise(p.cast(), CHUNK_BYTES, libc::MADV_HUGEPAGE) };
+    p.cast::<u64>()
 }
 
 #[cfg(not(target_os = "linux"))]
@@ -878,21 +850,52 @@ fn pages_of(w: usize) -> usize {
     (8 * w).div_ceil(PAGE_BYTES)
 }
 
+#[cfg_attr(target_os = "linux", allow(dead_code))]
 fn large_layout(w: usize) -> std::alloc::Layout {
     std::alloc::Layout::array::<u64>(w)
         .and_then(|l| l.align_to(PAGE_BYTES))
         .expect("a large object")
 }
 
+/// A large object's `w` words, zeroed, aligned to a page: on Linux of the
+/// heap's one range (C747), elsewhere the allocator's.
+fn large_memory(w: usize) -> *mut u64 {
+    #[cfg(target_os = "linux")]
+    {
+        crate::range::take((8 * w).next_multiple_of(os_page()), PAGE_BYTES).cast::<u64>()
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        let layout = large_layout(w);
+        // SAFETY: a layout of nonzero size (`w` past a page's quarter).
+        let p = unsafe { std::alloc::alloc_zeroed(layout) }.cast::<u64>();
+        if p.is_null() {
+            std::alloc::handle_alloc_error(layout)
+        }
+        p
+    }
+}
+
+/// A large object's words given back (`large_memory`'s).
+///
+/// # Safety
+///
+/// `at` a large object of `w` words `large_memory` made, which no one
+/// reaches; given back once.
+unsafe fn large_free(at: *mut u64, w: usize) {
+    #[cfg(target_os = "linux")]
+    crate::range::give_back(at.cast(), (8 * w).next_multiple_of(os_page()), false);
+    #[cfg(not(target_os = "linux"))]
+    // SAFETY: as the caller says.
+    unsafe {
+        std::alloc::dealloc(at.cast(), large_layout(w))
+    };
+}
+
 /// An object of `w` words, a block of its own, zeroed: counted as the
 /// pages it would fill, toward the next collection.
 fn large(b: &Bump, w: usize) -> *mut u64 {
-    let layout = large_layout(w);
-    // SAFETY: a layout of nonzero size (`w` past a page's quarter).
-    let p = unsafe { std::alloc::alloc_zeroed(layout) }.cast::<u64>();
-    if p.is_null() {
-        std::alloc::handle_alloc_error(layout)
-    }
+    let p = large_memory(w);
     // Written again by a collection, by its address (`word_mut`).
     let _ = p.expose_provenance();
     note_me(b);
@@ -1238,12 +1241,7 @@ impl Fragment {
     #[inline]
     pub fn words(&mut self, w: usize) -> *mut u64 {
         if w * 8 > LARGE_BYTES {
-            let layout = large_layout(w);
-            // SAFETY: a layout of nonzero size.
-            let p = unsafe { std::alloc::alloc_zeroed(layout) }.cast::<u64>();
-            if p.is_null() {
-                std::alloc::handle_alloc_error(layout)
-            }
+            let p = large_memory(w);
             // Written again by a collection, by its address (`word_mut`).
             let _ = p.expose_provenance();
             let mut large = LARGE.lock().unwrap_or_else(|e| e.into_inner());
@@ -1365,7 +1363,9 @@ pub fn before_store<T: Copy>(cell: &Cell<T>, new: &T) {
             // SAFETY: the cell's one word, a `T` of 8 bytes, read as its
             // bits: the word about to be overwritten.
             let old = unsafe { cell.as_ptr().cast::<u64>().read() };
-            if matches!(old & 0b111, 0b001 | 0b100) {
+            // A suffix ref (`010`, C747) a pointer as a pair's and an
+            // object's are.
+            if matches!(old & 0b111, 0b001 | 0b010 | 0b100) {
                 b.overwritten.borrow_mut().push(old);
             }
         }
@@ -1373,7 +1373,7 @@ pub fn before_store<T: Copy>(cell: &Cell<T>, new: &T) {
     // SAFETY: the new value's one word, a `T` of 8 bytes, read as its bits.
     let w = unsafe { std::ptr::from_ref(new).cast::<u64>().read() };
     let tag = w & 0b111;
-    if tag != 0b001 && tag != 0b100 {
+    if tag != 0b001 && tag != 0b010 && tag != 0b100 {
         return;
     }
     BUMP.with(|b| {
@@ -1844,12 +1844,8 @@ fn free_retired() {
             // SAFETY: the mapping `mapped_words` made, which no thread
             // reaches and no collection's view has; unmapped once, as it
             // left `MAPPED` once.
-            unsafe {
-                libc::munmap(
-                    std::ptr::with_exposed_provenance_mut::<libc::c_void>(base),
-                    len,
-                )
-            };
+            // The span the heap's range's again (C747).
+            crate::range::give_back(std::ptr::with_exposed_provenance_mut::<u8>(base), len, true);
             continue;
         }
         let at = std::ptr::with_exposed_provenance_mut::<u64>(p);
@@ -1862,7 +1858,7 @@ fn free_retired() {
                     at.add(k).write(0xdead_dead_dead_3ff6);
                 }
             }
-            std::alloc::dealloc(at.cast(), large_layout(w));
+            large_free(at, w);
         }
     }
 }
@@ -2067,17 +2063,9 @@ pub fn mapped_words(fd: i32, n: usize, head: [u64; 2]) -> Option<*mut u64> {
     // SAFETY: an anonymous private mapping, of no memory of ours; then the
     // file over all of it but its first page, which that mapping holds.
     let base = unsafe {
-        let m = libc::mmap(
-            std::ptr::null_mut(),
-            len,
-            libc::PROT_READ | libc::PROT_WRITE,
-            libc::MAP_PRIVATE | libc::MAP_ANONYMOUS,
-            -1,
-            0,
-        );
-        if m == libc::MAP_FAILED {
-            return None;
-        }
+        // Of the heap's one range (C747), the file over all of it but its
+        // first page.
+        let m = crate::range::take(len, page).cast::<libc::c_void>();
         let f = libc::mmap(
             m.cast::<u8>().add(page).cast(),
             len - page,
@@ -2087,14 +2075,13 @@ pub fn mapped_words(fd: i32, n: usize, head: [u64; 2]) -> Option<*mut u64> {
             0,
         );
         if f == libc::MAP_FAILED {
-            libc::munmap(m, len);
+            crate::range::give_back(m.cast(), len, true);
             return None;
         }
         m.cast::<u8>()
     };
     if !crate::bus::watch(base.addr() + page, base.addr() + len) {
-        // SAFETY: the mapping just made, which nothing has seen.
-        unsafe { libc::munmap(base.cast(), len) };
+        crate::range::give_back(base, len, true);
         return None;
     }
     // Unmapped by its address (`free_retired`).

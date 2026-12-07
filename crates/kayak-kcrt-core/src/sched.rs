@@ -55,6 +55,11 @@ impl Host for Kc {
     fn preempts(&self) -> bool {
         false
     }
+    /// A suffix ref's owner counted from the heap's one range's start
+    /// (C747), as Fixpt's heap counts from its memory's.
+    fn suffix_ref_base(&self) -> Option<u64> {
+        kayak_heap::range::base().map(|b| b as u64)
+    }
     fn raises_failures(&self) -> bool {
         false
     }

@@ -29,6 +29,8 @@ pub mod laid;
 pub mod num;
 #[allow(unsafe_code)]
 pub mod origins;
+#[allow(unsafe_code)]
+pub mod range;
 pub mod roots;
 pub mod sched;
 #[allow(unsafe_code)]

@@ -637,6 +637,371 @@ extern "C" fn here_bloblet_freeze(v: u64) -> u64 {
     bloblet_frozen(v).unwrap_or_else(failed_here)
 }
 
+// ------------------------------------------------------------ fixed widths
+
+/// FX-26's fixed-width integers (§63's small forms, C747), as Fixpt's
+/// runtime has them (`prim.rs`'s `fixed_op`): their arithmetic wraps; an
+/// operand not of the width fails, "expected T"; `int->T` wraps any
+/// integer; `T->int` its value. Code `w * 32 + op`, `w` the width's index
+/// in `FIXED_WIDTHS`, `op` in `FIXED_OPS`.
+const FIXED_WIDTHS: [(&str, u32, bool); 8] = [
+    ("i8", 8, true),
+    ("u8", 8, false),
+    ("i16", 16, true),
+    ("u16", 16, false),
+    ("i32", 32, true),
+    ("u32", 32, false),
+    ("i64", 64, true),
+    ("u64", 64, false),
+];
+const FIXED_OPS: [&str; 18] = [
+    "add", "sub", "mul", "quot", "rem", "and", "or", "xor", "lt", "le", "gt", "ge", "eq", "shl",
+    "shr", "not", "from", "to",
+];
+
+/// `x` wrapped to `bits`, signed or not.
+fn fixed_wrap(x: i128, bits: u32, signed: bool) -> i128 {
+    let m = (1i128 << bits) - 1;
+    let low = x & m;
+    if signed && low >> (bits - 1) == 1 {
+        low - (1i128 << bits)
+    } else {
+        low
+    }
+}
+
+/// An integer's value as an `i128`, if its magnitude is 64 bits at most.
+fn int_i128(v: u64) -> Option<i128> {
+    let w = int_wide(v).ok()?;
+    let ls = w.limbs();
+    match ls.len() {
+        0 => Some(0),
+        1 => Some(if w.negative {
+            -(ls[0] as i128)
+        } else {
+            ls[0] as i128
+        }),
+        _ => None,
+    }
+}
+
+/// `x` (64 bits' magnitude at most) as an `int` in kc's heap.
+fn int_of_i128(block: *mut u64, x: i128) -> Result<u64, String> {
+    int_made(block, &Wide::of_limbs(x < 0, &[x.unsigned_abs() as u64]))
+}
+
+fn fixed_op_of(args: *const u64, block: *mut u64) -> Result<u64, String> {
+    let code = (arg(args, 0) as i64) >> 3;
+    let (a, b) = (arg(args, 1), arg(args, 2));
+    let (name, bits, signed) = FIXED_WIDTHS[(code / 32) as usize];
+    let op = FIXED_OPS[(code % 32) as usize];
+    let lo: i128 = if signed { -(1i128 << (bits - 1)) } else { 0 };
+    let hi: i128 = if signed {
+        (1i128 << (bits - 1)) - 1
+    } else {
+        (1i128 << bits) - 1
+    };
+    let fixed_in = |v: u64| -> Result<i128, String> {
+        match int_i128(v) {
+            Some(x) if (lo..=hi).contains(&x) => Ok(x),
+            _ => Err(format!("expected {name}")),
+        }
+    };
+    if op == "from" {
+        // Any exact integer, wrapped: its low 64 bits, two's complement.
+        let w = int_wide(a).map_err(|_| "expected an exact integer".to_string())?;
+        let low = w.wrapped_i64() as i128;
+        return int_of_i128(block, fixed_wrap(low, bits, signed));
+    }
+    let x = fixed_in(a)?;
+    let out = |r: i128| int_of_i128(block, fixed_wrap(r, bits, signed));
+    match op {
+        "to" => return int_of_i128(block, x),
+        "not" => return out(!x),
+        "shl" | "shr" => {
+            let k = if b & TAG_MASK == TAG_FIXNUM {
+                (((b as i64) >> 3) as u32) & (bits - 1)
+            } else {
+                let w = int_wide(b).map_err(|_| "expected an exact integer".to_string())?;
+                (w.wrapped_i64() as u32) & (bits - 1)
+            };
+            return out(if op == "shl" { x << k } else { x >> k });
+        }
+        _ => {}
+    }
+    let y = fixed_in(b)?;
+    let truth = |t: bool| {
+        Ok(if t {
+            Value::TRUE.raw()
+        } else {
+            Value::FALSE.raw()
+        })
+    };
+    match op {
+        "add" => out(x + y),
+        "sub" => out(x - y),
+        "mul" => out(x.wrapping_mul(y)),
+        "quot" | "rem" if y == 0 => Err("division by zero".to_string()),
+        "quot" => out(x / y),
+        "rem" => out(x % y),
+        "and" => out(x & y),
+        "or" => out(x | y),
+        "xor" => out(x ^ y),
+        "lt" => truth(x < y),
+        "le" => truth(x <= y),
+        "gt" => truth(x > y),
+        "ge" => truth(x >= y),
+        _ => truth(x == y),
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kcrt_fixed_op(args: *const u64, block: *mut u64) -> u64 {
+    fixed_op_of(args, block).unwrap_or_else(|m| failed(&m))
+}
+
+extern "C" fn here_fixed_op(args: *const u64, block: *mut u64) -> Answered {
+    match fixed_op_of(args, block) {
+        Ok(value) => Answered { value, failed: 0 },
+        Err(m) => Answered {
+            value: failed_here(m),
+            failed: 1,
+        },
+    }
+}
+
+// ------------------------------------------------------------ suffix refs
+
+/// Blobrefs (§63 step 6a.2, C747): Fixpt's suffix refs (tag `010`,
+/// `object-model.md`), a byte offset (bits 37..64) into the suffix of an
+/// owner its address less the heap's range's base names (bits 3..37), as
+/// Fixpt's `%suffix-ref`, `%suffix-ref+`, `%fx26-suffix-ref-get`, ...
+const TAG_SUFFIX_REF: u64 = layout::tag("suffix-ref");
+const SUFFIX_OWNER_FIELD: u64 = ((1u64 << layout::value::SUFFIX_OWNER_BITS) - 1) << 3;
+const SUFFIX_OFFSET_SHIFT: u32 = layout::value::SUFFIX_OFFSET_SHIFT;
+const KIND_FLAT_ARRAY: u64 = layout::kind("flat-array") as u64;
+
+fn range_base() -> u64 {
+    kayak_heap::range::base().unwrap_or(0) as u64
+}
+
+/// Suffix ref `r`'s owner's suffix's address, and its offset.
+fn suffix_parts(r: u64) -> (u64, u64) {
+    (
+        range_base() + (r & SUFFIX_OWNER_FIELD),
+        r >> SUFFIX_OFFSET_SHIFT,
+    )
+}
+
+/// The suffix's length of the bloblet whose suffix is at `at`.
+fn suffix_bytes(at: u64) -> u64 {
+    layout::value::header_bytes(word(bloblet_header_at(at + TAG_BLOBLET))) as u64
+}
+
+/// A suffix ref to byte `i` of the suffix at `at` (Fixpt's
+/// `Heap::suffix_ref`): refused if the suffix has no such byte, or is too
+/// large to point into; the words its failure says, past `suffix ref: `.
+fn suffix_ref_at(at: u64, i: i64) -> Result<u64, String> {
+    let bytes = suffix_bytes(at);
+    if bytes >= layout::value::SUFFIX_OFFSET_LIMIT as u64 {
+        return Err(format!(
+            "a suffix of {bytes} bytes is too large to point into (a suffix ref's offset is below 2^27)"
+        ));
+    }
+    if i < 0 || i as u64 >= bytes {
+        return Err(format!("the bloblet's suffix has no byte {}", i.max(0)));
+    }
+    Ok(((i as u64) << SUFFIX_OFFSET_SHIFT) | (at - range_base()) | TAG_SUFFIX_REF)
+}
+
+/// `blobref-at`: `(%suffix-ref OWNER I)`.
+fn suffix_ref_made(v: u64, i: u64) -> Result<u64, String> {
+    let k = (i as i64) >> 3;
+    if i & TAG_MASK != TAG_FIXNUM || k < 0 {
+        return Err("suffix ref: a negative offset".to_string());
+    }
+    suffix_ref_at(v - TAG_BLOBLET, k).map_err(|e| format!("suffix ref: {e}"))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kcrt_suffix_ref(v: u64, i: u64) -> u64 {
+    suffix_ref_made(v, i).unwrap_or_else(|m| failed(&m))
+}
+
+extern "C" fn here_suffix_ref(v: u64, i: u64) -> u64 {
+    suffix_ref_made(v, i).unwrap_or_else(failed_here)
+}
+
+/// A new blobref's flat checked (`%fx26-suffix-fits`): `size` bytes from
+/// it in its owner's suffix; `r`.
+fn suffix_fitting(r: u64, size: u64) -> Result<u64, String> {
+    let (at, off) = suffix_parts(r);
+    let n = (size as i64) >> 3;
+    if (suffix_bytes(at).saturating_sub(off) as i64) < n {
+        return Err(format!(
+            "suffix ref: a flat of {n} bytes at byte {off} runs past the end of the suffix"
+        ));
+    }
+    Ok(r)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kcrt_suffix_fits(r: u64, size: u64) -> u64 {
+    suffix_fitting(r, size).unwrap_or_else(|m| failed(&m))
+}
+
+extern "C" fn here_suffix_fits(r: u64, size: u64) -> u64 {
+    suffix_fitting(r, size).unwrap_or_else(failed_here)
+}
+
+/// `blobref+` (`%suffix-ref+`): `r` moved `d` bytes, checked again.
+fn suffix_ref_moved(r: u64, d: u64) -> Result<u64, String> {
+    let (at, off) = suffix_parts(r);
+    let k = off as i64 + ((d as i64) >> 3);
+    if k < 0 {
+        return Err("suffix ref: before the start of the suffix".to_string());
+    }
+    suffix_ref_at(at, k).map_err(|e| format!("suffix ref: {e}"))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kcrt_suffix_ref_add(r: u64, d: u64) -> u64 {
+    suffix_ref_moved(r, d).unwrap_or_else(|m| failed(&m))
+}
+
+extern "C" fn here_suffix_ref_add(r: u64, d: u64) -> u64 {
+    suffix_ref_moved(r, d).unwrap_or_else(failed_here)
+}
+
+/// `blobref-owner`: the bloblet.
+#[unsafe(no_mangle)]
+pub extern "C" fn kc_suffix_ref_owner(r: u64) -> u64 {
+    suffix_parts(r).0 + TAG_BLOBLET
+}
+
+/// `blobref-offset`: a fixnum.
+#[unsafe(no_mangle)]
+pub extern "C" fn kc_suffix_ref_offset(r: u64) -> u64 {
+    suffix_parts(r).1 << 3
+}
+
+/// The `width` bytes at suffix ref `r`, little-endian (Fixpt's
+/// `suffix_ref_read`), or where they run past the suffix.
+fn suffix_read(r: u64, width: u64) -> Result<u64, String> {
+    let (at, off) = suffix_parts(r);
+    if off + width > suffix_bytes(at) {
+        return Err(format!(
+            "suffix ref: the bloblet's suffix has no byte {}",
+            off + width - 1
+        ));
+    }
+    Ok((0..width).fold(0u64, |acc, k| {
+        // SAFETY: a byte of the owner's suffix, within its object.
+        let b = unsafe { *((at + off + k) as *const u8) } as u64;
+        acc | (b << (8 * k))
+    }))
+}
+
+/// `blobref-get` (`%fx26-suffix-ref-get`): the scalar of layout `code` (a
+/// fixnum, `layout::FLAT_*`) at `r`, as Fixpt's `flat_value` makes it.
+fn blobref_got(args: *const u64, block: *mut u64) -> Result<u64, String> {
+    let (r, code) = (arg(args, 0), (arg(args, 1) as i64) >> 3);
+    let bits = suffix_read(r, layout::flat_size(code) as u64)?;
+    match code {
+        layout::FLAT_I32 => Ok(fixnum(bits as u32 as i32 as i64)),
+        layout::FLAT_U32 => Ok(fixnum(bits as u32 as i64)),
+        layout::FLAT_I64 => int_made(block, &Wide::of_i64(bits as i64)),
+        layout::FLAT_U64 => int_made(block, &Wide::of_limbs(false, &[bits])),
+        layout::FLAT_F32 => Ok(f32_word(f32::from_bits(bits as u32))),
+        _ => flonum_in(block, f64::from_bits(bits)),
+    }
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kcrt_blobref_get(args: *const u64, block: *mut u64) -> u64 {
+    blobref_got(args, block).unwrap_or_else(|m| failed(&m))
+}
+
+extern "C" fn here_blobref_get(args: *const u64, block: *mut u64) -> Answered {
+    match blobref_got(args, block) {
+        Ok(value) => Answered { value, failed: 0 },
+        Err(m) => Answered {
+            value: failed_here(m),
+            failed: 1,
+        },
+    }
+}
+
+/// `blobref-set!` (`%fx26-suffix-ref-set!`): `v`'s bits of layout `code`
+/// (Fixpt's `flat_bits_of`: an integer of the width, a float of its
+/// kind) written at `r`, only into a bloblet the program may change (its
+/// own, or a flat array) and not a frozen suffix; unit.
+fn blobref_set(r: u64, code: u64, v: u64) -> Result<u64, String> {
+    let code = (code as i64) >> 3;
+    let fixed = |name: &str, lo: i128, hi: i128| -> Result<u64, String> {
+        // The integer, if one of 64 bits' magnitude at most, as an `i128`.
+        let as_i128 = |w: Wide| -> Option<i128> {
+            let ls = w.limbs();
+            match ls.len() {
+                0 => Some(0),
+                1 => Some(if w.negative {
+                    -(ls[0] as i128)
+                } else {
+                    ls[0] as i128
+                }),
+                _ => None,
+            }
+        };
+        match int_wide(v).ok().and_then(as_i128) {
+            Some(x) if (lo..=hi).contains(&x) => Ok(x as u64),
+            _ => Err(format!("expected {name}")),
+        }
+    };
+    let bits = match code {
+        layout::FLAT_I32 => fixed("i32", i32::MIN as i128, i32::MAX as i128)? & 0xffff_ffff,
+        layout::FLAT_U32 => fixed("u32", 0, u32::MAX as i128)?,
+        layout::FLAT_I64 => fixed("i64", i64::MIN as i128, i64::MAX as i128)?,
+        layout::FLAT_U64 => fixed("u64", 0, u64::MAX as i128)?,
+        layout::FLAT_F32 => f32_of(v)
+            .map_err(|_| "expected an f32".to_string())?
+            .to_bits() as u64,
+        _ => f64_of(v)
+            .map_err(|_| "expected an f64".to_string())?
+            .to_bits(),
+    };
+    let width = layout::flat_size(code) as u64;
+    let (at, off) = suffix_parts(r);
+    let h = bloblet_header_at(at + TAG_BLOBLET);
+    let kind = layout::value::header_kind(word(h)) as u64;
+    if kind != PLAIN_BLOBLET && kind != KIND_FLAT_ARRAY {
+        return Err("expected a suffix ref into a bloblet the program may change".to_string());
+    }
+    if off + width > suffix_bytes(at) {
+        return Err(format!(
+            "suffix ref: the bloblet's suffix has no byte {}",
+            off + width - 1
+        ));
+    }
+    if layout::H_SUFFIX_FROZEN.get(word(h)) != 0 {
+        return Err("suffix ref: the bloblet's suffix is frozen".to_string());
+    }
+    for k in 0..width {
+        // SAFETY: a byte of the owner's suffix, within its object, which
+        // may be written.
+        unsafe { *((at + off + k) as *mut u8) = (bits >> (8 * k)) as u8 };
+    }
+    Ok(Value::UNIT.raw())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kcrt_blobref_set(r: u64, code: u64, v: u64) -> u64 {
+    blobref_set(r, code, v).unwrap_or_else(|m| failed(&m))
+}
+
+extern "C" fn here_blobref_set(r: u64, code: u64, v: u64) -> u64 {
+    blobref_set(r, code, v).unwrap_or_else(failed_here)
+}
+
 const KIND_UTF8: u64 = layout::kind("utf8") as u64;
 const KIND_UTF8_ASCII: u64 = layout::kind("utf8-ascii") as u64;
 const KIND_UTF8_SLICE: u64 = layout::kind("utf8-slice") as u64;
@@ -1929,6 +2294,14 @@ pub fn routine(name: &str) -> u64 {
         "kcrt_bloblet_set_byte" => here_bloblet_set_byte as *const (),
         "kcrt_bloblet_settable" => here_bloblet_settable as *const (),
         "kcrt_bloblet_freeze" => here_bloblet_freeze as *const (),
+        "kcrt_suffix_ref" => here_suffix_ref as *const (),
+        "kcrt_suffix_fits" => here_suffix_fits as *const (),
+        "kcrt_suffix_ref_add" => here_suffix_ref_add as *const (),
+        "kc_suffix_ref_owner" => kc_suffix_ref_owner as *const (),
+        "kc_suffix_ref_offset" => kc_suffix_ref_offset as *const (),
+        "kcrt_blobref_get" => here_blobref_get as *const (),
+        "kcrt_blobref_set" => here_blobref_set as *const (),
+        "kcrt_fixed_op" => here_fixed_op as *const (),
         "kc_is_utf8" => kc_is_utf8 as *const (),
         "kcrt_utf8_to_string" => here_utf8_to_string as *const (),
         "kc_array_index_fail" => here_array_index_fail as *const (),

@@ -3357,6 +3357,26 @@ pub mod kc_front {
         }
     }
 
+    // A blobref's scalar's layout (C747), Fixpt's `layout::FLAT_*`, by the
+    // checker's name of it (`blob-scalar`); -1 of another.
+    pub fn blob_scalar_code(n: Str) -> i64 {
+        if string_eq_p(n, str_lit!("i32")) {
+            the::<i64>(0i64)
+        } else if string_eq_p(n, str_lit!("u32")) {
+            the::<i64>(1i64)
+        } else if string_eq_p(n, str_lit!("i64")) {
+            the::<i64>(2i64)
+        } else if string_eq_p(n, str_lit!("u64")) {
+            the::<i64>(3i64)
+        } else if string_eq_p(n, str_lit!("f32")) {
+            the::<i64>(4i64)
+        } else if string_eq_p(n, str_lit!("f64")) {
+            the::<i64>(5i64)
+        } else {
+            the::<i64>(-1i64)
+        }
+    }
+
     /// Whether `e` names a standard variadic operation l0 makes of any
     /// count (`list`, `append`, `string-append`), written or as an
     /// expansion writes it, `(with #%toplevel list)`, `(with #%fx list)`.
@@ -3691,6 +3711,28 @@ pub mod kc_front {
                 reshaped(with_made(lowered_all(xs, fs), fact_words(mfact_at(fs, f, p, str_lit!("with-spec "))), f, p), fs, f, p)
             } else if (sym_is_p(car(xs), str_lit!("with")) && i64_gt_eq(size(xs), 3i64) && not(string_eq_p(mfact_at(fs, f, p, str_lit!("with-names ")), str_lit!("")))) {
                 reshaped(with_made(lowered_all(xs, fs), fact_words(mfact_at(fs, f, p, str_lit!("with-names "))), f, p), fs, f, p)
+            } else if ((sym_is_p(car(xs), str_lit!("blobref-get")) || sym_is_p(car(xs), str_lit!("blobref-set!"))) && i64_gt_eq(blob_scalar_code(mfact_at(fs, f, p, str_lit!("blob-scalar "))), 0i64)) {
+                let (ys, code) = (lowered_all(cdr(xs), fs), num(blob_scalar_code(mfact_at(fs, f, p, str_lit!("blob-scalar "))), f, p));
+                lst(if sym_is_p(car(xs), str_lit!("blobref-get")) {
+                    kayak_rt::heap_cons(sym(str_lit!("%blobref-get"), f, p), kayak_rt::heap_cons(car(ys), kayak_rt::heap_cons(code, kayak_rt::nil())))
+                } else {
+                    kayak_rt::heap_cons(sym(str_lit!("%blobref-set"), f, p), kayak_rt::heap_cons(car(ys), kayak_rt::heap_cons(code, kayak_rt::heap_cons(second(ys), kayak_rt::nil()))))
+                }, f, l, p)
+            } else if (sym_is_p(car(xs), str_lit!("tagcase")) && not(string_eq_p(mfact_at(fs, f, p, str_lit!("blob-tagcase ")), str_lit!("")))) {
+                lst(kayak_rt::heap_cons(sym(str_lit!("flat-tagcase"), f, p), cdr(xs)), f, l, p)
+            } else if ((sym_is_p(car(xs), str_lit!("blobref-at")) || sym_is_p(car(xs), str_lit!("blobref+"))) && i64_eq(size(xs), 3i64)) {
+                let ys = lowered_all(cdr(xs), fs);
+                let r = lst(kayak_rt::heap_cons(sym(if sym_is_p(car(xs), str_lit!("blobref-at")) {
+                    str_lit!("%suffix-ref")
+                } else {
+                    str_lit!("%suffix-ref+")
+                }, f, p), kayak_rt::heap_cons(car(ys), kayak_rt::heap_cons(second(ys), kayak_rt::nil()))), f, l, p);
+                let n = string_to_i64(mfact_at(fs, f, p, str_lit!("blob-size ")));
+                if i64_gt(n, 1i64) {
+                    lst(kayak_rt::heap_cons(sym(str_lit!("%suffix-fits"), f, p), kayak_rt::heap_cons(r, kayak_rt::heap_cons(num(n, f, p), kayak_rt::nil()))), f, l, p)
+                } else {
+                    r
+                }
             } else if (mfact_has_p(fs, f, p, str_lit!("vcall")) && not(standard_variadic_p(car(xs))) && not(sym_is_p(car(xs), str_lit!("with")))) {
                 let ys = lowered_all(xs, fs);
                 reshaped(lst(kayak_rt::heap_cons(car(ys), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("list"), f, p), cdr(ys)), f, l, p), kayak_rt::nil())), f, l, p), fs, f, p)
@@ -6689,7 +6731,7 @@ pub mod kc_front {
         let tagcase_ = f;
         if Fact::__is_Fact(tagcase_) {
             let (file, pos, what,) = Fact::__Fact(tagcase_);
-            (has_prefix_p(what, str_lit!("shared ")) || has_prefix_p(what, str_lit!("extract-index ")) || string_eq_p(what, str_lit!("vcall")) || has_prefix_p(what, str_lit!("with-spec ")) || has_prefix_p(what, str_lit!("with-names ")) || has_prefix_p(what, str_lit!("module-arg ")) || has_prefix_p(what, str_lit!("module-had ")) || has_prefix_p(what, str_lit!("module-made ")))
+            (has_prefix_p(what, str_lit!("shared ")) || has_prefix_p(what, str_lit!("extract-index ")) || string_eq_p(what, str_lit!("vcall")) || has_prefix_p(what, str_lit!("with-spec ")) || has_prefix_p(what, str_lit!("with-names ")) || has_prefix_p(what, str_lit!("module-arg ")) || has_prefix_p(what, str_lit!("module-had ")) || has_prefix_p(what, str_lit!("module-made ")) || has_prefix_p(what, str_lit!("blob-scalar ")) || has_prefix_p(what, str_lit!("blob-size ")) || has_prefix_p(what, str_lit!("blob-tagcase ")))
         } else { kayak_rt::data::no_variant() }
     }
 
@@ -6740,7 +6782,7 @@ pub mod kc_front {
                             kayak_rt::heap_cons(string_list_append(kayak_rt::heap_cons(str_lit!("(%index "), kayak_rt::heap_cons(kc_datum(str(string_append(str_lit!("%shared "), after_prefix(what, str_lit!("shared "))), str_lit!(""), 0i64)), kayak_rt::heap_cons(str_lit!(" 1)"), kayak_rt::nil())))), acc)
                         } else if has_prefix_p(what, str_lit!("extract-index ")) {
                             kayak_rt::heap_cons(string_list_append(kayak_rt::heap_cons(str_lit!("(%index "), kayak_rt::heap_cons(kc_datum(str(kayak_rt::strings_appended(&[file, str_lit!(":"), i64_to_string(pos)]), str_lit!(""), 0i64)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(after_prefix(what, str_lit!("extract-index ")), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))))), acc)
-                        } else if (string_eq_p(what, str_lit!("vcall")) || has_prefix_p(what, str_lit!("with-spec ")) || has_prefix_p(what, str_lit!("with-names ")) || has_prefix_p(what, str_lit!("module-arg ")) || has_prefix_p(what, str_lit!("module-had ")) || has_prefix_p(what, str_lit!("module-made "))) {
+                        } else if (string_eq_p(what, str_lit!("vcall")) || has_prefix_p(what, str_lit!("with-spec ")) || has_prefix_p(what, str_lit!("with-names ")) || has_prefix_p(what, str_lit!("module-arg ")) || has_prefix_p(what, str_lit!("module-had ")) || has_prefix_p(what, str_lit!("module-made ")) || has_prefix_p(what, str_lit!("blob-scalar ")) || has_prefix_p(what, str_lit!("blob-size ")) || has_prefix_p(what, str_lit!("blob-tagcase "))) {
                             kayak_rt::heap_cons(string_list_append(kayak_rt::heap_cons(str_lit!("(%mfact "), kayak_rt::heap_cons(kc_datum(str(file, str_lit!(""), 0i64)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(pos), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(kc_datum(str(what, str_lit!(""), 0i64)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))))))), acc)
                         } else {
                             acc

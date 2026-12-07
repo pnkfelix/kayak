@@ -89,7 +89,9 @@
               "f32-neg" "f32-abs" "f32-sqrt" "f32-floor" "f32-ceiling" "f32-truncate" "f32-round"
               "f32->int" "int->f32" "f32->f64" "f32->string" "f32?"
               ;; Bloblets (C746): a suffix's length; fields frozen.
-              "%bloblet-bytes" "%bloblet-freeze"))
+              "%bloblet-bytes" "%bloblet-freeze"
+              ;; Blobrefs (C747): an owner, an offset.
+              "%suffix-ref-owner" "%suffix-ref-offset"))
 
       (define binary-primitives (listof string acyclic)
         (list "cons" "+" "-" "*" "quotient" "remainder" "modulo" "max" "min" "=" "<" "<=" ">" ">="
@@ -116,7 +118,10 @@
               "f32+" "f32-" "f32*" "f32/" "f32-min" "f32-max" "f32<" "f32<=" "f32>" "f32>=" "f32="
               ;; Bloblets (C746): made, a field read, a byte read, a field's
               ;; store checked.
-              "%make-bloblet" "%bloblet-ref" "%bloblet-byte" "%bloblet-settable"))
+              "%make-bloblet" "%bloblet-ref" "%bloblet-byte" "%bloblet-settable"
+              ;; Blobrefs (C747): made, its flat's bytes checked, moved; a
+              ;; scalar read, of its layout.
+              "%suffix-ref" "%suffix-fits" "%suffix-ref+" "%blobref-get"))
 
       "The core forms' keywords (C463): at a form's head each is its form,
        as Fixpt has it, a global of its name or not (`(define if ...)`,
@@ -132,6 +137,33 @@
       (define i64-as-int (listof string acyclic)
         (list "i64+" "i64+" "i64-" "i64-" "i64*" "i64*" "i64=" "=" "i64<" "<" "i64<=" "<=" "i64>" ">" "i64>=" ">="
               "i64-quotient" "i64-quotient" "i64-remainder" "i64-remainder"))
+      "FX-26's fixed-width integers' operations (§63's small forms, C747), as
+       Fixpt's (`lower.rs`, `fixed_op`): kcrt's `kcrt_fixed_op`, by its code,
+       the width's index times 32 and the operation's (the order of kcrt's
+       `FIXED_WIDTHS` and `FIXED_OPS`); -1 of another name. The `i64`
+       operations kc makes its own (`i64-as-int`) are found first."
+      (define fixed-widths (listof string acyclic) (list "i8" "u8" "i16" "u16" "i32" "u32" "i64" "u64"))
+      (define fixed-ops (listof string acyclic)
+        (list "+" "-" "*" "-quotient" "-remainder" "-and" "-or" "-xor" "<" "<=" ">" ">=" "=" "-shl" "-shr" "-not"))
+      (define-rec
+        (fixed-index (subr kfx (string (listof string acyclic) i64) i64)
+          (lambda (x xs i) (cond ((null? xs) (the i64 -1)) ((string=? x (car xs)) i) (else (fixed-index x (cdr xs) (i64+ i 1)))))))
+      (define-rec
+        (fixed-code-in (subr kfx (string (listof string acyclic) i64) i64)
+          (lambda (h ws wi)
+            (if (null? ws)
+                (the i64 -1)
+                (let* ((w (car ws))
+                       (op (cond ((string=? h (string-append "int->" w)) (the i64 16))
+                                 ((string=? h (string-append w "->int")) (the i64 17))
+                                 ((has-prefix? h w) (fixed-index (after-prefix h w) fixed-ops 0))
+                                 (else (the i64 -1)))))
+                  (if (i64>= op 0) (i64+ (i64* wi 32) op) (fixed-code-in h (cdr ws) (i64+ wi 1))))))))
+      (define fixed-op-code (subr kfx (string) i64) (lambda (h) (fixed-code-in h fixed-widths 0)))
+      "Whether fixed-width operation `code` takes one operand: `-not`,
+       `int->T`, `T->int`."
+      (define fixed-unary? (subr kfx (i64) bool)
+        (lambda (code) (let ((op (i64-remainder code 32))) (or (i64= op 15) (i64= op 16) (i64= op 17)))))
       (define-rec
         (int-op-of (subr kfx (string (listof string acyclic)) string)
           (lambda (n ops)
@@ -143,6 +175,8 @@
         (list "substring" "array-set!" "with-mark" "string-search"
               ;; Bloblets (C746): a field stored, through the barrier; a byte.
               "%bloblet-store" "%bloblet-set-byte"
+              ;; A blobref's scalar written (C747); a fixed-width operation.
+              "%blobref-set" "%fixed"
               ;; The scheduler's operations (C544), `fx26:processes.fx`'s, by
               ;; number, as Fixpt's runtime has them (kcrt-core's `sched.rs`).
               "%sched")))
@@ -774,6 +808,10 @@
                          (l0-of path scope env next (lst (list (sym "%bloblet-set-byte" f p) (second xs) (third xs) (fourth xs)) f l p)))
                         ((and (string=? h "bloblet-bytes") (i64= (size xs) 2))
                          (l0-of path scope env next (lst (list (sym "%bloblet-bytes" f p) (second xs)) f l p)))
+                        ((and (string=? h "blobref-owner") (i64= (size xs) 2))
+                         (l0-of path scope env next (lst (list (sym "%suffix-ref-owner" f p) (second xs)) f l p)))
+                        ((and (string=? h "blobref-offset") (i64= (size xs) 2))
+                         (l0-of path scope env next (lst (list (sym "%suffix-ref-offset" f p) (second xs)) f l p)))
                         ((and (string=? h "bloblet-freeze") (i64= (size xs) 2))
                          (l0-of path scope env next (lst (list (sym "%bloblet-freeze" f p) (second xs)) f l p)))
                         ;; `(list a b ...)`, `cons`es of each, its last onto `nil` (C406).
@@ -820,6 +858,12 @@
                            (l0-made (a n1)
                              (tagcase (l0-of path scope env n1 (third xs))
                                (l0-made (b n2) (l0-made (string-list-append (list "(prim " h " " a " " b ")")) n2))))))
+                        ;; A fixed-width integer's operation (C747), kcrt's.
+                        ((and (i64>= (fixed-op-code h) 0) (i64= (size xs) (if (fixed-unary? (fixed-op-code h)) 2 3)))
+                         (l0-of path scope env next
+                                (lst (list (sym "%fixed" f p) (num (fixed-op-code h) f p) (second xs)
+                                           (if (fixed-unary? (fixed-op-code h)) (num 0 f p) (third xs)))
+                                     f l p)))
                         (else (l0-made (not-yet path (string-append "a form, " h)) next)))))
               (else other (l0-made (not-yet path "this expression") next)))))
 
