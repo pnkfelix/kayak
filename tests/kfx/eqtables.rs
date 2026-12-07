@@ -47,8 +47,60 @@ pub fn in_arena(n: Int) -> Int {
     }
 }
 
-#[inline]
+// Keys by value (C756): `int`s and `i64`s, many, a third deleted; two
+// `int`s alike in value, each made apart, one key (fixnums: the engine's
+// table compares a bignum by its address, TODO §64).
+pub fn fill_ints(mut t: Mapping<Int, Int>, mut i: Int, mut n: Int) -> () {
+    loop {
+        if _eq(i, n) {
+            return ();
+        } else {
+            mapping_set_x(t, _star(i, int_lit(7919)), i);
+            i = _plus(i, int_lit(1));
+            continue;
+        }
+    }
+}
+
+pub fn drop_thirds(mut t: Mapping<Int, Int>, mut i: Int, mut n: Int) -> () {
+    loop {
+        if _gt_eq(i, n) {
+            return ();
+        } else {
+            mapping_delete_x(t, _star(i, int_lit(7919)));
+            i = _plus(i, int_lit(3));
+            continue;
+        }
+    }
+}
+
+pub fn sum_found(mut t: Mapping<Int, Int>, mut i: Int, mut n: Int, mut acc: Int) -> Int {
+    loop {
+        if _eq(i, n) {
+            return acc;
+        } else {
+            (i, acc) = (_plus(i, int_lit(1)), _plus(acc, mapping_ref(t, _star(i, int_lit(7919)), int_lit(0))));
+            continue;
+        }
+    }
+}
+
+pub fn by_ints() -> Str {
+    let (t, u) = (the::<Mapping<Int, Int>>(make_mapping(kayak_rt::identity_of())), the::<Mapping<i64, bool>>(make_mapping(kayak_rt::identity_of())));
+    fill_ints(t, int_lit(0), int_lit(300));
+    drop_thirds(t, int_lit(0), int_lit(300));
+    mapping_set_x(t, _star(int_lit(1000000), int_lit(1000000)), int_lit(7));
+    mapping_set_x(t, _star(int_lit(1000), _star(int_lit(1000), int_lit(1000000))), int_lit(8));
+    mapping_set_x(u, the::<i64>(5i64), true);
+    mapping_set_x(u, the::<i64>(-5i64), false);
+    kayak_rt::strings_appended(&[int_to_string(sum_found(t, int_lit(0), int_lit(300), int_lit(0))), str_lit!(" "), int_to_string(mapping_count(t)), str_lit!(" "), int_to_string(mapping_ref(t, _star(int_lit(1000000), int_lit(1000000)), int_lit(0))), str_lit!(" "), if mapping_ref(u, the::<i64>(5i64), false) {
+        str_lit!("t")
+    } else {
+        str_lit!("f")
+    }])
+}
+
 pub fn main() -> Str {
-    kayak_rt::strings_appended(&[by_refs(), str_lit!(" "), int_to_string(by_arrays()), str_lit!(" "), int_to_string(in_arena(int_lit(7)))])
+    kayak_rt::strings_appended(&[by_refs(), str_lit!(" "), int_to_string(by_arrays()), str_lit!(" "), int_to_string(in_arena(int_lit(7))), str_lit!(" "), by_ints()])
 }
 

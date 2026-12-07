@@ -317,6 +317,7 @@ pub(crate) fn kept_collected<'a, T: 'a>(r: &'a T) {
 
 /// `r`, which `Box::leak` gave: scanned as its type says when a word
 /// reaches it, and freed once none does (an eq table).
+#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn kept_scanned<'a, T: Scanned + 'a>(r: &'a T) {
     keep(
         std::ptr::from_ref(r).addr(),

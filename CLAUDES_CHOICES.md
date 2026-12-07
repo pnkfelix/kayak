@@ -24183,3 +24183,74 @@ them), and the most a collection left held (pages and large objects).
   `pmap` node (205 MB, 2.1 M): the database's per-node state (`inq`,
   `bars`, `rest`, `edges`, `parsed`, `fresh`) kept as AVL trees in refs, a
   put a path of ~17 nodes copied, on `db_get`'s path (`db_execute`).
+
+## C755. FX-26's mappings in the heap, of Fixpt's table's format (2026-12-07)
+
+The user, of C754's finding (the database's per-node tables as AVL trees,
+30% of what a cold build allocates): "make kayak's general mapping (eq
+tables) heap-format first", then the database's tables on it.
+
+- **kayak-rt's `eqtable`**: a mapping was a block of its own (a Rust
+  `HashMap` behind `leak_scanned`), each of its entries read by every
+  minor collection, pinning its keys. Now a heap object as Fixpt's table
+  is (`fixpt_runtime::eqtable`): a bloblet of kind `eqtable`, Fixpt's
+  fields in its order (stamp, count, entries, keys, tags, plan's bytes,
+  index, used, version, ordered, the last entry's three), its entries a
+  vector of key, value and kept hash, dense, in the order added; its index
+  a flat array of `i64` no collection traces, linear probing, each slot an
+  entry's number plus one and its hash (Fixpt's `slot_word`); delete moves
+  the last entry into the hole and unindexes without a tombstone; Fixpt's
+  hash (FNV-1a over the key's word, a `u32` at a time, MurmurHash3's
+  finalizer).
+- **Keys that move**: its stamp the heap's count of collections when its
+  hashes were made (`kayak_heap::collect::collections`); an operation that
+  finds it moved rehashes in place first (Larceny's, Fixpt's). Allocation
+  is kayak's safepoint, so `mapping-set!`, growing a table, looks again
+  after; a reindex that allocates does so first and stamps the count
+  after.
+- **Its type**: `MappingAt<'t, K, V>` a word to its table (its `Trace`
+  that word, which a collection follows), the operations' names and
+  arguments as before, so the generated Rust is unchanged; keys and values
+  each a Fixpt word (`Trace<Stored = HeapWord>`); the `&Cell` and `&Slot`
+  keys' `Identity`, no type of KFX's any longer, dropped.
+- **Growing** (`rebuild`): the new entries' vector made of the old's words
+  as it is allocated (`array_made`, no collection between), through no
+  write barrier: young, a minor collection reads it whole. Through the
+  barrier, a grown table's every entry was a slot in the store buffer
+  (kayak's notes any pointer stored outside the bump's page), and the
+  database on it (C757) collected slower than on its trees.
+- **Tests**: `by_address`, and `many_across_collections` (500 keys, a
+  third deleted, looked up across collections that move them), passing
+  at `KAYAK_GC_STRESS=1` and `7`, poisoned; the corpus's `eqtables`.
+- **Next**: keys compared by value (FX-26's description `1`, an `int`), in
+  KFX's checker and emitter and here; then the database's tables on it.
+
+## C756. Mappings keyed by value: `int`, `i64`, `bool`, `char` (2026-12-07)
+
+The database's tables (C754) are keyed by node numbers: a mapping of
+kayak's was keyed by identity alone (C634), so they need FX-26's keys by
+value, Fixpt's description `1` (`keys.rs`: `int`, `bool`, `char`, `unit`,
+`symbol`, `keyword`, the floats and the fixed-width integers).
+
+- **KFX's checker** (`identity-of-form`): an `int`, `i64`, `bool` or
+  `char` key, as Fixpt's, its description by value, no region read or
+  written; Fixpt's other keys by value (symbols, keywords, floats, the
+  narrower integers) and by structure still refused, the message saying so.
+- **kayak-rt** (`eqtable`): `Identity` made `Key`, each key type its
+  description's code, whether its hash holds an address (a table of keys
+  by value has no stamp, Fixpt's `#f`, and is never rehashed), its fold
+  (Fixpt's `whole_hash`: an integer's value, an immediate's word) and its
+  comparison (an `int` past a fixnum by value, its hash its `i128`'s, else
+  its digits').
+- **Tests**: `by_value` (a thousand `i64`s, a third deleted, across a
+  collection; `int`s, a bignum among them, two alike one key), at
+  `KAYAK_GC_STRESS` 0 and 1; the corpus's `eqtables`, its `by-ints`, its
+  answer Fixpt's ("30000 201 8 t"), kept in `eqtables.out` (the shared
+  file: Fixpt's answer, no machine's). Its `int` keys fixnums: the engine's
+  table (`fx26/vprims.kfx`, C220) compares a key by its word, so a bignum
+  made twice is two keys there (engine-programs: "30000 202 0 t"); TODO
+  §74.
+- **kc-parity**: 4 moved, `not-yet` → `both-refused`
+  (`mapping-lookup-few`, `-kept`, `-many`, `mapping-walk-nowhere`): past
+  `identity-of int` now, they stop at `mapping-lookup` and
+  `mapping-walk`, which KFX has not (an unbound name, no `not yet`).

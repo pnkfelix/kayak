@@ -3248,8 +3248,10 @@
            whole by identity, a mutable object (a ref, array, i-cell or pair at
            a region not frozen), whose description is `0`, and whose region it
            writes, so that no witness compares frozen data by identity
-           (`keys.rs`, `identity_of_call`). Keys by value and by structure,
-           Fixpt's too, not yet (TODO.md §64). A pair's, KFX's not yet (C194)."
+           (`keys.rs`, `identity_of_call`). Keys by value (C756): an `int`,
+           `i64`, `bool` or `char`, description `1`, no region. Fixpt's other
+           keys by value and by structure, not yet (TODO.md §64). A pair's,
+           KFX's not yet (C194)."
           (let* ((t (parse-type v (cv-tvars v) (car xs)))
                  (r (tagcase (walk s t)
                       (ty-ref (e r) (list r))
@@ -3260,8 +3262,12 @@
                  (s (tagcase (walk s t)
                       (ty-data (d args) (if (string=? d "%pairof") (kfx-restricted v s "`identity-of` a pair, FX-26's, which KFX has not yet: a list seen as a union's value might be rebuilt in Rust (C194)") s))
                       (else other s))))
-            (cond ((null? r)
-                   (refuse v (string-append "`identity-of`: keys of type `" (string-append (show-ty s t) "` compared by value or by structure, FX-26's, which kayak has not yet (C634)"))))
+            (cond ((tagcase (walk s t) (ty-int () #t) (ty-i64 () #t) (ty-bool () #t) (ty-char () #t) (else other #f))
+                   "Keys compared by value (C756): Fixpt's description `1`, a number, a
+                    boolean or a character; no region read or written."
+                   (res (ty-data "%identity" (list t)) nil s))
+                  ((null? r)
+                   (refuse v (string-append "`identity-of`: keys of type `" (string-append (show-ty s t) "` compared by structure, or by value but for an `int`, `i64`, `bool` or `char`, FX-26's, which kayak has not yet (C634, C756)"))))
                   ((frozen-region? s (car r))
                    (refuse v (string-append "`identity-of`: no table compares keys of type `" (string-append (show-ty s t) "`, frozen data, by identity"))))
                   (else (res (ty-data "%identity" (list t)) (list (string-append "write:" (region-string s (car r)))) s))))))

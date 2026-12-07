@@ -46,8 +46,37 @@
           (mapping-set! t a 3)
           (+ (mapping-ref t a 0) (* 10 (mapping-ref t b 0))))))))
 
+"Keys by value (C756): `int`s and `i64`s, many, a third deleted; two
+ `int`s alike in value, each made apart, one key (fixnums: the engine's
+ table compares a bignum by its address, TODO §64)."
+(define fill-ints (subr (maxeff kfx uses) ((mapping int int @t) int int) unit)
+  (lambda (t i n)
+    (if (= i n) #u (begin (mapping-set! t (* i 7919) i) (fill-ints t (+ i 1) n)))))
+(define drop-thirds (subr (maxeff kfx uses) ((mapping int int @t) int int) unit)
+  (lambda (t i n)
+    (if (>= i n) #u (begin (mapping-delete! t (* i 7919)) (drop-thirds t (+ i 3) n)))))
+(define sum-found (subr (maxeff kfx uses) ((mapping int int @t) int int int) int)
+  (lambda (t i n acc)
+    (if (= i n) acc (sum-found t (+ i 1) n (+ acc (mapping-ref t (* i 7919) 0))))))
+(define by-ints (subr (maxeff kfx uses) () string)
+  (lambda ()
+    (let ((t (the (mapping int int @t) (make-mapping (identity-of int))))
+          (u (the (mapping i64 bool @t) (make-mapping (identity-of i64)))))
+      (begin
+        (fill-ints t 0 300)
+        (drop-thirds t 0 300)
+        (mapping-set! t (* 1000000 1000000) 7)
+        (mapping-set! t (* 1000 (* 1000 1000000)) 8)
+        (mapping-set! u (the i64 5) #t)
+        (mapping-set! u (the i64 -5) #f)
+        (string-append (int->string (sum-found t 0 300 0))
+          (string-append " " (string-append (int->string (mapping-count t))
+            (string-append " " (string-append (int->string (mapping-ref t (* 1000000 1000000) 0))
+              (string-append " " (if (mapping-ref u (the i64 5) #f) "t" "f")))))))))))
+
 (define main (subr (maxeff kfx uses) () string)
   (lambda ()
     (string-append (by-refs)
       (string-append " " (string-append (int->string (by-arrays))
-        (string-append " " (int->string (in-arena 7))))))))
+        (string-append " " (string-append (int->string (in-arena 7))
+          (string-append " " (by-ints)))))))))

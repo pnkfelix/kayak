@@ -6923,8 +6923,10 @@ pub mod expressions {
     /// whole by identity, a mutable object (a ref, array, i-cell or pair at
     /// a region not frozen), whose description is `0`, and whose region it
     /// writes, so that no witness compares frozen data by identity
-    /// (`keys.rs`, `identity_of_call`). Keys by value and by structure,
-    /// Fixpt's too, not yet (TODO.md §64). A pair's, KFX's not yet (C194).
+    /// (`keys.rs`, `identity_of_call`). Keys by value (C756): an `int`,
+    /// `i64`, `bool` or `char`, description `1`, no region. Fixpt's other
+    /// keys by value and by structure, not yet (TODO.md §64). A pair's,
+    /// KFX's not yet (C194).
     pub fn identity_of_form(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data::DataAt<'static, St>, xs: Sexps) -> kayak_rt::data::DataAt<'static, Res> {
         let t = parse_type(v, cv_tvars(v), car(xs));
         let r = {
@@ -6962,8 +6964,26 @@ pub mod expressions {
                 s
             }
         };
-        if null_p(r) {
-            match refuse(v, kayak_rt::strings_appended(&[str_lit!("`identity-of`: keys of type `"), show_ty(s, t), str_lit!("` compared by value or by structure, FX-26's, which kayak has not yet (C634)")])) {}
+        if {
+            let tagcase_ = walk(s, t);
+            if Ty::__is_TyInt(tagcase_) {
+                true
+            } else if Ty::__is_TyI64(tagcase_) {
+                true
+            } else if Ty::__is_TyBool(tagcase_) {
+                true
+            } else if Ty::__is_TyChar(tagcase_) {
+                true
+            } else {
+                let other = tagcase_;
+                false
+            }
+        } {
+            // Keys compared by value (C756): Fixpt's description `1`, a number, a
+            // boolean or a character; no region read or written.
+            res(ty_data(str_lit!("%identity"), kayak_rt::heap_cons(t, kayak_rt::nil())), nil::<Str>(), s)
+        } else if null_p(r) {
+            match refuse(v, kayak_rt::strings_appended(&[str_lit!("`identity-of`: keys of type `"), show_ty(s, t), str_lit!("` compared by structure, or by value but for an `int`, `i64`, `bool` or `char`, FX-26's, which kayak has not yet (C634, C756)")])) {}
         } else if frozen_region_p(s, car(r)) {
             match refuse(v, kayak_rt::strings_appended(&[str_lit!("`identity-of`: no table compares keys of type `"), show_ty(s, t), str_lit!("`, frozen data, by identity")])) {}
         } else {

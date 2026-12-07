@@ -210,6 +210,8 @@ fn space_alloc<'a, T: 'a>(v: T) -> Handle<'a, T> {
 
 /// `v` kept while a word reaches it, scanned as its type says
 /// (`obj::roots`, C513): kayak-rt's own (an eq table).
+// Its one user outside tests was the mapping, in the heap since C755.
+#[cfg_attr(not(test), allow(dead_code))]
 pub(crate) fn leak_scanned<'a, T: obj::roots::Scanned + 'a>(v: T) -> &'a T {
     stats::note::<T>(std::mem::size_of::<T>());
     let r: &'a T = Box::leak(Box::new(v));
