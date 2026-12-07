@@ -2886,11 +2886,11 @@ times are. In order:
      user's), tag `010` in the collector and the barriers, `blobref-at`,
      `blobref+`, `-owner`, `-offset`, `-get`, `-set!`; and the fixed-width
      integers' operations (`i8` to `u64`), which their programs read.
-     A flat sum's `tagcase` stops at `not yet` (it read as a sum's, a
-     crash) till 6a.3.
-   - 6a.3 **Flat layouts**: `blobref-index`, `-length`, `-variant!`, by
-     the checker's layout codes (Fixpt's `facts.operand`, `%fx26-suffix-*`);
-     flat products and sums; the seven `bloblet-errors` programs.
+   - 6a.3 ~~**Flat layouts**~~ (C748): `blobref-index`, `-length`,
+     `-variant!` by the checker's operands (`blob-element`,
+     `blob-variant`), a blobref's `extract` (`blob-offset`), a flat sum's
+     `tagcase` (`blob-tagcase`, Fixpt's `flat_arms`); flat arrays
+     (`flatarrayof`, kind 42). No bloblet or flat program is `not yet`.
    - 6a.4 **Code bloblets**: `seal-code`, `native-procedure`,
      `native-code?` (the `made-code-*` programs).
    - Found on the way, the engine's (`kayak-fx26`), not kc's: a

@@ -91,7 +91,11 @@
               ;; Bloblets (C746): a suffix's length; fields frozen.
               "%bloblet-bytes" "%bloblet-freeze"
               ;; Blobrefs (C747): an owner, an offset.
-              "%suffix-ref-owner" "%suffix-ref-offset"))
+              "%suffix-ref-owner" "%suffix-ref-offset"
+              ;; A flat sum's tag no arm takes (§63 step 6a.3).
+              "%flat-no-arm"
+              ;; A flat array's length (§63 step 6a.3).
+              "%flatarray-length"))
 
       (define binary-primitives (listof string acyclic)
         (list "cons" "+" "-" "*" "quotient" "remainder" "modulo" "max" "min" "=" "<" "<=" ">" ">="
@@ -121,7 +125,11 @@
               "%make-bloblet" "%bloblet-ref" "%bloblet-byte" "%bloblet-settable"
               ;; Blobrefs (C747): made, its flat's bytes checked, moved; a
               ;; scalar read, of its layout.
-              "%suffix-ref" "%suffix-fits" "%suffix-ref+" "%blobref-get"))
+              "%suffix-ref" "%suffix-fits" "%suffix-ref+" "%blobref-get"
+              ;; Flat layouts (§63 step 6a.3): an array's length, a sum's tag.
+              "%blobref-length" "%flat-tag"
+              ;; A flat array's element (§63 step 6a.3).
+              "%flatarray-ref"))
 
       "The core forms' keywords (C463): at a form's head each is its form,
        as Fixpt has it, a global of its name or not (`(define if ...)`,
@@ -160,6 +168,13 @@
                                  (else (the i64 -1)))))
                   (if (i64>= op 0) (i64+ (i64* wi 32) op) (fixed-code-in h (cdr ws) (i64+ wi 1))))))))
       (define fixed-op-code (subr kfx (string) i64) (lambda (h) (fixed-code-in h fixed-widths 0)))
+
+      (define flat-layout-code (subr kfx (string) i64)
+        (lambda (h)
+          "A flat layout's procedure's code (§63 step 6a.3; Fixpt's
+           `%fx26-flat-*`, `layout::FLAT_*`); -1 of another name."
+          (cond ((string=? h "i32-flat") 0) ((string=? h "u32-flat") 1) ((string=? h "i64-flat") 2)
+                ((string=? h "u64-flat") 3) ((string=? h "f32-flat") 4) ((string=? h "f64-flat") 5) (else (the i64 -1)))))
       "Whether fixed-width operation `code` takes one operand: `-not`,
        `int->T`, `T->int`."
       (define fixed-unary? (subr kfx (i64) bool)
@@ -177,6 +192,10 @@
               "%bloblet-store" "%bloblet-set-byte"
               ;; A blobref's scalar written (C747); a fixed-width operation.
               "%blobref-set" "%fixed"
+              ;; A flat array's element; a flat sum's variant set (§63 step 6a.3).
+              "%blobref-index" "%flat-variant"
+              ;; A flat array made, an element set (§63 step 6a.3).
+              "%make-flatarray" "%flatarray-set"
               ;; The scheduler's operations (C544), `fx26:processes.fx`'s, by
               ;; number, as Fixpt's runtime has them (kcrt-core's `sched.rs`).
               "%sched")))
@@ -814,6 +833,19 @@
                          (l0-of path scope env next (lst (list (sym "%suffix-ref-offset" f p) (second xs)) f l p)))
                         ((and (string=? h "bloblet-freeze") (i64= (size xs) 2))
                          (l0-of path scope env next (lst (list (sym "%bloblet-freeze" f p) (second xs)) f l p)))
+                        ;; Flat arrays (`flatarrayof`, §63 step 6a.3), kcrt's, as
+                        ;; Fixpt's `%fx26-make-flatarray`, ...; a layout its
+                        ;; `FLAT_*` code.
+                        ((and (string=? h "make-flatarray") (i64= (size xs) 4))
+                         (l0-of path scope env next (lst (list (sym "%make-flatarray" f p) (second xs) (third xs) (fourth xs)) f l p)))
+                        ((and (string=? h "flatarray-ref") (i64= (size xs) 3))
+                         (l0-of path scope env next (lst (list (sym "%flatarray-ref" f p) (second xs) (third xs)) f l p)))
+                        ((and (string=? h "flatarray-set!") (i64= (size xs) 4))
+                         (l0-of path scope env next (lst (list (sym "%flatarray-set" f p) (second xs) (third xs) (fourth xs)) f l p)))
+                        ((and (string=? h "flatarray-length") (i64= (size xs) 2))
+                         (l0-of path scope env next (lst (list (sym "%flatarray-length" f p) (second xs)) f l p)))
+                        ((and (i64= (size xs) 1) (i64>= (flat-layout-code h) 0))
+                         (l0-of path scope env next (num (flat-layout-code h) f p)))
                         ;; `(list a b ...)`, `cons`es of each, its last onto `nil` (C406).
                         ((and (string=? h "list") (not (null? (cdr xs))))
                          (l0-of path scope env next

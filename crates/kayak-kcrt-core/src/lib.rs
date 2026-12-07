@@ -490,11 +490,17 @@ fn bloblet_made(args: *const u64, block: *mut u64) -> Result<u64, String> {
     if f > layout::H_FIELDS.max() {
         return Err("a bloblet's field count must be non-negative".to_string());
     }
-    let words = 1 + f + (bytes as u64).div_ceil(8);
+    bloblet_object(block, PLAIN_BLOBLET, f, bytes as u64)
+}
+
+/// A bloblet of kind `kind` in kc's heap: `f` fields, the last its
+/// trailer, the others 0 (fixnums), and `bytes` of suffix, zero.
+fn bloblet_object(block: *mut u64, kind: u64, f: u64, bytes: u64) -> Result<u64, String> {
+    let words = 1 + f + bytes.div_ceil(8);
     let at = heap::words(block, words)?;
     set(
         at,
-        layout::value::make_header(PLAIN_BLOBLET as u8, f as usize, bytes as usize),
+        layout::value::make_header(kind as u8, f as usize, bytes as usize),
     );
     for k in 1..words {
         set(at + 8 * k, 0);
@@ -907,6 +913,11 @@ fn suffix_read(r: u64, width: u64) -> Result<u64, String> {
 fn blobref_got(args: *const u64, block: *mut u64) -> Result<u64, String> {
     let (r, code) = (arg(args, 0), (arg(args, 1) as i64) >> 3);
     let bits = suffix_read(r, layout::flat_size(code) as u64)?;
+    flat_value(block, code, bits)
+}
+
+/// The value `bits` of layout `code` stand for (Fixpt's `flat_value`).
+fn flat_value(block: *mut u64, code: i64, bits: u64) -> Result<u64, String> {
     match code {
         layout::FLAT_I32 => Ok(fixnum(bits as u32 as i32 as i64)),
         layout::FLAT_U32 => Ok(fixnum(bits as u32 as i64)),
@@ -938,6 +949,13 @@ extern "C" fn here_blobref_get(args: *const u64, block: *mut u64) -> Answered {
 /// own, or a flat array) and not a frozen suffix; unit.
 fn blobref_set(r: u64, code: u64, v: u64) -> Result<u64, String> {
     let code = (code as i64) >> 3;
+    let bits = flat_bits_of(code, v)?;
+    suffix_write(r, layout::flat_size(code) as u64, bits)
+}
+
+/// `v`'s bits as layout `code` (Fixpt's `flat_bits_of`): an integer of
+/// the width, a float of its kind.
+fn flat_bits_of(code: i64, v: u64) -> Result<u64, String> {
     let fixed = |name: &str, lo: i128, hi: i128| -> Result<u64, String> {
         // The integer, if one of 64 bits' magnitude at most, as an `i128`.
         let as_i128 = |w: Wide| -> Option<i128> {
@@ -969,7 +987,13 @@ fn blobref_set(r: u64, code: u64, v: u64) -> Result<u64, String> {
             .map_err(|_| "expected an f64".to_string())?
             .to_bits(),
     };
-    let width = layout::flat_size(code) as u64;
+    Ok(bits)
+}
+
+/// The `width` bytes at suffix ref `r` := `bits`, little-endian (Fixpt's
+/// `suffix_write`): only into a bloblet the program may change (its own,
+/// or a flat array), and not a frozen suffix; unit.
+fn suffix_write(r: u64, width: u64, bits: u64) -> Result<u64, String> {
     let (at, off) = suffix_parts(r);
     let h = bloblet_header_at(at + TAG_BLOBLET);
     let kind = layout::value::header_kind(word(h)) as u64;
@@ -1000,6 +1024,239 @@ pub extern "C" fn kcrt_blobref_set(r: u64, code: u64, v: u64) -> u64 {
 
 extern "C" fn here_blobref_set(r: u64, code: u64, v: u64) -> u64 {
     blobref_set(r, code, v).unwrap_or_else(failed_here)
+}
+
+// ------------------------------------------------------------ flat arrays
+
+/// FX-26's flat arrays (`flatarrayof`, §63 step 6a.3), as Fixpt's heap has
+/// them (`make_flat_array`): a bloblet of kind `flat-array` (42), its one
+/// value its elements' layout (`FLAT_*`, a fixnum), then its trailer, its
+/// suffix the elements, each `flat_size` bytes, little-endian.
+fn flat_array_code(a: u64) -> i64 {
+    (word(a - TAG_BLOBLET - 16) as i64) >> 3
+}
+
+/// `make-flatarray` (`%fx26-make-flatarray`): `n` elements of layout
+/// `code`, each `v`'s bits.
+fn flat_array_made(args: *const u64, block: *mut u64) -> Result<u64, String> {
+    let (code, n, v) = ((arg(args, 0) as i64) >> 3, arg(args, 1), arg(args, 2));
+    let k = (n as i64) >> 3;
+    if n & TAG_MASK != TAG_FIXNUM || k < 0 {
+        return Err("make-flatarray: a negative length".to_string());
+    }
+    let bits = flat_bits_of(code, v)?;
+    let size = layout::flat_size(code) as u64;
+    let a = bloblet_object(block, KIND_FLAT_ARRAY, 2, k as u64 * size)?;
+    set(a - TAG_BLOBLET - 16, fixnum(code));
+    if bits != 0 {
+        for i in 0..k as u64 {
+            for b in 0..size {
+                // SAFETY: element `i`'s bytes, within the suffix just made.
+                unsafe { *((a - TAG_BLOBLET + i * size + b) as *mut u8) = (bits >> (8 * b)) as u8 };
+            }
+        }
+    }
+    Ok(a)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kcrt_make_flatarray(args: *const u64, block: *mut u64) -> u64 {
+    flat_array_made(args, block).unwrap_or_else(|m| failed(&m))
+}
+
+extern "C" fn here_make_flatarray(args: *const u64, block: *mut u64) -> u64 {
+    flat_array_made(args, block).unwrap_or_else(failed_here)
+}
+
+/// `flatarray-length` (`%fx26-flatarray-length`): a fixnum.
+#[unsafe(no_mangle)]
+pub extern "C" fn kc_flatarray_length(a: u64) -> u64 {
+    let bytes = layout::value::header_bytes(word(bloblet_header_at(a))) as i64;
+    fixnum(bytes / layout::flat_size(flat_array_code(a)) as i64)
+}
+
+/// Flat array `a`'s suffix's suffix ref to element `i` (a fixnum), in its
+/// range (Fixpt's `flat_at`): its address, and its size.
+fn flat_at(a: u64, i: u64) -> Result<(u64, u64), String> {
+    let size = layout::flat_size(flat_array_code(a)) as i64;
+    let n = (kc_flatarray_length(a) as i64) >> 3;
+    let k = (i as i64) >> 3;
+    if i & TAG_MASK != TAG_FIXNUM || !(0..n).contains(&k) {
+        return Err("flatarray: index out of range".to_string());
+    }
+    Ok((a - TAG_BLOBLET + (k * size) as u64, size as u64))
+}
+
+/// `flatarray-ref` (`%fx26-flatarray-ref`): element `i`'s value.
+fn flat_array_got(args: *const u64, block: *mut u64) -> Result<u64, String> {
+    let a = arg(args, 0);
+    let (at, size) = flat_at(a, arg(args, 1))?;
+    // SAFETY: an element's bytes, within the array's suffix.
+    let bits = (0..size).fold(0u64, |acc, b| {
+        acc | (unsafe { *((at + b) as *const u8) } as u64) << (8 * b)
+    });
+    flat_value(block, flat_array_code(a), bits)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kcrt_flatarray_ref(args: *const u64, block: *mut u64) -> u64 {
+    flat_array_got(args, block).unwrap_or_else(|m| failed(&m))
+}
+
+extern "C" fn here_flatarray_ref(args: *const u64, block: *mut u64) -> Answered {
+    match flat_array_got(args, block) {
+        Ok(value) => Answered { value, failed: 0 },
+        Err(m) => Answered {
+            value: failed_here(m),
+            failed: 1,
+        },
+    }
+}
+
+/// `flatarray-set!` (`%fx26-flatarray-set!`): element `i` := `v`'s bits;
+/// unit.
+fn flat_array_set(a: u64, i: u64, v: u64) -> Result<u64, String> {
+    let (at, size) = flat_at(a, i)?;
+    let bits = flat_bits_of(flat_array_code(a), v)?;
+    for b in 0..size {
+        // SAFETY: an element's bytes, within the array's suffix.
+        unsafe { *((at + b) as *mut u8) = (bits >> (8 * b)) as u8 };
+    }
+    Ok(Value::UNIT.raw())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kcrt_flatarray_set(a: u64, i: u64, v: u64) -> u64 {
+    flat_array_set(a, i, v).unwrap_or_else(|m| failed(&m))
+}
+
+extern "C" fn here_flatarray_set(a: u64, i: u64, v: u64) -> u64 {
+    flat_array_set(a, i, v).unwrap_or_else(failed_here)
+}
+
+/// A flat array's length and element's size from its operand `code` (a
+/// fixnum, `layout::array_operand`), as Fixpt's `flat_index_bound`: its
+/// length as the checker knew it, or, for one that runs to the end of the
+/// suffix (`FLAT_TO_THE_END`), the whole elements left after `r`.
+fn flat_index_bound(r: u64, code: u64) -> (i64, i64) {
+    let (n, size) = layout::array_operand_parts((code as i64) >> 3);
+    if n == layout::FLAT_TO_THE_END && size > 0 {
+        let (at, off) = suffix_parts(r);
+        return (suffix_bytes(at).saturating_sub(off) as i64 / size, size);
+    }
+    (n, size)
+}
+
+/// `blobref-length` (`%fx26-suffix-ref-length`): a fixnum.
+#[unsafe(no_mangle)]
+pub extern "C" fn kc_blobref_length(r: u64, code: u64) -> u64 {
+    fixnum(flat_index_bound(r, code).0)
+}
+
+/// `blobref-index` (`%fx26-suffix-ref-index`): element `i` (a fixnum) of
+/// the flat array at `r`, its operand `code`.
+fn blobref_indexed(r: u64, i: u64, code: u64) -> Result<u64, String> {
+    let (n, size) = flat_index_bound(r, code);
+    let k = (i as i64) >> 3;
+    if i & TAG_MASK != TAG_FIXNUM || !(0..n).contains(&k) {
+        return Err("blobref-index: out of range".to_string());
+    }
+    suffix_ref_moved(r, fixnum(k * size))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kcrt_blobref_index(r: u64, i: u64, code: u64) -> u64 {
+    blobref_indexed(r, i, code).unwrap_or_else(|m| failed(&m))
+}
+
+extern "C" fn here_blobref_index(r: u64, i: u64, code: u64) -> u64 {
+    blobref_indexed(r, i, code).unwrap_or_else(failed_here)
+}
+
+/// Value `i` of bloblet `o` (Fixpt's `bloblet_value_checked`): its fields
+/// less its trailer, from 0; `None` past them.
+fn bloblet_value_checked(o: u64, i: u64) -> Option<u64> {
+    let fields = layout::H_FIELDS.get(word(bloblet_header_at(o)));
+    let trailer = fields > 0 && word(o - TAG_BLOBLET - 8) & TAG_MASK == TAG_TRAILER;
+    let len = fields - u64::from(trailer);
+    (i < len).then(|| word(o - TAG_BLOBLET - 8 * (i + 1 + u64::from(trailer))))
+}
+
+/// A flat sum's tag at `r` as its label (`%fx26-flat-tag`), its layout's
+/// code `w + 8 * numeric + 256 * p` (a fixnum): a number as it is, else
+/// the owner's field it indexes, which holds the label.
+fn flat_tagged(r: u64, code: u64) -> Result<u64, String> {
+    let code = (code as i64) >> 3;
+    let bits = suffix_read(r, (code & 7) as u64)?;
+    if code & 8 != 0 {
+        return Ok(fixnum(bits as i64));
+    }
+    bloblet_value_checked(suffix_parts(r).0 + TAG_BLOBLET, bits)
+        .ok_or_else(|| "flat sum: its tag names no field of its owner".to_string())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kcrt_flat_tag(r: u64, code: u64) -> u64 {
+    flat_tagged(r, code).unwrap_or_else(|m| failed(&m))
+}
+
+extern "C" fn here_flat_tag(r: u64, code: u64) -> Answered {
+    match flat_tagged(r, code) {
+        Ok(value) => Answered { value, failed: 0 },
+        Err(m) => Answered {
+            value: failed_here(m),
+            failed: 1,
+        },
+    }
+}
+
+/// `blobref-variant!` (`%fx26-flat-variant!`): the tag at `r` made label
+/// `lab`'s, a number as it is, or else the index of the first of the
+/// owner's fields holding it; then a ref to the variant.
+fn flat_variant(r: u64, code: u64, lab: u64) -> Result<u64, String> {
+    let code = (code as i64) >> 3;
+    let w = (code & 7) as u64;
+    let tag = if code & 8 != 0 {
+        (lab as i64 >> 3) as u64
+    } else {
+        let o = suffix_parts(r).0 + TAG_BLOBLET;
+        let mut i = 0;
+        loop {
+            match bloblet_value_checked(o, i) {
+                Some(l) if l == lab => break i,
+                Some(_) => i += 1,
+                None => {
+                    return Err(
+                        "blobref-variant!: no field of the owner holds the label".to_string()
+                    );
+                }
+            }
+        }
+    };
+    if tag >> (8 * w) != 0 {
+        return Err("blobref-variant!: the tag does not fit its key".to_string());
+    }
+    suffix_write(r, w, tag)?;
+    suffix_ref_moved(r, fixnum(code >> 8))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kcrt_flat_variant(r: u64, code: u64, lab: u64) -> u64 {
+    flat_variant(r, code, lab).unwrap_or_else(|m| failed(&m))
+}
+
+extern "C" fn here_flat_variant(r: u64, code: u64, lab: u64) -> u64 {
+    flat_variant(r, code, lab).unwrap_or_else(failed_here)
+}
+
+/// A flat sum's `tagcase` that no arm takes (`%fx26-flat-no-arm`).
+#[unsafe(no_mangle)]
+pub extern "C" fn kcrt_flat_no_arm(_tag: u64) -> u64 {
+    failed("tagcase: no arm for this flat sum's tag")
+}
+
+extern "C" fn here_flat_no_arm(_tag: u64) -> u64 {
+    failed_here("tagcase: no arm for this flat sum's tag".to_string())
 }
 
 const KIND_UTF8: u64 = layout::kind("utf8") as u64;
@@ -2301,6 +2558,15 @@ pub fn routine(name: &str) -> u64 {
         "kc_suffix_ref_offset" => kc_suffix_ref_offset as *const (),
         "kcrt_blobref_get" => here_blobref_get as *const (),
         "kcrt_blobref_set" => here_blobref_set as *const (),
+        "kc_blobref_length" => kc_blobref_length as *const (),
+        "kcrt_blobref_index" => here_blobref_index as *const (),
+        "kcrt_flat_tag" => here_flat_tag as *const (),
+        "kcrt_flat_variant" => here_flat_variant as *const (),
+        "kcrt_flat_no_arm" => here_flat_no_arm as *const (),
+        "kcrt_make_flatarray" => here_make_flatarray as *const (),
+        "kc_flatarray_length" => kc_flatarray_length as *const (),
+        "kcrt_flatarray_ref" => here_flatarray_ref as *const (),
+        "kcrt_flatarray_set" => here_flatarray_set as *const (),
         "kcrt_fixed_op" => here_fixed_op as *const (),
         "kc_is_utf8" => kc_is_utf8 as *const (),
         "kcrt_utf8_to_string" => here_utf8_to_string as *const (),

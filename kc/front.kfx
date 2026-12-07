@@ -1700,11 +1700,45 @@
                                   (list (sym "%blobref-get" f p) (car ys) code)
                                   (list (sym "%blobref-set" f p) (car ys) code (second ys)))
                               f l p)))
-                      ;; A flat sum's `tagcase` (§63 step 6a.3, not yet): l0's
-                      ;; `not yet`, not an ordinary sum's (C747: read as one, a
-                      ;; crash).
+                      ;; Flat layouts (§63 step 6a.3), as Fixpt lowers them
+                      ;; (`cellular.rs`). A flat sum's `tagcase`: its tag read
+                      ;; once, as a label (`%fx26-flat-tag`, its layout's code
+                      ;; `w + 8 * numeric + 256 * p`), then its arms' tests
+                      ;; (`flat_arms`).
                       ((and (sym-is? (car xs) "tagcase") (not (string=? (mfact-at fs f p "blob-tagcase ") "")))
-                       (lst (cons (sym "flat-tagcase" f p) (cdr xs)) f l p))
+                       (let* ((ws (fact-words (mfact-at fs f p "blob-tagcase ")))
+                              (numeric (i64= (size ws) 2))
+                              (off (string->i64 (car (cdr ws))))
+                              (k (i64+ (i64+ (string->i64 (car ws)) (if numeric 8 0)) (i64* 256 off)))
+                              (s (string-append "%flat-s" (i64->string p)))
+                              (t (string-append "%flat-t" (i64->string p))))
+                         (lst (list (sym "let*" f p)
+                                    (lst (list (lst (list (sym s f p) (lowered (second xs) fs)) f 0 p)
+                                               (lst (list (sym t f p) (lst (list (sym "%flat-tag" f p) (sym s f p) (num k f p)) f 0 p)) f 0 p))
+                                         f 0 p)
+                                    (flat-arms-lowered (cdr (cdr xs)) fs s t off numeric f p))
+                              f l p)))
+                      ;; A blobref to a product's field: one at its offset.
+                      ((and (sym-is? (car xs) "extract") (i64>= (size xs) 3) (not (string=? (mfact-at fs f p "blob-offset ") "")))
+                       (lst (list (sym "%suffix-ref+" f p) (lowered (second xs) fs) (num (string->i64 (mfact-at fs f p "blob-offset ")) f p)) f l p))
+                      ;; A flat array's element and length, by its operand
+                      ;; (`layout::array_operand`: its length, the checker's or
+                      ;; `FLAT_TO_THE_END`, above 32 bits of its element's size).
+                      ((and (or (sym-is? (car xs) "blobref-index") (sym-is? (car xs) "blobref-length"))
+                            (not (string=? (mfact-at fs f p "blob-element ") "")))
+                       (let* ((ws (fact-words (mfact-at fs f p "blob-element ")))
+                              (k (num (i64+ (i64* (string->i64 (car (cdr ws))) 4294967296) (string->i64 (car ws))) f p))
+                              (ys (lowered-all (cdr xs) fs)))
+                         (lst (if (sym-is? (car xs) "blobref-index")
+                                  (list (sym "%blobref-index" f p) (car ys) (second ys) k)
+                                  (list (sym "%blobref-length" f p) (car ys) k))
+                              f l p)))
+                      ;; A flat sum's variant set, by its layout's code.
+                      ((and (sym-is? (car xs) "blobref-variant!") (not (string=? (mfact-at fs f p "blob-variant ") "")))
+                       (let* ((ws (fact-words (mfact-at fs f p "blob-variant ")))
+                              (k (i64+ (i64+ (string->i64 (car ws)) (if (i64= (size ws) 3) 8 0)) (i64* 256 (string->i64 (car (cdr (cdr ws)))))))
+                              (ys (lowered-all (cdr xs) fs)))
+                         (lst (list (sym "%flat-variant" f p) (car ys) (num k f p) (second ys)) f l p)))
                       ((and (or (sym-is? (car xs) "blobref-at") (sym-is? (car xs) "blobref+")) (i64= (size xs) 3))
                        (let* ((ys (lowered-all (cdr xs) fs))
                               (r (lst (list (sym (if (sym-is? (car xs) "blobref-at") "%suffix-ref" "%suffix-ref+") f p) (car ys) (second ys)) f l p))
@@ -1722,7 +1756,29 @@
                       (else (reshaped (lst (lowered-all xs fs) f l p) fs f p))))
               (else other (reshaped e fs (kc-atom-file e) (datum-pos e))))))
         (lowered-all (subr kfx (sexps sexps) sexps)
-          (lambda (es fs) (map (lambda ((e sexp)) (lowered e fs)) es)))))
+          (lambda (es fs) (map (lambda ((e sexp)) (lowered e fs)) es)))
+        (flat-arms-lowered (subr kfx (sexps sexps string string i64 bool string i64) sexp)
+          (lambda (arms fs s t off numeric f p)
+            "A flat sum's `tagcase`'s arms (§63 step 6a.3), as Fixpt's
+             `flat_arms`: each a test of tag `t` against its label, its name
+             bound to a blobref to the variant, `off` bytes past `s`; `else`
+             its name bound to `s`; with none, no arm's failure."
+            (if (null? arms)
+                (lst (list (sym "%flat-no-arm" f p) (sym t f p)) f 0 p)
+                (tagcase (car arms)
+                  (lst (ys f2 l2 p2)
+                    (let ((body (lst (cons (sym "begin" f2 p2) (lowered-all (cdr (cdr ys)) fs)) f2 0 p2)))
+                      (if (sym-is? (car ys) "else")
+                          (lst (list (sym "let" f2 p2) (lst (list (lst (list (second ys) (sym s f p)) f 0 p)) f 0 p) body) f2 0 p2)
+                          (lst (list (sym "if" f2 p2)
+                                     (lst (list (sym "eq?" f p) (sym t f p) (if numeric (car ys) (lst (list (sym "quote" f p) (car ys)) f 0 p))) f 0 p)
+                                     (lst (list (sym "let" f2 p2)
+                                                (lst (list (lst (list (second ys) (lst (list (sym "%suffix-ref+" f p) (sym s f p) (num off f p)) f 0 p)) f 0 p)) f 0 p)
+                                                body)
+                                          f2 0 p2)
+                                     (flat-arms-lowered (cdr arms) fs s t off numeric f p))
+                               f2 0 p2))))
+                  (else other (flat-arms-lowered (cdr arms) fs s t off numeric f p))))))))
 
     (define-rec
       (kc-has-module? (subr kfx (sexp) bool)
@@ -3142,7 +3198,8 @@
               (or (has-prefix? what "shared ") (has-prefix? what "extract-index ") (string=? what "vcall") (has-prefix? what "with-spec ")
                   (has-prefix? what "with-names ") (has-prefix? what "module-arg ") (has-prefix? what "module-had ") (has-prefix? what "module-made ")
                   ;; A blobref's scalar and flat's size, a flat sum's `tagcase` (C747).
-                  (has-prefix? what "blob-scalar ") (has-prefix? what "blob-size ") (has-prefix? what "blob-tagcase "))))))
+                  (has-prefix? what "blob-scalar ") (has-prefix? what "blob-size ") (has-prefix? what "blob-tagcase ")
+                                              (has-prefix? what "blob-offset ") (has-prefix? what "blob-element ") (has-prefix? what "blob-variant "))))))
 
       (define typed-shown (subr kfx (typed) string)
         (lambda (t) (tagcase t (typed (n ty) (string-list-append (list "(" n " " (kc-datum ty) ")"))))))
@@ -3192,7 +3249,8 @@
                                          ;; And a blobref's scalar and flat's size (C747).
                                          ((or (string=? what "vcall") (has-prefix? what "with-spec ") (has-prefix? what "with-names ") (has-prefix? what "module-arg ")
                                               (has-prefix? what "module-had ") (has-prefix? what "module-made ")
-                                              (has-prefix? what "blob-scalar ") (has-prefix? what "blob-size ") (has-prefix? what "blob-tagcase "))
+                                              (has-prefix? what "blob-scalar ") (has-prefix? what "blob-size ") (has-prefix? what "blob-tagcase ")
+                                              (has-prefix? what "blob-offset ") (has-prefix? what "blob-element ") (has-prefix? what "blob-variant "))
                                           (cons (string-list-append (list "(%mfact " (kc-datum (str file "" 0)) " " (i64->string pos) " " (kc-datum (str what "" 0)) ")"))
                                                 acc))
                                          (else acc))))))))))

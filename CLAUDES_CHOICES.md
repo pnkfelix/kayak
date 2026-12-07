@@ -23968,3 +23968,40 @@ is also doing it" (Fixpt's heap one reservation below 2^34 words,
 - **kc-parity**: 14 moved (545 → 557 alike; 144 → 130 `not yet`).
 - **Checked**: kayak-heap's tests; kc-steps 0 wrong (427); gc-stress kc;
   kc-parity; the full check.
+
+## C748. §63 step 6a.3: flat layouts — flat arrays, products and sums (2026-12-07)
+
+The flat forms as Fixpt lowers them (`cellular.rs`), each by the operand
+the checker already found, now kept for kc (`index-fact?`, `%mfact`):
+- **A blobref's `extract`** (`blob-offset`): `%suffix-ref+` by the
+  field's offset (C545's `extracts-placed` adds a place first, so the
+  form has three items or four).
+- **`blobref-index`, `blobref-length`** (`blob-element SIZE LEN`): kcrt's
+  `kcrt_blobref_index`, `kc_blobref_length`, by Fixpt's operand
+  `LEN << 32 | SIZE` (`layout::array_operand`); `FLAT_TO_THE_END` the
+  whole elements left in the suffix (`flat_index_bound`).
+- **`blobref-variant!`** (`blob-variant W LAB OFF [fields]`):
+  `kcrt_flat_variant`, its layout's code `w + 8 * numeric + 256 * p`: the
+  tag a number, or the index of the owner's field holding the label;
+  written as `blobref-set!` writes (`suffix_write`, factored out).
+- **A flat sum's `tagcase`** (`blob-tagcase`), C747's `not yet` gone:
+  the scrutinee and its tag (`kcrt_flat_tag`, a label, a fixnum or the
+  owner's field; its failure in `%rdx`) bound once, then Fixpt's
+  `flat_arms`: an `eq?` test per arm, its name a blobref `p` bytes on;
+  `else` the scrutinee; none, `kcrt_flat_no_arm`.
+- **Flat arrays** (`flatarrayof`, kind 42, Fixpt's `make_flat_array`): one
+  value (its layout's code), a trailer, the elements raw;
+  `make-flatarray`, `flatarray-ref` (a heap routine, an `i64` a bignum, an
+  `f64` a flonum), `-set!`, `-length` rewritten in l0 from their direct
+  calls; `i32-flat` .. `f64-flat` their `FLAT_*` constants. kcrt's
+  `bloblet_object` (from `bloblet_made`), `flat_value` and `flat_bits_of`
+  shared with the blobrefs'.
+- **Tests**: `tests/kc/bloblets/flat-array-range.fx` (Fixpt's message),
+  `flat-kept.fx` (a flat array and a flat sum across collections, its
+  labels read through the moved owner; gc-stress runs it).
+- **kc-parity**: 17 moved (557 → 569 alike; 130 → 113 `not yet`); no
+  bloblet, flat or `bloblet-errors` program is `not yet`; the five flat
+  `bloblet-errors` fail with Fixpt's words.
+- **Seen, not this step's**: gc-stress's corpus part takes ~7 min a run
+  (its mean ~86 s before), already at 53e5fed56 (C738/C739), so before
+  C747's range; neither kc nor kcrt-core is in it. Left for its own look.
