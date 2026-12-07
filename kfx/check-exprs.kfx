@@ -84,7 +84,7 @@
                            i
                            found))))))
 
-(define expressions-names strings (list "make-bloblet" "rmake-bloblet" "bloblet-ref" "bloblet-set!" "bloblet-byte" "bloblet-set-byte!" "bloblet-bytes" "blobref-at" "blobref+" "blobref-owner" "blobref-offset" "blobref-get" "blobref-set!" "blobref-index" "blobref-variant!" "blobref-length"))
+(define expressions-names strings (list "make-bloblet" "rmake-bloblet" "bloblet-ref" "bloblet-set!" "bloblet-byte" "bloblet-set-byte!" "bloblet-bytes" "bloblet-freeze" "blobref-at" "blobref+" "blobref-owner" "blobref-offset" "blobref-get" "blobref-set!" "blobref-index" "blobref-variant!" "blobref-length"))
 
 "Names `expressions` tests against, made once (C264): a list written in place is
  made at each call."
@@ -4776,7 +4776,8 @@
                      (tagcase (walk-mu s b)
                        (ty-data (d args)
                          (let ((i (tagcase (second xs) (num (k f p) k) (else other (the i64 -1)))))
-                           (cond ((not (string=? d "%bloblet")) (refuse v (string-append h " of no bloblet")))
+                           ;; A frozen one's fields read (C746), as Fixpt's.
+                           (cond ((not (or (string=? d "%bloblet") (and (string=? d "%fbloblet") (string=? h "bloblet-ref")))) (refuse v (string-append h " of no bloblet")))
                                  ((or (i64< i 0) (not (i64< i (size (cdr args))))) (refuse v (string-append h ": no such field, its index a literal")))
                                  ((string=? h "bloblet-ref")
                                   (res (list-ref-i64 (cdr args) i) (effs-union (list (string-append "read:" (region-string s (car args)))) es0) s))
@@ -4792,7 +4793,7 @@
                    (res (b es0 s)
                      (tagcase (walk s b)
                        (ty-data (d args)
-                         (if (not (string=? d "%bloblet"))
+                         (if (not (or (string=? d "%bloblet") (string=? d "%fbloblet")))
                              (refuse v (string-append h " of no bloblet"))
                              (tagcase (call-args v (note-types s (cv-file v) (cv-pos v) "blob-raw" (list b)) (cdr xs) (map (lambda ((x sexp)) (ty-int)) (cdr xs)) nil)
                                (res (u es s)
@@ -4803,6 +4804,20 @@
                                                   (effs-union es0 es))
                                       s)))))
                        (else other (refuse v (string-append h " of no bloblet"))))))))
+              ;; `(bloblet-freeze b)` (C746; Fixpt's `check.rs`): its type
+              ;; frozen, its fields no one writes after (C201's `%fbloblet`),
+              ;; a write of its region.
+              ((string=? h "bloblet-freeze")
+               (begin
+                 (args-are 1)
+                 (tagcase (synth v s (car xs))
+                   (res (b es0 s)
+                     (tagcase (walk s b)
+                       (ty-data (d args)
+                         (if (not (string=? d "%bloblet"))
+                             (refuse v "bloblet-freeze of no bloblet")
+                             (res (ty-data "%fbloblet" args) (effs-union (list (string-append "write:" (region-string s (car args)))) es0) s)))
+                       (else other (refuse v "bloblet-freeze of no bloblet")))))))
               ((string=? h "blobref-at")
                (begin
                  (args-are 2)

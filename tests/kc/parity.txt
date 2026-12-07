@@ -103,7 +103,7 @@ alike bidirectional/bounds.fx
 alike bidirectional/capture-and-resume.fx
 alike bidirectional/cwcc.fx
 alike bidirectional/own-abort.fx
-not-yet bidirectional/shadow-standard-type.fx
+alike bidirectional/shadow-standard-type.fx
 alike bidirectional/thunk-untold.fx
 alike bidirectional/twice.fx
 not-yet bloblet-errors/flat-index-range.fx
@@ -122,7 +122,7 @@ both-refused bloblet/blobref-unknown-flat.fx
 not-yet bloblet/blobref-width.fx
 both-refused bloblet/blobref-wrong-value.fx
 not-yet bloblet/blobref.fx
-not-yet bloblet/bytes.fx
+alike bloblet/bytes.fx
 alike bloblet/else-narrows.fx
 alike bloblet/expr.fx
 not-yet bloblet/flat-bounds.fx
@@ -154,16 +154,16 @@ not-yet bloblet/flat-unsized.fx
 both-refused bloblet/flat-variant-literal.fx
 both-refused bloblet/flat-variant-none.fx
 both-refused bloblet/flat-variant-not-sum.fx
-not-yet bloblet/point.fx
+alike bloblet/point.fx
 both-refused bloblet/table-grow.fx
 both-refused bloblet/table-use.fx
 both-refused bloblet/width-escape.fx
 both-refused bloblet/width-exact-region.fx
 both-refused bloblet/width-frozen-data.fx
-not-yet bloblet/width-infer.fx
+alike bloblet/width-infer.fx
 both-refused bloblet/width-procedure.fx
 both-refused bloblet/width-variable.fx
-not-yet bloblet/width.fx
+alike bloblet/width.fx
 both-refused control/capture-and-resume.fx
 both-refused control/composable-not-oneshot.fx
 both-refused control/cwcc-alias.fx
@@ -538,7 +538,7 @@ both-refused macros/tagged-literal-bound.fx
 both-refused macros/tagged-literal.fx
 both-refused macros/template-arithmetic.fx
 both-refused macros/template-binds-macro-name.fx
-not-yet macros/template-bloblet-ref.fx
+alike macros/template-bloblet-ref.fx
 alike macros/template-head-hygienic.fx
 alike macros/top-level-hide.fx
 not-yet macros/toplevel-redefined.fx
@@ -968,7 +968,7 @@ alike monitors/worker-fails.fx
 not-yet native/aborts.fx
 not-yet native/adapters.fx
 both-refused native/apply-cyclic.fx
-not-yet native/bloblet-tree.fx
+alike native/bloblet-tree.fx
 not-yet native/blobrefs.fx
 not-yet native/byte-int-edges.fx
 not-yet native/bytevector-sum.fx

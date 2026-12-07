@@ -461,6 +461,182 @@ extern "C" fn here_bytevector_u8_ref(v: u64, i: u64) -> u64 {
     bytevector_u8_ref(v, i).unwrap_or_else(failed_here)
 }
 
+// ------------------------------------------------------------ bloblets
+
+/// FX-26's bloblets (§63 step 6a, C746), as Fixpt's runtime has them
+/// (`fixpt-runtime`'s `%make-bloblet`, `%bloblet-byte`, ...): a bloblet the
+/// program made is of kind `bloblet` (32, an array's), its fields before
+/// its suffix, field `i` the `i + 2`th word back (the trailer the first),
+/// its suffix its bytes.
+const PLAIN_BLOBLET: u64 = layout::kind("bloblet") as u64;
+
+/// The main header of bloblet `v`'s object (a value tagged `100`), as
+/// Fixpt finds it (`kayak_heap::header_of_suffix`).
+fn bloblet_header_at(v: u64) -> u64 {
+    let p = (v - TAG_BLOBLET) as usize;
+    kayak_heap::header_of_suffix(p, |a| word(a as u64)).map_or(0, |h| h as u64)
+}
+
+/// `(make-bloblet BYTES F...)`'s object (Fixpt's `%make-bloblet`): `bytes`
+/// a fixnum of 0 to 4 GiB, `n` fields (a fixnum) and a trailer, the fields
+/// 0 (kc's code stores each after, through its barrier), the suffix zero.
+fn bloblet_made(args: *const u64, block: *mut u64) -> Result<u64, String> {
+    let (b, n) = (arg(args, 0), arg(args, 1));
+    let bytes = (b as i64) >> 3;
+    if b & TAG_MASK != TAG_FIXNUM || !(0..=u32::MAX as i64).contains(&bytes) {
+        return Err("a bloblet's suffix is 0 to 4 GiB".to_string());
+    }
+    let f = ((n as i64) >> 3) as u64 + 1;
+    if f > layout::H_FIELDS.max() {
+        return Err("a bloblet's field count must be non-negative".to_string());
+    }
+    let words = 1 + f + (bytes as u64).div_ceil(8);
+    let at = heap::words(block, words)?;
+    set(
+        at,
+        layout::value::make_header(PLAIN_BLOBLET as u8, f as usize, bytes as usize),
+    );
+    for k in 1..words {
+        set(at + 8 * k, 0);
+    }
+    set(at + 8 * f, layout::T_DISTANCE.put(TAG_TRAILER, f));
+    Ok(at + 8 * (1 + f) + TAG_BLOBLET)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kcrt_make_bloblet(args: *const u64, block: *mut u64) -> u64 {
+    bloblet_made(args, block).unwrap_or_else(|m| failed(&m))
+}
+
+extern "C" fn here_make_bloblet(args: *const u64, block: *mut u64) -> u64 {
+    bloblet_made(args, block).unwrap_or_else(failed_here)
+}
+
+/// `bloblet-bytes`: its suffix's length, a fixnum.
+#[unsafe(no_mangle)]
+pub extern "C" fn kc_bloblet_bytes(v: u64) -> u64 {
+    layout::value::header_bytes(word(bloblet_header_at(v))) as u64 * 8
+}
+
+/// `bloblet-byte`: byte `i` of the suffix, plus one, a fixnum (as
+/// `bytevector-u8-ref`'s, so that a failure's 0 is no byte's).
+fn bloblet_byte(v: u64, i: u64) -> Result<u64, String> {
+    let n = layout::value::header_bytes(word(bloblet_header_at(v))) as i64;
+    let k = (i as i64) >> 3;
+    if i & TAG_MASK != TAG_FIXNUM || k < 0 || k >= n {
+        return Err("bloblet byte: out of range".to_string());
+    }
+    // SAFETY: byte `k` of the bloblet's suffix, within its object.
+    let b = unsafe { *((v - TAG_BLOBLET + k as u64) as *const u8) };
+    Ok((b as u64 + 1) << 3)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kcrt_bloblet_byte(v: u64, i: u64) -> u64 {
+    bloblet_byte(v, i).unwrap_or_else(|m| failed(&m))
+}
+
+extern "C" fn here_bloblet_byte(v: u64, i: u64) -> u64 {
+    bloblet_byte(v, i).unwrap_or_else(failed_here)
+}
+
+/// Bloblet `v`'s main header's address, if it is a bloblet the program
+/// made (kind `bloblet`), the only kind the program may change.
+fn plain_bloblet_header(v: u64) -> Result<u64, String> {
+    let h = bloblet_header_at(v);
+    if v & TAG_MASK != TAG_BLOBLET
+        || h == 0
+        || layout::value::header_kind(word(h)) as u64 != PLAIN_BLOBLET
+    {
+        return Err("expected a bloblet the program made".to_string());
+    }
+    Ok(h)
+}
+
+/// `bloblet-set-byte!`: byte `i` of the suffix := `x`, a byte; unit.
+fn bloblet_byte_set(v: u64, i: u64, x: u64) -> Result<u64, String> {
+    let h = plain_bloblet_header(v)?;
+    let b = (x as i64) >> 3;
+    if x & TAG_MASK != TAG_FIXNUM || !(0..=255).contains(&b) {
+        return Err("bloblet byte: not a byte".to_string());
+    }
+    let k = (i as i64) >> 3;
+    if i & TAG_MASK != TAG_FIXNUM || k < 0 {
+        return Err("bloblet byte: out of range".to_string());
+    }
+    let head = word(h);
+    if k as usize >= layout::value::header_bytes(head) {
+        return Err(format!(
+            "bloblet byte: the bloblet's suffix has no byte {k}"
+        ));
+    }
+    if layout::H_SUFFIX_FROZEN.get(head) != 0 {
+        return Err("bloblet byte: the bloblet's suffix is frozen".to_string());
+    }
+    // SAFETY: byte `k` of the bloblet's suffix, within its object.
+    unsafe { *((v - TAG_BLOBLET + k as u64) as *mut u8) = b as u8 };
+    Ok(Value::UNIT.raw())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kcrt_bloblet_set_byte(v: u64, i: u64, x: u64) -> u64 {
+    bloblet_byte_set(v, i, x).unwrap_or_else(|m| failed(&m))
+}
+
+extern "C" fn here_bloblet_set_byte(v: u64, i: u64, x: u64) -> u64 {
+    bloblet_byte_set(v, i, x).unwrap_or_else(failed_here)
+}
+
+/// Whether `bloblet-set!` may set field `i` (a fixnum) of `v` (Fixpt's
+/// `%bloblet-set!` before its store): a bloblet the program made, the
+/// field one of its own, its fields not frozen; `v` if so (kc's code then
+/// stores, through its barrier).
+fn bloblet_settable(v: u64, i: u64) -> Result<u64, String> {
+    let h = plain_bloblet_header(v)?;
+    let head = word(h);
+    let k = ((i as i64) >> 3) + 2;
+    let fields = layout::H_FIELDS.get(head) as i64;
+    if k < 1 || k > fields {
+        return Err(format!("bloblet field: the bloblet has no field -{k}"));
+    }
+    if word(v - TAG_BLOBLET - 8 * k as u64) & TAG_MASK == TAG_TRAILER {
+        return Err(
+            "bloblet field: field -1 is the bloblet's trailer, which only the runtime writes"
+                .to_string(),
+        );
+    }
+    if layout::H_FIELDS_FROZEN.get(head) != 0 {
+        return Err("bloblet field: the bloblet's fields are frozen".to_string());
+    }
+    Ok(v)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kcrt_bloblet_settable(v: u64, i: u64) -> u64 {
+    bloblet_settable(v, i).unwrap_or_else(|m| failed(&m))
+}
+
+extern "C" fn here_bloblet_settable(v: u64, i: u64) -> u64 {
+    bloblet_settable(v, i).unwrap_or_else(failed_here)
+}
+
+/// `bloblet-freeze` (Fixpt's lowering: `%bloblet-freeze!` of the fields,
+/// not the suffix): `v`.
+fn bloblet_frozen(v: u64) -> Result<u64, String> {
+    let h = plain_bloblet_header(v)?;
+    set(h, layout::H_FIELDS_FROZEN.put(word(h), 1));
+    Ok(v)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn kcrt_bloblet_freeze(v: u64) -> u64 {
+    bloblet_frozen(v).unwrap_or_else(|m| failed(&m))
+}
+
+extern "C" fn here_bloblet_freeze(v: u64) -> u64 {
+    bloblet_frozen(v).unwrap_or_else(failed_here)
+}
+
 const KIND_UTF8: u64 = layout::kind("utf8") as u64;
 const KIND_UTF8_ASCII: u64 = layout::kind("utf8-ascii") as u64;
 const KIND_UTF8_SLICE: u64 = layout::kind("utf8-slice") as u64;
@@ -1747,6 +1923,12 @@ pub fn routine(name: &str) -> u64 {
         "kc_string_search" => kc_string_search as *const (),
         "kc_bytevector_length" => kc_bytevector_length as *const (),
         "kcrt_bytevector_u8_ref" => here_bytevector_u8_ref as *const (),
+        "kcrt_make_bloblet" => here_make_bloblet as *const (),
+        "kc_bloblet_bytes" => kc_bloblet_bytes as *const (),
+        "kcrt_bloblet_byte" => here_bloblet_byte as *const (),
+        "kcrt_bloblet_set_byte" => here_bloblet_set_byte as *const (),
+        "kcrt_bloblet_settable" => here_bloblet_settable as *const (),
+        "kcrt_bloblet_freeze" => here_bloblet_freeze as *const (),
         "kc_is_utf8" => kc_is_utf8 as *const (),
         "kcrt_utf8_to_string" => here_utf8_to_string as *const (),
         "kc_array_index_fail" => here_array_index_fail as *const (),

@@ -23890,3 +23890,37 @@ two, the branch kept.
   fingerprints read or written. The bytes the same.
 - **Checked**: corpus re-blessed; kfx-corpus and kayak-rt 86/86; kc-steps
   `--edits --marks-check` 0 wrong; the full check.
+
+## C746. §63 step 6a.1: plain bloblets in kc (2026-12-06)
+
+The user's choice of §63's next work (kc-parity's 151 `not yet`s grouped:
+bloblets ~38, regions 17, `letfreeze` 10, `stay-cellular` 10, the shared
+checker's own ~30, small forms ~30; K8's steps 4 to 6, §63 step 5's
+rest, wait no program): bloblets, planned in four commits (TODO §63 step
+6). This one, the plain forms, as Fixpt lowers them (`cellular.rs`'s
+`bloblet`) and its runtime has them (`prim.rs`):
+- **l0**: `make-bloblet` every operand made first, in order, then the
+  object (`%make-bloblet`, kcrt's, of the suffix's bytes and the fields'
+  count), each field stored (`%bloblet-store`, the barrier's); `bloblet-
+  set!` the bloblet and value made, kcrt's check (`%bloblet-settable`),
+  the store; `rmake-bloblet` its place nothing, as `rcons`.
+- **x64**: a field `i` at -20 from the value less `8i` (a fixnum's word),
+  as an array's element (kind 32, an array's, is Fixpt's `PLAIN_BLOBLET`);
+  a store through `x64-barrier`.
+- **kcrt-core**: `kcrt_make_bloblet` (a heap routine: Fixpt's header, F
+  the fields and the trailer, the suffix zero; "a bloblet's suffix is 0 to
+  4 GiB"), `kc_bloblet_bytes`, `kcrt_bloblet_byte` (plus one, as a
+  bytevector's), `kcrt_bloblet_set_byte`, `kcrt_bloblet_settable`,
+  `kcrt_bloblet_freeze` (the fields, not the suffix, as Fixpt's lowering),
+  with Fixpt's messages (`BlobletError`'s words); each in process too.
+- **The checker** (kfx, shared): `bloblet-freeze`, Fixpt's rule (its type
+  `%fbloblet`, C201; a write of its region); `bloblet-ref` and the byte
+  forms of a frozen one.
+- **Tests**: `tests/kc/bloblets/` (8; each the pinned Fixpt's answer):
+  fields and bytes, frozen fields (and the suffix still open), a byte
+  past the suffix, not a byte, a negative suffix, operands' order, lists
+  held across collections (`kept.fx`).
+- **The engine** (`kayak-fx26`) answers two of them otherwise than Fixpt
+  (a byte past the suffix 0; a byte of 256 taken): filed, TODO §63.
+- **kc-parity**: 7 moved, alike (538 → 545 alike, 151 → 144 `not yet`).
+- **Checked**: kc-steps; kc-parity; the full check.

@@ -87,7 +87,9 @@
               "f64->int" "int->f64" "f64->f32" "f64-log" "f64-sin" "f64-cos" "f64-tan" "f64-atan"
               "f64-nan?" "f64-infinite?" "f64-finite?"
               "f32-neg" "f32-abs" "f32-sqrt" "f32-floor" "f32-ceiling" "f32-truncate" "f32-round"
-              "f32->int" "int->f32" "f32->f64" "f32->string" "f32?"))
+              "f32->int" "int->f32" "f32->f64" "f32->string" "f32?"
+              ;; Bloblets (C746): a suffix's length; fields frozen.
+              "%bloblet-bytes" "%bloblet-freeze"))
 
       (define binary-primitives (listof string acyclic)
         (list "cons" "+" "-" "*" "quotient" "remainder" "modulo" "max" "min" "=" "<" "<=" ">" ">="
@@ -111,7 +113,10 @@
               "set-car!" "set-cdr!"
               ;; FX-26's floats (C623), kcrt's `kc_float_op`.
               "f64+" "f64-" "f64*" "f64/" "f64-min" "f64-max" "f64<" "f64<=" "f64>" "f64>=" "f64=" "f64-atan2"
-              "f32+" "f32-" "f32*" "f32/" "f32-min" "f32-max" "f32<" "f32<=" "f32>" "f32>=" "f32="))
+              "f32+" "f32-" "f32*" "f32/" "f32-min" "f32-max" "f32<" "f32<=" "f32>" "f32>=" "f32="
+              ;; Bloblets (C746): made, a field read, a byte read, a field's
+              ;; store checked.
+              "%make-bloblet" "%bloblet-ref" "%bloblet-byte" "%bloblet-settable"))
 
       "The core forms' keywords (C463): at a form's head each is its form,
        as Fixpt has it, a global of its name or not (`(define if ...)`,
@@ -136,6 +141,8 @@
 
       (define ternary-primitives (listof string acyclic)
         (list "substring" "array-set!" "with-mark" "string-search"
+              ;; Bloblets (C746): a field stored, through the barrier; a byte.
+              "%bloblet-store" "%bloblet-set-byte"
               ;; The scheduler's operations (C544), `fx26:processes.fx`'s, by
               ;; number, as Fixpt's runtime has them (kcrt-core's `sched.rs`).
               "%sched")))
@@ -738,6 +745,37 @@
                                (l0-made (hd n2)
                                  (tagcase (l0-of path scope env n2 (lst (list (sym "lambda" f p) (lst nil f l p) (third xs)) f l p))
                                    (l0-made (b n3) (l0-made (string-list-append (list "(prompt " t " " hd " " b ")")) n3))))))))
+                        ;; FX-26's bloblets (§63 step 6a, C746), as Fixpt lowers them
+                        ;; (`cellular.rs`'s `bloblet`): every operand made first, in
+                        ;; order; then the object (kcrt's, of the suffix's bytes and
+                        ;; the fields' count), each field stored through the barrier.
+                        ;; At a place, the place nothing at run time (as `rcons`).
+                        ((and (string=? h "rmake-bloblet") (i64>= (size xs) 3))
+                         (l0-of path scope env next (lst (cons (sym "make-bloblet" f p) (cdr (cdr xs))) f l p)))
+                        ((and (string=? h "make-bloblet") (i64>= (size xs) 2))
+                         (l0-of path scope env next (l0-bloblet-made (cdr xs) (i64->string next) f l p)))
+                        ((and (string=? h "bloblet-ref") (i64= (size xs) 3))
+                         (l0-of path scope env next (lst (list (sym "%bloblet-ref" f p) (second xs) (third xs)) f l p)))
+                        ;; Checked (kcrt's: a bloblet the program made, the field
+                        ;; its own, not frozen), then stored; unit.
+                        ((and (string=? h "bloblet-set!") (i64= (size xs) 4))
+                         (let ((b (string-append "%blobs" (i64->string next))) (v (string-append "%blobv" (i64->string next))))
+                           (l0-of path scope env next
+                                  (lst (list (sym "let*" f p)
+                                             (lst (list (lst (list (sym b f p) (second xs)) f l p) (lst (list (sym v f p) (fourth xs)) f l p)) f l p)
+                                             (lst (list (sym "%bloblet-store" f p)
+                                                        (lst (list (sym "%bloblet-settable" f p) (sym b f p) (third xs)) f l p)
+                                                        (third xs) (sym v f p))
+                                                  f l p))
+                                       f l p))))
+                        ((and (string=? h "bloblet-byte") (i64= (size xs) 3))
+                         (l0-of path scope env next (lst (list (sym "%bloblet-byte" f p) (second xs) (third xs)) f l p)))
+                        ((and (string=? h "bloblet-set-byte!") (i64= (size xs) 4))
+                         (l0-of path scope env next (lst (list (sym "%bloblet-set-byte" f p) (second xs) (third xs) (fourth xs)) f l p)))
+                        ((and (string=? h "bloblet-bytes") (i64= (size xs) 2))
+                         (l0-of path scope env next (lst (list (sym "%bloblet-bytes" f p) (second xs)) f l p)))
+                        ((and (string=? h "bloblet-freeze") (i64= (size xs) 2))
+                         (l0-of path scope env next (lst (list (sym "%bloblet-freeze" f p) (second xs)) f l p)))
                         ;; `(list a b ...)`, `cons`es of each, its last onto `nil` (C406).
                         ((and (string=? h "list") (not (null? (cdr xs))))
                          (l0-of path scope env next
@@ -818,6 +856,34 @@
                                                  (else (list "(whole " (kc-datum (str tag "" 0)) " " ps " " b ")"))))
                                          done))))))))))
 
+        (l0-bloblet-made (subr kfx (sexps string string i64 i64) sexp)
+          (lambda (args k f l p)
+            "`(make-bloblet BYTES F ...)` (C746) as `(let* ((%bb BYTES) (%f0 F)
+             ... (%b (%make-bloblet %bb N))) (begin (%bloblet-store %b 0 %f0)
+             ... %b))`: each operand made in order, as Fixpt's, then the
+             object, then its fields."
+            (let* ((n (i64- (size args) 1))
+                   (bb (string-append "%blobb" k)) (b (string-append "%blob" k))
+                   (fname (lambda ((i i64)) (string-append "%blobf" (string-append k (string-append "-" (i64->string i))))))
+                   (fbind (l0-bloblet-binds (cdr args) fname 0 f l p nil))
+                   (stores (l0-bloblet-stores n b fname 0 f l p nil)))
+              (lst (list (sym "let*" f p)
+                         (lst (append (cons (lst (list (sym bb f p) (car args)) f l p) fbind)
+                                      (list (lst (list (sym b f p) (lst (list (sym "%make-bloblet" f p) (sym bb f p) (num n f p)) f l p)) f l p)))
+                              f l p)
+                         (lst (cons (sym "begin" f p) (append stores (list (sym b f p)))) f l p))
+                   f l p))))
+        (l0-bloblet-binds (subr kfx (sexps (subr kfx (i64) string) i64 string i64 i64 sexps) sexps)
+          (lambda (xs fname i f l p acc)
+            (if (null? xs)
+                (reverse acc)
+                (l0-bloblet-binds (cdr xs) fname (i64+ i 1) f l p (cons (lst (list (sym (fname i) f p) (car xs)) f l p) acc)))))
+        (l0-bloblet-stores (subr kfx (i64 string (subr kfx (i64) string) i64 string i64 i64 sexps) sexps)
+          (lambda (n b fname i f l p acc)
+            (if (i64>= i n)
+                (reverse acc)
+                (l0-bloblet-stores n b fname (i64+ i 1) f l p
+                                   (cons (lst (list (sym "%bloblet-store" f p) (sym b f p) (num i f p) (sym (fname i) f p)) f l p) acc)))))
         (l0-cond-as-if (subr kfx (string sexps string i64 i64) sexp)
           (lambda (path clauses f l p)
             "`cond`'s clauses as `if`s; it must end with `else`, as Fixpt has it."

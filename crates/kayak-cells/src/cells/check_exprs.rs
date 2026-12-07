@@ -380,7 +380,7 @@ pub fn data_key_at(mut xs: Strings, mut key: Str, mut i: i64, mut found: i64) ->
 pub fn expressions_names() -> Strings {
     static ONCE: std::sync::OnceLock<Strings> = std::sync::OnceLock::new();
     once(&ONCE, || {
-        kayak_rt::heap_cons(str_lit!("make-bloblet"), kayak_rt::heap_cons(str_lit!("rmake-bloblet"), kayak_rt::heap_cons(str_lit!("bloblet-ref"), kayak_rt::heap_cons(str_lit!("bloblet-set!"), kayak_rt::heap_cons(str_lit!("bloblet-byte"), kayak_rt::heap_cons(str_lit!("bloblet-set-byte!"), kayak_rt::heap_cons(str_lit!("bloblet-bytes"), kayak_rt::heap_cons(str_lit!("blobref-at"), kayak_rt::heap_cons(str_lit!("blobref+"), kayak_rt::heap_cons(str_lit!("blobref-owner"), kayak_rt::heap_cons(str_lit!("blobref-offset"), kayak_rt::heap_cons(str_lit!("blobref-get"), kayak_rt::heap_cons(str_lit!("blobref-set!"), kayak_rt::heap_cons(str_lit!("blobref-index"), kayak_rt::heap_cons(str_lit!("blobref-variant!"), kayak_rt::heap_cons(str_lit!("blobref-length"), kayak_rt::nil()))))))))))))))))
+        kayak_rt::heap_cons(str_lit!("make-bloblet"), kayak_rt::heap_cons(str_lit!("rmake-bloblet"), kayak_rt::heap_cons(str_lit!("bloblet-ref"), kayak_rt::heap_cons(str_lit!("bloblet-set!"), kayak_rt::heap_cons(str_lit!("bloblet-byte"), kayak_rt::heap_cons(str_lit!("bloblet-set-byte!"), kayak_rt::heap_cons(str_lit!("bloblet-bytes"), kayak_rt::heap_cons(str_lit!("bloblet-freeze"), kayak_rt::heap_cons(str_lit!("blobref-at"), kayak_rt::heap_cons(str_lit!("blobref+"), kayak_rt::heap_cons(str_lit!("blobref-owner"), kayak_rt::heap_cons(str_lit!("blobref-offset"), kayak_rt::heap_cons(str_lit!("blobref-get"), kayak_rt::heap_cons(str_lit!("blobref-set!"), kayak_rt::heap_cons(str_lit!("blobref-index"), kayak_rt::heap_cons(str_lit!("blobref-variant!"), kayak_rt::heap_cons(str_lit!("blobref-length"), kayak_rt::nil())))))))))))))))))
     })
 }
 
@@ -10245,7 +10245,7 @@ pub mod expressions {
                             the::<i64>(-1i64)
                         }
                     };
-                    if not(string_eq_p(d, str_lit!("%bloblet"))) {
+                    if not((string_eq_p(d, str_lit!("%bloblet")) || (string_eq_p(d, str_lit!("%fbloblet")) && string_eq_p(h, str_lit!("bloblet-ref"))))) {
                         match refuse(v, string_append(h, str_lit!(" of no bloblet"))) {}
                     } else if (i64_lt(i, 0i64) || not(i64_lt(i, size(cdr(args))))) {
                         match refuse(v, string_append(h, str_lit!(": no such field, its index a literal"))) {}
@@ -10277,7 +10277,7 @@ pub mod expressions {
                 let tagcase_ = walk(s, b);
                 if Ty::__is_TyData(tagcase_) {
                     let (d, args,) = Ty::__TyData(tagcase_);
-                    if not(string_eq_p(d, str_lit!("%bloblet"))) {
+                    if not((string_eq_p(d, str_lit!("%bloblet")) || string_eq_p(d, str_lit!("%fbloblet")))) {
                         match refuse(v, string_append(h, str_lit!(" of no bloblet"))) {}
                     } else {
                         let tagcase_ = call_args(v, note_types(s, cv_file(v), cv_pos(v), str_lit!("blob-raw"), kayak_rt::heap_cons(b, kayak_rt::nil())), cdr(xs), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
@@ -10301,6 +10301,24 @@ pub mod expressions {
                 } else {
                     let other = tagcase_;
                     match refuse(v, string_append(h, str_lit!(" of no bloblet"))) {}
+                }
+            } else { kayak_rt::data::no_variant() }
+        } else if string_eq_p(h, str_lit!("bloblet-freeze")) {
+            args_are.call(1i64);
+            let tagcase_ = synth(v, s, car(xs));
+            if Res::__is_Res(tagcase_) {
+                let (b, es0, s,) = Res::__Res(tagcase_);
+                let tagcase_ = walk(s, b);
+                if Ty::__is_TyData(tagcase_) {
+                    let (d, args,) = Ty::__TyData(tagcase_);
+                    if not(string_eq_p(d, str_lit!("%bloblet"))) {
+                        match refuse(v, str_lit!("bloblet-freeze of no bloblet")) {}
+                    } else {
+                        res(ty_data(str_lit!("%fbloblet"), args), effs_union(kayak_rt::heap_cons(string_append(str_lit!("write:"), region_string(s, car(args))), kayak_rt::nil()), es0), s)
+                    }
+                } else {
+                    let other = tagcase_;
+                    match refuse(v, str_lit!("bloblet-freeze of no bloblet")) {}
                 }
             } else { kayak_rt::data::no_variant() }
         } else if string_eq_p(h, str_lit!("blobref-at")) {

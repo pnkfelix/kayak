@@ -827,6 +827,22 @@
                      (let* ((c (x64-emit-expr c (car (prim-args t)) si env))
                             (c (x64-using (x64-emit c (string-append "movq %rax, " (x64-slot si))) (i64+ si 1))))
                        (x64-emit-bloblet c 10 si 1)))
+                    ((and (string=? h "prim") (string=? (prim-name t) "%bloblet-store"))
+                     ;; A bloblet's field `i` stored (C746): the bloblet, `8i` and
+                     ;; the value into `%rax`, `%rcx`, `%rdx`; the slot at -20 from
+                     ;; the bloblet less `8i`, through the barrier, as `array-set!`'s.
+                     (let* ((c (x64-emit-args c (prim-args t) si env))
+                            (c (x64-emit c (string-append "movq " (string-append (x64-slot si) ", %rax"))))
+                            (c (x64-emit c (string-append "movq " (string-append (x64-slot (i64+ si 1)) ", %rcx"))))
+                            (c (x64-emit c (string-append "movq " (string-append (x64-slot (i64+ si 2)) ", %rdx"))))
+                            (c (x64-emit c "subq %rcx, %rax")))
+                       (x64-emit (x64-emit (x64-barrier c "%rax" "%rdx") "movq %rdx, -20(%rax)")
+                                 (string-append "movq $" (string-append (i64->string (x64-constant-of (car (read-all "(unit)" "l0" 1)))) ", %rax")))))
+                    ((and (string=? h "prim") (string=? (prim-name t) "%bloblet-set-byte"))
+                     ;; A byte set (C746): kcrt's, checked; unit.
+                     (let* ((c (x64-emit-args c (prim-args t) si env))
+                            (c (x64-moved-args c x64-arg-registers si 3)))
+                       (x64-emit c "call kcrt_bloblet_set_byte")))
                     ((and (string=? h "prim") (string=? (prim-name t) "array-set!"))
                      ;; The array, the index and the value into slots, then into
                      ;; `%rax`, `%rcx`, `%rdx`; the index checked as `array-ref`'s
@@ -1158,6 +1174,9 @@
                   ;; A bytevector's length, its header's count of bytes (C529);
                   ;; a `u8`, a fixnum already.
                   ((string=? n "bytevector-length") (x64-emit (x64-emit c "movq %rax, %rdi") "call kc_bytevector_length"))
+                  ;; Bloblets (C746): a suffix's length; its fields frozen, kcrt's.
+                  ((string=? n "%bloblet-bytes") (x64-emit (x64-emit c "movq %rax, %rdi") "call kc_bloblet_bytes"))
+                  ((string=? n "%bloblet-freeze") (x64-emit (x64-emit c "movq %rax, %rdi") "call kcrt_bloblet_freeze"))
                   ((string=? n "u8->int") c)
                   ;; A datum's `utf8`: whether one, whole or a slice; its text.
                   ((string=? n "utf8?") (x64-emit (x64-emit c "movq %rax, %rdi") "call kc_is_utf8"))
@@ -1329,6 +1348,17 @@
                           (c (x64-emit c "orq $67, %rdx")))
                      (x64-emit c "movq %rdx, %rax")))
                   ((string=? n "array-ref") (x64-emit (x64-array-index c) "movq -20(%rsi), %rax"))
+                  ;; A bloblet's field `i` (C746), `%rcx` its fixnum, `8i`: the
+                  ;; checker's, a field it has; at -20 from the value less `8i`,
+                  ;; as an array's element is.
+                  ((string=? n "%bloblet-ref") (x64-emits c (list "subq %rcx, %rax" "movq -20(%rax), %rax")))
+                  ;; Made by kcrt (the suffix's bytes checked), its fields after.
+                  ((string=? n "%make-bloblet") (x64-calling c "kc_make_bloblet"))
+                  ;; A byte, kcrt's, plus one (as `bytevector-u8-ref`'s).
+                  ((string=? n "%bloblet-byte")
+                   (x64-emit (x64-emit (x64-emit (x64-emit c "movq %rax, %rdi") "movq %rcx, %rsi") "call kcrt_bloblet_byte") "subq $8, %rax"))
+                  ;; Whether field `i` may be set: the bloblet, or the failure.
+                  ((string=? n "%bloblet-settable") (x64-calling c "kcrt_bloblet_settable"))
                   ((string=? n "make-array")
                    ;; `%rax` the length, `%rcx` the value: a bloblet of kind 32 of
                    ;; as many fields and a trailer (Fixpt's `make-array`,
@@ -1763,6 +1793,7 @@
                   (x64-heap-routine "kc_f64_to_string" "kcrt_f64_to_string" 1)
                   (x64-heap-routine "kc_list_to_vector" "kcrt_list_to_vector" 1)
                   (x64-heap-routine "kc_given" "kcrt_given" 1)
+                  (x64-heap-routine "kc_make_bloblet" "kcrt_make_bloblet" 2)
                   "    .text\n    .globl kc_apply_run\nkc_apply_run:\n    pushq %r15\n    pushq %r13\n    pushq %r12\n    movq %rdi, %r15\n"
                   "    call kc_apply_address\n    testq %rax, %rax\n    jne .Lkc_apply_have\n    movl $9, %edi\n    call kc_fail\n"
                   ".Lkc_apply_have:\n    subq $16, %rsp\n    movq %rax, 0(%rsp)\n    movq $0, 8(%rsp)\n"
@@ -1787,7 +1818,9 @@
             ;; The write barrier (C538).
             "kc_remember"
             ;; The scheduler's operations (C544), and its preemption at a poll.
-            "kcrt_sched" "kcrt_preempt_due" "kcrt_preempt_done"))
+            "kcrt_sched" "kcrt_preempt_due" "kcrt_preempt_done"
+            ;; Bloblets (C746).
+            "kcrt_make_bloblet" "kc_bloblet_bytes" "kcrt_bloblet_byte" "kcrt_bloblet_set_byte" "kcrt_bloblet_settable" "kcrt_bloblet_freeze"))
 
     (hide
       "Routines that always fail, and those that may (C452): each called,
@@ -1795,7 +1828,8 @@
       (define x64-failing strings (list "kc_fail" "kc_array_index_fail" "kc_make_array_fail" "kc_string_index_fail" "kc_error"))
       (define x64-may-fail strings (list "kcrt_string_append" "kcrt_substring" "kcrt_append" "kcrt_given" "kc_collect" "kcrt_capture" "kcrt_resume_copy" "kcrt_current_marks" "kcrt_marks_of" "kcrt_reverse" "kcrt_int_to_string"
                                          "kcrt_char_to_string" "kcrt_f64_to_string" "kcrt_list_to_vector" "kcrt_bytevector_u8_ref" "kcrt_utf8_to_string" "kcrt_written"
-                                         "kcrt_native_convention" "kcrt_datum_made"))
+                                         "kcrt_native_convention" "kcrt_datum_made"
+                                         "kcrt_make_bloblet" "kcrt_bloblet_byte" "kcrt_bloblet_set_byte" "kcrt_bloblet_settable" "kcrt_bloblet_freeze"))
 
       ;; Of these a value may be 0, a fixnum's (`%sched`'s; an `int`'s, C572).
       (define x64-may-fail-in-rdx strings (list "kcrt_sched" "kcrt_int_op" "kcrt_float_op"))

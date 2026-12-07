@@ -2876,6 +2876,26 @@ times are. In order:
 6. **Regions, bloblets, cellular code and the rest of concurrency** on
    that model: `letregion`, `rlambda`, `rnew`, `letfreeze`, the `up-*`
    forms, `make-bloblet` and blobrefs, `stay-cellular`.
+   **Bloblets first** (the user, 2026-12-06: kc-parity's 151 `not yet`s
+   grouped, bloblets the largest, ~38; K8's steps 4 to 6 wait no
+   program), in four commits:
+   - 6a.1 ~~**Plain bloblets**~~ (C746): `make-bloblet`, `rmake-bloblet`
+     (its place nothing), `bloblet-ref`, `-set!`, `-byte`, `-set-byte!`,
+     `-bytes`, `-freeze` (the checker's too, `%fbloblet`).
+   - 6a.2 **Suffix refs**: kayak-heap's collector given tag `010` (the
+     owner forwarded, the offset kept; Fixpt's `object-model.md`), then
+     `blobref-at`, `blobref+`, `-owner`, `-offset`, `-get`, `-set!`
+     (`blobref-width`, `blobref`, `blobref-sees-bytes`, ...).
+   - 6a.3 **Flat layouts**: `blobref-index`, `-length`, `-variant!`, by
+     the checker's layout codes (Fixpt's `facts.operand`, `%fx26-suffix-*`);
+     flat products and sums; the seven `bloblet-errors` programs.
+   - 6a.4 **Code bloblets**: `seal-code`, `native-procedure`,
+     `native-code?` (the `made-code-*` programs).
+   - Found on the way, the engine's (`kayak-fx26`), not kc's: a
+     `bloblet-byte` past the suffix answers 0, and a `bloblet-set-byte!`
+     of a value past 255 takes it, where the pinned Fixpt fails (`bloblet
+     byte: out of range`, `not a byte`; `tests/kc/bloblets/byte-range.fx`,
+     `not-a-byte.fx`). kc-parity reads the engine, so these are not in it.
 7. **The incremental speedups**, the language whole: `checked` a query a
    form (an order query, as `seen` is), the database's durability
    shortcut, `asm` and the link by parts, §61's content-addressed layer.
