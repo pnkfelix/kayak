@@ -24111,3 +24111,24 @@ moved every later form's numbers, so each later form's inputs.
   major cycle after a cold build (~2.3M objects marked, serve's database
   in memory) lands on serve's `undo`, `error2`, `fix-forward`: ~175 ms
   each to ~60 without, `error2` level with Fixpt's ~180.
+
+## C752. kc's least heap before a major collection: 256 MB (2026-12-07)
+
+A cold build of macros-300 spent about two thirds of its time collecting
+(perf: `refill` 68% inclusive): minors 40%, two incremental major cycles
+30% (900k objects marked, 13 pages freed: what kc keeps is its database,
+live), half of `save`'s 680 ms their slices. And serve's undo, error2 and
+fix-forward after a cold build paid a third cycle's: ~180 ms each to ~55.
+
+- **`kayak_heap::space::set_min_heap`** (`kayak_rt::set_min_heap`): a
+  program's least heap before its first major collection, said before it
+  allocates; `KAYAK_GC_PAGES` still says otherwise; the runtime's 64 MB
+  for every other program. **kc's main** sets 256 MB.
+- **macros-300**: `kc build` cold 1.58 s → 1.17 s (save 682 → 350 ms), its
+  peak RSS 321 → 269 MB (the cycles' marks and evacuations cost more than
+  they freed); serve cold ~1030 → 877 ms; undo 182 → 52, error2 186 → 56,
+  fix-forward 160 → 86 ms. Every warm step 3–5× Fixpt's.
+- **Left for cold** (Fixpt ~275 ms): minors ~600 ms of a build, of them a
+  scan of every kept object's words each minor (`drain_kept_one`, 16% of a
+  cold build: 304 objects, ~110k words, 113 minors), which a mark of the
+  kept objects written since the last would spare; `save` 350 ms.

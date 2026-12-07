@@ -68,6 +68,12 @@ pub use int::*;
 /// For a runtime's binary whose heap native code allocates in (C227).
 pub use kayak_jit::{HostForeign, set_host_foreign};
 
+/// The program's least heap before its first major collection, said
+/// before it allocates (C752; `kayak_heap::space::set_min_heap`).
+pub fn set_min_heap(bytes: usize) {
+    kayak_heap::space::set_min_heap(bytes);
+}
+
 /// kc's (K8 step 1e3): the native code it runs in process (`kc run`'s
 /// program, a transformer's) run on a thread of its own, as a built
 /// program runs, its heap that thread's and its roots exact

@@ -2018,10 +2018,30 @@ fn nursery() -> usize {
 }
 
 /// Pages taken before a first collection, and at least between two:
-/// `KAYAK_GC_PAGES`, else 64 MB's.
+/// `KAYAK_GC_PAGES`, else the program's (`set_min_heap`), else 64 MB's.
 fn min_due() -> usize {
     static N: std::sync::OnceLock<usize> = std::sync::OnceLock::new();
-    *N.get_or_init(|| env_number("KAYAK_GC_PAGES").map_or((64 << 20) / PAGE_BYTES, |n| n as usize))
+    *N.get_or_init(|| {
+        env_number("KAYAK_GC_PAGES").map_or_else(
+            || match MIN_HEAP.load(Ordering::Relaxed) {
+                0 => (64 << 20) / PAGE_BYTES,
+                b => b / PAGE_BYTES,
+            },
+            |n| n as usize,
+        )
+    })
+}
+
+/// The program's least heap, in bytes, before its first major collection
+/// (`set_min_heap`); 0, the runtime's.
+static MIN_HEAP: AtomicUsize = AtomicUsize::new(0);
+
+/// A program's least heap before its first major collection, said before
+/// it allocates (C752: kc's, whose database stays in its heap: a cold
+/// build of macros-300 marked it twice, ~30% of its time, for little
+/// freed). `KAYAK_GC_PAGES` says otherwise.
+pub fn set_min_heap(bytes: usize) {
+    MIN_HEAP.store(bytes, Ordering::Relaxed);
 }
 
 /// The bytes of this thread's large objects (a test's).
