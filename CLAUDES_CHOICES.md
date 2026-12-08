@@ -24333,3 +24333,36 @@ comparison; a general `sort` the prelude's, Fixpt's to define).
   second as C758's).
 - **Checked**: corpus re-blessed (answers as they were), kfx-corpus 4/4,
   kc-steps `--edits --marks-check` 0 wrong, models 0 wrong.
+
+## C760. Readers added this run as numbers, not datums (2026-12-08)
+
+C759's census, again at C759, its origins sampled by the page taken, not
+the object; so a run with copying majors alone (`KAYAK_GC_NURSERY=0
+KAYAK_GC_MAJOR=copy`) for what is live: half of it the reader's datums,
+each a sum and a product (Fixpt's format). A count of the database's
+per-node tables at the save of a cold macros-300 build (a report, on the
+branch only): `edges` 89,560 entries, the rest a few thousand at most.
+`edges` held, for each node a run found read, its readers as a `lst` of
+`(num R)`s, and each pair (C744's `edge-seen?`) a `pentry` and a `(num R)`:
+some seven objects an edge, kept for the run.
+- **`seen`**, `(mapping i64 i64)`: each pair's mark by `edge-key`, its
+  value the node read (`I`), no datum. **`added`**, `(mapping i64 (listof
+  i64))`: a node's readers as this run added to them, numbers, resolved
+  once (with `db-id`, as `readers-indexed!` did already) the first time a
+  reader is added; its being there the mark C744's `(I, I)` pair was.
+  `db-readers` asks `added` first, then `edges`, then the record's (its
+  `db-dep`s resolved directly, no datums made: `deps-resolved`).
+  `db-readers-kept` gone. `edges` keeps only what `rec-edges-noted!` puts
+  (a shard read whole); empty in a cold build.
+- **macros-300 cold** (`KAYAK_GC_SUMMARY`, against C759): 87.8 → 80.5 M
+  words allocated, 74 → 69 minors, 224 → 167 ms in them (−25%); at the
+  save `seen` 53,734, `added` 17,913.
+- **kc-bench** (two runs, against C759's): cold 100 123 → 107 ms, plain
+  1000 775 → 690, modules-300 258 → 240, macros-300 748 → 681–687,
+  variadic-300 298 → 282; the warm edits within noise but serve's
+  macros-300 `error` 38 → 60 and `same` 1.2 → 3.9 in both runs, the
+  bodies run the same. With no collection (`KAYAK_GC_NURSERY=10000000`)
+  that `error` is 49.0 at C759 and 30.2 here: where a collection falls in
+  serve's session, not work.
+- **Checked**: corpus re-blessed (answers as they were), kfx-corpus 4/4,
+  pre-check (kc-steps `--edits --marks-check`) passed, models 0 wrong.

@@ -227,6 +227,12 @@
              ;; run: `(I 0)` its readers, each `(num ID)` or another group's
              ;; key; `(I 1)` `T` if dirty. Else its record's.
              (edges (mapping i64 pentry @q))
+             ;; Whether a node `R` was found a reader of node `I` this run
+             ;; (C744): by `edge-key`, `I` (C760: a number, no datum).
+             (seen (mapping i64 i64 @q))
+             ;; A node's readers as this run added to them (C760), its own
+             ;; before; numbers, resolved once: before `edges`'.
+             (added (mapping i64 (listof i64 acyclic) @q))
              ;; Whether a clean node is taken as current (`--marks`), and
              ;; whether it is checked so (`--marks-check`).
              (marks-use (ref bool @q))
@@ -1999,6 +2005,8 @@
              (scope-compare (the (ref bool @q) (new #f)))
              (forms-check (the (ref bool @q) (new #f)))
              (edges (the (mapping i64 pentry @q) (make-mapping (identity-of i64))))
+             (seen (the (mapping i64 i64 @q) (make-mapping (identity-of i64))))
+             (added (the (mapping i64 (listof i64 acyclic) @q) (make-mapping (identity-of i64))))
              (marks-use (the (ref bool @q) (new #f)))
              (marks-check (the (ref bool @q) (new #f)))
              (merged (the (ref (listof i64 acyclic) @q) (new nil)))
@@ -2065,17 +2073,28 @@
           (readers-resolved d (cdr xs) (cons (tagcase (car xs) (num (k f p) k) (else other (db-id d other))) acc))))))
 
 "Node `i`'s readers: as `edges` has them, else its record's, else none."
+(define-rec
+  (deps-resolved (subr qe (db (listof db-dep acyclic) (listof i64 acyclic)) (listof i64 acyclic))
+    (lambda (d xs acc)
+      (if (null? xs)
+          (reverse acc)
+          (deps-resolved d (cdr xs) (cons (if (i64>= (dep-id (car xs)) 0) (dep-id (car xs)) (db-id d (dep-key (car xs)))) acc))))))
+
+"Node `i`'s readers: as this run added to them (C760), else as `edges` has
+ them, else its record's, else none."
 (define db-readers (subr qe (db i64) (listof i64 acyclic))
   (lambda (d i)
-    (let ((had (tab-get (extract d edges) i 0)))
-      (if (not (null? had))
-          (readers-resolved d (items (car had)) nil)
-          (let ((x (rec-of-node d i)))
-            (if (null? x)
-                nil
-                (tagcase (car x)
-                  (node-at (b dir r sh fo w nv ndu) (readers-resolved d (items (readers-data (rec-readers b dir r sh fo))) nil))
-                  (else other nil))))))))
+    (if (mapping-has? (extract d added) i)
+        (mapping-ref (extract d added) i nil)
+        (let ((had (tab-get (extract d edges) i 0)))
+          (if (not (null? had))
+              (readers-resolved d (items (car had)) nil)
+              (let ((x (rec-of-node d i)))
+                (if (null? x)
+                    nil
+                    (tagcase (car x)
+                      (node-at (b dir r sh fo w nv ndu) (deps-resolved d (rec-readers b dir r sh fo) nil))
+                      (else other nil)))))))))
 
 (define-rec
   (db-digits (subr kfx (string i64 i64 i64) i64)
@@ -2226,58 +2245,42 @@
     (lambda (d is) (if (null? is) #u (begin (db-hold! d (car is)) (db-all-held! d (cdr is)))))))
 
 "Node `r` a reader of node `i` (its reads added to by a run of its body)."
-"Node `i`'s readers as `edges` keeps them (`readers-data`'s), else its
- record's, else none: not resolved (C743)."
-(define db-readers-kept (subr qe (db i64) sexps)
-  (lambda (d i)
-    (let ((had (tab-get (extract d edges) i 0)))
-      (if (not (null? had))
-          (items (car had))
-          (let ((x (rec-of-node d i)))
-            (if (null? x)
-                nil
-                (tagcase (car x)
-                  (node-at (b dir r sh fo w nv ndu) (items (readers-data (rec-readers b dir r sh fo))))
-                  (else other nil))))))))
 "Whether `r` reads node `i` a look-up (C744), not a walk of its readers
- (which, a node read by each of 5000 forms, was quadratic still): `edges`
- keyed by a node, its readers' list, at a number below -1 keyed by the
- pair, mixed, tagged `i`, its value `r`. Two pairs of a number: the
+ (which, a node read by each of 5000 forms, was quadratic still): `seen`
+ keyed by the pair (C760: `edges` was, mixed with its nodes' readers, a
+ datum each), its value `i`. Two pairs of a number: the
  later's alone, the other then not found, and put again, a reader twice
  at worst (readers a superset already, C716); never one found that is
- not. A node's own pair, `(I, I)` (no node reads itself), that its
- readers before the run are entries too."
+ not. A node's readers before the run are entries too, put when it is
+ first in `added` (C760; its own pair `(I, I)` the mark of that before)."
 (define edge-key (subr kfx (i64 i64) i64)
   (lambda (i r) (i64- -2 (i64-xor (i64-shl i 23) r))))
 (define edge-seen? (subr qe (db i64 i64) bool)
   (lambda (d i r)
-    (let ((had (tab-get (extract d edges) (edge-key i r) i)))
-      (and (not (null? had)) (tagcase (car had) (num (k f p) (i64= k r)) (else other #f))))))
+    (let ((k (edge-key i r)))
+      (and (mapping-has? (extract d seen) k) (i64= (mapping-ref (extract d seen) k -1) i)))))
 (define edge-seen! (subr qe (db i64 i64) unit)
-  (lambda (d i r) (tab-put! (extract d edges) (edge-key i r) i (num r "" 0))))
+  (lambda (d i r) (mapping-set! (extract d seen) (edge-key i r) i)))
 (define-rec
-  (readers-indexed! (subr qe (db i64 sexps) unit)
+  (readers-indexed! (subr qe (db i64 (listof i64 acyclic)) unit)
     (lambda (d i xs)
-      (if (null? xs)
-          #u
-          (begin
-            (edge-seen! d i (tagcase (car xs) (num (k f p) k) (else other (db-id d other))))
-            (readers-indexed! d i (cdr xs)))))))
+      (if (null? xs) #u (begin (edge-seen! d i (car xs)) (readers-indexed! d i (cdr xs)))))))
 "`r` a reader of node `i`, put before the others as they are kept (C743:
- not each resolved and made again, an add, quadratic in a node every form
- reads: a fifth of a cold build of 1000 procedures); whether it is one
- already `edge-seen?` (C744)."
+ not each made again, an add, quadratic in a node every form reads: a
+ fifth of a cold build of 1000 procedures); whether it is one already
+ `edge-seen?` (C744). Kept as numbers in `added` (C760), the readers it had
+ resolved once, the first time: no datum an edge."
 (define db-reader-added! (subr qe (db i64 i64) unit)
   (lambda (d i r)
-    (let ((xs (db-readers-kept d i)))
-      (begin
-        (if (edge-seen? d i i) #u (begin (readers-indexed! d i xs) (edge-seen! d i i)))
-        (if (edge-seen? d i r)
-            #u
-            (begin
-              (tab-put! (extract d edges) i 0 (lst (cons (num r "" 0) xs) "" 0 0))
-              (edge-seen! d i r)
-              (db-touched! d i)))))))
+    (let ((xs (if (mapping-has? (extract d added) i)
+                  (mapping-ref (extract d added) i nil)
+                  (let ((ys (db-readers d i))) (begin (readers-indexed! d i ys) ys)))))
+      (if (edge-seen? d i r)
+          (if (mapping-has? (extract d added) i) #u (mapping-set! (extract d added) i xs))
+          (begin
+            (mapping-set! (extract d added) i (cons r xs))
+            (edge-seen! d i r)
+            (db-touched! d i))))))
 
 "Node `i`'s value changed (an input set, a body run to a new value): its
  readers queued (C719), its own alone: early cutoff stops the marks, as the
