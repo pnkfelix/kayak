@@ -24366,3 +24366,32 @@ some seven objects an edge, kept for the run.
   serve's session, not work.
 - **Checked**: corpus re-blessed (answers as they were), kfx-corpus 4/4,
   pre-check (kc-steps `--edits --marks-check`) passed, models 0 wrong.
+
+## C761. A text value's parse kept the second time it is read (2026-12-08)
+
+After C760, the user: "Go ahead" (what keeps the reader's datums live).
+Copying majors alone at C760 (`KAYAK_GC_NURSERY=0 KAYAK_GC_MAJOR=copy`):
+75 MB copied, the datums (`lst`, `str`, `num`, `sym`) still most of it. A
+walk of the nodes at the save of a cold macros-300 build (a report, on the
+branch only): 18,579 nodes, their keys 85 K datums, `v-data` values 42 K,
+and `parsed` (C659's text values read as data) 3,368 entries of 130 K
+datums: half, the parse kept beside the text it was read from.
+- Without `db-data-of-text`'s keeping (every read parsed again): cold
+  macros-300 80.5 → 80.7 M words allocated (a parse is seldom asked for
+  twice in a build), 167 → 148 ms in minors, `kc build`'s warm macros-300
+  edits 8–12% faster; but serve's (one database kept across the edits, the
+  priority) 7% slower, its values read again edit after edit.
+- **Kept the second time** (an admission filter): `asked`, `(mapping i64
+  i64)`, each node's fingerprint the last time its text value was read as
+  data; the parse kept in `parsed` only when it is read again at that
+  fingerprint. A cache bounded instead would not do: what enters is copied
+  by a minor once whether or not it is put out after.
+- **macros-300 cold** (against C760): `parsed` 1,254 entries, 19 K datums;
+  80.5 → 79.8 M words, 167 → 151 ms in minors.
+- **kc-bench** (against C760's): `kc build`'s warm macros-300 edits 8–13%
+  faster (comment 66.7 → 56.2 ms, error 73.9 → 64.0, add 129.8 → 120.9);
+  serve's macros-300 warm edits 416 → 377 ms in all; cold within noise to
+  3% faster; the bodies run the same in every row. Serve's modules-300
+  `add` 105 → 118, 92 without the cache: where a collection falls.
+- **Checked**: corpus re-blessed (answers as they were), kfx-corpus 4/4,
+  pre-check passed (kc-steps `--edits --marks-check`), models 0 wrong.

@@ -208,6 +208,9 @@
              (segs (ref (listof shard-segs acyclic) @q))
              ;; Text values read as data (C659, `db-get-data`).
              (parsed (mapping i64 pentry @q))
+             ;; The fingerprint each node's text value was last read as data
+             ;; at (C761), not kept in `parsed` the first time.
+             (asked (mapping i64 i64 @q))
              ;; Data the caller made this run of inputs it knows are as they
              ;; were, by their keys' hashes and fingerprints (C686,
              ;; `db-data-as-was!`, `db-data-known`): no node looked at.
@@ -1999,6 +2002,7 @@
              (chains (the (ref (listof shard-chain acyclic) @q) (new nil)))
              (segs (the (ref (listof shard-segs acyclic) @q) (new nil)))
              (parsed (the (mapping i64 pentry @q) (make-mapping (identity-of i64))))
+             (asked (the (mapping i64 i64 @q) (make-mapping (identity-of i64))))
              (fresh (the (mapping i64 pentry @q) (make-mapping (identity-of i64))))
              (memos (the (ref mindex @q) (new (mi-none))))
              (memo-live (the (ref (listof memo-live acyclic) @q) (new nil)))
@@ -2965,7 +2969,12 @@
                  (es (read-all t file 1))
                  (e (if (null? es) (lst nil "" 0 0) (car es))))
             (begin
-              (tab-put! (extract d parsed) i (node-fp n) e)
+              ;; Kept the second time it is read at that fingerprint (C761):
+              ;; most are read once (a cold build), kept they were copied
+              ;; by the collector for nothing; first, its number marked.
+              (if (and (mapping-has? (extract d asked) i) (i64= (mapping-ref (extract d asked) i 0) (node-fp n)))
+                  (tab-put! (extract d parsed) i (node-fp n) e)
+                  (mapping-set! (extract d asked) i (node-fp n)))
               e))))))
 
 "`k`'s value as data (C659), current, and that the query being run read
