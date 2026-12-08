@@ -3694,14 +3694,15 @@ pub fn recs_filled_x<'w>(mut b: BytesAt<'w>, mut at: i64, mut deps_at: i64, mut 
     }
 }
 
-pub fn ix_filled_x<'w>(mut b: BytesAt<'w>, mut at: i64, mut es: List<Product_11_12<i64, i64>>) -> () {
+/// The index's entries from `at`, `a`'s from entry `i`.
+pub fn ix_filled_x<'w>(mut b: BytesAt<'w>, mut at: i64, mut a: FlatArray<i64>, mut i: i64) -> () {
     loop {
-        if null_p(es) {
+        if i64_gt_eq(i64_star(2i64, i), flatarray_length_i64(a)) {
             return ();
         } else {
-            b_s64_set_x(b, at, car(es).0);
-            b_u32_set_x(b, i64_plus(at, 8i64), car(es).1);
-            (at, es) = (i64_plus(at, 16i64), cdr(es));
+            b_s64_set_x(b, at, flatarray_ref_i64(a, i64_star(2i64, i)));
+            b_u32_set_x(b, i64_plus(at, 8i64), flatarray_ref_i64(a, i64_plus(i64_star(2i64, i), 1i64)));
+            (at, i) = (i64_plus(at, 16i64), i64_plus(i, 1i64));
             continue;
         }
     }
@@ -7404,64 +7405,117 @@ pub fn ids_had(mut d: Db, mut is: List<i64>, mut acc: List<i64>) -> List<i64> {
     }
 }
 
-pub fn zip_pairs(mut a: List<i64>, mut b: List<i64>, mut acc: List<Product_11_12<i64, i64>>) -> List<Product_11_12<i64, i64>> {
+// Sorting in place, a flat array of `i64`s (C759): element `i` its words
+// `s*i` to `s*i+s-1`, ordered by its first. A heapsort, so that a sort
+// makes nothing but its array: the list merge sorts it replaces kept most
+// of what they made across the minor collections they ran through
+// (C758).
+/// Words `k` on of elements `i` and `j` swapped.
+pub fn fa_swapped_x(mut a: FlatArray<i64>, mut s: i64, mut i: i64, mut j: i64, mut k: i64) -> () {
     loop {
-        if (null_p(a) || null_p(b)) {
-            return reverse(acc);
+        if i64_eq(k, s) {
+            return ();
         } else {
-            (a, b, acc) = (cdr(a), cdr(b), kayak_rt::heap_cons(Product_11_12(car(a), car(b)), acc));
+            let x = flatarray_ref_i64(a, i64_plus(i64_star(s, i), k));
+            flatarray_set_i64_x(a, i64_plus(i64_star(s, i), k), flatarray_ref_i64(a, i64_plus(i64_star(s, j), k)));
+            flatarray_set_i64_x(a, i64_plus(i64_star(s, j), k), x);
+            k = i64_plus(k, 1i64);
             continue;
         }
     }
 }
 
-pub fn pairs_split(mut xs: List<Product_11_12<i64, i64>>, mut a: List<Product_11_12<i64, i64>>, mut b: List<Product_11_12<i64, i64>>) -> Product_11_12<List<Product_11_12<i64, i64>>, List<Product_11_12<i64, i64>>> {
+/// Element `i` sifted down the heap of the first `n`.
+pub fn fa_sifted_x(mut a: FlatArray<i64>, mut s: i64, mut i: i64, mut n: i64) -> () {
     loop {
-        if null_p(xs) {
-            return Product_11_12(a, b);
+        let c = i64_plus(i64_star(2i64, i), 1i64);
+        if i64_gt_eq(c, n) {
+            return ();
         } else {
-            (xs, a, b) = (cdr(xs), b, kayak_rt::heap_cons(car(xs), a));
+            let m = if (i64_lt(i64_plus(c, 1i64), n) && i64_lt(flatarray_ref_i64(a, i64_star(s, c)), flatarray_ref_i64(a, i64_star(s, i64_plus(c, 1i64))))) {
+                i64_plus(c, 1i64)
+            } else {
+                c
+            };
+            if i64_lt(flatarray_ref_i64(a, i64_star(s, i)), flatarray_ref_i64(a, i64_star(s, m))) {
+                fa_swapped_x(a, s, i, m, 0i64);
+                i = m;
+                continue;
+            } else {
+                return ();
+            }
+        }
+    }
+}
+
+/// Elements `i` down to 0 sifted: the first `n` a heap.
+pub fn fa_heaped_x(mut a: FlatArray<i64>, mut s: i64, mut i: i64, mut n: i64) -> () {
+    loop {
+        if i64_lt(i, 0i64) {
+            return ();
+        } else {
+            fa_sifted_x(a, s, i, n);
+            i = i64_minus(i, 1i64);
             continue;
         }
     }
 }
 
-pub fn pairs_merged(mut a: List<Product_11_12<i64, i64>>, mut b: List<Product_11_12<i64, i64>>, mut acc: List<Product_11_12<i64, i64>>) -> List<Product_11_12<i64, i64>> {
+/// The heap of the first `n` drained, its greatest last.
+pub fn fa_drained_x(mut a: FlatArray<i64>, mut s: i64, mut n: i64) -> () {
     loop {
-        if null_p(a) {
-            return onto(reverse(acc), b);
-        } else if null_p(b) {
-            return onto(reverse(acc), a);
-        } else if i64_lt_eq(car(a).0, car(b).0) {
-            (a, acc) = (cdr(a), kayak_rt::heap_cons(car(a), acc));
-            continue;
+        if i64_lt_eq(n, 1i64) {
+            return ();
         } else {
-            (b, acc) = (cdr(b), kayak_rt::heap_cons(car(b), acc));
+            fa_swapped_x(a, s, 0i64, i64_minus(n, 1i64), 0i64);
+            fa_sifted_x(a, s, 0i64, i64_minus(n, 1i64));
+            n = i64_minus(n, 1i64);
             continue;
         }
     }
 }
 
-/// `xs` by their firsts, ascending.
-pub fn pairs_sorted(xs: List<Product_11_12<i64, i64>>) -> List<Product_11_12<i64, i64>> {
-    if (null_p(xs) || null_p(cdr(xs))) {
-        xs
+/// The first `n` elements of `a`, of `s` words each, ascending by their first.
+#[inline]
+pub fn fa_sorted_x(a: FlatArray<i64>, s: i64, n: i64) -> () {
+    fa_heaped_x(a, s, i64_minus(i64_quotient(n, 2i64), 1i64), n);
+    fa_drained_x(a, s, n)
+}
+
+/// From element `i` of `a`, each of `is` and `rs` in step: its node's
+/// key's hash (`key-hash`) and its record's place.
+pub fn index_filled_x(mut d: Db, mut a: FlatArray<i64>, mut i: i64, mut is: List<i64>, mut rs: List<kayak_rt::data::DataAt<'static, Rec9>>) -> () {
+    loop {
+        if (null_p(is) || null_p(rs)) {
+            return ();
+        } else {
+            flatarray_set_i64_x(a, i64_star(2i64, i), key_hash(key_text(node_key(car(db_node_at(d, car(is)))))));
+            flatarray_set_i64_x(a, i64_plus(i64_star(2i64, i), 1i64), {
+                let tagcase_ = car(rs);
+                if Rec9::__is_Rec9(tagcase_) {
+                    let (p, fl, v, c, f, vo, vl, kt, ds, rs9,) = Rec9::__Rec9(tagcase_);
+                    p
+                } else { kayak_rt::data::no_variant() }
+            });
+            (i, is, rs) = (i64_plus(i, 1i64), cdr(is), cdr(rs));
+            continue;
+        }
+    }
+}
+
+// A segment's index (kayak-db 8): the hashes of the keys of `is`'s nodes,
+// each with the place of its record of `rs`, in step, by hash ascending; a
+// flat array, two words an entry.
+pub fn seg_index_of(d: Db, is: List<i64>, rs: List<kayak_rt::data::DataAt<'static, Rec9>>) -> FlatArray<i64> {
+    let n = if i64_lt(size(is), size(rs)) {
+        size(is)
     } else {
-        let h = pairs_split(xs, nil::<Product_11_12<i64, i64>>(), nil::<Product_11_12<i64, i64>>());
-        pairs_merged(pairs_sorted(h.0), pairs_sorted(h.1), nil::<Product_11_12<i64, i64>>())
-    }
-}
-
-/// The hashes of the keys of `is`'s nodes (`key-hash`), in order.
-pub fn ids_hashes(mut d: Db, mut is: List<i64>, mut acc: List<i64>) -> List<i64> {
-    loop {
-        if null_p(is) {
-            return reverse(acc);
-        } else {
-            (is, acc) = (cdr(is), kayak_rt::heap_cons(key_hash(key_text(node_key(car(db_node_at(d, car(is)))))), acc));
-            continue;
-        }
-    }
+        size(rs)
+    };
+    let a = the::<FlatArray<i64>>(make_flatarray_i64(i64_star(2i64, n), 0i64));
+    index_filled_x(d, a, 0i64, is, rs);
+    fa_sorted_x(a, 2i64, n);
+    a
 }
 
 #[inline]
@@ -7476,9 +7530,8 @@ pub fn texts_bytes(ts: List<Str>) -> List<Dbytes> {
 // A segment's bytes (kayak-db 9, `db-binary.md`): its first line `head`;
 // its directory; its values (`payload`, in order); its records' keys'
 // texts; the other groups' keys its records read (`frecs`, by label); its
-// records (`rs`, by place); their reads; its index, `hashes` the records'
-// keys', in their order.
-pub fn segment_bytes(head: Str, payload: List<Dbytes>, rs: List<kayak_rt::data::DataAt<'static, Rec9>>, frecs: List<Str>, hashes: List<i64>) -> Dbytes {
+// records (`rs`, by place); their reads; its index (`index-of`).
+pub fn segment_bytes(head: Str, payload: List<Dbytes>, rs: List<kayak_rt::data::DataAt<'static, Rec9>>, frecs: List<Str>, index: FlatArray<i64>) -> Dbytes {
     let hb = db_text_bytes(head);
     let kbs = texts_bytes(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), r: kayak_rt::data::DataAt<'static, Rec9>| {
         let tagcase_ = r;
@@ -7515,13 +7568,7 @@ pub fn segment_bytes(head: Str, payload: List<Dbytes>, rs: List<kayak_rt::data::
         frecs_filled_x(b, i64_plus(reads_at, 4i64), 0i64, fbs);
         bytes_copied_x(b, i64_plus(i64_plus(reads_at, 4i64), i64_star(8i64, size(frecs))), fbs);
         recs_filled_x(b, records_at, deps_at, 0i64, rs, kbs, 0i64, readers_at, 0i64);
-        ix_filled_x(b, index_at, pairs_sorted(zip_pairs(hashes, map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), r: kayak_rt::data::DataAt<'static, Rec9>| {
-            let tagcase_ = r;
-            if Rec9::__is_Rec9(tagcase_) {
-                let (p, fl, v, c, f, vo, vl, kt, ds, rs9,) = Rec9::__Rec9(tagcase_);
-                p
-            } else { kayak_rt::data::no_variant() }
-        })), rs), nil::<Product_11_12<i64, i64>>())));
+        ix_filled_x(b, index_at, index, 0i64);
         b
     })
 }
@@ -7546,17 +7593,6 @@ pub fn i64_member_p(mut x: i64, mut xs: List<i64>) -> bool {
     }
 }
 
-pub fn ids_split(mut xs: List<i64>, mut a: List<i64>, mut b: List<i64>) -> Product_11_12<List<i64>, List<i64>> {
-    loop {
-        if null_p(xs) {
-            return Product_11_12(a, b);
-        } else {
-            (xs, a, b) = (cdr(xs), b, kayak_rt::heap_cons(car(xs), a));
-            continue;
-        }
-    }
-}
-
 pub fn ids_merged(mut a: List<i64>, mut b: List<i64>, mut acc: List<i64>) -> List<i64> {
     loop {
         if null_p(a) {
@@ -7576,13 +7612,46 @@ pub fn ids_merged(mut a: List<i64>, mut b: List<i64>, mut acc: List<i64>) -> Lis
     }
 }
 
-/// `xs` ascending, each once (a merge sort: a run may put thousands).
+pub fn fa_put_x(mut a: FlatArray<i64>, mut i: i64, mut xs: List<i64>) -> () {
+    loop {
+        if null_p(xs) {
+            return ();
+        } else {
+            flatarray_set_i64_x(a, i, car(xs));
+            (i, xs) = (i64_plus(i, 1i64), cdr(xs));
+            continue;
+        }
+    }
+}
+
+/// `a`'s elements `i` down to 0, sorted, onto `acc`, each once.
+pub fn fa_distinct(mut a: FlatArray<i64>, mut i: i64, mut acc: List<i64>) -> List<i64> {
+    loop {
+        if i64_lt(i, 0i64) {
+            return acc;
+        } else {
+            let x = flatarray_ref_i64(a, i);
+            (i, acc) = (i64_minus(i, 1i64), if (not(null_p(acc)) && i64_eq(car(acc), x)) {
+                acc
+            } else {
+                kayak_rt::heap_cons(x, acc)
+            });
+            continue;
+        }
+    }
+}
+
+/// `xs` ascending, each once (a run may put thousands): sorted in a flat
+/// array (C759).
 pub fn ids_sorted(xs: List<i64>) -> List<i64> {
     if (null_p(xs) || null_p(cdr(xs))) {
         xs
     } else {
-        let h = ids_split(xs, nil::<i64>(), nil::<i64>());
-        ids_merged(ids_sorted(h.0), ids_sorted(h.1), nil::<i64>())
+        let n = size(xs);
+        let a = the::<FlatArray<i64>>(make_flatarray_i64(n, 0i64));
+        fa_put_x(a, 0i64, xs);
+        fa_sorted_x(a, 1i64, n);
+        fa_distinct(a, i64_minus(n, 1i64), nil::<i64>())
     }
 }
 
@@ -7694,6 +7763,7 @@ pub fn shards_saved(mut d: Db, mut ns: List<i64>, mut keep: kayak_rt::Proc1s<'st
                         let file = kayak_rt::strings_appended(&[str_lit!("g"), get(d.15), h, str_lit!("."), run]);
                         let vs = db_value_names(d, is, nil::<Str>());
                         let had = ids_had(d, is, nil::<i64>());
+                        let rrs = reverse(recs);
                         let t = segment_bytes(string_list_append(kayak_rt::heap_cons(shard_head(), kayak_rt::heap_cons(i64_to_string(next), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(at), kayak_rt::heap_cons(if delta {
                             str_lit!(" delta")
                         } else {
@@ -7710,7 +7780,7 @@ pub fn shards_saved(mut d: Db, mut ns: List<i64>, mut keep: kayak_rt::Proc1s<'st
                             }
                         } else {
                             old
-                        }))), kayak_rt::heap_cons(str_lit!(")\n"), kayak_rt::nil())))))))), reverse(payload), reverse(recs), reverse(frecs), ids_hashes(d, had, nil::<i64>()));
+                        }))), kayak_rt::heap_cons(str_lit!(")\n"), kayak_rt::nil())))))))), reverse(payload), rrs, reverse(frecs), seg_index_of(d, had, rrs));
                         let wvals = if merge {
                             filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: Str| {
                                 db_prefix_p(x, str_lit!("v"))

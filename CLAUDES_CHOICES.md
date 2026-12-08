@@ -24306,3 +24306,30 @@ The user, of what drives collection's cost (survivors, not allocation):
   primitive asked of FX-26: the cost is allocation, not comparison; a
   general `sort` belongs to the prelude Fixpt's fx26.md says `map` and
   `fold` wait on.
+
+## C759. The save's sorts in place, over flat arrays (2026-12-07)
+
+C758's census: the save's list merge sorts (`pairs-sorted`, the segment
+index's (hash, place) pairs; `ids-sorted`, node numbers) a seventh of
+what minors moved in a cold macros-300 build, their lists, tuples and the
+hashes' bignums kept as they ran. The user, "Ok" to sorting in place; and
+of a sort primitive: none asked of FX-26 (the cost allocation, not
+comparison; a general `sort` the prelude's, Fixpt's to define).
+- **`fa-sorted!`** (lib/db.kfx): a heapsort of a flat array of `i64`s,
+  in place, an element `s` words ordered by its first; made of nothing
+  but its array. `seg-index-of` fills the index's pairs (a node's key's
+  hash, its record's place) into one array of two words an entry, sorts
+  it, and `ix-filled!` writes the segment's index from it (`zip-pairs`,
+  `ids-hashes`, `pairs-*` gone). `ids-sorted` sorts in an array and makes
+  its list once, each number once (`ids-split` gone; `ids-merged` kept).
+  Equal hashes may come out in another order than the merge's; the
+  index's readers compare keys after hashes.
+- **macros-300 cold** (`KAYAK_GC_SUMMARY`, against C758): 109.1 → 87.8 M
+  words allocated (−20%), 93 → 74 minors, 265–281 → 224 ms in them; moved
+  by minors 114 → 92 MB.
+- **kc-bench** (against C758's rows, taken alongside): cold macros-300 833
+  → 748–754 ms, plain 1000 819 → 755–775, modules-300 263 → 253–258; the
+  warm edits within noise (a first run's macros-300 rows 5–15% slower, a
+  second as C758's).
+- **Checked**: corpus re-blessed (answers as they were), kfx-corpus 4/4,
+  kc-steps `--edits --marks-check` 0 wrong, models 0 wrong.

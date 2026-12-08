@@ -1268,13 +1268,14 @@
                 (deps-filled! b (i64+ readers-at (i64* 16 jr)) rs9)
                 (recs-filled! b (i64+ at 64) deps-at (i64+ j (size ds)) (cdr rs) (cdr kbs) (i64+ ko (bytes-count (car kbs))) readers-at (i64+ jr (size rs9))))))))))
 (define-rec
-  (ix-filled! (poly ((w region)) (subr (maxeff bw (write w)) ((bytevectorof w) i64 (listof (tupleof i64 i64) acyclic)) unit))
-    (lambda (b at es)
-      (if (null? es)
+  (ix-filled! (poly ((w region)) (subr (maxeff bw (write w) (read @q)) ((bytevectorof w) i64 (flatarrayof i64 @q) i64) unit))
+    (lambda (b at a i)
+      "The index's entries from `at`, `a`'s from entry `i`."
+      (if (i64>= (i64* 2 i) (flatarray-length-i64 a))
           #u
-          (begin (b-s64-set! b at (extract (car es) 1))
-                 (b-u32-set! b (i64+ at 8) (extract (car es) 2))
-                 (ix-filled! b (i64+ at 16) (cdr es)))))))
+          (begin (b-s64-set! b at (flatarray-ref-i64 a (i64* 2 i)))
+                 (b-u32-set! b (i64+ at 8) (flatarray-ref-i64 a (i64+ (i64* 2 i) 1)))
+                 (ix-filled! b (i64+ at 16) a (i64+ i 1)))))))
 (define-rec
   (frecs-filled! (poly ((w region)) (subr (maxeff bw (write w)) ((bytevectorof w) i64 i64 (listof dbytes acyclic)) unit))
     (lambda (b at off fs)
@@ -3277,33 +3278,77 @@
       "Those of `is` with a node, in order."
       (if (null? is) (reverse acc) (ids-had d (cdr is) (if (null? (db-node-at d (car is))) acc (cons (car is) acc)))))))
 
+"Sorting in place, a flat array of `i64`s (C759): element `i` its words
+ `s*i` to `s*i+s-1`, ordered by its first. A heapsort, so that a sort
+ makes nothing but its array: the list merge sorts it replaces kept most
+ of what they made across the minor collections they ran through
+ (C758)."
 (define-rec
-  (zip-pairs (subr kfx ((listof i64 acyclic) (listof i64 acyclic) (listof (tupleof i64 i64) acyclic)) (listof (tupleof i64 i64) acyclic))
-    (lambda (a b acc) (if (or (null? a) (null? b)) (reverse acc) (zip-pairs (cdr a) (cdr b) (cons (tuple (car a) (car b)) acc))))))
+  (fa-swapped! (subr (maxeff kfx (read @q) (write @q)) ((flatarrayof i64 @q) i64 i64 i64 i64) unit)
+    (lambda (a s i j k)
+      "Words `k` on of elements `i` and `j` swapped."
+      (if (i64= k s)
+          #u
+          (let ((x (flatarray-ref-i64 a (i64+ (i64* s i) k))))
+            (begin (flatarray-set-i64! a (i64+ (i64* s i) k) (flatarray-ref-i64 a (i64+ (i64* s j) k)))
+                   (flatarray-set-i64! a (i64+ (i64* s j) k) x)
+                   (fa-swapped! a s i j (i64+ k 1))))))))
 
 (define-rec
-  (pairs-split (subr kfx ((listof (tupleof i64 i64) acyclic) (listof (tupleof i64 i64) acyclic) (listof (tupleof i64 i64) acyclic))
-                     (tupleof (listof (tupleof i64 i64) acyclic) (listof (tupleof i64 i64) acyclic)))
-    (lambda (xs a b) (if (null? xs) (tuple a b) (pairs-split (cdr xs) b (cons (car xs) a)))))
-  (pairs-merged (subr kfx ((listof (tupleof i64 i64) acyclic) (listof (tupleof i64 i64) acyclic) (listof (tupleof i64 i64) acyclic)) (listof (tupleof i64 i64) acyclic))
-    (lambda (a b acc)
-      (cond ((null? a) (onto (reverse acc) b))
-            ((null? b) (onto (reverse acc) a))
-            ((i64<= (extract (car a) 1) (extract (car b) 1)) (pairs-merged (cdr a) b (cons (car a) acc)))
-            (else (pairs-merged a (cdr b) (cons (car b) acc))))))
-  (pairs-sorted (subr kfx ((listof (tupleof i64 i64) acyclic)) (listof (tupleof i64 i64) acyclic))
-    (lambda (xs)
-      "`xs` by their firsts, ascending."
-      (if (or (null? xs) (null? (cdr xs)))
-          xs
-          (let ((h (pairs-split xs nil nil)))
-            (pairs-merged (pairs-sorted (extract h 1)) (pairs-sorted (extract h 2)) nil))))))
+  (fa-sifted! (subr (maxeff kfx (read @q) (write @q)) ((flatarrayof i64 @q) i64 i64 i64) unit)
+    (lambda (a s i n)
+      "Element `i` sifted down the heap of the first `n`."
+      (let ((c (i64+ (i64* 2 i) 1)))
+        (if (i64>= c n)
+            #u
+            (let ((m (if (and (i64< (i64+ c 1) n)
+                              (i64< (flatarray-ref-i64 a (i64* s c)) (flatarray-ref-i64 a (i64* s (i64+ c 1)))))
+                         (i64+ c 1)
+                         c)))
+              (if (i64< (flatarray-ref-i64 a (i64* s i)) (flatarray-ref-i64 a (i64* s m)))
+                  (begin (fa-swapped! a s i m 0) (fa-sifted! a s m n))
+                  #u)))))))
 
 (define-rec
-  (ids-hashes (subr qe (db (listof i64 acyclic) (listof i64 acyclic)) (listof i64 acyclic))
-    (lambda (d is acc)
-      "The hashes of the keys of `is`'s nodes (`key-hash`), in order."
-      (if (null? is) (reverse acc) (ids-hashes d (cdr is) (cons (key-hash (key-text (node-key (car (db-node-at d (car is)))))) acc))))))
+  (fa-heaped! (subr (maxeff kfx (read @q) (write @q)) ((flatarrayof i64 @q) i64 i64 i64) unit)
+    (lambda (a s i n)
+      "Elements `i` down to 0 sifted: the first `n` a heap."
+      (if (i64< i 0) #u (begin (fa-sifted! a s i n) (fa-heaped! a s (i64- i 1) n))))))
+
+(define-rec
+  (fa-drained! (subr (maxeff kfx (read @q) (write @q)) ((flatarrayof i64 @q) i64 i64) unit)
+    (lambda (a s n)
+      "The heap of the first `n` drained, its greatest last."
+      (if (i64<= n 1)
+          #u
+          (begin (fa-swapped! a s 0 (i64- n 1) 0)
+                 (fa-sifted! a s 0 (i64- n 1))
+                 (fa-drained! a s (i64- n 1)))))))
+
+(define fa-sorted! (subr (maxeff kfx (read @q) (write @q)) ((flatarrayof i64 @q) i64 i64) unit)
+  (lambda (a s n)
+    "The first `n` elements of `a`, of `s` words each, ascending by their first."
+    (begin (fa-heaped! a s (i64- (i64-quotient n 2) 1) n) (fa-drained! a s n))))
+
+(define-rec
+  (index-filled! (subr qe (db (flatarrayof i64 @q) i64 (listof i64 acyclic) (listof rec9 acyclic)) unit)
+    (lambda (d a i is rs)
+      "From element `i` of `a`, each of `is` and `rs` in step: its node's
+       key's hash (`key-hash`) and its record's place."
+      (if (or (null? is) (null? rs))
+          #u
+          (begin (flatarray-set-i64! a (i64* 2 i) (key-hash (key-text (node-key (car (db-node-at d (car is)))))))
+                 (flatarray-set-i64! a (i64+ (i64* 2 i) 1) (tagcase (car rs) (rec9 (p fl v c f vo vl kt ds rs9) p)))
+                 (index-filled! d a (i64+ i 1) (cdr is) (cdr rs)))))))
+
+"A segment's index (kayak-db 8): the hashes of the keys of `is`'s nodes,
+ each with the place of its record of `rs`, in step, by hash ascending; a
+ flat array, two words an entry."
+(define seg-index-of (subr qe (db (listof i64 acyclic) (listof rec9 acyclic)) (flatarrayof i64 @q))
+  (lambda (d is rs)
+    (let* ((n (if (i64< (size is) (size rs)) (size is) (size rs)))
+           (a (the (flatarrayof i64 @q) (make-flatarray-i64 (i64* 2 n) 0))))
+      (begin (index-filled! d a 0 is rs) (fa-sorted! a 2 n) a))))
 
 (define-rec
   (texts-bytes (subr qe ((listof string acyclic)) (listof dbytes acyclic))
@@ -3312,10 +3357,9 @@
 "A segment's bytes (kayak-db 9, `db-binary.md`): its first line `head`;
  its directory; its values (`payload`, in order); its records' keys'
  texts; the other groups' keys its records read (`frecs`, by label); its
- records (`rs`, by place); their reads; its index, `hashes` the records'
- keys', in their order."
-(define segment-bytes (subr qe (string (listof dbytes acyclic) (listof rec9 acyclic) (listof string acyclic) (listof i64 acyclic)) dbytes)
-  (lambda (head payload rs frecs hashes)
+ records (`rs`, by place); their reads; its index (`index-of`)."
+(define segment-bytes (subr qe (string (listof dbytes acyclic) (listof rec9 acyclic) (listof string acyclic) (flatarrayof i64 @q)) dbytes)
+  (lambda (head payload rs frecs index)
     (let* ((hb (db-text-bytes head))
            (kbs (texts-bytes (map (lambda ((r rec9)) (tagcase r (rec9 (p fl v c f vo vl kt ds rs9) kt))) rs)))
            (fbs (texts-bytes frecs))
@@ -3348,8 +3392,7 @@
         (frecs-filled! b (i64+ reads-at 4) 0 fbs)
         (bytes-copied! b (i64+ (i64+ reads-at 4) (i64* 8 (size frecs))) fbs)
         (recs-filled! b records-at deps-at 0 rs kbs 0 readers-at 0)
-        (ix-filled! b index-at
-                    (pairs-sorted (zip-pairs hashes (map (lambda ((r rec9)) (tagcase r (rec9 (p fl v c f vo vl kt ds rs9) p))) rs) nil)))
+        (ix-filled! b index-at index 0)
         b)))))))
 
 "How long a shard's chain grows, its whole and its deltas, before a save
@@ -3361,22 +3404,35 @@
     (lambda (x xs) (cond ((null? xs) #f) ((i64= (car xs) x) #t) (else (i64-member? x (cdr xs)))))))
 
 (define-rec
-  (ids-split (subr kfx ((listof i64 acyclic) (listof i64 acyclic) (listof i64 acyclic)) (tupleof (listof i64 acyclic) (listof i64 acyclic)))
-    (lambda (xs a b) (if (null? xs) (tuple a b) (ids-split (cdr xs) b (cons (car xs) a)))))
   (ids-merged (subr kfx ((listof i64 acyclic) (listof i64 acyclic) (listof i64 acyclic)) (listof i64 acyclic))
     (lambda (a b acc)
       (cond ((null? a) (onto (reverse acc) b))
             ((null? b) (onto (reverse acc) a))
             ((i64= (car a) (car b)) (ids-merged (cdr a) b acc))
             ((i64< (car a) (car b)) (ids-merged (cdr a) b (cons (car a) acc)))
-            (else (ids-merged a (cdr b) (cons (car b) acc))))))
-  (ids-sorted (subr kfx ((listof i64 acyclic)) (listof i64 acyclic))
-    (lambda (xs)
-      "`xs` ascending, each once (a merge sort: a run may put thousands)."
-      (if (or (null? xs) (null? (cdr xs)))
-          xs
-          (let ((h (ids-split xs nil nil)))
-            (ids-merged (ids-sorted (extract h 1)) (ids-sorted (extract h 2)) nil))))))
+            (else (ids-merged a (cdr b) (cons (car b) acc)))))))
+
+(define-rec
+  (fa-put! (subr (maxeff kfx (write @q)) ((flatarrayof i64 @q) i64 (listof i64 acyclic)) unit)
+    (lambda (a i xs) (if (null? xs) #u (begin (flatarray-set-i64! a i (car xs)) (fa-put! a (i64+ i 1) (cdr xs)))))))
+
+(define-rec
+  (fa-distinct (subr (maxeff kfx (read @q)) ((flatarrayof i64 @q) i64 (listof i64 acyclic)) (listof i64 acyclic))
+    (lambda (a i acc)
+      "`a`'s elements `i` down to 0, sorted, onto `acc`, each once."
+      (if (i64< i 0)
+          acc
+          (let ((x (flatarray-ref-i64 a i)))
+            (fa-distinct a (i64- i 1) (if (and (not (null? acc)) (i64= (car acc) x)) acc (cons x acc))))))))
+
+(define ids-sorted (subr qe ((listof i64 acyclic)) (listof i64 acyclic))
+  (lambda (xs)
+    "`xs` ascending, each once (a run may put thousands): sorted in a flat
+     array (C759)."
+    (if (or (null? xs) (null? (cdr xs)))
+        xs
+        (let* ((n (size xs)) (a (the (flatarrayof i64 @q) (make-flatarray-i64 n 0))))
+          (begin (fa-put! a 0 xs) (fa-sorted! a 1 n) (fa-distinct a (i64- n 1) nil))))))
 
 "The nodes of shard `n` put since read or saved (`touched`), ascending,
  each once."
@@ -3456,13 +3512,14 @@
                                ;; Its nodes' places and keys' hashes, as its records'
                                ;; order (kayak-db 8's index).
                                (had (ids-had d is nil))
+                               (rrs (reverse recs))
                                (t (segment-bytes
                                     (string-list-append
                                       (list shard-head (i64->string next) " " (i64->string at) (if delta " delta" " whole")
                                             (string-list-append (map (lambda ((x string)) (string-append " " x)) (append vs (if delta (if merge (cons whole-file (map (lambda ((x string)) (string-append "x" x)) olds)) ch) old))))
                                             ")\n"))
-                                    (reverse payload) (reverse recs) (reverse frecs)
-                                    (ids-hashes d had nil)))
+                                    (reverse payload) rrs (reverse frecs)
+                                    (seg-index-of d had rrs)))
                                ;; A merge's values kept: its whole's and its own;
                                ;; the old deltas' others not named again.
                                (wvals (if merge (filter (lambda ((x string)) (db-prefix? x "v")) (shard-names text)) nil))
