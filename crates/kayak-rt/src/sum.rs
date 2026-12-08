@@ -98,6 +98,16 @@ impl crate::Visit for SymObj {
     }
 }
 
+/// A sum's tag word's name, if it is a symbol's (the census by kind,
+/// `kayak_heap::origins`, C758).
+pub fn tag_name_of_word(w: u64) -> Option<String> {
+    if w & 7 != 4 {
+        return None;
+    }
+    let w = HeapWord::object_at(std::ptr::with_exposed_provenance((w & !7) as usize));
+    (w.kind() == Some(KIND_SYMBOL)).then(|| Symbol::of_word(w).name().text())
+}
+
 /// `symbol` (C504): one word, to Fixpt's symbol (kind 2, frozen: its
 /// name, its hash, its place, −1), as a tag's (C499). A quoted one made as
 /// rustc builds (`sym_lit!`), one of each in each crate; `string->symbol`'s

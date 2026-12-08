@@ -1401,6 +1401,13 @@ impl Mark<'_> {
         let n = self.view.extent_of(s, end);
         if crate::origins::on() {
             crate::origins::moved(s, n, self.minor);
+            // By kind (C758): each object of the allocation, from where
+            // the one before it ended.
+            let (minor, mut at) = (self.minor, s);
+            each_object(&self.view, s, |o| {
+                crate::origins::moved_object(s, o.pair, o.id, o.fields, (o.end - at) / 8, minor);
+                at = o.end;
+            });
         }
         let to = space::words(n);
         // SAFETY: `n` words of the allocation, read whole into `n` new

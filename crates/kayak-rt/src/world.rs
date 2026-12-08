@@ -1127,6 +1127,8 @@ static GIVEN_ARGS: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new()
 
 pub fn set_args(args: Vec<String>) {
     let _ = GIVEN_ARGS.set(args);
+    // A sum's tag named for the census by kind (C758).
+    kayak_heap::origins::set_tag_namer(crate::sum::tag_name_of_word);
 }
 
 /// The program's arguments: what follows the program's name, or what its

@@ -1,7 +1,7 @@
 """The survivors' census by origin (C692): what collections move, by
 where it was made.
 
-usage: KAYAK_GC_ORIGINS=FILE PROGRAM ...; python3 -I scripts/gc-origins.py FILE [--depth N] [--top N]
+usage: KAYAK_GC_ORIGINS=FILE PROGRAM ...; python3 -I scripts/gc-origins.py FILE [--depth N] [--top N] [--kinds REGEX]
 
 FILE is what kayak-heap's `origins` writes at a process's exit (appended,
 a process after another): each stack that took a page (its return
@@ -11,6 +11,9 @@ the program's own (not kayak-rt's, kayak-heap's, Rust's library's, nor a
 list's `map`), and those sharing a name summed: pages made (in MB),
 moved by minors and majors (MB), and the share of what it made that
 minors moved. Origin "(to-space)" is a collection's own pages.
+
+With --kinds REGEX (C758): what minors moved from the origins whose name
+REGEX matches, by kind, fields and a sum's tag, in MB and objects.
 """
 
 import argparse
@@ -33,10 +36,13 @@ def main():
     ap.add_argument("census")
     ap.add_argument("--depth", type=int, default=2)
     ap.add_argument("--top", type=int, default=30)
+    ap.add_argument("--kinds", help="by kind, of the origins this matches")
     a = ap.parse_args()
     rows = collections.defaultdict(lambda: [0, 0, 0])
     maps = []
     names = {}
+    ids = []
+    kinds = collections.defaultdict(lambda: [0, 0])
 
     def name(ret):
         if ret not in names:
@@ -54,7 +60,7 @@ def main():
         if not p:
             continue
         if p[0] == "process":
-            maps, names = [], {}
+            maps, names, ids = [], {}, []
         elif p[0] == "map":
             lo, hi = (int(x, 16) for x in p[1].split("-"))
             maps.append((lo, hi, int(p[3], 16), p[6] if len(p) > 6 else ""))
@@ -67,10 +73,23 @@ def main():
                 own = [re.sub(r"::h[0-9a-f]{16}$", "", name(r)) for r in rets]
                 own = [n.replace("kc::kc::", "") for n in own if not SKIP.search(n)]
                 key = " < ".join(own[: a.depth]) or "(runtime)"
+            ids.append(key)
             r = rows[key]
             r[0] += pages
             r[1] += minor
             r[2] += major
+        elif p[0] == "okind" and a.kinds:
+            if re.search(a.kinds, ids[int(p[1])]):
+                k = kinds[(p[2], p[3], p[4])]
+                k[0] += int(p[5])
+                k[1] += int(p[6])
+    if a.kinds:
+        total = sum(k[1] for k in kinds.values())
+        print(f"moved by minors from origins matching {a.kinds!r}: {total * 8 / 1e6:.2f} MB")
+        print(f"{'MB':>7} {'share':>5} {'objects':>9}  kind fields tag")
+        for (kind, n, tag), (c, w) in sorted(kinds.items(), key=lambda kv: -kv[1][1])[: a.top]:
+            print(f"{w * 8 / 1e6:7.2f} {100 * w / max(total, 1):4.0f}% {c:9}  {kind} {n} {tag}")
+        return
     total = [sum(r[i] for r in rows.values()) for i in range(3)]
     print(f"made {total[0] * PAGE_MB:.1f} MB; moved by minors {total[1] * 8 / 1e6:.1f} MB, by majors {total[2] * 8 / 1e6:.1f} MB")
     print(f"{'made MB':>8} {'minor MB':>8} {'major MB':>8} {'kept':>5}  origin")

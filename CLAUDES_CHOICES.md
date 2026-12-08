@@ -24280,3 +24280,29 @@ are now mappings by node number (C755, C756): `(mapping i64 pentry @q)`,
   one worker writes 1033, its two waiters' sends in the other order,
   admissible (C657, C667); kc-steps admits it (`ADMITTED_AT_MANY`), and now
   gc-stress's `tasks_program` too. Not again in 20 runs of this build.
+
+## C758. The survivors' census by kind, and by kind for each origin (2026-12-07)
+
+The user, of what drives collection's cost (survivors, not allocation):
+"Run the census"; then, of the save's share, "do that census".
+- **`KAYAK_GC_ORIGINS`** (C692's) also counts each object a collection
+  moves by its kind, its count of fields and a sum's tag (named by
+  kayak-rt's `sum::tag_name_of_word`, registered in `set_args`), and,
+  for minors, the same by its page's origin. `scripts/gc-origins.py
+  --kinds REGEX`: what minors moved from the origins REGEX matches, by
+  kind. Off, as before, one `OnceLock` read.
+- **Found** (cold macros-300, `kc build`; 14.3 M words moved by 92
+  minors): products 37%, sums 21% (`num`, `lst`, `pentry`, `sym`, `str`
+  first), pairs 19%, strings 11%, bignums 10%; the heap mappings, the
+  module state and the other bloblets under 0.3%. By origin, the save
+  ~22% of what minors moved: its sorts (`pairs-sorted`, `ids-sorted`,
+  list merge sorts, 60–97% of what they make kept as they run) 14.2 MB,
+  pairs, 3-field tuples and the 64-bit hashes' bignums; `shards-saved`
+  12.5 MB (pairs, tuples, bignums, then each saved node's records);
+  `deps-made` 5.4 MB.
+- **Not taken again**: C745's fingerprints by halves (no speed: the
+  bignums alone are not the cost). Next: the save's sorts over flat
+  arrays of `i64`, in place, measured on an `exp/` branch. No sort
+  primitive asked of FX-26: the cost is allocation, not comparison; a
+  general `sort` belongs to the prelude Fixpt's fx26.md says `map` and
+  `fold` wait on.
