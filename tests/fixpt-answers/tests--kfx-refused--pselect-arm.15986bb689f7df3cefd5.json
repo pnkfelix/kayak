@@ -55,11 +55,11 @@
 ""
 ],
 "err": [
-"fixpt: <tmp>/stage0.fx:66:44: a `pselect` arm is `((icell-get i-cell) name body …)`, `((receive mailbox) name body …)`, `((sleep-until time) name body …)`, `((read-byte) name body …)`, `((process-output process) name body …)`, `((process-exit process) name body …)` or `((process-news) name body …)`",
+"fixpt: <tmp>/stage0.fx:66:44: a `pselect` arm is `((icell-get i-cell) name body …)`, `((receive mailbox) name body …)`, `((sleep-until time) name body …)`, `((read-byte) name body …)`, `((process-output process) name body …)`, `((process-exit process) name body …)`, `((process-news) name body …)`, `((socket-read socket) name body …)` or `((accept listener) name body …)`",
 ""
 ],
 "by": [
-"x86_64-linux@91d966ccc4627f4ab384ac8bd9d4fe06be3582b7"
+"x86_64-linux@5a102d2d7b4370fbd5d49aab61dbb772dbf6a14f"
 ]
 }
 ]

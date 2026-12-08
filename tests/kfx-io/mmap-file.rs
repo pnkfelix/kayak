@@ -4,7 +4,7 @@ use kayak_rt::*;
 
 const _: () = kayak_rt::tags_apart_from_runtime(&["none", "some"]);
 
-// `mmap-file` (Fixpt's 91d966cc, its TODO §337, 2; C689), as Fixpt's
+// `mmap-file` (Fixpt's 91d966cc, its TODO §337, 2; C689; its `(full unit)` arm 7e76ca11, C762), as Fixpt's
 // `fixpt-cli/tests/programs/mmap-file.fx`: a file as frozen bytes, mapped
 // where it is large enough (byte `i` is `7i mod 251`, 200,003 of them),
 // read where not ("héllo"); a directory and a missing file, failures.
@@ -33,6 +33,9 @@ pub fn large(p: Str) -> Int {
         } else {
             int_lit(1)
         }
+    } else if tag_ == const { kayak_rt::tag_hash("full") } {
+        let u: () = kayak_rt::sum_payload::<()>(tagcase_);
+        int_lit(1)
     } else if tag_ == const { kayak_rt::tag_hash("failed") } {
         let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
         int_lit(1)
@@ -57,6 +60,9 @@ pub fn small(p: Str) -> Int {
             let k: Int = kayak_rt::sum_payload::<Int>(tagcase_);
             int_lit(2)
         } else { unreachable!() }
+    } else if tag_ == const { kayak_rt::tag_hash("full") } {
+        let u: () = kayak_rt::sum_payload::<()>(tagcase_);
+        int_lit(2)
     } else if tag_ == const { kayak_rt::tag_hash("failed") } {
         let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
         int_lit(2)
@@ -70,6 +76,9 @@ pub fn fails(p: Str, bit: Int) -> Int {
     if tag_ == const { kayak_rt::tag_hash("data") } {
         let b: Bytes = kayak_rt::sum_payload::<Bytes>(tagcase_);
         bit
+    } else if tag_ == const { kayak_rt::tag_hash("full") } {
+        let u: () = kayak_rt::sum_payload::<()>(tagcase_);
+        bit
     } else if tag_ == const { kayak_rt::tag_hash("failed") } {
         let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
         int_lit(0)
@@ -77,13 +86,15 @@ pub fn fails(p: Str, bit: Int) -> Int {
 }
 
 // A slice of the large file, its whole no longer held: kept by the slice.
-#[inline]
 pub fn kept(p: Str) -> kayak_rt::Sum {
     let tagcase_ = mmap_file(p);
     let tag_ = kayak_rt::sum_tag(tagcase_);
     if tag_ == const { kayak_rt::tag_hash("data") } {
         let b: Bytes = kayak_rt::sum_payload::<Bytes>(tagcase_);
         kayak_rt::sum_tagged::<Bytes>(kayak_rt::tag_lit!("some"), bytes_slice(b, int_lit(199990), int_lit(200003)))
+    } else if tag_ == const { kayak_rt::tag_hash("full") } {
+        let u: () = kayak_rt::sum_payload::<()>(tagcase_);
+        kayak_rt::sum_tagged::<()>(kayak_rt::tag_lit!("none"), ())
     } else if tag_ == const { kayak_rt::tag_hash("failed") } {
         let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
         kayak_rt::sum_tagged::<()>(kayak_rt::tag_lit!("none"), ())

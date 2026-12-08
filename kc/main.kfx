@@ -136,6 +136,9 @@
           ;; segment's tables and the records asked for.
           (tagcase (mmap-file path)
             (data b b)
+            ;; No room left to map it in (Fixpt's 7e76ca11, C762): kayak-rt
+            ;; maps into its heap's own large objects, never full.
+            (full u (bytes-none))
             (failed e (bytes-none)))))
 
       (define write-bytes-unflushed (subr qe (string dbytes) unit)

@@ -4204,7 +4204,7 @@ pub fn conversion_of(v: kayak_rt::data::DataAt<'static, Cv>, g: Str) -> Str {
 
 // A `define-generative`'s usage, and its refusals' messages below, as Fixpt's
 // `parser-forms.fx` says them (`generative-conversions`, `gen-named`).
-// fixpt-source: crates/fixpt-fx26/src/parser-forms.fx@3d3fb59
+// fixpt-source: crates/fixpt-fx26/src/parser-forms.fx@5a102d2
 #[inline]
 pub fn generative_usage() -> Str {
     str_lit!("`(define-generative name type #:seal name #:unseal name)`, or `(define-generative (name (param kind) …) type …)`")
@@ -8769,6 +8769,11 @@ pub fn parse_type(mut v: kayak_rt::data::DataAt<'static, Cv>, mut tvars: Strings
             } else if string_eq_p(s, str_lit!("keyword")) {
                 return ty_data(s, nil::<kayak_rt::data::DataAt<'static, Ty>>());
             } else if string_eq_p(s, str_lit!("utf8")) {
+                return ty_data(s, nil::<kayak_rt::data::DataAt<'static, Ty>>());
+            } else if ((string_eq_p(s, str_lit!("socket")) || string_eq_p(s, str_lit!("listener"))) && not(dt_named_p(s, cv_dts(v))) && null_p(find_alias(s, cv_aliases(v)))) {
+                // Fixpt's generative `socket` and `listener` (49c24454; C762), of no
+                // parameters: the scheduler module's socket events are typed by
+                // them. Their representation `reps.kfx`'s; the sockets not carried.
                 return ty_data(s, nil::<kayak_rt::data::DataAt<'static, Ty>>());
             } else if (string_eq_p(s, str_lit!("bytevector")) && not(dt_named_p(s, cv_dts(v))) && null_p(find_alias(s, cv_aliases(v)))) {
                 // `(bytevectorof const)` (Fixpt c5b5991; C527): frozen bytes; a

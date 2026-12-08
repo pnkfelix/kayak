@@ -123,7 +123,7 @@ pub fn symbol_to_string(s: Symbol) -> Str {
 
 // Ported from Fixpt (C121; scripts/fixpt-drift.py), the hashes
 // themselves `kayak_heap::text`'s since C536:
-// fixpt-source: crates/fixpt-heap/src/heap.rs@91d966c
+// fixpt-source: crates/fixpt-heap/src/heap.rs@5a102d2
 
 /// FX-26's `symbol-name-hash`, as Fixpt computes it (`symbol_hash_of`):
 /// FNV-1a of the name's bytes, its sign bit cleared, as a fixnum of 61

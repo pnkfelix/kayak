@@ -1,0 +1,26 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--machine",
+"fx-cells-rsinterp",
+"check",
+"--reps",
+"stubs.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+""
+],
+"err": [
+"fixpt: <programs>/made-code-arm64/stubs.fx:36:3: `define-convention`: the `code` clause is not this implementation's: (code (runs-at reference plus (state delta)) (field-k-before-code 8))",
+""
+],
+"by": [
+"x86_64-linux@5a102d2d7b4370fbd5d49aab61dbb772dbf6a14f"
+]
+}
+]
+}

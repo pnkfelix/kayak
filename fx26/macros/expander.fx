@@ -13,38 +13,38 @@
  one host's asker's effect (C449, `ASKS`), which answers a
  procedural macro's transformer's request: expander.fx the
  engine's, expander-kc.fx kc's.
- fixpt-source: crates/fixpt-fx26/src/eager-reader-types.fx@91d966c
- fixpt-source: crates/fixpt-fx26/src/syn.fx@91d966c
- fixpt-source: crates/fixpt-fx26/src/parser-types.fx@91d966c
- fixpt-source: crates/fixpt-fx26/src/parser-loads.fx@91d966c
- fixpt-source: crates/fixpt-fx26/src/parser.fx@91d966c
- fixpt-source: crates/fixpt-fx26/src/macros-kernel.fx@91d966c
- fixpt-source: crates/fixpt-fx26/src/macros-syntax.fx@91d966c
- fixpt-source: crates/fixpt-fx26/src/macros-types.fx@91d966c
- fixpt-source: crates/fixpt-fx26/src/macros-env-types.fx@91d966c
- fixpt-source: crates/fixpt-fx26/src/macros-env-indexed.fx@91d966c
- fixpt-source: crates/fixpt-fx26/src/macros-nodes.fx@91d966c
- fixpt-source: crates/fixpt-fx26/src/macros-align.fx@91d966c
- fixpt-source: crates/fixpt-fx26/src/macros-scopes.fx@91d966c
- fixpt-source: crates/fixpt-fx26/src/macros-match.fx@91d966c
- fixpt-source: crates/fixpt-fx26/src/macros-exports.fx@91d966c
- fixpt-source: crates/fixpt-fx26/src/macros-facts.fx@91d966c
- fixpt-source: crates/fixpt-fx26/src/macros-files.fx@91d966c
- fixpt-source: crates/fixpt-fx26/src/macros-infer.fx@91d966c
- fixpt-source: crates/fixpt-fx26/src/macros-show.fx@91d966c
- fixpt-source: crates/fixpt-fx26/src/macros-shown.fx@91d966c
- fixpt-source: crates/fixpt-fx26/src/macros-solve.fx@91d966c
- fixpt-source: crates/fixpt-fx26/src/macros-fresh.fx@91d966c
- fixpt-source: crates/fixpt-fx26/src/macros-contracts.fx@91d966c
- fixpt-source: crates/fixpt-fx26/src/macros-written.fx@91d966c
- fixpt-source: crates/fixpt-fx26/src/macros-procedural.fx@91d966c
- fixpt-source: crates/fixpt-fx26/src/macros.fx@91d966c
- fixpt-source: crates/fixpt-fx26/src/macros-templates.fx@91d966c
- fixpt-source: crates/fixpt-fx26/src/macros-imports.fx@91d966c
- fixpt-source: crates/fixpt-fx26/src/macros-walk.fx@91d966c
- fixpt-source: crates/fixpt-fx26/src/macros-tree.fx@91d966c
- fixpt-source: crates/fixpt-fx26/src/macros-shaper.fx@91d966c
- fixpt-source: crates/fixpt-fx26/src/macros-shapes.fx@91d966c"
+ fixpt-source: crates/fixpt-fx26/src/eager-reader-types.fx@5a102d2
+ fixpt-source: crates/fixpt-fx26/src/syn.fx@5a102d2
+ fixpt-source: crates/fixpt-fx26/src/parser-types.fx@5a102d2
+ fixpt-source: crates/fixpt-fx26/src/parser-loads.fx@5a102d2
+ fixpt-source: crates/fixpt-fx26/src/parser.fx@5a102d2
+ fixpt-source: crates/fixpt-fx26/src/macros-kernel.fx@5a102d2
+ fixpt-source: crates/fixpt-fx26/src/macros-syntax.fx@5a102d2
+ fixpt-source: crates/fixpt-fx26/src/macros-types.fx@5a102d2
+ fixpt-source: crates/fixpt-fx26/src/macros-env-types.fx@5a102d2
+ fixpt-source: crates/fixpt-fx26/src/macros-env-indexed.fx@5a102d2
+ fixpt-source: crates/fixpt-fx26/src/macros-nodes.fx@5a102d2
+ fixpt-source: crates/fixpt-fx26/src/macros-align.fx@5a102d2
+ fixpt-source: crates/fixpt-fx26/src/macros-scopes.fx@5a102d2
+ fixpt-source: crates/fixpt-fx26/src/macros-match.fx@5a102d2
+ fixpt-source: crates/fixpt-fx26/src/macros-exports.fx@5a102d2
+ fixpt-source: crates/fixpt-fx26/src/macros-facts.fx@5a102d2
+ fixpt-source: crates/fixpt-fx26/src/macros-files.fx@5a102d2
+ fixpt-source: crates/fixpt-fx26/src/macros-infer.fx@5a102d2
+ fixpt-source: crates/fixpt-fx26/src/macros-show.fx@5a102d2
+ fixpt-source: crates/fixpt-fx26/src/macros-shown.fx@5a102d2
+ fixpt-source: crates/fixpt-fx26/src/macros-solve.fx@5a102d2
+ fixpt-source: crates/fixpt-fx26/src/macros-fresh.fx@5a102d2
+ fixpt-source: crates/fixpt-fx26/src/macros-contracts.fx@5a102d2
+ fixpt-source: crates/fixpt-fx26/src/macros-written.fx@5a102d2
+ fixpt-source: crates/fixpt-fx26/src/macros-procedural.fx@5a102d2
+ fixpt-source: crates/fixpt-fx26/src/macros.fx@5a102d2
+ fixpt-source: crates/fixpt-fx26/src/macros-templates.fx@5a102d2
+ fixpt-source: crates/fixpt-fx26/src/macros-imports.fx@5a102d2
+ fixpt-source: crates/fixpt-fx26/src/macros-walk.fx@5a102d2
+ fixpt-source: crates/fixpt-fx26/src/macros-tree.fx@5a102d2
+ fixpt-source: crates/fixpt-fx26/src/macros-shaper.fx@5a102d2
+ fixpt-source: crates/fixpt-fx26/src/macros-shapes.fx@5a102d2"
 (include (load-module "expander-types.fx"))
 
 "macros-shim.kfx: what Fixpt's expander, made KFX (fx26/macros/,
@@ -609,7 +609,14 @@
     (form eqv? (expr expr))
     (form data->bytes (desc expr))
     (form bytes->data (desc expr))
+    (form mapping->file (desc desc expr expr))
+    (form mmap-mapping-file (desc desc expr))
+    (form mmap-mapping-store (desc desc expr))
+    (form mapping-store-add! (desc desc expr expr expr))
+    (form mapping-store-merge! (desc desc expr))
+    (form mapping-store-commit! (desc desc expr expr expr))
     (form mapping-update! (expr expr expr expr))
+    (form placing-in (expr expr))
     (form session-commit! (expr expr expr))
     (form syscall-available? (data))
     (form send (expr expr))
@@ -691,10 +698,12 @@
     load-module import define-datatype make-bloblet bloblet-ref bloblet-set! bloblet-freeze
     bloblet-byte bloblet-set-byte! bloblet-bytes rmake-bloblet dlambda => blobref-at blobref+
     blobref-owner blobref-offset blobref-get blobref-set! blobref-index blobref-length
-    blobref-variant! vlambda stage session-check session-commit! typecase reify-type reify-effect
-    reify-region confirm-length confirm-nat convention extend load-input quasiquote letregion
-    letfreeze spawn spawn-monitored send receive self par race attempt attempt-within pselect
-    icell-get icell-put! acyclic identity-of eqv? mapping-update! data->bytes bytes->data)))
+    blobref-variant! placing-in vlambda stage session-check session-commit! typecase reify-type
+    reify-effect reify-region confirm-length confirm-nat convention extend load-input quasiquote
+    letregion letfreeze spawn spawn-monitored send receive self par race attempt attempt-within
+    pselect icell-get icell-put! acyclic identity-of eqv? mapping-update! data->bytes bytes->data
+    mapping->file mmap-mapping-file mmap-mapping-store mapping-store-add! mapping-store-merge!
+    mapping-store-commit!)))
 ;; The words of descriptions (`typed-macros.md`, "Decided: a template's free
 ;; description names, one qualified name each"), which a template's
 ;; descriptions write as they are, not the top level's: the heads of the

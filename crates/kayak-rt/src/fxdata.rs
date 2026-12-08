@@ -20,7 +20,7 @@
 //! each part made at its type; a reference back to a part is that part's
 //! bytes read again, at the type where it is read.
 //!
-//! fixpt-source: crates/fixpt-runtime/src/data.rs@91d966c
+//! fixpt-source: crates/fixpt-runtime/src/data.rs@5a102d2
 
 use crate::value::Value;
 use crate::{HeapWord, Int, Sum, Symbol};

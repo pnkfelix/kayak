@@ -494,9 +494,10 @@ pub mod made__load__0__expander_kc {
         DatumLayout(Int),
         DatumArray(Int, Int),
         DatumFits(Int),
+        DatumInHeap(),
     }
 
-    impl kayak_rt::data::Variant<4> for KDatum {
+    impl kayak_rt::data::Variant<5> for KDatum {
         type Fields = (Int,);
         #[inline(always)]
         fn tag() -> &'static kayak_rt::SymObj {
@@ -508,15 +509,15 @@ pub mod made__load__0__expander_kc {
     impl KDatum {
         #[inline(always)]
         pub fn __is_DatumField(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
-            w.is::<4>()
+            w.is::<5>()
         }
         #[inline(always)]
-        pub fn __DatumField(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<4>>::Fields {
-            w.fields::<4>()
+        pub fn __DatumField(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<5>>::Fields {
+            w.fields::<5>()
         }
     }
 
-    impl kayak_rt::data::Variant<3> for KDatum {
+    impl kayak_rt::data::Variant<4> for KDatum {
         type Fields = (Int,);
         #[inline(always)]
         fn tag() -> &'static kayak_rt::SymObj {
@@ -528,15 +529,15 @@ pub mod made__load__0__expander_kc {
     impl KDatum {
         #[inline(always)]
         pub fn __is_DatumBlobrefField(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
-            w.is::<3>()
+            w.is::<4>()
         }
         #[inline(always)]
-        pub fn __DatumBlobrefField(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<3>>::Fields {
-            w.fields::<3>()
+        pub fn __DatumBlobrefField(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<4>>::Fields {
+            w.fields::<4>()
         }
     }
 
-    impl kayak_rt::data::Variant<2> for KDatum {
+    impl kayak_rt::data::Variant<3> for KDatum {
         type Fields = (Int,);
         #[inline(always)]
         fn tag() -> &'static kayak_rt::SymObj {
@@ -548,15 +549,15 @@ pub mod made__load__0__expander_kc {
     impl KDatum {
         #[inline(always)]
         pub fn __is_DatumLayout(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
-            w.is::<2>()
+            w.is::<3>()
         }
         #[inline(always)]
-        pub fn __DatumLayout(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<2>>::Fields {
-            w.fields::<2>()
+        pub fn __DatumLayout(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<3>>::Fields {
+            w.fields::<3>()
         }
     }
 
-    impl kayak_rt::data::Variant<1> for KDatum {
+    impl kayak_rt::data::Variant<2> for KDatum {
         type Fields = (Int, Int,);
         #[inline(always)]
         fn tag() -> &'static kayak_rt::SymObj {
@@ -568,15 +569,15 @@ pub mod made__load__0__expander_kc {
     impl KDatum {
         #[inline(always)]
         pub fn __is_DatumArray(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
-            w.is::<1>()
+            w.is::<2>()
         }
         #[inline(always)]
-        pub fn __DatumArray(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<1>>::Fields {
-            w.fields::<1>()
+        pub fn __DatumArray(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<2>>::Fields {
+            w.fields::<2>()
         }
     }
 
-    impl kayak_rt::data::Variant<0> for KDatum {
+    impl kayak_rt::data::Variant<1> for KDatum {
         type Fields = (Int,);
         #[inline(always)]
         fn tag() -> &'static kayak_rt::SymObj {
@@ -588,10 +589,30 @@ pub mod made__load__0__expander_kc {
     impl KDatum {
         #[inline(always)]
         pub fn __is_DatumFits(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+            w.is::<1>()
+        }
+        #[inline(always)]
+        pub fn __DatumFits(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<1>>::Fields {
+            w.fields::<1>()
+        }
+    }
+
+    impl kayak_rt::data::Variant<0> for KDatum {
+        type Fields = ();
+        #[inline(always)]
+        fn tag() -> &'static kayak_rt::SymObj {
+            kayak_rt::tag_lit!("datum-in-heap")
+        }
+    }
+
+    #[allow(non_snake_case)]
+    impl KDatum {
+        #[inline(always)]
+        pub fn __is_DatumInHeap(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
             w.is::<0>()
         }
         #[inline(always)]
-        pub fn __DatumFits(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
+        pub fn __DatumInHeap(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
             w.fields::<0>()
         }
     }
@@ -599,26 +620,30 @@ pub mod made__load__0__expander_kc {
     impl kayak_rt::data::Datatype for KDatum {
         #[inline]
         fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
-            if w.is::<4>() {
-                let (f0,) = w.fields::<4>();
+            if w.is::<5>() {
+                let (f0,) = w.fields::<5>();
                 Self::DatumField(f0)
+            } else if w.is::<4>() {
+                let (f0,) = w.fields::<4>();
+                Self::DatumBlobrefField(f0)
             } else if w.is::<3>() {
                 let (f0,) = w.fields::<3>();
-                Self::DatumBlobrefField(f0)
-            } else if w.is::<2>() {
-                let (f0,) = w.fields::<2>();
                 Self::DatumLayout(f0)
-            } else if w.is::<1>() {
-                let (f0, f1,) = w.fields::<1>();
+            } else if w.is::<2>() {
+                let (f0, f1,) = w.fields::<2>();
                 Self::DatumArray(f0, f1)
-            } else if w.is::<0>() {
-                let (f0,) = w.fields::<0>();
+            } else if w.is::<1>() {
+                let (f0,) = w.fields::<1>();
                 Self::DatumFits(f0)
+            } else if w.is::<0>() {
+                let () = w.fields::<0>();
+                Self::DatumInHeap()
             } else {
                 kayak_rt::data::no_variant()
             }
         }
         fn reach<'a>(w: kayak_rt::data::DataAt<'a, Self>, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
+            if w.is::<5>() { return t.reach(w.obj::<5>()); }
             if w.is::<4>() { return t.reach(w.obj::<4>()); }
             if w.is::<3>() { return t.reach(w.obj::<3>()); }
             if w.is::<2>() { return t.reach(w.obj::<2>()); }
@@ -626,6 +651,7 @@ pub mod made__load__0__expander_kc {
             if w.is::<0>() { return t.reach(w.obj::<0>()); }
         }
         fn has(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+            if w.is::<5>() { return true; }
             if w.is::<4>() { return true; }
             if w.is::<3>() { return true; }
             if w.is::<2>() { return true; }
@@ -637,23 +663,27 @@ pub mod made__load__0__expander_kc {
     }
 
     pub fn datum_field(f0: Int) -> kayak_rt::data::DataAt<'static, KDatum> {
-        kayak_rt::data::data_heap::<KDatum, 4>((f0,))
+        kayak_rt::data::data_heap::<KDatum, 5>((f0,))
     }
 
     pub fn datum_blobref_field(f0: Int) -> kayak_rt::data::DataAt<'static, KDatum> {
-        kayak_rt::data::data_heap::<KDatum, 3>((f0,))
+        kayak_rt::data::data_heap::<KDatum, 4>((f0,))
     }
 
     pub fn datum_layout(f0: Int) -> kayak_rt::data::DataAt<'static, KDatum> {
-        kayak_rt::data::data_heap::<KDatum, 2>((f0,))
+        kayak_rt::data::data_heap::<KDatum, 3>((f0,))
     }
 
     pub fn datum_array(f0: Int, f1: Int) -> kayak_rt::data::DataAt<'static, KDatum> {
-        kayak_rt::data::data_heap::<KDatum, 1>((f0, f1,))
+        kayak_rt::data::data_heap::<KDatum, 2>((f0, f1,))
     }
 
     pub fn datum_fits(f0: Int) -> kayak_rt::data::DataAt<'static, KDatum> {
-        kayak_rt::data::data_heap::<KDatum, 0>((f0,))
+        kayak_rt::data::data_heap::<KDatum, 1>((f0,))
+    }
+
+    pub fn datum_in_heap() -> kayak_rt::data::DataAt<'static, KDatum> {
+        kayak_rt::data::data_heap::<KDatum, 0>(())
     }
 
     pub type KDatums = List<kayak_rt::data::DataAt<'static, KDatum>>;
@@ -5105,7 +5135,7 @@ impl<'mxp, Place_Mxp: kayak_rt::Visit> kayak_rt::Trace for MadeLoad1ExpandFace<'
 pub mod made__load__1__expand {
     use super::*;
 
-    pub use super::made__load__0__expander_kc::{atom, mx_eager_reader_types_lst, dotted, vec, rl_none, rl_unknown, rl_names, sh_module, sh_fun, sh_cell, sh_product, datum_field, datum_blobref_field, datum_layout, datum_array, datum_fits, e_var, e_int, e_bool, e_str, e_char, e_float, e_sym, e_quote, e_unit, e_lambda, e_app, e_plambda, e_proj, e_if, e_letrec, e_let, e_begin, e_prompt, e_letregion, e_rlambda, e_the, e_convention, e_bloblet, e_product, e_extract, e_sum, e_tagcase, e_module, e_with, mx_parser_types_t_define, mx_parser_types_t_define_rec, t_define_type, t_define_effect, t_define_convention, t_define_syscall, t_define_generative, mx_parser_types_t_exp, p_ok, p_err, ring_rib, ring_at, ring_shape, atm_var, atm_rib_of, atm_lit, bind_rib, bind_cage, bind_direct, bind_earlier, bind_shape, s_expr, s_bvar, s_id, s_data, s_type, s_label, s_nil, s_leaf, s_literal, s_pair, s_import, s_export, s_mark, s_mu, s_var, s_many, s_union, s_typed, s_lambda, s_defn, s_dvar, s_kind, s_item, s_rules, lv_rib, lv_cage, lv_earlier, lv_shape, ix_leaf, ix_node, gr_names, gr_shape, env_of, act_rename, act_alias, act_module_type, act_instance_type, act_frame_type, act_standard_type, act_macro_head, act_mark, k_pair, k_nil, k_pvar, k_binder, k_ref, k_form, k_desc, mx_nodes_k_seq, k_other, pt_use, pt_path, sh_nil, sh_pair, sh_seq, sh_lit, sh_leaf, sh_union, cl_seq, cl_wild, cl_lit, cl_var, cl_nil, cl_pair, kd_ty, kd_ref, iv_rib, iv_cage, rd_at, rd_rib, dm_rib, dm_cage, nm_leaf, nm_node, Syn, SynsA, MxParserTypesNames, Relied, MxParserTypesShape, MxParserTypesShapes, MxParserTypesMembers, KDatum, KDatums, Exp, MxParserTypesTop, Presult, LoadedFile, LoadedFiles, Addr, Entries, Ring, Rings, Atm, Atms, MxTypesBind, Hole, Sty, Stys, Marked, TypedMarks, MxTypesNamed, MuScope, Assumed, MxEnvTypesLevel, MxEnvTypesLevels, Looked, Index, Group, MxEnvIndexedGroups, MxEnvIndexedEnv, Action, Actions, DefEnv, MxNodesDefEnvs, MxNodesContracts, Holes, Pinfo, Pvars, Clause, Clauses, Macro, MacroEnv, MxNodesScope, Scopes, MxNodesStrings, Rooted, EarlierState, MxNodesKids, MxNodesNode, MxNodesFound, Dparts, HeadReading, HeadReadings, SyntaxBinder, MxScopesHeadsRead, Ixs, MxScopesPart, MxScopesUses, MxMatchBinds, MxExportsExported, Nested, MxExportsPlaces, MxExportsUses, Depths, MxFactsSteps, MxFactsLabel, MxFactsLabels, Adds, Eaches, LoadDefs, MxFilesPlaces, Files, Mades, MxFilesFilter, FileMacro, MxFilesWritten, Writtens, Signed, SignedOpt, MxInferShape, MxInferInts, MxInferPart, MxInferItem, MxInferItems, Class, Classes, Vars, LitsOf, Spans, Kd, Pkinds, MxInferCx, MxInferGroups, Took, Kds, Kinds, Unsigned, Unsigneds, Rule, Rules, MakesKnown, BindsAt, Sol, Placement, Placements, MxInferPlaced, Zone, Spot, Spots, MxShownLabel, MxShownLabels, MxShownImports, Givens, Nstate, MxShownBinds, Pents, Gents, Lv, Lvs, Rd, Rds, Demand, Site, Sites, Thru, SiteRings, ByClause, NamedKds, SiteList, GotDemands, MxSolveStrings, Tags, SeenKeys, FreshSaved, MxContractsRenames, MxContractsPlaces, MxContractsNumbered, Renamings, PartVar, PlacedRenames, Anode, Anodes, NamedNs, Procedural, MxProceduralReadOne, Phase1State, ScopeSaved, Link, MxTopSaid, ByStates, ExpansionsMade, Freshes, MxTopCounts, Params, ScopeVars, Raw, MxImportsGiven, FileLoads, FileState, Pairs, MxWalkRenames, MxTreeInts, NameTree, FileShape, Asked, Source, Writing, MxShapesNamed, ShapesState, MxShapesInts, MxShapesParts, MxShapesWrittenOf, Captors};
+    pub use super::made__load__0__expander_kc::{atom, mx_eager_reader_types_lst, dotted, vec, rl_none, rl_unknown, rl_names, sh_module, sh_fun, sh_cell, sh_product, datum_field, datum_blobref_field, datum_layout, datum_array, datum_fits, datum_in_heap, e_var, e_int, e_bool, e_str, e_char, e_float, e_sym, e_quote, e_unit, e_lambda, e_app, e_plambda, e_proj, e_if, e_letrec, e_let, e_begin, e_prompt, e_letregion, e_rlambda, e_the, e_convention, e_bloblet, e_product, e_extract, e_sum, e_tagcase, e_module, e_with, mx_parser_types_t_define, mx_parser_types_t_define_rec, t_define_type, t_define_effect, t_define_convention, t_define_syscall, t_define_generative, mx_parser_types_t_exp, p_ok, p_err, ring_rib, ring_at, ring_shape, atm_var, atm_rib_of, atm_lit, bind_rib, bind_cage, bind_direct, bind_earlier, bind_shape, s_expr, s_bvar, s_id, s_data, s_type, s_label, s_nil, s_leaf, s_literal, s_pair, s_import, s_export, s_mark, s_mu, s_var, s_many, s_union, s_typed, s_lambda, s_defn, s_dvar, s_kind, s_item, s_rules, lv_rib, lv_cage, lv_earlier, lv_shape, ix_leaf, ix_node, gr_names, gr_shape, env_of, act_rename, act_alias, act_module_type, act_instance_type, act_frame_type, act_standard_type, act_macro_head, act_mark, k_pair, k_nil, k_pvar, k_binder, k_ref, k_form, k_desc, mx_nodes_k_seq, k_other, pt_use, pt_path, sh_nil, sh_pair, sh_seq, sh_lit, sh_leaf, sh_union, cl_seq, cl_wild, cl_lit, cl_var, cl_nil, cl_pair, kd_ty, kd_ref, iv_rib, iv_cage, rd_at, rd_rib, dm_rib, dm_cage, nm_leaf, nm_node, Syn, SynsA, MxParserTypesNames, Relied, MxParserTypesShape, MxParserTypesShapes, MxParserTypesMembers, KDatum, KDatums, Exp, MxParserTypesTop, Presult, LoadedFile, LoadedFiles, Addr, Entries, Ring, Rings, Atm, Atms, MxTypesBind, Hole, Sty, Stys, Marked, TypedMarks, MxTypesNamed, MuScope, Assumed, MxEnvTypesLevel, MxEnvTypesLevels, Looked, Index, Group, MxEnvIndexedGroups, MxEnvIndexedEnv, Action, Actions, DefEnv, MxNodesDefEnvs, MxNodesContracts, Holes, Pinfo, Pvars, Clause, Clauses, Macro, MacroEnv, MxNodesScope, Scopes, MxNodesStrings, Rooted, EarlierState, MxNodesKids, MxNodesNode, MxNodesFound, Dparts, HeadReading, HeadReadings, SyntaxBinder, MxScopesHeadsRead, Ixs, MxScopesPart, MxScopesUses, MxMatchBinds, MxExportsExported, Nested, MxExportsPlaces, MxExportsUses, Depths, MxFactsSteps, MxFactsLabel, MxFactsLabels, Adds, Eaches, LoadDefs, MxFilesPlaces, Files, Mades, MxFilesFilter, FileMacro, MxFilesWritten, Writtens, Signed, SignedOpt, MxInferShape, MxInferInts, MxInferPart, MxInferItem, MxInferItems, Class, Classes, Vars, LitsOf, Spans, Kd, Pkinds, MxInferCx, MxInferGroups, Took, Kds, Kinds, Unsigned, Unsigneds, Rule, Rules, MakesKnown, BindsAt, Sol, Placement, Placements, MxInferPlaced, Zone, Spot, Spots, MxShownLabel, MxShownLabels, MxShownImports, Givens, Nstate, MxShownBinds, Pents, Gents, Lv, Lvs, Rd, Rds, Demand, Site, Sites, Thru, SiteRings, ByClause, NamedKds, SiteList, GotDemands, MxSolveStrings, Tags, SeenKeys, FreshSaved, MxContractsRenames, MxContractsPlaces, MxContractsNumbered, Renamings, PartVar, PlacedRenames, Anode, Anodes, NamedNs, Procedural, MxProceduralReadOne, Phase1State, ScopeSaved, Link, MxTopSaid, ByStates, ExpansionsMade, Freshes, MxTopCounts, Params, ScopeVars, Raw, MxImportsGiven, FileLoads, FileState, Pairs, MxWalkRenames, MxTreeInts, NameTree, FileShape, Asked, Source, Writing, MxShapesNamed, ShapesState, MxShapesInts, MxShapesParts, MxShapesWrittenOf, Captors};
 
     /// What made--load--1--expand makes (C274): its module's items, the place given, and its
     /// values, made as it is made (C433).
@@ -32446,8 +32476,8 @@ pub mod made__load__1__expand {
         maker_st.parse_tag.set(make_continuation_prompt_tag());
         maker_st.dt_type_forms.set(kayak_rt::cons(kayak_rt::sym_lit!("arrayof"), kayak_rt::cons(kayak_rt::sym_lit!("narrayof"), kayak_rt::cons(kayak_rt::sym_lit!("bloblet"), kayak_rt::cons(kayak_rt::sym_lit!("composable"), kayak_rt::cons(kayak_rt::sym_lit!("dletrec"), kayak_rt::cons(kayak_rt::sym_lit!("icell"), kayak_rt::cons(kayak_rt::sym_lit!("listof"), kayak_rt::cons(kayak_rt::sym_lit!("mark-key"), kayak_rt::cons(kayak_rt::sym_lit!("moduleof"), kayak_rt::cons(kayak_rt::sym_lit!("mu"), kayak_rt::cons(kayak_rt::sym_lit!("nat"), kayak_rt::cons(kayak_rt::sym_lit!("nlist"), kayak_rt::cons(kayak_rt::sym_lit!("oneshot"), kayak_rt::cons(kayak_rt::sym_lit!("pairof"), kayak_rt::cons(kayak_rt::sym_lit!("place"), kayak_rt::cons(kayak_rt::sym_lit!("poly"), kayak_rt::cons(kayak_rt::sym_lit!("productof"), kayak_rt::cons(kayak_rt::sym_lit!("prompt-tag"), kayak_rt::cons(kayak_rt::sym_lit!("proves"), kayak_rt::cons(kayak_rt::sym_lit!("ref"), kayak_rt::cons(kayak_rt::sym_lit!("select"), kayak_rt::cons(kayak_rt::sym_lit!("subr"), kayak_rt::cons(kayak_rt::sym_lit!("sumof"), kayak_rt::cons(kayak_rt::sym_lit!("tupleof"), kayak_rt::cons(kayak_rt::sym_lit!("bool"), kayak_rt::cons(kayak_rt::sym_lit!("oneof"), kayak_rt::cons(kayak_rt::sym_lit!("union"), kayak_rt::cons(kayak_rt::sym_lit!("anyof"), kayak_rt::cons(kayak_rt::sym_lit!("allof"), kayak_rt::cons(kayak_rt::sym_lit!("->"), kayak_rt::cons(kayak_rt::sym_lit!("->*"), kayak_rt::cons(kayak_rt::sym_lit!("restrict"), kayak_rt::cons(kayak_rt::sym_lit!("modnames"), kayak_rt::nil()))))))))))))))))))))))))))))))))));
         maker_st.kernel_forms.set(kayak_rt::quoted!(r##"((define exprs (mu es (union () (expr . es)))) (define formals (mu f (union (export () (rho)) (export (bvar . (import f (rho (A var)))) (rho (A var) (D rib))) (export ((bvar desc) . (import f (rho (AA var)))) (rho (AA var) (D rib)))))) (define let-bindings (mu b (union (export () (rho)) (export ((bvar expr) . b) (rho (AA var) (D rib)))))) (define let*-clauses (mu c (union (export () (cage)) (export ((bvar expr) . (import c (rho (AA var)))) (cage (at D) (rho (AA var))))))) (define letrec-bindings (mu b (union (export () (rho)) (export ((bvar desc lambda) . b) (rho (AA var) (D rib)))))) (define defrec-bindings (mu b (union (export () (rho)) (export ((bvar desc (import lambda (rho (ADA rib)))) . b) (rho (AA var) (D rib)))))) (define dbinders (mu b (union (export () (rho)) (export ((dvar kind) . b) (rho (AA dvar) (D rib))) (export ((dvar kind desc) . b) (rho (AA dvar) (D rib)))))) (define descs (mu ds (union () (desc . ds)))) (define arms (mu a (union () ((label bvar . (import exprs (rho (ADA var)))) . a) (((literal else) bvar . (import exprs (rho (ADA var)))) . a)))) (define cond-clauses (mu c (union () ((expr . exprs) . c) (((literal else) . exprs) . c)))) (define fields (mu p (union () ((label expr) . p)))) (form lambda (formals . (import exprs (rho (A rib))))) (form let (let-bindings . (import exprs (rho (A rib))))) (form let* (let*-clauses . (import exprs (cage (at A))))) (form letrec ((import letrec-bindings (rho (A rib))) . (import exprs (rho (A rib))))) (form if (expr expr expr)) (form begin exprs) (form and exprs) (form or exprs) (form quote (data)) (form the (desc expr)) (form sum (label expr)) (form extract (expr label)) (form product fields) (form tuple exprs) (form tagcase (expr . arms)) (form cond cond-clauses) (form plambda (dbinders . (import exprs (rho (A rib))))) (form proj (expr . descs)) (form letregion (dvar . (import exprs (rho (A dvar))))) (form letfreeze (union (dvar . (import exprs (rho (A dvar)))) ((dvar desc) . (import exprs (rho (AA dvar)))))) (form letrena (dvar . (import exprs (rho (A place))))) (form letreap (dvar . (import exprs (rho (A place))))) (form rlambda (expr formals . (import exprs (rho (AD rib))))) (form %app (expr . exprs)) (form %construct (label . exprs)) (define defns (mu d (union (export () (cage)) (export (defn . (import d (cage (at A)))) (cage (at D) (at A)))))) (definition define (union (export (bvar expr) (rho (A var))) (export (bvar desc (import expr (rho (A var) (AD rib)))) (rho (A var))))) (definition define* (union (export (bvar expr) (rho (A var))) (export (bvar desc (import lambda (rho (A var) (AD rib)))) (rho (A var))))) (definition define-rec (import defrec-bindings (rho (() rib)))) (definition define-type (union (export (dvar (import desc (rho (A dvar)))) (rho (A dvar))) (export ((dvar . dbinders) (import desc (rho (AA dvar) (DA rib)))) (rho (AA dvar))))) (definition define-effect (export (dvar desc) (rho (A dvar)))) (definition define-generative (union (export (dvar (import desc (rho (A dvar))) label bvar label bvar) (rho (A dvar) (ADDD var) (ADDDDD var))) (export ((dvar . dbinders) (import desc (rho (AA dvar) (DA rib))) label bvar label bvar) (rho (AA dvar) (ADDD var) (ADDDDD var))) (export (dvar (import desc (rho (A dvar))) label bvar label bvar label) (rho (A dvar) (ADDD var) (ADDDDD var))) (export ((dvar . dbinders) (import desc (rho (AA dvar) (DA rib))) label bvar label bvar label) (rho (AA dvar) (ADDD var) (ADDDDD var))))) (definition begin defns))"##));
-        maker_st.scope_forms.set(kayak_rt::quoted!(r##"((define items (mu d (union (export () (cage)) (export (item . d) (cage (at A) (at D)))))) (define clause (union (bvar . (import exprs (rho (A var)))))) (define arm1 (union (bvar (import expr (rho (A var)))))) (define ids (mu i (union () (id . i)))) (define given-opt (union () (((literal given) . ids)))) (define dvars (mu d (union (export () (rho)) (export (dvar . d) (rho (A dvar) (D rib)))))) (define import-names (mu n (union (export () (rho)) (export (bvar . n) (rho (A var) (D rib))) (export (((literal type) . dvars) . n) (rho (DA rib) (D rib))) (export (((literal effect) . dvars) . n) (rho (DA rib) (D rib)))))) (define variants (mu v (union (export () (rho)) (export ((bvar . descs) . v) (rho (AA var) (D rib)))))) (define case-clauses (mu c (union () (((data . data) . exprs) . c) (((literal else) . exprs) . c)))) (define typecase-arm (union (kind bvar (import expr (rho (AD var)))) (kind expr))) (define bvars (mu n (union (export () (rho)) (export (bvar . n) (rho (A var) (D rib)))))) (define tag-arm (union (label bvar . (import exprs (rho (AD var)))) (label bvars . (import exprs (rho (AD rib)))))) (define tag-arms (mu a (union () (tag-arm . a)))) (define typecase-arms (mu a (union () (typecase-arm . a)))) (define select-arm (union ((data . exprs) bvar . (import exprs (rho (AD var)))))) (define select-arms (mu a (union () (select-arm . a)))) (form vlambda (union (bvar . (import exprs (rho (A var)))) ((bvar desc) . (import exprs (rho (AA var)))))) (form stage (expr desc desc expr clause clause . given-opt)) (form session-check (expr desc desc expr clause clause . given-opt)) (form reify-effect (desc . given-opt)) (form reify-region (desc . given-opt)) (form reify-type (desc . given-opt)) (form identity-of (desc)) (form eqv? (expr expr)) (form data->bytes (desc expr)) (form bytes->data (desc expr)) (form mapping-update! (expr expr expr expr)) (form session-commit! (expr expr expr)) (form syscall-available? (data)) (form send (expr expr)) (form receive (expr)) (form self (expr)) (form icell-get (expr)) (form icell-put! (expr expr)) (form spawn (union ((bvar (import desc (rho (ADDA place))) dvar) . (import exprs (rho (AA var) (ADDA place)))))) (form spawn-monitored (union (expr expr (bvar (import desc (rho (ADDADD place))) dvar) . (import exprs (rho (AADD var) (ADDADD place)))))) (form par (let-bindings . (import exprs (rho (A rib))))) (form race exprs) (form attempt (expr expr)) (form attempt-within (expr expr expr expr)) (form pselect select-arms) (form tagcase (expr . tag-arms)) (form case (expr . case-clauses)) (form typecase (expr . typecase-arms)) (form confirm-length (expr expr arm1 expr)) (form acyclic (expr arm1 expr)) (form confirm-nat (expr arm1 expr)) (form convention (desc expr)) (form make-bloblet exprs) (form rmake-bloblet exprs) (form bloblet-ref exprs) (form bloblet-set! exprs) (form bloblet-freeze exprs) (form bloblet-byte exprs) (form bloblet-set-byte! exprs) (form bloblet-bytes exprs) (form blobref-at exprs) (form blobref+ exprs) (form blobref-owner exprs) (form blobref-offset exprs) (form blobref-get exprs) (form blobref-set! exprs) (form blobref-index exprs) (form blobref-length exprs) (form blobref-variant! exprs) (form module (import items (cage (at ())))) (form extend (expr (import expr (shape A)))) (form load-module (data)) (form load-input (data)) (form %loaded (data data)) (form with (expr . (import exprs (shape A)))) (form %datum (data)) (form prompt (expr expr expr)) (definition define-datatype (union (export (dvar . (import variants (rho (A dvar)))) (rho (A dvar) (D rib))) (export ((dvar . dbinders) . (import variants (rho (AA dvar) (DA rib)))) (rho (AA dvar) (D rib))))) (definition define-convention (export (dvar . data) (rho (A dvar)))) (definition define-syscall (export (bvar data desc) (rho (A var)))) (definition define-optional-syscall (export (bvar data desc) (rho (A var)))) (definition include (union (export (expr) (shape A)) (export (expr data) (shape A)))) (definition import (export (id . import-names) (rho (D rib)))) (definition hide items) (definition module-parameters (data)) (definition import-with-syntax (union (export (expr) (shape A)) (export (expr data) (shape A)))) (definition define-syntax data) (definition define-syntax-rec data))"##));
-        maker_st.reserved_words.set(kayak_rt::quoted!(r##"(lambda plambda proj if letrec let begin define define* define-type define-generative subr -> ->* poly ref pairof dletrec void pure maxeff read write alloc goto comefrom region effect type prompt prompt-tag composable oneshot mark-key listof cond case else and or let* define-effect define-convention define-syscall define-optional-syscall syscall-available? module-parameters the bloblet fields frozen arrayof icell await define-rec letrena letreap rlambda quote productof sumof product tupleof tuple extract sum tagcase module moduleof with select load-module import define-datatype make-bloblet bloblet-ref bloblet-set! bloblet-freeze bloblet-byte bloblet-set-byte! bloblet-bytes rmake-bloblet dlambda => blobref-at blobref+ blobref-owner blobref-offset blobref-get blobref-set! blobref-index blobref-length blobref-variant! vlambda stage session-check session-commit! typecase reify-type reify-effect reify-region confirm-length confirm-nat convention extend load-input quasiquote letregion letfreeze spawn spawn-monitored send receive self par race attempt attempt-within pselect icell-get icell-put! acyclic identity-of eqv? mapping-update! data->bytes bytes->data)"##));
+        maker_st.scope_forms.set(kayak_rt::quoted!(r##"((define items (mu d (union (export () (cage)) (export (item . d) (cage (at A) (at D)))))) (define clause (union (bvar . (import exprs (rho (A var)))))) (define arm1 (union (bvar (import expr (rho (A var)))))) (define ids (mu i (union () (id . i)))) (define given-opt (union () (((literal given) . ids)))) (define dvars (mu d (union (export () (rho)) (export (dvar . d) (rho (A dvar) (D rib)))))) (define import-names (mu n (union (export () (rho)) (export (bvar . n) (rho (A var) (D rib))) (export (((literal type) . dvars) . n) (rho (DA rib) (D rib))) (export (((literal effect) . dvars) . n) (rho (DA rib) (D rib)))))) (define variants (mu v (union (export () (rho)) (export ((bvar . descs) . v) (rho (AA var) (D rib)))))) (define case-clauses (mu c (union () (((data . data) . exprs) . c) (((literal else) . exprs) . c)))) (define typecase-arm (union (kind bvar (import expr (rho (AD var)))) (kind expr))) (define bvars (mu n (union (export () (rho)) (export (bvar . n) (rho (A var) (D rib)))))) (define tag-arm (union (label bvar . (import exprs (rho (AD var)))) (label bvars . (import exprs (rho (AD rib)))))) (define tag-arms (mu a (union () (tag-arm . a)))) (define typecase-arms (mu a (union () (typecase-arm . a)))) (define select-arm (union ((data . exprs) bvar . (import exprs (rho (AD var)))))) (define select-arms (mu a (union () (select-arm . a)))) (form vlambda (union (bvar . (import exprs (rho (A var)))) ((bvar desc) . (import exprs (rho (AA var)))))) (form stage (expr desc desc expr clause clause . given-opt)) (form session-check (expr desc desc expr clause clause . given-opt)) (form reify-effect (desc . given-opt)) (form reify-region (desc . given-opt)) (form reify-type (desc . given-opt)) (form identity-of (desc)) (form eqv? (expr expr)) (form data->bytes (desc expr)) (form bytes->data (desc expr)) (form mapping->file (desc desc expr expr)) (form mmap-mapping-file (desc desc expr)) (form mmap-mapping-store (desc desc expr)) (form mapping-store-add! (desc desc expr expr expr)) (form mapping-store-merge! (desc desc expr)) (form mapping-store-commit! (desc desc expr expr expr)) (form mapping-update! (expr expr expr expr)) (form placing-in (expr expr)) (form session-commit! (expr expr expr)) (form syscall-available? (data)) (form send (expr expr)) (form receive (expr)) (form self (expr)) (form icell-get (expr)) (form icell-put! (expr expr)) (form spawn (union ((bvar (import desc (rho (ADDA place))) dvar) . (import exprs (rho (AA var) (ADDA place)))))) (form spawn-monitored (union (expr expr (bvar (import desc (rho (ADDADD place))) dvar) . (import exprs (rho (AADD var) (ADDADD place)))))) (form par (let-bindings . (import exprs (rho (A rib))))) (form race exprs) (form attempt (expr expr)) (form attempt-within (expr expr expr expr)) (form pselect select-arms) (form tagcase (expr . tag-arms)) (form case (expr . case-clauses)) (form typecase (expr . typecase-arms)) (form confirm-length (expr expr arm1 expr)) (form acyclic (expr arm1 expr)) (form confirm-nat (expr arm1 expr)) (form convention (desc expr)) (form make-bloblet exprs) (form rmake-bloblet exprs) (form bloblet-ref exprs) (form bloblet-set! exprs) (form bloblet-freeze exprs) (form bloblet-byte exprs) (form bloblet-set-byte! exprs) (form bloblet-bytes exprs) (form blobref-at exprs) (form blobref+ exprs) (form blobref-owner exprs) (form blobref-offset exprs) (form blobref-get exprs) (form blobref-set! exprs) (form blobref-index exprs) (form blobref-length exprs) (form blobref-variant! exprs) (form module (import items (cage (at ())))) (form extend (expr (import expr (shape A)))) (form load-module (data)) (form load-input (data)) (form %loaded (data data)) (form with (expr . (import exprs (shape A)))) (form %datum (data)) (form prompt (expr expr expr)) (definition define-datatype (union (export (dvar . (import variants (rho (A dvar)))) (rho (A dvar) (D rib))) (export ((dvar . dbinders) . (import variants (rho (AA dvar) (DA rib)))) (rho (AA dvar) (D rib))))) (definition define-convention (export (dvar . data) (rho (A dvar)))) (definition define-syscall (export (bvar data desc) (rho (A var)))) (definition define-optional-syscall (export (bvar data desc) (rho (A var)))) (definition include (union (export (expr) (shape A)) (export (expr data) (shape A)))) (definition import (export (id . import-names) (rho (D rib)))) (definition hide items) (definition module-parameters (data)) (definition import-with-syntax (union (export (expr) (shape A)) (export (expr data) (shape A)))) (definition define-syntax data) (definition define-syntax-rec data))"##));
+        maker_st.reserved_words.set(kayak_rt::quoted!(r##"(lambda plambda proj if letrec let begin define define* define-type define-generative subr -> ->* poly ref pairof dletrec void pure maxeff read write alloc goto comefrom region effect type prompt prompt-tag composable oneshot mark-key listof cond case else and or let* define-effect define-convention define-syscall define-optional-syscall syscall-available? module-parameters the bloblet fields frozen arrayof icell await define-rec letrena letreap rlambda quote productof sumof product tupleof tuple extract sum tagcase module moduleof with select load-module import define-datatype make-bloblet bloblet-ref bloblet-set! bloblet-freeze bloblet-byte bloblet-set-byte! bloblet-bytes rmake-bloblet dlambda => blobref-at blobref+ blobref-owner blobref-offset blobref-get blobref-set! blobref-index blobref-length blobref-variant! placing-in vlambda stage session-check session-commit! typecase reify-type reify-effect reify-region confirm-length confirm-nat convention extend load-input quasiquote letregion letfreeze spawn spawn-monitored send receive self par race attempt attempt-within pselect icell-get icell-put! acyclic identity-of eqv? mapping-update! data->bytes bytes->data mapping->file mmap-mapping-file mmap-mapping-store mapping-store-add! mapping-store-merge! mapping-store-commit!)"##));
         maker_st.mx_kernel_description_heads.set(kayak_rt::quoted!(r##"(arrayof narrayof bloblet composable dletrec icell listof mark-key moduleof mu nat nlist oneshot pairof place poly productof prompt-tag proves ref select subr sumof tupleof bool oneof union anyof allof -> ->* restrict modnames read write alloc goto comefrom await init send receive io maxeff globals conv fields frozen requires ensures <= + |-| dlambda acyclic const)"##));
         maker_st.mx_kernel_type_forms.set(kayak_rt::quoted!(r##"(arrayof narrayof bloblet composable dletrec icell listof mark-key moduleof mu nat nlist oneshot pairof place poly productof prompt-tag proves ref select subr sumof tupleof bool oneof union anyof allof -> ->* restrict modnames)"##));
         maker_st.mx_kernel_description_words.set(kayak_rt::quoted!(r##"(void pure spin nondet stage gensym flush heap const acyclic finite cellular native fx distinct)"##));

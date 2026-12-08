@@ -3003,6 +3003,29 @@ rest, counted so (`run-fixpt-programs`, 102), and kc has none of it:
     a word at a time (`eqtable.rs`): the runtime of keys by value above.
   - A placed monitored process's failure relayed (4372677f): carried by
     K8 step 3.6 (C657), a relay something to wait for.
+- **Since the pin moved to Fixpt 5a102d2d (C762)**, carried: `mmap-file`'s
+  `(full unit)` arm (7e76ca11; kayak-rt never full, its own large
+  objects); the generative types `socket` and `listener` (49c24454), as
+  the scheduler module's socket events need them to check; the kind
+  `mapped-table` (54) in the convention. Not carried:
+  - **Placed data** (e8ceea8f, d245b09e, afce3154, 0c3d8bb3): sums and
+    products at a place (`#:at R` on `sumof`/`productof`/`tupleof`, a
+    datatype's too), `(placing-in p e)`, `%region-make-frozen` in line, a
+    minor collection's region scan by watermark and dirty cards. The 14
+    new programs (`regions/placing-in-*.fx`, `regions/data-*.fx`,
+    `run/placing-in.fx`, `run/arena-data.fx`, `native/region-made.fx`,
+    `procedural/placed-datatype.fx`) refused by the engine's checker.
+    What M2 below (a `tenured` place) waited on: Fixpt has it now.
+  - **Mapping files and stores** (9cbeafae, e9a22721, dcef97ad, 62601054):
+    `mapping->file`, `mmap-mapping-file`, `mmap-mapping-store`,
+    `mapping-store-add!`, `-merge!`, `-commit!` (optimistic transactions);
+    the kind `mapped-table` has no maker in kayak. Perhaps a form for
+    the db's on-disk tables, read in place, a value decoded when found.
+  - **Sockets** (e99906f1, 49c24454): `listen-local`, `connect-local`,
+    `accept`, `socket-read`, `-read-exactly`, `-write`, closes,
+    `sockets-reclaim!`, the effect `(io socket)`, io_uring or poll; the
+    scheduler's ops 59-61 and its 21st slot (kayak-heap's `sched.rs`
+    has 20). For `kc serve` over a socket, later.
 - **Since the pin moved to Fixpt 91d966cc (C681)**, not carried:
   - **Fingerprints** (81f77cc4; our request's item 3): `bytes-fingerprint`,
     `utf8-fingerprint`, `string-fingerprint`, FNV-1a 64 as kc's files

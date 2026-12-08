@@ -1,0 +1,29 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"arena-data.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"sum-to : (subr spin (int) int) ! pure",
+"total : (subr (maxeff spin (read (globals sum-to total))) (int int) int) ! pure",
+"55000 : int ! (maxeff spin (read (globals sum-to total)))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@5a102d2d7b4370fbd5d49aab61dbb772dbf6a14f"
+]
+}
+]
+}

@@ -1,0 +1,25 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"region-made.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"one-round : (subr spin (int) int) ! pure",
+"rounds : (subr (maxeff spin (read (globals one-round rounds))) (int int) int) ! pure",
+"1342013440 : int ! (maxeff spin (read (globals one-round rounds)))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@5a102d2d7b4370fbd5d49aab61dbb772dbf6a14f"
+]
+}
+]
+}

@@ -1,0 +1,27 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"placed-datatype.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define ilist-nil : (poly ((r place)) (subr (alloc r) ((place r)) (mu %3 (sumof (#:nil (productof #:at (acyclic r))) (#:cons (productof (#:head int) (#:tail %3) #:at (acyclic r))) #:at (acyclic r))))) ! pure",
+"define ilist-cons : (poly ((r place)) (subr (alloc r) ((place r) int (mu %3 (sumof (#:nil (productof #:at (acyclic r))) (#:cons (productof (#:head int) (#:tail %3) #:at (acyclic r))) #:at (acyclic r)))) (mu %3 (sumof (#:nil (productof #:at (acyclic r))) (#:cons (productof (#:head int) (#:tail %3) #:at (acyclic r))) #:at (acyclic r))))) ! pure",
+"define total : (subr (maxeff (read @globals) spin) (int) int) ! pure",
+"int ! (maxeff (read @globals) spin)",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@5a102d2d7b4370fbd5d49aab61dbb772dbf6a14f"
+]
+}
+]
+}

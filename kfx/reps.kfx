@@ -276,7 +276,7 @@
   (list "vsubr" "flatlayout" "flatarrayof" "identity" "mapping" "blobref" "flat-arrayof" "flat-keyed"
         "bytevectorof" "escape-tag" "addr" "inbox" "process" "event" "stringof" "sessionof" "pending"
         "effectrep" "regionrep" "typerep" "effectbound" "typebound" "bytesof" "strof"
-        "mapping-entry" "mapping-walk" "ordered-mapping"))
+        "mapping-entry" "mapping-walk" "ordered-mapping" "socket" "listener"))
 (define-rec
   (rp-index-of (subr kfx (strings string i64) i64)
     (lambda (xs n i) (cond ((null? xs) 0) ((string=? (car xs) n) i) (else (rp-index-of (cdr xs) n (i64+ i 1)))))))
@@ -347,7 +347,7 @@
  type; a program's from its checker's own: its parameters, its marks
  (`%variance NAME`) and the representation its `#:seal` takes (`%up NAME`, C428)."
 (define-datatype gdecl (gdecl strings strings strings ty))
-"fixpt-source: crates/fixpt-fx26/src/check.rs@91d966c"
+"fixpt-source: crates/fixpt-fx26/src/check.rs@5a102d2"
 (define rp-generative-decls strings
   (list "(vsubr (e effect +) (t type -) (r type +)) (subr e ((listof t acyclic)) r)"
         "(flatlayout (t type)) int"
@@ -379,7 +379,13 @@
         ;; 4fbd1a81; C634): 24 to 26, which kayak's checker has not yet as types.
         "(mapping-entry (k type) (v type) (r region)) (arrayof (pairof k v r) r)"
         "(mapping-walk (k type) (v type) (r region) (g region)) (pairof (arrayof (pairof k v r) r) int g)"
-        "(ordered-mapping (k type) (v type) (r region)) (arrayof (pairof k v r) r)"))
+        "(ordered-mapping (k type) (v type) (r region)) (arrayof (pairof k v r) r)"
+        ;; Sockets and listeners (Fixpt's 49c24454; C762): Fixpt's `socket int`,
+        ;; `listener int`, here with their (empty) parameters in parentheses;
+        ;; the scheduler module's socket events are typed by them. The
+        ;; sockets themselves not carried (TODO.md §65).
+        "(socket) int"
+        "(listener) int"))
 
 (define-rec
   (rp-nth-string (subr kfx (strings i64) string)

@@ -3,7 +3,7 @@
  its immediates and its routines' names, which `layout.fx` does not
  hold, written here after Fixpt's sources:
  fixpt-source: crates/fixpt-heap/src/value.rs@3d3fb59
- fixpt-source: crates/fixpt-heap/src/layout.rs@405e050"
+ fixpt-source: crates/fixpt-heap/src/layout.rs@5a102d2"
 
 (define lay (load-module "fx26:layout.fx"))
 

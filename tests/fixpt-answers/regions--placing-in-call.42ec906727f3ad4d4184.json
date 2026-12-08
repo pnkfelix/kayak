@@ -1,0 +1,23 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"placing-in-call.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+""
+],
+"err": [
+"fixpt: the FX-26 front end: <programs>/regions/placing-in-call.fx:5:47: `placing-in` makes in its place the sums and products it builds, and this value is not built here: build it here, or pass the place to what builds it",
+""
+],
+"by": [
+"x86_64-linux@5a102d2d7b4370fbd5d49aab61dbb772dbf6a14f"
+]
+}
+]
+}

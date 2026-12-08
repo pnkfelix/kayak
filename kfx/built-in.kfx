@@ -1,6 +1,6 @@
 "built-in.kfx: the modules Fixpt builds in that KFX has (C107), each
  loaded by its name, `(load-module \"fx26:NAME\")`, its text Fixpt's at
- 91d966c. Written by scripts/built-in.py: edit that, not this."
+ 5a102d2. Written by scripts/built-in.py: edit that, not this."
 
 (define built-in-0 string
   ";; Conditions, design B (`docs/research/conditions.md`, `TODO.md` §89): a
@@ -1775,6 +1775,7 @@
 (define kind-utf8-slice int 51)
 (define kind-bytes-slice int 52)
 (define kind-str-slice int 53)
+(define kind-mapped-table int 54)
 (define kind-extension int 255)
 
 ;;; A closure's fields, and an environment frame's, by negative offset.
@@ -2330,6 +2331,7 @@
          ((\"length\") \"length\")
          ((\"array?\") \"%fx26-array?\")
          ((\"modulo\") \"modulo\")
+         ((\"accept\") \"%fx26-accept\")
          ((\"%stage\") \"%fx26-stage\")
          ((\"utf8=?\") \"%fx26-utf8=?\")
          ((\"i8-and\") \"%fx26-i8-and\")
@@ -2537,6 +2539,7 @@
          ((\"append-file\") \"%fx26-append-file\")
          ((\"rename-file\") \"%fx26-rename-file\")
          ((\"delete-file\") \"%fx26-delete-file\")
+         ((\"socket-read\") \"%fx26-socket-read\")
          ((\"%reify-type\") \"%fx26-reify-type\")
          ((\"make-string\") \"%fx26-make-string\")
          ((\"string-set!\") \"%fx26-string-set!\")
@@ -2574,6 +2577,9 @@
          ((\"stdin-ready?\") \"%fx26-stdin-ready?\")
          ((\"terminal-raw\") \"%fx26-terminal-raw\")
          ((\"native-code?\") \"%fx26-native-code?\")
+         ((\"listen-local\") \"%fx26-listen-local\")
+         ((\"socket-write\") \"%fx26-socket-write\")
+         ((\"socket-close\") \"%fx26-socket-close\")
          ((\"%stage-check\") \"%fx26-stage-check\")
          ((\"effect-bound\") \"%fx26-evidence-bound\")
          ((\"make-session\") \"%fx26-make-session\")
@@ -2626,6 +2632,7 @@
          ((\"f32-infinite?\") \"%fx26-f32-infinite?\")
          ((\"flatarray-ref\") \"%fx26-flatarray-ref\")
          ((\"terminal-size\") \"%fx26-terminal-size\")
+         ((\"connect-local\") \"%fx26-connect-local\")
          ((\"%macros:limit\") \"%fx26-macro-limit\")
          ((\"%reify-effect\") \"%fx26-reify-effect\")
          ((\"%reify-region\") \"%fx26-reify-region\")
@@ -2654,6 +2661,7 @@
          ((\"make-flatarray\") \"%fx26-make-flatarray\")
          ((\"flatarray-set!\") \"%fx26-flatarray-set!\")
          ((\"make-directory\") \"%fx26-make-directory\")
+         ((\"listener-close\") \"%fx26-listener-close\")
          ((\"%session-check\") \"%fx26-session-check\")
          ((\"%session-ready\") \"%fx26-session-ready\")
          ((\"process-output\") \"%fx26-process-output\")
@@ -2665,6 +2673,7 @@
          ((\"certify-length\") \"%fx26-first\")
          ((\"string->symbol\") \"string->symbol\")
          ((\"symbol->string\") \"symbol->string\")
+         ((\"%mapping->file\") \"%fx26-mapping->file\")
          ((\"mapping-lookup\") \"%fx26-mapping-lookup\")
          ((\"mapping-clear!\") \"%fx26-mapping-clear!\")
          ((\"%mapping-entry\") \"%fx26-mapping-entry\")
@@ -2690,6 +2699,7 @@
          ((\"flatarray-length\") \"%fx26-flatarray-length\")
          ((\"terminal-restore\") \"%fx26-terminal-restore\")
          ((\"native-procedure\") \"%fx26-native-procedure\")
+         ((\"sockets-reclaim!\") \"%fx26-sockets-reclaim!\")
          ((\"utf8-fingerprint\") \"%fx26-utf8-fingerprint\")
          ((\"stage-directory!\") \"%fx26-stage-directory!\")
          ((\"bytevector-copy!\") \"%fx26-bytevector-copy!\")
@@ -2727,11 +2737,13 @@
          ((\"datum-list->vector\") \"list->vector\")
          ((\"datum-vector->list\") \"vector->list\")
          ((\"datum-proper-list?\") \"%fx26-list?\")
+         ((\"%mmap-mapping-file\") \"%fx26-mmap-mapping-file\")
          ((\"mapping-walk-next!\") \"%fx26-mapping-walk-next!\")
          ((\"mapping-walk-value\") \"%fx26-mapping-walk-value\")
          (else \"\")))
       ((19)
        (case n
+         ((\"socket-read-exactly\") \"%fx26-socket-read-exactly\")
          ((\"%session-eval-check\") \"%fx26-session-eval-check\")
          ((\"%session-eval-ready\") \"%fx26-session-eval-ready\")
          ((\"%session-eval-loads\") \"%fx26-session-eval-loads\")
@@ -2744,6 +2756,8 @@
          ((\"bytevector-u64-set!\") \"bytevector-u64-set!\")
          ((\"bytevector-s64-set!\") \"bytevector-s64-set!\")
          ((\"%string-append-list\") \"%fx26-string-append-list\")
+         ((\"%mmap-mapping-store\") \"%fx26-mmap-mapping-store\")
+         ((\"%mapping-store-add!\") \"%fx26-mapping-store-add!\")
          ((\"%mapping-entry-set!\") \"%fx26-mapping-entry-set!\")
          ((\"%syscall-available?\") \"%fx26-syscall-available?\")
          (else \"\")))
@@ -2755,17 +2769,23 @@
          ((\"make-ordered-mapping\") \"%fx26-make-ordered-eqtable\")
          ((\"set-register-twin-at\") \"%set-register-twin\")
          (else \"\")))
+      ((21)
+       (case n
+         ((\"%mapping-store-merge!\") \"%fx26-mapping-store-merge!\")
+         (else \"\")))
       ((22)
        (case n
          ((\"%stage-eval-directory!\") \"%fx26-stage-directory!\")
          ((\"make-pinned-bytevector\") \"make-pinned-bytevector\")
          ((\"datum-list->bytevector\") \"%fx26-bytevector\")
+         ((\"%mapping-store-commit!\") \"%fx26-mapping-store-commit!\")
          (else \"\")))
       ((23)
        (case n
          ((\"%macros:call-procedural\") \"%fx26-call-procedural\")
          ((\"%session-eval-redefines\") \"%fx26-session-redefines\")
          ((\"datum-bytevector-length\") \"bytevector-length\")
+         ((\"%mapping-store-publish!\") \"%fx26-mapping-store-publish!\")
          ((\"runtime-primitive-arity\") \"%runtime-primitive-arity\")
          (else \"\")))
       ((24)
@@ -3138,6 +3158,22 @@
                            (lambda (w)
                              (begin ((proj %sched thunk unit unit) 53 w #u)
                                     (lambda () ((proj %sched thunk unit unit) 54 w #u)))))))))
+;; Ready once socket `s` has a read completed to take, or listener `l` an
+;; accept (59-61; `TODO.md` §337, 7): what has come, its end, or a failure;
+;; a connection. The read or accept is asked, if it is not yet, when the
+;; event is first looked at.
+(define socket-read-event (subr sched (socket) event)
+  (lambda (s)
+    (the event (list (cons (lambda () ((proj %sched socket bool bool) 59 s #f))
+                           (lambda (w)
+                             (begin ((proj %sched socket thunk unit) 60 s w)
+                                    (lambda () ((proj %sched thunk unit unit) 61 w #u)))))))))
+(define accept-event (subr sched (listener) event)
+  (lambda (l)
+    (the event (list (cons (lambda () ((proj %sched listener bool bool) 59 l #t))
+                           (lambda (w)
+                             (begin ((proj %sched listener thunk unit) 60 l w)
+                                    (lambda () ((proj %sched thunk unit unit) 61 w #u)))))))))
 ;; Ready once a read of the standard input would not wait: a byte has
 ;; come, or it is at its end (43-45; `TODO.md` §95). Its operand is unit,
 ;; as a `pselect` arm `((read-byte) b body …)` has none.

@@ -1484,7 +1484,7 @@
 
 "A `define-generative`'s usage, and its refusals' messages below, as Fixpt's
  `parser-forms.fx` says them (`generative-conversions`, `gen-named`).
- fixpt-source: crates/fixpt-fx26/src/parser-forms.fx@3d3fb59"
+ fixpt-source: crates/fixpt-fx26/src/parser-forms.fx@5a102d2"
 (define generative-usage string
   "`(define-generative name type #:seal name #:unseal name)`, or `(define-generative (name (param kind) …) type …)`")
 
@@ -3329,6 +3329,11 @@
                 ((string=? s "symbol") (ty-data s nil))
                 ((string=? s "keyword") (ty-data s nil))
                 ((string=? s "utf8") (ty-data s nil))
+                ((and (or (string=? s "socket") (string=? s "listener")) (not (dt-named? s (cv-dts v))) (null? (find-alias s (cv-aliases v))))
+                 "Fixpt's generative `socket` and `listener` (49c24454; C762), of no
+                  parameters: the scheduler module's socket events are typed by
+                  them. Their representation `reps.kfx`'s; the sockets not carried."
+                 (ty-data s nil))
                 ((and (string=? s "bytevector") (not (dt-named? s (cv-dts v))) (null? (find-alias s (cv-aliases v))))
                  "`(bytevectorof const)` (Fixpt c5b5991; C527): frozen bytes; a
                   program's own `bytevector` its own, as `io-error`'s (TODO §88 there)."

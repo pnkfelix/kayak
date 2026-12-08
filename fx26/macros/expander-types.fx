@@ -57,7 +57,10 @@
 ;; none, `nil`, until then.
 (define-datatype k-datum
   (datum-field int) (datum-blobref-field int) (datum-layout int) (datum-array int int)
-  (datum-fits int))
+  (datum-fits int)
+  ;; A field `placing-in` would make in its place made in the heap: the type
+  ;; it is checked against is the heap's (`placed-field`).
+  (datum-in-heap))
 (define-type k-datums (listof k-datum acyclic))
 (define-datatype exp
   (e-var symbol int int int int)

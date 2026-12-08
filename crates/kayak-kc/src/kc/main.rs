@@ -555,6 +555,9 @@ pub mod kc_driver {
         if tag_ == const { kayak_rt::tag_hash("data") } {
             let b: Bytes = kayak_rt::sum_payload::<Bytes>(tagcase_);
             b
+        } else if tag_ == const { kayak_rt::tag_hash("full") } {
+            let u: () = kayak_rt::sum_payload::<()>(tagcase_);
+            bytes_none()
         } else if tag_ == const { kayak_rt::tag_hash("failed") } {
             let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
             bytes_none()

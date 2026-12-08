@@ -23,12 +23,12 @@ use super::*;
 // twin, the `regs-*.kfx` files' (C248), from the twins noted here
 // (`cg-twins`); the form loop and the listing in `cg-top.kfx`, after them.
 // fixpt-source: crates/fixpt-fx26/src/compile.fx@b7396c3
-// fixpt-source: crates/fixpt-fx26/src/compile-exps.fx@4372677
+// fixpt-source: crates/fixpt-fx26/src/compile-exps.fx@5a102d2
 // fixpt-source: crates/fixpt-fx26/src/compile-state.fx@4372677
 // fixpt-source: crates/fixpt-fx26/src/compile-lift.fx@3d3fb59
 // fixpt-source: crates/fixpt-fx26/src/compile-programs.fx@b7396c3
-// fixpt-source: crates/fixpt-fx26/src/parser-exps.fx@91d966c
-// fixpt-source: crates/fixpt-fx26/src/parser.fx@3569ce5
+// fixpt-source: crates/fixpt-fx26/src/parser-exps.fx@5a102d2
+// fixpt-source: crates/fixpt-fx26/src/parser.fx@5a102d2
 
 // The generator's data lives at `@g`.
 
@@ -402,6 +402,9 @@ pub mod made__load__1__cg {
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("modulo")) => {
                         str_lit!("modulo")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("accept")) => {
+                        str_lit!("%fx26-accept")
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("%stage")) => {
                         str_lit!("%fx26-stage")
@@ -1014,6 +1017,9 @@ pub mod made__load__1__cg {
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("delete-file")) => {
                         str_lit!("%fx26-delete-file")
                     }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("socket-read")) => {
+                        str_lit!("%fx26-socket-read")
+                    }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("%reify-type")) => {
                         str_lit!("%fx26-reify-type")
                     }
@@ -1122,6 +1128,15 @@ pub mod made__load__1__cg {
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("native-code?")) => {
                         str_lit!("%fx26-native-code?")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("listen-local")) => {
+                        str_lit!("%fx26-listen-local")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("socket-write")) => {
+                        str_lit!("%fx26-socket-write")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("socket-close")) => {
+                        str_lit!("%fx26-socket-close")
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("%stage-check")) => {
                         str_lit!("%fx26-stage-check")
@@ -1277,6 +1292,9 @@ pub mod made__load__1__cg {
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("terminal-size")) => {
                         str_lit!("%fx26-terminal-size")
                     }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("connect-local")) => {
+                        str_lit!("%fx26-connect-local")
+                    }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("%macros:limit")) => {
                         str_lit!("%fx26-macro-limit")
                     }
@@ -1359,6 +1377,9 @@ pub mod made__load__1__cg {
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("make-directory")) => {
                         str_lit!("%fx26-make-directory")
                     }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("listener-close")) => {
+                        str_lit!("%fx26-listener-close")
+                    }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("%session-check")) => {
                         str_lit!("%fx26-session-check")
                     }
@@ -1391,6 +1412,9 @@ pub mod made__load__1__cg {
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("symbol->string")) => {
                         str_lit!("symbol->string")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("%mapping->file")) => {
+                        str_lit!("%fx26-mapping->file")
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("mapping-lookup")) => {
                         str_lit!("%fx26-mapping-lookup")
@@ -1462,6 +1486,9 @@ pub mod made__load__1__cg {
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("native-procedure")) => {
                         str_lit!("%fx26-native-procedure")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("sockets-reclaim!")) => {
+                        str_lit!("%fx26-sockets-reclaim!")
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("utf8-fingerprint")) => {
                         str_lit!("%fx26-utf8-fingerprint")
@@ -1570,6 +1597,9 @@ pub mod made__load__1__cg {
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("datum-proper-list?")) => {
                         str_lit!("%fx26-list?")
                     }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("%mmap-mapping-file")) => {
+                        str_lit!("%fx26-mmap-mapping-file")
+                    }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("mapping-walk-next!")) => {
                         str_lit!("%fx26-mapping-walk-next!")
                     }
@@ -1583,6 +1613,9 @@ pub mod made__load__1__cg {
             }
             case_ if kayak_rt::_eq(case_, int_lit(19)) => {
                 match n {
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("socket-read-exactly")) => {
+                        str_lit!("%fx26-socket-read-exactly")
+                    }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("%session-eval-check")) => {
                         str_lit!("%fx26-session-eval-check")
                     }
@@ -1619,6 +1652,12 @@ pub mod made__load__1__cg {
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("%string-append-list")) => {
                         str_lit!("%fx26-string-append-list")
                     }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("%mmap-mapping-store")) => {
+                        str_lit!("%fx26-mmap-mapping-store")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("%mapping-store-add!")) => {
+                        str_lit!("%fx26-mapping-store-add!")
+                    }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("%mapping-entry-set!")) => {
                         str_lit!("%fx26-mapping-entry-set!")
                     }
@@ -1652,6 +1691,16 @@ pub mod made__load__1__cg {
                     }
                 }
             }
+            case_ if kayak_rt::_eq(case_, int_lit(21)) => {
+                match n {
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("%mapping-store-merge!")) => {
+                        str_lit!("%fx26-mapping-store-merge!")
+                    }
+                    _ => {
+                        str_lit!("")
+                    }
+                }
+            }
             case_ if kayak_rt::_eq(case_, int_lit(22)) => {
                 match n {
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("%stage-eval-directory!")) => {
@@ -1662,6 +1711,9 @@ pub mod made__load__1__cg {
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("datum-list->bytevector")) => {
                         str_lit!("%fx26-bytevector")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("%mapping-store-commit!")) => {
+                        str_lit!("%fx26-mapping-store-commit!")
                     }
                     _ => {
                         str_lit!("")
@@ -1678,6 +1730,9 @@ pub mod made__load__1__cg {
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("datum-bytevector-length")) => {
                         str_lit!("bytevector-length")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("%mapping-store-publish!")) => {
+                        str_lit!("%fx26-mapping-store-publish!")
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("runtime-primitive-arity")) => {
                         str_lit!("%runtime-primitive-arity")

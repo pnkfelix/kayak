@@ -1,0 +1,27 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--machine",
+"fx-cells-rsinterp",
+"check",
+"--reps",
+"placing-in-call.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"some 46585231080804737562720863656c6c756c61720665666665637406706172616d73046261736503696e740573756d6f6604736f6d6500000600000004000100020003000501000000020100000300000100040400000104050600000204070004",
+""
+],
+"err": [
+"fixpt: <programs>/regions/placing-in-call.fx:5:47: `placing-in` makes in its place the sums and products it builds, and this value is not built here: build it here, or pass the place to what builds it",
+""
+],
+"by": [
+"x86_64-linux@5a102d2d7b4370fbd5d49aab61dbb772dbf6a14f"
+]
+}
+]
+}

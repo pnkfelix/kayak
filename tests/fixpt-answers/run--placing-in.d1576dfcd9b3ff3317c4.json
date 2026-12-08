@@ -1,0 +1,26 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"placing-in.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define icons : (poly ((r place)) (subr (alloc r) ((place r) int (mu %3 (sumof (#:nil (productof)) (#:cons (productof (#:head int) (#:tail %3) #:at (acyclic r))) #:at (acyclic r)))) (mu %3 (sumof (#:nil (productof)) (#:cons (productof (#:head int) (#:tail %3) #:at (acyclic r))) #:at (acyclic r))))) ! pure",
+"define sum-to : (subr (maxeff (read @globals) spin) (int) int) ! pure",
+"int ! (maxeff (read @globals) spin)",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@5a102d2d7b4370fbd5d49aab61dbb772dbf6a14f"
+]
+}
+]
+}

@@ -26,7 +26,7 @@
 
 // Ported from Fixpt (C544; one port since C577, the cells machine's and
 // the engine's too; scripts/fixpt-drift.py):
-// fixpt-source: crates/fixpt-runtime/src/sched.rs@4372677
+// fixpt-source: crates/fixpt-runtime/src/sched.rs@5a102d2
 
 use std::cell::RefCell;
 use std::collections::VecDeque;

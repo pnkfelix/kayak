@@ -24395,3 +24395,38 @@ datums: half, the parse kept beside the text it was read from.
   `add` 105 → 118, 92 without the cache: where a collection falls.
 - **Checked**: corpus re-blessed (answers as they were), kfx-corpus 4/4,
   pre-check passed (kc-steps `--edits --marks-check`), models 0 wrong.
+
+## C762. The pin moved to Fixpt 5a102d2: placed data, mapping files and stores, sockets (2026-12-08)
+
+The user: "Okay. Pull latest Fixpt". 91d966cc to 5a102d2d, 16 commits,
+from the clone's GitHub `origin`.
+- **Carried**: `mmap-file`'s `(full unit)` arm (7e76ca11): its type in
+  `check-defs.kfx`, arms in kc's `read-bytes-or-none` and
+  `tests/kfx-io/mmap-file.kfx` (kayak-rt maps into its own heap's large
+  objects, never full; a file it cannot map it read already). The
+  generative types `socket` and `listener` (49c24454): the scheduler
+  module Fixpt builds in types its new socket events by them, and every
+  program loading it was refused, "no type is named socket" (some 50 of
+  Fixpt's programs); in `reps.kfx`'s declarations as `(socket) int` (the
+  first with no parameters) and resolved by name in `check.kfx`. The kind
+  `mapped-table` (54), through `built-in.py`; kayak's 13 made-code
+  programs' conventions list it, as Fixpt's did theirs.
+- **Not carried** (TODO §65): placed data (`#:at R`, `placing-in`,
+  `%region-make-frozen`, the arenas' scan by watermark; what TODO's M2, a
+  `tenured` place, waited on), mapping files and stores, sockets.
+- **Ports**: every ported source stamped at the pin; their changes the
+  features above, or `parser-exps.fx`'s `identity-of` folded into a table
+  of forms taking a type's description (the same parse). `macros-port.py`,
+  `built-in.py`, `fx26-tests.py` (14 new programs, placed data), gen
+  (`lang-items` agree).
+- **Tests**: the engine beyond KFX 503 agree, as before; 121 refused (115
+  before; the placed-data programs). Corpus re-blessed (the made-code
+  outputs' offsets alone moved). io-programs 12 agree (`mmap-file`
+  re-blessed). kc-parity blessed (1505, 569 alike): the 14 new programs
+  both refused, the check's one failure before.
+- **kc-bench's rows recorded again**: `check-snapshot.sh` records a
+  check's rows when the next check begins, but only for a commit it made
+  (`--commit`); mine were made by hand, so `bench/kc.tsv` had nothing past
+  C669 and every verdict compared with it (the variadic-300 `add` bisected
+  this morning: 18 bodies to 40 over C719-C739, the forms' check's). C761's
+  rows (its `--all` check) recorded under it here, by `kc-bench.py --tag`.

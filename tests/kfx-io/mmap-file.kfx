@@ -1,4 +1,4 @@
-"`mmap-file` (Fixpt's 91d966cc, its TODO §337, 2; C689), as Fixpt's
+"`mmap-file` (Fixpt's 91d966cc, its TODO §337, 2; C689; its `(full unit)` arm 7e76ca11, C762), as Fixpt's
  `fixpt-cli/tests/programs/mmap-file.fx`: a file as frozen bytes, mapped
  where it is large enough (byte `i` is `7i mod 251`, 200,003 of them),
  read where not (\"héllo\"); a directory and a missing file, failures.
@@ -20,20 +20,22 @@
                        (= (bytes-u64-ref (bytes-slice b 150001 150020) 0 'big) 5355158598683817083))
                   0
                   1))
+      (full u 1)
       (failed e 1))))
 
 (define small (subr (io fs-read) (string) int)
   (lambda (p)
     (tagcase (mmap-file p)
       (data b (tagcase (bytes->utf8 b) (text u (if (= (bytes-length b) 6) 0 2)) (bad k 2)))
+      (full u 2)
       (failed e 2))))
 
 (define fails (subr (io fs-read) (string int) int)
-  (lambda (p bit) (tagcase (mmap-file p) (data b bit) (failed e 0))))
+  (lambda (p bit) (tagcase (mmap-file p) (data b bit) (full u bit) (failed e 0))))
 
 "A slice of the large file, its whole no longer held: kept by the slice."
 (define kept (subr (io fs-read) (string) (sumof (some bytes) (none unit)))
-  (lambda (p) (tagcase (mmap-file p) (data b (sum some (bytes-slice b 199990 200003))) (failed e (sum none #u)))))
+  (lambda (p) (tagcase (mmap-file p) (data b (sum some (bytes-slice b 199990 200003))) (full u (sum none #u)) (failed e (sum none #u)))))
 
 (define-rec
   (churn (subr (maxeff (alloc @b) (read @b) (read @globals) spin) (int (listof int @b)) int)

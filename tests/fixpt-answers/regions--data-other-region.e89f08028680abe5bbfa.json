@@ -1,0 +1,24 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"data-other-region.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"! <programs>/regions/data-other-region.fx:6:26: a (sumof (#:some int)) is expected here, and this is a (sumof (#:some int) #:at (acyclic r))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@5a102d2d7b4370fbd5d49aab61dbb772dbf6a14f"
+]
+}
+]
+}
