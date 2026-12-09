@@ -25164,3 +25164,27 @@ it, kept in `@q` till a major; young, it died in the nursery for free.
 The dependencies themselves stay placed (C786): the node made again
 shares them. Not kept. The user, on the reverses: TODO §78 (lists built
 backwards and reversed).
+
+## C788. Against no placement at all: placement still behind (2026-12-09)
+
+The user: always show the build without pretenuring, to keep perspective.
+C784 is not that build: `@q`'s tables are placed since C771. Two
+baselines built in scratch worktrees: C770 (before C771, nothing placed,
+nor the collector's later changes) and C784 with `placed-regions` empty
+(today's runtime, nothing placed). Six interleaved cold macros-300 runs
+each, one sitting:
+
+| build | what is placed | minors (ms) | task-clock (ms) |
+|---|---|---|---|
+| C770 | nothing, older runtime | 172-177 | 660-670 |
+| C784, `placed-regions` empty | nothing | 169-175 | 660-677 |
+| C784 | `@q`'s tables (C771) | 182-187 | 677-686 |
+| C786 | + integer lists, read dependencies | 176-180 | 675-688 |
+
+Placement has not yet beaten no placement: placing the tables (C771,
+whose own measure was minors 174-178 placed against 169-174 off) costs
+~12 ms of minors; C786 wins back half. The tables are the heap's main
+old-to-young pointer source either way (C771's census); placed, what
+they hold is copied into `@q` (C773) and kept there till a major. The
+runtime's own changes since C770 (C772-C784) cost nothing measurable.
+Every placement figure from here is shown against the no-placement build.
