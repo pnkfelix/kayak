@@ -24614,3 +24614,17 @@ Step 4 of the four (C764), and what it found.
   form, `db-made-node` at the reads), its use in kc where it measured no
   worse; not pursued further in kc's db till a workload keeps what it
   builds (a `kc serve` session's loaded values, a dumped heap's image).
+
+## C767. A placed page scanned past its mark, as Fixpt's (2026-12-08)
+
+C765 made a placed page one `received` since the last collection, so a
+minor collection took the fields of every object on it as roots, those
+placed before the last collection too, each time (C766's roots phase,
+every node placed: 20.7 ms against 12.6). Now as Fixpt's 0c3d8bb3: each
+page made into since the last collection noted with its mark, where its
+objects then ended (`placed_new`); a minor collection takes as roots the
+fields of the objects past it alone, a store into one before it being the
+barrier's as any old object's. The barrier's verifier checks a placed
+page's objects before its mark and leaves those past it, as a received
+page's. Tests: `placed_pairs_stay_in_their_space_across_collections` under
+`KAYAK_GC_STRESS=1 KAYAK_GC_VERIFY=1`, kayak-rt and kayak-heap's 102.

@@ -188,13 +188,19 @@ struct Bump {
     /// none; and each space's bump, by its number less one (C765).
     placing: Cell<u32>,
     spaces: RefCell<Vec<SpaceBump>>,
+    /// Each placed page made into since the last collection, and its mark:
+    /// where its objects then ended (C767, as Fixpt's 0c3d8bb3 scans a
+    /// region's chunk only past how far the last minor collection did). A
+    /// minor collection takes the fields of the objects past it as roots.
+    placed_new: RefCell<Vec<(&'static Chunk, usize, usize)>>,
 }
 
 /// A region constant's space's bump (C765): its page's next word and end,
 /// and its chunk, null till its first object and after a major collection;
-/// whether its page is among those `received` since the last collection,
-/// whose fields a minor one takes as roots (what is placed may point to
-/// young objects, made before it, that no barrier saw).
+/// whether its page is among those `placed_new` since the last collection,
+/// past whose mark a minor one takes each object's fields as roots (what
+/// is placed may point to young objects, made before it, that no barrier
+/// saw).
 #[derive(Clone, Copy)]
 struct SpaceBump {
     at: *mut u64,
@@ -245,6 +251,7 @@ thread_local! {
             moved_through: Cell::new(0),
             placing: Cell::new(0),
             spaces: RefCell::new(Vec::new()),
+            placed_new: RefCell::new(Vec::new()),
         }
     };
     /// Touched as the thread takes its first page or large object, so that
@@ -978,7 +985,7 @@ fn placed_words(b: &Bump, w: usize) -> *mut u64 {
     let chunk = s.chunk.expect("a page");
     if !s.noted {
         let page = (s.at.addr() - chunk.base.addr()) / PAGE_BYTES;
-        b.received.borrow_mut().push((chunk, page));
+        b.placed_new.borrow_mut().push((chunk, page, s.at.addr()));
         s.noted = true;
     }
     let at = s.at;
@@ -1661,6 +1668,13 @@ pub fn received() -> (Vec<(&'static Chunk, usize)>, Vec<usize>) {
     })
 }
 
+/// The placed pages made into since the last collection, each with its
+/// mark (C767): the objects from it on are new.
+#[inline]
+pub fn placed_new() -> Vec<(&'static Chunk, usize, usize)> {
+    BUMP.with(|b| b.placed_new.borrow().clone())
+}
+
 /// The thread's store buffer, a copy (the verifier's).
 #[inline]
 pub fn remembered() -> Vec<usize> {
@@ -1762,7 +1776,8 @@ pub fn end_collection(freed: &[(&'static Chunk, usize)], minor: bool) {
         b.young_large.borrow_mut().clear();
         b.received.borrow_mut().clear();
         b.received_large.borrow_mut().clear();
-        // Each space's page received again as more is placed (C765); after a
+        b.placed_new.borrow_mut().clear();
+        // Each space's page noted again as more is placed (C765); after a
         // major one, which may have freed it, a new page.
         for sp in b.spaces.borrow_mut().iter_mut() {
             if minor {

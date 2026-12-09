@@ -271,6 +271,15 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
         for a in large {
             field(a);
         }
+        // What was placed since the last collection (C767): only past each
+        // page's mark, the rest scanned before or noted by the barrier.
+        for (c, p, from) in space::placed_new() {
+            c.each_start(p, |a| {
+                if a >= from {
+                    field(a)
+                }
+            });
+        }
     }
     // Each slot once: one noted twice would be read, the second time,
     // pointing into to-space.
@@ -694,6 +703,12 @@ fn verify_barrier(
         .map(|(c, p)| space::page_key(c, p))
         .collect();
     let got_large: Set<usize> = got_large.into_iter().collect();
+    // A placed page's objects past its mark, new (C767), as a received
+    // page's are: what they hold no barrier saw.
+    let placed: std::collections::HashMap<(usize, usize), usize> = space::placed_new()
+        .into_iter()
+        .map(|(c, p, from)| (space::page_key(c, p), from))
+        .collect();
     let check = |a: usize| {
         each_object(view, a, |o| {
             for f in o.fields {
@@ -711,6 +726,14 @@ fn verify_barrier(
     for &(c, p) in mine {
         let k = space::page_key(c, p);
         if c.is_young(p) || got.contains(&k) || unsettled.contains(&k) {
+            continue;
+        }
+        if let Some(&from) = placed.get(&k) {
+            c.each_start(p, |a| {
+                if a < from {
+                    check(a)
+                }
+            });
             continue;
         }
         c.each_start(p, check);
