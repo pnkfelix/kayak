@@ -258,6 +258,8 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
     if minor && stats_on() {
         remembered_census(&View::new(), &noted);
     }
+    let mut placed_slots: Vec<usize> = Vec::new();
+    let mut placed_ranges: Vec<(usize, usize)> = Vec::new();
     if minor {
         let view = View::new();
         let (pages, large) = space::received();
@@ -276,10 +278,19 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
         }
         // What was placed since the last collection (C767): only past each
         // page's mark, the rest scanned before or noted by the barrier.
+        // Its fields apart (C771): each an old object's of this thread's,
+        // taken without the lookups a noted slot needs, and not sorted
+        // with them; a noted slot in such a range dropped instead.
         for (c, p, from) in space::placed_new() {
+            let page_end = (from & !(space::PAGE_BYTES - 1)) + space::PAGE_BYTES;
+            placed_ranges.push((from, page_end));
             c.each_start(p, |a| {
                 if a >= from {
-                    field(a)
+                    each_object(&view, a, |o| {
+                        for f in o.fields {
+                            placed_slots.push(std::ptr::from_ref(f).addr());
+                        }
+                    });
                 }
             });
         }
@@ -288,6 +299,13 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
     // pointing into to-space.
     noted.sort_unstable();
     noted.dedup();
+    if !placed_ranges.is_empty() {
+        placed_ranges.sort_unstable();
+        noted.retain(|&slot| {
+            let i = placed_ranges.partition_point(|&(from, _)| from <= slot);
+            i == 0 || slot >= placed_ranges[i - 1].1
+        });
+    }
     let roots: Gathered = host().roots(saved, from);
     let mine = space::my_pages();
     // A major one's large objects at its start: one it makes as it runs (a
@@ -464,23 +482,49 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
     // a field is. A slot no longer of the space (an arena's dropped, a
     // stack's) left.
     for &slot in &noted {
-        let Some(o) = m.view.object_of(slot) else {
-            continue;
+        // A placed page's slot (C771): of an old object of this thread's,
+        // its page says, taken without finding the object.
+        let placed_mine = m
+            .view
+            .page_of(slot)
+            .is_some_and(|(c, p)| c.is_placed(p) && m.view.whose_page(c, p) == Whose::Mine);
+        let o = if placed_mine {
+            None
+        } else {
+            let Some(o) = m.view.object_of(slot) else {
+                continue;
+            };
+            Some(o)
         };
-        if young(&m.view, &young_large, o) {
-            continue;
-        }
-        if m.view.whose_of(o) != Whose::Mine {
-            // An ended thread's object a store wrote (C585): told to the
-            // summaries, as evacuation writes it too.
-            if m.summarizing && m.view.whose_of(o) == Whose::Dead {
-                // SAFETY: a word of an allocation of the space, read.
-                let w = unsafe { std::ptr::with_exposed_provenance::<u64>(slot).read() };
-                summarize(&m.view, slot, w);
+        if let Some(o) = o {
+            if young(&m.view, &young_large, o) {
+                continue;
             }
-            continue;
+            if m.view.whose_of(o) != Whose::Mine {
+                // An ended thread's object a store wrote (C585): told to the
+                // summaries, as evacuation writes it too.
+                if m.summarizing && m.view.whose_of(o) == Whose::Dead {
+                    // SAFETY: a word of an allocation of the space, read.
+                    let w = unsafe { std::ptr::with_exposed_provenance::<u64>(slot).read() };
+                    summarize(&m.view, slot, w);
+                }
+                continue;
+            }
         }
         // SAFETY: a word of an allocation of this thread's, read.
+        let w = unsafe { std::ptr::with_exposed_provenance::<u64>(slot).read() };
+        let new = m.field(w, Way::Own);
+        if new != w {
+            // SAFETY: as above, the slot written, by this thread alone.
+            unsafe { space::word_mut(&m.view, slot).write(new) };
+        }
+        if m.summarizing {
+            summarize(&m.view, slot, new);
+        }
+    }
+    // What was placed since the last collection, each field (C771).
+    for &slot in &placed_slots {
+        // SAFETY: a field of an object this thread placed, read.
         let w = unsafe { std::ptr::with_exposed_provenance::<u64>(slot).read() };
         let new = m.field(w, Way::Own);
         if new != w {
@@ -753,24 +797,40 @@ fn verify_barrier(
 /// the heap's, a region constant's space (by its name), the shared space's,
 /// a large object, or no page of the heap (a stack, an arena, a kept
 /// block); summed over the run.
-static REMEMBERED_WHERE: std::sync::Mutex<Vec<(String, u64)>> = std::sync::Mutex::new(Vec::new());
+/// Where the remembered slots were, over all minor collections (C768):
+/// by `WHERE_*`, or a region constant's space's number past `WHERE_SPACE`;
+/// named as it is said (C771: a name made for each slot cost a cold build
+/// of kc's 14 ms, its `@q` tables placed).
+static REMEMBERED_WHERE: std::sync::Mutex<Vec<(u32, u64)>> = std::sync::Mutex::new(Vec::new());
+const WHERE_OLD: u32 = 0;
+const WHERE_SHARED: u32 = 1;
+const WHERE_LARGE: u32 = 2;
+const WHERE_NONE: u32 = 3;
+const WHERE_SPACE: u32 = 4;
+
+fn where_name(k: u32) -> String {
+    match k {
+        WHERE_OLD => "old pages".to_string(),
+        WHERE_SHARED => "shared".to_string(),
+        WHERE_LARGE => "large objects".to_string(),
+        WHERE_NONE => "no page (stacks, arenas, blocks)".to_string(),
+        _ => format!("@{}", space::space_name(k - WHERE_SPACE)),
+    }
+}
 
 fn remembered_census(view: &View, slots: &[usize]) {
-    let mut counts: Vec<(String, u64)> = Vec::new();
-    let mut add = |k: String| match counts.iter_mut().find(|(n, _)| *n == k) {
-        Some((_, c)) => *c += 1,
-        None => counts.push((k, 1)),
-    };
+    let mut counts: Vec<(u32, u64)> = Vec::new();
     for &slot in slots {
-        match view.page_of(slot) {
-            Some((c, p)) if c.is_placed(p) => add(format!(
-                "@{}",
-                space::space_name(space::space_of_page(c, p))
-            )),
-            Some((c, p)) if c.is_shared(p) => add("shared".to_string()),
-            Some(_) => add("old pages".to_string()),
-            None if view.object_of(slot).is_some() => add("large objects".to_string()),
-            None => add("no page (stacks, arenas, blocks)".to_string()),
+        let k = match view.page_of(slot) {
+            Some((c, p)) if c.is_placed(p) => WHERE_SPACE + space::space_of_page(c, p),
+            Some((c, p)) if c.is_shared(p) => WHERE_SHARED,
+            Some(_) => WHERE_OLD,
+            None if view.object_of(slot).is_some() => WHERE_LARGE,
+            None => WHERE_NONE,
+        };
+        match counts.iter_mut().find(|(n, _)| *n == k) {
+            Some((_, c)) => *c += 1,
+            None => counts.push((k, 1)),
         }
     }
     let mut all = REMEMBERED_WHERE.lock().unwrap_or_else(|e| e.into_inner());
@@ -945,7 +1005,7 @@ pub fn report_stats() {
             "kayak-gc: remembered slots by where they are, all minors: {}",
             where_
                 .iter()
-                .map(|(k, n)| format!("{k} {n}"))
+                .map(|(k, n)| format!("{} {n}", where_name(*k)))
                 .collect::<Vec<_>>()
                 .join(", ")
         );

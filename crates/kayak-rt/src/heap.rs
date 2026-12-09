@@ -83,6 +83,50 @@ pub fn placed_cons<T: 'static + crate::Trace>(space: u32, car: T, cdr: List<T>) 
     placed(space, move || heap_cons(car, cdr))
 }
 
+/// A standard procedure's call that makes mutable data at a region
+/// constant (C771): `kayak_rt::In(space_named!("q")).new(v)`, the call's
+/// arguments made first, as a call's are, where it allocates placed in
+/// the constant's space, never young; else as the procedure itself.
+#[derive(Clone, Copy)]
+pub struct In(pub u32);
+
+impl In {
+    /// `new`: named as the standard procedure is, which kfx writes after
+    /// `In(..).`.
+    #[inline]
+    #[allow(clippy::new_ret_no_self)]
+    pub fn new<'r, T: crate::Trace>(self, v: T) -> crate::RefAt<'r, T> {
+        placed(self.0, move || crate::new(v))
+    }
+
+    #[inline]
+    pub fn make_array<T: crate::Trace + 'static>(self, n: crate::Int, v: T) -> crate::Array<T> {
+        placed(self.0, move || crate::make_array(n, v))
+    }
+
+    #[inline]
+    pub fn make_mapping<
+        't,
+        K: crate::Key + 't,
+        V: crate::Trace<Stored = crate::obj::HeapWord> + 't,
+    >(
+        self,
+        k: crate::IdentityOf<K>,
+    ) -> crate::MappingAt<'t, K, V> {
+        placed(self.0, move || crate::make_mapping(k))
+    }
+
+    #[inline]
+    pub fn mapping_set_x<K: crate::Key, V: crate::Trace<Stored = crate::obj::HeapWord>>(
+        self,
+        t: crate::MappingAt<'_, K, V>,
+        k: K,
+        v: V,
+    ) {
+        placed(self.0, move || crate::mapping_set_x(t, k, v))
+    }
+}
+
 /// `new`, in the heap's arena of cells.
 #[inline]
 pub fn heap_new<T: Copy + 'static + crate::Trace>(v: T) -> Ref<T> {

@@ -24664,3 +24664,55 @@ run time; `(place-of @c)` unit. In the lowering, not the front's
 with the engine's: there it made them differ. kc-parity blessed: 577
 alike (569), the 8 placed-data programs kc runs now; `run/constant-
 place-mutable.fx` not yet, kc having no `rnew` at all (before this).
+
+## C771. kc's `@q` data placed in its space; the census by number (2026-12-09)
+
+The user, after C770: "focus first on placing @q data by region", toward a
+census of which spaces point to which.
+- **What is placed**: a standard procedure's call that makes mutable data
+  at its one region binder, `new`, `make-array`, `make-mapping`,
+  `mapping-set!` (a grown table's entries), where the checker solved that
+  region to a constant of the emitter's `placed-regions`. The checker notes
+  the region at the call (`alloc-noted`, `alloc-at R`, settled with the
+  definition as a turbofish's types are); the emitter writes the call
+  `kayak_rt::In(space_named!("q")).new(v)`, its arguments made first, as a
+  call's are, the procedure's allocation in the space (`In`'s methods,
+  `placed` around the standard one). In kc, 62 calls of `lib/db.kfx`'s,
+  every one in `db-make`: the database's tables, made once.
+- **Decision: `placed-regions` is `("q")`, not every constant** (for
+  review). FX-26 lets a constant's data be placed, but the scheduler's
+  `@sched` references are made per task and dropped, and the engine's
+  `@c` and `@g` are its working state: placed, each kept till a major
+  collection, with its young fields (C766's nepotism). One list in the
+  emitter, extended as each is measured. Allocation stays the heap's
+  outside it (and in a static's initializer, `heap-static?`).
+- **A placed large object is an ordinary one** (`placed_words`): young
+  till a minor collection reaches it. Taken as received too (C765), each
+  of its fields was a root, looked up and skipped as young, then scanned
+  as the object was reached: 690,000 slots in a cold macros-300, minors
+  220 ms against 178. No collection moves a large object, so placing one
+  saved nothing.
+- **A placed page's fields scanned apart** (`collect_from`): the fields of
+  what was placed since the last minor go to their own list, taken
+  without the object lookup a noted slot needs, and a noted slot in such a
+  range is dropped (each slot once); a noted slot on a placed page of the
+  thread's is taken by its page, not its object.
+- **The census by number** (C768's): a slot's place counted by a number,
+  named as it is said. It ran whenever `KAYAK_GC_SUMMARY` was on (as the
+  timed runs have it), a `format!` for each slot on a placed page: 14 ms
+  of a cold build's minors with `@q` placed, ~7 ms without.
+- **Measured** (cold macros-300, five runs each, interleaved): minors
+  174.3–177.7 ms placed against 168.9–174.0 off, wall within noise (750–758
+  against 738–751); warm (the same program, one body changed) the same
+  within noise. Its output's executable identical; a cold build with
+  `KAYAK_GC_VERIFY=1` passes.
+- **What the census says now**: of the 648,000 slots a cold build's
+  minors took from old pages, 286,000 are `@q`'s tables (44%): the
+  database's tables are the heap's main old-to-young pointer source,
+  rewritten with each run's new data; 361,000 elsewhere in old pages,
+  170,000 in large objects (some of them `@q`'s grown tables, not yet
+  told apart: a large object has no space).
+- **Test**: `placed_mutable_data_holds_young_values_across_collections`
+  (a reference and an array placed, a large array not, each written young
+  lists, minor and major collections), also under `KAYAK_GC_VERIFY=1` and
+  `KAYAK_GC_STRESS=1` and `7`.

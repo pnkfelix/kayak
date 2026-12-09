@@ -1058,6 +1058,25 @@
           (let ((kind (local-kind h (ctx-locals c))))
             (or (string=? kind "item") (and (string=? kind "") (not (string-member? h (ctx-constants c))))))))
 
+      ;; The region constants whose mutable data a standard procedure makes,
+      ;; `new`, `make-array`, `make-mapping`, `mapping-set!`, is placed in the
+      ;; constant's space (C771): kc's database's, `@q`. Not every constant:
+      ;; one whose data is made and soon dropped (the scheduler's `@sched`, the
+      ;; engine's `@c`) would be kept till a major collection, its young
+      ;; fields with it.
+      (define placed-regions strings (list "q"))
+      (define alloc-space (subr kfx (ctx sexp string) string)
+        (lambda (c e h)
+          "The space a standard procedure's call `e` makes mutable data in, as
+           `placed-space` writes it, where the checker noted it allocates at a
+           region constant of `placed-regions` (`alloc-at @q`) and the emitter
+           makes heap data; else none."
+          (let ((at (fact-with c e "alloc-at ")))
+            (if (and (has-prefix? at "@") (string-member? (after-prefix at "@") placed-regions)
+                     (string=? (local-kind h (ctx-locals c)) "") (heap-static? (ctx-locals c)))
+                (string-append "kayak_rt::space_named!(\"" (string-append (after-prefix at "@") "\")"))
+                ""))))
+
       (define put-callee (subr kfx (ctx sexp string chars) chars)
         (lambda (c e h acc)
           "A call's operator, and its turbofish if it is a function's path."
@@ -1065,7 +1084,11 @@
                               (or (async-mode? c) (ctx-fact? c (datum-file e) (datum-pos e) "suspending-call")))
                          ;; Its body may suspend: its mark pushed for each poll (C106).
                          (put "with_mark_async" acc)
-                         (put (callee c h) acc))))
+                         (let ((at (alloc-space c e h)))
+                           (if (string=? at "")
+                               (put (callee c h) acc)
+                               ;; Placed in its region constant's space (C771).
+                               (put (mangle h) (put (string-append "kayak_rt::In(" (string-append at ").")) acc)))))))
             (if (plain-callee? c h) (put-turbofish c e acc) acc))))
 
       (define put-var (subr kfx (ctx string chars) chars)

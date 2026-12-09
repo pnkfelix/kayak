@@ -974,13 +974,14 @@ impl Drop for Placing {
 /// `shared_words` makes one in the shared space: its pages old, of the
 /// thread's, each among those received since the last collection (a
 /// minor one takes its fields as roots); one past a page's quarter, a
-/// large object, as any.
+/// large object, as any: young till a minor collection reaches it, as no
+/// collection moves one, so nothing is copied for its being placed (C771;
+/// taken as received too, its fields were each a root to look up and skip,
+/// it being young, 690,000 in a cold build of kc's).
 fn placed_words(b: &Bump, w: usize) -> *mut u64 {
     PLACED_WORDS.fetch_add(w as u64, Ordering::Relaxed);
     if w * 8 > LARGE_BYTES {
-        let p = large(b, w);
-        b.received_large.borrow_mut().push(p.addr());
-        return p;
+        return large(b, w);
     }
     let i = b.placing.get() as usize - 1;
     let mut spaces = b.spaces.borrow_mut();

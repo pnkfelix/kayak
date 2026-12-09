@@ -114,6 +114,54 @@ mod tests {
         check(std::hint::black_box(kept));
     }
 
+    /// Mutable data made at a region constant (C771, `In`, as kfx writes
+    /// `new` and `make-array` at `@q`): a reference and an array in the
+    /// constant's space, a large array an ordinary large object; each
+    /// written young lists as it is made and after, across minor and major
+    /// collections.
+    #[test]
+    fn placed_mutable_data_holds_young_values_across_collections() {
+        let q = crate::In(crate::space_named("collect-test-q"));
+        let r = q.new(list(3).pipe_first(-1));
+        let a: crate::Array<List<Int>> = q.make_array(i64_to_int(64), nil());
+        let big: crate::Array<List<Int>> = q.make_array(i64_to_int(8192), nil());
+        let placed = |addr: usize| kayak_heap::space::placed_at(addr);
+        assert!(
+            placed(std::ptr::from_ref(r.obj()).addr()),
+            "a placed reference out of its space"
+        );
+        assert!(
+            placed(std::ptr::from_ref(&a.cells()[0]).addr()),
+            "a placed array out of its space"
+        );
+        assert!(
+            !placed(std::ptr::from_ref(&big.cells()[0]).addr()),
+            "a large array in a page"
+        );
+        for round in 0..6 {
+            for i in 0..64 {
+                crate::array_set_x(a, i64_to_int(i), list(3).pipe_first(i + round));
+            }
+            crate::array_set_x(big, i64_to_int(8191), list(3).pipe_first(round));
+            r.set(list(3).pipe_first(round * 7));
+            let _ = std::hint::black_box(list(5_000));
+            if round % 3 == 2 {
+                kayak_heap::collect::collect();
+            } else {
+                super::collect_minor();
+            }
+            for i in 0..64 {
+                assert_eq!(sum(crate::array_ref(a, i64_to_int(i))), 3000 + i + round);
+            }
+            assert_eq!(sum(crate::array_ref(big, i64_to_int(8191))), 3000 + round);
+            assert_eq!(sum(r.get()), 3000 + round * 7);
+        }
+        assert!(
+            placed(std::ptr::from_ref(r.obj()).addr()),
+            "a placed reference moved"
+        );
+    }
+
     /// Stack words below the caller's frame overwritten: no stale word left
     /// of a callee's to keep its garbage.
     #[inline(never)]

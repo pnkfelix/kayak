@@ -28,7 +28,7 @@ pub fn sched() -> Tag<(), kayak_rt::Proc0<'static, ()>> {
 pub fn queue() -> Ref<Tasks> {
     kayak_rt::kept_constant!(ONCE: Ref<Tasks>);
     once(&ONCE, || {
-        kayak_rt::heap_new(nil::<kayak_rt::Proc1<'static, (), kayak_rt::suspend::Body<()>>>())
+        kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<kayak_rt::Proc1<'static, (), kayak_rt::suspend::Body<()>>>())
     })
 }
 
@@ -36,7 +36,7 @@ pub fn queue() -> Ref<Tasks> {
 pub fn log() -> Ref<List<i64>> {
     kayak_rt::kept_constant!(ONCE: Ref<List<i64>>);
     once(&ONCE, || {
-        kayak_rt::heap_new(nil::<i64>())
+        kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<i64>())
     })
 }
 
@@ -154,7 +154,7 @@ pub async fn spawn_x(thunk: kayak_rt::Proc0<'static, kayak_rt::suspend::Body<()>
 pub fn fut() -> Promise {
     kayak_rt::kept_constant!(ONCE: Promise);
     once(&ONCE, || {
-        kayak_rt::heap_new(kayak_rt::sum_tagged::<List<kayak_rt::Proc1<'static, (), kayak_rt::suspend::Body<()>>>>(kayak_rt::tag_lit!("pending"), nil::<kayak_rt::Proc1<'static, (), kayak_rt::suspend::Body<()>>>()))
+        kayak_rt::In(kayak_rt::space_named!("q")).new(kayak_rt::sum_tagged::<List<kayak_rt::Proc1<'static, (), kayak_rt::suspend::Body<()>>>>(kayak_rt::tag_lit!("pending"), nil::<kayak_rt::Proc1<'static, (), kayak_rt::suspend::Body<()>>>()))
     })
 }
 

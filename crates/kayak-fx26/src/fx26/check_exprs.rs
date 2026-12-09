@@ -13542,7 +13542,7 @@ pub mod expressions {
                 let tagcase_ = named_instance(v, s, sc);
                 if Inst::__is_Inst(tagcase_) {
                     let (t, s, regions, effects,) = Inst::__Inst(tagcase_);
-                    cwcc_fresh_masked(v, h, wher, place_needed(v, h, wher, sc, from, regions_freshened(v, h, wher, sc, regions, static_instance(v, h, wher, binder_metas(from, st_next(s), onto(effects, regions)), kinds_held(v, sc, from, poly_settled(v, h, wher, args, binder_metas(from, st_next(s), onto(effects, regions)), result_only_p(s, t, binder_metas(from, st_next(s), onto(effects, regions))), void_call(v, (string_eq_p(h, str_lit!("error")) && string_eq_p(wher, str_lit!("prim"))), (not(null_p(expected)) && {
+                    cwcc_fresh_masked(v, h, wher, place_needed(v, h, wher, sc, from, alloc_noted(v, h, wher, regions, regions_freshened(v, h, wher, sc, regions, static_instance(v, h, wher, binder_metas(from, st_next(s), onto(effects, regions)), kinds_held(v, sc, from, poly_settled(v, h, wher, args, binder_metas(from, st_next(s), onto(effects, regions)), result_only_p(s, t, binder_metas(from, st_next(s), onto(effects, regions))), void_call(v, (string_eq_p(h, str_lit!("error")) && string_eq_p(wher, str_lit!("prim"))), (not(null_p(expected)) && {
                         let tagcase_ = walk(s, car(expected));
                         if Ty::__is_TyMeta(tagcase_) {
                             let (k,) = Ty::__TyMeta(tagcase_);
@@ -13567,7 +13567,7 @@ pub mod expressions {
                         kayak_rt::heap_cons(str_lit!("spin"), kayak_rt::nil())
                     } else {
                         nil::<Str>()
-                    })))))))))))))
+                    }))))))))))))))
                 } else { kayak_rt::data::no_variant() }
             } else { kayak_rt::data::no_variant() }
         }
@@ -13890,6 +13890,25 @@ pub mod expressions {
                 go.call(s, regions, named)
             })
         } else { kayak_rt::data::no_variant() }
+    }
+
+    /// A standard procedure's call that allocates mutable data at its one
+    /// region binder (`new`, `make-array`, `make-mapping`, `mapping-set!`):
+    /// that region, settled with the definition, noted at the call,
+    /// `alloc-at R`, for the emitter to place what a region constant's
+    /// data it makes (C771).
+    pub fn alloc_noted(v: kayak_rt::data::DataAt<'static, Cv>, h: Str, wher: Str, regions: List<i64>, r: kayak_rt::data::DataAt<'static, Res>) -> kayak_rt::data::DataAt<'static, Res> {
+        if (string_eq_p(wher, str_lit!("prim")) && string_member_p(h, kayak_rt::heap_cons(str_lit!("new"), kayak_rt::heap_cons(str_lit!("make-array"), kayak_rt::heap_cons(str_lit!("make-mapping"), kayak_rt::heap_cons(str_lit!("mapping-set!"), kayak_rt::nil()))))) && i64_eq(size(regions), 1i64)) {
+            let tagcase_ = r;
+            if Res::__is_Res(tagcase_) {
+                let (t, es, s,) = Res::__Res(tagcase_);
+                res(t, es, note_types(s, cv_file(v), cv_pos(v), str_lit!("alloc-at"), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), k: i64| {
+                    ty_meta(k)
+                })), regions)))
+            } else { kayak_rt::data::no_variant() }
+        } else {
+            r
+        }
     }
 
     /// A call of a procedure given places (C34): what it makes in each, its

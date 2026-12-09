@@ -2336,12 +2336,38 @@ pub mod emitter {
         (string_eq_p(kind, str_lit!("item")) || (string_eq_p(kind, str_lit!("")) && not(string_member_p(h, ctx_constants(c)))))
     }
 
+    #[inline]
+    pub fn placed_regions() -> Strings {
+        static ONCE: std::sync::OnceLock<Strings> = std::sync::OnceLock::new();
+        once(&ONCE, || {
+            kayak_rt::heap_cons(str_lit!("q"), kayak_rt::nil())
+        })
+    }
+
+    /// The space a standard procedure's call `e` makes mutable data in, as
+    /// `placed-space` writes it, where the checker noted it allocates at a
+    /// region constant of `placed-regions` (`alloc-at @q`) and the emitter
+    /// makes heap data; else none.
+    pub fn alloc_space(c: kayak_rt::data::DataAt<'static, Ctx>, e: kayak_rt::data::DataAt<'static, Sexp>, h: Str) -> Str {
+        let at = fact_with(c, e, str_lit!("alloc-at "));
+        if (has_prefix_p(at, str_lit!("@")) && string_member_p(after_prefix(at, str_lit!("@")), placed_regions()) && string_eq_p(local_kind(h, ctx_locals(c)), str_lit!("")) && heap_static_p(ctx_locals(c))) {
+            kayak_rt::strings_appended(&[str_lit!("kayak_rt::space_named!(\""), after_prefix(at, str_lit!("@")), str_lit!("\")")])
+        } else {
+            str_lit!("")
+        }
+    }
+
     /// A call's operator, and its turbofish if it is a function's path.
     pub fn put_callee(c: kayak_rt::data::DataAt<'static, Ctx>, e: kayak_rt::data::DataAt<'static, Sexp>, h: Str, acc: Chars) -> Chars {
         let acc = if (string_eq_p(h, str_lit!("with-mark")) && string_eq_p(local_kind(h, ctx_locals(c)), str_lit!("")) && (async_mode_p(c) || ctx_fact_p(c, datum_file(e), datum_pos(e), str_lit!("suspending-call")))) {
             put(str_lit!("with_mark_async"), acc)
         } else {
-            put(callee(c, h), acc)
+            let at = alloc_space(c, e, h);
+            if string_eq_p(at, str_lit!("")) {
+                put(callee(c, h), acc)
+            } else {
+                put(mangle(h), put(kayak_rt::strings_appended(&[str_lit!("kayak_rt::In("), at, str_lit!(").")]), acc))
+            }
         };
         if plain_callee_p(c, h) {
             put_turbofish(c, e, acc)

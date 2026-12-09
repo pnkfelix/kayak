@@ -2029,7 +2029,7 @@ pub fn tab_get(m: Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>, n: i64,
 // `n` given datum `x` read at `fp` in table `m` (`pm-put`'s).
 #[inline]
 pub fn tab_put_x(m: Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>, n: i64, fp: i64, x: kayak_rt::data::DataAt<'static, Sexp>) -> () {
-    mapping_set_x(m, n, pentry(fp, x))
+    kayak_rt::In(kayak_rt::space_named!("q")).mapping_set_x(m, n, pentry(fp, x))
 }
 
 pub fn pm_put(t: kayak_rt::data::DataAt<'static, Pmap>, n: i64, fp: i64, x: kayak_rt::data::DataAt<'static, Sexp>) -> kayak_rt::data::DataAt<'static, Pmap> {
@@ -2239,7 +2239,7 @@ pub fn rows_most() -> i64 {
 // An empty table of keys of `n` slots, `n` a power of two.
 #[inline]
 pub fn ktab_made(n: i64) -> kayak_rt::data::DataAt<'static, Ktab> {
-    ktab(make_flatarray_i64(n, 0i64), make_flatarray_i64(n, -1i64), the::<Array<Str>>(make_array(i64_to_int(n), str_lit!(""))), 0i64)
+    ktab(make_flatarray_i64(n, 0i64), make_flatarray_i64(n, -1i64), the::<Array<Str>>(kayak_rt::In(kayak_rt::space_named!("q")).make_array(i64_to_int(n), str_lit!(""))), 0i64)
 }
 
 // A key's text's fingerprint, as its table hashes it.
@@ -2420,7 +2420,7 @@ pub fn nodes_put_x(mut d: Db, mut i: i64, mut x: kayak_rt::data::DataAt<'static,
             let rs = if i64_lt(sh, int_to_i64(array_length(rs0))) {
                 rs0
             } else {
-                let rs1 = the::<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>(make_array(i64_to_int(grown(4i64, i64_plus(sh, 1i64))), the::<Array<List<kayak_rt::data::DataAt<'static, Node>>>>(make_array(int_lit(0), nil::<kayak_rt::data::DataAt<'static, Node>>()))));
+                let rs1 = the::<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>(kayak_rt::In(kayak_rt::space_named!("q")).make_array(i64_to_int(grown(4i64, i64_plus(sh, 1i64))), the::<Array<List<kayak_rt::data::DataAt<'static, Node>>>>(kayak_rt::In(kayak_rt::space_named!("q")).make_array(int_lit(0), nil::<kayak_rt::data::DataAt<'static, Node>>()))));
                 rows_copied_x(rs0, rs1, 0i64);
                 set(d.1, rs1);
                 rs1
@@ -2429,7 +2429,7 @@ pub fn nodes_put_x(mut d: Db, mut i: i64, mut x: kayak_rt::data::DataAt<'static,
             let r = if i64_lt(k, int_to_i64(array_length(r0))) {
                 r0
             } else {
-                let r1 = the::<Array<List<kayak_rt::data::DataAt<'static, Node>>>>(make_array(i64_to_int(grown(64i64, i64_plus(k, 1i64))), nil::<kayak_rt::data::DataAt<'static, Node>>()));
+                let r1 = the::<Array<List<kayak_rt::data::DataAt<'static, Node>>>>(kayak_rt::In(kayak_rt::space_named!("q")).make_array(i64_to_int(grown(64i64, i64_plus(k, 1i64))), nil::<kayak_rt::data::DataAt<'static, Node>>()));
                 row_copied_x(r0, r1, 0i64);
                 array_set_x(rs, i64_to_int(sh), r1);
                 r1
@@ -5038,11 +5038,11 @@ pub fn db_node_read_x(d: Db, i: i64) -> () {
 }
 
 pub fn db_make() -> Db {
-    Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5asked_5fresh_5memos_9memo_live_13scope_compare_11forms_check_5edges_4seen_5added_9marks_use_11marks_check_6merged_5queue_3inq_8draining_10queue_read_13barrier_query_14barrier_prefix_5ranks_10drained_to_4bars_9bars_list_4held_4rest(the::<Ref<i64>>(kayak_rt::heap_new(1i64)), the::<Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>>(kayak_rt::heap_new(the::<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>(make_array(int_lit(0), the::<Array<List<kayak_rt::data::DataAt<'static, Node>>>>(make_array(int_lit(0), nil::<kayak_rt::data::DataAt<'static, Node>>())))))), the::<Ref<kayak_rt::data::DataAt<'static, Imap>>>(kayak_rt::heap_new(im_none())), the::<Ref<kayak_rt::data::DataAt<'static, Ktab>>>(kayak_rt::heap_new(ktab_made(64i64))), the::<Ref<kayak_rt::data::DataAt<'static, Smap>>>(kayak_rt::heap_new(sm_none())), the::<Ref<kayak_rt::data::DataAt<'static, Kmap>>>(kayak_rt::heap_new(km_none())), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<Reader>>(kayak_rt::heap_new(kayak_rt::closure1((), |(), name: Str| {
+    Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5asked_5fresh_5memos_9memo_live_13scope_compare_11forms_check_5edges_4seen_5added_9marks_use_11marks_check_6merged_5queue_3inq_8draining_10queue_read_13barrier_query_14barrier_prefix_5ranks_10drained_to_4bars_9bars_list_4held_4rest(the::<Ref<i64>>(kayak_rt::In(kayak_rt::space_named!("q")).new(1i64)), the::<Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(the::<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>(kayak_rt::In(kayak_rt::space_named!("q")).make_array(int_lit(0), the::<Array<List<kayak_rt::data::DataAt<'static, Node>>>>(kayak_rt::In(kayak_rt::space_named!("q")).make_array(int_lit(0), nil::<kayak_rt::data::DataAt<'static, Node>>())))))), the::<Ref<kayak_rt::data::DataAt<'static, Imap>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(im_none())), the::<Ref<kayak_rt::data::DataAt<'static, Ktab>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(ktab_made(64i64))), the::<Ref<kayak_rt::data::DataAt<'static, Smap>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(sm_none())), the::<Ref<kayak_rt::data::DataAt<'static, Kmap>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(km_none())), the::<Ref<i64>>(kayak_rt::In(kayak_rt::space_named!("q")).new(0i64)), the::<Ref<Reader>>(kayak_rt::In(kayak_rt::space_named!("q")).new(kayak_rt::closure1((), |(), name: Str| {
         bytes_none()
-    }))), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<List<kayak_rt::data::DataAt<'static, Frame>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, Frame>>())), the::<Ref<kayak_rt::data::DataAt<'static, Imap>>>(kayak_rt::heap_new(im_none())), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<Str>>(kayak_rt::heap_new(str_lit!(""))), the::<Ref<List<i64>>>(kayak_rt::heap_new(zeros(durabilities()))), the::<Ref<i64>>(kayak_rt::heap_new(0i64)), the::<Ref<Sexps>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, Sexp>>())), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<List<Str>>>(kayak_rt::heap_new(nil::<Str>())), the::<Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, DbGuard>>())), the::<Ref<List<i64>>>(kayak_rt::heap_new(nil::<i64>())), the::<Ref<List<i64>>>(kayak_rt::heap_new(nil::<i64>())), the::<Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, ShardChain>>())), the::<Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, ShardSegs>>())), the::<Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>>(make_mapping(kayak_rt::identity_of())), the::<Mapping<i64, i64>>(make_mapping(kayak_rt::identity_of())), the::<Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>>(make_mapping(kayak_rt::identity_of())), the::<Ref<kayak_rt::data::DataAt<'static, Mindex>>>(kayak_rt::heap_new(mi_none())), the::<Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>>(kayak_rt::heap_new(nil::<kayak_rt::data::DataAt<'static, MemoLive>>())), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>>(make_mapping(kayak_rt::identity_of())), the::<Mapping<i64, i64>>(make_mapping(kayak_rt::identity_of())), the::<Mapping<i64, List<i64>>>(make_mapping(kayak_rt::identity_of())), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<List<i64>>>(kayak_rt::heap_new(nil::<i64>())), the::<Ref<List<i64>>>(kayak_rt::heap_new(nil::<i64>())), the::<Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>>(make_mapping(kayak_rt::identity_of())), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<bool>>(kayak_rt::heap_new(false)), the::<Ref<Str>>(kayak_rt::heap_new(str_lit!(""))), the::<Ref<Str>>(kayak_rt::heap_new(str_lit!(""))), the::<Ref<kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Sexp>, i64>>>(kayak_rt::heap_new(kayak_rt::as_proc(kayak_rt::closure1s((), |(), q: kayak_rt::data::DataAt<'static, Sexp>| {
+    }))), the::<Ref<bool>>(kayak_rt::In(kayak_rt::space_named!("q")).new(false)), the::<Ref<List<kayak_rt::data::DataAt<'static, Frame>>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<kayak_rt::data::DataAt<'static, Frame>>())), the::<Ref<kayak_rt::data::DataAt<'static, Imap>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(im_none())), the::<Ref<i64>>(kayak_rt::In(kayak_rt::space_named!("q")).new(0i64)), the::<Ref<List<Str>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<Str>())), the::<Ref<List<Str>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<Str>())), the::<Ref<List<Str>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<Str>())), the::<Ref<Str>>(kayak_rt::In(kayak_rt::space_named!("q")).new(str_lit!(""))), the::<Ref<List<i64>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(zeros(durabilities()))), the::<Ref<i64>>(kayak_rt::In(kayak_rt::space_named!("q")).new(0i64)), the::<Ref<Sexps>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<kayak_rt::data::DataAt<'static, Sexp>>())), the::<Ref<bool>>(kayak_rt::In(kayak_rt::space_named!("q")).new(false)), the::<Ref<List<Str>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<Str>())), the::<Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<kayak_rt::data::DataAt<'static, DbGuard>>())), the::<Ref<List<i64>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<i64>())), the::<Ref<List<i64>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<i64>())), the::<Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<kayak_rt::data::DataAt<'static, ShardChain>>())), the::<Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<kayak_rt::data::DataAt<'static, ShardSegs>>())), the::<Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>>(kayak_rt::In(kayak_rt::space_named!("q")).make_mapping(kayak_rt::identity_of())), the::<Mapping<i64, i64>>(kayak_rt::In(kayak_rt::space_named!("q")).make_mapping(kayak_rt::identity_of())), the::<Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>>(kayak_rt::In(kayak_rt::space_named!("q")).make_mapping(kayak_rt::identity_of())), the::<Ref<kayak_rt::data::DataAt<'static, Mindex>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(mi_none())), the::<Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<kayak_rt::data::DataAt<'static, MemoLive>>())), the::<Ref<bool>>(kayak_rt::In(kayak_rt::space_named!("q")).new(false)), the::<Ref<bool>>(kayak_rt::In(kayak_rt::space_named!("q")).new(false)), the::<Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>>(kayak_rt::In(kayak_rt::space_named!("q")).make_mapping(kayak_rt::identity_of())), the::<Mapping<i64, i64>>(kayak_rt::In(kayak_rt::space_named!("q")).make_mapping(kayak_rt::identity_of())), the::<Mapping<i64, List<i64>>>(kayak_rt::In(kayak_rt::space_named!("q")).make_mapping(kayak_rt::identity_of())), the::<Ref<bool>>(kayak_rt::In(kayak_rt::space_named!("q")).new(false)), the::<Ref<bool>>(kayak_rt::In(kayak_rt::space_named!("q")).new(false)), the::<Ref<List<i64>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<i64>())), the::<Ref<List<i64>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<i64>())), the::<Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>>(kayak_rt::In(kayak_rt::space_named!("q")).make_mapping(kayak_rt::identity_of())), the::<Ref<bool>>(kayak_rt::In(kayak_rt::space_named!("q")).new(false)), the::<Ref<bool>>(kayak_rt::In(kayak_rt::space_named!("q")).new(false)), the::<Ref<Str>>(kayak_rt::In(kayak_rt::space_named!("q")).new(str_lit!(""))), the::<Ref<Str>>(kayak_rt::In(kayak_rt::space_named!("q")).new(str_lit!(""))), the::<Ref<kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Sexp>, i64>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(kayak_rt::as_proc(kayak_rt::closure1s((), |(), q: kayak_rt::data::DataAt<'static, Sexp>| {
         the::<i64>(0i64)
-    })))), the::<Ref<i64>>(kayak_rt::heap_new(-1i64)), the::<Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>>(make_mapping(kayak_rt::identity_of())), the::<Ref<List<i64>>>(kayak_rt::heap_new(nil::<i64>())), the::<Ref<List<i64>>>(kayak_rt::heap_new(nil::<i64>())), the::<Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>>(make_mapping(kayak_rt::identity_of())))
+    })))), the::<Ref<i64>>(kayak_rt::In(kayak_rt::space_named!("q")).new(-1i64)), the::<Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>>(kayak_rt::In(kayak_rt::space_named!("q")).make_mapping(kayak_rt::identity_of())), the::<Ref<List<i64>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<i64>())), the::<Ref<List<i64>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<i64>())), the::<Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>>(kayak_rt::In(kayak_rt::space_named!("q")).make_mapping(kayak_rt::identity_of())))
 }
 
 #[inline]
@@ -5454,7 +5454,7 @@ pub fn edge_seen_p(d: Db, i: i64, r: i64) -> bool {
 
 #[inline]
 pub fn edge_seen_x(d: Db, i: i64, r: i64) -> () {
-    mapping_set_x(d.34, edge_key(i, r), i)
+    kayak_rt::In(kayak_rt::space_named!("q")).mapping_set_x(d.34, edge_key(i, r), i)
 }
 
 pub fn readers_indexed_x(mut d: Db, mut i: i64, mut xs: List<i64>) -> () {
@@ -5486,10 +5486,10 @@ pub fn db_reader_added_x(d: Db, i: i64, r: i64) -> () {
         if mapping_has_p(d.35, i) {
             ()
         } else {
-            mapping_set_x(d.35, i, xs)
+            kayak_rt::In(kayak_rt::space_named!("q")).mapping_set_x(d.35, i, xs)
         }
     } else {
-        mapping_set_x(d.35, i, kayak_rt::heap_cons(r, xs));
+        kayak_rt::In(kayak_rt::space_named!("q")).mapping_set_x(d.35, i, kayak_rt::heap_cons(r, xs));
         edge_seen_x(d, i, r);
         db_touched_x(d, i)
     }
@@ -6607,7 +6607,7 @@ pub fn db_data_of_text(d: Db, i: i64, n: kayak_rt::data::DataAt<'static, Node>, 
         if (mapping_has_p(d.27, i) && i64_eq(mapping_ref(d.27, i, 0i64), node_fp(n))) {
             tab_put_x(d.26, i, node_fp(n), e)
         } else {
-            mapping_set_x(d.27, i, node_fp(n))
+            kayak_rt::In(kayak_rt::space_named!("q")).mapping_set_x(d.27, i, node_fp(n))
         };
         e
     }

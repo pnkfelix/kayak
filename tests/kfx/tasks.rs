@@ -23,7 +23,7 @@ pub fn sched() -> Tag<(), Task> {
 pub fn queue() -> Ref<Tasks> {
     kayak_rt::kept_constant!(ONCE: Ref<Tasks>);
     once(&ONCE, || {
-        kayak_rt::heap_new(nil::<kayak_rt::Proc1<'static, (), kayak_rt::suspend::Body<()>>>())
+        kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<kayak_rt::Proc1<'static, (), kayak_rt::suspend::Body<()>>>())
     })
 }
 
@@ -31,7 +31,7 @@ pub fn queue() -> Ref<Tasks> {
 pub fn log() -> Ref<List<i64>> {
     kayak_rt::kept_constant!(ONCE: Ref<List<i64>>);
     once(&ONCE, || {
-        kayak_rt::heap_new(nil::<i64>())
+        kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<i64>())
     })
 }
 

@@ -3013,9 +3013,12 @@ rest, counted so (`run-fixpt-programs`, 102), and kc has none of it:
   heap (C765: never young, scanned past its mark, swept by majors), the
   remembered set's census by space (C768). Not yet: KFX's `placing-in` at a
   place variable (needs step 3: `letrena`/`letreap` in the heap's format,
-  their Rust arenas typed), mutable data placed by its type's region
-  constant (the checker would note each allocation's region solved),
-  `run/constant-place.fx` (a global named `frozen`, a keyword KFX does not
+  their Rust arenas typed), mutable data placed by its region constant
+  beyond kc's `@q` (C771: `new`, `make-array`, `make-mapping`,
+  `mapping-set!` at a constant of the emitter's `placed-regions`; the
+  engine's `@c`/`@g` and the scheduler's `@sched` not, unmeasured; kc's
+  own compiled programs not), a crossing census (which space's slots
+  point into which, at a major collection's marking), `run/constant-place.fx` (a global named `frozen`, a keyword KFX does not
   let a definition take). Measured in kc (C766): placing every node made a
   cold build's minors 9% slower (a dead placed node keeps its young fields
   alive); placed only where read from disk.

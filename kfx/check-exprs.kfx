@@ -6379,7 +6379,7 @@
                         (inst (t s regions effects)
                           (cwcc-fresh-masked v h wher
                           (place-needed v h wher sc from
-                          (regions-freshened v h wher sc regions
+                          (alloc-noted v h wher regions (regions-freshened v h wher sc regions
                           (static-instance v h wher (binder-metas from (st-next s) (onto effects regions))
                           (kinds-held v sc from (poly-settled v h wher args (binder-metas from (st-next s) (onto effects regions)) (result-only? s t (binder-metas from (st-next s) (onto effects regions)))
                           (void-call v (and (string=? h "error") (string=? wher "prim"))
@@ -6394,7 +6394,7 @@
                                                    (and (or (string=? wher "local") (string=? wher "narrowed")) (self-applicable? v s t))
                                                    (and (string-member? h (cv-group v)) (or (string=? wher "global") (string=? wher "item"))))
                                                (list "spin")
-                                               nil))))))))))))))))))))))))
+                                               nil)))))))))))))))))))))))))
 
       (variadic-standard (subr kfx (st string) res)
         (lambda (s h)
@@ -6546,6 +6546,20 @@
                                                 (else other s))
                                               (cdr ks) (if (null? ns) ns (cdr ns)))))))
                        (go s regions named))))))))
+
+      (alloc-noted (subr kfx (cv string string (listof i64 acyclic) res) res)
+        (lambda (v h wher regions r)
+          "A standard procedure's call that allocates mutable data at its one
+           region binder (`new`, `make-array`, `make-mapping`, `mapping-set!`):
+           that region, settled with the definition, noted at the call,
+           `alloc-at R`, for the emitter to place what a region constant's
+           data it makes (C771)."
+          (if (and (string=? wher "prim") (string-member? h (list "new" "make-array" "make-mapping" "mapping-set!"))
+                   (i64= (size regions) 1))
+              (tagcase r
+                (res (t es s)
+                  (res t es (note-types s (cv-file v) (cv-pos v) "alloc-at" (map (lambda ((k i64)) (ty-meta k)) regions)))))
+              r)))
 
       (place-needed (subr kfx (cv string string scheme i64 res) res)
         (lambda (v h wher sc from r)
