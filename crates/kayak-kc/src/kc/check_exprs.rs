@@ -8911,6 +8911,25 @@ pub mod expressions {
         };
         if string_eq_p(h, str_lit!("cons")) {
             placed_pair(v2, s, e, expected, g, gv, allocs)
+        } else if (string_eq_p(h, str_lit!("sum")) && not(null_p(expected)) && {
+            let tagcase_ = walk(s, car(expected));
+            if Ty::__is_TyData(tagcase_) {
+                let (d, args,) = Ty::__TyData(tagcase_);
+                (not(has_prefix_p(d, str_lit!("%"))) && not(null_p(find_dt(d, cv_dts(v)))))
+            } else {
+                let other = tagcase_;
+                false
+            }
+        }) {
+            if not(string_eq_p(gv, str_lit!(""))) {
+                match refuse(v, str_lit!("a datatype's value is the heap's data, made at a region constant's place, not a place variable's")) {}
+            } else {
+                let tagcase_ = check(v2, s, e, car(expected));
+                if Res::__is_Res(tagcase_) {
+                    let (t, es, s1,) = Res::__Res(tagcase_);
+                    res(t, effs_union(allocs, es), note_fact(s1, datum_file(e), datum_pos(e), placed_note(s, g)))
+                } else { kayak_rt::data::no_variant() }
+            }
         } else if (string_eq_p(kind, str_lit!("field")) && not(null_p(want)) && ty_same_p(zonk(s, shape_region(car(want))), heap_data())) {
             check(v2, s, e, car(expected))
         } else {
@@ -9096,18 +9115,22 @@ pub mod expressions {
                 }
             } else if Ty::__is_TyData(tagcase_) {
                 let (d, args,) = Ty::__TyData(tagcase_);
-                if (string_eq_p(d, str_lit!("%union")) && not(null_p(members_of_shape(args, str_lit!("sum"))))) {
-                    expected = if null_p(cdr(members_of_shape(args, str_lit!("sum")))) {
-                        car(members_of_shape(args, str_lit!("sum")))
-                    } else {
-                        union_as_sum(ty_data(str_lit!("%union"), members_of_shape(args, str_lit!("sum"))))
-                    };
-                    continue;
+                if (not(has_prefix_p(d, str_lit!("%"))) && not(null_p(find_dt(d, cv_dts(v))))) {
+                    return data_sum_form(v, s, xs, d, args, expected);
                 } else {
-                    if (not(null_p(xs)) && draft_hole_p(car(xs))) {
-                        return match refuse(v, str_lit!("the hole: a tag, then an expression")) {};
+                    if (string_eq_p(d, str_lit!("%union")) && not(null_p(members_of_shape(args, str_lit!("sum"))))) {
+                        expected = if null_p(cdr(members_of_shape(args, str_lit!("sum")))) {
+                            car(members_of_shape(args, str_lit!("sum")))
+                        } else {
+                            union_as_sum(ty_data(str_lit!("%union"), members_of_shape(args, str_lit!("sum"))))
+                        };
+                        continue;
                     } else {
-                        return match refuse(v, str_lit!("a sum whose type is not known here: write it, (the (sumof ...) (sum ...))")) {};
+                        if (not(null_p(xs)) && draft_hole_p(car(xs))) {
+                            return match refuse(v, str_lit!("the hole: a tag, then an expression")) {};
+                        } else {
+                            return match refuse(v, str_lit!("a sum whose type is not known here: write it, (the (sumof ...) (sum ...))")) {};
+                        }
                     }
                 }
             } else {
@@ -9118,6 +9141,55 @@ pub mod expressions {
                     return match refuse(v, str_lit!("a sum whose type is not known here: write it, (the (sumof ...) (sum ...))")) {};
                 }
             }
+        }
+    }
+
+    /// `(sum tag (product (1 e1) … (n en)))` where datatype `d` is expected:
+    /// its variant `tag` made, as Fixpt's `define-datatype` is a sum of
+    /// products numbered from 1, and its constructor makes one (C766).
+    /// Noted `sum-data`, for the emitter, which calls the constructor.
+    pub fn data_sum_form(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data::DataAt<'static, St>, xs: Sexps, d: Str, args: Tys, expected: kayak_rt::data::DataAt<'static, Ty>) -> kayak_rt::data::DataAt<'static, Res> {
+        let vs = instantiate_variants(family_of(v, d), args, variants_of(v, d));
+        let tag = if null_p(xs) {
+            str_lit!("")
+        } else {
+            label_of(car(xs))
+        };
+        let found = filter(kayak_rt::as_proc(kayak_rt::closure1s((tag,), |(tag,), x: kayak_rt::data::DataAt<'static, Variant>| {
+            let tagcase_ = x;
+            if Variant::__is_Variant(tagcase_) {
+                let (t, fs,) = Variant::__Variant(tagcase_);
+                string_eq_p(t, tag)
+            } else { kayak_rt::data::no_variant() }
+        })), vs);
+        let fields = if null_p(found) {
+            the::<Tys>(nil::<kayak_rt::data::DataAt<'static, Ty>>())
+        } else {
+            let tagcase_ = car(found);
+            if Variant::__is_Variant(tagcase_) {
+                let (t, fs,) = Variant::__Variant(tagcase_);
+                fs
+            } else { kayak_rt::data::no_variant() }
+        };
+        let given = if (i64_eq(size(xs), 2i64) && head_is_p(second(xs), str_lit!("product"))) {
+            map(kayak_rt::as_proc(items), cdr(items(second(xs))))
+        } else {
+            the::<List<Sexps>>(nil::<List<kayak_rt::data::DataAt<'static, Sexp>>>())
+        };
+        if null_p(found) {
+            match refuse(v, kayak_rt::strings_appended(&[str_lit!("a sum tagged "), tag, str_lit!(", where a "), d, str_lit!(" is expected")])) {}
+        } else if (not(i64_eq(size(xs), 2i64)) || not(head_is_p(second(xs), str_lit!("product"))) || not(i64_eq(size(given), size(fields))) || any_p(kayak_rt::as_proc(kayak_rt::closure1s((), |(), g: Sexps| {
+            not(i64_eq(size(g), 2i64))
+        })), given) || not(strings_eq_p(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), g: Sexps| {
+            label_of(car(g))
+        })), given), data_numbers(1i64, size(fields), nil::<Str>())))) {
+            match refuse(v, kayak_rt::strings_appended(&[str_lit!("a "), d, str_lit!("'s "), tag, str_lit!(" made as a sum: `(sum "), tag, str_lit!(" (product (1 e) …)))`, its fields numbered in order")])) {}
+        } else {
+            let tagcase_ = call_args(v, s, map(kayak_rt::as_proc(second), given), fields, nil::<i64>());
+            if Res::__is_Res(tagcase_) {
+                let (ts, es, s1,) = Res::__Res(tagcase_);
+                res(expected, es, note_fact(s1, cv_file(v), cv_pos(v), string_append(str_lit!("sum-data "), tag)))
+            } else { kayak_rt::data::no_variant() }
         }
     }
 

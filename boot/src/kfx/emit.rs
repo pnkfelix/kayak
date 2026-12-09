@@ -800,6 +800,16 @@ pub mod emitter {
     // a sum's values references, as a datatype's are. The name holds the labels,
     // so that two products of the same labels and types are one type, as in
     // FX-26.
+    /// `f.i` to `f.(n-1)`, a tuple's fields (C766).
+    #[inline]
+    pub fn tuple_refs(i: i64, n: i64) -> Strings {
+        if i64_gt_eq(i, n) {
+            nil::<Str>()
+        } else {
+            kayak_rt::heap_cons(string_append(str_lit!("f."), i64_to_string(i)), tuple_refs(i64_plus(i, 1i64), n))
+        }
+    }
+
     /// The space a construction `placing-in` built at a region constant's
     /// place is made in (C765): `kayak_rt::space_named!("db")` for `@db`;
     /// none for one not so built.
@@ -6670,6 +6680,27 @@ pub mod emitter {
                     return put(fact_with(c, e, str_lit!("extract-index ")), put(str_lit!("."), put_exp(c, car(xs), n, value(), acc)));
                 } else {
                     return put(str_lit!(")"), put(fact_with(c, e, str_lit!("blob-offset ")), put(str_lit!(").field("), put_exp(c, car(xs), n, value(), put(str_lit!("("), acc)))));
+                }
+            } else if (string_eq_p(h, str_lit!("sum")) && not(string_eq_p(fact_with(c, e, str_lit!("sum-data ")), str_lit!("")))) {
+                // A datatype's value made as a sum of a product numbered from 1 (C766),
+                // as Fixpt's `define-datatype` expands: its constructor called; built
+                // by `placing-in` at a region constant's place, its fields first, then
+                // the constructor in that constant's space.
+                let fs = map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), f: kayak_rt::data::DataAt<'static, Sexp>| {
+                    second(items(f))
+                })), cdr(items(second(xs))));
+                let ctor = mangle(fact_with(c, e, str_lit!("sum-data ")));
+                let space = placed_space(c, e);
+                if string_eq_p(space, str_lit!("")) {
+                    return put(str_lit!(")"), put_joined(c, fs, str_lit!(", "), n, put(str_lit!("("), put(ctor, acc))));
+                } else if null_p(fs) {
+                    return put(kayak_rt::strings_appended(&[str_lit!("kayak_rt::placed("), space, str_lit!(", || "), ctor, str_lit!("())")]), acc);
+                } else {
+                    let acc = put(str_lit!("{ let f = ("), acc);
+                    let acc = put_joined(c, fs, str_lit!(", "), n, acc);
+                    let acc = put(kayak_rt::strings_appended(&[str_lit!(",); kayak_rt::placed("), space, str_lit!(", move || "), ctor, str_lit!("(")]), acc);
+                    let acc = put(words_of_sep(tuple_refs(0i64, size(fs)), str_lit!(", ")), acc);
+                    return put(str_lit!(")) }"), acc);
                 }
             } else if string_eq_p(h, str_lit!("sum")) {
                 // A sum (C409): its tag, Fixpt's symbol, made as rustc builds

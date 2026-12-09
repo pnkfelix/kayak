@@ -8,6 +8,17 @@ pub struct Product_3key_4vals<A0, A1>(pub A0, pub A1);
 
 kayak_rt::trace_product!(Product_3key_4vals, A0 0, A1 1);
 
+#[allow(non_camel_case_types)]
+#[derive(Clone, Copy)]
+pub struct Product();
+
+impl kayak_rt::Trace for Product {
+    kayak_rt::trace_whole!();
+    fn trace<'a>(self, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
+        let _ = t;
+    }
+}
+
 const _: () = kayak_rt::tags_apart_from_runtime(&["some", "none"]);
 
 // `placing-in` at a region constant's place (Fixpt's b3d189d8, C764): the
@@ -55,8 +66,116 @@ pub fn total(xs: List<Found>) -> i64 {
     }
 }
 
+// A datatype's value made as Fixpt expands `define-datatype`, a sum of a
+// product numbered from 1 (C766), placed so too.
+#[derive(Clone, Copy)]
+pub enum Rec {
+    Rec(i64, Ints),
+    Gone(),
+}
+
+impl kayak_rt::data::Variant<1> for Rec {
+    type Fields = (i64, Ints,);
+    #[inline(always)]
+    fn tag() -> &'static kayak_rt::SymObj {
+        kayak_rt::tag_lit!("rec")
+    }
+}
+
+#[allow(non_snake_case)]
+impl Rec {
+    #[inline(always)]
+    pub fn __is_Rec(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+        w.is::<1>()
+    }
+    #[inline(always)]
+    pub fn __Rec(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<1>>::Fields {
+        w.fields::<1>()
+    }
+}
+
+impl kayak_rt::data::Variant<0> for Rec {
+    type Fields = ();
+    #[inline(always)]
+    fn tag() -> &'static kayak_rt::SymObj {
+        kayak_rt::tag_lit!("gone")
+    }
+}
+
+#[allow(non_snake_case)]
+impl Rec {
+    #[inline(always)]
+    pub fn __is_Gone(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+        w.is::<0>()
+    }
+    #[inline(always)]
+    pub fn __Gone(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
+        w.fields::<0>()
+    }
+}
+
+impl kayak_rt::data::Datatype for Rec {
+    #[inline]
+    fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
+        if w.is::<1>() {
+            let (f0, f1,) = w.fields::<1>();
+            Self::Rec(f0, f1)
+        } else if w.is::<0>() {
+            let () = w.fields::<0>();
+            Self::Gone()
+        } else {
+            kayak_rt::data::no_variant()
+        }
+    }
+    fn reach<'a>(w: kayak_rt::data::DataAt<'a, Self>, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
+        if w.is::<1>() { return t.reach(w.obj::<1>()); }
+        if w.is::<0>() { return t.reach(w.obj::<0>()); }
+    }
+    fn has(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+        if w.is::<1>() { return true; }
+        if w.is::<0>() { return true; }
+        let _ = w;
+        false
+    }
+}
+
+pub fn rec(f0: i64, f1: Ints) -> kayak_rt::data::DataAt<'static, Rec> {
+    kayak_rt::data::data_heap::<Rec, 1>((f0, f1,))
+}
+
+pub fn gone() -> kayak_rt::data::DataAt<'static, Rec> {
+    kayak_rt::data::data_heap::<Rec, 0>(())
+}
+
+pub fn recs() -> List<kayak_rt::data::DataAt<'static, Rec>> {
+    static ONCE: std::sync::OnceLock<List<kayak_rt::data::DataAt<'static, Rec>>> = std::sync::OnceLock::new();
+    once(&ONCE, || {
+        kayak_rt::heap_cons({ let f = (7i64, kayak_rt::placed_cons(kayak_rt::space_named!("db"), 1i64, kayak_rt::placed_cons(kayak_rt::space_named!("db"), 2i64, nil::<i64>())),); kayak_rt::placed(kayak_rt::space_named!("db"), move || rec(f.0, f.1)) }, kayak_rt::heap_cons(kayak_rt::placed(kayak_rt::space_named!("db"), || gone()), kayak_rt::heap_cons(rec(8i64, nil::<i64>()), kayak_rt::nil())))
+    })
+}
+
+pub fn rec_total(xs: List<kayak_rt::data::DataAt<'static, Rec>>) -> i64 {
+    if null_p(xs) {
+        0i64
+    } else {
+        i64_plus({
+            let tagcase_ = car(xs);
+            if Rec::__is_Rec(tagcase_) {
+                let (k, vs,) = Rec::__Rec(tagcase_);
+                i64_plus(k, if null_p(vs) {
+                    0i64
+                } else {
+                    car(vs)
+                })
+            } else if Rec::__is_Gone(tagcase_) {
+                100i64
+            } else { kayak_rt::data::no_variant() }
+        }, rec_total(cdr(xs)))
+    }
+}
+
 #[inline]
 pub fn main() -> Str {
-    i64_to_string(total(kept()))
+    kayak_rt::strings_appended(&[i64_to_string(total(kept())), str_lit!(" "), i64_to_string(rec_total(recs()))])
 }
 

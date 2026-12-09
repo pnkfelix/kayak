@@ -899,6 +899,7 @@ pub fn placed_words_total() -> u64 {
 pub struct Placing {
     was: u32,
     end: *mut u64,
+    off: bool,
 }
 
 /// Placing in space `space` (`space_named`) until what it gives is
@@ -906,10 +907,21 @@ pub struct Placing {
 /// never young. Not a safepoint.
 pub fn placing(space: u32) -> Placing {
     assert!(space > 0, "kayak: a space numbered 0");
+    // `KAYAK_GC_PLACING=0`: nothing placed, each object made as any is (to
+    // measure what placing gains).
+    static OFF: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if *OFF.get_or_init(|| env_number("KAYAK_GC_PLACING") == Some(0)) {
+        return BUMP.with(|b| Placing {
+            was: b.placing.get(),
+            end: b.end.get(),
+            off: true,
+        });
+    }
     BUMP.with(|b| {
         let p = Placing {
             was: b.placing.replace(space),
             end: b.end.get(),
+            off: false,
         };
         b.end.set(b.at.get());
         p
@@ -918,6 +930,9 @@ pub fn placing(space: u32) -> Placing {
 
 impl Drop for Placing {
     fn drop(&mut self) {
+        if self.off {
+            return;
+        }
         let _ = BUMP.try_with(|b| {
             b.placing.set(self.was);
             if self.was == 0 {

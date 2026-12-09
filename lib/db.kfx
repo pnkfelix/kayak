@@ -59,6 +59,8 @@
  C454 it runs it in process: its image sealed in the code area and
  called, through its runtime's syscalls."
 (define-effect qe (maxeff (read @globals) spin nondet (read @q) (write @q) (alloc @q)
+                          ;; The database's records, made in its region's space (C766).
+                          (alloc @db)
                           (io process) (io fs-read) (io fs-write) (io stderr) (io exit) (alloc @io) (read @io) (write @io)
                           ;; A body that runs native code in process (C454: kc's
                           ;; transformers, sealed in the code area and called,
@@ -102,6 +104,20 @@
   ;; and the revision it was verified in and its durability, read from
   ;; its record when it is made, set when it is verified again.
   (node-at dbytes i64 i64 i64 imap bool i64 i64))
+"What reads and makes the database's records: `kfx`'s, and allocation in
+ its region's space (C766)."
+(define-effect kdb (maxeff (read @globals) spin (alloc @db)))
+"A node read from the database's files, made where the database keeps
+ its records, its region's space, `@db` (C766): never young, so no minor
+ collection copies it. Only what is read, which stays: a node a run makes
+ is soon made again (verified, its value set), and one placed and dead
+ still holds what it points to through each minor collection, as an old
+ object does (measured: a cold macros-300 build's minors 9% slower with
+ every node placed). Fixpt's `define-datatype` made by hand, a sum of a
+ product numbered from 1, as its constructor makes one."
+(define db-made-node (subr kdb (sexp bool i64 i64 i64 (listof db-dep acyclic) i64 value) node)
+  (lambda (k i v c f ds du val)
+    (placing-in @db (sum node (product (1 k) (2 i) (3 v) (4 c) (5 f) (6 ds) (7 du) (8 val))))))
 
 "Nodes by number, and numbers by a key's text: AVL trees, as
  `lib/query.kfx`'s `fmap`."
@@ -1079,7 +1095,7 @@
            (val (cond ((i64= kind 0) (v-at sh (b-u32 b (i64+ at 32)) (b-u32 b (i64+ at 36)) (i64= (i64-and (i64-shr flags 3) 1) 1)))
                       ((i64= kind 1) (v-file (b-u32 b at) (i64= (i64-and (i64-shr flags 3) 1) 1)))
                       (else (v-none)))))
-      (node key (i64= (i64-and flags 1) 1) (b-s64 b (i64+ at 8)) (b-s64 b (i64+ at 16)) (b-s64 b (i64+ at 24))
+      (db-made-node key (i64= (i64-and flags 1) 1) (b-s64 b (i64+ at 8)) (b-s64 b (i64+ at 16)) (b-s64 b (i64+ at 24))
             (rec-deps b (seg-at b dir 4) (b-u32 b (i64+ at 48)) (b-u32 b (i64+ at 52)) sh foreign nil)
             (i64-and (i64-shr flags 4) 15)
             val))))
@@ -1103,7 +1119,7 @@
   (lambda (b x)
     (tagcase x
       (node (key inp v c f ds du val)
-        (node key inp v c f ds du
+        (db-made-node key inp v c f ds du
               (tagcase val
                 (v-at (sh o len esc)
                   (if esc (v-bin (b-slice b (i64+ (seg-at b (seg-dir b) 0) o) len)) (v-text (seg-value-text b o len))))
@@ -1959,14 +1975,14 @@
                           (if (i64= (db-datum-fingerprint e) f)
                               (begin
                                 (tab-put! (extract d parsed) i f e)
-                                (nodes-put! d i (node k inp v c f ds du (v-bin raw))))
+                                (nodes-put! d i (db-made-node k inp v c f ds du (v-bin raw))))
                               (begin
                                 (db-said-why! d k (string-append "its value's file gone: " (value-file-of (get (extract d mark)) k f)))
-                                (nodes-put! d i (node k inp v c f ds du (v-none))))))
+                                (nodes-put! d i (db-made-node k inp v c f ds du (v-none))))))
                         (let ((x (value-checked (db-bytes-text raw) f)))
                           (begin
                             (if (null? x) (db-said-why! d k (string-append "its value's file gone: " (value-file-of (get (extract d mark)) k f))) #u)
-                            (nodes-put! d i (node k inp v c f ds du (if (null? x) (v-none) (v-read (car x)))))))))
+                            (nodes-put! d i (db-made-node k inp v c f ds du (if (null? x) (v-none) (v-read (car x)))))))))
                   (else other #u))))
             (else other #u))))))
 

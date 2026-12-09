@@ -486,6 +486,21 @@ pub fn node_at(f0: Dbytes, f1: i64, f2: i64, f3: i64, f4: kayak_rt::data::DataAt
     kayak_rt::data::data_heap::<Node, 0>((f0, f1, f2, f3, f4, f5, f6, f7,))
 }
 
+// What reads and makes the database's records: `kfx`'s, and allocation in
+// its region's space (C766).
+
+// A node read from the database's files, made where the database keeps
+// its records, its region's space, `@db` (C766): never young, so no minor
+// collection copies it. Only what is read, which stays: a node a run makes
+// is soon made again (verified, its value set), and one placed and dead
+// still holds what it points to through each minor collection, as an old
+// object does (measured: a cold macros-300 build's minors 9% slower with
+// every node placed). Fixpt's `define-datatype` made by hand, a sum of a
+// product numbered from 1, as its constructor makes one.
+pub fn db_made_node(k: kayak_rt::data::DataAt<'static, Sexp>, i: bool, v: i64, c: i64, f: i64, ds: List<kayak_rt::data::DataAt<'static, DbDep>>, du: i64, val: kayak_rt::data::DataAt<'static, Value>) -> kayak_rt::data::DataAt<'static, Node> {
+    { let f = (k, i, v, c, f, ds, du, val,); kayak_rt::placed(kayak_rt::space_named!("db"), move || node(f.0, f.1, f.2, f.3, f.4, f.5, f.6, f.7)) }
+}
+
 // Nodes by number, and numbers by a key's text: AVL trees, as
 // `lib/query.kfx`'s `fmap`.
 #[derive(Clone, Copy)]
@@ -3196,7 +3211,7 @@ pub fn rec_node(b: Dbytes, dir: i64, r: i64, key: kayak_rt::data::DataAt<'static
     } else {
         v_none()
     };
-    node(key, i64_eq(i64_and(flags, 1i64), 1i64), b_s64(b, i64_plus(at, 8i64)), b_s64(b, i64_plus(at, 16i64)), b_s64(b, i64_plus(at, 24i64)), rec_deps(b, seg_at(b, dir, 4i64), b_u32(b, i64_plus(at, 48i64)), b_u32(b, i64_plus(at, 52i64)), sh, foreign, nil::<kayak_rt::data::DataAt<'static, DbDep>>()), i64_and(i64_shr(flags, int_lit(4)), 15i64), val)
+    db_made_node(key, i64_eq(i64_and(flags, 1i64), 1i64), b_s64(b, i64_plus(at, 8i64)), b_s64(b, i64_plus(at, 16i64)), b_s64(b, i64_plus(at, 24i64)), rec_deps(b, seg_at(b, dir, 4i64), b_u32(b, i64_plus(at, 48i64)), b_u32(b, i64_plus(at, 52i64)), sh, foreign, nil::<kayak_rt::data::DataAt<'static, DbDep>>()), i64_and(i64_shr(flags, int_lit(4)), 15i64), val)
 }
 
 // A datum's bytes (kayak-db 10, C685: `data->bytes` of a `sexp`) read
@@ -3236,7 +3251,7 @@ pub fn node_value_own(b: Dbytes, x: kayak_rt::data::DataAt<'static, Node>) -> ka
     let tagcase_ = x;
     if Node::__is_Node(tagcase_) {
         let (key, inp, v, c, f, ds, du, val,) = Node::__Node(tagcase_);
-        node(key, inp, v, c, f, ds, du, {
+        db_made_node(key, inp, v, c, f, ds, du, {
             let tagcase_ = val;
             if Value::__is_VAt(tagcase_) {
                 let (sh, o, len, esc,) = Value::__VAt(tagcase_);
@@ -4993,10 +5008,10 @@ pub fn db_node_read_x(d: Db, i: i64) -> () {
                     let e = bin_data(raw);
                     if i64_eq(db_datum_fingerprint(e), f) {
                         tab_put_x(d.26, i, f, e);
-                        nodes_put_x(d, i, node(k, inp, v, c, f, ds, du, v_bin(raw)))
+                        nodes_put_x(d, i, db_made_node(k, inp, v, c, f, ds, du, v_bin(raw)))
                     } else {
                         db_said_why_x(d, k, string_append(str_lit!("its value's file gone: "), value_file_of(get(d.15), k, f)));
-                        nodes_put_x(d, i, node(k, inp, v, c, f, ds, du, v_none()))
+                        nodes_put_x(d, i, db_made_node(k, inp, v, c, f, ds, du, v_none()))
                     }
                 } else {
                     let x = value_checked(db_bytes_text(raw), f);
@@ -5005,7 +5020,7 @@ pub fn db_node_read_x(d: Db, i: i64) -> () {
                     } else {
                         ()
                     };
-                    nodes_put_x(d, i, node(k, inp, v, c, f, ds, du, if null_p(x) {
+                    nodes_put_x(d, i, db_made_node(k, inp, v, c, f, ds, du, if null_p(x) {
                         v_none()
                     } else {
                         v_read(car(x))

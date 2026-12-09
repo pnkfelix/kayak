@@ -27,5 +27,23 @@
                 (some e (i64+ (extract e key) (i64+ (car (extract e vals)) (car (cdr (extract e vals)))))))
               (total (cdr xs))))))
 
+"A datatype's value made as Fixpt expands `define-datatype`, a sum of a
+ product numbered from 1 (C766), placed so too."
+(define-datatype rec (rec i64 ints) (gone))
+
+(define recs (listof rec acyclic)
+  (list (placing-in @db (sum rec (product (1 7) (2 (cons 1 (cons 2 nil))))))
+        (placing-in @db (sum gone (product)))
+        (rec 8 nil)))
+
+(define rec-total (subr kfx ((listof rec acyclic)) i64)
+  (lambda (xs)
+    (if (null? xs)
+        0
+        (i64+ (tagcase (car xs)
+                (rec (k vs) (i64+ k (if (null? vs) 0 (car vs))))
+                (gone () 100))
+              (rec-total (cdr xs))))))
+
 (define main (subr kfx () string)
-  (lambda () (i64->string (total kept))))
+  (lambda () (string-append (i64->string (total kept)) (string-append " " (i64->string (rec-total recs))))))

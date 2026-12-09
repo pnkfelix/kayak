@@ -207,6 +207,11 @@
        so that two products of the same labels and types are one type, as in
        FX-26."
 
+      (define-rec
+        (tuple-refs (subr kfx (i64 i64) strings)
+          (lambda (i n)
+            "`f.i` to `f.(n-1)`, a tuple's fields (C766)."
+            (if (i64>= i n) nil (cons (string-append "f." (i64->string i)) (tuple-refs (i64+ i 1) n))))))
       (define placed-space (subr kfx (ctx sexp) string)
         (lambda (c e)
           "The space a construction `placing-in` built at a region constant's
@@ -3662,6 +3667,23 @@
                        ((string=? (fact-with c e "blob-offset ") "")
                         (put (fact-with c e "extract-index ") (put "." (put-exp c (car xs) n (value) acc))))
                        (else (put ")" (put (fact-with c e "blob-offset ") (put ").field(" (put-exp c (car xs) n (value) (put "(" acc))))))))
+                ((and (string=? h "sum") (not (string=? (fact-with c e "sum-data ") "")))
+                 "A datatype's value made as a sum of a product numbered from 1 (C766),
+                  as Fixpt's `define-datatype` expands: its constructor called; built
+                  by `placing-in` at a region constant's place, its fields first, then
+                  the constructor in that constant's space."
+                 (let* ((fs (map (lambda ((f sexp)) (second (items f))) (cdr (items (second xs)))))
+                        (ctor (mangle (fact-with c e "sum-data ")))
+                        (space (placed-space c e)))
+                   (cond ((string=? space "")
+                          (put ")" (put-joined c fs ", " n (put "(" (put ctor acc)))))
+                         ((null? fs) (put (string-append "kayak_rt::placed(" (string-append space (string-append ", || " (string-append ctor "())")))) acc))
+                         (else
+                       (let* ((acc (put "{ let f = (" acc))
+                              (acc (put-joined c fs ", " n acc))
+                              (acc (put (string-append ",); kayak_rt::placed(" (string-append space (string-append ", move || " (string-append ctor "(")))) acc))
+                              (acc (put (words-of-sep (tuple-refs 0 (size fs)) ", ") acc)))
+                         (put ")) }" acc))))))
                 ((string=? h "sum")
                  "A sum (C409): its tag, Fixpt's symbol, made as rustc builds
                   (C499), and its payload, at the type the checker found for the tag

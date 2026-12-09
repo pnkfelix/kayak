@@ -24571,3 +24571,46 @@ place made in a space of its own, never young.
   3. Step 4 (kc's database at `@db`) before step 3 (arenas in the heap's
      format): constants need no step 3, and kc's census says where the
      survivors are.
+
+## C766. Datatypes placed; kc's records read from disk at `@db`, measured (2026-12-08)
+
+Step 4 of the four (C764), and what it found.
+- **A datatype's value made as Fixpt makes it**: Fixpt's `define-datatype`
+  expands to `(define-type t (sumof (tag (productof (1 T1) …)) …))` and
+  constructors building `(sum tag (product (1 x1) …))` (`top.rs`'s
+  `expand_datatype`), so `(placing-in @db (sum node (product (1 k) …)))`
+  places a `node` in FX-26 as it is. KFX's datatypes are nominal (a Rust
+  enum's `DataAt`): `data-sum-form` checks such a sum where datatype `d` is
+  expected, against its variant's fields, its type `d`, noted `sum-data
+  TAG`; KFX writes the constructor's call, in `kayak_rt::placed` (its
+  fields first) where placed. One direction only (a sum where a datatype
+  is expected), so KFX accepts less than Fixpt, as it may. At a place
+  variable, refused: a datatype is the heap's data.
+- **kc**: `db-made-node`, a node built so, `(alloc @db)` in `qe` (and in
+  the expander's copy of it, `macros-port.py`'s `ASKS`), `kdb` for the
+  rest. `KAYAK_GC_PLACING=0` turns placing off, to measure.
+- **Measured, every node placed** (cold macros-300, five runs each,
+  interleaved): minors 176.8–183.1 ms against 161.9–168.9 off, wall
+  ~1.5% slower; roots 20.7 ms against 12.6, copy 137.9 against 127.7,
+  more moved per minor (20,347 against 19,824). A cold build makes a node
+  and soon makes it again (verified, its value set); a placed node dead is
+  still old, its fields roots, so it keeps its young key, value and deps
+  alive through each minor: nepotism, the pretenuring pitfall.
+- **So placed only where read from disk** (`rec-node`, `node-value-own`,
+  `db-node-read!`). Measured warm (the same program again, a database
+  copied each run): ~0 words placed, the same times: kc reads a record
+  lazily (`node-at`, its fields in the mapped segment's bytes), so what is
+  loaded is not young data to begin with.
+- **What the census says instead** (`KAYAK_GC_ORIGINS`, cold macros-300,
+  this branch: 80 minors, 70 MB moved of 703 MB made, no major): the save
+  (`shards-saved` 10.1 MB, `deps-made` 5.7), the run's node making
+  (`db-execute` 2.7), the reader's datums (`read-datum` and
+  `read-items-onto`, ~3.8), the shard maps' path copies (`sm-put`,
+  `sm-get`, ~3.4); each site keeps 10–37% of what it makes. What survives a
+  minor is medium-lived (a save's lists, a map's old paths), not data
+  built to stay: placing does not reach it. Pretenuring pays where a site
+  keeps nearly all it makes; kc has no such site now.
+- **Decision** (for review): the mechanism kept (steps 1–2, the datatype
+  form, `db-made-node` at the reads), its use in kc where it measured no
+  worse; not pursued further in kc's db till a workload keeps what it
+  builds (a `kc serve` session's loaded values, a dumped heap's image).
