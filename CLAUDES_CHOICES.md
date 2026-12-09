@@ -24980,3 +24980,25 @@ its data the place's, as a region binder `(r region p)` is (C40). What
   (`(len xs 0)` where `len` is a `plambda` returning a procedure) is
   written by KFX as a `fn` of no arguments called with two (rustc
   refuses): not taken up; the test is written as a `poly` `lambda`.
+
+## C781. Step 3c: `placing-in` at a place variable (2026-12-09)
+
+KFX takes `(placing-in p e)` where `p` is a place variable (a `letrena`'s,
+a `(place p)` argument), which its restriction pass refused (C764): it
+binds the place, `{ let placing_in__ = p; e }`, as the checker binds
+`%placing-in`, and what `e` builds placed (noted `placed`, the checker's
+note at a variable) is made in `kayak_rt::HasPlace::place(placing_in__)`'s
+space (C779): a `cons` by `placed_cons_at` (C781: a place's lifetime, the
+list `(acyclic p)` a `ListAt<'p, T>`), a sum or a datatype's value through
+`placed` as at a constant. Only a value's position: in a tail, the general
+`return`/`Ok` wrapping writes it as a value. A constant's `placing-in` as
+before (its body), and `place-of` still only as `placing-in`'s place.
+- `tests/kfx/placing-in-place.kfx`: lists `placing-in` builds in an arena's
+  place and in a procedure given the place, walked by one poly in the
+  place; Fixpt's `3 15`. `tests/kfx/placing-in.rs` written again
+  (`placed_cons_at` for `placed_cons`).
+- **Not yet** (step 3c's rest): `(place-of @c)` as a value (a place-poly
+  procedure called with `@q`'s place, what a place-parametric `lib/db.kfx`
+  needs); a placed sum whose payload holds a place's data (`placed_sum_
+  tagged` is of `'static` payloads); region bloblets, bytevectors and
+  datatypes' boxes still in the arenas' cells (C778).

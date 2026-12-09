@@ -36,7 +36,7 @@ pub fn made(k: i64) -> Found {
     if i64_eq(k, 0i64) {
         kayak_rt::placed_sum_tagged::<()>(kayak_rt::space_named!("db"), kayak_rt::tag_lit!("none"), ())
     } else {
-        kayak_rt::placed_sum_tagged::<Product_3key_4vals<i64, List<i64>>>(kayak_rt::space_named!("db"), kayak_rt::tag_lit!("some"), Product_3key_4vals(k, kayak_rt::placed_cons(kayak_rt::space_named!("db"), k, kayak_rt::placed_cons(kayak_rt::space_named!("db"), i64_star(k, 2i64), nil::<i64>()))))
+        kayak_rt::placed_sum_tagged::<Product_3key_4vals<i64, List<i64>>>(kayak_rt::space_named!("db"), kayak_rt::tag_lit!("some"), Product_3key_4vals(k, kayak_rt::placed_cons_at(kayak_rt::space_named!("db"), k, kayak_rt::placed_cons_at(kayak_rt::space_named!("db"), i64_star(k, 2i64), nil::<i64>()))))
     }
 }
 
@@ -150,7 +150,7 @@ pub fn gone() -> kayak_rt::data::DataAt<'static, Rec> {
 pub fn recs() -> List<kayak_rt::data::DataAt<'static, Rec>> {
     static ONCE: std::sync::OnceLock<List<kayak_rt::data::DataAt<'static, Rec>>> = std::sync::OnceLock::new();
     once(&ONCE, || {
-        kayak_rt::heap_cons({ let f = (7i64, kayak_rt::placed_cons(kayak_rt::space_named!("db"), 1i64, kayak_rt::placed_cons(kayak_rt::space_named!("db"), 2i64, nil::<i64>())),); kayak_rt::placed(kayak_rt::space_named!("db"), move || rec(f.0, f.1)) }, kayak_rt::heap_cons(kayak_rt::placed(kayak_rt::space_named!("db"), || gone()), kayak_rt::heap_cons(rec(8i64, nil::<i64>()), kayak_rt::nil())))
+        kayak_rt::heap_cons({ let f = (7i64, kayak_rt::placed_cons_at(kayak_rt::space_named!("db"), 1i64, kayak_rt::placed_cons_at(kayak_rt::space_named!("db"), 2i64, nil::<i64>())),); kayak_rt::placed(kayak_rt::space_named!("db"), move || rec(f.0, f.1)) }, kayak_rt::heap_cons(kayak_rt::placed(kayak_rt::space_named!("db"), || gone()), kayak_rt::heap_cons(rec(8i64, nil::<i64>()), kayak_rt::nil())))
     })
 }
 

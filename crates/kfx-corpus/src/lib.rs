@@ -473,6 +473,11 @@ pub mod placing_in;
 
 #[allow(warnings, clippy::all)]
 #[rustfmt::skip]
+#[path = "../../../tests/kfx/placing-in-place.rs"]
+pub mod placing_in_place;
+
+#[allow(warnings, clippy::all)]
+#[rustfmt::skip]
 #[path = "../../../tests/kfx/plambda-renamed.rs"]
 pub mod plambda_renamed;
 
@@ -738,6 +743,7 @@ pub const PROGRAMS: &[(&str, Main)] = &[
     ("places", places::main),
     ("places-mutual", places_mutual::main),
     ("placing-in", placing_in::main),
+    ("placing-in-place", placing_in_place::main),
     ("plambda-renamed", plambda_renamed::main),
     ("processes", processes::main),
     ("procs", procs::main),

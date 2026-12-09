@@ -76,6 +76,20 @@ pub fn placed_sum_tagged<T: 'static + crate::Trace>(
     placed(space, move || crate::sum_tagged(tag, payload))
 }
 
+/// `cons` at a place's lifetime (C781, step 3c: `placing-in` at a place
+/// variable, its list `(acyclic p)`), its pair (and its head's product)
+/// made in space `space`; a constant's, `'static`, as `placed_cons`.
+#[inline]
+pub fn placed_cons_at<'r, T: 'static + crate::Trace>(
+    space: u32,
+    car: T,
+    cdr: crate::ListAt<'r, T>,
+) -> crate::ListAt<'r, T> {
+    placed(space, move || {
+        crate::ListAt::of_pair(crate::space_alloc(crate::Cons::new(car, cdr)))
+    })
+}
+
 /// `cons`, as `heap_cons`'s, its pair (and its head's product) made in space
 /// `space` (C765).
 #[inline]

@@ -222,7 +222,7 @@ pub mod restrictions {
                         (e, file, line) = (third(xs), f, l);
                         continue;
                     } else {
-                        return match restriction_refused(f, l, str_lit!("`placing-in` at a place variable, data frozen into a place, FX-26's, which KFX has not yet (C764)")) {};
+                        return restricted_all(cdr(xs), f, l);
                     }
                 } else if sym_is_p(car(xs), str_lit!("place-of")) {
                     return match restriction_refused(f, l, str_lit!("`place-of` but as `placing-in`'s place, FX-26's, which KFX has not yet (C764)")) {};

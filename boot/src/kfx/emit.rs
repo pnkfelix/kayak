@@ -812,13 +812,16 @@ pub mod emitter {
 
     /// The space a construction `placing-in` built at a region constant's
     /// place is made in (C765): `kayak_rt::space_named!("db")` for `@db`;
-    /// none for one not so built.
+    /// at a place variable's (C781, step 3c), the place `placing-in` bound,
+    /// `placing_in__`'s; none for one not so built.
     pub fn placed_space(c: kayak_rt::data::DataAt<'static, Ctx>, e: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
         let at = fact_with(c, e, str_lit!("placed-in "));
-        if string_eq_p(at, str_lit!("")) {
-            str_lit!("")
-        } else {
+        if not(string_eq_p(at, str_lit!(""))) {
             kayak_rt::strings_appended(&[str_lit!("kayak_rt::space_named!(\""), after_prefix(at, str_lit!("@")), str_lit!("\")")])
+        } else if ctx_fact_p(c, datum_file(e), datum_pos(e), str_lit!("placed")) {
+            str_lit!("kayak_rt::HasPlace::place(placing_in__).space()")
+        } else {
+            str_lit!("")
         }
     }
 
@@ -5359,9 +5362,32 @@ pub mod emitter {
     pub fn put_exp(c: kayak_rt::data::DataAt<'static, Ctx>, e: kayak_rt::data::DataAt<'static, Sexp>, n: i64, t: kayak_rt::data::DataAt<'static, Tail>, acc: Chars) -> Chars {
         let (fs, e) = (facts_at(c, e), unprojected(c, e));
         if (head_is_p(e, str_lit!("cons")) && i64_eq(size(items(e)), 3i64) && not(string_eq_p(placed_space(c, e), str_lit!("")))) {
-            put(str_lit!(")"), put_exp(c, third(items(e)), n, value(), put(str_lit!(", "), put_exp(c, second(items(e)), n, value(), put(kayak_rt::strings_appended(&[str_lit!("kayak_rt::placed_cons("), placed_space(c, e), str_lit!(", ")]), acc)))))
-        } else if (head_is_p(e, str_lit!("placing-in")) && i64_eq(size(items(e)), 3i64) && string_eq_p(local_kind(str_lit!("placing-in"), ctx_locals(c)), str_lit!(""))) {
+            put(str_lit!(")"), put_exp(c, third(items(e)), n, value(), put(str_lit!(", "), put_exp(c, second(items(e)), n, value(), put(kayak_rt::strings_appended(&[str_lit!("kayak_rt::placed_cons_at("), placed_space(c, e), str_lit!(", ")]), acc)))))
+        } else if (head_is_p(e, str_lit!("placing-in")) && i64_eq(size(items(e)), 3i64) && string_eq_p(local_kind(str_lit!("placing-in"), ctx_locals(c)), str_lit!("")) && ({
+            let tagcase_ = second(items(e));
+            if Sexp::__is_Sym(tagcase_) {
+                let (pn, pf, pp,) = Sexp::__Sym(tagcase_);
+                has_prefix_p(pn, str_lit!("@"))
+            } else {
+                let other = tagcase_;
+                false
+            }
+        } || head_is_p(second(items(e)), str_lit!("place-of")))) {
             put_exp(c, third(items(e)), n, t, acc)
+        } else if (head_is_p(e, str_lit!("placing-in")) && i64_eq(size(items(e)), 3i64) && string_eq_p(local_kind(str_lit!("placing-in"), ctx_locals(c)), str_lit!("")) && {
+            let tagcase_ = t;
+            if Tail::__is_Value(tagcase_) {
+                true
+            } else {
+                let other = tagcase_;
+                false
+            }
+        }) {
+            let acc = put(str_lit!("{ let placing_in__ = "), acc);
+            let acc = put_exp(c, second(items(e)), n, value(), acc);
+            let acc = put(str_lit!("; "), acc);
+            let acc = put_exp(c, third(items(e)), n, value(), acc);
+            put(str_lit!(" }"), acc)
         } else if self_call_p(t, e) {
             put_continue(c, cdr(items(e)), n, t, acc)
         } else if (returns_p(t) && (head_is_p(e, str_lit!("and")) || head_is_p(e, str_lit!("or"))) && tail_calls_p(t, e)) {

@@ -216,11 +216,14 @@
         (lambda (c e)
           "The space a construction `placing-in` built at a region constant's
            place is made in (C765): `kayak_rt::space_named!(\"db\")` for `@db`;
-           none for one not so built."
+           at a place variable's (C781, step 3c), the place `placing-in` bound,
+           `placing_in__`'s; none for one not so built."
           (let ((at (fact-with c e "placed-in ")))
-            (if (string=? at "")
-                ""
-                (string-append "kayak_rt::space_named!(\"" (string-append (after-prefix at "@") "\")"))))))
+            (cond ((not (string=? at ""))
+                   (string-append "kayak_rt::space_named!(\"" (string-append (after-prefix at "@") "\")")))
+                  ((ctx-fact? c (datum-file e) (datum-pos e) "placed")
+                   "kayak_rt::HasPlace::place(placing_in__).space()")
+                  (else "")))))
       (define-rec
         (split-words-from (subr kfx (chars chars strings) strings)
           (lambda (cs word acc)
@@ -2792,10 +2795,22 @@
                 ((and (head-is? e "cons") (i64= (size (items e)) 3) (not (string=? (placed-space c e) "")))
                  (put ")" (put-exp c (third (items e)) n (value)
                                    (put ", " (put-exp c (second (items e)) n (value)
-                                                      (put (string-append "kayak_rt::placed_cons(" (string-append (placed-space c e) ", ")) acc))))))
+                                                      (put (string-append "kayak_rt::placed_cons_at(" (string-append (placed-space c e) ", ")) acc))))))
                 ;; `(placing-in @c e)` (C764): `e`, its data the heap's.
-                ((and (head-is? e "placing-in") (i64= (size (items e)) 3) (string=? (local-kind "placing-in" (ctx-locals c)) ""))
+                ((and (head-is? e "placing-in") (i64= (size (items e)) 3) (string=? (local-kind "placing-in" (ctx-locals c)) "")
+                      (or (tagcase (second (items e)) (sym (pn pf pp) (has-prefix? pn "@")) (else other #f))
+                          (head-is? (second (items e)) "place-of")))
                  (put-exp c (third (items e)) n t acc))
+                ;; At a place variable (C781, step 3c): the place bound, as the
+                ;; checker binds `%placing-in`, for what `e` builds placed there.
+                ;; A value's; in a tail, the general wrapping's, as for any value.
+                ((and (head-is? e "placing-in") (i64= (size (items e)) 3) (string=? (local-kind "placing-in" (ctx-locals c)) "")
+                      (tagcase t (value () #t) (else other #f)))
+                 (let* ((acc (put "{ let placing_in__ = " acc))
+                        (acc (put-exp c (second (items e)) n (value) acc))
+                        (acc (put "; " acc))
+                        (acc (put-exp c (third (items e)) n (value) acc)))
+                   (put " }" acc)))
                 ((self-call? t e) (put-continue c (cdr (items e)) n t acc))
                 ((and (returns? t) (or (head-is? e "and") (head-is? e "or")) (tail-calls? t e))
                  (put-exp c (as-ifs e) n t acc))
