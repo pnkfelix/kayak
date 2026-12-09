@@ -514,6 +514,18 @@
         (filter (lambda ((a string)) (not (has-prefix? a "g:"))) es)
         es)))
 
+(define frozen-place? (subr kfx (string) bool)
+  (lambda (r) (or (has-prefix? r "(acyclic ") (has-prefix? r "(const "))))
+
+(define frozen-place-of (subr kfx (string) string)
+  (lambda (r)
+    "The place a frozen region's name is of: `'p` of `(acyclic 'p)`."
+    (let ((inner (if (has-prefix? r "(acyclic ") (after-prefix r "(acyclic ") (after-prefix r "(const "))))
+      (substring-of inner (i64- (string-length-i64 inner) 1)))))
+
+(define frozen-place-kind (subr kfx (string) string)
+  (lambda (r) (if (has-prefix? r "(acyclic ") "acyclic" "const")))
+
 (define effs-within? (subr kfx (strings strings) bool)
   (lambda (a b)
     "Whether effect `a` is within `b`: a read of one global is within a
@@ -523,7 +535,12 @@
         (and (or (string-member? (car a) b)
                  (string=? (car a) "~!")
                  (and (global-atom? (car a)) (string-member? "@globals" b))
-                 (and (has-prefix? (car a) "init:") (string-member? (string-append "write:" (after-prefix (car a) "init:")) b)))
+                 (and (has-prefix? (car a) "init:") (string-member? (string-append "write:" (after-prefix (car a) "init:")) b))
+                 ;; Data frozen into a place as it is made is the place's
+                 ;; allocation (Fixpt's `Effect::within`, Kayak's 2026-10-28;
+                 ;; C783: refused here, `(alloc (acyclic p))` beyond `(alloc p)`).
+                 (and (has-prefix? (car a) "alloc:") (frozen-place? (after-prefix (car a) "alloc:"))
+                      (string-member? (string-append "alloc:" (frozen-place-of (after-prefix (car a) "alloc:"))) b)))
              (effs-within? (cdr a) b)))))
 
 "`words-of`'s loop (C524): each of `xs`, spaced, onto `acc` reversed, and
@@ -568,18 +585,6 @@
 "Data frozen into a place (C206; Fixpt's places-and-regions.md): the
  region `(acyclic p)`, `(const p)`, its name `(acyclic 'p)`; a region of
  the place `p`, ended with it, but never written."
-(define frozen-place? (subr kfx (string) bool)
-  (lambda (r) (or (has-prefix? r "(acyclic ") (has-prefix? r "(const "))))
-
-(define frozen-place-of (subr kfx (string) string)
-  (lambda (r)
-    "The place a frozen region's name is of: `'p` of `(acyclic 'p)`."
-    (let ((inner (if (has-prefix? r "(acyclic ") (after-prefix r "(acyclic ") (after-prefix r "(const "))))
-      (substring-of inner (i64- (string-length-i64 inner) 1)))))
-
-(define frozen-place-kind (subr kfx (string) string)
-  (lambda (r) (if (has-prefix? r "(acyclic ") "acyclic" "const")))
-
 (define maskable-atom? (subr kfx (string) bool)
   (lambda (a)
     "Whether masking may drop effect atom `a`, resolved (C182): one on a
@@ -1207,6 +1212,13 @@
     (lambda (v tvars es)
       (if (null? es) nil (effs-union (parse-effect v tvars (car es)) (parse-effects v tvars (cdr es)))))))
 
+(define frozen-region-string (subr kfx (string string) string)
+  (lambda (kind place)
+    "Frozen data's region, `(acyclic 'p)`; the heap's, `acyclic` or `const`
+     (C284: a place nothing settled is the heap), and so a region constant's
+     (C764's `frozen-normal`; C782: its atoms as its types)."
+    (if (or (string=? place "heap") (has-prefix? place "@")) kind (string-append "(" (string-append kind (string-append " " (string-append place ")")))))))
+
 (define rename-atoms (subr kfx (strings string string) strings)
   (lambda (es from to)
     "Effect atoms on region `from` made atoms on region `to`."
@@ -1217,10 +1229,9 @@
                  ((and (region-atom? x) (string=? (atom-region x) from)) (string-append (atom-kind x) to))
                  ((and (region-atom? x) (frozen-place? (atom-region x)) (string=? (frozen-place-of (atom-region x)) from))
                   ;; A place given, its frozen data's too (C206); a constant's, the
-                  ;; heap's frozen data, as `frozen-normal` makes a type's (C782).
-                  (if (or (has-prefix? to "@") (string=? to "heap"))
-                      (string-append (atom-kind x) (frozen-place-kind (atom-region x)))
-                      (string-append (atom-kind x) (string-append "(" (string-append (frozen-place-kind (atom-region x)) (string-append " " (string-append to ")")))))))
+                  ;; heap's frozen data, as `frozen-normal` makes a type's (C782):
+                  ;; written by the one constructor (C783).
+                  (string-append (atom-kind x) (frozen-region-string (frozen-place-kind (atom-region x)) to)))
                  ((and (has-prefix? from "~") (string=? x from)) (if (has-prefix? to "~") to (string-append "~" to)))
                  (else x)))
          es)))
@@ -4971,13 +4982,6 @@
               ((has-prefix? d "%spec ") "A specified procedure (C162), called as any is." (procedure-within t))
               (else t)))
       (else other t))))
-
-(define frozen-region-string (subr kfx (string string) string)
-  (lambda (kind place)
-    "Frozen data's region, `(acyclic 'p)`; the heap's, `acyclic` or `const`
-     (C284: a place nothing settled is the heap), and so a region constant's
-     (C764's `frozen-normal`; C782: its atoms as its types)."
-    (if (or (string=? place "heap") (has-prefix? place "@")) kind (string-append "(" (string-append kind (string-append " " (string-append place ")")))))))
 
 (define-rec
   (region-string (subr kfx (st ty) string)

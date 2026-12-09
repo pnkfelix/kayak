@@ -25033,3 +25033,26 @@ data frozen into a constant's place is the heap's in an effect's atom too
 `frozen-normal`): a call of `pair-of` at `@q` read `(acyclic @q)`, which
 no declared effect could say. `tests/kfx/placing-in-place.kfx` extended:
 `(pair-of (place-of @q) 100)`; Fixpt's `3 15 201`.
+
+## C783. Frozen data's atoms by one constructor; its allocation within the place's (2026-12-09)
+
+The user, on C782's effects fix: "do we not have a lattice relating effect
+atoms?" Neither checker has one: Fixpt's `Effect::within` is containment
+and four cases (a global's read or write within `@globals`'s, `init`
+within `write`, an I/O kind that never waits within the whole, and
+allocating data frozen into a place within allocating in the place); ours
+(`effs-within?`) the same but the last. Fixpt cannot spell `(acyclic @c)`
+at all (`Region::Frozen(Option<DVar>, _)`: a place variable or the
+heap's); our atoms are strings, which can.
+- **One constructor**: `frozen-region-string` writes frozen data's region
+  everywhere, `(acyclic 'p)`, the heap's `acyclic`/`const` for the heap or
+  a constant; `rename-atoms`, which wrote its own (C782's other fix), now
+  calls it (both moved before their uses).
+- **The fourth case** (`effs-within?`): `alloc:(acyclic 'p)` within
+  `alloc:'p`. Without it the checker KFX, the engine and kc share refused a
+  procedure Fixpt accepts (`(subr (alloc p) ...)` that conses onto a list
+  frozen into `p`: "beyond what is expected, it has (alloc (acyclic p))");
+  no test had it. `tests/fx26-kayak/checker/frozen-alloc-within-place.fx`
+  (Fixpt's `1`; the engine's beyond-KFX 507 agree, from 506).
+- kc-parity, `fixpt-programs`, `refused-fixpt-programs` and the corpus
+  unchanged.

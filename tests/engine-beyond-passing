@@ -103,6 +103,7 @@ import-with-syntax/param/main-param.fx
 import-with-syntax/path/main-framed.fx
 import-with-syntax/path/main-path.fx
 import-with-syntax/path/main-top.fx
+kayak/checker/frozen-alloc-within-place.fx
 kayak/checker/let-cons-car.fx
 kayak/checker/let-cons-region.fx
 kayak/checker/module-place-effects.fx

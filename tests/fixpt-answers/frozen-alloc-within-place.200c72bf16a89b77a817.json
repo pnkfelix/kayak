@@ -1,0 +1,28 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"frozen-alloc-within-place.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"push : (poly ((p place)) (subr (alloc p) ((listof int (acyclic p))) (listof int (acyclic p)))) ! pure",
+"1 : int ! (read (globals push))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@81b5063822f5a97b61ea215f5087344a80a948bd"
+]
+}
+]
+}

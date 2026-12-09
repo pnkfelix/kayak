@@ -2074,6 +2074,30 @@ pub fn absorbed(es: Strings) -> Strings {
     }
 }
 
+#[inline]
+pub fn frozen_place_p(r: Str) -> bool {
+    (has_prefix_p(r, str_lit!("(acyclic ")) || has_prefix_p(r, str_lit!("(const ")))
+}
+
+/// The place a frozen region's name is of: `'p` of `(acyclic 'p)`.
+pub fn frozen_place_of(r: Str) -> Str {
+    let inner = if has_prefix_p(r, str_lit!("(acyclic ")) {
+        after_prefix(r, str_lit!("(acyclic "))
+    } else {
+        after_prefix(r, str_lit!("(const "))
+    };
+    substring_of(inner, i64_minus(string_length_i64(inner), 1i64))
+}
+
+#[inline]
+pub fn frozen_place_kind(r: Str) -> Str {
+    if has_prefix_p(r, str_lit!("(acyclic ")) {
+        str_lit!("acyclic")
+    } else {
+        str_lit!("const")
+    }
+}
+
 /// Whether effect `a` is within `b`: a read of one global is within a
 /// read of all of them, and an I-cell's fill within a write of its region
 /// (C101: FX's `init`, told apart from a write by `par` alone).
@@ -2082,7 +2106,7 @@ pub fn effs_within_p(mut a: Strings, mut b: Strings) -> bool {
         if null_p(a) {
             return true;
         } else {
-            if (string_member_p(car(a), b) || string_eq_p(car(a), str_lit!("~!")) || (global_atom_p(car(a)) && string_member_p(str_lit!("@globals"), b)) || (has_prefix_p(car(a), str_lit!("init:")) && string_member_p(string_append(str_lit!("write:"), after_prefix(car(a), str_lit!("init:"))), b))) {
+            if (string_member_p(car(a), b) || string_eq_p(car(a), str_lit!("~!")) || (global_atom_p(car(a)) && string_member_p(str_lit!("@globals"), b)) || (has_prefix_p(car(a), str_lit!("init:")) && string_member_p(string_append(str_lit!("write:"), after_prefix(car(a), str_lit!("init:"))), b)) || (has_prefix_p(car(a), str_lit!("alloc:")) && frozen_place_p(after_prefix(car(a), str_lit!("alloc:"))) && string_member_p(string_append(str_lit!("alloc:"), frozen_place_of(after_prefix(car(a), str_lit!("alloc:")))), b))) {
                 a = cdr(a);
                 continue;
             } else {
@@ -2167,30 +2191,6 @@ pub fn atom_region(x: Str) -> Str {
 // Data frozen into a place (C206; Fixpt's places-and-regions.md): the
 // region `(acyclic p)`, `(const p)`, its name `(acyclic 'p)`; a region of
 // the place `p`, ended with it, but never written.
-#[inline]
-pub fn frozen_place_p(r: Str) -> bool {
-    (has_prefix_p(r, str_lit!("(acyclic ")) || has_prefix_p(r, str_lit!("(const ")))
-}
-
-/// The place a frozen region's name is of: `'p` of `(acyclic 'p)`.
-pub fn frozen_place_of(r: Str) -> Str {
-    let inner = if has_prefix_p(r, str_lit!("(acyclic ")) {
-        after_prefix(r, str_lit!("(acyclic "))
-    } else {
-        after_prefix(r, str_lit!("(const "))
-    };
-    substring_of(inner, i64_minus(string_length_i64(inner), 1i64))
-}
-
-#[inline]
-pub fn frozen_place_kind(r: Str) -> Str {
-    if has_prefix_p(r, str_lit!("(acyclic ")) {
-        str_lit!("acyclic")
-    } else {
-        str_lit!("const")
-    }
-}
-
 /// Whether masking may drop effect atom `a`, resolved (C182): one on a
 /// region, not frozen (`acyclic`, `const`), not one not solved yet.
 pub fn maskable_atom_p(a: Str) -> bool {
@@ -3611,6 +3611,17 @@ pub fn parse_effects(v: kayak_rt::data::DataAt<'static, Cv>, tvars: Strings, es:
     }
 }
 
+/// Frozen data's region, `(acyclic 'p)`; the heap's, `acyclic` or `const`
+/// (C284: a place nothing settled is the heap), and so a region constant's
+/// (C764's `frozen-normal`; C782: its atoms as its types).
+pub fn frozen_region_string(kind: Str, place: Str) -> Str {
+    if (string_eq_p(place, str_lit!("heap")) || has_prefix_p(place, str_lit!("@"))) {
+        kind
+    } else {
+        kayak_rt::strings_appended(&[str_lit!("("), kind, str_lit!(" "), place, str_lit!(")")])
+    }
+}
+
 /// Effect atoms on region `from` made atoms on region `to`.
 pub fn rename_atoms(es: Strings, from: Str, to: Str) -> Strings {
     map(kayak_rt::as_proc(kayak_rt::closure1s((from, to,), |(from, to,), x: Str| {
@@ -3626,11 +3637,7 @@ pub fn rename_atoms(es: Strings, from: Str, to: Str) -> Strings {
         } else if (region_atom_p(x) && string_eq_p(atom_region(x), from)) {
             string_append(atom_kind(x), to)
         } else if (region_atom_p(x) && frozen_place_p(atom_region(x)) && string_eq_p(frozen_place_of(atom_region(x)), from)) {
-            if (has_prefix_p(to, str_lit!("@")) || string_eq_p(to, str_lit!("heap"))) {
-                string_append(atom_kind(x), frozen_place_kind(atom_region(x)))
-            } else {
-                kayak_rt::strings_appended(&[atom_kind(x), str_lit!("("), frozen_place_kind(atom_region(x)), str_lit!(" "), to, str_lit!(")")])
-            }
+            string_append(atom_kind(x), frozen_region_string(frozen_place_kind(atom_region(x)), to))
         } else if (has_prefix_p(from, str_lit!("~")) && string_eq_p(x, from)) {
             if has_prefix_p(to, str_lit!("~")) {
                 to
@@ -12468,17 +12475,6 @@ pub fn vsubr_as_proc(t: kayak_rt::data::DataAt<'static, Ty>, n: i64) -> kayak_rt
     } else {
         let other = tagcase_;
         t
-    }
-}
-
-/// Frozen data's region, `(acyclic 'p)`; the heap's, `acyclic` or `const`
-/// (C284: a place nothing settled is the heap), and so a region constant's
-/// (C764's `frozen-normal`; C782: its atoms as its types).
-pub fn frozen_region_string(kind: Str, place: Str) -> Str {
-    if (string_eq_p(place, str_lit!("heap")) || has_prefix_p(place, str_lit!("@"))) {
-        kind
-    } else {
-        kayak_rt::strings_appended(&[str_lit!("("), kind, str_lit!(" "), place, str_lit!(")")])
     }
 }
 
