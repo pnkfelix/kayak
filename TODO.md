@@ -3003,9 +3003,25 @@ rest, counted so (`run-fixpt-programs`, 102), and kc has none of it:
     a word at a time (`eqtable.rs`): the runtime of keys by value above.
   - A placed monitored process's failure relayed (4372677f): carried by
     K8 step 3.6 (C657), a relay something to wait for.
+- **Placed data carried since (C764–C768)**, the user's "go all in" on
+  the placement Fixpt added for kayak: sums' and products' `#:at`,
+  `placing-in` (sums, products, pairs, a datatype's value made as Fixpt
+  expands `define-datatype`), `place-of`, `(acyclic @c)` the heap's, in
+  the checker KFX, the engine and kc share; the engine erases places as
+  Fixpt's evaluator does (the engine beyond KFX 512 agree, from 503); KFX
+  at a region constant's place, made in a space of its own in kayak's
+  heap (C765: never young, scanned past its mark, swept by majors), the
+  remembered set's census by space (C768). Not yet: KFX's `placing-in` at a
+  place variable (needs step 3: `letrena`/`letreap` in the heap's format,
+  their Rust arenas typed), mutable data placed by its type's region
+  constant (the checker would note each allocation's region solved),
+  `run/constant-place.fx` (a global named `frozen`, a keyword KFX does not
+  let a definition take). Measured in kc (C766): placing every node made a
+  cold build's minors 9% slower (a dead placed node keeps its young fields
+  alive); placed only where read from disk.
 - **Since the pin moved to Fixpt 81b50638 (C763)**, carried: tier 1's
-  `%fx26-heap-place` (`#f`, the heap's handle). Not carried, as placed
-  data above is not:
+  `%fx26-heap-place` (`#f`, the heap's handle). Not carried then, as placed
+  data above was not (carried since, above):
   - **A region constant's place** (b3d189d8; our request,
     `docs/requests/fixpt-constant-places.md`): `(place-of @c)`, a
     `(place @c)`, the heap's at run time; `(placing-in @c e)`; a constant
