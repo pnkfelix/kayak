@@ -442,6 +442,11 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
     // that moves nothing (`marking`, C580) has none: what it reaches is
     // marked and scanned in place, and what it does not, swept below.
     let in_place = !minor && marking();
+    // A major one copies a space's pages (C775) into new ones of the space:
+    // none bumped into now.
+    if !minor && !in_place {
+        space::placed_bumps_reset();
+    }
     let from_pages: Vec<_> = mine
         .iter()
         .copied()
@@ -451,8 +456,8 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
                 && !m.pinned.contains(&k)
                 && !unsettled.contains(&k)
                 && !c.is_shared(p)
-                // A region constant's space (C765): never copied from.
-                && !c.is_placed(p)
+                // A region constant's space (C765): copied from by a major
+                // one since C775, each copy made in its space again.
                 && (!minor || c.is_young(p))
         })
         .collect();
@@ -640,14 +645,20 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
     // pinned, one with nothing reached freed.
     let mut shared_swept: Vec<(&'static space::Chunk, usize)> = Vec::new();
     let mut occupancy: Vec<(u32, usize)> = Vec::new();
+    let from_keys: Set<(usize, usize)> = from_pages
+        .iter()
+        .map(|&(c, p)| space::page_key(c, p))
+        .collect();
     for &(c, p) in &mine {
         let k = space::page_key(c, p);
         if unsettled.contains(&k) {
             c.clear_marks(p);
         }
         let shared = !minor && c.is_shared(p);
-        // A region constant's space (C765), swept as the shared space is.
-        let placed = !minor && c.is_placed(p);
+        // A region constant's space's page (C765) left in place, a pinned
+        // one or every one as a major one marks in place: swept as the
+        // shared space's is; one copied from (C775) is from-space.
+        let placed = !minor && c.is_placed(p) && !from_keys.contains(&k);
         if unsettled.contains(&k) || !(pinned.contains(&k) || in_place || shared || placed) {
             continue;
         }
@@ -702,9 +713,6 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
         });
         c.clear_marks(p);
     }
-    if !occupancy.is_empty() {
-        occupancy_note(&occupancy);
-    }
     // To-space: the pages taken since the collection began, after those it
     // began with.
     let now = space::my_pages();
@@ -714,6 +722,19 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
     );
     for &(c, p) in &now[mine.len().min(now.len())..] {
         c.clear_marks(p);
+        // A space's copies, each live (C775).
+        if !minor && c.is_placed(p) && stats_on() {
+            let mut words = 0;
+            c.each_start(p, |a| {
+                let mut end = a;
+                each_object(&view, a, |o| end = o.end);
+                words += (end - a) / 8;
+            });
+            occupancy.push((space::space_of_page(c, p), words));
+        }
+    }
+    if !occupancy.is_empty() {
+        occupancy_note(&occupancy);
     }
     for &(c, p) in &from_pages {
         c.set_from(p, false);
@@ -1914,9 +1935,19 @@ impl Mark<'_> {
                 at = o.end;
             });
         }
-        let to = if self.dest != 0 {
-            self.evacuated_words += n;
-            space::evacuated_words(self.dest, n)
+        // A space's object copied (C775: a major one's compaction, a
+        // cycle's evacuation) stays in its space.
+        let own = self
+            .view
+            .page_of(s)
+            .filter(|&(c, p)| c.is_placed(p))
+            .map_or(0, |(c, p)| space::space_of_page(c, p));
+        let dest = if own != 0 { own } else { self.dest };
+        let to = if dest != 0 {
+            if own == 0 {
+                self.evacuated_words += n;
+            }
+            space::evacuated_words(dest, n)
         } else {
             space::words(n)
         };
@@ -1941,7 +1972,7 @@ impl Mark<'_> {
             self.view = View::new();
         }
         self.copies.push(to);
-        self.copy_dests.push(self.dest);
+        self.copy_dests.push(dest);
         self.moved_words += n;
         to
     }
@@ -3523,12 +3554,9 @@ fn cycle_finish_from(saved: &[usize; 12], from: usize) {
         if c.is_placed(p) && stats_on() {
             occupancy.push((space::space_of_page(c, p), live_bytes / 8));
         }
-        // Not the shared space's (K8), which is not evacuated.
-        // Nor a region constant's space (C765), kept apart.
-        if !c.is_shared(p)
-            && !c.is_placed(p)
-            && live_bytes * 100 < space::PAGE_BYTES * sparse_percent()
-        {
+        // Not the shared space's (K8), which is not evacuated. A region
+        // constant's space's is since C775, its objects copied within it.
+        if !c.is_shared(p) && live_bytes * 100 < space::PAGE_BYTES * sparse_percent() {
             sparse.push((c, p, live_bytes));
         }
     }

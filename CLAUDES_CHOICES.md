@@ -24811,3 +24811,33 @@ sweep's and an incremental cycle's, of the pages the cycle began with).
   space by a cycle (C583's, extended), or its holes filled by what a
   minor evacuates there (the user's suggestion: a free list by size, the
   copies being small); taken when a workload shows the need.
+
+## C775. A space's pages compacted within it (2026-12-09)
+
+The user: "Collocating objects into their containing table may expose the
+hypothetical fragmentation problem more". So it does: what a table
+overwrites now dies in its space (C773), which was swept, never
+compacted, where on the old pages a major collection's copy compacts it.
+An experiment shows it (`a_churning_placed_table`, ignored: a placed
+array of 10,000 slots, a tenth given new lists each round, a minor each
+round, a major each 20th): the space at 248 pages, 11% live, after 10
+stop-the-world majors; 264 pages, 11%, after 9 incremental cycles.
+- **Now**: a stop-the-world major one copies a space's pages as any old
+  page's (the space's bumps reset first, so that no copy goes to a page it
+  copies from), each object into its own space again (`Mark::copy`: a
+  placed page's object stays in its space; a minor's evacuation to the
+  holder's otherwise, C773); a pinned one swept in place, as before. An
+  incremental cycle's candidates (C583: pages under half live, evacuated
+  by the next cycle) now include a space's, evacuated within it.
+- **Measured** (the experiment): 27 pages, 97% live, after stop-the-world
+  majors (majors 30 ms against 23 without evacuation to the holder);
+  79 pages, 35% live, after cycles (264 without a space's candidates).
+  kc under `KAYAK_GC_STRESS=4001` (growth 8, verifier on): held at most
+  8.7 M words with cycles (9.8 M with C773 alone, 9.5 M without
+  evacuation), 8.1 M with copying majors (`@q` 99% live); the executable
+  the same each way. A cold build runs no major: unchanged.
+- **Decision** (for review): C765's "placed pages are swept, not
+  compacted" reversed: a space's objects may move, as the heap's may (the
+  user's "shared heap may move"), kept within their space, so that the
+  layout C773 builds survives a major. What a space keeps is still never
+  young (no minor copies it).

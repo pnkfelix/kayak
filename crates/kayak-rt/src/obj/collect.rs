@@ -219,6 +219,59 @@ mod tests {
         }
     }
 
+    /// A placed table whose values churn (C775, an experiment, ignored): a
+    /// tenth of 10,000 slots given new lists each round, 200 rounds, a
+    /// minor collection after each, a major one each 20th instead; each
+    /// space's occupancy said as the run
+    /// ends (`KAYAK_GC_STATS=1`, `--nocapture`), with evacuation to the
+    /// holder (`KAYAK_GC_EVACUATE_TO_HOLDER`) and without.
+    #[test]
+    #[ignore]
+    fn a_churning_placed_table() {
+        let space = crate::space_named("churn");
+        let n = 10_000i64;
+        let a: crate::Array<List<Int>> = crate::In(space).make_array(i64_to_int(n), nil());
+        #[inline(never)]
+        fn round(a: crate::Array<List<Int>>, n: i64, r: i64) {
+            let mut x = r.wrapping_mul(2_654_435_761) as u64;
+            for _ in 0..n / 10 {
+                x ^= x << 13;
+                x ^= x >> 7;
+                x ^= x << 17;
+                let i = (x % n as u64) as i64;
+                crate::array_set_x(a, i64_to_int(i), list(5).pipe_first(r));
+            }
+            let _ = std::hint::black_box(list(3_000));
+        }
+        // `KAYAK_CHURN_CYCLES=1`: incremental cycles, as kc's majors are,
+        // each of 20 rounds, a slice each round.
+        let cycles = std::env::var("KAYAK_CHURN_CYCLES").is_ok_and(|v| v == "1");
+        for r in 0..200 {
+            round(a, n, r);
+            scrub_stack();
+            if cycles {
+                if r % 20 == 0 {
+                    kayak_heap::collect::cycle_begin();
+                }
+                super::collect_minor();
+                kayak_heap::collect::cycle_slice();
+                if r % 20 == 19 {
+                    kayak_heap::collect::cycle_complete();
+                }
+            } else if r % 20 == 19 {
+                kayak_heap::collect::collect();
+            } else {
+                super::collect_minor();
+            }
+        }
+        let mut kept = 0;
+        for i in 0..n {
+            kept += i64::from(crate::array_ref(a, i64_to_int(i)).pair().is_some());
+        }
+        eprintln!("churn: {kept} of {n} slots hold a list");
+        kayak_heap::collect::report_stats();
+    }
+
     /// Stack words below the caller's frame overwritten: no stale word left
     /// of a callee's to keep its garbage.
     #[inline(never)]

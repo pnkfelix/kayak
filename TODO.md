@@ -3020,9 +3020,9 @@ rest, counted so (`run-fixpt-programs`, 102), and kc has none of it:
   own compiled programs not), a space collected apart (C773: a minor
   collection evacuates what a placed object holds to its space, `@q` 86%
   within itself; the crossings census by space, `KAYAK_GC_STATS`), a
-  major's evacuation to a space and a space's compaction (C774: none
-  needed yet, `@q` 99% live in a 30-build `kc serve`; a space's sparse
-  pages evacuated within it, or its holes filled by a minor's copies),
+  a space's holes filled by a minor's copies (C775 compacts a space by
+  majors, copied within it, and a cycle's candidates; a cycle leaves a
+  churning space 35% live, a stop-the-world major 97%),
   `kc serve` keeping ~12 M words more each build (C774: 30 edited builds
   held 360 M words; with evacuation or without), the barrier's young
   holders (C772: 173,000 of a cold build's 233,000 distinct noted slots are
