@@ -272,6 +272,101 @@ mod tests {
         kayak_heap::collect::report_stats();
     }
 
+    /// The copy's order, as a mutator sees it (C776, an experiment,
+    /// ignored; `--nocapture`): 64 lists of 4,000 cells made a cell of each
+    /// in turn, and 16 binary trees of depth 14 made one by one (children
+    /// before parents), each walked as made and again after a minor
+    /// collection copied them; nanoseconds a cell or node, the least of 7
+    /// walks.
+    #[test]
+    #[ignore]
+    fn the_copy_order_walked() {
+        use crate::value::{ToValue, Value};
+        // `KAYAK_COPY_ORDER_BIG=1`: past a 3990X's 16 MB L3 a complex, lists
+        // of 40,000 cells (41 MB) and trees of depth 17 (67 MB).
+        let big = std::env::var("KAYAK_COPY_ORDER_BIG").is_ok_and(|v| v == "1");
+        const K: i64 = 64;
+        let l: i64 = if big { 40_000 } else { 4_000 };
+        const T: i64 = 16;
+        let d: u32 = if big { 17 } else { 14 };
+        #[inline(never)]
+        #[allow(non_snake_case)]
+        fn lists(L: i64) -> crate::Array<List<Int>> {
+            let a: crate::Array<List<Int>> = crate::make_array(i64_to_int(K), nil());
+            for j in 0..L {
+                for i in 0..K {
+                    let xs = crate::array_ref(a, i64_to_int(i));
+                    crate::array_set_x(a, i64_to_int(i), heap_cons(i64_to_int(j), xs));
+                }
+            }
+            a
+        }
+        fn tree(d: u32, n: &mut i64) -> Value {
+            if d == 0 {
+                *n += 1;
+                return n.to_value();
+            }
+            let l = tree(d - 1, n);
+            let r = tree(d - 1, n);
+            crate::value::cons(l, r)
+        }
+        #[inline(never)]
+        #[allow(non_snake_case)]
+        fn trees(D: u32) -> crate::Array<Value> {
+            let a: crate::Array<Value> = crate::make_array(i64_to_int(T), ().to_value());
+            let mut n = 0;
+            for i in 0..T {
+                crate::array_set_x(a, i64_to_int(i), tree(D, &mut n));
+            }
+            a
+        }
+        fn walk_tree(v: Value) -> i64 {
+            if v.is_pair() {
+                walk_tree(crate::value::car(v)) + walk_tree(crate::value::cdr(v))
+            } else {
+                crate::value::unbox::<i64>(v)
+            }
+        }
+        let time = |f: &dyn Fn() -> i64, per: i64| {
+            let mut best = u128::MAX;
+            let mut sum = 0;
+            for _ in 0..7 {
+                let t = std::time::Instant::now();
+                sum = std::hint::black_box(f());
+                best = best.min(t.elapsed().as_nanos());
+            }
+            (best as f64 / per as f64, sum)
+        };
+        let la = lists(l);
+        let ta = trees(d);
+        let walk_lists = || {
+            let mut s = 0;
+            for i in 0..K {
+                s += sum(crate::array_ref(la, i64_to_int(i)));
+            }
+            s
+        };
+        let walk_trees = || {
+            let mut s = 0;
+            for i in 0..T {
+                s += walk_tree(crate::array_ref(ta, i64_to_int(i)));
+            }
+            s
+        };
+        let nodes = T * ((1 << (d + 1)) - 1);
+        let (l0, s0) = time(&walk_lists, K * l);
+        let (t0, u0) = time(&walk_trees, nodes);
+        scrub_stack();
+        super::collect_minor();
+        let (l1, s1) = time(&walk_lists, K * l);
+        let (t1, u1) = time(&walk_trees, nodes);
+        assert_eq!((s0, u0), (s1, u1));
+        eprintln!(
+            "copy order: lists {l0:.2} ns a cell as made, {l1:.2} copied; trees {t0:.2} ns a node as made, {t1:.2} copied"
+        );
+        kayak_heap::collect::report_stats();
+    }
+
     /// Stack words below the caller's frame overwritten: no stale word left
     /// of a callee's to keep its garbage.
     #[inline(never)]

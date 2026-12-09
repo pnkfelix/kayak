@@ -357,6 +357,10 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
         copy_dests: Vec::new(),
         dest: 0,
         evacuated_words: 0,
+        scanned: Vec::new(),
+        page_scan: 0,
+        last_page: 0,
+        dfs: std::collections::VecDeque::new(),
         moved_words: 0,
         snapshot: None,
         summarizing: summarizing(),
@@ -611,6 +615,9 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
         ..
     } = m;
     let moved = copies.len();
+    if layout_on() {
+        layout_census(&view, &copies, minor);
+    }
     drop(copies);
     // What this thread reaches of others', for their collections; not
     // moved by this one, so told now.
@@ -906,6 +913,120 @@ fn remembered_census(view: &View, slots: &[usize]) {
             Some((_, c)) => *c += n,
             None => all.push((k, n)),
         }
+    }
+}
+
+const ORDER_CDR: u8 = 1;
+const ORDER_MOON: u8 = 2;
+const ORDER_DFS: u8 = 4;
+const ORDER_PAYLOAD: u8 = 8;
+const DFS_DEPTH: usize = 64;
+const KIND_SUM: u64 = kayak_layout::layout::kind("sum") as u64;
+
+/// The copy's order (C776), fixed as kayak-heap is built:
+/// `KAYAK_GC_ORDER_BUILD`, words of `cdr`, `moon`, `dfs` joined by `+`;
+/// else Cheney's, every test of it folded away, the loop as before.
+const COPY_ORDER: u8 = match option_env!("KAYAK_GC_ORDER_BUILD") {
+    Some(v) => order_of(v.as_bytes()),
+    None => 0,
+};
+
+const fn order_of(v: &[u8]) -> u8 {
+    let mut order = 0;
+    let mut i = 0;
+    while i < v.len() {
+        let mut j = i;
+        while j < v.len() && v[j] != b'+' {
+            j += 1;
+        }
+        order |= match (j - i, v[i]) {
+            (3, b'c') => ORDER_CDR,
+            (4, b'm') => ORDER_MOON,
+            (3, b'd') => ORDER_DFS,
+            (7, b'p') => ORDER_PAYLOAD,
+            _ => 0,
+        };
+        i = j + 1;
+    }
+    order
+}
+
+#[inline(always)]
+const fn copy_order() -> u8 {
+    COPY_ORDER
+}
+
+/// `KAYAK_GC_LAYOUT=1` (C776): after each collection, for each pointer from
+/// one of its copies to another, how far apart the two are: within a cache
+/// line (64 bytes), an OS page (4 KB), a heap page (32 KB), or farther,
+/// and whether the target comes after its holder (as a walk from the root
+/// reads it) or before. How well the copy's order lays out what was
+/// reached together, apart from what any traversal of it costs. A pass of
+/// its own after Cheney's loop: nothing added to the loop.
+fn layout_on() -> bool {
+    static V: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *V.get_or_init(|| std::env::var("KAYAK_GC_LAYOUT").is_ok_and(|v| v != "0"))
+}
+
+/// By bucket (line, OS page, heap page, farther), then after / before; the
+/// minors' and the majors' apart.
+static LAYOUT: [[AtomicU64; 8]; 2] = [const { [const { AtomicU64::new(0) }; 8] }; 2];
+
+fn layout_census(view: &View, copies: &[usize], minor: bool) {
+    let set: Set<usize> = copies.iter().copied().collect();
+    let mut n = [0u64; 8];
+    for &a in copies {
+        each_object(view, a, |o| {
+            for f in o.fields {
+                let Some(t) = target_word(view, *f) else {
+                    continue;
+                };
+                if !set.contains(&t) {
+                    continue;
+                }
+                let from = std::ptr::from_ref(f).addr();
+                let d = from.abs_diff(t);
+                let b = if d < 64 {
+                    0
+                } else if d < 4096 {
+                    1
+                } else if d < space::PAGE_BYTES {
+                    2
+                } else {
+                    3
+                };
+                n[b * 2 + usize::from(t < from)] += 1;
+            }
+        });
+    }
+    let k = usize::from(!minor);
+    for (i, c) in n.iter().enumerate() {
+        LAYOUT[k][i].fetch_add(*c, Ordering::Relaxed);
+    }
+}
+
+fn layout_report() {
+    for (k, name) in [(0, "minors"), (1, "majors")] {
+        let n: Vec<u64> = LAYOUT[k]
+            .iter()
+            .map(|a| a.load(Ordering::Relaxed))
+            .collect();
+        let all: u64 = n.iter().sum();
+        if all == 0 {
+            continue;
+        }
+        let pct = |x: u64| 100.0 * x as f64 / all as f64;
+        eprintln!(
+            "kayak-gc: layout, {name}' copies' pointers to copies ({all}): line {:.1}% ({:.1}% back), 4 KB {:.1}% ({:.1}%), 32 KB page {:.1}% ({:.1}%), farther {:.1}% ({:.1}%)",
+            pct(n[0] + n[1]),
+            pct(n[1]),
+            pct(n[2] + n[3]),
+            pct(n[3]),
+            pct(n[4] + n[5]),
+            pct(n[5]),
+            pct(n[6] + n[7]),
+            pct(n[7])
+        );
     }
 }
 
@@ -1330,6 +1451,9 @@ pub fn report_stats() {
     if slots_on() {
         slots_report();
     }
+    if layout_on() {
+        layout_report();
+    }
     if !stats_on() {
         return;
     }
@@ -1542,6 +1666,14 @@ struct Mark<'v> {
     dest: u32,
     /// Words copied into spaces (C773).
     evacuated_words: usize,
+    /// Each copy scanned yet (C776: an order but Cheney's, `COPY_ORDER`).
+    scanned: Vec<bool>,
+    /// Moon's: the first copy on the to-space page copied into last, and
+    /// that page.
+    page_scan: usize,
+    last_page: usize,
+    /// The depth-first stack, copies' indices.
+    dfs: std::collections::VecDeque<usize>,
     moved_words: usize,
     /// An incremental major cycle's (C581): the pages it began with, its
     /// snapshot's; an object on any other is live by the snapshot's rule
@@ -1808,6 +1940,10 @@ impl Mark<'_> {
     /// Cheney's loop: what is reached in place scanned, and each kept
     /// object reached, and each copy in the order made, till none is left.
     fn cheney(&mut self) {
+        if copy_order() != 0 {
+            self.cheney_ordered();
+            return;
+        }
         let mut next = 0;
         loop {
             if let Some((a, way, whose)) = self.work.pop() {
@@ -1821,6 +1957,72 @@ impl Mark<'_> {
                 self.dest = 0;
             } else {
                 return;
+            }
+        }
+    }
+
+    /// Cheney's loop in another order (C776): what is reached in place and
+    /// each kept object first, as Cheney's; then, of the copies, the
+    /// current page's (Moon's), else the last made (the depth-first
+    /// stack's), else the queue's next, each scanned once.
+    fn cheney_ordered(&mut self) {
+        let mut next = 0;
+        loop {
+            if let Some((a, way, whose)) = self.work.pop() {
+                self.scan(a, way, whose);
+                continue;
+            }
+            if self.drain_kept_one() {
+                continue;
+            }
+            let n = self.copies.len();
+            self.scanned.resize(n, false);
+            let mut pick = None;
+            if copy_order() & ORDER_MOON != 0 {
+                while self.page_scan < n {
+                    let i = self.page_scan;
+                    self.page_scan += 1;
+                    if !self.scanned[i] {
+                        pick = Some(i);
+                        break;
+                    }
+                }
+            }
+            if pick.is_none() && copy_order() & ORDER_DFS != 0 {
+                while let Some(i) = self.dfs.pop_back() {
+                    if !self.scanned[i] {
+                        pick = Some(i);
+                        break;
+                    }
+                }
+            }
+            if pick.is_none() {
+                while next < n {
+                    let i = next;
+                    next += 1;
+                    if !self.scanned[i] {
+                        pick = Some(i);
+                        break;
+                    }
+                }
+            }
+            let Some(i) = pick else {
+                return;
+            };
+            self.scanned[i] = true;
+            self.dest = self.copy_dests[i];
+            let made = self.copies.len();
+            self.scan(self.copies[i], Way::Own, Whose::Mine);
+            self.dest = 0;
+            // What the scan copied, onto the stack last first: its first
+            // field's copy scanned next (a preorder, left to right).
+            if copy_order() & ORDER_DFS != 0 {
+                for j in (made..self.copies.len()).rev() {
+                    if self.dfs.len() == DFS_DEPTH {
+                        self.dfs.pop_front();
+                    }
+                    self.dfs.push_back(j);
+                }
             }
         }
     }
@@ -1918,10 +2120,74 @@ impl Mark<'_> {
         w
     }
 
+    /// The allocation at `s` copied (`copy_one`); with `ORDER_CDR` (C776),
+    /// a pair's young cdr chain copied after it, each in its turn.
+    fn copy(&mut self, s: usize) -> usize {
+        let to = self.copy_one(s);
+        if copy_order() & ORDER_PAYLOAD != 0 {
+            // A sum's payload, its own (no other object holds it), copied
+            // after it (C776).
+            // SAFETY: a copy's first word, its words whole.
+            let o = unsafe { laid::at(std::ptr::with_exposed_provenance::<u64>(to)) };
+            // SAFETY: its main header, a word of the copy.
+            if !o.pair
+                && (unsafe { std::ptr::with_exposed_provenance::<u64>(o.id).read() } >> 3) & 0xff
+                    == KIND_SUM
+            {
+                for &w in o.fields {
+                    let t = match w & TAG_MASK {
+                        TAG_PAIR => (w & !TAG_MASK) as usize,
+                        TAG_OBJECT | TAG_SUFFIX_REF => match self
+                            .view
+                            .object_of(object_word_at(w).unwrap_or(0).wrapping_sub(8))
+                        {
+                            Some(t) => t,
+                            None => continue,
+                        },
+                        _ => continue,
+                    };
+                    if !self.view.page_of(t).is_some_and(|(c, _)| c.is_from(t)) {
+                        continue;
+                    }
+                    // SAFETY: a word of an allocation in from-space.
+                    let first = unsafe { std::ptr::with_exposed_provenance::<u64>(t).read() };
+                    if first & TAG_MASK != TAG_FORWARD {
+                        self.copy(t);
+                    }
+                }
+            }
+        }
+        if copy_order() & ORDER_CDR != 0 {
+            let mut at = to;
+            loop {
+                // SAFETY: a copy's first word, its words whole.
+                let o = unsafe { laid::at(std::ptr::with_exposed_provenance::<u64>(at)) };
+                if !o.pair || o.fields.len() < 2 {
+                    break;
+                }
+                let w = o.fields[1];
+                if w & TAG_MASK != TAG_PAIR {
+                    break;
+                }
+                let t = (w & !TAG_MASK) as usize;
+                if !self.view.page_of(t).is_some_and(|(c, _)| c.is_from(t)) {
+                    break;
+                }
+                // SAFETY: a word of an allocation in from-space.
+                let first = unsafe { std::ptr::with_exposed_provenance::<u64>(t).read() };
+                if first & TAG_MASK == TAG_FORWARD {
+                    break;
+                }
+                at = self.copy_one(t);
+            }
+        }
+        to
+    }
+
     /// The allocation at `s` (its first word, in from-space) copied whole
     /// to a new page of the thread's, a forwarding word left in its first;
     /// the copy queued, to be scanned.
-    fn copy(&mut self, s: usize) -> usize {
+    fn copy_one(&mut self, s: usize) -> usize {
         let mut end = s;
         each_object(&self.view, s, |o| end = o.end);
         let n = self.view.extent_of(s, end);
@@ -1970,6 +2236,16 @@ impl Mark<'_> {
         // A new chunk taken for to-space: the space seen again.
         if self.view.page_of(to).is_none() {
             self.view = View::new();
+        }
+        if copy_order() != 0 {
+            let i = self.copies.len();
+            if copy_order() & ORDER_MOON != 0 {
+                let page = to / space::PAGE_BYTES;
+                if page != self.last_page {
+                    self.last_page = page;
+                    self.page_scan = i;
+                }
+            }
         }
         self.copies.push(to);
         self.copy_dests.push(dest);
@@ -3242,6 +3518,10 @@ fn cycle_begin_from(saved: &[usize; 12], from: usize) {
         copy_dests: Vec::new(),
         dest: 0,
         evacuated_words: 0,
+        scanned: Vec::new(),
+        page_scan: 0,
+        last_page: 0,
+        dfs: std::collections::VecDeque::new(),
         moved_words: 0,
         snapshot: Some(snapshot),
         summarizing: false,

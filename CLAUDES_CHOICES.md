@@ -24841,3 +24841,47 @@ stop-the-world majors; 264 pages, 11%, after 9 incremental cycles.
   user's "shared heap may move"), kept within their space, so that the
   layout C773 builds survives a major. What a space keeps is still never
   young (no minor copies it).
+
+## C776. The copy's order: experiments, Cheney's kept (2026-12-09)
+
+The user asked in what order a minor collection moves the nursery
+(roots first, then breadth-first by Cheney's queue; never the nursery's
+address order), then: "go ahead and plan to do all of these experiments,
+and maybe see about how they combine", recalling eager cdr-chaining in
+Larceny that never paid off, "a well tuned Cheney loop is really fast".
+- **Orders**, fixed as kayak-heap is built (`KAYAK_GC_ORDER_BUILD`, words
+  joined by `+`; unset, every test folded away, the loop main's): `cdr`
+  (a copied pair's young cdr chain copied after it), `moon` (Moon's: the
+  copies on the to-space page copied into last scanned first), `dfs` (a
+  stack of 64, what one scan copied pushed last first: a preorder, left
+  to right; pushed as copied, the right subtree came first and a tree's
+  walk was 3x slower), `payload` (a sum's young payload copied after it:
+  its own, by its kind, what KFX's types say of a sum).
+- **Measures**: `KAYAK_GC_LAYOUT=1` (each pointer between two copies, by
+  distance: a cache line, 4 KB, a heap page, farther; a pass after the
+  loop); `the_copy_order_walked` (ignored: 64 lists made a cell of each
+  in turn, 16 trees made children first; walked after a minor;
+  `KAYAK_COPY_ORDER_BIG=1` past L3).
+- **Measured, the walk** (past L3): lists 4.6 ns a cell with Cheney's,
+  1.3-1.4 with any other (3.4x); trees 1.1-1.2 ns a node with Cheney's,
+  `cdr`, `dfs` (preorder); 1.4 with `moon`.
+- **Measured, kc** (cold macros-300, six interleaved runs each,
+  task-clock median): main 695 ms, Cheney here 695 (the switch folded
+  away, as said), `cdr` 680 (-2%, minors the same), `cdr+moon` 686 (L1
+  misses -7%), `dfs` 695 (L1 -7%, minors +6%), `payload` 700 (minors +3%,
+  no fewer misses), `cdr+payload` 686. What kc copies: products 1.1 M,
+  pairs 1.5 M, sums 0.85 M (`lst`, `db-dep`, `sym`, `str`, ...): little of
+  it laid out as the lists that gain 3.4x.
+- **Decision** (for review): Cheney's kept as the default, the user's bar
+  (a big payoff for any complexity in the loop) not met: `cdr`'s 2% the
+  only gain, the rest none or a loss. The orders kept as build options,
+  costing nothing unset, to measure again as kc's data or a workload
+  changes (a `kc serve` session's tables, step 3's arenas).
+- **The regions' knowledge** (the user's thought): what a static order
+  could use is each kind's spine (a list's tail, a sum's payload); the
+  payload, so used, gained nothing here. Each space's copies are already
+  apart (C773's evacuation, a bump each), so a space's data is laid out
+  together whatever the order.
+- **Measuring kc**: a copied `kc` needs `libkayak_kcrt.so` beside the
+  `.a`, or it links the program it builds statically, ~160 ms more
+  (found as main's binary, copied, ran 23% slower).

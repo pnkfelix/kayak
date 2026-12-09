@@ -3020,7 +3020,10 @@ rest, counted so (`run-fixpt-programs`, 102), and kc has none of it:
   own compiled programs not), a space collected apart (C773: a minor
   collection evacuates what a placed object holds to its space, `@q` 86%
   within itself; the crossings census by space, `KAYAK_GC_STATS`), a
-  a space's holes filled by a minor's copies (C775 compacts a space by
+  the copy's order (C776: `cdr`, `moon`, `dfs`, `payload` as build options,
+  Cheney's kept; `cdr` -2% on kc, lists' walks 3.4x faster with any; to
+  measure again as kc's data changes), a space's holes filled by a
+  minor's copies (C775 compacts a space by
   majors, copied within it, and a cycle's candidates; a cycle leaves a
   churning space 35% live, a stop-the-world major 97%),
   `kc serve` keeping ~12 M words more each build (C774: 30 edited builds
