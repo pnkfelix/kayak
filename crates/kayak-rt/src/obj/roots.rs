@@ -1058,20 +1058,13 @@ mod tests {
     /// own. (Its pages are a collection's to free, after: C778.)
     #[test]
     fn a_region_pair_in_its_place() {
-        use crate::arena::{Arena, Holds};
         #[derive(Default)]
-        struct Region<'r> {
-            pairs: Arena<crate::Cons<'r, i64>>,
+        struct Region {
             place: crate::arena::Place,
         }
-        impl crate::arena::HasPlace for Region<'_> {
+        impl crate::arena::HasPlace for Region {
             fn place(&self) -> &crate::arena::Place {
                 &self.place
-            }
-        }
-        impl<'r> Holds<crate::Cons<'r, i64>> for Region<'r> {
-            fn arena(&self) -> &Arena<crate::Cons<'r, i64>> {
-                &self.pairs
             }
         }
         fn addr(xs: crate::ListAt<'_, i64>) -> usize {

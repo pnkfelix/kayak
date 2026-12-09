@@ -36,6 +36,13 @@ pub(crate) fn put<'a, T: 'a>(v: T) -> &'a T {
     kayak_heap::space::put(v)
 }
 
+/// `w` words in space `space` (C779: a place's), unzeroed.
+#[inline]
+pub(crate) fn words_in(space: u32, w: usize) -> *mut u64 {
+    ready();
+    kayak_heap::space::space_words_in(space, w)
+}
+
 /// `v` in space `space` (C778: a place's), by its own bump.
 #[inline]
 pub(crate) fn put_in<'a, T: 'a>(space: u32, v: T) -> &'a T {

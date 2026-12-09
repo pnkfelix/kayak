@@ -2447,6 +2447,24 @@
                     (else (the strings (list "%opaque")))))
             (else other nil))))
 
+      (sum-payload-noted (subr kfx (cv st ty) st)
+        (lambda (v s t)
+          "A sum's payload of type `t`: one that may reach a place's data (a
+           `letrena`'s, a place parameter's, data frozen into one) noted for
+           KFX's restriction pass to refuse (C784): KFX's `Sum` has no lifetime
+           to hold it by, as a datatype has (C270). FX-26's, which the engine
+           and kc check on."
+          ;; A place's region, or one within a place (a `letfreeze` into it):
+          ;; those KFX writes a lifetime for (C30, C40); a free region binder's,
+          ;; which it writes the heap's where it may (C42), is not one.
+          (if (any? (lambda ((r string))
+                      (and (has-prefix? r "'")
+                           (or (string-member? (string-append "%place " r) (cv-tvars v))
+                               (any? (lambda ((tv string)) (has-prefix? tv (string-append "%within " (string-append r " ")))) (cv-tvars v)))))
+                    (regions-in v s t nil))
+              (kfx-restricted v s "a sum holding a region's data, FX-26's, which KFX has not: write a datatype (C784)")
+              s)))
+
       (async-global (subr kfx (cv st string string i64) st)
         (lambda (v s name file pos)
           "A global procedure that may suspend, named as a value: an `async fn`,
@@ -3682,7 +3700,7 @@
                      (refuse v "(sum tag e)")
                      (tagcase (synth v s (second xs))
                        (res (t es s)
-                         (res (ty-shape #f (list (label-of (car xs))) (list t) (heap-data)) es s)))))
+                         (res (ty-shape #f (list (label-of (car xs))) (list t) (heap-data)) es (sum-payload-noted v s t))))))
                 ((string=? h "extract")
                  (if (not (i64= (size xs) 2))
                      (refuse v "(extract e label)")
@@ -4259,7 +4277,7 @@
                     (refuse-named v s (string-append "a sum tagged " (string-append tag (string-append ", where a " (string-append (show-ty s expected) " is expected")))))
                     (tagcase (check v s (second xs) (member-type tag ls ts))
                       (res (t es s)
-                        (res expected es (note-fact s (cv-file v) (cv-pos v)
+                        (res expected es (note-fact (sum-payload-noted v s t) (cv-file v) (cv-pos v)
                                                     (string-append "sum-type " (show-sexp (ty-sexp v s (zonk s expected))))))))))))
             (ty-data (d args)
               (if (and (not (has-prefix? d "%")) (not (null? (find-dt d (cv-dts v)))))

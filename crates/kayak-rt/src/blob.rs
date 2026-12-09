@@ -8,7 +8,7 @@
 //! (C's layout, which FX-26's flats have, makes every field so), else
 //! byte by byte. In safe Rust, little-endian as Fixpt's hosts are.
 
-use crate::{Holds, Int, fail, i64_to_int, int_to_i64};
+use crate::{Int, fail, i64_to_int, int_to_i64};
 
 /// `(bloblet (fields T …) R)`: one word to an object of Fixpt's layout
 /// (C484, `obj.rs`), `fields` a tuple of cells, one a field, and its
@@ -201,21 +201,19 @@ pub fn make_bloblet<'a, Fs: crate::Visit + 'static>(bytes: Int, fields: Fs) -> B
     )
 }
 
-/// `(rmake-bloblet r bytes e …)`: in the region `r`, its object the
-/// region's arena's.
-pub fn rmake_bloblet<Fs, R: Holds<Bloblet<Fs>>>(
-    r: &R,
+/// `(rmake-bloblet r bytes e …)`: in the region `r`, its object in the
+/// region's place's space (C784, step 3).
+pub fn rmake_bloblet<'r, Fs, R: crate::HasPlace + ?Sized>(
+    r: &'r R,
     bytes: Int,
     fields: Fs,
-) -> BlobletAt<'_, Fs> {
-    r.arena()
-        .alloc(Bloblet::new(
-            fields,
-            index_of(bytes, "make-bloblet: a negative size"),
-            false,
-        ))
-        .to_ref()
-        .at()
+) -> BlobletAt<'r, Fs> {
+    Bloblet::in_space(
+        r.place().space(),
+        fields,
+        index_of(bytes, "make-bloblet: a negative size"),
+        false,
+    )
 }
 
 pub fn bloblet_bytes<Fs>(b: BlobletAt<'_, Fs>) -> Int {
@@ -423,20 +421,18 @@ pub fn make_tbloblet<'a, Fs: crate::Visit + 'static, S: Flat + 'static>(
     TBloblet::kept_new(index_of(bytes, "make-bloblet: a negative size"), fields)
 }
 
-/// `(rmake-bloblet r bytes e …)` of a typed suffix: its object the region's
-/// arena's.
-pub fn rmake_tbloblet<Fs, S: Flat, R: Holds<TBloblet<Fs, S>>>(
-    r: &R,
+/// `(rmake-bloblet r bytes e …)` of a typed suffix: its object in the
+/// region's place's space (C784).
+pub fn rmake_tbloblet<'r, Fs, S: Flat, R: crate::HasPlace + ?Sized>(
+    r: &'r R,
     bytes: Int,
     fields: Fs,
-) -> TBlobletAt<'_, Fs, S> {
-    r.arena()
-        .alloc(TBloblet::new(
-            index_of(bytes, "make-bloblet: a negative size"),
-            fields,
-        ))
-        .to_ref()
-        .at()
+) -> TBlobletAt<'r, Fs, S> {
+    TBloblet::in_space(
+        r.place().space(),
+        index_of(bytes, "make-bloblet: a negative size"),
+        fields,
+    )
 }
 
 impl<Fs, S> crate::Show for TBlobletAt<'_, Fs, S> {

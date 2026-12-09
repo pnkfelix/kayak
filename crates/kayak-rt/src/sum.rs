@@ -868,55 +868,21 @@ pub mod data {
             .placed()
     }
 
-    /// What a place keeps a datatype's value in (C500): its variant's
-    /// object, boxed, any variant's of any datatype; freed with the
-    /// place. Its type no lifetime's, so that a place's arenas need not
-    /// outlive the place (a box of a lifetime's object might, Rust's drop
-    /// check supposes, read it as it is freed; this one's never does).
-    pub struct DataBox(
-        Box<dyn crate::Visit + 'static>,
-        /// Its object's words, roots while the place lives (`TODO.md`
-        /// §54's step 3): the box is no object of the space.
-        #[allow(dead_code)]
-        Option<crate::obj::roots::Owned>,
-    );
-
-    /// A place's datatype's value: its object visited.
-    impl crate::Visit for DataBox {
-        fn visit<'a>(&'a self, t: &mut crate::Tracer<'a>) {
-            self.0.visit(t);
-        }
-        fn visit_size(&self) -> usize {
-            self.0.visit_size()
-        }
-        fn visit_name(&self) -> &'static str {
-            self.0.visit_name()
-        }
-    }
-
-    /// Variant `I` of `D`, of `fields`, in the place `p`.
-    pub fn data_in<'r, D: Variant<I> + 'r, const I: usize, P: crate::Holds<DataBox>>(
+    /// Variant `I` of `D`, of `fields`, in the place `p`: its object in the
+    /// place's space (C784, step 3), as `data_alloc`'s is in the heap's.
+    pub fn data_in<'r, D: Variant<I> + 'r, const I: usize, P: crate::HasPlace + ?Sized>(
         p: &'r P,
         fields: <D as Variant<I>>::Fields,
     ) -> DataAt<'r, D>
     where
         <D as Variant<I>>::Fields: 'r,
     {
-        type Obj<D, const I: usize> = DataObj<<D as Variant<I>>::Fields>;
-        const { assert!(!std::mem::needs_drop::<Obj<D, I>>()) };
-        let b = Box::new(DataObj::new(D::tag(), fields));
-        let at: *const Obj<D, I> = &*b;
-        let rooted = crate::obj::roots::owned_val(&*b);
-        let b: Box<dyn crate::Visit + 'r> = b;
-        // SAFETY: only its lifetime's bound changed, not its layout. The
-        // box is freed with the place's arena, borrowed for `'r`, and its
-        // object visited only while the arena is (a trace of `'a`, within
-        // `'r`); freeing it runs no code (asserted), so reads nothing.
-        let b: Box<dyn crate::Visit + 'static> = unsafe { std::mem::transmute(b) };
-        p.arena().alloc(DataBox(b, rooted));
-        // SAFETY: the box's contents never move, and live while the arena
-        // is borrowed, `'r`.
-        unsafe { &*at }.placed()
+        crate::Handle::made(crate::obj::space::put_in(
+            p.place().space(),
+            DataObj::new(D::tag(), fields),
+        ))
+        .to_ref()
+        .placed()
     }
 }
 

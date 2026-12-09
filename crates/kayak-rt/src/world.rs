@@ -9,7 +9,7 @@
 //! (`standard-shape?`), so a program and kayak-rt name one type.
 
 use crate::{
-    Holds, Int, List, Show, Str, Sum, SumOf, Symbol, Void, fail, heap_cons, i64_to_int, int_to_i64,
+    Int, List, Show, Str, Sum, SumOf, Symbol, Void, fail, heap_cons, i64_to_int, int_to_i64,
     leak_string, nil, sum_of,
 };
 use std::cell::Cell;
@@ -105,9 +105,9 @@ pub(crate) fn bytes_of(v: Vec<u8>) -> Bytes {
     crate::obj::bytes_at(crate::obj::bytes_kept(&v))
 }
 
-/// Bytes kept in region `r`'s arena (C267).
-fn bytes_in<'r, R: Holds<BytesCells>>(r: &'r R, v: Vec<u8>) -> BytesAt<'r> {
-    crate::obj::bytes_at(r.arena().alloc(crate::obj::bytes_object(&v)).to_ref())
+/// Bytes kept in region `r` (C267), in its place's space (C784, step 3).
+fn bytes_in<'r, R: crate::HasPlace + ?Sized>(r: &'r R, v: Vec<u8>) -> BytesAt<'r> {
+    crate::obj::bytes_at(crate::obj::bytes_in_space(r.place().space(), &v))
 }
 
 fn index(n: Int, what: &str) -> usize {
@@ -134,7 +134,7 @@ pub fn make_bytevector(n: Int, v: u8) -> Bytes {
 }
 
 /// The same, in region `r` (C267).
-pub fn make_bytevector_in<'r, R: Holds<BytesCells>>(r: &'r R, n: Int, v: u8) -> BytesAt<'r> {
+pub fn make_bytevector_in<'r, R: crate::HasPlace + ?Sized>(r: &'r R, n: Int, v: u8) -> BytesAt<'r> {
     bytes_in(r, vec![v; index(n, "make-bytevector: a negative length")])
 }
 
@@ -346,7 +346,7 @@ pub fn bytevector_copy(b: BytesAt<'_>, start: Int, end: Int) -> Bytes {
 }
 
 /// The same, in region `r` (C267).
-pub fn bytevector_copy_in<'r, R: Holds<BytesCells>>(
+pub fn bytevector_copy_in<'r, R: crate::HasPlace + ?Sized>(
     r: &'r R,
     b: BytesAt<'_>,
     start: Int,
@@ -400,7 +400,7 @@ pub fn utf8_to_bytes(u: crate::Utf8) -> Bytes {
 }
 
 /// The same, in region `r` (C267).
-pub fn utf8_to_bytes_in<'r, R: Holds<BytesCells>>(r: &'r R, u: crate::Utf8) -> BytesAt<'r> {
+pub fn utf8_to_bytes_in<'r, R: crate::HasPlace + ?Sized>(r: &'r R, u: crate::Utf8) -> BytesAt<'r> {
     bytes_in(r, u.as_str().as_bytes().to_vec())
 }
 

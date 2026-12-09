@@ -84,11 +84,10 @@ pub fn odd() -> BlobRef<O> {
 // A bloblet in a letrena's arena: a sum over a flat array of f64s.
 pub fn total(n: i64) -> f64 {
     {
-        struct Region_R<'r> { a0: Arena<TBloblet<(kayak_rt::Slot<i64>,), FlatArr<std::cell::Cell<f64>, 100>>>, place_: kayak_rt::Place, phantom_: std::marker::PhantomData<(&'r (),)> }
-        impl<'r> Default for Region_R<'r> { fn default() -> Self { Region_R { a0: Arena::default(), place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }
-        impl<'r> Holds<TBloblet<(kayak_rt::Slot<i64>,), FlatArr<std::cell::Cell<f64>, 100>>> for Region_R<'r> { fn arena(&self) -> &Arena<TBloblet<(kayak_rt::Slot<i64>,), FlatArr<std::cell::Cell<f64>, 100>>> { &self.a0 } }
+        struct Region_R<'r> { place_: kayak_rt::Place, phantom_: std::marker::PhantomData<(&'r (),)> }
+        impl<'r> Default for Region_R<'r> { fn default() -> Self { Region_R { place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }
         impl<'r> kayak_rt::HasPlace for Region_R<'r> { fn place(&self) -> &kayak_rt::Place { &self.place_ } }
-        impl<'r> kayak_rt::Visit for Region_R<'r> { fn visit<'a_>(&'a_ self, t: &mut kayak_rt::Tracer<'a_>) { kayak_rt::Visit::visit(&self.a0, t); } }
+        impl<'r> kayak_rt::Visit for Region_R<'r> { fn visit<'a_>(&'a_ self, _: &mut kayak_rt::Tracer<'a_>) { } }
         fn letrena__r<'r>(r: &'r Region_R<'r>, n: i64) -> f64 {
             let b = the::<kayak_rt::TBlobletAt<'r, (kayak_rt::Slot<i64>,), FlatArr<std::cell::Cell<f64>, 100>>>(rmake_tbloblet::<_, FlatArr<std::cell::Cell<f64>, 100>, _>(r, int_lit(800), (kayak_rt::Slot::new(n),)));
             let xs = the::<&'r FlatArr<std::cell::Cell<f64>, 100>>((b).suffix());

@@ -1368,27 +1368,6 @@
                          es)))))
 
       (define-rec
-        (put-held-fields (subr kfx (strings i64 chars) chars)
-          (lambda (held i acc)
-            (if (null? held)
-                acc
-                (put-held-fields (cdr held) (i64+ i 1)
-                                 (put (string-append " a" (string-append (i64->string i) (string-append ": Arena<" (string-append (car held) ">,")))) acc))))))
-
-      (define-rec
-        (put-held-impls (subr kfx (strings i64 string string string i64 chars) chars)
-          (lambda (held i region lives bounded n acc)
-            "`Holds` for each type the region holds: its arena."
-            (if (null? held)
-                acc
-                (put-held-impls (cdr held) (i64+ i 1) region lives bounded n
-                  (put (string-append "impl<" (string-append bounded (string-append "> Holds<" (string-append (car held)
-                         (string-append "> for " (string-append region (string-append "<" (string-append lives
-                           (string-append "> { fn arena(&self) -> &Arena<" (string-append (car held)
-                             (string-append "> { &self.a" (string-append (i64->string i) " } }"))))))))))))
-                       (put-nl n acc)))))))
-
-      (define-rec
         (datums-in (subr kfx (sexps) sexps)
           (lambda (es)
             "Every list in `es`, at any depth: the places facts are at."
@@ -3976,30 +3955,26 @@
                  ;; waits are a task's.
                  (async (and (async-mode? c) (async-here? c)))
                  (inner (with-locals c (cons (string-append "%letrena " r) (cons (if async "%async" "%sync") (cons (if fallible "%fallible" "%infallible") (cons r names))))))
-                 (held (distinct-strings (concat (map (lambda ((x sexp)) (held-at inner (string-append "'" r) x)) (datums-in (cdr xs))))))
                  (n1 (i64+ n 1))
                  (acc (put-nl n1 (put "{" acc)))
                  (acc (put (string-append "struct " (string-append region (string-append "<" (string-append lives-bounded "> {")))) acc))
-                 (acc (put-held-fields held 0 acc))
-                 ;; Its place (C778, step 3b): the one space its objects of the
-                 ;; heap's format are made in, closed as the region is dropped.
+                 ;; Its place (C778, step 3b): the one space its objects are made
+                 ;; in, closed as the region is dropped; no arena of its own since
+                 ;; C784, each object in that space.
                  (acc (put " place_: kayak_rt::Place," acc))
                  (acc (put (string-append " phantom_: std::marker::PhantomData<(" (string-append (words-of-sep (onto (map (lambda ((l string)) (string-append "&" (string-append l " ()"))) (cons life outer)) tvars) ", ") ",)> }")) acc))
                  (acc (put-nl n1 acc))
                  (acc (put (string-append "impl<" (string-append lives-bounded (string-append "> Default for " (string-append region (string-append "<" (string-append lives
-                             (string-append "> { fn default() -> Self { " (string-append region (string-append " { "
-                               (string-append (run-together-strings (map (lambda ((i i64)) (string-append "a" (string-append (i64->string i) ": Arena::default(), "))) (counting 0 (size held))))
-                                 "place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }")))))))))) acc))
-                 (acc (put-held-impls held 0 region lives lives-bounded n1 acc))
+                             (string-append "> { fn default() -> Self { " (string-append region
+                                 " { place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }")))))))) acc))
                  (acc (put-nl n1 acc))
                  (acc (put (string-append "impl<" (string-append lives-bounded (string-append "> kayak_rt::HasPlace for " (string-append region (string-append "<" (string-append lives
                              "> { fn place(&self) -> &kayak_rt::Place { &self.place_ } }")))))) acc))
-                 ;; Its `Visit` (C492): each arena's values, a place a closure may hold.
+                 ;; Its `Visit` (C492), a place a closure may hold: nothing of its
+                 ;; own to trace, its objects its space's (C784).
                  (acc (put-nl n1 acc))
                  (acc (put (string-append "impl<" (string-append lives-bounded (string-append "> kayak_rt::Visit for " (string-append region (string-append "<" (string-append lives
-                             (string-append (if (null? held) "> { fn visit<'a_>(&'a_ self, _: &mut kayak_rt::Tracer<'a_>) { " "> { fn visit<'a_>(&'a_ self, t: &mut kayak_rt::Tracer<'a_>) { ")
-                               (string-append (run-together-strings (map (lambda ((i i64)) (string-append "kayak_rt::Visit::visit(&self.a" (string-append (i64->string i) ", t); "))) (counting 0 (size held))))
-                                 "} }")))))))) acc))
+                             "> { fn visit<'a_>(&'a_ self, _: &mut kayak_rt::Tracer<'a_>) { } }")))))) acc))
                  (acc (put-nl n1 acc))
                  (acc (put (string-append (if async "async fn letrena__" "fn letrena__") (string-append (mangle-bare r) (string-append "<" (string-append (words-of-sep (onto (onto outer (list life)) (map (lambda ((t string)) (string-append t ": Copy + 'static + kayak_rt::Trace")) tvars)) ", ") ">(")))) acc))
                  (acc (put (string-append (mangle r) (string-append ": &" (string-append life (string-append " " (string-append region (string-append "<" (string-append lives ">"))))))) acc))
@@ -4167,57 +4142,6 @@
               acc
               (put-letrena-params c (cdr names) (cdr types)
                                   (put-type c (car types) (put ": " (put (mangle (car names)) (put ", " acc))))))))
-
-      (held-at (subr kfx (ctx string sexp) strings)
-        (lambda (c place x)
-          "What is made, or needed, at the datum `x` in the place `place` (C34):
-           each a Rust type an arena holds."
-          (concat (map (lambda ((w string))
-                         (let* ((rest (if (has-prefix? w "rheld-") (after-prefix w "rheld-") (after-prefix w "rneed-")))
-                                (kind (car (split-at-char rest #\@)))
-                                (after (after-prefix rest (string-append kind "@")))
-                                (ws (read-all after "" 1)))
-                           (if (and (string=? (sym-name (car ws)) place)
-                                    ;; A pair, a reference's cell: in the place's space, no
-                                    ;; arena's (C781).
-                                    (not (or (string=? kind "cons") (string=? kind "ref")))
-                                    ;; A datatype's value only where it has lived regions,
-                                    ;; and so is made in the place (C270).
-                                    (or (not (string=? kind "data"))
-                                        (tagcase (second ws) (lst (ys f l p) (not (null? (lived-of c (sym-name (car ys)))))) (else other #f))))
-                               (the strings (list (held-rust c kind (lifetime (after-prefix place "'")) (second ws))))
-                               nil)))
-                       (onto (all-facts-at c (datum-file x) (datum-pos x) "rheld-") (all-facts-at c (datum-file x) (datum-pos x) "rneed-"))))))
-
-      (held-rust (subr kfx (ctx string string sexp) string)
-        (lambda (c kind life t)
-          "An arena's type, for a making of `kind` in a place of lifetime `life`:
-           a pair, `Cons<'r, T>`; a reference's cell; a bloblet."
-          (cond ((string=? kind "cons") (string-append "Cons<" (string-append life (string-append ", " (string-append (rev->string (put-type c t nil)) ">")))))
-                ((string=? kind "bytes") "BytesCells")
-                ((string=? kind "data")
-                 "A datatype's value (C270): its variant's objects, boxed, any
-                  datatype's (C500: kayak-rt's `DataBox`)."
-                 "kayak_rt::data::DataBox")
-                ((string=? kind "ref") (string-append "kayak_rt::RefObj<" (string-append (rev->string (put-type c t nil)) ">")))
-                ((not (null? (typed-flat c t)))
-                 (string-append "TBloblet<" (string-append (rev->string (put-fields-tuple c (cdr (items (second (items t)))) nil))
-                   (string-append ", " (string-append (rev->string (put-flat c (car (typed-flat c t)) nil)) ">")))))
-                (else (string-append "Bloblet<" (string-append (rev->string (put-fields-tuple c (cdr (items (second (items t)))) nil)) ">"))))))
-
-      (held-type (subr kfx (ctx string sexp) string)
-        (lambda (c r call)
-          "What an allocation in region `r` makes, as Rust's type: a pair,
-           `Cons<'r, T>`, or a reference's box, `RefObj<T>` (C490, C498)."
-          (let ((t (car (read-all (fact-with c call "rheld ") "" 1))))
-            (cond ((head-is? call "rcons")
-                   (string-append "Cons<" (string-append (lifetime r) (string-append ", " (string-append (rev->string (put-type c t nil)) ">")))))
-                  ((and (head-is? call "rmake-bloblet") (not (null? (typed-flat c t))))
-                   (string-append "TBloblet<" (string-append (rev->string (put-fields-tuple c (cdr (items (second (items t)))) nil))
-                     (string-append ", " (string-append (rev->string (put-flat c (car (typed-flat c t)) nil)) ">")))))
-                  ((head-is? call "rmake-bloblet")
-                   (string-append "Bloblet<" (string-append (rev->string (put-fields-tuple c (cdr (items (second (items t)))) nil)) ">")))
-                  (else (string-append "kayak_rt::RefObj<" (string-append (rev->string (put-type c t nil)) ">")))))))
 
       (put-prompt (subr kfx (ctx sexp sexps i64 chars) chars)
         (lambda (c e xs n acc)

@@ -5447,6 +5447,23 @@ pub mod expressions {
         }
     }
 
+    /// A sum's payload of type `t`: one that may reach a place's data (a
+    /// `letrena`'s, a place parameter's, data frozen into one) noted for
+    /// KFX's restriction pass to refuse (C784): KFX's `Sum` has no lifetime
+    /// to hold it by, as a datatype has (C270). FX-26's, which the engine
+    /// and kc check on.
+    pub fn sum_payload_noted(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data::DataAt<'static, St>, t: kayak_rt::data::DataAt<'static, Ty>) -> kayak_rt::data::DataAt<'static, St> {
+        if any_p(kayak_rt::as_proc(kayak_rt::closure1s((v,), |(v,), r: Str| {
+            (has_prefix_p(r, str_lit!("'")) && (string_member_p(string_append(str_lit!("%place "), r), cv_tvars(v)) || any_p(kayak_rt::as_proc(kayak_rt::closure1s((r,), |(r,), tv: Str| {
+                has_prefix_p(tv, kayak_rt::strings_appended(&[str_lit!("%within "), r, str_lit!(" ")]))
+            })), cv_tvars(v))))
+        })), regions_in(v, s, t, nil::<Str>())) {
+            kfx_restricted(v, s, str_lit!("a sum holding a region's data, FX-26's, which KFX has not: write a datatype (C784)"))
+        } else {
+            s
+        }
+    }
+
     /// A global procedure that may suspend, named as a value: an `async fn`,
     /// given as a closure that boxes its future (C46), noted with its arity.
     pub fn async_global(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data::DataAt<'static, St>, name: Str, file: Str, pos: i64) -> kayak_rt::data::DataAt<'static, St> {
@@ -7840,7 +7857,7 @@ pub mod expressions {
                     let tagcase_ = synth(v, s, second(xs));
                     if Res::__is_Res(tagcase_) {
                         let (t, es, s,) = Res::__Res(tagcase_);
-                        return res(ty_shape(false, kayak_rt::heap_cons(label_of(car(xs)), kayak_rt::nil()), kayak_rt::heap_cons(t, kayak_rt::nil()), heap_data()), es, s);
+                        return res(ty_shape(false, kayak_rt::heap_cons(label_of(car(xs)), kayak_rt::nil()), kayak_rt::heap_cons(t, kayak_rt::nil()), heap_data()), es, sum_payload_noted(v, s, t));
                     } else { kayak_rt::data::no_variant() }
                 }
             } else if string_eq_p(h, str_lit!("extract")) {
@@ -9111,7 +9128,7 @@ pub mod expressions {
                         let tagcase_ = check(v, s, second(xs), member_type(tag, ls, ts));
                         if Res::__is_Res(tagcase_) {
                             let (t, es, s,) = Res::__Res(tagcase_);
-                            return res(expected, es, note_fact(s, cv_file(v), cv_pos(v), string_append(str_lit!("sum-type "), show_sexp(ty_sexp(v, s, zonk(s, expected))))));
+                            return res(expected, es, note_fact(sum_payload_noted(v, s, t), cv_file(v), cv_pos(v), string_append(str_lit!("sum-type "), show_sexp(ty_sexp(v, s, zonk(s, expected))))));
                         } else { kayak_rt::data::no_variant() }
                     }
                 }

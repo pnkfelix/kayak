@@ -438,10 +438,34 @@ pub fn put<'a, T: 'a>(v: T) -> &'a T {
     }
 }
 
-/// `v` in space `space` (C778: a place's, `letrena`'s), by its bump: room
-/// on its page, noted since the last collection, taken at once (as the
-/// nursery's `words`); else `space_words`'s page. Not a safepoint, as
-/// placing is not.
+/// `w` words in space `space` (C778: a place's, `letrena`'s), by its bump:
+/// room on its page, noted since the last collection, taken at once (as the
+/// nursery's `words`); else `space_words`'s page (a large object, if past a
+/// page's quarter). Not zeroed: a place's page given again is not (C778).
+/// Not a safepoint, as placing is not.
+#[inline]
+pub fn space_words_in(space: u32, w: usize) -> *mut u64 {
+    BUMP.with(|b| {
+        {
+            let mut spaces = b.spaces.borrow_mut();
+            if let Some(s) = spaces.get_mut(space as usize - 1)
+                && s.noted
+                && !s.at.is_null()
+                && (s.limit.addr() - s.at.addr()) / 8 >= w
+                && let Some(c) = s.chunk
+            {
+                let at = s.at;
+                // SAFETY: `w` words fit before the page's end.
+                s.at = unsafe { at.add(w) };
+                c.note_start(at);
+                return at;
+            }
+        }
+        space_words(b, space, w)
+    })
+}
+
+/// `v` in space `space` (C778), by its bump (`space_words_in`).
 #[inline]
 pub fn space_put<'a, T: 'a>(space: u32, v: T) -> &'a T {
     const {
@@ -454,27 +478,7 @@ pub fn space_put<'a, T: 'a>(space: u32, v: T) -> &'a T {
             "an object aligned past a word"
         );
     };
-    let w = std::mem::size_of::<T>() / 8;
-    let p = BUMP
-        .with(|b| {
-            {
-                let mut spaces = b.spaces.borrow_mut();
-                if let Some(s) = spaces.get_mut(space as usize - 1)
-                    && s.noted
-                    && !s.at.is_null()
-                    && (s.limit.addr() - s.at.addr()) / 8 >= w
-                    && let Some(c) = s.chunk
-                {
-                    let at = s.at;
-                    // SAFETY: `w` words fit before the page's end.
-                    s.at = unsafe { at.add(w) };
-                    c.note_start(at);
-                    return at;
-                }
-            }
-            space_words(b, space, w)
-        })
-        .cast::<T>();
+    let p = space_words_in(space, std::mem::size_of::<T>() / 8).cast::<T>();
     // SAFETY: new words of the space, enough for a `T` and aligned for
     // one, written once here.
     unsafe {

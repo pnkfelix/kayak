@@ -1573,10 +1573,10 @@ mod tests {
             crate::leak_shared(crate::process::MailboxBox::holding([crate::str_lit("m")]));
         let k: crate::Knot<'static, Str> = crate::knot();
         k.set(crate::str_lit("k"));
-        let arena: crate::Arena<Cons<'_, Str>> = crate::Arena::default();
-        let xs = crate::ListAt::of_pair(arena.alloc(Cons::new(crate::str_lit("r"), crate::nil())));
-        let ys = crate::ListAt::of_pair(arena.alloc(Cons::new(crate::str_lit("s"), xs)));
-        let mut t = traced((c, m, k, &arena, ys));
+        // Two pairs (a region's are its place's since C784: no arena).
+        let xs = crate::heap_cons(crate::str_lit("r"), crate::nil());
+        let ys = crate::heap_cons(crate::str_lit("s"), xs);
+        let mut t = traced((c, m, k, ys));
         assert!(t.take_opaque().is_empty());
         let (rows, strings) = t.census();
         let of = |name: &str| {
@@ -1589,8 +1589,7 @@ mod tests {
         assert_eq!(of("MailboxBox"), 1);
         // A knot a box of the space (C511).
         assert_eq!(of("RefObj<kayak_rt::obj::Str>"), 1);
-        assert_eq!(of("Arena"), 1);
-        // The arena's two pairs, each once, though `ys` reaches them too.
+        // The two pairs, each once.
         let pairs = rows
             .iter()
             .filter(|r| r.0.starts_with("kayak_rt::Cons<"))

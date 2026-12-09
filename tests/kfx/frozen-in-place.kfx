@@ -7,6 +7,11 @@
 (define-effect kfx (maxeff (read @globals) spin))
 (define* len (poly ((p place)) (subr (maxeff (read (acyclic p)) spin) ((listof i64 (acyclic p)) i64) i64))
   (lambda (xs n) (if (null? xs) n (len (cdr xs) (i64+ n 1)))))
+"The same walk as a `plambda`, called with its place found from the
+ argument's type (Fixpt's `run/acyclic-in-a-place.fx`'s form, its body a
+ `lambda`)."
+(define* len2 (poly ((p place)) (subr (maxeff (read (acyclic p)) spin) ((listof i64 (acyclic p)) i64) i64))
+  (plambda ((p place)) (lambda (xs n) (if (null? xs) n (len2 (cdr xs) (i64+ n 1))))))
 (define total (subr pure (i64) i64)
   (lambda (n)
     (letrena a
@@ -18,6 +23,9 @@
 (define three (subr kfx () i64)
   (lambda ()
     (letrena a (len (letfreeze (r a) (the (listof i64 r) (rcons a 1 (rcons a 2 (rcons a 3 nil))))) 0))))
+(define four (subr kfx () i64)
+  (lambda ()
+    (letrena a (len2 (letfreeze (r a) (the (listof i64 r) (rcons a 1 (rcons a 2 (rcons a 3 (rcons a 4 nil)))))) 0))))
 (define main (subr kfx () string)
-  (lambda () (string-append (i64->string (three)) (string-append " " (i64->string (total 5))))))
+  (lambda () (string-append (i64->string (three)) (string-append " " (string-append (i64->string (total 5)) (string-append " " (i64->string (four))))))))
 (main)

@@ -208,33 +208,17 @@
           "A procedure given places' generics (C34): each place a lifetime, `'p`,
            and, each it is given as a value (`valued`, C780: one its type names
            only as data's place, `(acyclic p)`, has none, which no argument
-           would let rustc infer), a type, `Place_P`, bound to hold what the
-           procedure makes there, by itself or by those it gives the place
-           to; the types `Copy`."
-          (let* ((maker (concat (map (lambda ((k string)) (if (has-prefix? k "%maker-needs ") (the strings (list (after-prefix k "%maker-needs "))) nil)) (ctx-locals c))))
-                 ;; A module maker's item, bound as the maker is (C274).
-                 (name (if (null? maker) name (car maker)))
-                 (needs (all-facts-prefixed c (string-append "place-needs " (string-append name " "))))
-                 (types (concat (map (lambda ((b sexp)) (if (sym-is? (second (items b)) "type") (the strings (list (camel (sym-name (car (items b)))))) nil)) binders)))
-                 (bounds (lambda ((p string))
-                           (distinct-strings
-                             (concat (map (lambda ((n string))
-                                            (let ((ws (read-all n "" 1)))
-                                              (if (and (string=? (sym-name (car ws)) (string-append "'" p))
-                                                       ;; A pair, a reference's cell: in the place's space (C781).
-                                                       (not (or (sym-is? (second ws) "cons") (sym-is? (second ws) "ref")))
-                                                       ;; A datatype's value only where it has lived regions (C270).
-                                                       (or (not (sym-is? (second ws) "data"))
-                                                           (tagcase (third ws) (lst (ys f l q) (not (null? (module-body c (string-append "%lived " (sym-name (car ys))))))) (else other #f))))
-                                                  (the strings (list (string-append "Holds<" (string-append (held-rust c (sym-name (second ws)) (lifetime p) (third ws)) ">"))))
-                                                  nil)))
-                                          needs)))))
+           would let rustc infer), a type, `Place_P`, a place (`HasPlace`: what
+           the procedure makes there is in its space, C784), traced; the
+           types `Copy`."
+          (let* ((types (concat (map (lambda ((b sexp)) (if (sym-is? (second (items b)) "type") (the strings (list (camel (sym-name (car (items b)))))) nil)) binders)))
                  (params (onto (map (lambda ((p string)) (lifetime p)) (onto lives places))
                                (onto (map (lambda ((t string)) (string-append t ": Copy + 'static + kayak_rt::Trace")) types)
+                                     ;; Traced (C492): a closure or a module's state may hold
+                                     ;; it. What it makes there is in its space (C784): no
+                                     ;; arena, so no `Holds` bound.
                                      (map (lambda ((p string))
-                                            (let ((bs (bounds p)))
-                                              ;; Traced (C492): a closure or a module's state may hold it.
-                                              (string-append "Place_" (string-append (camel p) (string-append ": " (words-of-sep (cons "kayak_rt::Visit" (cons "kayak_rt::HasPlace" bs)) " + "))))))
+                                            (string-append "Place_" (string-append (camel p) ": kayak_rt::Visit + kayak_rt::HasPlace")))
                                           valued)))))
             (put (string-append "<" (string-append (words-of-sep params ", ") ">")) acc))))
 
@@ -544,7 +528,8 @@
                               acc
                               (let* ((acc (put "pub fn " acc))
                                      (acc (put (string-append (mangle tag) "_in") acc))
-                                     (acc (put (gen "Place_: kayak_rt::Holds<kayak_rt::data::DataBox>") acc))
+                                     ;; A place (C784): the value made in its space.
+                                     (acc (put (gen "Place_: kayak_rt::HasPlace") acc))
                                      (acc (put (string-append "(place_: &" (string-append at " Place_")) acc))
                                      (acc (if (null? (cdr v)) acc (put-fields c (cdr v) 0 #t (put ", " acc))))
                                      (acc (put (string-append ") -> kayak_rt::data::DataAt<" (string-append at ", ")) acc))

@@ -2818,29 +2818,6 @@ pub mod emitter {
         })), es))
     }
 
-    pub fn put_held_fields(mut held: Strings, mut i: i64, mut acc: Chars) -> Chars {
-        loop {
-            if null_p(held) {
-                return acc;
-            } else {
-                (held, i, acc) = (cdr(held), i64_plus(i, 1i64), put(kayak_rt::strings_appended(&[str_lit!(" a"), i64_to_string(i), str_lit!(": Arena<"), car(held), str_lit!(">,")]), acc));
-                continue;
-            }
-        }
-    }
-
-    /// `Holds` for each type the region holds: its arena.
-    pub fn put_held_impls(mut held: Strings, mut i: i64, mut region: Str, mut lives: Str, mut bounded: Str, mut n: i64, mut acc: Chars) -> Chars {
-        loop {
-            if null_p(held) {
-                return acc;
-            } else {
-                (held, i, acc) = (cdr(held), i64_plus(i, 1i64), put(kayak_rt::strings_appended(&[str_lit!("impl<"), bounded, str_lit!("> Holds<"), car(held), str_lit!("> for "), region, str_lit!("<"), lives, str_lit!("> { fn arena(&self) -> &Arena<"), car(held), str_lit!("> { &self.a"), i64_to_string(i), str_lit!(" } }")]), put_nl(n, acc)));
-                continue;
-            }
-        }
-    }
-
     /// Every list in `es`, at any depth: the places facts are at.
     pub fn datums_in(es: Sexps) -> Sexps {
         concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), e: kayak_rt::data::DataAt<'static, Sexp>| {
@@ -7195,32 +7172,19 @@ pub mod emitter {
         } else {
             str_lit!("%infallible")
         }, kayak_rt::heap_cons(r, names)))));
-        let held = distinct_strings(concat(map(kayak_rt::as_proc(kayak_rt::closure1s((r, inner,), |(r, inner,), x: kayak_rt::data::DataAt<'static, Sexp>| {
-            held_at(inner, string_append(str_lit!("'"), r), x)
-        })), datums_in(cdr(xs)))));
         let n1 = i64_plus(n, 1i64);
         let acc = put_nl(n1, put(str_lit!("{"), acc));
         let acc = put(kayak_rt::strings_appended(&[str_lit!("struct "), region, str_lit!("<"), lives_bounded, str_lit!("> {")]), acc);
-        let acc = put_held_fields(held, 0i64, acc);
         let acc = put(str_lit!(" place_: kayak_rt::Place,"), acc);
         let acc = put(kayak_rt::strings_appended(&[str_lit!(" phantom_: std::marker::PhantomData<("), words_of_sep(onto(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), l: Str| {
             kayak_rt::strings_appended(&[str_lit!("&"), l, str_lit!(" ()")])
         })), kayak_rt::heap_cons(life, outer)), tvars), str_lit!(", ")), str_lit!(",)> }")]), acc);
         let acc = put_nl(n1, acc);
-        let acc = put(kayak_rt::strings_appended(&[str_lit!("impl<"), lives_bounded, str_lit!("> Default for "), region, str_lit!("<"), lives, str_lit!("> { fn default() -> Self { "), region, str_lit!(" { "), run_together_strings(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), i: i64| {
-            kayak_rt::strings_appended(&[str_lit!("a"), i64_to_string(i), str_lit!(": Arena::default(), ")])
-        })), counting(0i64, size(held)))), str_lit!("place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }")]), acc);
-        let acc = put_held_impls(held, 0i64, region, lives, lives_bounded, n1, acc);
+        let acc = put(kayak_rt::strings_appended(&[str_lit!("impl<"), lives_bounded, str_lit!("> Default for "), region, str_lit!("<"), lives, str_lit!("> { fn default() -> Self { "), region, str_lit!(" { place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }")]), acc);
         let acc = put_nl(n1, acc);
         let acc = put(kayak_rt::strings_appended(&[str_lit!("impl<"), lives_bounded, str_lit!("> kayak_rt::HasPlace for "), region, str_lit!("<"), lives, str_lit!("> { fn place(&self) -> &kayak_rt::Place { &self.place_ } }")]), acc);
         let acc = put_nl(n1, acc);
-        let acc = put(kayak_rt::strings_appended(&[str_lit!("impl<"), lives_bounded, str_lit!("> kayak_rt::Visit for "), region, str_lit!("<"), lives, if null_p(held) {
-            str_lit!("> { fn visit<'a_>(&'a_ self, _: &mut kayak_rt::Tracer<'a_>) { ")
-        } else {
-            str_lit!("> { fn visit<'a_>(&'a_ self, t: &mut kayak_rt::Tracer<'a_>) { ")
-        }, run_together_strings(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), i: i64| {
-            kayak_rt::strings_appended(&[str_lit!("kayak_rt::Visit::visit(&self.a"), i64_to_string(i), str_lit!(", t); ")])
-        })), counting(0i64, size(held)))), str_lit!("} }")]), acc);
+        let acc = put(kayak_rt::strings_appended(&[str_lit!("impl<"), lives_bounded, str_lit!("> kayak_rt::Visit for "), region, str_lit!("<"), lives, str_lit!("> { fn visit<'a_>(&'a_ self, _: &mut kayak_rt::Tracer<'a_>) { } }")]), acc);
         let acc = put_nl(n1, acc);
         let acc = put(kayak_rt::strings_appended(&[if r#async {
             str_lit!("async fn letrena__")
@@ -7467,70 +7431,6 @@ pub mod emitter {
                 (names, types, acc) = (cdr(names), cdr(types), put_type(c, car(types), put(str_lit!(": "), put(mangle(car(names)), put(str_lit!(", "), acc)))));
                 continue;
             }
-        }
-    }
-
-    /// What is made, or needed, at the datum `x` in the place `place` (C34):
-    /// each a Rust type an arena holds.
-    pub fn held_at(c: kayak_rt::data::DataAt<'static, Ctx>, place: Str, x: kayak_rt::data::DataAt<'static, Sexp>) -> Strings {
-        concat(map(kayak_rt::as_proc(kayak_rt::closure1s((c, place,), |(c, place,), w: Str| {
-            let rest = if has_prefix_p(w, str_lit!("rheld-")) {
-                after_prefix(w, str_lit!("rheld-"))
-            } else {
-                after_prefix(w, str_lit!("rneed-"))
-            };
-            let kind = car(split_at_char(rest, '@'));
-            let after = after_prefix(rest, string_append(kind, str_lit!("@")));
-            let ws = read_all(after, str_lit!(""), 1i64);
-            if (string_eq_p(sym_name(car(ws)), place) && not((string_eq_p(kind, str_lit!("cons")) || string_eq_p(kind, str_lit!("ref")))) && (not(string_eq_p(kind, str_lit!("data"))) || {
-                let tagcase_ = second(ws);
-                if Sexp::__is_Lst(tagcase_) {
-                    let (ys, f, l, p,) = Sexp::__Lst(tagcase_);
-                    not(null_p(lived_of(c, sym_name(car(ys)))))
-                } else {
-                    let other = tagcase_;
-                    false
-                }
-            })) {
-                the::<Strings>(kayak_rt::heap_cons(held_rust(c, kind, lifetime(after_prefix(place, str_lit!("'"))), second(ws)), kayak_rt::nil()))
-            } else {
-                nil::<Str>()
-            }
-        })), onto(all_facts_at(c, datum_file(x), datum_pos(x), str_lit!("rheld-")), all_facts_at(c, datum_file(x), datum_pos(x), str_lit!("rneed-")))))
-    }
-
-    /// An arena's type, for a making of `kind` in a place of lifetime `life`:
-    /// a pair, `Cons<'r, T>`; a reference's cell; a bloblet.
-    pub fn held_rust(c: kayak_rt::data::DataAt<'static, Ctx>, kind: Str, life: Str, t: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
-        if string_eq_p(kind, str_lit!("cons")) {
-            kayak_rt::strings_appended(&[str_lit!("Cons<"), life, str_lit!(", "), rev_to_string(put_type(c, t, nil::<char>())), str_lit!(">")])
-        } else if string_eq_p(kind, str_lit!("bytes")) {
-            str_lit!("BytesCells")
-        } else if string_eq_p(kind, str_lit!("data")) {
-            // A datatype's value (C270): its variant's objects, boxed, any
-            // datatype's (C500: kayak-rt's `DataBox`).
-            str_lit!("kayak_rt::data::DataBox")
-        } else if string_eq_p(kind, str_lit!("ref")) {
-            kayak_rt::strings_appended(&[str_lit!("kayak_rt::RefObj<"), rev_to_string(put_type(c, t, nil::<char>())), str_lit!(">")])
-        } else if not(null_p(typed_flat(c, t))) {
-            kayak_rt::strings_appended(&[str_lit!("TBloblet<"), rev_to_string(put_fields_tuple(c, cdr(items(second(items(t)))), nil::<char>())), str_lit!(", "), rev_to_string(put_flat(c, car(typed_flat(c, t)), nil::<char>())), str_lit!(">")])
-        } else {
-            kayak_rt::strings_appended(&[str_lit!("Bloblet<"), rev_to_string(put_fields_tuple(c, cdr(items(second(items(t)))), nil::<char>())), str_lit!(">")])
-        }
-    }
-
-    /// What an allocation in region `r` makes, as Rust's type: a pair,
-    /// `Cons<'r, T>`, or a reference's box, `RefObj<T>` (C490, C498).
-    pub fn held_type(c: kayak_rt::data::DataAt<'static, Ctx>, r: Str, call: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
-        let t = car(read_all(fact_with(c, call, str_lit!("rheld ")), str_lit!(""), 1i64));
-        if head_is_p(call, str_lit!("rcons")) {
-            kayak_rt::strings_appended(&[str_lit!("Cons<"), lifetime(r), str_lit!(", "), rev_to_string(put_type(c, t, nil::<char>())), str_lit!(">")])
-        } else if (head_is_p(call, str_lit!("rmake-bloblet")) && not(null_p(typed_flat(c, t)))) {
-            kayak_rt::strings_appended(&[str_lit!("TBloblet<"), rev_to_string(put_fields_tuple(c, cdr(items(second(items(t)))), nil::<char>())), str_lit!(", "), rev_to_string(put_flat(c, car(typed_flat(c, t)), nil::<char>())), str_lit!(">")])
-        } else if head_is_p(call, str_lit!("rmake-bloblet")) {
-            kayak_rt::strings_appended(&[str_lit!("Bloblet<"), rev_to_string(put_fields_tuple(c, cdr(items(second(items(t)))), nil::<char>())), str_lit!(">")])
-        } else {
-            kayak_rt::strings_appended(&[str_lit!("kayak_rt::RefObj<"), rev_to_string(put_type(c, t, nil::<char>())), str_lit!(">")])
         }
     }
 

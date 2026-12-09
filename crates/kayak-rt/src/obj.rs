@@ -797,6 +797,32 @@ pub(crate) fn bytes_kept(bytes: &[u8]) -> &'static [Cell<u64>] {
     ws
 }
 
+/// A bytevector's words in space `space`, a place's (C784, step 3: a
+/// region's, no block of its own), each written here (a place's page is
+/// not zeroed, C778).
+pub(crate) fn bytes_in_space<'a>(space: u32, bytes: &[u8]) -> &'a [Cell<u64>] {
+    let n = bytes.len();
+    let w = bytes_words(n);
+    let p = space::words_in(space, w).cast::<Cell<u64>>();
+    // SAFETY: `w` new words of the space, aligned, the thread's alone,
+    // each written before it is read.
+    let ws = unsafe {
+        for i in 0..w {
+            p.add(i).write(Cell::new(0));
+        }
+        std::slice::from_raw_parts(p, w)
+    };
+    ws[0].set(bytes_head(n));
+    ws[1].set(n as u64);
+    for (i, chunk) in bytes.chunks(8).enumerate() {
+        let mut word = [0u8; 8];
+        word[..chunk.len()].copy_from_slice(chunk);
+        ws[2 + i].set(u64::from_ne_bytes(word));
+    }
+    crate::stats::note::<Bytes>(8 * w);
+    ws
+}
+
 /// A bytevector of the `n` bytes of open file `fd`, mapped, not read
 /// (`mmap-file`, C689: `kayak_heap::space::mapped_words`); none where it
 /// cannot be mapped.
@@ -1026,49 +1052,12 @@ unsafe fn trace_bloblet<Fs: crate::Visit + 'static>(addr: usize, t: &mut crate::
     crate::Trace::trace(b, t);
 }
 
-/// A bloblet's object, owned: what a region's arena holds of one made in
-/// it, freed with the region (C267); one of the heap's is kept.
-pub struct Bloblet<Fs> {
-    at: NonNull<BlobHead<Fs>>,
-    layout: std::alloc::Layout,
-}
+/// A bloblet of fields `Fs`, as a type to make one by (`kept_new`, the
+/// heap's; `in_space`, a place's, C784): no object of its own (a region's
+/// arena owned one till C784).
+pub struct Bloblet<Fs>(std::marker::PhantomData<Fs>);
 
 impl<Fs> Bloblet<Fs> {
-    /// One of `fields` and a zeroed suffix of `bytes`; its suffix frozen if
-    /// `frozen` (a sealed copy's).
-    pub(crate) fn new(fields: Fs, bytes: usize, frozen: bool) -> Self {
-        let head = std::alloc::Layout::new::<BlobHead<Fs>>();
-        // Its fields as words to the trailer, as Fixpt counts them.
-        let to_trailer = std::mem::offset_of!(BlobHead<Fs>, trailer) / 8;
-        let words = bytes.div_ceil(8);
-        let layout = head
-            .extend(std::alloc::Layout::array::<Cell<u64>>(words).expect("a bloblet's suffix"))
-            .expect("a bloblet's size")
-            .0
-            .pad_to_align();
-        // SAFETY: a layout of nonzero size (its head has two words);
-        // written whole before it is read: the head, then the suffix zeroed.
-        unsafe {
-            let p = std::alloc::alloc(layout).cast::<BlobHead<Fs>>();
-            let Some(at) = NonNull::new(p) else {
-                std::alloc::handle_alloc_error(layout)
-            };
-            at.as_ptr().write(BlobHead {
-                header: layout::header(layout::KIND_BLOBLET, to_trailer, bytes, false, frozen),
-                fields,
-                trailer: layout::trailer(to_trailer),
-            });
-            std::ptr::write_bytes(p.cast::<u8>().add(head.size()), 0, words * 8);
-            Bloblet { at, layout }
-        }
-    }
-
-    /// It, as a value, alive as long as it is.
-    #[inline]
-    pub fn at(&self) -> BlobletAt<'_, Fs> {
-        BlobletAt(self.at, std::marker::PhantomData)
-    }
-
     /// One of `fields` and a zeroed suffix of `bytes`, in the heap's space
     /// (C507), kept for the run; its suffix frozen if `frozen`.
     pub(crate) fn kept_new<'a>(fields: Fs, bytes: usize, frozen: bool) -> BlobletAt<'a, Fs>
@@ -1104,24 +1093,43 @@ impl<Fs> Bloblet<Fs> {
     }
 }
 
-/// A bloblet a region's arena owns (C492): its object reached.
-impl<Fs: crate::Visit> crate::Visit for Bloblet<Fs> {
-    fn visit<'a>(&'a self, t: &mut crate::Tracer<'a>) {
-        t.reach(self.at().head());
-    }
-    fn visit_size(&self) -> usize {
-        0
-    }
-}
-
-impl<Fs> Drop for Bloblet<Fs> {
-    fn drop(&mut self) {
-        // SAFETY: its block, made by `new` with `layout`, its head written
-        // there; dropped once, here, its fields with it.
+impl<Fs> Bloblet<Fs> {
+    /// One of `fields` and a zeroed suffix of `bytes`, in space `space`, a
+    /// place's (C784, step 3: a region's bloblet, of its lifetime, no
+    /// block of its own); its suffix frozen if `frozen`.
+    pub(crate) fn in_space<'a>(
+        space: u32,
+        fields: Fs,
+        bytes: usize,
+        frozen: bool,
+    ) -> BlobletAt<'a, Fs> {
+        const {
+            assert!(
+                std::mem::align_of::<BlobHead<Fs>>() <= 8,
+                "a bloblet's fields aligned past a word"
+            )
+        };
+        let to_trailer = std::mem::offset_of!(BlobHead<Fs>, trailer) / 8;
+        let head = std::mem::size_of::<BlobHead<Fs>>();
+        let words = bytes.div_ceil(8);
+        let p = space::words_in(space, head / 8 + words).cast::<BlobHead<Fs>>();
+        // SAFETY: new words of the space, enough for the head and the
+        // suffix, aligned for the head: the head written, the suffix
+        // zeroed (a place's page is not, C778), each once.
         unsafe {
-            std::ptr::drop_in_place(std::ptr::addr_of_mut!((*self.at.as_ptr()).fields));
-            std::alloc::dealloc(self.at.as_ptr().cast(), self.layout);
+            p.write(BlobHead {
+                header: layout::header(layout::KIND_BLOBLET, to_trailer, bytes, false, frozen),
+                fields,
+                trailer: layout::trailer(to_trailer),
+            });
+            std::ptr::write_bytes(p.cast::<u8>().add(head), 0, words * 8);
         }
+        crate::stats::note::<Bloblet<Fs>>(head + words * 8);
+        // SAFETY: not null, a word of the space.
+        BlobletAt(
+            unsafe { NonNull::new_unchecked(p) },
+            std::marker::PhantomData,
+        )
     }
 }
 
@@ -1131,12 +1139,14 @@ mod bloblet_tests {
 
     #[test]
     fn a_bloblet_its_fields_and_suffix() {
-        let b = Bloblet::new(
+        // In a place's space (C784: a region's bloblet, no block of its own).
+        let place = crate::Place::new();
+        let at = Bloblet::in_space(
+            place.space(),
             (crate::Slot::new(crate::int_lit(7)), crate::Slot::new('x')),
             12,
             false,
         );
-        let at = b.at();
         assert_eq!(at.fields().0.get().small(), Some(7));
         at.fields().1.set('y');
         assert_eq!(at.bytes(), 12);
@@ -1148,7 +1158,7 @@ mod bloblet_tests {
         assert_eq!(std::mem::size_of::<BlobletAt<'_, (Cell<i64>,)>>(), 8);
         // Its fields Fixpt words (C503): a fixnum's, 7 << 3; its own word
         // Fixpt's, tagged `100`, past its trailer, back to the same bloblet.
-        // SAFETY: its head, alive with `b`.
+        // SAFETY: its head, alive with `place`.
         let words = unsafe { std::slice::from_raw_parts(at.0.as_ptr().cast::<u64>(), 4) };
         assert_eq!(words[1], 7 << 3);
         assert_eq!(words[3] & 7, 5);
@@ -1295,46 +1305,12 @@ impl<'r, Fs, S> TBlobletAt<'r, Fs, S> {
     }
 }
 
-/// A typed-suffix bloblet's object, owned: a region's arena holds one made
-/// in it; one of the heap's is kept.
-pub struct TBloblet<Fs, S> {
-    at: NonNull<TBlobHead<Fs, S>>,
-}
-
-impl<Fs, S: Flat> TBloblet<Fs, S> {
-    /// One of `fields` and a zeroed suffix, its header saying `bytes`.
-    pub(crate) fn new(bytes: usize, fields: Fs) -> Self {
-        let lay = std::alloc::Layout::new::<TBlobHead<Fs, S>>();
-        let to_trailer = std::mem::offset_of!(TBlobHead<Fs, S>, trailer) / 8;
-        // SAFETY: a layout of nonzero size (two words at least), zeroed, so
-        // its suffix a valid `S` (`Flat`); its header, fields and trailer
-        // written before it is read.
-        unsafe {
-            let p = std::alloc::alloc_zeroed(lay).cast::<TBlobHead<Fs, S>>();
-            let Some(at) = NonNull::new(p) else {
-                std::alloc::handle_alloc_error(lay)
-            };
-            std::ptr::addr_of_mut!((*p).header).write(layout::header(
-                layout::KIND_BLOBLET,
-                to_trailer,
-                bytes,
-                false,
-                false,
-            ));
-            std::ptr::addr_of_mut!((*p).fields).write(fields);
-            std::ptr::addr_of_mut!((*p).trailer).write(layout::trailer(to_trailer));
-            TBloblet { at }
-        }
-    }
-}
+/// A typed-suffix bloblet, as a type to make one by (`kept_new`,
+/// `in_space`, C784): no object of its own (a region's arena owned one
+/// till C784).
+pub struct TBloblet<Fs, S>(std::marker::PhantomData<(Fs, S)>);
 
 impl<Fs, S> TBloblet<Fs, S> {
-    /// It, as a value, alive as long as it is.
-    #[inline]
-    pub fn at(&self) -> TBlobletAt<'_, Fs, S> {
-        TBlobletAt(self.at, std::marker::PhantomData)
-    }
-
     /// One of `fields` and a zeroed suffix, its header saying `bytes`, in
     /// the heap's space (C507), kept for the run.
     pub(crate) fn kept_new<'a>(bytes: usize, fields: Fs) -> TBlobletAt<'a, Fs, S>
@@ -1376,29 +1352,43 @@ impl<Fs, S> TBloblet<Fs, S> {
     }
 }
 
-impl<Fs, S> Drop for TBloblet<Fs, S> {
-    fn drop(&mut self) {
-        // SAFETY: its block, made by `new` with this layout; its fields
-        // dropped once, here; its suffix needs no drop (`Flat`).
+impl<Fs, S> TBloblet<Fs, S> {
+    /// One of `fields` and a zeroed suffix, its header saying `bytes`, in
+    /// space `space`, a place's (C784, step 3).
+    pub(crate) fn in_space<'a>(space: u32, bytes: usize, fields: Fs) -> TBlobletAt<'a, Fs, S>
+    where
+        S: Flat,
+    {
+        let to_trailer = std::mem::offset_of!(TBlobHead<Fs, S>, trailer) / 8;
+        let size = std::mem::size_of::<TBlobHead<Fs, S>>();
+        const {
+            assert!(
+                std::mem::align_of::<TBlobHead<Fs, S>>() <= 8,
+                "a bloblet's suffix aligned past a word"
+            )
+        };
+        let p = space::words_in(space, size.div_ceil(8)).cast::<TBlobHead<Fs, S>>();
+        // SAFETY: new words of the space, zeroed here whole (a place's page
+        // is not, C778), so its suffix a valid `S` (`Flat`); its header,
+        // fields and trailer written before it is read.
         unsafe {
-            std::ptr::drop_in_place(std::ptr::addr_of_mut!((*self.at.as_ptr()).fields));
-            std::alloc::dealloc(
-                self.at.as_ptr().cast(),
-                std::alloc::Layout::new::<TBlobHead<Fs, S>>(),
-            );
+            std::ptr::write_bytes(p.cast::<u8>(), 0, size.div_ceil(8) * 8);
+            std::ptr::addr_of_mut!((*p).header).write(layout::header(
+                layout::KIND_BLOBLET,
+                to_trailer,
+                bytes,
+                false,
+                false,
+            ));
+            std::ptr::addr_of_mut!((*p).fields).write(fields);
+            std::ptr::addr_of_mut!((*p).trailer).write(layout::trailer(to_trailer));
         }
-    }
-}
-
-/// A typed-suffix bloblet's head: its fields visited, its suffix plain
-/// bytes (C487).
-/// A typed-suffix bloblet a region's arena owns (C492): its object reached.
-impl<Fs: crate::Visit, S> crate::Visit for TBloblet<Fs, S> {
-    fn visit<'a>(&'a self, t: &mut crate::Tracer<'a>) {
-        t.reach(self.at().head());
-    }
-    fn visit_size(&self) -> usize {
-        0
+        crate::stats::note::<TBloblet<Fs, S>>(size);
+        // SAFETY: not null, a word of the space.
+        TBlobletAt(
+            unsafe { NonNull::new_unchecked(p) },
+            std::marker::PhantomData,
+        )
     }
 }
 

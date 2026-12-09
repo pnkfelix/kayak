@@ -164,7 +164,7 @@ pub fn visited(f0: Strings, f1: Strings) -> kayak_rt::data::DataAt<'static, Visi
 pub mod writing {
     use super::*;
 
-    use super::emitter::{fallible_effect_p, crossing_effect_p, suspending_effect_p, comefrom_effect_p, fact_after, fact_at_p, maker_form_p, concat_strings, reverse_strings, split_words, shape_name, ctx_locals, in_async_mode_p, charging_p, runner_io_names, charge_statement, put_charged_loop, chars_have_p, chars_start_p, kfx_callee_p, kfx_call_head_p, mfact_p, boxed_call_p, module_body, include_except_names, module_items, type_head_name, item_values, item_constants, item_constructors, item_types, module_here, ctx_typed, with_locals, in_heap, head_region_params, head_place_params, head_type_params, put_generics_of, collect, value_path, type_path, places_used, words_of_sep, all_facts_prefixed, uses_blobrefs_p, tags_noted, fact_said, family_expanded, written_out, put_type, put_flat, expand_aliases, owner_key, typed_flat, has_sum_p, effect_lifetime, named_lifetime, atoms_in, element_lifetime, put_fields_tuple, heap_made_p, lived_arguments, region_arguments, place_arguments, used_place_arguments, type_arguments, put_types, put_nl, put_comment, comment_p, comment_text, hide, put_arg_names, tail_calls_p, arms_tail_calls_p, tag_arms_tail_calls_p, distinct_strings, as_ifs, appended_parts, le_read_fn, dec_int_of, dec_kind_name, dec_reader, dec_bare, put_dec, put_dec_seq, put_dec_kinds, put_dec_arms, put_dec_ctors, put_dec_fns, put_dec_fns_each, put_exp, put_ok_lift, call_box, put_call, put_continue, put_joined, put_stmts, put_block, put_typecase_arms, put_cond, put_let1, alias_of, let_bound, put_let_star, put_binding_values, put_binding_names, put_let, put_case_arms, put_tagcase_arms, put_fields_of, put_tagcase, put_data_tagcase_arms, put_sum_tagcase, put_sum_arms, put_flat_tagcase, put_flat_arms, put_quasi, put_quasi_tagged, put_quasi_items, put_lambda, put_lambda_params, put_letrec, letrec_loops_p, put_looping_lambda, put_placed_list, put_list, put_form, put_args, put_letrena, put_process, put_par, put_par_pattern, put_par_tree, put_par_futures, sexp_at, put_pselect, put_letrena_params, held_at, held_rust, held_type, put_prompt, put_suspending_prompt, put_handler_call, put_suspension, put_question, head_sym_p};
+    use super::emitter::{fallible_effect_p, crossing_effect_p, suspending_effect_p, comefrom_effect_p, fact_after, fact_at_p, maker_form_p, concat_strings, reverse_strings, split_words, shape_name, ctx_locals, in_async_mode_p, charging_p, runner_io_names, charge_statement, put_charged_loop, chars_have_p, chars_start_p, kfx_callee_p, kfx_call_head_p, mfact_p, boxed_call_p, module_body, include_except_names, module_items, type_head_name, item_values, item_constants, item_constructors, item_types, module_here, ctx_typed, with_locals, in_heap, head_region_params, head_place_params, head_type_params, put_generics_of, collect, value_path, type_path, places_used, words_of_sep, all_facts_prefixed, uses_blobrefs_p, tags_noted, fact_said, family_expanded, written_out, put_type, put_flat, expand_aliases, owner_key, typed_flat, has_sum_p, effect_lifetime, named_lifetime, atoms_in, element_lifetime, put_fields_tuple, heap_made_p, lived_arguments, region_arguments, place_arguments, used_place_arguments, type_arguments, put_types, put_nl, put_comment, comment_p, comment_text, hide, put_arg_names, tail_calls_p, arms_tail_calls_p, tag_arms_tail_calls_p, distinct_strings, as_ifs, appended_parts, le_read_fn, dec_int_of, dec_kind_name, dec_reader, dec_bare, put_dec, put_dec_seq, put_dec_kinds, put_dec_arms, put_dec_ctors, put_dec_fns, put_dec_fns_each, put_exp, put_ok_lift, call_box, put_call, put_continue, put_joined, put_stmts, put_block, put_typecase_arms, put_cond, put_let1, alias_of, let_bound, put_let_star, put_binding_values, put_binding_names, put_let, put_case_arms, put_tagcase_arms, put_fields_of, put_tagcase, put_data_tagcase_arms, put_sum_tagcase, put_sum_arms, put_flat_tagcase, put_flat_arms, put_quasi, put_quasi_tagged, put_quasi_items, put_lambda, put_lambda_params, put_letrec, letrec_loops_p, put_looping_lambda, put_placed_list, put_list, put_form, put_args, put_letrena, put_process, put_par, put_par_pattern, put_par_tree, put_par_futures, sexp_at, put_pselect, put_letrena_params, put_prompt, put_suspending_prompt, put_handler_call, put_suspension, put_question, head_sym_p};
 
     // Top-level forms
 
@@ -525,23 +525,10 @@ pub mod writing {
     /// A procedure given places' generics (C34): each place a lifetime, `'p`,
     /// and, each it is given as a value (`valued`, C780: one its type names
     /// only as data's place, `(acyclic p)`, has none, which no argument
-    /// would let rustc infer), a type, `Place_P`, bound to hold what the
-    /// procedure makes there, by itself or by those it gives the place
-    /// to; the types `Copy`.
+    /// would let rustc infer), a type, `Place_P`, a place (`HasPlace`: what
+    /// the procedure makes there is in its space, C784), traced; the
+    /// types `Copy`.
     pub fn put_place_generics(c: kayak_rt::data::DataAt<'static, Ctx>, name: Str, binders: Sexps, lives: Strings, places: Strings, valued: Strings, acc: Chars) -> Chars {
-        let maker = concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), k: Str| {
-            if has_prefix_p(k, str_lit!("%maker-needs ")) {
-                the::<Strings>(kayak_rt::heap_cons(after_prefix(k, str_lit!("%maker-needs ")), kayak_rt::nil()))
-            } else {
-                nil::<Str>()
-            }
-        })), ctx_locals(c)));
-        let name = if null_p(maker) {
-            name
-        } else {
-            car(maker)
-        };
-        let needs = all_facts_prefixed(c, kayak_rt::strings_appended(&[str_lit!("place-needs "), name, str_lit!(" ")]));
         let types = concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), b: kayak_rt::data::DataAt<'static, Sexp>| {
             if sym_is_p(second(items(b)), str_lit!("type")) {
                 the::<Strings>(kayak_rt::heap_cons(camel(sym_name(car(items(b)))), kayak_rt::nil()))
@@ -549,32 +536,12 @@ pub mod writing {
                 nil::<Str>()
             }
         })), binders));
-        let bounds = kayak_rt::closure1s((c, needs,), |(c, needs,), p: Str| {
-            distinct_strings(concat(map(kayak_rt::as_proc(kayak_rt::closure1s((c, p,), |(c, p,), n: Str| {
-                let ws = read_all(n, str_lit!(""), 1i64);
-                if (string_eq_p(sym_name(car(ws)), string_append(str_lit!("'"), p)) && not((sym_is_p(second(ws), str_lit!("cons")) || sym_is_p(second(ws), str_lit!("ref")))) && (not(sym_is_p(second(ws), str_lit!("data"))) || {
-                    let tagcase_ = third(ws);
-                    if Sexp::__is_Lst(tagcase_) {
-                        let (ys, f, l, q,) = Sexp::__Lst(tagcase_);
-                        not(null_p(module_body(c, string_append(str_lit!("%lived "), sym_name(car(ys))))))
-                    } else {
-                        let other = tagcase_;
-                        false
-                    }
-                })) {
-                    the::<Strings>(kayak_rt::heap_cons(kayak_rt::strings_appended(&[str_lit!("Holds<"), held_rust(c, sym_name(second(ws)), lifetime(p), third(ws)), str_lit!(">")]), kayak_rt::nil()))
-                } else {
-                    nil::<Str>()
-                }
-            })), needs)))
-        });
         let params = onto(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), p: Str| {
             lifetime(p)
         })), onto(lives, places)), onto(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), t: Str| {
             string_append(t, str_lit!(": Copy + 'static + kayak_rt::Trace"))
-        })), types), map(kayak_rt::as_proc(kayak_rt::closure1s((bounds,), |(bounds,), p: Str| {
-            let bs = bounds.call(p);
-            kayak_rt::strings_appended(&[str_lit!("Place_"), camel(p), str_lit!(": "), words_of_sep(kayak_rt::heap_cons(str_lit!("kayak_rt::Visit"), kayak_rt::heap_cons(str_lit!("kayak_rt::HasPlace"), bs)), str_lit!(" + "))])
+        })), types), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), p: Str| {
+            kayak_rt::strings_appended(&[str_lit!("Place_"), camel(p), str_lit!(": kayak_rt::Visit + kayak_rt::HasPlace")])
         })), valued)));
         put(kayak_rt::strings_appended(&[str_lit!("<"), words_of_sep(params, str_lit!(", ")), str_lit!(">")]), acc)
     }
@@ -1107,7 +1074,7 @@ pub mod writing {
             } else {
                 let acc = put(str_lit!("pub fn "), acc);
                 let acc = put(string_append(mangle(tag), str_lit!("_in")), acc);
-                let acc = put(r#gen.call(str_lit!("Place_: kayak_rt::Holds<kayak_rt::data::DataBox>")), acc);
+                let acc = put(r#gen.call(str_lit!("Place_: kayak_rt::HasPlace")), acc);
                 let acc = put(kayak_rt::strings_appended(&[str_lit!("(place_: &"), at, str_lit!(" Place_")]), acc);
                 let acc = if null_p(cdr(v)) {
                     acc

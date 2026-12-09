@@ -25056,3 +25056,35 @@ heap's); our atoms are strings, which can.
   (Fixpt's `1`; the engine's beyond-KFX 507 agree, from 506).
 - kc-parity, `fixpt-programs`, `refused-fixpt-programs` and the corpus
   unchanged.
+
+## C784. Step 3 finished: a region's every object in its place; no arenas (2026-12-09)
+
+The user: "Let's finish step 3 first". Its three remaining parts:
+- **A `plambda` called with its place found from an argument** (C780's
+  noticed gap): its body a `lambda`, KFX writes it as C780 made it (a
+  place given only as data's place has no `Place_P`); tested now
+  (`frozen-in-place.kfx`'s `len2`, Fixpt's `3 8 4`).
+- **Bloblets, bytevectors and datatypes' values made in a region** are
+  made in its place's space, as pairs and cells are since C778
+  (`Bloblet::in_space`, `TBloblet::in_space`, `bytes_in_space`,
+  `data_in` by `put_in`; `space_words_in`, the space's bump for raw
+  words, unzeroed, each written or zeroed by its maker). Nothing is left
+  in an arena: `Arena`, `Holds`, `InPlace`, `DataBox`, region bloblets'
+  own `malloc`'d blocks (`Bloblet`/`TBloblet` now markers that make one)
+  removed; a region's struct holds its `Place` alone, a place parameter
+  is bound `Visit + HasPlace`, a datatype's constructor in a place
+  `Place_: HasPlace`. `lists-region` the same (13.5 ms both, main's
+  binary and this, a runner of its own each).
+- **A sum holding a place's data**: KFX's `Sum` has no lifetime, so a sum
+  whose payload reaches a place's data (a `letrena`'s, a place
+  parameter's, data frozen into one), placed or not, wrote Rust rustc
+  refused; the checker now notes it `kfx-restricted` ("a sum holding a
+  region's data ...: write a datatype", which has lifetimes, C270). A
+  free region binder's data (`lib/tasks.kfx`'s `make-ivar`, KFX writing
+  the heap's lifetime there) is not refused. `tests/kfx-stricter/sum-
+  region.kfx`, `sum-placed-region.kfx`.
+- **Decision** (for review): sums of a place's data refused, not given a
+  lifetime (`Sum<'r>` would touch every sum the emitter writes); a
+  datatype is FX-26's way to the same data.
+Corpus, `fixpt-programs` (246), `refused-fixpt-programs` (683),
+kc-parity, the I/O programs and the stress suite as before.

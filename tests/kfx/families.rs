@@ -84,7 +84,7 @@ pub fn leaf_heap<T: Copy + 'static + kayak_rt::Trace>(f0: T) -> kayak_rt::data::
     kayak_rt::data::data_heap::<Rose<'static, T>, 1>((f0,))
 }
 
-pub fn leaf_in<'r, T: Copy + 'static + kayak_rt::Trace, Place_: kayak_rt::Holds<kayak_rt::data::DataBox>>(place_: &'r Place_, f0: T) -> kayak_rt::data::DataAt<'r, Rose<'r, T>> {
+pub fn leaf_in<'r, T: Copy + 'static + kayak_rt::Trace, Place_: kayak_rt::HasPlace>(place_: &'r Place_, f0: T) -> kayak_rt::data::DataAt<'r, Rose<'r, T>> {
     kayak_rt::data::data_in::<Rose<'r, T>, 1, _>(place_, (f0,))
 }
 
@@ -96,7 +96,7 @@ pub fn node_heap<T: Copy + 'static + kayak_rt::Trace>(f0: List<kayak_rt::data::D
     kayak_rt::data::data_heap::<Rose<'static, T>, 0>((f0,))
 }
 
-pub fn node_in<'r, T: Copy + 'static + kayak_rt::Trace, Place_: kayak_rt::Holds<kayak_rt::data::DataBox>>(place_: &'r Place_, f0: ListAt<'r, kayak_rt::data::DataAt<'r, Rose<'r, T>>>) -> kayak_rt::data::DataAt<'r, Rose<'r, T>> {
+pub fn node_in<'r, T: Copy + 'static + kayak_rt::Trace, Place_: kayak_rt::HasPlace>(place_: &'r Place_, f0: ListAt<'r, kayak_rt::data::DataAt<'r, Rose<'r, T>>>) -> kayak_rt::data::DataAt<'r, Rose<'r, T>> {
     kayak_rt::data::data_in::<Rose<'r, T>, 0, _>(place_, (f0,))
 }
 

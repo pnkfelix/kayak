@@ -3011,9 +3011,11 @@ rest, counted so (`run-fixpt-programs`, 102), and kc has none of it:
   Fixpt's evaluator does (the engine beyond KFX 512 agree, from 503); KFX
   at a region constant's place, made in a space of its own in kayak's
   heap (C765: never young, scanned past its mark, swept by majors), the
-  remembered set's census by space (C768). Not yet: KFX's `placing-in` at a
-  place variable (needs step 3: `letrena`/`letreap` in the heap's format,
-  their Rust arenas typed), mutable data placed by its region constant
+  remembered set's census by space (C768). Step 3 done (C778-C784): a
+  `letrena`'s place a space of the heap's, its every object there, no
+  arenas; data frozen into a place, `placing-in` at a place variable,
+  `(place-of @c)` a value, in KFX; a sum of a place's data refused by KFX
+  (a datatype holds it). Not yet: mutable data placed by its region constant
   beyond kc's `@q` (C771: `new`, `make-array`, `make-mapping`,
   `mapping-set!` at a constant of the emitter's `placed-regions`; the
   engine's `@c`/`@g` and the scheduler's `@sched` not, unmeasured; kc's

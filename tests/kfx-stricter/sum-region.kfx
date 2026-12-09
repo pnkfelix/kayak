@@ -1,0 +1,10 @@
+"A sum holding a region's data, a list in an arena: FX-26 types it
+ (`(sumof (some (listof i64 a)) ...)`); KFX's `Sum` has no lifetime to hold
+ it by, and wrote Rust rustc refused till 2026-12-09 (C784), now refused
+ with a message: a datatype holds it (C270)."
+(define-effect kfx (maxeff (read @globals) spin))
+(define main (subr kfx () string)
+  (lambda ()
+    (letrena a
+      (let ((s (the (sumof (some (listof i64 a)) (none unit)) (sum some (rcons a 5 nil)))))
+        (tagcase s (some xs (i64->string (car xs))) (none u "none"))))))
