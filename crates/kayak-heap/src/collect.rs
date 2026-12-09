@@ -306,6 +306,9 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
             i == 0 || slot >= placed_ranges[i - 1].1
         });
     }
+    if minor && slots_on() {
+        slots_census(&View::new(), &young_large, &noted);
+    }
     let roots: Gathered = host().roots(saved, from);
     let mine = space::my_pages();
     // A major one's large objects at its start: one it makes as it runs (a
@@ -842,6 +845,198 @@ fn remembered_census(view: &View, slots: &[usize]) {
     }
 }
 
+/// `KAYAK_GC_SLOTS=1` (C772): each remembered slot, after a minor
+/// collection made them each once, counted by the minors that took it, by
+/// the object it is a field of; said at the run's end, each object's kind,
+/// size, where it is, its slots, and how many minors took them: a slot
+/// taken once was written once, its young value kept; one taken in many
+/// minors was written again and again, each value it held before likely
+/// garbage. Which objects' targets would be placed with them, cutting the
+/// remembered set, and which would be nepotism.
+fn slots_on() -> bool {
+    static V: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *V.get_or_init(|| std::env::var("KAYAK_GC_SLOTS").is_ok_and(|v| v != "0"))
+}
+
+/// Each slot's object (its first word, 0 if none) and the minors that took
+/// it.
+#[allow(clippy::type_complexity)]
+static SLOTS: std::sync::Mutex<
+    Option<std::collections::HashMap<usize, (usize, u32, String, String)>>,
+> = std::sync::Mutex::new(None);
+
+/// An object's kind's name, by its first word: `pair`, or its header's.
+fn slots_kind(o: usize) -> String {
+    // SAFETY: an object's first word, its object kept while it is read.
+    let laid = unsafe { laid::at(std::ptr::with_exposed_provenance::<u64>(o)) };
+    if laid.pair {
+        return "pair".to_string();
+    }
+    // SAFETY: as above, its header word.
+    let h = unsafe { std::ptr::with_exposed_provenance::<u64>(o).read() };
+    let code = ((h >> 3) & 0xff) as u8;
+    kayak_layout::layout::KINDS
+        .iter()
+        .find(|k| k.code == code)
+        .map_or_else(|| format!("kind {code}"), |k| k.name.to_string())
+}
+
+fn slots_census(view: &View, young_large: &Set<usize>, slots: &[usize]) {
+    let mut all = SLOTS.lock().unwrap_or_else(|e| e.into_inner());
+    let all = all.get_or_insert_with(std::collections::HashMap::new);
+    for &slot in slots {
+        let e = all.entry(slot).or_insert_with(|| {
+            // SAFETY: a slot the barrier noted, of an object of the space
+            // (or off it, as a noted slot may be), read.
+            let w = unsafe { std::ptr::with_exposed_provenance::<u64>(slot).read() };
+            let target = target_word(view, w).map_or_else(|| "-".to_string(), slots_kind);
+            let o = view.object_of(slot).unwrap_or(0);
+            let w = if o != 0 && young(view, young_large, o) {
+                "young (not a root)".to_string()
+            } else {
+                slots_where(view, o)
+            };
+            (o, 0, target, w)
+        });
+        e.1 += 1;
+    }
+}
+
+fn slots_where(view: &View, o: usize) -> String {
+    match view.page_of(o) {
+        Some((c, p)) if c.is_placed(p) => {
+            format!("@{}", space::space_name(space::space_of_page(c, p)))
+        }
+        Some((c, p)) if c.is_shared(p) => "shared".to_string(),
+        Some(_) => "old page".to_string(),
+        None if o != 0 => "large".to_string(),
+        None => "no object".to_string(),
+    }
+}
+
+fn slots_report() {
+    let all = SLOTS.lock().unwrap_or_else(|e| e.into_inner());
+    let Some(all) = all.as_ref() else {
+        return;
+    };
+    // By object: its slots, the minors that took them, its slots taken
+    // once, in 2 to 4 minors, in 5 or more.
+    let mut by: std::collections::HashMap<usize, [u64; 5]> = std::collections::HashMap::new();
+    let mut targets: Vec<(String, [u64; 2])> = Vec::new();
+    for (_, m, t, w) in all.values() {
+        if w.starts_with("young") {
+            continue;
+        }
+        let i = usize::from(*m != 1);
+        match targets.iter_mut().find(|(n, _)| n == t) {
+            Some((_, c)) => c[i] += 1,
+            None => {
+                let mut c = [0; 2];
+                c[i] = 1;
+                targets.push((t.clone(), c));
+            }
+        }
+    }
+    targets.sort_by_key(|t| std::cmp::Reverse(t.1[0] + t.1[1]));
+    eprintln!(
+        "kayak-gc: what the roots' slots first held, by kind (taken once / more): {}",
+        targets
+            .iter()
+            .take(12)
+            .map(|(n, c)| format!("{n} {}/{}", c[0], c[1]))
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
+    let mut place: std::collections::HashMap<usize, String> = std::collections::HashMap::new();
+    for (o, m, _, w) in all.values() {
+        let (o, m) = (*o, *m);
+        place.insert(o, w.clone());
+        let e = by.entry(o).or_insert([0; 5]);
+        e[0] += 1;
+        e[1] += u64::from(m);
+        e[if m == 1 {
+            2
+        } else if m <= 4 {
+            3
+        } else {
+            4
+        }] += 1;
+    }
+    // By where each slot was as it was first taken (an object young then
+    // may be old for its later slots).
+    let mut wheres: Vec<(String, [u64; 5])> = Vec::new();
+    for (_, m, _, w) in all.values() {
+        let m = *m;
+        let mut c = [1, u64::from(m), 0, 0, 0];
+        c[if m == 1 {
+            2
+        } else if m <= 4 {
+            3
+        } else {
+            4
+        }] = 1;
+        match wheres.iter_mut().find(|(n, _)| n == w) {
+            Some((_, t)) => (0..5).for_each(|i| t[i] += c[i]),
+            None => wheres.push((w.clone(), c)),
+        }
+    }
+    // The holders on old pages, by kind and words (the large ones are
+    // listed below, each).
+    let mut holders: Vec<(String, [u64; 5])> = Vec::new();
+    for (&o, c) in &by {
+        if o == 0 || place[&o] != "old page" {
+            continue;
+        }
+        // SAFETY: as below, an object's first word.
+        let end = unsafe { laid::at(std::ptr::with_exposed_provenance::<u64>(o)) }.end;
+        let k = format!("{} {}w", slots_kind(o), (end - o) / 8);
+        match holders.iter_mut().find(|(n, _)| *n == k) {
+            Some((_, t)) => (0..5).for_each(|i| t[i] += c[i]),
+            None => holders.push((k, *c)),
+        }
+    }
+    holders.sort_by_key(|h| std::cmp::Reverse(h.1[0]));
+    eprintln!(
+        "kayak-gc: old pages' holders by kind and size (slots, 1 / 2-4 / 5+): {}",
+        holders
+            .iter()
+            .take(12)
+            .map(|(n, c)| format!("{n} {} ({}/{}/{})", c[0], c[2], c[3], c[4]))
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
+    wheres.sort_by_key(|w| std::cmp::Reverse(w.1[1]));
+    eprintln!(
+        "kayak-gc: remembered slots, each once a minor (KAYAK_GC_SLOTS): where, slots, minors' takings, slots taken in 1 / 2-4 / 5+ minors"
+    );
+    for (w, c) in &wheres {
+        eprintln!(
+            "kayak-gc:   {w}: {} slots, {} takings; {} / {} / {}",
+            c[0], c[1], c[2], c[3], c[4]
+        );
+    }
+    let mut objs: Vec<(usize, [u64; 5])> = by.into_iter().collect();
+    objs.sort_by_key(|o| std::cmp::Reverse(o.1[1]));
+    eprintln!(
+        "kayak-gc: the objects whose slots were taken most: where, kind, words, slots, takings; 1 / 2-4 / 5+"
+    );
+    for (o, c) in objs.iter().take(25) {
+        let (kind, words) = if *o == 0 {
+            ("-".to_string(), 0)
+        } else {
+            // SAFETY: an object's first word, its object kept: the run's
+            // last collection left it (no major one ran to free it, or it
+            // is still reached).
+            let end = unsafe { laid::at(std::ptr::with_exposed_provenance::<u64>(*o)) }.end;
+            (slots_kind(*o), (end - o) / 8)
+        };
+        eprintln!(
+            "kayak-gc:   {} {kind} {words}w: {} slots, {} takings; {} / {} / {}",
+            place[o], c[0], c[1], c[2], c[3], c[4]
+        );
+    }
+}
+
 /// `KAYAK_GC_STATS=1`: each collection's phases timed, summed over the
 /// run's threads, and said when the run ends (`report_stats`).
 fn stats_on() -> bool {
@@ -964,6 +1159,9 @@ impl Timer {
 /// for a program's driver to call as it ends (`crate::heap_stats_report`).
 #[inline]
 pub fn report_stats() {
+    if slots_on() {
+        slots_report();
+    }
     if !stats_on() {
         return;
     }

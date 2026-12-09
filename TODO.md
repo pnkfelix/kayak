@@ -3018,7 +3018,12 @@ rest, counted so (`run-fixpt-programs`, 102), and kc has none of it:
   `mapping-set!` at a constant of the emitter's `placed-regions`; the
   engine's `@c`/`@g` and the scheduler's `@sched` not, unmeasured; kc's
   own compiled programs not), a crossing census (which space's slots
-  point into which, at a major collection's marking), `run/constant-place.fx` (a global named `frozen`, a keyword KFX does not
+  point into which, at a major collection's marking), the barrier's young
+  holders (C772: 173,000 of a cold build's 233,000 distinct noted slots are
+  in young objects, mostly grown tables, looked up and skipped by each
+  minor; a cheap test at the store, a young page's bit or a young large
+  object's range, would drop them), the roots' targets placed (C772:
+  ~60,000 slots, lists and strings kc's tables keep), `run/constant-place.fx` (a global named `frozen`, a keyword KFX does not
   let a definition take). Measured in kc (C766): placing every node made a
   cold build's minors 9% slower (a dead placed node keeps its young fields
   alive); placed only where read from disk.

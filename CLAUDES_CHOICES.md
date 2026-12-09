@@ -24716,3 +24716,34 @@ census of which spaces point to which.
   (a reference and an array placed, a large array not, each written young
   lists, minor and major collections), also under `KAYAK_GC_VERIFY=1` and
   `KAYAK_GC_STRESS=1` and `7`.
+
+## C772. The remembered slots by holder and target: most are not roots (2026-12-09)
+
+The user, on C771's census ("so many more remembered set entries are
+still showing up with @q placement"): to see which tables point at what,
+toward placing what they point to. `KAYAK_GC_SLOTS=1`, a diagnostic: each
+slot a minor collection took (after it made them each once), counted by
+the minors that took it, by its holder, where the holder was as the slot
+was first taken (young, a large object, an old page, a space), and what
+kind the slot held; said at the run's end.
+- **Found**: C768's census counted the store buffer, each store as made.
+  Made each once, in a cold macros-300 (80 minors): 173,000 distinct slots
+  in *young* objects, which a minor takes as no root (the barrier skips
+  only its bump page's stores, the collector each young holder, after
+  finding it); 54,000 in old large objects (kc's grown tables, mapping
+  entries and rows), 5,100 on old pages (tables' entries of 258 words,
+  `ref` boxes), 680 on `@q`'s pages. The 286,000 `@q` slots of C771 were
+  a few `ref`s (`queue`, `frames`, ...) written again and again.
+- **The roots, ~60,000 slots**: 94% taken in one minor (written once and
+  kept, not overwritten with a young value again); what they held: pairs
+  35,000 (lists), strings 17,000, products 4,400, bignums 2,800. Data the
+  tables keep: placing it with them would take these slots out of the
+  set, with no nepotism; but it is made far from the store (a query's
+  result, a key's string), so placing it needs it made in the space, or
+  copied there as it is stored (what a minor does anyway).
+- **Decision** (for review): no placement of the targets yet. ~750 root
+  slots a minor cost little; the young holders' 173,000 (each a lookup
+  and a skip) cost more. A barrier that skipped a young page's slot (its
+  chunk's young bit) would drop most, but not those of a young large
+  object, which holds most of them (a grown table filled before the next
+  minor): noted as TODO §65's, not done.
