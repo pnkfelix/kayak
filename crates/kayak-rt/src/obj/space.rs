@@ -35,3 +35,10 @@ pub(crate) fn put<'a, T: 'a>(v: T) -> &'a T {
     ready();
     kayak_heap::space::put(v)
 }
+
+/// `v` in space `space` (C778: a place's), by its own bump.
+#[inline]
+pub(crate) fn put_in<'a, T: 'a>(space: u32, v: T) -> &'a T {
+    ready();
+    kayak_heap::space::space_put(space, v)
+}

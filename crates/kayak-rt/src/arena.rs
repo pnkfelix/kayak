@@ -34,8 +34,85 @@ type Block<T> = Box<[OnceCell<T>]>;
 /// A chunk's blocks, each made when first reached.
 type Chunk<T> = Box<[OnceCell<Block<T>>]>;
 
+/// A place a program makes (C778, step 3): a space of the heap's, opened
+/// as the first object is placed there and closed as the place is
+/// dropped, its pages freed with it.
+pub struct Place {
+    space: Cell<u32>,
+}
+
+impl Place {
+    /// A place, none of its space taken yet.
+    pub const fn new() -> Self {
+        Place {
+            space: Cell::new(0),
+        }
+    }
+
+    /// Its space's number, opened at the first call.
+    #[inline]
+    pub fn space(&self) -> u32 {
+        match self.space.get() {
+            0 => {
+                let n = kayak_heap::space::space_open();
+                self.space.set(n);
+                n
+            }
+            n => n,
+        }
+    }
+}
+
+impl Default for Place {
+    fn default() -> Self {
+        Place::new()
+    }
+}
+
+impl Drop for Place {
+    fn drop(&mut self) {
+        let n = self.space.get();
+        if n != 0 {
+            kayak_heap::space::space_close(n);
+        }
+    }
+}
+
+/// How an arena keeps a type (C778): of the heap's format, in its place's
+/// space (a pair, a reference's cell); else in cells of its own, rooted
+/// (a bloblet, a bytevector's words, a datatype's box).
+pub trait InPlace {
+    const HEAP: bool;
+}
+
+impl<T: crate::Trace> InPlace for Cons<'_, T> {
+    const HEAP: bool = true;
+}
+
+impl<T: crate::Trace> InPlace for crate::RefObj<T> {
+    const HEAP: bool = true;
+}
+
+impl<Fs> InPlace for crate::obj::Bloblet<Fs> {
+    const HEAP: bool = false;
+}
+
+impl<Fs, S> InPlace for crate::obj::TBloblet<Fs, S> {
+    const HEAP: bool = false;
+}
+
+impl InPlace for crate::obj::BytesCells {
+    const HEAP: bool = false;
+}
+
+impl InPlace for crate::data::DataBox {
+    const HEAP: bool = false;
+}
+
 /// Values of one type, freed together when the arena is.
 pub struct Arena<T> {
+    /// Its place (C778): where a type of the heap's format is made.
+    place: Place,
     chunks: [OnceCell<Chunk<T>>; CHUNKS],
     used: Cell<usize>,
     /// Its blocks, each a root while the arena lives (`TODO.md` §54's
@@ -47,6 +124,7 @@ pub struct Arena<T> {
 impl<T> Default for Arena<T> {
     fn default() -> Self {
         Arena {
+            place: Place::new(),
             chunks: std::array::from_fn(|_| OnceCell::new()),
             used: Cell::new(0),
             rooted: std::cell::RefCell::new(Vec::new()),
@@ -65,10 +143,15 @@ fn place(i: usize) -> (usize, usize) {
     (k, i - FIRST * ((1 << k) - 1))
 }
 
-impl<T> Arena<T> {
-    /// `v`, kept in the arena, in the next free cell.
+impl<T: InPlace> Arena<T> {
+    /// `v`, kept in the arena: in its place's space, if of the heap's
+    /// format (C778); else in the next free cell.
     #[inline]
     pub fn alloc(&self, v: T) -> crate::Handle<'_, T> {
+        if T::HEAP {
+            let space = self.place.space();
+            return crate::Handle::made(crate::obj::space::put_in(space, v));
+        }
         let i = self.used.get();
         self.used.set(i + 1);
         let (k, at) = place(i);

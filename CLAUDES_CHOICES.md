@@ -24902,3 +24902,43 @@ stored (promoted by a minor as the stack alone held it), or what a stack
 word pinned in place. Reached only by a major one evacuating toward the
 holder's space, or by making the value in the space (place-parametric
 code, step 3). Not kept (on no branch); this entry the record.
+
+## C778. Step 3a: a `letrena`'s pairs and cells in a space of the heap's (2026-12-09)
+
+The user: "get started" on step 3 (C764's plan: `letrena`/`letreap` in the
+heap's format). First its runtime, the emitter's interface kept (the
+region's `Arena<T>` fields, `Holds<T>`, `rcons`, `rnew`).
+- **A place** (`kayak_rt::arena::Place`): a space of the heap's opened at
+  its first object (`space_open`), closed as it is dropped
+  (`space_close`). Each `Arena<T>` has one (one space per arena, not per
+  region yet: 3b's emitter gives a region one). Of the heap's format
+  (`InPlace::HEAP`): a pair, a reference's cell, made there; a bloblet, a
+  bytevector's words, a datatype's box, in the arena's cells as before.
+- **A fast path** (`space_put`): the space's bump, room on its page noted
+  since the last collection, as the nursery's `words`; else `space_words`.
+  Through `placing` (C765's, one guard and a refill each), `lists-region`
+  took 68.8 ms against the cells' 25.4.
+- **Closing** frees nothing at once: a stale stack word may keep a dead
+  object holding a word into the place (under `KAYAK_GC_STRESS=97` with
+  the verifier: a field into a page freed, poisoned and given again,
+  which a collection would read as an object). So its pages are taken
+  from the thread and made void: no thread's, no starts, the barrier's
+  slots and the new-page marks there forgotten. A void page is given again
+  to the thread's next place at once, unzeroed (its starts cleared, each
+  object written whole), and to the pool only after a major collection
+  traced no field into it (`void_hit` from `visit`). A place's page
+  (`transient`) is never copied from (not compacted, no cycle candidate),
+  and `visit` leaves a word to no object's start there; the verifier too.
+  As a cycle marks, a closed space is retired instead, its pages the
+  collector's (freed as it finds nothing on them).
+- **Measured** (`lists-region`, 3,000 places of a 1,000-pair list, best of
+  7): 25.3-26.6 ms against the cells' 25.4 (21.6 when pages went back at
+  once, unsafely; 182 when every closed place waited for a major; 28
+  zeroing each page given again). `lists` (the heap's) 44.
+- **Decisions** (for review): one space per arena till 3b; a place's pages
+  given again by its thread before a major proves them free, guarded by
+  the start bit rather than proved; the close's cost (a scan of the
+  thread's pages, a few locks) left, places being few in kc and kfx.
+- **Test**: `a_region_pair_in_its_place` (was `a_region_arena_owned`: a
+  pair in its place's space, an inner region's in another, kept by a
+  minor); the full stress suite.

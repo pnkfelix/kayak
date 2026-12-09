@@ -220,6 +220,10 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
     let mut timer = Timer::start();
     let remembered = space::remembered_len();
     space::begin_collection();
+    // A major one traces anew what points to void pages (C778).
+    if !minor {
+        space::void_major_begin();
+    }
     // A major one sweeps the shared space's pages (K8): nothing made on one
     // as it runs, nor after on one it reached nothing on.
     if !minor {
@@ -461,7 +465,10 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
                 && !unsettled.contains(&k)
                 && !c.is_shared(p)
                 // A region constant's space (C765): copied from by a major
-                // one since C775, each copy made in its space again.
+                // one since C775, each copy made in its space again; not a
+                // place a program made (C778), whose pages are given again
+                // as it closes.
+                && !c.is_transient(p)
                 && (!minor || c.is_young(p))
         })
         .collect();
@@ -1802,6 +1809,11 @@ impl Mark<'_> {
                     if self.minor && !c.is_young(p) {
                         return;
                     }
+                    // A place's page given again (C778): a stale word to
+                    // no object's start there, left.
+                    if c.is_transient(p) && !c.is_start(a) {
+                        return;
+                    }
                     if self
                         .snapshot
                         .is_some_and(|s| !s.contains(&space::page_key(c, p)))
@@ -1843,6 +1855,12 @@ impl Mark<'_> {
         // fragment's, which holds no thread's. An ended thread's, or a large
         // object, is written where it points to what moves.
         if whose == Whose::Live {
+            // A closed place's page, not given again (C778): kept void.
+            if let Some((c, p)) = self.view.page_of(a)
+                && c.is_void(p)
+            {
+                space::void_hit(c, p);
+            }
             return;
         }
         let first = self.others.insert(a);
@@ -2101,7 +2119,12 @@ impl Mark<'_> {
         // Under the verifier, a word checked as an ambiguous one is (no
         // word of a live object fails it).
         if self.checked && target_word(&self.view, w) != Some(s) {
-            if self.view.object_of(s).is_none() {
+            if self.view.object_of(s).is_none()
+                || self
+                    .view
+                    .page_of(s)
+                    .is_some_and(|(c, p)| c.is_transient(p) || c.is_void(p))
+            {
                 return w;
             }
             bad_field(w, s);
@@ -3471,6 +3494,8 @@ fn cycle_begin_from(saved: &[usize; 12], from: usize) {
     // marks goes to a page not in its snapshot, live by its rule, not onto
     // one the cycle sweeps with it unmarked.
     space::placed_bumps_reset();
+    // What points to void pages traced anew by the cycle (C778).
+    space::void_major_begin();
     // No orphans adopted here (C581): an ended thread's pages are adopted by
     // a collection, which takes their fields as noted slots (what they hold
     // of their young objects no barrier of this thread's saw); adopted in a
@@ -3836,7 +3861,10 @@ fn cycle_finish_from(saved: &[usize; 12], from: usize) {
         }
         // Not the shared space's (K8), which is not evacuated. A region
         // constant's space's is since C775, its objects copied within it.
-        if !c.is_shared(p) && live_bytes * 100 < space::PAGE_BYTES * sparse_percent() {
+        if !c.is_shared(p)
+            && !c.is_transient(p)
+            && live_bytes * 100 < space::PAGE_BYTES * sparse_percent()
+        {
             sparse.push((c, p, live_bytes));
         }
     }

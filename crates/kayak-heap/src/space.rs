@@ -66,6 +66,18 @@ pub struct Chunk {
     /// in place and frees a page with nothing reached, as it sweeps the
     /// shared space's. A constant's data so stays apart from the rest.
     placed: AtomicU64,
+    /// The pages of a closed place's space (C778), a bit each: no thread's,
+    /// no object on them, not yet given again, till a major collection
+    /// finds no field pointing there (a dead object a stale stack word
+    /// keeps may hold one; given again, the page's new objects would be
+    /// read through it).
+    void: AtomicU64,
+    /// The pages of a place a program made (C778, a `letrena`'s), a bit
+    /// each: given again to its thread's next place as soon as it closes
+    /// (from its void pages), so never copied from (a stale word to an
+    /// object there no longer, read as one, would be), and a word to no
+    /// object's start there left as a collection meets it.
+    transient: AtomicU64,
     /// For each page, the thread it is given to (its `ThreadId`'s
     /// number), 0 while no thread has it.
     owners: [AtomicU64; CHUNK_PAGES],
@@ -196,6 +208,12 @@ struct Bump {
     /// region's chunk only past how far the last minor collection did). A
     /// minor collection takes the fields of the objects past it as roots.
     placed_new: RefCell<Vec<(&'static Chunk, usize, usize)>>,
+    /// The thread's void pages (C778), and those a collection found a
+    /// field pointing to since the last major one began.
+    void_pages: RefCell<Vec<(&'static Chunk, usize)>>,
+    void_hit: RefCell<Vec<(usize, usize)>>,
+    /// Which spaces are places this thread made (C778), by number.
+    dynamic: RefCell<Vec<bool>>,
 }
 
 /// A region constant's space's bump (C765): its page's next word and end,
@@ -255,6 +273,9 @@ thread_local! {
             placing: Cell::new(0),
             spaces: RefCell::new(Vec::new()),
             placed_new: RefCell::new(Vec::new()),
+            void_pages: RefCell::new(Vec::new()),
+            void_hit: RefCell::new(Vec::new()),
+            dynamic: RefCell::new(Vec::new()),
         }
     };
     /// Touched as the thread takes its first page or large object, so that
@@ -417,6 +438,51 @@ pub fn put<'a, T: 'a>(v: T) -> &'a T {
     }
 }
 
+/// `v` in space `space` (C778: a place's, `letrena`'s), by its bump: room
+/// on its page, noted since the last collection, taken at once (as the
+/// nursery's `words`); else `space_words`'s page. Not a safepoint, as
+/// placing is not.
+#[inline]
+pub fn space_put<'a, T: 'a>(space: u32, v: T) -> &'a T {
+    const {
+        assert!(
+            std::mem::size_of::<T>() >= 8 && std::mem::size_of::<T>().is_multiple_of(8),
+            "an object not whole words"
+        );
+        assert!(
+            std::mem::align_of::<T>() <= 8,
+            "an object aligned past a word"
+        );
+    };
+    let w = std::mem::size_of::<T>() / 8;
+    let p = BUMP
+        .with(|b| {
+            {
+                let mut spaces = b.spaces.borrow_mut();
+                if let Some(s) = spaces.get_mut(space as usize - 1)
+                    && s.noted
+                    && !s.at.is_null()
+                    && (s.limit.addr() - s.at.addr()) / 8 >= w
+                    && let Some(c) = s.chunk
+                {
+                    let at = s.at;
+                    // SAFETY: `w` words fit before the page's end.
+                    s.at = unsafe { at.add(w) };
+                    c.note_start(at);
+                    return at;
+                }
+            }
+            space_words(b, space, w)
+        })
+        .cast::<T>();
+    // SAFETY: new words of the space, enough for a `T` and aligned for
+    // one, written once here.
+    unsafe {
+        p.write(v);
+        &*p
+    }
+}
+
 impl Chunk {
     #[inline(always)]
     fn note_start(&self, p: *mut u64) {
@@ -497,6 +563,7 @@ impl Chunk {
         self.set_young(page, false);
         self.shared.fetch_and(!(1u64 << page), Ordering::Relaxed);
         self.placed.fetch_and(!(1u64 << page), Ordering::Relaxed);
+        self.transient.fetch_and(!(1u64 << page), Ordering::Relaxed);
         self.spaces[page].store(0, Ordering::Relaxed);
     }
 
@@ -587,6 +654,18 @@ impl Chunk {
     #[inline]
     pub fn is_shared(&self, page: usize) -> bool {
         self.shared.load(Ordering::Relaxed) & 1 << page != 0
+    }
+
+    /// Whether page `page` is a place's a program made (C778).
+    #[inline]
+    pub fn is_transient(&self, page: usize) -> bool {
+        self.transient.load(Ordering::Relaxed) & 1 << page != 0
+    }
+
+    /// Whether page `page` is a closed place's, not yet given again (C778).
+    #[inline]
+    pub fn is_void(&self, page: usize) -> bool {
+        self.void.load(Ordering::Relaxed) & 1 << page != 0
     }
 
     /// Whether page `page` is of a region constant's space (C765).
@@ -891,6 +970,158 @@ pub fn space_named(name: &str) -> u32 {
     }
 }
 
+/// Spaces opened as a program runs (C778, step 3: a `letrena`'s place),
+/// numbered as constants' are, each number given again once its space is
+/// gone: retired as it is closed, free once a major collection leaves
+/// none of its pages.
+static SPACES_FREE: Mutex<Vec<u32>> = Mutex::new(Vec::new());
+static SPACES_RETIRED: Mutex<Vec<u32>> = Mutex::new(Vec::new());
+
+/// A space of its own for a place a program makes (C778): a `letrena`'s,
+/// closed (`space_close`) as it ends.
+pub fn space_open() -> u32 {
+    let n = match SPACES_FREE.lock().unwrap_or_else(|e| e.into_inner()).pop() {
+        Some(n) => n,
+        None => {
+            let mut names = SPACE_NAMES.lock().unwrap_or_else(|e| e.into_inner());
+            names.push("%place".to_string());
+            names.len() as u32
+        }
+    };
+    BUMP.with(|b| {
+        let mut d = b.dynamic.borrow_mut();
+        if d.len() < n as usize {
+            d.resize(n as usize, false);
+        }
+        d[n as usize - 1] = true;
+    });
+    n
+}
+
+/// Space `n`, opened by `space_open`, closed (C778): nothing placed there
+/// after. No program reaches what it holds (FX-26's escape check on
+/// `letrena`), so its pages are taken from the thread now and made void:
+/// no thread's, no object on them, what the barrier noted there and what
+/// was placed there since the last collection forgotten; but not given
+/// again till a major collection finds no field pointing there (a stale
+/// stack word may keep a dead object holding one: found under
+/// `KAYAK_GC_STRESS=97` with the verifier, a field into a page freed,
+/// poisoned and given again). As a cycle marks (its snapshot may hold
+/// them), or as a collection runs, the space is retired instead, its pages
+/// the collector's, freed as it finds nothing on them. Its large objects,
+/// ordinary ones (C771), a collection's to free as any.
+pub fn space_close(n: u32) {
+    PLACED_LARGE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .retain(|_, s| *s != n);
+    let voided = BUMP.with(|b| {
+        if let Some(sp) = b.spaces.borrow_mut().get_mut(n as usize - 1) {
+            *sp = SpaceBump::NONE;
+        }
+        if b.marking.get() || b.held.get() != 0 {
+            return false;
+        }
+        let mut gone: Vec<(&'static Chunk, usize)> = Vec::new();
+        b.pages.borrow_mut().retain(|&(c, p)| {
+            let it = c.is_placed(p) && c.spaces[p].load(Ordering::Relaxed) == n;
+            if it {
+                gone.push((c, p));
+            }
+            !it
+        });
+        if gone.is_empty() {
+            return true;
+        }
+        let ranges: Vec<(usize, usize)> = gone
+            .iter()
+            .map(|&(c, p)| {
+                let a = c.page_start(p).addr();
+                (a, a + PAGE_BYTES)
+            })
+            .collect();
+        let inside = |a: usize| ranges.iter().any(|&(lo, hi)| a >= lo && a < hi);
+        b.remembered.borrow_mut().retain(|&slot| !inside(slot));
+        b.placed_new
+            .borrow_mut()
+            .retain(|&(c, p, _)| !gone.iter().any(|&(d, q)| std::ptr::eq(c, d) && p == q));
+        let poison = stress() > 0 || poison();
+        for &(c, p) in &gone {
+            c.clear_page(p, poison);
+            c.void.fetch_or(1u64 << p, Ordering::Relaxed);
+        }
+        b.void_pages.borrow_mut().extend_from_slice(&gone);
+        true
+    });
+    let list = if voided {
+        &SPACES_FREE
+    } else {
+        &SPACES_RETIRED
+    };
+    list.lock().unwrap_or_else(|e| e.into_inner()).push(n);
+}
+
+/// A field a collection traced pointing to void page `page` (C778): kept
+/// void past this major one.
+pub fn void_hit(c: &'static Chunk, page: usize) {
+    BUMP.with(|b| b.void_hit.borrow_mut().push(page_key(c, page)));
+}
+
+/// A major collection begins (C778): the void pages' hits forgotten, to be
+/// found again as it traces.
+pub fn void_major_begin() {
+    BUMP.with(|b| b.void_hit.borrow_mut().clear());
+}
+
+/// A major collection ends (C778): each void page no field pointed to
+/// since it began given to the pool again.
+fn void_release(b: &Bump) {
+    let hit: std::collections::HashSet<(usize, usize)> =
+        b.void_hit.borrow().iter().copied().collect();
+    let mut released = Vec::new();
+    b.void_pages.borrow_mut().retain(|&(c, p)| {
+        if hit.contains(&page_key(c, p)) {
+            true
+        } else {
+            c.void.fetch_and(!(1u64 << p), Ordering::Relaxed);
+            released.push((c, p));
+            false
+        }
+    });
+    if !released.is_empty() {
+        POOL.lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .free
+            .extend_from_slice(&released);
+    }
+}
+
+/// The retired spaces (`space_close`) none of whose pages is left, after a
+/// major collection or a cycle's end: their numbers free.
+pub fn spaces_retired_release() {
+    let mut retired = SPACES_RETIRED.lock().unwrap_or_else(|e| e.into_inner());
+    if retired.is_empty() {
+        return;
+    }
+    let left: Vec<u32> = BUMP.with(|b| {
+        b.pages
+            .borrow()
+            .iter()
+            .filter(|&&(c, p)| c.is_placed(p))
+            .map(|&(c, p)| c.spaces[p].load(Ordering::Relaxed))
+            .collect()
+    });
+    let mut free = SPACES_FREE.lock().unwrap_or_else(|e| e.into_inner());
+    retired.retain(|n| {
+        if left.contains(n) {
+            true
+        } else {
+            free.push(*n);
+            false
+        }
+    });
+}
+
 /// Whether the allocation at `a` is on a page of a region constant's
 /// space (C765; its tests').
 pub fn placed_at(a: usize) -> bool {
@@ -1069,10 +1300,32 @@ fn space_words(b: &Bump, space: u32, w: usize) -> *mut u64 {
     let mut s = spaces[i];
     if s.at.is_null() || (s.limit.addr() - s.at.addr()) / 8 < w {
         note_me(b);
-        TAKEN_WORDS.fetch_add(PAGE_WORDS as u64, Ordering::Relaxed);
-        let (chunk, page) = pool_page(b.me.get());
+        let dynamic = b.dynamic.borrow().get(i).copied().unwrap_or(false);
+        // A place's (C778): a closed place's page first, given again; not
+        // zeroed (its starts cleared as it closed, each object written
+        // whole as it is made: what is between them no one reads; 2 ms of
+        // `lists-region`'s 28).
+        let reused = if dynamic {
+            b.void_pages.borrow_mut().pop()
+        } else {
+            None
+        };
+        let (chunk, page) = match reused {
+            Some((c, p)) => {
+                c.void.fetch_and(!(1u64 << p), Ordering::Relaxed);
+                c.owners[p].store(b.me.get(), Ordering::Relaxed);
+                (c, p)
+            }
+            None => {
+                TAKEN_WORDS.fetch_add(PAGE_WORDS as u64, Ordering::Relaxed);
+                pool_page(b.me.get())
+            }
+        };
         chunk.set_young(page, false);
         chunk.placed.fetch_or(1u64 << page, Ordering::Relaxed);
+        if dynamic {
+            chunk.transient.fetch_or(1u64 << page, Ordering::Relaxed);
+        }
         chunk.spaces[page].store(space, Ordering::Relaxed);
         b.pages.borrow_mut().push((chunk, page));
         b.taken.set(b.taken.get() + 1);
@@ -1124,6 +1377,8 @@ fn new_chunk() -> &'static Chunk {
         young: AtomicU64::new(0),
         shared: AtomicU64::new(0),
         placed: AtomicU64::new(0),
+        void: AtomicU64::new(0),
+        transient: AtomicU64::new(0),
         owners: std::array::from_fn(|_| AtomicU64::new(0)),
         spaces: std::array::from_fn(|_| std::sync::atomic::AtomicU32::new(0)),
     }))
@@ -1910,6 +2165,7 @@ pub fn end_collection(freed: &[(&'static Chunk, usize)], minor: bool) {
         // before the next.
         if !minor {
             b.due.set(3 * (pages.len() + b.large_pages.get()));
+            void_release(b);
         }
         MOST_HELD.fetch_max(
             ((pages.len() + b.large_pages.get()) * PAGE_WORDS) as u64,
@@ -1920,6 +2176,10 @@ pub fn end_collection(freed: &[(&'static Chunk, usize)], minor: bool) {
         Epochs::end(b.epoch.get());
     });
     free_retired();
+    // Spaces closed as a cycle marked, none of their pages left (C778).
+    if !minor {
+        spaces_retired_release();
+    }
 }
 
 /// Words the program took to allocate in (C754, `KAYAK_GC_SUMMARY`): each

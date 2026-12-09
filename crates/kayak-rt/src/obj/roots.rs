@@ -1053,9 +1053,11 @@ mod tests {
         std::hint::black_box(refs);
     }
 
-    /// A region's pair: its arena's block a root while the region lives.
+    /// A region's pair (C778, step 3): in its place's space while the region
+    /// lives, a page of the heap's; a region inside it in a space of its
+    /// own. (Its pages are a collection's to free, after: C778.)
     #[test]
-    fn a_region_arena_owned() {
+    fn a_region_pair_in_its_place() {
         use crate::arena::{Arena, Holds};
         #[derive(Default)]
         struct Region<'r> {
@@ -1066,14 +1068,29 @@ mod tests {
                 &self.pairs
             }
         }
-        let before = reached().owned_blocks;
-        {
-            let region = Region::default();
-            let xs = crate::arena::rcons(&region, 1, nil());
-            std::hint::black_box(xs);
-            assert!(reached().owned_blocks > before);
+        fn addr(xs: crate::ListAt<'_, i64>) -> usize {
+            std::ptr::from_ref(xs.pair().expect("a pair").to_ref()).addr()
         }
-        assert_eq!(reached().owned_blocks, before);
+        let region = Region::default();
+        let xs = std::hint::black_box(crate::arena::rcons(&region, 1, nil()));
+        let space = kayak_heap::space::space_at(addr(xs));
+        assert!(space != 0, "a region's pair not in a space");
+        {
+            let inner = Region::default();
+            let ys = std::hint::black_box(crate::arena::rcons(&inner, 2, nil()));
+            let other = kayak_heap::space::space_at(addr(ys));
+            assert!(
+                other != 0 && other != space,
+                "an inner region's pair in the outer's space"
+            );
+        }
+        crate::obj::collect::collect_minor();
+        assert_eq!(
+            kayak_heap::space::space_at(addr(xs)),
+            space,
+            "a region's pair moved by a minor"
+        );
+        assert_eq!(xs.pair().map(|c| c.car()), Some(1));
     }
 
     /// A constant's value reached from its slot alone.
