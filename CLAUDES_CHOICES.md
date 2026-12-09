@@ -25120,3 +25120,32 @@ what they evacuate to a space (C773) by the stack that made it
   site keeps nearly all it makes and holds little young data: none in a
   cold build of kc's now (as C766 found for nodes); what a long
   `kc serve` keeps (its cached values) is the case to measure next.
+
+## C786. What the database makes to keep, made in `@q` (2026-12-09)
+
+The user, on C785: "Why aren't the things that end up in @q pre allocated
+to it? The whole point of place parameterization is to enable that?" —
+and, on a Fixpt request for a heap datatype at a place variable, "Can't
+you make your own library sexp in the meantime that is place-parametric?
+Why does this need to block on Fixpt?". It need not: C785 read the census
+by site, where a site's temporaries hide its kept data, and placed what is
+kept only briefly (a persistent map's paths). What to place is what the
+code makes in order to keep, and keeps: made so in `@q` where it is made
+for a table alone; a place parameter (a region-parametric record of the
+library's own, FX-26's since C270) where one maker serves both.
+- **By producer** (C785's census at depth 6, cold macros-300, MB a minor
+  evacuated to `@q`): `db_execute` 4.6, the save 4.1, `note_read` 3.2,
+  keys (`key1`/`key2`) 2.2, `deps_made` 1.1; `bin-data` none (it reads
+  back what a warm build reads).
+- **Made in `@q`**: the integers pushed on the tables' lists (`queue`,
+  `touched`, `held`, `wholes`, `merged`, `bars-list`), each pair an integer
+  and an older list; and a read's dependency (`note-read!`: the `db-dep`
+  and its pair, two numbers and no key), kept as the query's node's
+  dependencies. The frame, made again at each read, stays young. Nothing
+  young in what is placed, so no nepotism.
+- **Measured** (five interleaved cold runs each, against main): minors
+  174-177 ms against 183-187 (-5%), task-clock 666-679 against 678-692;
+  evacuated to `@q` 4.0 M words from 4.6 M, placed 2.2 M from 1.2 M; the
+  executable the same. (The integer lists alone: minors -3%.)
+- **Next**: the save's records and texts, keys, query results (a region-
+  parametric datum where a maker serves both kept and passing data).

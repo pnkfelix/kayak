@@ -1897,15 +1897,15 @@
                           (shard (h2 w2 t2 next2 loaded2 dirty2)
                             (begin
                               (sm-set! d n (shard h2 (where-of (append (where-files where) (extract x 2))) t2 next2 loaded2 (or dirty2 added)))
-                              (if added (begin (set (extract d dirty) #t) (set (extract d wholes) (cons n (get (extract d wholes))))
-                                               (set (extract d merged) (cons n (get (extract d merged))))) #u)
+                              (if added (begin (set (extract d dirty) #t) (set (extract d wholes) (placing-in @q (cons n (get (extract d wholes)))))
+                                               (set (extract d merged) (placing-in @q (cons n (get (extract d merged)))))) #u)
                               ;; The deltas newer than its whole, the oldest first.
                               (if (deltas-applied! d n (reverse deltas))
                                   ;; Its next place the deltas' (`chain-base`).
                                   (if (string=? file "") #u (chain-set! d n (chain-at d n)))
                                   (begin (set (extract d dirty) #t)
-                                         (set (extract d wholes) (cons n (get (extract d wholes))))
-                                         (set (extract d merged) (cons n (get (extract d merged))))
+                                         (set (extract d wholes) (placing-in @q (cons n (get (extract d wholes)))))
+                                         (set (extract d merged) (placing-in @q (cons n (get (extract d merged)))))
                                          (tagcase (db-shard d n)
                                            (shard (h3 w3 t3 next3 loaded3 dirty3) (sm-set! d n (shard h3 w3 t3 next3 loaded3 #t))))))))))))))))))))
 
@@ -2153,7 +2153,7 @@
         #u
         (begin
           (tab-put! (extract d bars) i 0 (sym (if b "T" "F") "" 0))
-          (if b (set (extract d bars-list) (cons i (get (extract d bars-list)))) #u)))))
+          (if b (set (extract d bars-list) (placing-in @q (cons i (get (extract d bars-list))))) #u)))))
 
 "Node `i` to be written with its shard (its readers or mark changed), its
  value as it is."
@@ -2161,7 +2161,7 @@
   (lambda (d i)
     (begin
       (set (extract d dirty) #t)
-      (set (extract d touched) (cons i (get (extract d touched))))
+      (set (extract d touched) (placing-in @q (cons i (get (extract d touched)))))
       (tagcase (db-shard d (shard-of-number i))
         (shard (h where text next loaded dirty) (sm-set! d (shard-of-number i) (shard h where text next loaded #t)))))))
 
@@ -2196,14 +2196,14 @@
       (cond ((db-held? d i)
              (begin
                (tab-put! (extract d inq) i 0 (sym "T" "" 0))
-               (set (extract d queue) (cons i (get (extract d queue))))
+               (set (extract d queue) (placing-in @q (cons i (get (extract d queue)))))
                (db-held-released! d (db-readers d i))))
             ((db-queued? d i) #u)
             (else
              (begin
                (if (get (extract d draining)) #u (set (extract d drained-to) -1))
                (tab-put! (extract d inq) i 0 (sym "T" "" 0))
-               (set (extract d queue) (cons i (get (extract d queue)))))))))
+               (set (extract d queue) (placing-in @q (cons i (get (extract d queue))))))))))
   (db-held-released! (subr qe (db (listof i64 acyclic)) unit)
     (lambda (d is)
       "Of `is`, readers of a node no longer held: one held while queued,
@@ -2259,7 +2259,7 @@
             (tab-put! (extract d rest) i 0 (sym "N" "" 0))
             ;; Held while clean (C721) if not queued.
             (tab-put! (extract d inq) i 0 (sym (if (db-queued? d i) "H" "C") "" 0))
-            (set (extract d held) (cons i (get (extract d held))))
+            (set (extract d held) (placing-in @q (cons i (get (extract d held)))))
             (db-all-held! d (db-readers d i))))))
   (db-all-held! (subr qe (db (listof i64 acyclic)) unit)
     (lambda (d is) (if (null? is) #u (begin (db-hold! d (car is)) (db-all-held! d (cdr is)))))))
@@ -2359,7 +2359,7 @@
   (lambda (d i n)
     (begin
       (set (extract d dirty) #t)
-      (set (extract d touched) (cons i (get (extract d touched))))
+      (set (extract d touched) (placing-in @q (cons i (get (extract d touched)))))
       (tagcase (db-shard d (shard-of-number i))
         (shard (h where text next loaded dirty) (sm-set! d (shard-of-number i) (shard h where text next loaded #t))))
       (nodes-put! d i n))))
@@ -2503,7 +2503,7 @@
             ;; Queued by this run's load, held while queued, though held
             ;; while clean then (C721: else cleaned, its read's change lost).
             (tab-put! (extract d inq) (car is) 0 (sym (if (db-queued? d (car is)) "H" st) "" 0))
-            (set (extract d held) (cons (car is) (get (extract d held))))
+            (set (extract d held) (placing-in @q (cons (car is) (get (extract d held)))))
             (db-all-held-again! d st (cdr is)))))))
 
 "The check's memos (C701), each a node of its file's group, `(%memo PATH
@@ -2662,7 +2662,10 @@
           #u
           (tagcase (car fs)
             (frame (fk ds fdu fq)
-              (set (extract d frames) (cons (frame fk (cons (db-dep i fp no-key) ds) (if (i64< du fdu) du fdu) fq) (cdr fs)))))))))
+              ;; The read, and its pair, made in `@q` (C786): kept as the query's
+              ;; node's dependencies, two numbers and no key, nothing young; the
+              ;; frame, made again at each read, young.
+              (set (extract d frames) (cons (frame fk (placing-in @q (cons (sum db-dep (product (1 i) (2 fp) (3 no-key))) ds)) (if (i64< du fdu) du fdu) fq) (cdr fs)))))))))
 
 
 "That only the queries `readers` may read keys of query `name`, as a query

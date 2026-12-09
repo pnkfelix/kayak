@@ -4852,8 +4852,8 @@ pub fn db_shard_read_x(d: Db, n: i64) -> () {
                         sm_set_x(d, n, shard(h2, where_of(append(where_files(r#where), x.1)), t2, next2, loaded2, (dirty2 || added)));
                         if added {
                             set(d.8, true);
-                            set(d.23, kayak_rt::heap_cons(n, get(d.23)));
-                            set(d.38, kayak_rt::heap_cons(n, get(d.38)))
+                            set(d.23, kayak_rt::placed_cons_at(kayak_rt::space_named!("q"), n, get(d.23)));
+                            set(d.38, kayak_rt::placed_cons_at(kayak_rt::space_named!("q"), n, get(d.38)))
                         } else {
                             ()
                         };
@@ -4865,8 +4865,8 @@ pub fn db_shard_read_x(d: Db, n: i64) -> () {
                             }
                         } else {
                             set(d.8, true);
-                            set(d.23, kayak_rt::heap_cons(n, get(d.23)));
-                            set(d.38, kayak_rt::heap_cons(n, get(d.38)));
+                            set(d.23, kayak_rt::placed_cons_at(kayak_rt::space_named!("q"), n, get(d.23)));
+                            set(d.38, kayak_rt::placed_cons_at(kayak_rt::space_named!("q"), n, get(d.38)));
                             let tagcase_ = db_shard(d, n);
                             if Shard::__is_Shard(tagcase_) {
                                 let (h3, w3, t3, next3, loaded3, dirty3,) = Shard::__Shard(tagcase_);
@@ -5240,7 +5240,7 @@ pub fn db_barrier_noted_x(d: Db, i: i64, b: bool) -> () {
             str_lit!("F")
         }, str_lit!(""), 0i64));
         if b {
-            set(d.48, kayak_rt::heap_cons(i, get(d.48)))
+            set(d.48, kayak_rt::placed_cons_at(kayak_rt::space_named!("q"), i, get(d.48)))
         } else {
             ()
         }
@@ -5251,7 +5251,7 @@ pub fn db_barrier_noted_x(d: Db, i: i64, b: bool) -> () {
 // value as it is.
 pub fn db_touched_x(d: Db, i: i64) -> () {
     set(d.8, true);
-    set(d.22, kayak_rt::heap_cons(i, get(d.22)));
+    set(d.22, kayak_rt::placed_cons_at(kayak_rt::space_named!("q"), i, get(d.22)));
     let tagcase_ = db_shard(d, shard_of_number(i));
     if Shard::__is_Shard(tagcase_) {
         let (h, r#where, text, next, loaded, dirty,) = Shard::__Shard(tagcase_);
@@ -5297,7 +5297,7 @@ pub fn db_unqueue_x(d: Db, i: i64) -> () {
 pub fn db_queue_x(d: Db, i: i64) -> () {
     if db_held_p(d, i) {
         tab_put_x(d.40, i, 0i64, sym(str_lit!("T"), str_lit!(""), 0i64));
-        set(d.39, kayak_rt::heap_cons(i, get(d.39)));
+        set(d.39, kayak_rt::placed_cons_at(kayak_rt::space_named!("q"), i, get(d.39)));
         db_held_released_x(d, db_readers(d, i))
     } else if db_queued_p(d, i) {
         ()
@@ -5308,7 +5308,7 @@ pub fn db_queue_x(d: Db, i: i64) -> () {
             set(d.46, -1i64)
         };
         tab_put_x(d.40, i, 0i64, sym(str_lit!("T"), str_lit!(""), 0i64));
-        set(d.39, kayak_rt::heap_cons(i, get(d.39)))
+        set(d.39, kayak_rt::placed_cons_at(kayak_rt::space_named!("q"), i, get(d.39)))
     }
 }
 
@@ -5415,7 +5415,7 @@ pub fn db_hold_x(d: Db, i: i64) -> () {
         } else {
             str_lit!("C")
         }, str_lit!(""), 0i64));
-        set(d.49, kayak_rt::heap_cons(i, get(d.49)));
+        set(d.49, kayak_rt::placed_cons_at(kayak_rt::space_named!("q"), i, get(d.49)));
         db_all_held_x(d, db_readers(d, i))
     }
 }
@@ -5610,7 +5610,7 @@ pub fn db_node(d: Db, k: kayak_rt::data::DataAt<'static, Sexp>) -> List<kayak_rt
 
 pub fn db_put_x(d: Db, i: i64, n: kayak_rt::data::DataAt<'static, Node>) -> () {
     set(d.8, true);
-    set(d.22, kayak_rt::heap_cons(i, get(d.22)));
+    set(d.22, kayak_rt::placed_cons_at(kayak_rt::space_named!("q"), i, get(d.22)));
     {
         let tagcase_ = db_shard(d, shard_of_number(i));
         if Shard::__is_Shard(tagcase_) {
@@ -5874,7 +5874,7 @@ pub fn db_all_held_again_x(mut d: Db, mut st: Str, mut is: List<i64>) -> () {
             } else {
                 st
             }, str_lit!(""), 0i64));
-            set(d.49, kayak_rt::heap_cons(car(is), get(d.49)));
+            set(d.49, kayak_rt::placed_cons_at(kayak_rt::space_named!("q"), car(is), get(d.49)));
             is = cdr(is);
             continue;
         }
@@ -6089,7 +6089,7 @@ pub fn note_read_x(d: Db, i: i64, du: i64, fp: i64) -> () {
         let tagcase_ = car(fs);
         if Frame::__is_Frame(tagcase_) {
             let (fk, ds, fdu, fq,) = Frame::__Frame(tagcase_);
-            set(d.9, kayak_rt::heap_cons(frame(fk, kayak_rt::heap_cons(db_dep(i, fp, no_key()), ds), if i64_lt(du, fdu) {
+            set(d.9, kayak_rt::heap_cons(frame(fk, kayak_rt::placed_cons_at(kayak_rt::space_named!("q"), { let f = (i, fp, no_key(),); kayak_rt::placed(kayak_rt::space_named!("q"), move || db_dep(f.0, f.1, f.2)) }, ds), if i64_lt(du, fdu) {
                 du
             } else {
                 fdu
