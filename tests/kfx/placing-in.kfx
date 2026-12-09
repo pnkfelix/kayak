@@ -1,0 +1,31 @@
+"`placing-in` at a region constant's place (Fixpt's b3d189d8, C764): the
+ sums, products and pairs it builds are the heap's data, kept in a
+ global, read after; a builder given nothing but its values, its result
+ placed by the caller's `placing-in`."
+
+(define-effect kfx (maxeff (read @globals) spin))
+
+(define-type ints (listof i64 acyclic))
+(define-type entry (productof (key i64) (vals ints)))
+(define-type found (sumof (none unit) (some entry)))
+
+(define made (subr kfx (i64) found)
+  (lambda (k)
+    (placing-in @db
+      (if (i64= k 0)
+          (sum none #u)
+          (sum some (product (key k) (vals (cons k (cons (i64* k 2) nil)))))))))
+
+(define kept (listof found acyclic) (list (made 0) (made 3) (made 5)))
+
+(define total (subr kfx ((listof found acyclic)) i64)
+  (lambda (xs)
+    (if (null? xs)
+        0
+        (i64+ (tagcase (car xs)
+                (none u 0)
+                (some e (i64+ (extract e key) (i64+ (car (extract e vals)) (car (cdr (extract e vals)))))))
+              (total (cdr xs))))))
+
+(define main (subr kfx () string)
+  (lambda () (i64->string (total kept))))

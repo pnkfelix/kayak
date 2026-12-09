@@ -337,7 +337,8 @@
         (reduced
          (substitute ps args
           (ty-shape #f (map (lambda ((v variant)) (tagcase v (variant (tag ts) tag))) vs)
-                    (map (lambda ((v variant)) (tagcase v (variant (tag ts) (ty-shape #t (rp-labels 1 (size ts)) ts)))) vs))))))))
+                    (map (lambda ((v variant)) (tagcase v (variant (tag ts) (ty-shape #t (rp-labels 1 (size ts)) ts (heap-data))))) vs)
+                    (heap-data))))))))
 
 "A generative type's definition, as Fixpt's `gendef` has it (C347): its
  parameters as kayak's checker names them, their kinds, their variances
@@ -701,7 +702,7 @@
           (ty-tag (a h es r) (tagcase (rx-ty s x sc a) (rxa (x a2) (tagcase (rx-ty s x sc h) (rxa (x h2) (tagcase (rx-effect x sc es) (rxa (x e2) (tagcase (rx-region s x sc r) (rxa (x r2) (rx-fill x slot "prompt-tag" #f (the strings nil) (the rp-operands (list a2 h2 e2 r2))))))))))))
           (ty-ref (a r) (tagcase (rx-ty s x sc a) (rxa (x a2) (tagcase (rx-region s x sc r) (rxa (x r2) (rx-fill x slot "ref" #f (the strings nil) (the rp-operands (list a2 r2))))))))
           (ty-list (e r) (tagcase (rx-ty s x sc e) (rxa (x e2) (tagcase (rx-region s x sc r) (rxa (x r2) (rx-fill x slot "pairof" #f (the strings nil) (the rp-operands (list e2 (the rp-operand (sum node (i64->int slot))) r2 (the rp-operand (sum flag #t))))))))))
-          (ty-shape (p ls ts) (tagcase (rx-parts s x sc ls ts) (rxs (x as) (rx-fill x slot (if p "productof" "sumof") #f (the strings nil) as))))
+          (ty-shape (p ls ts p-r) (tagcase (rx-parts s x sc ls ts) (rxs (x as) (rx-fill x slot (if p "productof" "sumof") #f (the strings nil) as))))
           (ty-data (d args)
             (cond ((string=? d "nil") (one "nil" (the rp-operands nil)))
                   ((string=? d "false") (one "false" (the rp-operands nil)))
@@ -1056,7 +1057,8 @@
               ((or (string=? head "productof") (string=? head "sumof"))
                (let ((ps (ri-parts c args)))
                  (ty-shape (string=? head "productof") (map (lambda ((p (productof (1 string) (2 ty)))) (extract p 1)) ps)
-                           (map (lambda ((p (productof (1 string) (2 ty)))) (extract p 2)) ps))))
+                           (map (lambda ((p (productof (1 string) (2 ty)))) (extract p 2)) ps)
+                           (heap-data))))
               ((or (string=? head "icell") (string=? head "mark-key"))
                (ty-data (string-append "%" head) (list (ri-ty c (car args)) (ri-region c (car (cdr args))))))
               ((string=? head "place") (ty-data "%place" (list (ri-region c (car args)))))
@@ -1079,7 +1081,7 @@
                                  (ty-data "%flat-sum"
                                           (cons (rp-key-of-width (if (null? w) 4 (tagcase (car w) (lin (k ts) k))))
                                                 (tagcase sm
-                                                  (ty-shape (pp ls ts) (concat (map2 (lambda ((l string) (t ty)) (the tys (list (ty-rconst l) t))) ls ts)))
+                                                  (ty-shape (pp ls ts pp-r) (concat (map2 (lambda ((l string) (t ty)) (the tys (list (ty-rconst l) t))) ls ts)))
                                                   (else other nil))))))
                               ((string=? (extract p 1) "vsubr")
                                (let ((ds (ri-descs c (cdr args))))
@@ -1152,7 +1154,7 @@
           (ty-ref (a b) (ty-ref (mtypes-expanded v s a) (mtypes-expanded v s b)))
           (ty-tag (a b ns c) (ty-tag (mtypes-expanded v s a) (mtypes-expanded v s b) ns (mtypes-expanded v s c)))
           (ty-proc (es ps r) (ty-proc es (mtypes-each v s ps) (mtypes-expanded v s r)))
-          (ty-shape (p ls ts) (ty-shape p ls (mtypes-each v s ts)))
+          (ty-shape (p ls ts p-r) (ty-shape p ls (mtypes-each v s ts) (mtypes-expanded v s p-r)))
           (else other t)))))
   (mtypes-each (subr kfx (cv st tys) tys)
     (lambda (v s ts) (if (null? ts) nil (cons (mtypes-expanded v s (car ts)) (mtypes-each v s (cdr ts)))))))

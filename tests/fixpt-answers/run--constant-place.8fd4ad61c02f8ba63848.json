@@ -1,0 +1,30 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"constant-place.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define icons : (poly ((r place)) (subr (alloc r) ((place r) int (mu %3 (sumof (#:nil (productof)) (#:cons (productof (#:head int) (#:tail %3) #:at (acyclic r))) #:at (acyclic r)))) (mu %3 (sumof (#:nil (productof)) (#:cons (productof (#:head int) (#:tail %3) #:at (acyclic r))) #:at (acyclic r))))) ! pure",
+"define build : (poly ((r place)) (subr (maxeff (alloc r) (read @globals) spin) ((place r) int (mu %3 (sumof (#:nil (productof)) (#:cons (productof (#:head int) (#:tail %3) #:at (acyclic r))) #:at (acyclic r)))) (mu %3 (sumof (#:nil (productof)) (#:cons (productof (#:head int) (#:tail %3) #:at (acyclic r))) #:at (acyclic r))))) ! pure",
+"define add-up : (poly ((r place)) (subr (maxeff (read (acyclic r)) (read @globals) spin) ((mu %3 (sumof (#:nil (productof)) (#:cons (productof (#:head int) (#:tail %3) #:at (acyclic r))) #:at (acyclic r)))) int)) ! pure",
+"define kept : (mu %1 (sumof (#:nil (productof)) (#:cons (productof (#:head int) (#:tail %1))))) ! (maxeff (read @globals) spin)",
+"define in-arena : (subr (maxeff (read @globals) spin) () int) ! pure",
+"define frozen : (listof int acyclic) ! pure",
+"(listof int acyclic) ! (maxeff (read @globals) spin)",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@81b5063822f5a97b61ea215f5087344a80a948bd"
+]
+}
+]
+}

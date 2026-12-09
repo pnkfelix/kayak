@@ -1,0 +1,26 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"placing-in-pair-fields.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define add-up : (poly ((r region)) (subr (maxeff (read @globals) (read r) spin) ((listof int r)) int)) ! pure",
+"define f : (subr (maxeff (read @globals) spin) (int) (listof int acyclic)) ! pure",
+"(listof (listof int acyclic) acyclic) ! (maxeff (read @globals) spin)",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@81b5063822f5a97b61ea215f5087344a80a948bd"
+]
+}
+]
+}

@@ -5263,7 +5263,9 @@ pub mod emitter {
     /// for each expression had made kfx three times slower).
     pub fn put_exp(c: kayak_rt::data::DataAt<'static, Ctx>, e: kayak_rt::data::DataAt<'static, Sexp>, n: i64, t: kayak_rt::data::DataAt<'static, Tail>, acc: Chars) -> Chars {
         let (fs, e) = (facts_at(c, e), unprojected(c, e));
-        if self_call_p(t, e) {
+        if (head_is_p(e, str_lit!("placing-in")) && i64_eq(size(items(e)), 3i64) && string_eq_p(local_kind(str_lit!("placing-in"), ctx_locals(c)), str_lit!(""))) {
+            put_exp(c, third(items(e)), n, t, acc)
+        } else if self_call_p(t, e) {
             put_continue(c, cdr(items(e)), n, t, acc)
         } else if (returns_p(t) && (head_is_p(e, str_lit!("and")) || head_is_p(e, str_lit!("or"))) && tail_calls_p(t, e)) {
             put_exp(c, as_ifs(e), n, t, acc)

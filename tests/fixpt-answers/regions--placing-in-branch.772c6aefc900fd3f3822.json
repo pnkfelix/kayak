@@ -15,11 +15,11 @@
 ""
 ],
 "err": [
-"fixpt: <programs>/regions/placing-in-branch.fx:5:63: `placing-in` makes in its place the sums and products it builds, and this value is not built here: build it here, or pass the place to what builds it",
+"fixpt: <programs>/regions/placing-in-branch.fx:5:63: `placing-in` makes in its place the sums, products and pairs it builds, and this value is not built here: build it here, or pass the place to what builds it",
 ""
 ],
 "by": [
-"x86_64-linux@5a102d2d7b4370fbd5d49aab61dbb772dbf6a14f"
+"x86_64-linux@81b5063822f5a97b61ea215f5087344a80a948bd"
 ]
 }
 ]

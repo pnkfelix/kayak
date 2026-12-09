@@ -229,7 +229,12 @@
                                              (flat-sum-variants args))))
                             "" 0 0))
                       (else (lst (cons (sym d "" 0) (map (lambda ((x ty)) (settled-sexp s x #f)) args)) "" 0 0))))
-              (ty-shape (p ls ts) (lst (cons (sym (if p "productof" "sumof") "" 0) (settled-fields s ls ts)) "" 0 0))
+              (ty-shape (p ls ts p-r)
+                (lst (cons (sym (if p "productof" "sumof") "" 0)
+                           (onto (settled-fields s ls ts)
+                                 ;; Its region where a place's (C764), as written.
+                                 (if (ty-same? (zonk s p-r) (heap-data)) nil (list (sym "#:at" "" 0) (settled-sexp s p-r #t)))))
+                     "" 0 0))
               (ty-proc (es ps r)
                 (lst (list (sym "subr" "" 0) (cond ((suspends? es) (lst (list (sym "maxeff" "" 0) (lst (list (sym "goto" "" 0) (sym "@escape" "" 0)) "" 0 0) (lst (list (sym "comefrom" "" 0) (sym "@escape" "" 0)) "" 0 0)) "" 0 0))
                                                       ((escapes? es) (lst (list (sym "goto" "" 0) (sym "@escape" "" 0)) "" 0 0))
@@ -345,7 +350,7 @@
                                (if (and (not (null? arm)) (i64> (size (items (car arm))) 1)
                                         (tagcase (second (items (car arm))) (lst (xs f l p) #t) (else other #f)))
                                    (tagcase (car ts)
-                                     (ty-shape (p ms us)
+                                     (ty-shape (p ms us p-r)
                                        (cond ((not p) (refuse v (string-append "the arm for " (string-append (car ls) " takes apart a sum"))))
                                              ;; Only a `tupleof` by position (Fixpt 0d933ff, its TODO
                                              ;; §191; C393): a product with names of its own is
@@ -533,7 +538,7 @@
               (ty-ref (e r) (mentions-tvar? e vs))
               (ty-tag (a h d r) (or (mentions-tvar? a vs) (mentions-tvar? h vs)))
               (ty-data (d args) (any? (lambda ((x ty)) (mentions-tvar? x vs)) args))
-              (ty-shape (p ls ts) (any? (lambda ((x ty)) (mentions-tvar? x vs)) ts))
+              (ty-shape (p ls ts p-r) (any? (lambda ((x ty)) (mentions-tvar? x vs)) (cons p-r ts)))
               (ty-proc (es ps r) (or (mentions-tvar? r vs) (any? (lambda ((x ty)) (mentions-tvar? x vs)) ps)))
               (else other #f)))))
 
@@ -544,7 +549,7 @@
              a list's, a reference's, a datatype's arguments (F17 sees them so)."
             (tagcase (walk s t)
               (ty-proc (es ps r) (the tys (list (walk s t))))
-              (ty-shape (p ls ts) (concat (map (lambda ((x ty)) (procs-within s x)) ts)))
+              (ty-shape (p ls ts p-r) (concat (map (lambda ((x ty)) (procs-within s x)) ts)))
               (ty-list (e r) (procs-within s e))
               (ty-ref (e r) (procs-within s e))
               (ty-data (d args) (concat (map (lambda ((x ty)) (procs-within s x)) args)))
@@ -635,7 +640,7 @@
               (ty-ref (e r) (onto (metas-of e) (metas-of r)))
               (ty-tag (a h d r) (onto (metas-of a) (onto (metas-of h) (metas-of r))))
               (ty-data (d args) (concat (map metas-of args)))
-              (ty-shape (p ls ts) (concat (map metas-of ts)))
+              (ty-shape (p ls ts p-r) (concat (map metas-of (cons p-r ts))))
               (ty-proc (es ps r) (onto (metas-of r) (concat (map metas-of ps))))
               (else other nil)))))
 
@@ -661,7 +666,7 @@
               (ty-ref (e r) (or (raw-meta? e) (raw-meta? r)))
               (ty-tag (a h d r) (or (raw-meta? a) (raw-meta? h) (raw-meta? r)))
               (ty-data (d args) (any? raw-meta? args))
-              (ty-shape (p ls ts) (any? raw-meta? ts))
+              (ty-shape (p ls ts p-r) (any? raw-meta? (cons p-r ts)))
               (ty-proc (es ps r) (or (raw-meta? r) (any? raw-meta? ps)))
               (else other #f)))))
 
@@ -1207,7 +1212,7 @@
            region it read through (none for a product's field); or nothing."
           (let ((x (walk-mu s t)))
             (if (has-prefix? step ".")
-                (tagcase x (ty-shape (p ls ts) (if p (field-typed (after-prefix step ".") ls ts) nil)) (else other nil))
+                (tagcase x (ty-shape (p ls ts p-r) (if p (field-typed (after-prefix step ".") ls ts) nil)) (else other nil))
                 (tagcase x
                   (ty-list (e r) (list (if (string=? step "car") e x) r))
                   (ty-data (d args)
@@ -1645,7 +1650,7 @@
                           "" 0 0))
                     (else (lst (cons (sym d "" 0) (map (lambda ((x ty)) (ty-sexp v s x)) args)) "" 0 0))))
             (ty-flat (e r) (lst (list (sym "flatarrayof" "" 0) (ty-sexp v s e) (ty-sexp v s r)) "" 0 0))
-            (ty-shape (p ls ts)
+            (ty-shape (p ls ts p-r)
               (lst (cons (sym (if p "productof" "sumof") "" 0) (fields-sexp v s ls ts)) "" 0 0))
             (ty-tag (a h d r) (lst (list (sym "prompt-tag" "" 0) (ty-sexp v s a) (ty-sexp v s h) (sym "pure" "" 0) (ty-sexp v s r)) "" 0 0))
             (ty-ref (e r) (lst (list (sym "ref" "" 0) (ty-sexp v s e) (ty-sexp v s r)) "" 0 0))
@@ -1736,7 +1741,7 @@
             (ty-flat (e r) (or (has-var? s e) (has-var? s r)))
             (ty-ref (e r) (or (has-var? s e) (has-var? s r)))
             (ty-tag (a h d r) (or (has-var? s a) (has-var? s h) (has-var? s r)))
-            (ty-shape (p ls ts) (any? (lambda ((x ty)) (has-var? s x)) ts))
+            (ty-shape (p ls ts p-r) (any? (lambda ((x ty)) (has-var? s x)) (cons p-r ts)))
             (ty-proc (es ps r) (or (has-var? s r) (any? (lambda ((x ty)) (has-var? s x)) ps)))
             (else other #f)))))
 
@@ -1815,7 +1820,7 @@
               (ty-ref (e r) (or-else (data-at r "reference") (untransmissible v s e bound seen)))
               (ty-flat (e r) (data-at r "flat array"))
               (ty-tag (a h d r) (string-append "a " (show-ty s t)))
-              (ty-shape (p ls ts) (untransmissible-all v s ts bound seen))
+              (ty-shape (p ls ts p-r) (untransmissible-all v s ts bound seen))
               (ty-proc (es ps r)
                 (let ((bad (any-of (lambda ((a string)) (not (fx-crossing-atom? v s bound seen a))) es)))
                   (if (null? bad)
@@ -1871,7 +1876,7 @@
           (tagcase (walk s t)
             (ty-list (e r) (types-relied v s e seen))
             (ty-ref (e r) (types-relied v s e seen))
-            (ty-shape (p ls ts) (concat (map (lambda ((x ty)) (types-relied v s x seen)) ts)))
+            (ty-shape (p ls ts p-r) (concat (map (lambda ((x ty)) (types-relied v s x seen)) ts)))
             (ty-proc (es ps r)
               (onto (atoms-relied v s es seen) (concat (map (lambda ((x ty)) (types-relied v s x seen)) (cons r ps)))))
             (ty-data (d args)
@@ -1926,7 +1931,7 @@
             (ty-flat (e r) #f)
             (ty-tag (a h d r) #f)
             (ty-var (n) #f)
-            (ty-shape (p ls ts) (all-sync? v s ts seen))
+            (ty-shape (p ls ts p-r) (all-sync? v s ts seen))
             (ty-proc (es ps r) (crossing? (map (lambda ((a string)) (resolve-atom s a)) es)))
             (ty-data (d args)
               (cond ((and (null? args) (or (string=? d "datum") (has-prefix? d "%module"))) #f)
@@ -2202,6 +2207,71 @@
           (else other #f))))
 
 
+    "`placing-in` (Fixpt's e8ceea8f, its parser's `placing-in-exp`; C764): the
+     sums, products and `cons`es `(placing-in p e)` builds in `p`, read from
+     the text: each that is `e`'s value, through `if`, `cond`, `let`, `let*`,
+     `letrec`, `begin`'s last form, a `tagcase`'s arms and `the`; and each
+     that is a field of one so built, through the same. Each a mark in
+     scope, `%placed FILE:POS`, `int` for a value, `bool` for a field, `void`
+     once its construction has been checked (`placed-form`). A value `e`
+     gives that it does not build is refused, there."
+    (define placing-none string
+      (string-append "`placing-in` makes in its place the sums, products and pairs it builds, and this "
+                     "value is not built here: build it here, or pass the place to what builds it"))
+    (define placed-key (subr kfx (sexp) string)
+      (lambda (e) (string-append "%placed " (string-append (datum-file e) (string-append ":" (i64->string (datum-pos e)))))))
+    (define-rec
+      (placed-marks (subr kfx (cv sexp bool) binds)
+        (lambda (v e tail)
+          (let ((kept (lambda () (if tail (refuse (near v (datum-file e) 0 (datum-pos e)) placing-none) (the binds nil))))
+                (made (lambda () (the binds (list (local v (placed-key e) (if tail (ty-int) (ty-bool))))))))
+            (tagcase e
+              (lst (xs f l p)
+                (if (null? xs)
+                    (kept)
+                    (let ((h (tagcase (car xs) (sym (n f2 p2) n) (else other ""))))
+                      (cond ((and (string=? h "sum") (i64= (size xs) 3)) (onto (made) (placed-marks v (third xs) #f)))
+                            ((string=? h "product")
+                             (onto (made) (concat (map (lambda ((fx sexp)) (tagcase fx (lst (ys f3 l3 p3) (if (i64= (size ys) 2) (placed-marks v (second ys) #f) nil)) (else other nil)))
+                                                       (cdr xs)))))
+                            ((and (string=? h "cons") (i64= (size xs) 3))
+                             (onto (made) (onto (placed-marks v (second xs) #f) (placed-marks v (third xs) #f))))
+                            ((and (string=? h "if") (i64= (size xs) 4)) (onto (placed-marks v (third xs) tail) (placed-marks v (fourth xs) tail)))
+                            ((string=? h "cond")
+                             (concat (map (lambda ((c sexp))
+                                            (tagcase c
+                                              (lst (ys f3 l3 p3)
+                                                (if (or (i64< (size ys) 2) (sym-is? (second ys) "=>")) (kept) (placed-marks v (last ys) tail)))
+                                              (else other (kept))))
+                                          (cdr xs))))
+                            ((or (string=? h "let") (string=? h "let*") (string=? h "letrec"))
+                             ;; A named `let` is a call, which builds nothing here.
+                             (if (or (i64< (size xs) 3) (tagcase (second xs) (sym (n f3 p3) #t) (else other #f)))
+                                 (kept)
+                                 (placed-marks v (last xs) tail)))
+                            ((and (string=? h "begin") (i64>= (size xs) 2)) (placed-marks v (last xs) tail))
+                            ((and (string=? h "the") (i64= (size xs) 3)) (placed-marks v (third xs) tail))
+                            ((string=? h "tagcase")
+                             (concat (map (lambda ((arm sexp))
+                                            (tagcase arm
+                                              (lst (ys f3 l3 p3) (if (i64< (size ys) 3) (kept) (placed-marks v (last ys) tail)))
+                                              (else other (kept))))
+                                          (cdr (cdr xs)))))
+                            ;; Made in a place already, by a `placing-in` inside.
+                            ((string=? h "placing-in") nil)
+                            (else (kept))))))
+              (else other (kept)))))))
+    (define placed-kind (subr kfx (cv sexp) string)
+      (lambda (v e)
+        "`placed` (a value), `field`, or none: what `placing-in` marked `e`."
+        (let ((b (scope-bind (placed-key e) v)))
+          (if (null? b)
+              ""
+              (tagcase (car b)
+                (bind (n sc w) (tagcase sc (scheme (tv t) (tagcase t (ty-int () "placed") (ty-bool () "field") (else other ""))))))))))
+    (define at-name? (subr kfx (sexp) bool)
+      (lambda (e) (tagcase e (sym (n f p) (and (i64> (string-length-i64 n) 1) (char=? (string-ref-i64 n 0) #\@))) (else other #f))))
+
     "A module value made (C170): the scope its items have made so far, its
      items' types (newest first), the effect of making it, the state."
     (define-datatype mres (mres cv tys strings st))
@@ -2342,7 +2412,7 @@
             (ty-list (e r) (onto (regions-in v s r seen) (regions-in v s e seen)))
             (ty-ref (e r) (onto (regions-in v s r seen) (regions-in v s e seen)))
             (ty-flat (e r) (onto (regions-in v s r seen) (regions-in v s e seen)))
-            (ty-shape (p ls ts) (concat (map (lambda ((x ty)) (regions-in v s x seen)) ts)))
+            (ty-shape (p ls ts p-r) (concat (map (lambda ((x ty)) (regions-in v s x seen)) (cons p-r ts))))
             (ty-proc (es ps r) (onto (atoms-regions s es) (concat (map (lambda ((x ty)) (regions-in v s x seen)) (cons r ps)))))
             (ty-tag (a h es r) (onto (atoms-regions s es) (onto (regions-in v s r seen) (onto (regions-in v s a seen) (regions-in v s h seen)))))
             (ty-data (d args)
@@ -3014,7 +3084,7 @@
             (ty-var (m) (or (not (string=? m n)) positive))
             (ty-list (e r) (if (frozen-region? s r) (stands-safe? s e n positive) (not (ty-names? (walk s e) n))))
             (ty-proc (es ps r) (and (not (any? (lambda ((p ty)) (ty-names? (walk s p) n)) ps)) (stands-safe? s r n positive)))
-            (ty-shape (p ls ts) (all-safe? s ts n positive))
+            (ty-shape (p ls ts p-r) (all-safe? s ts n positive))
             (else other (not (ty-names? other n))))))
       (all-safe? (subr kfx (st tys string bool) bool)
         (lambda (s ts n positive) (or (null? ts) (and (stands-safe? s (car ts) n positive) (all-safe? s (cdr ts) n positive)))))
@@ -3035,13 +3105,13 @@
       (evidence-covered (subr kfx (st ty) strings)
         (lambda (s g)
           "The variables `(given …)`'s product has evidence of, in its order."
-          (tagcase (walk s g) (ty-shape (p ls ts) (map (lambda ((t ty)) (evidence-of s t)) ts)) (else other nil))))
+          (tagcase (walk s g) (ty-shape (p ls ts p-r) (map (lambda ((t ty)) (evidence-of s t)) ts)) (else other nil))))
 
       (evidence-bounds (subr kfx (st ty) strings)
         (lambda (s g)
           "The variables `(given …)` has a bound of (C308), not exact evidence."
           (tagcase (walk s g)
-            (ty-shape (p ls ts)
+            (ty-shape (p ls ts p-r)
               (concat (map (lambda ((t ty))
                              (tagcase (walk s t)
                                (ty-data (d as) (if (or (string=? d "%effectbound") (string=? d "%typebound")) (the strings (list (evidence-of s t))) nil))
@@ -3100,7 +3170,7 @@
                                    (tuple (string-append "(7 " (string-append (car ds) (string-append " (10 " (string-append (i64->string n) "))"))))
                                           (string-append "(list " (string-append (car ps) ")")))))
                     (no "mutable")))
-              (ty-shape (product ls ts)
+              (ty-shape (product ls ts product-r)
                 (data-within v s inside "#" t #f (lambda ((ins strings)) (data-walk-each v s ts ins))
                              (lambda ((n i64) (ds strings) (ps strings))
                                (if product
@@ -3161,7 +3231,7 @@
                                  (let ((vs2 (data-variants (data-sorted-variants vs nil) ps args)))
                                    (data-within v s inside key t #f
                                                 (lambda ((ins strings))
-                                                  (data-walk-each v s (map (lambda ((x variant)) (tagcase x (variant (c fs) (ty-shape #t (data-numbers 1 (size fs) nil) fs)))) vs2) ins))
+                                                  (data-walk-each v s (map (lambda ((x variant)) (tagcase x (variant (c fs) (ty-shape #t (data-numbers 1 (size fs) nil) fs (heap-data))))) vs2) ins))
                                                 (lambda ((nn i64) (ds strings) (ps2 strings))
                                                   (let ((cs (map (lambda ((x variant)) (tagcase x (variant (c fs) c))) vs2)))
                                                     (tuple (string-append "(6" (string-append (data-labeled cs ds "") ")"))
@@ -3350,9 +3420,11 @@
                                            (res (ty-shape #f (list "ok" "failed")
                                                           (list (if session
                                                                     (ty-shape #f (list "expression" "definition")
-                                                                              (list (ty-proc es nil r) (ty-data "%pending" (list (ty-proc es nil (ty-unit)) sr))))
+                                                                              (list (ty-proc es nil r) (ty-data "%pending" (list (ty-proc es nil (ty-unit)) sr)))
+                                                                              (heap-data))
                                                                     (ty-proc es nil r))
-                                                                (parse-type v (cv-tvars v) (sym "stage-failure" "" 0))))
+                                                                (parse-type v (cv-tvars v) (sym "stage-failure" "" 0)))
+                                                          (heap-data))
                                                 (effs-union (if session (list "stage" "spin" (string-append "read:" (region-string s sr))) (list "stage" "spin"))
                                                             (effs-union mes (effs-union ces ges)))
                                                 ;; What the code is checked as, `(subr pure (M) (subr E () R))`,
@@ -3469,6 +3541,10 @@
       (synth-form (subr kfx (cv st sexp string sexps) res)
         (lambda (v s e h xs)
           (cond ((keyword-name? h) (synth v s (keyword-constructed e)))
+                ((and (or (string=? h "sum") (string=? h "product") (string=? h "cons")) (not (string=? (placed-kind v e) "")))
+                 (placed-form v s e h nil))
+                ((and (string=? h "placing-in") (null? (scope-bind h v))) (placing-in-form v s xs nil))
+                ((and (string=? h "place-of") (null? (scope-bind h v))) (place-of-form v s xs))
                 ((string=? h "spawn") (spawn-form v s xs nil))
                 ((string=? h "spawn-monitored") (spawn-monitored-form v s xs nil))
                 ((string=? h "self") (self-form v s xs))
@@ -3602,7 +3678,7 @@
                      (refuse v "(sum tag e)")
                      (tagcase (synth v s (second xs))
                        (res (t es s)
-                         (res (ty-shape #f (list (label-of (car xs))) (list t)) es s)))))
+                         (res (ty-shape #f (list (label-of (car xs))) (list t) (heap-data)) es s)))))
                 ((string=? h "extract")
                  (if (not (i64= (size xs) 2))
                      (refuse v "(extract e label)")
@@ -3612,7 +3688,7 @@
                            (ty-data (d args)
                              (let ((flat (if (string=? d "%blobref") (walk s (car (cdr args))) (ty-unit))))
                                (tagcase flat
-                                 (ty-shape (p ls ts)
+                                 (ty-shape (p ls ts p-r)
                                    (if (string-member? (label-of (second xs)) ls)
                                        (res (ty-data "%blobref" (list (car args) (member-type (label-of (second xs)) ls ts))) es
                                             (note-fact (note-fact (note-types s (cv-file v) (cv-pos v) "blob-owner" (list (car args))) (cv-file v) (cv-pos v)
@@ -3621,9 +3697,9 @@
                                                        (string-append "blob-offset " (i64->string (field-offset ls ts (label-of (second xs)))))))
                                        (refuse v (string-append "no field " (string-append (label-of (second xs)) (string-append " in a " (show-ty s t)))))))
                                  (else other (refuse v (string-append "an extract from a " (string-append (show-ty s t) ", no product")))))))
-                           (ty-shape (p ls ts)
+                           (ty-shape (p ls ts p-r)
                              (if (and p (string-member? (label-of (second xs)) ls))
-                                 (res (member-type (label-of (second xs)) ls ts) es
+                                 (res (member-type (label-of (second xs)) ls ts) (effs-union (shape-read s p-r) es)
                                       (note-fact s (cv-file v) (cv-pos v)
                                                  (string-append "extract-index " (i64->string (index-of (label-of (second xs)) ls 0)))))
                                  (refuse v (string-append "no field " (string-append (label-of (second xs)) (string-append " in a " (show-ty s t)))))))
@@ -3668,6 +3744,10 @@
       (check-form (subr kfx (cv st sexp string sexps ty) res)
         (lambda (v s e h xs expected)
           (cond ((keyword-name? h) (check v s (keyword-constructed e) expected))
+                ((and (or (string=? h "sum") (string=? h "product") (string=? h "cons")) (not (string=? (placed-kind v e) "")))
+                 (placed-form v s e h (list expected)))
+                ((and (string=? h "placing-in") (null? (scope-bind h v))) (placing-in-form v s xs (list expected)))
+                ((and (string=? h "place-of") (null? (scope-bind h v))) (check-by-synth v s e expected))
                 ((string=? h "spawn") (spawn-form v s xs (list expected)))
                 ((string=? h "spawn-monitored") (spawn-monitored-form v s xs (list expected)))
                 ((or (string=? h "self") (string=? h "race") (string=? h "attempt") (string=? h "attempt-within") (string=? h "%stage") (string=? h "%session-check") (string=? h "reify-effect") (string=? h "reify-type") (string=? h "reify-region") (string=? h "identity-of") (string=? h "data->bytes") (string=? h "bytes->data") (and (string=? h "convention") (null? (scope-bind h v)))) (check-by-synth v s e expected))
@@ -3975,7 +4055,7 @@
                                               (instantiate-variants (family-of v d) args (variants-of v d))
                                               expected)
                                     es))))
-                       (ty-shape (p ls ts)
+                       (ty-shape (p ls ts p-r)
                          (if p
                              (refuse v (string-append "tagcase of a " (string-append (show-ty s t) ", no sum")))
                              (let* ((in-allof (not (null? (scope-bind "%allof" v))))
@@ -3988,7 +4068,7 @@
                                (with-effs (tag-arms v (note-fact (note-fact s (cv-file v) (cv-pos v) (string-append "tagcase-sum " (words-of ls)))
                                                                  (cv-file v) (cv-pos v) (string-append "tagcase-sum-type " (show-sexp (ty-sexp v s (zonk s t)))))
                                                     (walk s t) (map sum-arm arms) (sum-variants v ls ts (unholed arms)) expected)
-                                          es))))
+                                          (effs-union (shape-read s p-r) es)))))
                        (else other (refuse v (string-append "tagcase of a " (string-append (show-ty s t) ", no datatype")))))))))))
 
       (arm-live? (subr kfx (cv strings sexp) bool)
@@ -4017,7 +4097,7 @@
                  (ls (map (lambda ((f sexps)) (label-of (car f))) fs))
                  (want (if (null? expected) nil
                            (tagcase (walk-mu s (car expected))
-                             (ty-shape (p ms us) (if (and p (strings=? ls ms)) us nil))
+                             (ty-shape (p ms us p-r) (if (and p (strings=? ls ms)) us nil))
                              (else other nil)))))
             (cond ((any? (lambda ((f sexps)) (or (not (i64= (size f) 2)) (string=? (label-of (car f)) ""))) fs)
                    (refuse v "a product's fields are each (label value)"))
@@ -4031,8 +4111,8 @@
                 (tagcase (product-values v s (map second fs) want)
                   (res (t es s)
                     (tagcase t
-                      (ty-shape (p ms us)
-                        (let ((r (res (ty-shape #t ls us) es s)))
+                      (ty-shape (p ms us p-r)
+                        (let ((r (res (ty-shape #t ls us (heap-data)) es s)))
                           (if (null? expected) r (tagcase r (res (t2 es2 s2) (res t2 es2 (fits v s2 t2 (car expected))))))))
                       (else other (refuse v "a product"))))))))))
 
@@ -4041,21 +4121,119 @@
           "Values, each checked against its type in `want` if there is one;
            their types as a sum of no tags, a carrier."
           (if (null? es)
-              (res (ty-shape #t nil nil) nil s)
+              (res (ty-shape #t nil nil (heap-data)) nil s)
               (tagcase (if (null? want) (synth v s (car es)) (check v s (car es) (car want)))
                 (res (t es0 s)
                   (tagcase (product-values v s (cdr es) (if (null? want) nil (cdr want)))
                     (res (rest es1 s)
                       (tagcase rest
-                        (ty-shape (p ls ts) (res (ty-shape #t ls (cons t ts)) (effs-union es0 es1) s))
+                        (ty-shape (p ls ts p-r) (res (ty-shape #t ls (cons t ts) p-r) (effs-union es0 es1) s))
                         (else other (res rest es1 s))))))))))
 
+      (placing-in-form (subr kfx (cv st sexps tys) res)
+        (lambda (v s xs expected)
+          "`(placing-in p e)` (Fixpt's e8ceea8f, C764): `p` a place, or a region
+           constant, short for `(place-of @c)` (b3d189d8); `e` checked with
+           `%placing-in` bound to it and its constructions marked
+           (`placed-marks`), which `placed-form` checks; noted `placing-in`
+           for the compilers, which bind `%placing-in` as a `let` would."
+          (if (not (i64= (size xs) 2))
+              (refuse v "`(placing-in place expression)`")
+              (let ((pe (if (at-name? (car xs)) (lst (list (sym "place-of" (datum-file (car xs)) (datum-pos (car xs))) (car xs)) (datum-file (car xs)) 0 (datum-pos (car xs))) (car xs))))
+                (tagcase (synth v s pe)
+                  (res (pt es0 s0)
+                    (if (not (place-region s0 pt))
+                        (refuse v (string-append "a place is expected here, and this is a " (show-ty s0 pt)))
+                        (let ((v2 (with-binds v (cons (local v "%placing-in" (walk s0 pt)) (placed-marks v (second xs) #t)))))
+                          (tagcase (if (null? expected) (synth v2 s0 (second xs)) (check v2 s0 (second xs) (car expected)))
+                            (res (t es s1) (res t (effs-union es0 es) (note-fact s1 (cv-file v) (cv-pos v) "placing-in"))))))))))))
+      (place-of-form (subr kfx (cv st sexps) res)
+        (lambda (v s xs)
+          "`(place-of @c)` (Fixpt's b3d189d8, C764): region constant `@c`'s
+           place, a `(place @c)`, pure; the heap's at run time in Fixpt, a
+           space of its own in kayak's heap."
+          (cond ((not (i64= (size xs) 1)) (refuse v "`(place-of @name)`"))
+                ((not (at-name? (car xs)))
+                 (refuse v "`place-of` takes a region constant, `@name`; a place variable is its place's value already"))
+                (else (res (ty-data "%place" (list (ty-rconst (sym-name (car xs))))) nil s)))))
+      (placed-form (subr kfx (cv st sexp string tys) res)
+        (lambda (v s e h expected)
+          "A sum, product or `cons` that `placing-in` builds (`placed-marks`), as
+           Fixpt's `synth_placed` and `synth_placed_pair` (C764): at `(acyclic
+           p)` for a place `p`, the heap's for a constant's; its allocation
+           `(alloc p)`; noted `placed` for the compilers. A field whose type is
+           the heap's is built in the heap, as its type says."
+          (let* ((kind (placed-kind v e))
+                 (v2 (with-binds v (list (local v (placed-key e) (ty-void)))))
+                 (g (tagcase (walk s (bound-type v "%placing-in")) (ty-data (d args) (car args)) (else other (heap-data))))
+                 (gv (tagcase (walk s g) (ty-var (n) n) (else other "")))
+                 (at (if (string=? gv "") (heap-data) (ty-data "%frozen" (list (ty-rconst "acyclic") g))))
+                 (allocs (list (string-append "alloc:" (region-string s g))))
+                 (want (if (null? expected) nil
+                           (tagcase (named-seen s (car expected)) (ty-shape (p ls ts p-r) (the tys (list (named-seen s (car expected))))) (else other nil)))))
+            (cond ((string=? h "cons") (placed-pair v2 s e expected g gv allocs))
+                  ((and (string=? kind "field") (not (null? want)) (ty-same? (zonk s (shape-region (car want))) (heap-data)))
+                   (check v2 s e (car expected)))
+                  (else
+                   (tagcase (if (null? want) (synth v2 s e) (check v2 s e (car want)))
+                     (res (t es s1)
+                       (tagcase (named-seen s1 (if (null? want) t (car want)))
+                         (ty-shape (p ls ts p-r)
+                           (let ((made (ty-shape p ls ts at)))
+                             (res made (effs-union allocs es)
+                                  (note-fact (if (null? expected) s1 (fits v s1 made (car expected))) (datum-file e) (datum-pos e) "placed"))))
+                         (else other (refuse v (string-append "a sum or a product is expected here, and this is a " (show-ty s1 t))))))))))))
+      (placed-pair (subr kfx (cv st sexp tys ty string strings) res)
+        (lambda (v s e expected g gv allocs)
+          "A `cons` `placing-in` builds (Fixpt's 81b50638, `synth_placed_pair`):
+           typed as `cons` is; made in place `p` where its region is `p`'s, `p`
+           or `(acyclic p)`; with nothing said, retyped at `(acyclic p)`. At a
+           constant's place, whose data is the heap's, one at the heap's
+           `acyclic` is placed too: kayak keeps a constant's data in a space of
+           its own (C764). Else in the heap, as its type says."
+          (tagcase (if (null? expected) (synth v s e) (check v s e (car expected)))
+            (res (t es s1)
+              (let* ((tw (walk s1 t))
+                     (pr (tagcase tw (ty-list (el r) (walk s1 r)) (ty-data (d args) (if (and (string=? d "%pairof") (i64= (size args) 3)) (walk s1 (car (cdr (cdr args)))) (ty-unit))) (else other (ty-unit))))
+                     (own (and (not (string=? gv ""))
+                               (tagcase pr
+                                 (ty-var (n) (string=? n gv))
+                                 (ty-data (d args) (and (string=? d "%frozen") (i64= (size args) 2) (tagcase (walk s1 (car (cdr args))) (ty-var (n) (string=? n gv)) (else other #f))))
+                                 (else other #f))))
+                     (heap-said (tagcase pr (ty-rconst (n) (string=? n "acyclic")) (ty-meta (k) #t) (else other #f)))
+                     (std-cons (std-prim? v "cons")))
+                (cond ((not std-cons) (res t es s1))
+                      ;; `cons`'s own allocation at its frozen region is the place's.
+                      (own (res t (effs-union allocs (filter (lambda ((a string)) (not (string=? a (string-append "alloc:" (region-string s1 pr))))) es))
+                                (note-fact s1 (datum-file e) (datum-pos e) "placed")))
+                      ((and heap-said (null? expected) (not (string=? gv "")))
+                       (let ((r (ty-data "%frozen" (list (ty-rconst "acyclic") g))))
+                         (tagcase pr
+                           ;; Not solved yet: solved so, as the pairs it is joined to are.
+                           (ty-meta (k) (res t (effs-union allocs es) (note-fact (solve s1 k r) (datum-file e) (datum-pos e) "placed")))
+                           (else other
+                             (res (tagcase tw (ty-list (el r0) (ty-list el r)) (ty-data (d args) (ty-data d (list (car args) (car (cdr args)) r))) (else other tw))
+                                  (effs-union allocs es)
+                                  ;; A list its tail is whose region nothing said, `nil`'s: the
+                                  ;; pair's, as Fixpt's `NList` has one region.
+                                  (note-fact (tagcase tw
+                                               (ty-data (d args)
+                                                 (if (i64= (size args) 3)
+                                                     (tagcase (walk s1 (car (cdr args)))
+                                                       (ty-list (el2 r2) (tagcase (walk s1 r2) (ty-meta (k) (solve s1 k r)) (else other s1)))
+                                                       (else other s1))
+                                                     s1))
+                                               (else other s1))
+                                             (datum-file e) (datum-pos e) "placed"))))))
+                      ((and heap-said (string=? gv ""))
+                       (res t (effs-union allocs es) (note-fact s1 (datum-file e) (datum-pos e) "placed")))
+                      (else (res t es s1))))))))
       (sum-form (subr kfx (cv st sexps ty) res)
         (lambda (v s xs expected)
           "`(sum tag e)`, where a sum with that tag is expected: its type known
            whole, which the emitter is told, for Rust's sake."
           (tagcase (walk-mu s expected)
-            (ty-shape (p ls ts)
+            (ty-shape (p ls ts p-r)
               (if (and (not p) (not (null? xs)) (draft-hole? (car xs)))
                   (refuse-named v s (string-append "the hole: a tag, then its value: " (words-joined (tags-wanted s ls ts) ", ")))
               (let ((tag (label-of (car xs))))
@@ -4289,18 +4467,19 @@
                   (res (if (null? expected) (ty-void) (car expected)) nil s)
                   (refuse v (string-append "a tagcase of a " (string-append (show-ty s whole) " with no else, and no arm for each tag"))))
               (if (draft-hole? (car tagged))
-                  (refuse-named v s (string-append "the hole: " (arms-wanted s vs (tagcase whole (ty-shape (p ls ts) "name") (else other "(name …)")))))
+                  (refuse-named v s (string-append "the hole: " (arms-wanted s vs (tagcase whole (ty-shape (p ls ts p-r) "name") (else other "(name …)")))))
               (let* ((arm (items (car tagged)))
                      (tag (tag-of v (car arm))))
                 (if (string=? tag "else")
                     (if (null? (cdr tagged))
-                        (let* ((sum-whole (tagcase (walk s whole) (ty-shape (p ls ts) (and (not p) (i64< (size vs) (size ls)) (not (null? vs)))) (else other #f)))
+                        (let* ((sum-whole (tagcase (walk s whole) (ty-shape (p ls ts p-r) (and (not p) (i64< (size vs) (size ls)) (not (null? vs)))) (else other #f)))
                                (seen (if sum-whole
                                          ;; A sum's `else` sees only the tags not named
                                          ;; (Fixpt's fx26.md; C183), the same sum in
                                          ;; KFX's Rust, whatever its tags (C409).
                                          (ty-shape #f (map (lambda ((x variant)) (tagcase x (variant (tag fields) tag))) vs)
-                                                   (map (lambda ((x variant)) (tagcase x (variant (tag fields) (if (null? fields) (ty-unit) (car fields))))) vs))
+                                                   (map (lambda ((x variant)) (tagcase x (variant (tag fields) (if (null? fields) (ty-unit) (car fields))))) vs)
+                                                   (shape-region (walk s whole)))
                                          whole)))
                           (body (with-binds v (list (local v (name-of v (second arm)) seen))) s (cdr (cdr arm)) expected))
                         (refuse v "a tagcase's else is its last arm"))
@@ -4538,7 +4717,7 @@
               (ty-list (e g) (writes-region? s e r))
               (ty-ref (e g) (writes-region? s e r))
               (ty-data (d args) (any? (lambda ((a ty)) (writes-region? s a r)) args))
-              (ty-shape (p ls ts) (any? (lambda ((a ty)) (writes-region? s a r)) ts))
+              (ty-shape (p ls ts p-r) (any? (lambda ((a ty)) (writes-region? s a r)) ts))
               (else other #f))))
 
       (letrena-form (subr kfx (cv st sexps tys) res)
@@ -4598,6 +4777,9 @@
         (lambda (v s e)
           "The region of the place `e` names, given to an allocator."
           (let ((found (tagcase e (sym (n f p) (scope-bind n v)) (else other nil))))
+            (if (and (head-is? e "place-of") (i64= (size (items e)) 2) (at-name? (second (items e))))
+                ;; A region constant's place (C764).
+                (ty-rconst (sym-name (second (items e))))
             (if (null? found)
                 (refuse v "an allocator's place is a letrena's name")
                 (tagcase (car found)
@@ -4606,7 +4788,7 @@
                       (scheme (tv t)
                         (tagcase (walk s t)
                           (ty-data (d args) (if (string=? d "%place") (car args) (refuse v (string-append n " is no place"))))
-                          (else other (refuse v (string-append n " is no place"))))))))))))
+                          (else other (refuse v (string-append n " is no place")))))))))))))
 
       (frozen-in-place (subr kfx (cv st ty tys) ty)
         (lambda (v s place expected)
@@ -5566,7 +5748,7 @@
                        (let* ((vs (map items (cdr (cdr xs))))
                               (tags (map (lambda ((x sexps)) (sym-name (car x))) vs))
                               (fields (map (lambda ((x sexps)) (map (lambda ((t sexp)) (parse-type v tv t)) (cdr x))) vs))
-                              (sum (ty-shape #f tags (map (lambda ((fs2 tys)) (ty-shape #t (counting-labels 1 (size fs2)) fs2)) fields))))
+                              (sum (ty-shape #f tags (map (lambda ((fs2 tys)) (ty-shape #t (counting-labels 1 (size fs2)) fs2 (heap-data))) fields) (heap-data))))
                          (if (any? (lambda ((x sexps)) (any? (lambda ((t sexp)) (sexp-mentions? t n)) (cdr x))) vs)
                              (refuse v "a recursive datatype in a module value, which kayak's checker has not yet (C170)")
                              (more (with-binds (with-type-binds v (list (type-bind n sum)) nil)
@@ -6443,7 +6625,7 @@
               (ty-int () "") (ty-nat () "") (ty-i64 () "") (ty-f64 () "") (ty-char () "") (ty-bool () "") (ty-string () "") (ty-unit () "")
               (ty-var (n) (if (has-prefix? n "^data^") "" "a type that could be anything"))
               (ty-list (e r) (if (frozen? r) (not-data v s e seen) "a list that can be written"))
-              (ty-shape (p ls ts) (or-else-all v s ts seen))
+              (ty-shape (p ls ts p-r) (or-else-all v s ts seen))
               (ty-proc (es ps r) "a procedure")
               (ty-ref (e r) "a reference, which can be written")
               (ty-data (d args)
@@ -7101,8 +7283,12 @@
            (C188; Fixpt's bounds from both sides, `bidirectional/bounds.fx`):
            solved first to the union, an invariant argument (an array of an
            `int`) would not fit."
-          (and (tagcase (walk s r) (ty-meta (k) #t) (else other #f))
-               (tagcase (walk s e) (ty-data (d args) (string=? d "%union")) (else other #f)))))
+          (or (and (tagcase (walk s r) (ty-meta (k) #t) (else other #f))
+                   (tagcase (walk s e) (ty-data (d args) (string=? d "%union")) (else other #f)))
+              ;; Frozen data at a place not solved yet (C764): its arguments say
+              ;; the place, as Fixpt's (b3d189d8); what is expected, the heap's
+              ;; data, does not.
+              (frozen-meta-in? s r))))
 
       (noted-lambda (subr kfx (cv st strings) st)
         (lambda (v s es)

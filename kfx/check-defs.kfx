@@ -560,7 +560,7 @@
           (ty-list (e r) (if (frozen-region? (st nil 0 nil nil) r) (polarities v e x pol) (inv e)))
           (ty-ref (e r) (inv e))
           (ty-flat (e r) (inv e))
-          (ty-shape (p ls ts) (concat (map (lambda ((u ty)) (polarities v u x pol)) ts)))
+          (ty-shape (p ls ts p-r) (concat (map (lambda ((u ty)) (polarities v u x pol)) ts)))
           (ty-proc (es ps r) (onto (polarities v r x pol) (concat (map (lambda ((u ty)) (polarities v u x flip)) ps))))
           (ty-data (d args)
             (cond ((string=? d "%union") (concat (map (lambda ((u ty)) (polarities v u x pol)) args)))
@@ -677,7 +677,7 @@
         (ty-list (e r) (held-knot group e))
         (ty-ref (e r) (held-knot group e))
         (ty-flat (e r) (held-knot group e))
-        (ty-shape (p ls ts) (held-knot-first group ts))
+        (ty-shape (p ls ts p-r) (held-knot-first group ts))
         (ty-data (d args) (held-knot-first group args))
         (else other nil))))
   (held-knot-first (subr kfx (strings tys) tys)
@@ -1378,7 +1378,7 @@
                  (if (not (strings=? (proof-place v (car xs)) at))
                      (no "a proof takes apart only what was given here")
                      (tagcase view
-                       (ty-shape (q ls ts)
+                       (ty-shape (q ls ts q-r)
                          (if q
                              (no "what is given here is not a sum")
                              (begin
@@ -1395,7 +1395,7 @@
                        (else other (no "what is given here is not a sum"))))))
               ((head-is? x "product")
                (tagcase (generative-rep v t)
-                 (ty-shape (q ls ts)
+                 (ty-shape (q ls ts q-r)
                    (let ((gs (map items (cdr (items x)))))
                      (if (or (not q) (not (strings=? (map (lambda ((g sexps)) (label-of (car g))) gs) ls)))
                          (no "a product is rebuilt with its fields, in order")
@@ -1434,7 +1434,7 @@
                        (sym (n f q) (proof-rebuilt v inner (list n) vt #t p))
                        (else other
                          (tagcase (generative-rep v vt)
-                           (ty-shape (q2 fls fts)
+                           (ty-shape (q2 fls fts q2-r)
                              (let* ((in2 (lemma-stripped v inner)) (gs (if (head-is? in2 "product") (map items (cdr (items in2))) nil)))
                                (if (or (not q2) (not (head-is? in2 "product")) (not (i64= (size gs) (size fls))) (not (i64= (size binds) (size fls)))
                                        (not (strings=? (map (lambda ((g sexps)) (label-of (car g))) gs) fls)))

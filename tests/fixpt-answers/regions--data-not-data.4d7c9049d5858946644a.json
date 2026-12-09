@@ -1,0 +1,23 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"data-not-data.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+""
+],
+"err": [
+"fixpt: the FX-26 front end: <programs>/regions/data-not-data.fx:4:33: `placing-in` makes in its place the sums, products and pairs it builds, and this value is not built here: build it here, or pass the place to what builds it",
+""
+],
+"by": [
+"x86_64-linux@81b5063822f5a97b61ea215f5087344a80a948bd"
+]
+}
+]
+}

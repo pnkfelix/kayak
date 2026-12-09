@@ -208,6 +208,24 @@ pub mod restrictions {
                     // Data: its names name nothing (C429: the macros' kernel's table quotes
                     // `oneshot`, a form's word).
                     return ();
+                } else if (sym_is_p(car(xs), str_lit!("placing-in")) && i64_eq(size(xs), 3i64)) {
+                    if ({
+                        let tagcase_ = second(xs);
+                        if Sexp::__is_Sym(tagcase_) {
+                            let (n, f2, p2,) = Sexp::__Sym(tagcase_);
+                            has_prefix_p(n, str_lit!("@"))
+                        } else {
+                            let other = tagcase_;
+                            false
+                        }
+                    } || (head_is_p(second(xs), str_lit!("place-of")) && i64_eq(size(items_of(second(xs))), 2i64))) {
+                        (e, file, line) = (third(xs), f, l);
+                        continue;
+                    } else {
+                        return match restriction_refused(f, l, str_lit!("`placing-in` at a place variable, data frozen into a place, FX-26's, which KFX has not yet (C764)")) {};
+                    }
+                } else if sym_is_p(car(xs), str_lit!("place-of")) {
+                    return match restriction_refused(f, l, str_lit!("`place-of` but as `placing-in`'s place, FX-26's, which KFX has not yet (C764)")) {};
                 } else if (sym_is_p(car(xs), str_lit!("define-generative")) && i64_gt(size(xs), 3i64)) {
                     // Its conversions' names, `#:seal mk #:unseal get` (C428): keywords
                     // KFX reads there, as names, not values.

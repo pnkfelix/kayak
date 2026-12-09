@@ -1,0 +1,25 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"placing-in-pair-fields.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"add-up : (poly ((r region)) (subr (maxeff (read r) (read @globals) spin) ((listof int r)) int)) ! pure",
+"f : (subr (maxeff (read @globals) spin) (int) (listof int acyclic)) ! pure",
+"((44 3 1) (47 3 4)) : (listof (listof int acyclic) acyclic) ! (maxeff (read @globals) spin)",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@81b5063822f5a97b61ea215f5087344a80a948bd"
+]
+}
+]
+}

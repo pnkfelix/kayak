@@ -35,7 +35,7 @@ pub enum Ty {
     TyRconst(Str),
     TyTag(kayak_rt::data::DataAt<'static, Ty>, kayak_rt::data::DataAt<'static, Ty>, Strings, kayak_rt::data::DataAt<'static, Ty>),
     TyProc(Strings, List<kayak_rt::data::DataAt<'static, Ty>>, kayak_rt::data::DataAt<'static, Ty>),
-    TyShape(bool, Strings, List<kayak_rt::data::DataAt<'static, Ty>>),
+    TyShape(bool, Strings, List<kayak_rt::data::DataAt<'static, Ty>>, kayak_rt::data::DataAt<'static, Ty>),
     TyVar(Str),
     TyMeta(i64),
 }
@@ -361,7 +361,7 @@ impl Ty {
 }
 
 impl kayak_rt::data::Variant<2> for Ty {
-    type Fields = (bool, Strings, List<kayak_rt::data::DataAt<'static, Ty>>,);
+    type Fields = (bool, Strings, List<kayak_rt::data::DataAt<'static, Ty>>, kayak_rt::data::DataAt<'static, Ty>,);
     #[inline(always)]
     fn tag() -> &'static kayak_rt::SymObj {
         kayak_rt::tag_lit!("ty-shape")
@@ -472,8 +472,8 @@ impl kayak_rt::data::Datatype for Ty {
             let (f0, f1, f2,) = w.fields::<3>();
             Self::TyProc(f0, f1, f2)
         } else if w.is::<2>() {
-            let (f0, f1, f2,) = w.fields::<2>();
-            Self::TyShape(f0, f1, f2)
+            let (f0, f1, f2, f3,) = w.fields::<2>();
+            Self::TyShape(f0, f1, f2, f3)
         } else if w.is::<1>() {
             let (f0,) = w.fields::<1>();
             Self::TyVar(f0)
@@ -594,8 +594,8 @@ pub fn ty_proc(f0: Strings, f1: List<kayak_rt::data::DataAt<'static, Ty>>, f2: k
     kayak_rt::data::data_heap::<Ty, 3>((f0, f1, f2,))
 }
 
-pub fn ty_shape(f0: bool, f1: Strings, f2: List<kayak_rt::data::DataAt<'static, Ty>>) -> kayak_rt::data::DataAt<'static, Ty> {
-    kayak_rt::data::data_heap::<Ty, 2>((f0, f1, f2,))
+pub fn ty_shape(f0: bool, f1: Strings, f2: List<kayak_rt::data::DataAt<'static, Ty>>, f3: kayak_rt::data::DataAt<'static, Ty>) -> kayak_rt::data::DataAt<'static, Ty> {
+    kayak_rt::data::data_heap::<Ty, 2>((f0, f1, f2, f3,))
 }
 
 pub fn ty_var(f0: Str) -> kayak_rt::data::DataAt<'static, Ty> {
@@ -1852,7 +1852,7 @@ pub fn ty_names_p(mut t: kayak_rt::data::DataAt<'static, Ty>, mut n: Str) -> boo
                 ty_names_p(p, n)
             })), ps));
         } else if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
             return any_p(kayak_rt::as_proc(kayak_rt::closure1s((n,), |(n,), x: kayak_rt::data::DataAt<'static, Ty>| {
                 ty_names_p(x, n)
             })), ts);
@@ -2418,7 +2418,16 @@ pub fn region_name(v: kayak_rt::data::DataAt<'static, Cv>, tvars: Strings, r: ka
             n
         } else if Sexp::__is_Lst(tagcase_) {
             let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
-            if (i64_eq(size(xs), 2i64) && (sym_is_p(car(xs), str_lit!("const")) || sym_is_p(car(xs), str_lit!("acyclic"))) && sym_is_p(second(xs), str_lit!("heap"))) {
+            if (i64_eq(size(xs), 2i64) && (sym_is_p(car(xs), str_lit!("const")) || sym_is_p(car(xs), str_lit!("acyclic"))) && (sym_is_p(second(xs), str_lit!("heap")) || {
+                let tagcase_ = second(xs);
+                if Sexp::__is_Sym(tagcase_) {
+                    let (n, f2, p2,) = Sexp::__Sym(tagcase_);
+                    (i64_gt(string_length_i64(n), 0i64) && char_eq_p(string_ref_i64(n, 0i64), '@'))
+                } else {
+                    let other = tagcase_;
+                    false
+                }
+            })) {
                 sym_name(car(xs))
             } else if (i64_eq(size(xs), 2i64) && (sym_is_p(car(xs), str_lit!("const")) || sym_is_p(car(xs), str_lit!("acyclic")))) {
                 // Frozen into a place (C206): `(acyclic 'p)`.
@@ -2469,6 +2478,75 @@ pub fn parse_region(v: kayak_rt::data::DataAt<'static, Cv>, tvars: Strings, r: k
         ty_var(name)
     } else {
         ty_rconst(name)
+    }
+}
+
+// A `sumof`'s or `productof`'s parts but a last `#:at R`, and that `R`, as a list
+// of one (C764).
+pub fn shape_at_p(ps: Sexps) -> bool {
+    (not(null_p(ps)) && not(null_p(cdr(ps))) && null_p(cdr(cdr(ps))) && sym_is_p(car(ps), str_lit!("#:at")))
+}
+
+#[inline]
+pub fn shape_fields_written(ps: Sexps) -> Sexps {
+    if null_p(ps) {
+        nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+    } else if shape_at_p(ps) {
+        nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+    } else {
+        kayak_rt::heap_cons(car(ps), shape_fields_written(cdr(ps)))
+    }
+}
+
+pub fn shape_at_written(mut ps: Sexps) -> Sexps {
+    loop {
+        if null_p(ps) {
+            return nil::<kayak_rt::data::DataAt<'static, Sexp>>();
+        } else if shape_at_p(ps) {
+            return cdr(ps);
+        } else {
+            ps = cdr(ps);
+            continue;
+        }
+    }
+}
+
+// Frozen data in a place that is the heap's, `(acyclic heap)`, or a region
+// constant's, `(acyclic @c)` (Fixpt's b3d189d8, C764): the heap's frozen
+// data, `acyclic` (or `const`), as parsed and as substituted.
+pub fn frozen_normal(t: kayak_rt::data::DataAt<'static, Ty>) -> kayak_rt::data::DataAt<'static, Ty> {
+    let tagcase_ = t;
+    if Ty::__is_TyData(tagcase_) {
+        let (d, args,) = Ty::__TyData(tagcase_);
+        if (string_eq_p(d, str_lit!("%frozen")) && i64_eq(size(args), 2i64)) {
+            let tagcase_ = car(cdr(args));
+            if Ty::__is_TyRconst(tagcase_) {
+                let (n,) = Ty::__TyRconst(tagcase_);
+                if (string_eq_p(n, str_lit!("heap")) || (i64_gt(string_length_i64(n), 0i64) && char_eq_p(string_ref_i64(n, 0i64), '@'))) {
+                    car(args)
+                } else {
+                    t
+                }
+            } else {
+                let other = tagcase_;
+                t
+            }
+        } else {
+            t
+        }
+    } else {
+        let other = tagcase_;
+        t
+    }
+}
+
+/// A sum's or product's region, `#:at R` (Fixpt's e8ceea8f, C764): frozen
+/// data's, `acyclic`, `const`, `(acyclic p)` or `(const p)`.
+pub fn parse_frozen_region(v: kayak_rt::data::DataAt<'static, Cv>, tvars: Strings, r: kayak_rt::data::DataAt<'static, Sexp>) -> kayak_rt::data::DataAt<'static, Ty> {
+    if (sym_is_p(r, str_lit!("acyclic")) || sym_is_p(r, str_lit!("const")) || head_is_p(r, str_lit!("acyclic")) || head_is_p(r, str_lit!("const"))) {
+        parse_region(v, tvars, r)
+    } else {
+        match refuse(v, string_append(str_lit!("a sum's or product's region is frozen data's, `acyclic`, `const`, `(acyclic p)` or `(const p)`, and this is "), show_sexp(r))) {}
     }
 }
 
@@ -2967,10 +3045,10 @@ pub fn data_replaced(from: Strings, to: Tys, t: kayak_rt::data::DataAt<'static, 
             data_replaced(from, to, x)
         })), ps), data_replaced(from, to, r))
     } else if Ty::__is_TyShape(tagcase_) {
-        let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+        let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
         ty_shape(p, ls, map(kayak_rt::as_proc(kayak_rt::closure1s((from, to,), |(from, to,), x: kayak_rt::data::DataAt<'static, Ty>| {
             data_replaced(from, to, x)
-        })), ts))
+        })), ts), p_r)
     } else if Ty::__is_TyTag(tagcase_) {
         let (a, h, es, r,) = Ty::__TyTag(tagcase_);
         ty_tag(data_replaced(from, to, a), data_replaced(from, to, h), es, r)
@@ -3028,7 +3106,7 @@ pub fn data_names_with(mut pre: Str, mut t: kayak_rt::data::DataAt<'static, Ty>)
                 data_names_with(pre, x)
             })), kayak_rt::heap_cons(r, ps)));
         } else if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
             return concat(map(kayak_rt::as_proc(kayak_rt::closure1s((pre,), |(pre,), x: kayak_rt::data::DataAt<'static, Ty>| {
                 data_names_with(pre, x)
             })), ts));
@@ -3145,7 +3223,7 @@ pub fn mentions_module_of_p(mut t: kayak_rt::data::DataAt<'static, Ty>, mut ps: 
             let (es, ps2, r,) = Ty::__TyProc(tagcase_);
             return mentions_module_in(kayak_rt::heap_cons(r, ps2), ps);
         } else if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
             return mentions_module_in(ts, ps);
         } else if Ty::__is_TyTag(tagcase_) {
             let (a, h, es, r,) = Ty::__TyTag(tagcase_);
@@ -3690,18 +3768,18 @@ pub fn replace_var(name: Str, m: kayak_rt::data::DataAt<'static, Ty>, t: kayak_r
         let (e, r,) = Ty::__TyFlat(tagcase_);
         ty_flat(replace_var(name, m, e), replace_var(name, m, r))
     } else if Ty::__is_TyShape(tagcase_) {
-        let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+        let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
         ty_shape(p, ls, map(kayak_rt::as_proc(kayak_rt::closure1s((name, m,), |(name, m,), x: kayak_rt::data::DataAt<'static, Ty>| {
             replace_var(name, m, x)
-        })), ts))
+        })), ts), replace_var(name, m, p_r))
     } else if Ty::__is_TyTag(tagcase_) {
         let (a, h, d, r,) = Ty::__TyTag(tagcase_);
         ty_tag(replace_var(name, m, a), replace_var(name, m, h), rename_region(d, name, m), replace_var(name, m, r))
     } else if Ty::__is_TyData(tagcase_) {
         let (d, args,) = Ty::__TyData(tagcase_);
-        ty_data(d, map(kayak_rt::as_proc(kayak_rt::closure1s((name, m,), |(name, m,), x: kayak_rt::data::DataAt<'static, Ty>| {
+        frozen_normal(ty_data(d, map(kayak_rt::as_proc(kayak_rt::closure1s((name, m,), |(name, m,), x: kayak_rt::data::DataAt<'static, Ty>| {
             replace_var(name, m, x)
-        })), args))
+        })), args)))
     } else if Ty::__is_TyRef(tagcase_) {
         let (e, r,) = Ty::__TyRef(tagcase_);
         ty_ref(replace_var(name, m, e), replace_var(name, m, r))
@@ -3984,8 +4062,8 @@ pub fn reduced(mut t: kayak_rt::data::DataAt<'static, Ty>) -> kayak_rt::data::Da
             let (es, ps, r,) = Ty::__TyProc(tagcase_);
             return ty_proc(es, map(kayak_rt::as_proc(reduced), ps), reduced(r));
         } else if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
-            return ty_shape(p, ls, map(kayak_rt::as_proc(reduced), ts));
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
+            return ty_shape(p, ls, map(kayak_rt::as_proc(reduced), ts), reduced(p_r));
         } else if Ty::__is_TyTag(tagcase_) {
             let (a, h, es, r,) = Ty::__TyTag(tagcase_);
             return ty_tag(reduced(a), reduced(h), es, reduced(r));
@@ -4018,7 +4096,7 @@ pub fn has_app_p(mut t: kayak_rt::data::DataAt<'static, Ty>) -> bool {
             let (es, ps, r,) = Ty::__TyProc(tagcase_);
             return (has_app_p(r) || any_p(kayak_rt::as_proc(has_app_p), ps));
         } else if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
             return any_p(kayak_rt::as_proc(has_app_p), ts);
         } else if Ty::__is_TyTag(tagcase_) {
             let (a, h, es, r,) = Ty::__TyTag(tagcase_);
@@ -4487,7 +4565,7 @@ pub fn knot_in(mut v: kayak_rt::data::DataAt<'static, Cv>, mut res: kayak_rt::Pr
             let (a, h, d, r,) = Ty::__TyTag(tagcase_);
             return first_knot(v, res, kayak_rt::heap_cons(a, kayak_rt::heap_cons(h, kayak_rt::nil())), nil::<Str>(), false, seen);
         } else if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
             return first_knot(v, res, ts, kept, every, seen);
         } else if Ty::__is_TyData(tagcase_) {
             let (d, args,) = Ty::__TyData(tagcase_);
@@ -4726,7 +4804,7 @@ pub fn flat_p(t: kayak_rt::data::DataAt<'static, Ty>) -> bool {
         let (d, args,) = Ty::__TyData(tagcase_);
         ((null_p(args) && (string_eq_p(d, str_lit!("i32")) || string_eq_p(d, str_lit!("u32")) || string_eq_p(d, str_lit!("u64")) || string_eq_p(d, str_lit!("f32")))) || (string_eq_p(d, str_lit!("%flat-array")) && flat_p(car(args))) || (has_prefix_p(d, str_lit!("%named ")) && flat_p(car(args))) || string_eq_p(d, str_lit!("%flat-sum")))
     } else if Ty::__is_TyShape(tagcase_) {
-        let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+        let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
         (p && not(null_p(ts)) && not(any_p(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Ty>| {
             not(flat_p(x))
         })), ts)) && not(any_p(kayak_rt::as_proc(unsized_p), but_last(ts))))
@@ -4759,7 +4837,7 @@ pub fn unsized_p(mut t: kayak_rt::data::DataAt<'static, Ty>) -> bool {
                 return false;
             }
         } else if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
             if p {
                 if not(null_p(ts)) {
                     t = last(ts);
@@ -4802,7 +4880,7 @@ pub fn length_named_p(mut t: kayak_rt::data::DataAt<'static, Ty>) -> bool {
                 return false;
             }
         } else if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
             if p {
                 if not(null_p(ts)) {
                     t = last(ts);
@@ -4849,9 +4927,9 @@ pub fn lengths_named(name: Str, t: kayak_rt::data::DataAt<'static, Ty>) -> kayak
             t
         }
     } else if Ty::__is_TyShape(tagcase_) {
-        let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+        let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
         if (p && not(null_p(ts)) && unsized_p(last(ts))) {
-            ty_shape(p, ls, onto(but_last(ts), kayak_rt::heap_cons(lengths_named(name, last(ts)), kayak_rt::nil())))
+            ty_shape(p, ls, onto(but_last(ts), kayak_rt::heap_cons(lengths_named(name, last(ts)), kayak_rt::nil())), p_r)
         } else {
             t
         }
@@ -4884,12 +4962,12 @@ pub fn labelled(ls: Strings, ts: Tys) -> Tys {
 pub fn as_flat(t: kayak_rt::data::DataAt<'static, Ty>) -> kayak_rt::data::DataAt<'static, Ty> {
     let tagcase_ = t;
     if Ty::__is_TyShape(tagcase_) {
-        let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+        let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
         let us = map(kayak_rt::as_proc(as_flat), ts);
         if (p || null_p(us) || any_p(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Ty>| {
             (not(flat_p(x)) || unsized_p(x))
         })), us)) {
-            ty_shape(p, ls, us)
+            ty_shape(p, ls, us, p_r)
         } else {
             ty_data(str_lit!("%flat-sum"), kayak_rt::heap_cons(ty_rconst(str_lit!("%fields")), labelled(ls, us)))
         }
@@ -5107,7 +5185,7 @@ pub fn flat_layout(t: kayak_rt::data::DataAt<'static, Ty>) -> kayak_rt::data::Da
             layout(4i64, 4i64)
         }
     } else if Ty::__is_TyShape(tagcase_) {
-        let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+        let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
         let tagcase_ = fields_layout(ts, 0i64, 1i64);
         if Layout::__is_Layout(tagcase_) {
             let (end, align,) = Layout::__Layout(tagcase_);
@@ -5299,7 +5377,7 @@ pub fn shape_of(mut t: kayak_rt::data::DataAt<'static, Ty>) -> Str {
             let (e, r,) = Ty::__TyFlat(tagcase_);
             return str_lit!("bloblet");
         } else if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
             if p {
                 return str_lit!("product");
             } else {
@@ -5625,15 +5703,28 @@ pub fn ty_same_p(mut a: kayak_rt::data::DataAt<'static, Ty>, mut b: kayak_rt::da
                 return false;
             }
         } else if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
             let tagcase_ = b;
             if Ty::__is_TyShape(tagcase_) {
-                let (q, ms, us,) = Ty::__TyShape(tagcase_);
-                return (if p {
+                let (q, ms, us, q_r,) = Ty::__TyShape(tagcase_);
+                if if p {
                     q
                 } else {
                     not(q)
-                } && string_eq_p(words_of(ls), words_of(ms)) && tys_same_p(ts, us));
+                } {
+                    if string_eq_p(words_of(ls), words_of(ms)) {
+                        if tys_same_p(ts, us) {
+                            (a, b) = (p_r, q_r);
+                            continue;
+                        } else {
+                            return false;
+                        }
+                    } else {
+                        return false;
+                    }
+                } else {
+                    return false;
+                }
             } else {
                 let other = tagcase_;
                 return false;
@@ -5816,7 +5907,7 @@ pub fn sum_of_member(mut t: kayak_rt::data::DataAt<'static, Ty>) -> Tys {
                 return nil::<kayak_rt::data::DataAt<'static, Ty>>();
             }
         } else if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
             if p {
                 return nil::<kayak_rt::data::DataAt<'static, Ty>>();
             } else {
@@ -5833,7 +5924,7 @@ pub fn sum_of_member(mut t: kayak_rt::data::DataAt<'static, Ty>) -> Tys {
 pub fn sum_labels(t: kayak_rt::data::DataAt<'static, Ty>) -> Strings {
     let tagcase_ = t;
     if Ty::__is_TyShape(tagcase_) {
-        let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+        let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
         ls
     } else {
         let other = tagcase_;
@@ -5845,11 +5936,47 @@ pub fn sum_labels(t: kayak_rt::data::DataAt<'static, Ty>) -> Strings {
 pub fn sum_types(t: kayak_rt::data::DataAt<'static, Ty>) -> Tys {
     let tagcase_ = t;
     if Ty::__is_TyShape(tagcase_) {
-        let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+        let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
         ts
     } else {
         let other = tagcase_;
         nil::<kayak_rt::data::DataAt<'static, Ty>>()
+    }
+}
+
+#[inline]
+pub fn shape_region(t: kayak_rt::data::DataAt<'static, Ty>) -> kayak_rt::data::DataAt<'static, Ty> {
+    let tagcase_ = t;
+    if Ty::__is_TyShape(tagcase_) {
+        let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
+        p_r
+    } else {
+        let other = tagcase_;
+        ty_rconst(str_lit!("acyclic"))
+    }
+}
+
+// The heap's frozen data, a sum's or product's region when it names none.
+#[inline]
+pub fn heap_data() -> kayak_rt::data::DataAt<'static, Ty> {
+    ty_rconst(str_lit!("acyclic"))
+}
+
+// Sums made one (a `oneof`'s): their region if they share it, written the
+// same; else `%unjoined`, which fits no region, so such a union is refused
+// where it is used (Fixpt joins them at the latest; not yet, C764).
+pub fn sums_region(sums: Tys) -> kayak_rt::data::DataAt<'static, Ty> {
+    let rs = map(kayak_rt::as_proc(shape_region), sums);
+    if (null_p(rs) || all_p(kayak_rt::as_proc(kayak_rt::closure1s((rs,), |(rs,), r: kayak_rt::data::DataAt<'static, Ty>| {
+        ty_same_p(r, car(rs))
+    })), rs)) {
+        if null_p(rs) {
+            heap_data()
+        } else {
+            car(rs)
+        }
+    } else {
+        ty_rconst(str_lit!("%unjoined"))
     }
 }
 
@@ -5939,7 +6066,7 @@ pub fn sums_merged(ms: Tys) -> Tys {
     if i64_lt(size(sums), 2i64) {
         ms
     } else {
-        sums_replaced(ms, ty_shape(false, concat(map(kayak_rt::as_proc(sum_labels), sums)), concat(map(kayak_rt::as_proc(sum_types), sums))), false)
+        sums_replaced(ms, ty_shape(false, concat(map(kayak_rt::as_proc(sum_labels), sums)), concat(map(kayak_rt::as_proc(sum_types), sums)), sums_region(sums)), false)
     }
 }
 
@@ -5967,7 +6094,7 @@ pub fn union_as_sum(t: kayak_rt::data::DataAt<'static, Ty>) -> kayak_rt::data::D
             let ls = union_tags(concat(map(kayak_rt::as_proc(sum_labels), sums)), nil::<Str>());
             ty_shape(false, ls, map(kayak_rt::as_proc(kayak_rt::closure1s((sums,), |(sums,), l: Str| {
                 union_payload(l, sums)
-            })), ls))
+            })), ls), sums_region(sums))
         } else {
             t
         }
@@ -8284,10 +8411,10 @@ pub fn tvar_in_p(mut x: Str, mut t: kayak_rt::data::DataAt<'static, Ty>) -> bool
                 tvar_in_p(x, a)
             })), ps));
         } else if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
             return any_p(kayak_rt::as_proc(kayak_rt::closure1s((x,), |(x,), a: kayak_rt::data::DataAt<'static, Ty>| {
                 tvar_in_p(x, a)
-            })), ts);
+            })), kayak_rt::heap_cons(p_r, ts));
         } else if Ty::__is_TyTag(tagcase_) {
             let (a, h, es, r,) = Ty::__TyTag(tagcase_);
             if tvar_in_p(x, a) {
@@ -9494,10 +9621,10 @@ pub fn parse_type(mut v: kayak_rt::data::DataAt<'static, Cv>, mut tvars: Strings
                     let other = tagcase_;
                     true
                 }
-            })), cdr(xs))) {
+            })), shape_fields_written(cdr(xs)))) {
                 return match refuse(v, string_append(str_lit!("a type KFX does not have: "), show_sexp(t))) {};
             } else if (sym_is_p(car(xs), str_lit!("productof")) || sym_is_p(car(xs), str_lit!("sumof"))) {
-                let fields = map(kayak_rt::as_proc(items), cdr(xs));
+                let fields = map(kayak_rt::as_proc(items), shape_fields_written(cdr(xs)));
                 if (any_p(kayak_rt::as_proc(kayak_rt::closure1s((), |(), f: Sexps| {
                     not(i64_eq(size(f), 2i64))
                 })), fields) || any_p(kayak_rt::as_proc(kayak_rt::closure1s((), |(), f: Sexps| {
@@ -9534,7 +9661,14 @@ pub fn parse_type(mut v: kayak_rt::data::DataAt<'static, Cv>, mut tvars: Strings
                             label_of(car(f))
                         })), fields), map(kayak_rt::as_proc(kayak_rt::closure1s((v, tvars,), |(v, tvars,), f: Sexps| {
                             parse_type(v, tvars, second(f))
-                        })), fields));
+                        })), fields), {
+                            let at = shape_at_written(cdr(xs));
+                            if null_p(at) {
+                                heap_data()
+                            } else {
+                                parse_frozen_region(v, tvars, car(at))
+                            }
+                        });
                     }
                 }
             } else if {
@@ -11280,12 +11414,19 @@ pub fn show_ty(mut s: kayak_rt::data::DataAt<'static, St>, mut t: kayak_rt::data
                 return kayak_rt::strings_appended(&[str_lit!("("), d, str_lit!(" "), show_tys(s, args), str_lit!(")")]);
             }
         } else if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
             return kayak_rt::strings_appended(&[if p {
                 str_lit!("(productof")
             } else {
                 str_lit!("(sumof")
-            }, show_fields(s, ls, ts), str_lit!(")")]);
+            }, show_fields(s, ls, ts), {
+                let at = show_ty(s, p_r);
+                if string_eq_p(at, str_lit!("acyclic")) {
+                    str_lit!(")")
+                } else {
+                    kayak_rt::strings_appended(&[str_lit!(" #:at "), at, str_lit!(")")])
+                }
+            }]);
         } else if Ty::__is_TyFlat(tagcase_) {
             let (e, r,) = Ty::__TyFlat(tagcase_);
             return kayak_rt::strings_appended(&[str_lit!("(flatarrayof "), show_ty(s, e), str_lit!(" "), show_ty(s, r), str_lit!(")")]);
@@ -11687,10 +11828,10 @@ pub fn has_meta_p(mut s: kayak_rt::data::DataAt<'static, St>, mut t: kayak_rt::d
                 continue;
             }
         } else if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
             return any_p(kayak_rt::as_proc(kayak_rt::closure1s((s,), |(s,), x: kayak_rt::data::DataAt<'static, Ty>| {
                 has_meta_p(s, x)
-            })), ts);
+            })), kayak_rt::heap_cons(p_r, ts));
         } else if Ty::__is_TyTag(tagcase_) {
             let (a, h, d, r,) = Ty::__TyTag(tagcase_);
             if has_meta_p(s, a) {
@@ -12084,10 +12225,10 @@ pub fn occurs_p(mut s: kayak_rt::data::DataAt<'static, St>, mut k: i64, mut t: k
                 continue;
             }
         } else if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
             return any_p(kayak_rt::as_proc(kayak_rt::closure1s((s, k,), |(s, k,), x: kayak_rt::data::DataAt<'static, Ty>| {
                 occurs_p(s, k, x)
-            })), ts);
+            })), kayak_rt::heap_cons(p_r, ts));
         } else if Ty::__is_TyTag(tagcase_) {
             let (a, h, d, r,) = Ty::__TyTag(tagcase_);
             if occurs_p(s, k, a) {
@@ -12449,7 +12590,7 @@ pub fn open_effects_p(mut s: kayak_rt::data::DataAt<'static, St>, mut t: kayak_r
                 open_effects_p(s, x)
             })), args);
         } else if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
             return any_p(kayak_rt::as_proc(kayak_rt::closure1s((s,), |(s,), x: kayak_rt::data::DataAt<'static, Ty>| {
                 open_effects_p(s, x)
             })), ts);
@@ -12504,18 +12645,18 @@ pub fn zonk(s: kayak_rt::data::DataAt<'static, St>, t: kayak_rt::data::DataAt<'s
         let (e, r,) = Ty::__TyFlat(tagcase_);
         ty_flat(zonk(s, e), zonk(s, r))
     } else if Ty::__is_TyShape(tagcase_) {
-        let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+        let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
         ty_shape(p, ls, map(kayak_rt::as_proc(kayak_rt::closure1s((s,), |(s,), x: kayak_rt::data::DataAt<'static, Ty>| {
             zonk(s, x)
-        })), ts))
+        })), ts), zonk(s, p_r))
     } else if Ty::__is_TyTag(tagcase_) {
         let (a, h, d, r,) = Ty::__TyTag(tagcase_);
         ty_tag(zonk(s, a), zonk(s, h), d, zonk(s, r))
     } else if Ty::__is_TyData(tagcase_) {
         let (d, args,) = Ty::__TyData(tagcase_);
-        ty_data(d, map(kayak_rt::as_proc(kayak_rt::closure1s((s,), |(s,), x: kayak_rt::data::DataAt<'static, Ty>| {
+        frozen_normal(ty_data(d, map(kayak_rt::as_proc(kayak_rt::closure1s((s,), |(s,), x: kayak_rt::data::DataAt<'static, Ty>| {
             zonk(s, x)
-        })), args))
+        })), args)))
     } else if Ty::__is_TyRef(tagcase_) {
         let (e, r,) = Ty::__TyRef(tagcase_);
         ty_ref(zonk(s, e), zonk(s, r))
@@ -13150,7 +13291,7 @@ pub fn frozen_at(s: kayak_rt::data::DataAt<'static, St>, r: kayak_rt::data::Data
                     n
                 } else if Ty::__is_TyRconst(tagcase_) {
                     let (n,) = Ty::__TyRconst(tagcase_);
-                    if string_eq_p(n, str_lit!("heap")) {
+                    if (string_eq_p(n, str_lit!("heap")) || has_prefix_p(n, str_lit!("@"))) {
                         str_lit!("%heap")
                     } else {
                         str_lit!("")
@@ -13174,6 +13315,30 @@ pub fn frozen_at(s: kayak_rt::data::DataAt<'static, St>, r: kayak_rt::data::Data
     } else {
         let other = tagcase_;
         nil::<Str>()
+    }
+}
+
+/// The inference variable a frozen region's place is, `?k` of `(acyclic ?k)`
+/// not solved yet; -1 if it is none.
+pub fn frozen_meta_place(s: kayak_rt::data::DataAt<'static, St>, r: kayak_rt::data::DataAt<'static, Ty>) -> i64 {
+    let tagcase_ = walk(s, r);
+    if Ty::__is_TyData(tagcase_) {
+        let (d, args,) = Ty::__TyData(tagcase_);
+        if (string_eq_p(d, str_lit!("%frozen")) && i64_eq(size(args), 2i64)) {
+            let tagcase_ = walk(s, car(cdr(args)));
+            if Ty::__is_TyMeta(tagcase_) {
+                let (k,) = Ty::__TyMeta(tagcase_);
+                k
+            } else {
+                let other = tagcase_;
+                -1i64
+            }
+        } else {
+            -1i64
+        }
+    } else {
+        let other = tagcase_;
+        -1i64
     }
 }
 
@@ -13282,57 +13447,74 @@ pub fn expected_said(s: kayak_rt::data::DataAt<'static, St>, ctx: Str, got: kaya
 /// the same, inference variables solved to make them so, but for
 /// `void`, which fits anything, and a procedure, whose latent effect
 /// may be within the one expected.
-pub fn fits(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data::DataAt<'static, St>, actual: kayak_rt::data::DataAt<'static, Ty>, expected: kayak_rt::data::DataAt<'static, Ty>) -> kayak_rt::data::DataAt<'static, St> {
-    let (a, e) = (conv_settled(s, walk(s, actual)), conv_settled(s, walk(s, expected)));
-    if (convof_p(a) || convof_p(e)) {
-        conv_fit(v, s, a, e)
-    } else {
-        let tagcase_ = a;
-        if Ty::__is_TyVoid(tagcase_) {
-            s
-        } else if Ty::__is_TyMeta(tagcase_) {
-            let (k,) = Ty::__TyMeta(tagcase_);
-            let tagcase_ = e;
-            if Ty::__is_TyMeta(tagcase_) {
-                let (j,) = Ty::__TyMeta(tagcase_);
-                if i64_eq(j, k) {
-                    s
-                } else {
-                    solve(s, k, e)
-                }
-            } else {
-                let other = tagcase_;
-                if occurs_p(s, k, e) {
-                    mismatch(v, s, a, e)
-                } else {
-                    solve(s, k, e)
-                }
-            }
+pub fn fits(mut v: kayak_rt::data::DataAt<'static, Cv>, mut s: kayak_rt::data::DataAt<'static, St>, mut actual: kayak_rt::data::DataAt<'static, Ty>, mut expected: kayak_rt::data::DataAt<'static, Ty>) -> kayak_rt::data::DataAt<'static, St> {
+    loop {
+        let (a, e) = (conv_settled(s, walk(s, actual)), conv_settled(s, walk(s, expected)));
+        if (convof_p(a) || convof_p(e)) {
+            return conv_fit(v, s, a, e);
         } else {
-            let other = tagcase_;
-            let tagcase_ = e;
-            if Ty::__is_TyMeta(tagcase_) {
-                let (j,) = Ty::__TyMeta(tagcase_);
-                if occurs_p(s, j, a) {
-                    mismatch(v, s, a, e)
-                } else if {
-                    let tagcase_ = a;
-                    if Ty::__is_TyNat(tagcase_) {
-                        true
+            let tagcase_ = a;
+            if Ty::__is_TyVoid(tagcase_) {
+                return s;
+            } else if Ty::__is_TyMeta(tagcase_) {
+                let (k,) = Ty::__TyMeta(tagcase_);
+                let tagcase_ = e;
+                if Ty::__is_TyMeta(tagcase_) {
+                    let (j,) = Ty::__TyMeta(tagcase_);
+                    if i64_eq(j, k) {
+                        return s;
                     } else {
-                        let other = tagcase_;
-                        false
+                        return solve(s, k, e);
                     }
-                } {
-                    // A `nat` met by an inference variable makes it an `int`: FX-26's
-                    // is the variable's own `(nat v)`, which no other `nat` is.
-                    solve(s, j, ty_int())
                 } else {
-                    solve(s, j, a)
+                    let other = tagcase_;
+                    if occurs_p(s, k, e) {
+                        return mismatch(v, s, a, e);
+                    } else {
+                        return solve(s, k, e);
+                    }
                 }
             } else {
                 let other = tagcase_;
-                fits_shapes(v, s, a, e)
+                let tagcase_ = e;
+                if Ty::__is_TyMeta(tagcase_) {
+                    let (j,) = Ty::__TyMeta(tagcase_);
+                    if occurs_p(s, j, a) {
+                        return mismatch(v, s, a, e);
+                    } else if {
+                        let tagcase_ = a;
+                        if Ty::__is_TyNat(tagcase_) {
+                            true
+                        } else {
+                            let other = tagcase_;
+                            false
+                        }
+                    } {
+                        // A `nat` met by an inference variable makes it an `int`: FX-26's
+                        // is the variable's own `(nat v)`, which no other `nat` is.
+                        return solve(s, j, ty_int());
+                    } else {
+                        return solve(s, j, a);
+                    }
+                } else {
+                    let other = tagcase_;
+                    let m = frozen_meta_place(s, a);
+                    if (not(i64_lt(m, 0i64)) && {
+                        let tagcase_ = e;
+                        if Ty::__is_TyRconst(tagcase_) {
+                            let (n,) = Ty::__TyRconst(tagcase_);
+                            (string_eq_p(n, str_lit!("acyclic")) || string_eq_p(n, str_lit!("const")))
+                        } else {
+                            let other = tagcase_;
+                            false
+                        }
+                    }) {
+                        (s, actual, expected) = (solve(s, m, ty_rconst(str_lit!("heap"))), a, e);
+                        continue;
+                    } else {
+                        return fits_shapes(v, s, a, e);
+                    }
+                }
             }
         }
     }
@@ -13833,6 +14015,32 @@ pub fn named_seen(mut s: kayak_rt::data::DataAt<'static, St>, mut t: kayak_rt::d
     }
 }
 
+/// Whether a sum's or product's region `a` may stand where `e` is, without
+/// refusing (C764): the same, either not solved yet, or `a` the heap's,
+/// which outlives every place.
+pub fn quick_region_fits_p(s: kayak_rt::data::DataAt<'static, St>, a: kayak_rt::data::DataAt<'static, Ty>, e: kayak_rt::data::DataAt<'static, Ty>) -> bool {
+    let (x, y) = (zonk(s, a), zonk(s, e));
+    (ty_same_p(x, y) || ty_same_p(x, heap_data()) || {
+        let tagcase_ = walk(s, x);
+        if Ty::__is_TyMeta(tagcase_) {
+            let (k,) = Ty::__TyMeta(tagcase_);
+            true
+        } else {
+            let other = tagcase_;
+            false
+        }
+    } || {
+        let tagcase_ = walk(s, y);
+        if Ty::__is_TyMeta(tagcase_) {
+            let (k,) = Ty::__TyMeta(tagcase_);
+            true
+        } else {
+            let other = tagcase_;
+            false
+        }
+    })
+}
+
 #[inline]
 pub fn quick_fits_p(s: kayak_rt::data::DataAt<'static, St>, a: kayak_rt::data::DataAt<'static, Ty>, e: kayak_rt::data::DataAt<'static, Ty>) -> bool {
     quick_fits_at_p(s, a, e, 0i64)
@@ -13956,16 +14164,20 @@ pub fn quick_fits_at_p(s: kayak_rt::data::DataAt<'static, St>, a0: kayak_rt::dat
     } else {
         let tagcase_ = a;
         if Ty::__is_TyShape(tagcase_) {
-            let (pa, la, ta,) = Ty::__TyShape(tagcase_);
+            let (pa, la, ta, pa_r,) = Ty::__TyShape(tagcase_);
             let tagcase_ = e;
             if Ty::__is_TyShape(tagcase_) {
-                let (pe, le, te,) = Ty::__TyShape(tagcase_);
-                if pa {
-                    (pe && string_eq_p(words_of(la), words_of(le)) && quick_fits_each_at_p(depth, s, ta, te))
+                let (pe, le, te, pe_r,) = Ty::__TyShape(tagcase_);
+                if not(quick_region_fits_p(s, pa_r, pe_r)) {
+                    false
                 } else {
-                    (not(pe) && all_p(kayak_rt::as_proc(kayak_rt::closure1s((s, depth, la, ta, le, te,), |(s, depth, la, ta, le, te,), l: Str| {
-                        (string_member_p(l, le) && quick_fits_next_p(depth, s, label_type(l, la, ta), label_type(l, le, te)))
-                    })), la))
+                    if pa {
+                        (pe && string_eq_p(words_of(la), words_of(le)) && quick_fits_each_at_p(depth, s, ta, te))
+                    } else {
+                        (not(pe) && all_p(kayak_rt::as_proc(kayak_rt::closure1s((s, depth, la, ta, le, te,), |(s, depth, la, ta, le, te,), l: Str| {
+                            (string_member_p(l, le) && quick_fits_next_p(depth, s, label_type(l, la, ta), label_type(l, le, te)))
+                        })), la))
+                    }
                 }
             } else {
                 let other = tagcase_;
@@ -14066,7 +14278,7 @@ pub fn quick_fits_at_p(s: kayak_rt::data::DataAt<'static, St>, a0: kayak_rt::dat
 pub fn split_fields(s: kayak_rt::data::DataAt<'static, St>, a: kayak_rt::data::DataAt<'static, Ty>) -> List<Tys> {
     let tagcase_ = named_seen(s, a);
     if Ty::__is_TyShape(tagcase_) {
-        let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+        let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
         kayak_rt::heap_cons(ts, kayak_rt::nil())
     } else if Ty::__is_TyData(tagcase_) {
         let (d, args,) = Ty::__TyData(tagcase_);
@@ -14090,10 +14302,10 @@ pub fn kin_fields(s: kayak_rt::data::DataAt<'static, St>, a: kayak_rt::data::Dat
         let (rest, n) = (kin_fields(s, a, cdr(ns)), named_seen(s, car(ns)));
         let tagcase_ = named_seen(s, a);
         if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
             let tagcase_ = n;
             if Ty::__is_TyShape(tagcase_) {
-                let (q, ms, us,) = Ty::__TyShape(tagcase_);
+                let (q, ms, us, q_r,) = Ty::__TyShape(tagcase_);
                 if (p && q && string_eq_p(words_of(ls), words_of(ms))) {
                     kayak_rt::heap_cons(us, rest)
                 } else if (not(p) && not(q) && all_p(kayak_rt::as_proc(kayak_rt::closure1s((ms,), |(ms,), l: Str| {
@@ -14134,8 +14346,8 @@ pub fn kin_fields(s: kayak_rt::data::DataAt<'static, St>, a: kayak_rt::data::Dat
 pub fn with_field(s: kayak_rt::data::DataAt<'static, St>, a: kayak_rt::data::DataAt<'static, Ty>, i: i64, m: kayak_rt::data::DataAt<'static, Ty>) -> kayak_rt::data::DataAt<'static, Ty> {
     let tagcase_ = named_seen(s, a);
     if Ty::__is_TyShape(tagcase_) {
-        let (p, ls, ts,) = Ty::__TyShape(tagcase_);
-        ty_shape(p, ls, tys_put(ts, i, m))
+        let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
+        ty_shape(p, ls, tys_put(ts, i, m), p_r)
     } else if Ty::__is_TyData(tagcase_) {
         let (d, args,) = Ty::__TyData(tagcase_);
         if string_eq_p(d, str_lit!("%pairof")) {
@@ -14328,11 +14540,13 @@ pub fn meet(s: kayak_rt::data::DataAt<'static, St>, a0: kayak_rt::data::DataAt<'
     } else {
         let tagcase_ = a;
         if Ty::__is_TyShape(tagcase_) {
-            let (pa, la, ta,) = Ty::__TyShape(tagcase_);
+            let (pa, la, ta, pa_r,) = Ty::__TyShape(tagcase_);
             let tagcase_ = b;
             if Ty::__is_TyShape(tagcase_) {
-                let (pb, lb, tb,) = Ty::__TyShape(tagcase_);
-                if (pa && pb && string_eq_p(words_of(la), words_of(lb))) {
+                let (pb, lb, tb, pb_r,) = Ty::__TyShape(tagcase_);
+                if not(ty_same_p(zonk(s, pa_r), zonk(s, pb_r))) {
+                    nil::<kayak_rt::data::DataAt<'static, Ty>>()
+                } else if (pa && pb && string_eq_p(words_of(la), words_of(lb))) {
                     let ms = map2(kayak_rt::as_proc(kayak_rt::closure2s((s,), |(s,), x: kayak_rt::data::DataAt<'static, Ty>, y: kayak_rt::data::DataAt<'static, Ty>| {
                         meet(s, x, y)
                     })), ta, tb);
@@ -14343,7 +14557,7 @@ pub fn meet(s: kayak_rt::data::DataAt<'static, St>, a0: kayak_rt::data::DataAt<'
                     } else {
                         kayak_rt::heap_cons(ty_shape(true, la, map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), m: Tys| {
                             car(m)
-                        })), ms)), kayak_rt::nil())
+                        })), ms), pa_r), kayak_rt::nil())
                     }
                 } else if (pa || pb) {
                     nil::<kayak_rt::data::DataAt<'static, Ty>>()
@@ -14363,7 +14577,7 @@ pub fn meet(s: kayak_rt::data::DataAt<'static, St>, a0: kayak_rt::data::DataAt<'
                     } else {
                         kayak_rt::heap_cons(ty_shape(false, common, map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), m: Tys| {
                             car(m)
-                        })), ms)), kayak_rt::nil())
+                        })), ms), pa_r), kayak_rt::nil())
                     }
                 }
             } else {
@@ -14437,23 +14651,23 @@ pub fn fits_shapes_of(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data:
             mismatch(v, s, a, e)
         }
     } else if Ty::__is_TyShape(tagcase_) {
-        let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+        let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
         let tagcase_ = e;
         if Ty::__is_TyShape(tagcase_) {
-            let (q, ms, us,) = Ty::__TyShape(tagcase_);
+            let (q, ms, us, q_r,) = Ty::__TyShape(tagcase_);
             if (if p {
                 q
             } else {
                 not(q)
             } && strings_eq_p(ls, ms) && i64_eq(size(ts), size(us))) {
-                fits_each(v, s, ts, us)
+                fits_each(v, fits(v, s, p_r, q_r), ts, us)
             } else if (not(p) && not(q) && not(any_p(kayak_rt::as_proc(kayak_rt::closure1s((ms,), |(ms,), l: Str| {
                 not(string_member_p(l, ms))
             })), ls))) {
                 // A sum below one of more tags, each of its own there (Fixpt's width
                 // subtyping, fx26.md; C183): KFX's too, a sum of fewer tags being
                 // in Rust the very `Sum` of more (C409).
-                fits_each(v, s, ts, map(kayak_rt::as_proc(kayak_rt::closure1s((ms, us,), |(ms, us,), l: Str| {
+                fits_each(v, fits(v, s, p_r, q_r), ts, map(kayak_rt::as_proc(kayak_rt::closure1s((ms, us,), |(ms, us,), l: Str| {
                     label_type(l, ms, us)
                 })), ls))
             } else {
@@ -15123,12 +15337,12 @@ pub fn lemma_match(s: kayak_rt::data::DataAt<'static, St>, tvars: Strings, pat: 
             nil::<List<kayak_rt::data::DataAt<'static, Lmatch>>>()
         }
     } else if Ty::__is_TyShape(tagcase_) {
-        let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+        let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
         let tagcase_ = t;
         if Ty::__is_TyShape(tagcase_) {
-            let (q, ms, us,) = Ty::__TyShape(tagcase_);
+            let (q, ms, us, q_r,) = Ty::__TyShape(tagcase_);
             if (((p && q) || (not(p) && not(q))) && strings_eq_p(ls, ms)) {
-                lemma_match_all(s, tvars, ts, us, m)
+                lemma_match_all(s, tvars, kayak_rt::heap_cons(p_r, ts), kayak_rt::heap_cons(q_r, us), m)
             } else {
                 nil::<List<kayak_rt::data::DataAt<'static, Lmatch>>>()
             }
@@ -15426,10 +15640,10 @@ pub fn forgettable_p(mut s: kayak_rt::data::DataAt<'static, St>, mut r: kayak_rt
             let (x, xr,) = Ty::__TyFlat(tagcase_);
             return (forgettable_p(s, r, x) && same_region_p(s, r, xr));
         } else if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
             return not(any_p(kayak_rt::as_proc(kayak_rt::closure1s((s, r,), |(s, r,), x: kayak_rt::data::DataAt<'static, Ty>| {
                 not(forgettable_p(s, r, x))
-            })), ts));
+            })), kayak_rt::heap_cons(p_r, ts)));
         } else if Ty::__is_TyData(tagcase_) {
             let (d, args,) = Ty::__TyData(tagcase_);
             return (not((conv_wrapper_p(d) || has_prefix_p(d, str_lit!("%spec ")) || string_eq_p(d, str_lit!("%vsubr")) || string_eq_p(d, str_lit!("%poly")) || string_eq_p(d, str_lit!("%composable")) || string_eq_p(d, str_lit!("%oneshot")))) && not(any_p(kayak_rt::as_proc(kayak_rt::closure1s((s, r,), |(s, r,), x: kayak_rt::data::DataAt<'static, Ty>| {
@@ -15647,8 +15861,8 @@ pub fn var_count(n: Str, t: kayak_rt::data::DataAt<'static, Ty>) -> i64 {
         let (es, ps, r,) = Ty::__TyProc(tagcase_);
         i64_plus(vars_count(n, ps), var_count(n, r))
     } else if Ty::__is_TyShape(tagcase_) {
-        let (p, ls, ts,) = Ty::__TyShape(tagcase_);
-        vars_count(n, ts)
+        let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
+        vars_count(n, kayak_rt::heap_cons(p_r, ts))
     } else {
         let other = tagcase_;
         0i64
@@ -15724,10 +15938,10 @@ pub fn region_var_in_p(mut s: kayak_rt::data::DataAt<'static, St>, mut t: kayak_
                 continue;
             }
         } else if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
             return any_p(kayak_rt::as_proc(kayak_rt::closure1s((s,), |(s,), x: kayak_rt::data::DataAt<'static, Ty>| {
                 region_var_in_p(s, x)
-            })), ts);
+            })), kayak_rt::heap_cons(p_r, ts));
         } else {
             let other = tagcase_;
             return false;
@@ -15935,7 +16149,7 @@ pub fn not_only_data(mut t: kayak_rt::data::DataAt<'static, Ty>) -> Strings {
             let (es, ps, r,) = Ty::__TyProc(tagcase_);
             return onto(written_regions(es), onto(not_only_data(r), concat(map(kayak_rt::as_proc(not_only_data), ps))));
         } else if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
             return concat(map(kayak_rt::as_proc(not_only_data), ts));
         } else if Ty::__is_TyData(tagcase_) {
             let (d, args,) = Ty::__TyData(tagcase_);
@@ -16950,18 +17164,18 @@ pub fn qf(s: kayak_rt::data::DataAt<'static, St>, a0: kayak_rt::data::DataAt<'st
                 nil::<List<kayak_rt::data::DataAt<'static, Qbind>>>()
             }
         } else if Ty::__is_TyShape(tagcase_) {
-            let (pa, la, ta,) = Ty::__TyShape(tagcase_);
+            let (pa, la, ta, pa_r,) = Ty::__TyShape(tagcase_);
             let tagcase_ = e;
             if Ty::__is_TyShape(tagcase_) {
-                let (pe, le, te,) = Ty::__TyShape(tagcase_);
+                let (pe, le, te, pe_r,) = Ty::__TyShape(tagcase_);
                 if (pa && pe && string_eq_p(words_of(la), words_of(le))) {
-                    qf_seq(s, ta, te, env)
+                    qf_seq(s, kayak_rt::heap_cons(pa_r, ta), kayak_rt::heap_cons(pe_r, te), env)
                 } else if (not(pa) && not(pe) && all_p(kayak_rt::as_proc(kayak_rt::closure1s((le,), |(le,), l: Str| {
                     string_member_p(l, le)
                 })), la)) {
-                    qf_seq(s, ta, map(kayak_rt::as_proc(kayak_rt::closure1s((le, te,), |(le, te,), l: Str| {
+                    qf_seq(s, kayak_rt::heap_cons(pa_r, ta), kayak_rt::heap_cons(pe_r, map(kayak_rt::as_proc(kayak_rt::closure1s((le, te,), |(le, te,), l: Str| {
                         label_type(l, le, te)
-                    })), la), env)
+                    })), la)), env)
                 } else {
                     nil::<List<kayak_rt::data::DataAt<'static, Qbind>>>()
                 }
@@ -17249,7 +17463,7 @@ pub fn holds_procedure_p(mut v: kayak_rt::data::DataAt<'static, Cv>, mut s: kaya
                 continue;
             }
         } else if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
             return any_p(kayak_rt::as_proc(kayak_rt::closure1s((v, s, seen,), |(v, s, seen,), x: kayak_rt::data::DataAt<'static, Ty>| {
                 holds_procedure_p(v, s, x, seen)
             })), ts);
@@ -17441,7 +17655,7 @@ pub fn cyclic_walk(mut v: kayak_rt::data::DataAt<'static, Cv>, mut s: kayak_rt::
                 t = e;
                 continue;
             } else if Ty::__is_TyShape(tagcase_) {
-                let (p, ls, fs,) = Ty::__TyShape(tagcase_);
+                let (p, ls, fs, p_r,) = Ty::__TyShape(tagcase_);
                 return any_p(kayak_rt::as_proc(kayak_rt::closure1s((v, s, crossed, ts,), |(v, s, crossed, ts,), f: kayak_rt::data::DataAt<'static, Ty>| {
                     cyclic_walk(v, s, f, crossed, ts)
                 })), fs);
@@ -17626,7 +17840,7 @@ pub type Tparts = List<kayak_rt::data::DataAt<'static, Tpart>>;
 pub fn sum_parts(s: kayak_rt::data::DataAt<'static, St>, t: kayak_rt::data::DataAt<'static, Ty>) -> Tparts {
     let tagcase_ = walk(s, t);
     if Ty::__is_TyShape(tagcase_) {
-        let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+        let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
         if p {
             nil::<kayak_rt::data::DataAt<'static, Tpart>>()
         } else {
@@ -17699,6 +17913,74 @@ pub fn sum_joins_p(s: kayak_rt::data::DataAt<'static, St>, t: kayak_rt::data::Da
     })), b)))
 }
 
+// Two sums' regions joined: the same, or the place's where one is the
+// heap's, which outlives every place; else `%unjoined` (C764).
+pub fn regions_joined(s: kayak_rt::data::DataAt<'static, St>, a: kayak_rt::data::DataAt<'static, Ty>, b: kayak_rt::data::DataAt<'static, Ty>) -> kayak_rt::data::DataAt<'static, Ty> {
+    let (x, y) = (zonk(s, a), zonk(s, b));
+    if ty_same_p(x, y) {
+        a
+    } else if ty_same_p(x, heap_data()) {
+        b
+    } else if ty_same_p(y, heap_data()) {
+        a
+    } else {
+        ty_rconst(str_lit!("%unjoined"))
+    }
+}
+
+// Whether `t` has frozen data at a place not solved yet, `(acyclic ?k)`
+// (C764): a call whose result has fits what is expected of it after its
+// arguments, which may say the place (Fixpt's b3d189d8).
+pub fn frozen_meta_in_p(mut s: kayak_rt::data::DataAt<'static, St>, mut t: kayak_rt::data::DataAt<'static, Ty>) -> bool {
+    loop {
+        let tagcase_ = walk(s, t);
+        if Ty::__is_TyData(tagcase_) {
+            let (d, args,) = Ty::__TyData(tagcase_);
+            if (string_eq_p(d, str_lit!("%frozen")) && i64_eq(size(args), 2i64)) {
+                let tagcase_ = walk(s, car(cdr(args)));
+                if Ty::__is_TyMeta(tagcase_) {
+                    let (k,) = Ty::__TyMeta(tagcase_);
+                    return true;
+                } else {
+                    let other = tagcase_;
+                    return false;
+                }
+            } else {
+                return any_p(kayak_rt::as_proc(kayak_rt::closure1s((s,), |(s,), x: kayak_rt::data::DataAt<'static, Ty>| {
+                    frozen_meta_in_p(s, x)
+                })), args);
+            }
+        } else if Ty::__is_TyList(tagcase_) {
+            let (e, r,) = Ty::__TyList(tagcase_);
+            if frozen_meta_in_p(s, e) {
+                return true;
+            } else {
+                t = r;
+                continue;
+            }
+        } else if Ty::__is_TyShape(tagcase_) {
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
+            return any_p(kayak_rt::as_proc(kayak_rt::closure1s((s,), |(s,), x: kayak_rt::data::DataAt<'static, Ty>| {
+                frozen_meta_in_p(s, x)
+            })), kayak_rt::heap_cons(p_r, ts));
+        } else {
+            let other = tagcase_;
+            return false;
+        }
+    }
+}
+
+// Reading a sum or product at a place's frozen region, `(read (acyclic p))`
+// (Fixpt's e8ceea8f, C764); reading the heap's is pure, as before.
+#[inline]
+pub fn shape_read(s: kayak_rt::data::DataAt<'static, St>, r: kayak_rt::data::DataAt<'static, Ty>) -> Strings {
+    if ty_same_p(zonk(s, r), heap_data()) {
+        nil::<Str>()
+    } else {
+        kayak_rt::heap_cons(string_append(str_lit!("read:"), region_string(s, r)), kayak_rt::nil())
+    }
+}
+
 /// Two sums' join: `rest`, if `t` is within it, tags and payloads; else `t`'s
 /// variants in order, then `rest`'s that `t` has not, a tag both have
 /// carrying its payloads' join.
@@ -17717,7 +17999,7 @@ pub fn sum_joined(s: kayak_rt::data::DataAt<'static, St>, t: kayak_rt::data::Dat
         })), a), filter(kayak_rt::as_proc(kayak_rt::closure1s((a,), |(a,), y: kayak_rt::data::DataAt<'static, Tpart>| {
             null_p(tag_part(tpart_tag(y), a))
         })), b));
-        ty_shape(false, map(kayak_rt::as_proc(tpart_tag), parts), map(kayak_rt::as_proc(tpart_ty), parts))
+        ty_shape(false, map(kayak_rt::as_proc(tpart_tag), parts), map(kayak_rt::as_proc(tpart_ty), parts), regions_joined(s, shape_region(walk(s, t)), shape_region(walk(s, rest))))
     }
 }
 
@@ -17937,10 +18219,10 @@ pub fn mentions_p(mut s: kayak_rt::data::DataAt<'static, St>, mut t: kayak_rt::d
                 continue;
             }
         } else if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
             return any_p(kayak_rt::as_proc(kayak_rt::closure1s((s, r,), |(s, r,), x: kayak_rt::data::DataAt<'static, Ty>| {
                 mentions_p(s, x, r)
-            })), ts);
+            })), kayak_rt::heap_cons(p_r, ts));
         } else if Ty::__is_TyTag(tagcase_) {
             let (a, h, d, x,) = Ty::__TyTag(tagcase_);
             return (mentions_p(s, a, r) || mentions_p(s, h, r) || mentions_p(s, x, r) || not(string_eq_p(words_of(masked(d, r)), words_of(d))));
@@ -18028,8 +18310,8 @@ pub fn holds_meta_p(mut t: kayak_rt::data::DataAt<'static, Ty>) -> bool {
             let (es, ps, r,) = Ty::__TyProc(tagcase_);
             return (holds_meta_p(r) || any_p(kayak_rt::as_proc(holds_meta_p), ps));
         } else if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
-            return any_p(kayak_rt::as_proc(holds_meta_p), ts);
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
+            return any_p(kayak_rt::as_proc(holds_meta_p), kayak_rt::heap_cons(p_r, ts));
         } else {
             let other = tagcase_;
             return false;

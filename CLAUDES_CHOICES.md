@@ -24461,3 +24461,68 @@ commits, from the clone's GitHub `origin`.
   helpers renamed: `check-defs.kfx`'s `proof-place`, `check-exprs.kfx`'s
   `place-region-of`, kc's `kx-place-named` (`expand.kfx`). KFX's
   `form-keyword?`, which mirrors `KEYWORDS`, lacks 51 of them; TODO §65.
+
+## C764. Placed data in KFX's checker, the engine and KFX at a constant (2026-12-08)
+
+The user: Fixpt added placement "*for us*", to go all in on pre-tenuring
+caches and on disjoint places from global regions; "Make as much progress
+as you can; if you find yourself needing to make a decision ... make an
+informed decision and record it". Step 1 of four (memory
+`placement-features-are-for-kayak`): the checker, which KFX, the engine
+and kc share.
+- **Sums and products have a region** (Fixpt's e8ceea8f): `ty-shape` a
+  fourth field, `#:at R` parsed (frozen data's only:
+  `parse-frozen-region`), printed when not the heap's, `acyclic`. Each of
+  the 86 tagcases binds it; traversals that find variables, metas,
+  regions or escape (`occurs?`, `zonk`, `replace-var`, `mentions?`,
+  `regions-in`, `forgettable?`, `lemma-match`, ...) visit it as a list's
+  region; `fits` fits it first (frozen data's covariance, the heap's
+  below any place's); meets need the same region; datatypes, `stage`'s
+  result, reps and incr-check's code carry the heap's. `extract` and a
+  sum's `tagcase` have `(read (acyclic p))` (`shape-read`).
+- **`(acyclic @c)` is `acyclic`** (b3d189d8): parsed so, normalized when
+  substituted or solved (`frozen-normal`), and a constant's place outlives
+  every place (`frozen-at`).
+- **`placing-in`, as Fixpt's parser rewrites it but in the checker**:
+  `placed-marks` walks the text as `placing-in-exp` (value positions
+  through `if`, `cond`, `let`, `let*`, `letrec`, `begin`, `tagcase`, `the`;
+  fields of each construction; `cons` of two), each mark a scope entry
+  `%placed FILE:POS` (`int` value, `bool` field, `void` once checked); a
+  value it does not build refused in Fixpt's words. `placed-form` is
+  `synth_placed`: at `(acyclic p)` for a place variable, the heap's for a
+  constant's, `(alloc p)`, noted `placed`; a field whose type is the
+  heap's built there. `placed-pair` is `synth_placed_pair`, `cons`'s own
+  `(alloc (acyclic p))` dropped for the place's, `nil`'s list region
+  solved to the pair's.
+- **`place-of`** a form (`(place @c)`, pure); an allocator's place may be
+  one (`place-region-of`).
+- **A call's result with frozen data at a place not solved** fits what is
+  expected after its arguments (`bound-after?`, `frozen-meta-in?`), and
+  such a place nothing solves is the heap's (`fits`: Fixpt's
+  `default_regions`).
+- **The engine** erases places as Fixpt's evaluator does: `placing-in` a
+  `let` of `%placing-in`, `place-of` the standard `%place-of`
+  (`%fx26-heap-place`), unit in the VM's lowering; placed constructions
+  made in the heap.
+- **KFX** (Rust): `(placing-in @c e)` emitted as `e`, its data the heap's,
+  so kc may write it now; at a place variable, and `place-of` but as
+  `placing-in`'s place, restricted (Rust's arenas are typed; step 3
+  replaces them). `tests/kfx/placing-in.kfx`, 32 as Fixpt's.
+- **Results**: the engine beyond KFX 512 agree (503), 116 refused (125);
+  of Fixpt's 19 placed-data programs every one runs or is refused as
+  Fixpt's is, but `run/constant-place.fx`, which defines a global named
+  `frozen`, a keyword KFX does not let a definition take (Fixpt does: a
+  keyword is a form only at a list's head; TODO §65's keyword list).
+- **Decisions made without asking** (for review):
+  1. Pairs at a constant's place: Fixpt builds a `cons` that `placing-in
+     @c` shows in the heap (`Datum::InHeap`, its region not a variable);
+     kayak notes it `placed`, since a constant's place is the heap's in
+     FX-26's terms and kayak means to keep it in a space of its own. The
+     same program, the same answers; the type is unchanged.
+  2. Sums of different regions made one (a `oneof`'s, a join): the
+     region if they share it, a place's where the other is the heap's,
+     else `%unjoined`, which fits nothing, so refused where Fixpt joins at
+     the latest (rare; KFX may refuse more).
+  3. The marks are scope entries, not a rewritten tree: KFX checks text,
+     and the compilers read facts by position, so `placing-in` is a `let`
+     to them and each placed construction a fact.

@@ -149,8 +149,8 @@ pub fn unnamed(mut t: kayak_rt::data::DataAt<'static, Ty>) -> kayak_rt::data::Da
             let (es, ps, r,) = Ty::__TyProc(tagcase_);
             return ty_proc(es, map(kayak_rt::as_proc(unnamed), ps), unnamed(r));
         } else if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
-            return ty_shape(p, ls, map(kayak_rt::as_proc(unnamed), ts));
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
+            return ty_shape(p, ls, map(kayak_rt::as_proc(unnamed), ts), unnamed(p_r));
         } else if Ty::__is_TyTag(tagcase_) {
             let (a, h, es, r,) = Ty::__TyTag(tagcase_);
             return ty_tag(unnamed(a), unnamed(h), es, unnamed(r));
@@ -196,7 +196,7 @@ pub fn abbrevs_in(mut t: kayak_rt::data::DataAt<'static, Ty>) -> Abbrevs {
             let (es, ps, r,) = Ty::__TyProc(tagcase_);
             return onto(concat(map(kayak_rt::as_proc(abbrevs_in), ps)), abbrevs_in(r));
         } else if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
             return concat(map(kayak_rt::as_proc(abbrevs_in), ts));
         } else if Ty::__is_TyTag(tagcase_) {
             let (a, h, es, r,) = Ty::__TyTag(tagcase_);
@@ -1294,9 +1294,9 @@ pub fn module_shown(v: kayak_rt::data::DataAt<'static, Cv>, m: Str, t: kayak_rt:
                         let tagcase_ = w;
                         if Variant::__is_Variant(tagcase_) {
                             let (tag, fs,) = Variant::__Variant(tagcase_);
-                            ty_shape(true, field_labels(1i64, fs), fs)
+                            ty_shape(true, field_labels(1i64, fs), fs, heap_data())
                         } else { kayak_rt::data::no_variant() }
-                    })), vs)), kayak_rt::nil())), kayak_rt::nil()))
+                    })), vs), heap_data()), kayak_rt::nil())), kayak_rt::nil()))
                 } else { kayak_rt::data::no_variant() }
             }
         } else {

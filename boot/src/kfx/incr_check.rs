@@ -391,12 +391,12 @@ pub mod incremental_check {
             let (es, ps, r,) = Ty::__TyProc(tagcase_);
             kayak_rt::strings_appended(&[str_lit!("(proc "), quoted_all(es), str_lit!(" "), tys_code(ps), str_lit!(" "), ty_code(r), str_lit!(")")])
         } else if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
             kayak_rt::strings_appended(&[if p {
                 str_lit!("(shape 1 ")
             } else {
                 str_lit!("(shape 0 ")
-            }, quoted_all(ls), str_lit!(" "), tys_code(ts), str_lit!(")")])
+            }, quoted_all(ls), str_lit!(" "), tys_code(ts), str_lit!(" "), ty_code(p_r), str_lit!(")")])
         } else if Ty::__is_TyVar(tagcase_) {
             let (n,) = Ty::__TyVar(tagcase_);
             kayak_rt::strings_appended(&[str_lit!("(var "), quoted(n), str_lit!(")")])
@@ -474,7 +474,7 @@ pub mod incremental_check {
         } else if string_eq_p(h, str_lit!("proc")) {
             ty_proc(code_strings(second(xs)), code_tys(third(xs)), code_ty(fourth(xs)))
         } else if string_eq_p(h, str_lit!("shape")) {
-            ty_shape(i64_eq(code_number(second(xs)), 1i64), code_strings(third(xs)), code_tys(fourth(xs)))
+            ty_shape(i64_eq(code_number(second(xs)), 1i64), code_strings(third(xs)), code_tys(fourth(xs)), code_ty(car(cdr(cdr(cdr(cdr(xs)))))))
         } else if string_eq_p(h, str_lit!("var")) {
             ty_var(code_text(second(xs)))
         } else {

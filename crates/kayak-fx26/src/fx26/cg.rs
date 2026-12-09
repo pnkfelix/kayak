@@ -5037,6 +5037,23 @@ pub fn parse_form(mut h: Str, mut xs: Sexps, mut e: kayak_rt::data::DataAt<'stat
             return x_if(parse_x(second(xs)), parse_x(car(cdr(cdr(xs)))), parse_x(car(cdr(cdr(cdr(xs))))), a);
         } else if string_eq_p(h, str_lit!("let")) {
             return x_let(parse_binds(items(second(xs))), parse_body(cdr(cdr(xs)), a), a);
+        } else if string_eq_p(h, str_lit!("placing-in")) {
+            return x_let(kayak_rt::heap_cons(cbind(str_lit!("%placing-in"), if {
+                let tagcase_ = second(xs);
+                if Sexp::__is_Sym(tagcase_) {
+                    let (n, f2, p2,) = Sexp::__Sym(tagcase_);
+                    has_prefix_p(n, str_lit!("@"))
+                } else {
+                    let other = tagcase_;
+                    false
+                }
+            } {
+                x_app(std_written_var(str_lit!("%place-of"), a), nil::<kayak_rt::data::DataAt<'static, Cx>>(), a)
+            } else {
+                parse_x(second(xs))
+            }), kayak_rt::nil()), parse_x(third(xs)), a);
+        } else if string_eq_p(h, str_lit!("place-of")) {
+            return x_app(std_written_var(str_lit!("%place-of"), a), nil::<kayak_rt::data::DataAt<'static, Cx>>(), a);
         } else if string_eq_p(h, str_lit!("let*")) {
             return parse_let_star(items(second(xs)), parse_body(cdr(cdr(xs)), a));
         } else if string_eq_p(h, str_lit!("letrec")) {

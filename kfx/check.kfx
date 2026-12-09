@@ -30,7 +30,7 @@
   (ty-rconst string)
   (ty-tag ty ty strings ty)
   (ty-proc strings (listof ty acyclic) ty)
-  (ty-shape bool strings (listof ty acyclic))
+  (ty-shape bool strings (listof ty acyclic) ty)
   (ty-var string)
   (ty-meta i64))
 
@@ -385,7 +385,7 @@
         (ty-ref (e r) (or (ty-names? e n) (ty-names? r n)))
         (ty-tag (a h es r) (or (ty-names? a n) (ty-names? h n) (ty-names? r n) (string-member? n es)))
         (ty-proc (es ps r) (or (string-member? n es) (ty-names? r n) (any? (lambda ((p ty)) (ty-names? p n)) ps)))
-        (ty-shape (p ls ts) (any? (lambda ((x ty)) (ty-names? x n)) ts))
+        (ty-shape (p ls ts p-r) (any? (lambda ((x ty)) (ty-names? x n)) ts))
         (ty-data (d args) (any? (lambda ((x ty)) (ty-names? x n)) args))
         (else other #f)))))
 
@@ -709,7 +709,11 @@
                ;; `(const heap)` and `(acyclic heap)` are `const` and `acyclic`
                ;; (C161); frozen into another place, not yet.
                (lst (xs f l p)
-                 (cond ((and (i64= (size xs) 2) (or (sym-is? (car xs) "const") (sym-is? (car xs) "acyclic")) (sym-is? (second xs) "heap"))
+                 (cond ((and (i64= (size xs) 2) (or (sym-is? (car xs) "const") (sym-is? (car xs) "acyclic"))
+                             (or (sym-is? (second xs) "heap")
+                                 ;; A region constant's place is the heap's (Fixpt's b3d189d8, C764):
+                                 ;; `(acyclic @c)` is `acyclic`.
+                                 (tagcase (second xs) (sym (n f2 p2) (and (i64> (string-length-i64 n) 0) (char=? (string-ref-i64 n 0) #\@))) (else other #f))))
                         (sym-name (car xs)))
                        ((and (i64= (size xs) 2) (or (sym-is? (car xs) "const") (sym-is? (car xs) "acyclic")))
                         "Frozen into a place (C206): `(acyclic 'p)`."
@@ -746,6 +750,42 @@
              (ty-data "%frozen" (list (ty-rconst (frozen-place-kind name)) (parse-region v tvars (second (items r))))))
             ((char=? (string-ref-i64 name 0) #\') (ty-var name))
             (else (ty-rconst name))))))
+
+"A `sumof`'s or `productof`'s parts but a last `#:at R`, and that `R`, as a list
+ of one (C764)."
+(define shape-at? (subr kfx (sexps) bool)
+  (lambda (ps) (and (not (null? ps)) (not (null? (cdr ps))) (null? (cdr (cdr ps))) (sym-is? (car ps) "#:at"))))
+(define-rec
+  (shape-fields-written (subr kfx (sexps) sexps)
+    (lambda (ps) (cond ((null? ps) nil) ((shape-at? ps) nil) (else (cons (car ps) (shape-fields-written (cdr ps))))))))
+(define-rec
+  (shape-at-written (subr kfx (sexps) sexps)
+    (lambda (ps) (cond ((null? ps) nil) ((shape-at? ps) (cdr ps)) (else (shape-at-written (cdr ps)))))))
+
+"Frozen data in a place that is the heap's, `(acyclic heap)`, or a region
+ constant's, `(acyclic @c)` (Fixpt's b3d189d8, C764): the heap's frozen
+ data, `acyclic` (or `const`), as parsed and as substituted."
+(define frozen-normal (subr kfx (ty) ty)
+  (lambda (t)
+    (tagcase t
+      (ty-data (d args)
+        (if (and (string=? d "%frozen") (i64= (size args) 2))
+            (tagcase (car (cdr args))
+              (ty-rconst (n)
+                (if (or (string=? n "heap") (and (i64> (string-length-i64 n) 0) (char=? (string-ref-i64 n 0) #\@)))
+                    (car args)
+                    t))
+              (else other t))
+            t))
+      (else other t))))
+
+(define parse-frozen-region (subr kfx (cv strings sexp) ty)
+  (lambda (v tvars r)
+    "A sum's or product's region, `#:at R` (Fixpt's e8ceea8f, C764): frozen
+     data's, `acyclic`, `const`, `(acyclic p)` or `(const p)`."
+    (if (or (sym-is? r "acyclic") (sym-is? r "const") (head-is? r "acyclic") (head-is? r "const"))
+        (parse-region v tvars r)
+        (refuse v (string-append "a sum's or product's region is frozen data's, `acyclic`, `const`, `(acyclic p)` or `(const p)`, and this is " (show-sexp r))))))
 
 (define parse-mutable-region (subr kfx (cv strings sexp) ty)
   (lambda (v tvars r)
@@ -964,7 +1004,7 @@
         (ty-ref (e r) (ty-ref (data-replaced from to e) r))
         (ty-flat (e r) (ty-flat (data-replaced from to e) r))
         (ty-proc (es ps r) (ty-proc es (map (lambda ((x ty)) (data-replaced from to x)) ps) (data-replaced from to r)))
-        (ty-shape (p ls ts) (ty-shape p ls (map (lambda ((x ty)) (data-replaced from to x)) ts)))
+        (ty-shape (p ls ts p-r) (ty-shape p ls (map (lambda ((x ty)) (data-replaced from to x)) ts) p-r))
         (ty-tag (a h es r) (ty-tag (data-replaced from to a) (data-replaced from to h) es r))
         (else other t))))
   (ty-nth (subr kfx (tys i64) ty)
@@ -983,7 +1023,7 @@
         (ty-ref (e r) (data-names-with pre e))
         (ty-flat (e r) (data-names-with pre e))
         (ty-proc (es ps r) (concat (map (lambda ((x ty)) (data-names-with pre x)) (cons r ps))))
-        (ty-shape (p ls ts) (concat (map (lambda ((x ty)) (data-names-with pre x)) ts)))
+        (ty-shape (p ls ts p-r) (concat (map (lambda ((x ty)) (data-names-with pre x)) ts)))
         (ty-tag (a h es r) (onto (data-names-with pre a) (data-names-with pre h)))
         (else other nil)))))
 
@@ -1024,7 +1064,7 @@
         (ty-ref (e r) (mentions-module-of? e ps))
         (ty-flat (e r) (mentions-module-of? e ps))
         (ty-proc (es ps2 r) (mentions-module-in (cons r ps2) ps))
-        (ty-shape (p ls ts) (mentions-module-in ts ps))
+        (ty-shape (p ls ts p-r) (mentions-module-in ts ps))
         (ty-tag (a h es r) (mentions-module-in (list a h) ps))
         (else other ""))))
   (mentions-module-in (subr kfx (tys strings) string)
@@ -1235,9 +1275,9 @@
         (ty-var (n) (if (string=? n name) m t))
         (ty-list (e r) (ty-list (replace-var name m e) (replace-var name m r)))
         (ty-flat (e r) (ty-flat (replace-var name m e) (replace-var name m r)))
-        (ty-shape (p ls ts) (ty-shape p ls (map (lambda ((x ty)) (replace-var name m x)) ts)))
+        (ty-shape (p ls ts p-r) (ty-shape p ls (map (lambda ((x ty)) (replace-var name m x)) ts) (replace-var name m p-r)))
         (ty-tag (a h d r) (ty-tag (replace-var name m a) (replace-var name m h) (rename-region d name m) (replace-var name m r)))
-        (ty-data (d args) (ty-data d (map (lambda ((x ty)) (replace-var name m x)) args)))
+        (ty-data (d args) (frozen-normal (ty-data d (map (lambda ((x ty)) (replace-var name m x)) args))))
         (ty-ref (e r) (ty-ref (replace-var name m e) (replace-var name m r)))
         (ty-proc (es ps r)
           (ty-proc (rename-region es name m)
@@ -1380,7 +1420,7 @@
         (ty-ref (e r) (ty-ref (reduced e) (reduced r)))
         (ty-flat (e r) (ty-flat (reduced e) (reduced r)))
         (ty-proc (es ps r) (ty-proc es (map reduced ps) (reduced r)))
-        (ty-shape (p ls ts) (ty-shape p ls (map reduced ts)))
+        (ty-shape (p ls ts p-r) (ty-shape p ls (map reduced ts) (reduced p-r)))
         (ty-tag (a h es r) (ty-tag (reduced a) (reduced h) es (reduced r)))
         (else other t)))))
 
@@ -1393,7 +1433,7 @@
         (ty-ref (e r) (has-app? e))
         (ty-flat (e r) (has-app? e))
         (ty-proc (es ps r) (or (has-app? r) (any? has-app? ps)))
-        (ty-shape (p ls ts) (any? has-app? ts))
+        (ty-shape (p ls ts p-r) (any? has-app? ts))
         (ty-tag (a h es r) (or (has-app? a) (has-app? h)))
         (else other #f)))))
 
@@ -1657,7 +1697,7 @@
           (let ((found (reads-kept (map res es) kept every)))
             (if (null? found) (first-knot v res (cons r ps) nil #f seen) found)))
         (ty-tag (a h d r) (first-knot v res (list a h) nil #f seen))
-        (ty-shape (p ls ts) (first-knot v res ts kept every seen))
+        (ty-shape (p ls ts p-r) (first-knot v res ts kept every seen))
         (ty-data (d args)
           (cond
             ((and (or (string=? d "%array") (string=? d "%icell")) (i64= (size args) 2))
@@ -1764,7 +1804,7 @@
               (and (string=? d "%flat-array") (flat? (car args)))
               (and (has-prefix? d "%named ") (flat? (car args)))
               (string=? d "%flat-sum")))
-        (ty-shape (p ls ts) (and p (not (null? ts)) (not (any? (lambda ((x ty)) (not (flat? x))) ts))
+        (ty-shape (p ls ts p-r) (and p (not (null? ts)) (not (any? (lambda ((x ty)) (not (flat? x))) ts))
                                  ;; Only its last part of a length not known (C175).
                                  (not (any? unsized? (but-last ts)))))
         (else other #f))))
@@ -1777,7 +1817,7 @@
           (cond ((string=? d "%flat-array") (tagcase (car (cdr args)) (ty-rconst (k) #f) (else other #t)))
                 ((has-prefix? d "%named ") (unsized? (car args)))
                 (else #f)))
-        (ty-shape (p ls ts) (and p (not (null? ts)) (unsized? (last ts))))
+        (ty-shape (p ls ts p-r) (and p (not (null? ts)) (unsized? (last ts))))
         (else other #f))))
   (length-named? (subr kfx (ty) bool)
     (lambda (t)
@@ -1788,7 +1828,7 @@
                  (tagcase (car (cdr args)) (ty-rconst (k) #f) (ty-data (d2 a2) (not (string=? d2 "%finite"))) (else other #t)))
                 ((has-prefix? d "%named ") (length-named? (car args)))
                 (else #f)))
-        (ty-shape (p ls ts) (and p (not (null? ts)) (length-named? (last ts))))
+        (ty-shape (p ls ts p-r) (and p (not (null? ts)) (length-named? (last ts))))
         (else other #f))))
   (lengths-named (subr kfx (string ty) ty)
     (lambda (name t)
@@ -1804,9 +1844,9 @@
                      t))
                 ((string=? d "%blobref") (ty-data d (list (car args) (lengths-named name (car (cdr args))))))
                 (else t)))
-        (ty-shape (p ls ts)
+        (ty-shape (p ls ts p-r)
           (if (and p (not (null? ts)) (unsized? (last ts)))
-              (ty-shape p ls (onto (but-last ts) (list (lengths-named name (last ts)))))
+              (ty-shape p ls (onto (but-last ts) (list (lengths-named name (last ts)))) p-r)
               t))
         (else other t))))
   (but-last (subr kfx (tys) tys)
@@ -1825,10 +1865,10 @@
        no key, its tag a byte indexing the owner's fields, which hold its
        labels; within a product, an array or an abbreviation kept, so too."
       (tagcase t
-        (ty-shape (p ls ts)
+        (ty-shape (p ls ts p-r)
           (let ((us (map as-flat ts)))
             (if (or p (null? us) (any? (lambda ((x ty)) (or (not (flat? x)) (unsized? x))) us))
-                (ty-shape p ls us)
+                (ty-shape p ls us p-r)
                 (ty-data "%flat-sum" (cons (ty-rconst "%fields") (labelled ls us))))))
         (ty-data (d args)
           (if (or (has-prefix? d "%named ") (string=? d "%flat-array"))
@@ -1876,7 +1916,7 @@
                        (let ((at (round-up k align)) (whole (if (i64> align k) align k)))
                          (layout (round-up (i64+ at size) whole) whole))))))
                 (else (layout 4 4))))
-        (ty-shape (p ls ts)
+        (ty-shape (p ls ts p-r)
           (tagcase (fields-layout ts 0 1)
             (layout (end align) (layout (round-up end align) align))))
         (else other (layout 8 8)))))
@@ -1956,7 +1996,7 @@
       (ty-i64 () "int") (ty-int () "int") (ty-nat () "int") (ty-f64 () "f64") (ty-char () "char")
       (ty-bool () "bool") (ty-string () "string") (ty-unit () "symbol") (ty-list (e r) "list")
       (ty-proc (es ps r) "procedure") (ty-ref (e r) "box") (ty-flat (e r) "bloblet")
-      (ty-shape (p ls ts) (if p "product" "sum"))
+      (ty-shape (p ls ts p-r) (if p "product" "sum"))
       (ty-data (d args)
         (cond ((or (string=? d "i32") (string=? d "u32") (string=? d "u64") (string=? d "u8") (string=? d "i8")) "int")
               ((string=? d "f32") "f32")
@@ -2043,7 +2083,7 @@
         (ty-rconst (n) (tagcase b (ty-rconst (m) (string=? n m)) (else other #f)))
         (ty-tag (x h es r) (tagcase b (ty-tag (y g fs q) (and (ty-same? x y) (ty-same? h g) (string=? (words-of es) (words-of fs)) (ty-same? r q))) (else other #f)))
         (ty-proc (es ps r) (tagcase b (ty-proc (fs qs q) (and (string=? (words-of es) (words-of fs)) (tys-same? ps qs) (ty-same? r q))) (else other #f)))
-        (ty-shape (p ls ts) (tagcase b (ty-shape (q ms us) (and (if p q (not q)) (string=? (words-of ls) (words-of ms)) (tys-same? ts us))) (else other #f)))
+        (ty-shape (p ls ts p-r) (tagcase b (ty-shape (q ms us q-r) (and (if p q (not q)) (string=? (words-of ls) (words-of ms)) (tys-same? ts us) (ty-same? p-r q-r))) (else other #f)))
         (ty-var (n) (tagcase b (ty-var (m) (string=? n m)) (else other #f)))
         (ty-meta (k) (tagcase b (ty-meta (j) (i64= k j)) (else other #f))))))
   (tys-same? (subr kfx (tys tys) bool)
@@ -2119,10 +2159,22 @@
                 ((and (string=? d "%mu") (i64= (size args) 2))
                  (tagcase (car args) (ty-var (n) (sum-of-member (substitute (list n) (list t) (car (cdr args))))) (else other nil)))
                 (else nil)))
-        (ty-shape (p ls ts) (if p nil (list t)))
+        (ty-shape (p ls ts p-r) (if p nil (list t)))
         (else other nil)))))
-(define sum-labels (subr kfx (ty) strings) (lambda (t) (tagcase t (ty-shape (p ls ts) ls) (else other nil))))
-(define sum-types (subr kfx (ty) tys) (lambda (t) (tagcase t (ty-shape (p ls ts) ts) (else other nil))))
+(define sum-labels (subr kfx (ty) strings) (lambda (t) (tagcase t (ty-shape (p ls ts p-r) ls) (else other nil))))
+(define sum-types (subr kfx (ty) tys) (lambda (t) (tagcase t (ty-shape (p ls ts p-r) ts) (else other nil))))
+(define shape-region (subr kfx (ty) ty) (lambda (t) (tagcase t (ty-shape (p ls ts p-r) p-r) (else other (ty-rconst "acyclic")))))
+"The heap's frozen data, a sum's or product's region when it names none."
+(define heap-data (subr kfx () ty) (lambda () (ty-rconst "acyclic")))
+"Sums made one (a `oneof`'s): their region if they share it, written the
+ same; else `%unjoined`, which fits no region, so such a union is refused
+ where it is used (Fixpt joins them at the latest; not yet, C764)."
+(define sums-region (subr kfx (tys) ty)
+  (lambda (sums)
+    (let ((rs (map shape-region sums)))
+      (if (or (null? rs) (all? (lambda ((r ty)) (ty-same? r (car rs))) rs))
+          (if (null? rs) (heap-data) (car rs))
+          (ty-rconst "%unjoined")))))
 (define sum-named (subr kfx (ty) string)
   (lambda (t)
     "A sum as a refusal names it: its abbreviation's name, as Fixpt's does,
@@ -2163,7 +2215,7 @@
     (let ((sums (concat (map sum-of-member ms))))
       (if (i64< (size sums) 2)
           ms
-          (sums-replaced ms (ty-shape #f (concat (map sum-labels sums)) (concat (map sum-types sums))) #f)))))
+          (sums-replaced ms (ty-shape #f (concat (map sum-labels sums)) (concat (map sum-types sums)) (sums-region sums)) #f)))))
 
 "`datum` (C77), FX-26's union of what a reader reads, `(union int f64
  char bool string symbol keyword nil (pairof datum datum acyclic)
@@ -2193,7 +2245,7 @@
           (if (and (string=? d "%union") (not (null? args)) (all? (lambda ((m ty)) (not (null? (sum-of-member m)))) args))
               (let* ((sums (concat (map sum-of-member args)))
                      (ls (union-tags (concat (map sum-labels sums)) nil)))
-                (ty-shape #f ls (map (lambda ((l string)) (union-payload l sums)) ls)))
+                (ty-shape #f ls (map (lambda ((l string)) (union-payload l sums)) ls) (sums-region sums)))
               t))
         (else other t))))
   (union-tags (subr kfx (strings strings) strings)
@@ -3136,7 +3188,7 @@
         (ty-ref (e r) (tvar-in? x e))
         (ty-flat (e r) (tvar-in? x e))
         (ty-proc (es ps r) (or (tvar-in? x r) (any? (lambda ((a ty)) (tvar-in? x a)) ps)))
-        (ty-shape (p ls ts) (any? (lambda ((a ty)) (tvar-in? x a)) ts))
+        (ty-shape (p ls ts p-r) (any? (lambda ((a ty)) (tvar-in? x a)) (cons p-r ts)))
         (ty-tag (a h es r) (or (tvar-in? x a) (tvar-in? x h)))
         (else other #f))))
   (poly-only? (subr kfx (string ty) bool)
@@ -3712,10 +3764,10 @@
                   of that module as a value, as a module type by name is."
                  (ty-data (string-append "%module " (sym-name (second xs))) nil))
                 ((and (or (sym-is? (car xs) "productof") (sym-is? (car xs) "sumof"))
-                      (any? (lambda ((x sexp)) (tagcase x (lst (ys f l p) #f) (else other #t))) (cdr xs)))
+                      (any? (lambda ((x sexp)) (tagcase x (lst (ys f l p) #f) (else other #t))) (shape-fields-written (cdr xs))))
                  (refuse v (string-append "a type KFX does not have: " (show-sexp t))))
                 ((or (sym-is? (car xs) "productof") (sym-is? (car xs) "sumof"))
-                 (let ((fields (map items (cdr xs))))
+                 (let ((fields (map items (shape-fields-written (cdr xs)))))
                    (if (or (any? (lambda ((f sexps)) (not (i64= (size f) 2))) fields)
                            (any? (lambda ((f sexps)) (string=? (label-of (car f)) "")) fields)
                            (and (sym-is? (car xs) "sumof")
@@ -3727,7 +3779,9 @@
                            (refuse v (string-append "a label appears twice in " (show-sexp t)))
                        (ty-shape (sym-is? (car xs) "productof")
                                  (map (lambda ((f sexps)) (label-of (car f))) fields)
-                                 (map (lambda ((f sexps)) (parse-type v tvars (second f))) fields))))))
+                                 (map (lambda ((f sexps)) (parse-type v tvars (second f))) fields)
+                                 (let ((at (shape-at-written (cdr xs))))
+                                   (if (null? at) (heap-data) (parse-frozen-region v tvars (car at)))))))))
                 ((tagcase (car xs) (sym (n f p) (not (string=? (arrow-binder tvars n) ""))) (else other #f))
                  "A variable of arrow kind applied (C173): an application, equal only
                   to one of it to equal arguments."
@@ -4553,7 +4607,12 @@
                                   ")"))))
                 ((string=? d "%place") (string-append "(place " (string-append (show-tys s args) ")")))
                 (else (string-append "(" (string-append d (string-append " " (string-append (show-tys s args) ")")))))))
-        (ty-shape (p ls ts) (string-append (if p "(productof" "(sumof") (string-append (show-fields s ls ts) ")")))
+        (ty-shape (p ls ts p-r)
+          (string-append (if p "(productof" "(sumof")
+                         (string-append (show-fields s ls ts)
+                                        ;; At a place's frozen region (C764), as Fixpt prints it; the
+                                        ;; heap's, `acyclic`, not written, as it never was.
+                                        (let ((at (show-ty s p-r))) (if (string=? at "acyclic") ")" (string-append " #:at " (string-append at ")")))))))
         (ty-flat (e r) (string-append "(flatarrayof " (string-append (show-ty s e) (string-append " " (string-append (show-ty s r) ")")))))
         (ty-ref (e r) (string-append "(ref " (string-append (show-ty s e) (string-append " " (string-append (show-ty s r) ")")))))
         (ty-rconst (n) n)
@@ -4697,7 +4756,7 @@
         (ty-meta (k) #t)
         (ty-list (e r) (or (has-meta? s e) (has-meta? s r)))
         (ty-flat (e r) (or (has-meta? s e) (has-meta? s r)))
-        (ty-shape (p ls ts) (any? (lambda ((x ty)) (has-meta? s x)) ts))
+        (ty-shape (p ls ts p-r) (any? (lambda ((x ty)) (has-meta? s x)) (cons p-r ts)))
         (ty-tag (a h d r) (or (has-meta? s a) (has-meta? s h) (has-meta? s r)))
         (ty-data (d args) (any? (lambda ((x ty)) (has-meta? s x)) args))
         (ty-ref (e r) (or (has-meta? s e) (has-meta? s r)))
@@ -4836,7 +4895,7 @@
         (ty-meta (j) (i64= j k))
         (ty-list (e r) (or (occurs? s k e) (occurs? s k r)))
         (ty-flat (e r) (or (occurs? s k e) (occurs? s k r)))
-        (ty-shape (p ls ts) (any? (lambda ((x ty)) (occurs? s k x)) ts))
+        (ty-shape (p ls ts p-r) (any? (lambda ((x ty)) (occurs? s k x)) (cons p-r ts)))
         (ty-tag (a h d r) (or (occurs? s k a) (occurs? s k h) (occurs? s k r)))
         (ty-data (d args) (any? (lambda ((x ty)) (occurs? s k x)) args))
         (ty-ref (e r) (or (occurs? s k e) (occurs? s k r)))
@@ -4971,7 +5030,7 @@
         (ty-list (e r) (open-effects? s e))
         (ty-ref (e r) (open-effects? s e))
         (ty-data (d args) (any? (lambda ((x ty)) (open-effects? s x)) args))
-        (ty-shape (p ls ts) (any? (lambda ((x ty)) (open-effects? s x)) ts))
+        (ty-shape (p ls ts p-r) (any? (lambda ((x ty)) (open-effects? s x)) ts))
         (else other #f)))))
 
 (define has-open? (subr kfx (st ty) bool)
@@ -5004,9 +5063,9 @@
       (tagcase (walk s t)
         (ty-list (e r) (ty-list (zonk s e) (zonk s r)))
         (ty-flat (e r) (ty-flat (zonk s e) (zonk s r)))
-        (ty-shape (p ls ts) (ty-shape p ls (map (lambda ((x ty)) (zonk s x)) ts)))
+        (ty-shape (p ls ts p-r) (ty-shape p ls (map (lambda ((x ty)) (zonk s x)) ts) (zonk s p-r)))
         (ty-tag (a h d r) (ty-tag (zonk s a) (zonk s h) d (zonk s r)))
-        (ty-data (d args) (ty-data d (map (lambda ((x ty)) (zonk s x)) args)))
+        (ty-data (d args) (frozen-normal (ty-data d (map (lambda ((x ty)) (zonk s x)) args))))
         (ty-ref (e r) (ty-ref (zonk s e) (zonk s r)))
         ;; Its effect's region atoms too (C272): a module value's procedures,
         ;; opened by a `with`, had kept an inference variable solved since,
@@ -5301,7 +5360,8 @@
             (let ((k (tagcase (walk s (car args)) (ty-rconst (n) n) (else other "")))
                   (p (tagcase (walk s (car (cdr args)))
                        (ty-var (n) n)
-                       (ty-rconst (n) (if (string=? n "heap") "%heap" ""))
+                       ;; A region constant's place is the heap's (C764).
+                       (ty-rconst (n) (if (or (string=? n "heap") (has-prefix? n "@")) "%heap" ""))
                        ;; Not solved yet: no place a given one may be said to outlive,
                        ;; but the heap, which outlives every place.
                        (ty-meta (m) "?")
@@ -5309,6 +5369,17 @@
               (if (or (string=? k "") (string=? p "")) nil (the strings (list k p))))
             nil))
       (else other nil))))
+
+(define frozen-meta-place (subr kfx (st ty) i64)
+  (lambda (s r)
+    "The inference variable a frozen region's place is, `?k` of `(acyclic ?k)`
+     not solved yet; -1 if it is none."
+    (tagcase (walk s r)
+      (ty-data (d args)
+        (if (and (string=? d "%frozen") (i64= (size args) 2))
+            (tagcase (walk s (car (cdr args))) (ty-meta (k) k) (else other -1))
+            -1))
+      (else other -1))))
 
 (define-rec
   (newer-than? (subr kfx (string string strings) bool)
@@ -5393,7 +5464,14 @@
                         is the variable's own `(nat v)`, which no other `nat` is."
                        (solve s j (ty-int)))
                       (else (solve s j a))))
-              (else other (fits-shapes v s a e)))))))))
+              (else other
+                (let ((m (frozen-meta-place s a)))
+                  (if (and (not (i64< m 0)) (tagcase e (ty-rconst (n) (or (string=? n "acyclic") (string=? n "const"))) (else other #f)))
+                      ;; Frozen data at a place nothing has solved, where the heap's is
+                      ;; expected: the heap's place, as Fixpt's `default_regions`
+                      ;; makes a place binder nothing solves (b3d189d8, C764).
+                      (fits v (solve s m (ty-rconst "heap")) a e)
+                      (fits-shapes v s a e)))))))))))
   (fits-shapes (subr kfx (cv st ty ty) st)
     (lambda (v s a e)
       (cond ((frozen-fits? v s a e) s)
@@ -5544,6 +5622,15 @@
                 ((mu? (walk s t)) (unfold-mu (walk s t)))
                 (else (walk s t))))
         (else other (walk s t)))))
+  (quick-region-fits? (subr kfx (st ty ty) bool)
+    (lambda (s a e)
+      "Whether a sum's or product's region `a` may stand where `e` is, without
+       refusing (C764): the same, either not solved yet, or `a` the heap's,
+       which outlives every place."
+      (let ((x (zonk s a)) (y (zonk s e)))
+        (or (ty-same? x y) (ty-same? x (heap-data))
+            (tagcase (walk s x) (ty-meta (k) #t) (else other #f))
+            (tagcase (walk s y) (ty-meta (k) #t) (else other #f))))))
   (quick-fits? (subr kfx (st ty ty) bool)
     (lambda (s a e) (quick-fits-at? s a e 0)))
   (quick-fits-next? (subr kfx (i64 st ty ty) bool)
@@ -5571,13 +5658,15 @@
                (tagcase e (ty-data (d args) (all? (lambda ((m ty)) (quick-fits-next? depth s a m)) args)) (else other #f)))
               (else
                (tagcase a
-                 (ty-shape (pa la ta)
+                 (ty-shape (pa la ta pa-r)
                    (tagcase e
-                     (ty-shape (pe le te)
+                     (ty-shape (pe le te pe-r)
+                       (if (not (quick-region-fits? s pa-r pe-r))
+                           #f
                        (if pa
                            (and pe (string=? (words-of la) (words-of le)) (quick-fits-each-at? depth s ta te))
                            (and (not pe)
-                                (all? (lambda ((l string)) (and (string-member? l le) (quick-fits-next? depth s (label-type l la ta) (label-type l le te)))) la))))
+                                (all? (lambda ((l string)) (and (string-member? l le) (quick-fits-next? depth s (label-type l la ta) (label-type l le te)))) la)))))
                      (else other #f)))
                  (ty-data (d args)
                    (cond ((string=? d "%union") (all? (lambda ((m ty)) (quick-fits-next? depth s m e)) args))
@@ -5618,7 +5707,7 @@
        product's or a sum's, a frozen pair's head and tail (Fixpt's
        `k-split-fields`)."
       (tagcase (named-seen s a)
-        (ty-shape (p ls ts) (list ts))
+        (ty-shape (p ls ts p-r) (list ts))
         (ty-data (d args)
           (if (and (string=? d "%pairof") (i64= (size args) 3)
                    (string-member? (show-ty s (zonk s (car (cdr (cdr args))))) (list "acyclic" "const")))
@@ -5633,9 +5722,9 @@
           nil
           (let ((rest (kin-fields s a (cdr ns))) (n (named-seen s (car ns))))
             (tagcase (named-seen s a)
-              (ty-shape (p ls ts)
+              (ty-shape (p ls ts p-r)
                 (tagcase n
-                  (ty-shape (q ms us)
+                  (ty-shape (q ms us q-r)
                     (cond ((and p q (string=? (words-of ls) (words-of ms))) (cons us rest))
                           ((and (not p) (not q) (all? (lambda ((l string)) (string-member? l ms)) ls))
                            (cons (map (lambda ((l string)) (label-type l ms us)) ls) rest))
@@ -5650,7 +5739,7 @@
     (lambda (s a i m)
       "`a` with its `i`th field (`split-fields`) of type `m`."
       (tagcase (named-seen s a)
-        (ty-shape (p ls ts) (ty-shape p ls (tys-put ts i m)))
+        (ty-shape (p ls ts p-r) (ty-shape p ls (tys-put ts i m) p-r))
         (ty-data (d args) (if (string=? d "%pairof") (ty-data d (tys-put args i m)) a))
         (else other a))))
   (tys-put (subr kfx (tys i64 ty) tys)
@@ -5714,19 +5803,20 @@
               ((and (tagcase b (ty-nat () #t) (else other #f)) (tagcase a (ty-int () #t) (else other #f))) (list b))
               (else
                (tagcase a
-                 (ty-shape (pa la ta)
+                 (ty-shape (pa la ta pa-r)
                    (tagcase b
-                     (ty-shape (pb lb tb)
-                       (cond ((and pa pb (string=? (words-of la) (words-of lb)))
+                     (ty-shape (pb lb tb pb-r)
+                       (cond ((not (ty-same? (zonk s pa-r) (zonk s pb-r))) nil)
+                             ((and pa pb (string=? (words-of la) (words-of lb)))
                               (let ((ms (map2 (lambda ((x ty) (y ty)) (meet s x y)) ta tb)))
-                                (if (any? (lambda ((m tys)) (null? m)) ms) nil (list (ty-shape #t la (map (lambda ((m tys)) (car m)) ms))))))
+                                (if (any? (lambda ((m tys)) (null? m)) ms) nil (list (ty-shape #t la (map (lambda ((m tys)) (car m)) ms) pa-r)))))
                              ((or pa pb) nil)
                              (else
                               (let* ((common (filter (lambda ((l string)) (string-member? l lb)) la))
                                      (ms (map (lambda ((l string)) (meet s (label-type l la ta) (label-type l lb tb))) common)))
                                 (cond ((null? common) (list (ty-void)))
                                       ((any? (lambda ((m tys)) (null? m)) ms) nil)
-                                      (else (list (ty-shape #f common (map (lambda ((m tys)) (car m)) ms)))))))))
+                                      (else (list (ty-shape #f common (map (lambda ((m tys)) (car m)) ms) pa-r))))))))
                      (else other nil)))
                  (ty-proc (ea pa ra)
                    (tagcase b
@@ -5756,16 +5846,17 @@
                     (fits v (fits v s x y) y x))))
             (else other (mismatch v s a e))))
         (ty-flat (x xr) (tagcase e (ty-flat (y yr) (fits v (fits v (fits v s x y) y x) xr yr)) (else other (mismatch v s a e))))
-        (ty-shape (p ls ts)
+        (ty-shape (p ls ts p-r)
           (tagcase e
-            (ty-shape (q ms us)
+            (ty-shape (q ms us q-r)
+              ;; Its region first (C764): frozen data's, covariant, as a list's.
               (cond ((and (if p q (not q)) (strings=? ls ms) (i64= (size ts) (size us)))
-                     (fits-each v s ts us))
+                     (fits-each v (fits v s p-r q-r) ts us))
                     ((and (not p) (not q) (not (any? (lambda ((l string)) (not (string-member? l ms))) ls)))
                      "A sum below one of more tags, each of its own there (Fixpt's width
                       subtyping, fx26.md; C183): KFX's too, a sum of fewer tags being
                       in Rust the very `Sum` of more (C409)."
-                     (fits-each v s ts (map (lambda ((l string)) (label-type l ms us)) ls)))
+                     (fits-each v (fits v s p-r q-r) ts (map (lambda ((l string)) (label-type l ms us)) ls)))
                     (else (mismatch v s a e))))
             (else other (mismatch v s a e))))
         (ty-ref (x xr) (tagcase e (ty-ref (y yr) (fits v (fits v (fits v s x y) y x) xr yr)) (else other (mismatch v s a e))))
@@ -6021,9 +6112,9 @@
               (else other nil)))
           (ty-list (x r) (tagcase t (ty-list (y q) (lemma-match-all s tvars (list x r) (list y q) m)) (else other nil)))
           (ty-ref (x r) (tagcase t (ty-ref (y q) (lemma-match-all s tvars (list x r) (list y q) m)) (else other nil)))
-          (ty-shape (p ls ts)
+          (ty-shape (p ls ts p-r)
             (tagcase t
-              (ty-shape (q ms us) (if (and (or (and p q) (and (not p) (not q))) (strings=? ls ms)) (lemma-match-all s tvars ts us m) nil))
+              (ty-shape (q ms us q-r) (if (and (or (and p q) (and (not p) (not q))) (strings=? ls ms)) (lemma-match-all s tvars (cons p-r ts) (cons q-r us) m) nil))
               (else other nil)))
           (else other (if (string=? (show-ty s pat) (show-ty s (zonk s t))) (list m) nil))))))
   (lemma-match-all (subr kfx (st strings tys tys (listof lmatch acyclic)) (listof (listof lmatch acyclic) acyclic))
@@ -6138,7 +6229,7 @@
         (ty-list (x xr) (and (forgettable? s r x) (forgettable? s r xr)))
         (ty-ref (x xr) (and (forgettable? s r x) (same-region? s r xr)))
         (ty-flat (x xr) (and (forgettable? s r x) (same-region? s r xr)))
-        (ty-shape (p ls ts) (not (any? (lambda ((x ty)) (not (forgettable? s r x))) ts)))
+        (ty-shape (p ls ts p-r) (not (any? (lambda ((x ty)) (not (forgettable? s r x))) (cons p-r ts))))
         (ty-data (d args)
           (and (not (or (conv-wrapper? d) (has-prefix? d "%spec ") (string=? d "%vsubr") (string=? d "%poly")
                         (string=? d "%composable") (string=? d "%oneshot")))
@@ -6219,7 +6310,7 @@
         (ty-data (d args) (vars-count n args))
         (ty-tag (a h es r) (i64+ (var-count n a) (i64+ (var-count n h) (var-count n r))))
         (ty-proc (es ps r) (i64+ (vars-count n ps) (var-count n r)))
-        (ty-shape (p ls ts) (vars-count n ts))
+        (ty-shape (p ls ts p-r) (vars-count n (cons p-r ts)))
         (else other 0))))
   (vars-count (subr kfx (string (listof ty acyclic)) i64)
     (lambda (n ts) (if (null? ts) 0 (i64+ (var-count n (car ts)) (vars-count n (cdr ts)))))))
@@ -6237,7 +6328,7 @@
         (ty-data (d args) (any? (lambda ((x ty)) (region-var-in? s x)) args))
         (ty-tag (a h es r) (or (region-var-in? s a) (or (region-var-in? s h) (region-var-in? s r))))
         (ty-proc (es ps r) (or (any? (lambda ((x ty)) (region-var-in? s x)) ps) (region-var-in? s r)))
-        (ty-shape (p ls ts) (any? (lambda ((x ty)) (region-var-in? s x)) ts))
+        (ty-shape (p ls ts p-r) (any? (lambda ((x ty)) (region-var-in? s x)) (cons p-r ts)))
         (else other #f)))))
 
 "Names `only-called` tests against, made once (C264): a list written in place is
@@ -6328,7 +6419,7 @@
         (ty-flat (e r) (onto (region-vars-of r) (not-only-data e)))
         (ty-tag (a h d r) (onto (onto (region-vars-of r) (written-regions d)) (onto (not-only-data a) (not-only-data h))))
         (ty-proc (es ps r) (onto (written-regions es) (onto (not-only-data r) (concat (map not-only-data ps)))))
-        (ty-shape (p ls ts) (concat (map not-only-data ts)))
+        (ty-shape (p ls ts p-r) (concat (map not-only-data ts)))
         (ty-data (d args)
           (cond ((string=? d "%pairof") (if (i64= (size args) 3) (onto (not-only-data (car args)) (not-only-data (car (cdr args)))) nil))
                 ((string-member? d storage-kinds) (concat (map (lambda ((x ty)) (onto (region-vars-of x) (not-only-data x))) args)))
@@ -6783,12 +6874,12 @@
                             (else other nil)))
                          (else nil)))
                  (ty-list (x r) (tagcase e (ty-list (y q) (qf-seq s (list x r) (list y q) env)) (else other nil)))
-                 (ty-shape (pa la ta)
+                 (ty-shape (pa la ta pa-r)
                    (tagcase e
-                     (ty-shape (pe le te)
-                       (cond ((and pa pe (string=? (words-of la) (words-of le))) (qf-seq s ta te env))
+                     (ty-shape (pe le te pe-r)
+                       (cond ((and pa pe (string=? (words-of la) (words-of le))) (qf-seq s (cons pa-r ta) (cons pe-r te) env))
                              ((and (not pa) (not pe) (all? (lambda ((l string)) (string-member? l le)) la))
-                              (qf-seq s ta (map (lambda ((l string)) (label-type l le te)) la) env))
+                              (qf-seq s (cons pa-r ta) (cons pe-r (map (lambda ((l string)) (label-type l le te)) la)) env))
                              (else nil)))
                      (else other nil)))
                  (ty-proc (ea pa ra) (tagcase e (ty-proc (ee pe re) (if (i64= (size pa) (size pe)) (qf-seq s (cons ra pe) (cons re pa) env) nil)) (else other nil)))
@@ -6910,7 +7001,7 @@
         (ty-ref (e r) (holds-procedure? v s e seen))
         (ty-flat (e r) #f)
         (ty-tag (a h d r) (or (holds-procedure? v s a seen) (holds-procedure? v s h seen)))
-        (ty-shape (p ls ts) (any? (lambda ((x ty)) (holds-procedure? v s x seen)) ts))
+        (ty-shape (p ls ts p-r) (any? (lambda ((x ty)) (holds-procedure? v s x seen)) ts))
         (ty-data (d args)
           (or (any? (lambda ((x ty)) (holds-procedure? v s x seen)) args)
               (and (not (string-member? d seen))
@@ -6965,7 +7056,7 @@
               (ty-list (e r) (cyclic-walk v s e crossed ts))
               (ty-ref (e r) (cyclic-walk v s e crossed ts))
               (ty-flat (e r) (cyclic-walk v s e crossed ts))
-              (ty-shape (p ls fs) (any? (lambda ((f ty)) (cyclic-walk v s f crossed ts)) fs))
+              (ty-shape (p ls fs p-r) (any? (lambda ((f ty)) (cyclic-walk v s f crossed ts)) fs))
               (ty-tag (a h d r) (or (cyclic-walk v s a crossed ts) (cyclic-walk v s h crossed ts)))
               (ty-var (n)
                 "A recursive type's own mention (C174): met again, as a datatype's
@@ -7030,7 +7121,7 @@
   (lambda (s t)
     "A sum's tags and payloads, or none if `t` is no sum."
     (tagcase (walk s t)
-      (ty-shape (p ls ts) (if p nil (map2 (lambda ((l string) (x ty)) (tpart l x)) ls ts)))
+      (ty-shape (p ls ts p-r) (if p nil (map2 (lambda ((l string) (x ty)) (tpart l x)) ls ts)))
       (else other nil))))
 
 (define tpart-tag (subr kfx (tpart) string) (lambda (x) (tagcase x (tpart (l t) l))))
@@ -7061,6 +7152,34 @@
                            (and (not (null? found)) (sum-joins? s (tpart-ty (car found)) (tpart-ty y)))))
                        b)))))))
 
+"Two sums' regions joined: the same, or the place's where one is the
+ heap's, which outlives every place; else `%unjoined` (C764)."
+(define regions-joined (subr kfx (st ty ty) ty)
+  (lambda (s a b)
+    (let ((x (zonk s a)) (y (zonk s b)))
+      (cond ((ty-same? x y) a)
+            ((ty-same? x (heap-data)) b)
+            ((ty-same? y (heap-data)) a)
+            (else (ty-rconst "%unjoined"))))))
+"Whether `t` has frozen data at a place not solved yet, `(acyclic ?k)`
+ (C764): a call whose result has fits what is expected of it after its
+ arguments, which may say the place (Fixpt's b3d189d8)."
+(define-rec
+  (frozen-meta-in? (subr kfx (st ty) bool)
+    (lambda (s t)
+      (tagcase (walk s t)
+        (ty-data (d args)
+          (if (and (string=? d "%frozen") (i64= (size args) 2))
+              (tagcase (walk s (car (cdr args))) (ty-meta (k) #t) (else other #f))
+              (any? (lambda ((x ty)) (frozen-meta-in? s x)) args)))
+        (ty-list (e r) (or (frozen-meta-in? s e) (frozen-meta-in? s r)))
+        (ty-shape (p ls ts p-r) (any? (lambda ((x ty)) (frozen-meta-in? s x)) (cons p-r ts)))
+        (else other #f)))))
+"Reading a sum or product at a place's frozen region, `(read (acyclic p))`
+ (Fixpt's e8ceea8f, C764); reading the heap's is pure, as before."
+(define shape-read (subr kfx (st ty) strings)
+  (lambda (s r)
+    (if (ty-same? (zonk s r) (heap-data)) nil (list (string-append "read:" (region-string s r))))))
 (define-rec
   (sum-joined (subr kfx (st ty ty) ty)
     (lambda (s t rest)
@@ -7077,7 +7196,7 @@
                                             x)))
                                     a)
                                (filter (lambda ((y tpart)) (null? (tag-part (tpart-tag y) a))) b))))
-              (ty-shape #f (map tpart-tag parts) (map tpart-ty parts))))))))
+              (ty-shape #f (map tpart-tag parts) (map tpart-ty parts) (regions-joined s (shape-region (walk s t)) (shape-region (walk s rest))))))))))
 
 (define-rec
   (parts-joined (subr kfx (cv st tparts tparts bool) st)
@@ -7205,7 +7324,7 @@
         (ty-rconst (n) (string=? n r))
         (ty-list (e x) (or (mentions? s e r) (mentions? s x r)))
         (ty-flat (e x) (or (mentions? s e r) (mentions? s x r)))
-        (ty-shape (p ls ts) (any? (lambda ((x ty)) (mentions? s x r)) ts))
+        (ty-shape (p ls ts p-r) (any? (lambda ((x ty)) (mentions? s x r)) (cons p-r ts)))
         (ty-tag (a h d x) (or (mentions? s a r) (mentions? s h r) (mentions? s x r)
                               (not (string=? (words-of (masked d r)) (words-of d)))))
         (ty-ref (e x) (or (mentions? s e r) (mentions? s x r)))
@@ -7242,7 +7361,7 @@
         (ty-ref (e r) (or (holds-meta? e) (holds-meta? r)))
         (ty-data (d args) (any? holds-meta? args))
         (ty-proc (es ps r) (or (holds-meta? r) (any? holds-meta? ps)))
-        (ty-shape (p ls ts) (any? holds-meta? ts))
+        (ty-shape (p ls ts p-r) (any? holds-meta? (cons p-r ts)))
         (else other #f)))))
 
 (define deferred? (subr kfx (sexp ty) bool)

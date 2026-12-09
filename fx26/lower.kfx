@@ -636,6 +636,14 @@
              (i-lambda -1 (lower-body (cdr xs) (cons (list (binder-name (car xs))) sc) gs) "" (form-place e)))
             ((string=? h "if") (i-if (lower (car xs) sc gs) (lower (second xs) sc gs) (lower (third xs) sc gs)))
             ((string=? h "begin") (i-seq (lower-all xs sc gs)))
+            ;; `(placing-in p e)` (C764): `e`, `%placing-in` bound to the place, unit
+            ;; for a constant's, as the engine drops places; `(place-of @c)`, unit.
+            ((string=? h "placing-in")
+             (i-let (list (named "%placing-in" (if (or (tagcase (car xs) (sym (n f2 p2) (has-prefix? n "@")) (else other #f)) (head-is? (car xs) "place-of"))
+                                                   (i-lit (v-unit))
+                                                   (lower (car xs) sc gs))))
+                    (lower (second xs) (cons (list "%placing-in") sc) gs)))
+            ((string=? h "place-of") (i-lit (v-unit)))
             ((string=? h "let")
              (let ((bs (items (car xs))))
                (i-let (map (lambda ((b sexp)) (named (binder-name (car (items b))) (lower (last (items b)) sc gs))) bs)

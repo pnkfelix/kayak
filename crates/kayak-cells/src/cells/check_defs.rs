@@ -500,7 +500,7 @@ pub fn polarities(mut v: kayak_rt::data::DataAt<'static, Cv>, mut t: kayak_rt::d
             let (e, r,) = Ty::__TyFlat(tagcase_);
             return inv.call(e);
         } else if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
             return concat(map(kayak_rt::as_proc(kayak_rt::closure1s((v, x, pol,), |(v, x, pol,), u: kayak_rt::data::DataAt<'static, Ty>| {
                 polarities(v, u, x, pol)
             })), ts));
@@ -721,7 +721,7 @@ pub fn held_knot(mut group: Strings, mut t: kayak_rt::data::DataAt<'static, Ty>)
             t = e;
             continue;
         } else if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
             return held_knot_first(group, ts);
         } else if Ty::__is_TyData(tagcase_) {
             let (d, args,) = Ty::__TyData(tagcase_);
@@ -2071,7 +2071,7 @@ pub fn proof_rebuilt(v: kayak_rt::data::DataAt<'static, Cv>, e: kayak_rt::data::
             } else {
                 let tagcase_ = view;
                 if Ty::__is_TyShape(tagcase_) {
-                    let (q, ls, ts,) = Ty::__TyShape(tagcase_);
+                    let (q, ls, ts, q_r,) = Ty::__TyShape(tagcase_);
                     if q {
                         match no.call(str_lit!("what is given here is not a sum")) {}
                     } else {
@@ -2099,7 +2099,7 @@ pub fn proof_rebuilt(v: kayak_rt::data::DataAt<'static, Cv>, e: kayak_rt::data::
         } else if head_is_p(x, str_lit!("product")) {
             let tagcase_ = generative_rep(v, t);
             if Ty::__is_TyShape(tagcase_) {
-                let (q, ls, ts,) = Ty::__TyShape(tagcase_);
+                let (q, ls, ts, q_r,) = Ty::__TyShape(tagcase_);
                 let gs = map(kayak_rt::as_proc(items), cdr(items(x)));
                 if (not(q) || not(strings_eq_p(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), g: Sexps| {
                     label_of(car(g))
@@ -2194,7 +2194,7 @@ pub fn proof_arm(v: kayak_rt::data::DataAt<'static, Cv>, ys: Sexps, tag: Str, ls
                 let other = tagcase_;
                 let tagcase_ = generative_rep(v, vt);
                 if Ty::__is_TyShape(tagcase_) {
-                    let (q2, fls, fts,) = Ty::__TyShape(tagcase_);
+                    let (q2, fls, fts, q2_r,) = Ty::__TyShape(tagcase_);
                     let in2 = lemma_stripped(v, inner);
                     let gs = if head_is_p(in2, str_lit!("product")) {
                         map(kayak_rt::as_proc(items), cdr(items(in2)))

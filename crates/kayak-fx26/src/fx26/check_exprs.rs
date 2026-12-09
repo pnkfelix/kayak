@@ -681,12 +681,16 @@ pub mod expressions {
                 })), args)), str_lit!(""), 0i64, 0i64)
             }
         } else if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
             lst(kayak_rt::heap_cons(sym(if p {
                 str_lit!("productof")
             } else {
                 str_lit!("sumof")
-            }, str_lit!(""), 0i64), settled_fields(s, ls, ts)), str_lit!(""), 0i64, 0i64)
+            }, str_lit!(""), 0i64), onto(settled_fields(s, ls, ts), if ty_same_p(zonk(s, p_r), heap_data()) {
+                nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+            } else {
+                kayak_rt::heap_cons(sym(str_lit!("#:at"), str_lit!(""), 0i64), kayak_rt::heap_cons(settled_sexp(s, p_r, true), kayak_rt::nil()))
+            })), str_lit!(""), 0i64, 0i64)
         } else if Ty::__is_TyProc(tagcase_) {
             let (es, ps, r,) = Ty::__TyProc(tagcase_);
             lst(kayak_rt::heap_cons(sym(str_lit!("subr"), str_lit!(""), 0i64), kayak_rt::heap_cons(if suspends_p(es) {
@@ -980,7 +984,7 @@ pub mod expressions {
             }) {
                 let tagcase_ = car(ts);
                 if Ty::__is_TyShape(tagcase_) {
-                    let (p, ms, us,) = Ty::__TyShape(tagcase_);
+                    let (p, ms, us, p_r,) = Ty::__TyShape(tagcase_);
                     if not(p) {
                         match refuse(v, kayak_rt::strings_appended(&[str_lit!("the arm for "), car(ls), str_lit!(" takes apart a sum")])) {}
                     } else if not(positional_labels_p(ms, 1i64)) {
@@ -1345,10 +1349,10 @@ pub mod expressions {
                     mentions_tvar_p(x, vs)
                 })), args);
             } else if Ty::__is_TyShape(tagcase_) {
-                let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+                let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
                 return any_p(kayak_rt::as_proc(kayak_rt::closure1s((vs,), |(vs,), x: kayak_rt::data::DataAt<'static, Ty>| {
                     mentions_tvar_p(x, vs)
-                })), ts);
+                })), kayak_rt::heap_cons(p_r, ts));
             } else if Ty::__is_TyProc(tagcase_) {
                 let (es, ps, r,) = Ty::__TyProc(tagcase_);
                 return (mentions_tvar_p(r, vs) || any_p(kayak_rt::as_proc(kayak_rt::closure1s((vs,), |(vs,), x: kayak_rt::data::DataAt<'static, Ty>| {
@@ -1370,7 +1374,7 @@ pub mod expressions {
                 let (es, ps, r,) = Ty::__TyProc(tagcase_);
                 return the::<Tys>(kayak_rt::heap_cons(walk(s, t), kayak_rt::nil()));
             } else if Ty::__is_TyShape(tagcase_) {
-                let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+                let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
                 return concat(map(kayak_rt::as_proc(kayak_rt::closure1s((s,), |(s,), x: kayak_rt::data::DataAt<'static, Ty>| {
                     procs_within(s, x)
                 })), ts));
@@ -1580,8 +1584,8 @@ pub mod expressions {
             let (d, args,) = Ty::__TyData(tagcase_);
             concat(map(kayak_rt::as_proc(metas_of), args))
         } else if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
-            concat(map(kayak_rt::as_proc(metas_of), ts))
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
+            concat(map(kayak_rt::as_proc(metas_of), kayak_rt::heap_cons(p_r, ts)))
         } else if Ty::__is_TyProc(tagcase_) {
             let (es, ps, r,) = Ty::__TyProc(tagcase_);
             onto(metas_of(r), concat(map(kayak_rt::as_proc(metas_of), ps)))
@@ -1668,8 +1672,8 @@ pub mod expressions {
                 let (d, args,) = Ty::__TyData(tagcase_);
                 return any_p(kayak_rt::as_proc(raw_meta_p), args);
             } else if Ty::__is_TyShape(tagcase_) {
-                let (p, ls, ts,) = Ty::__TyShape(tagcase_);
-                return any_p(kayak_rt::as_proc(raw_meta_p), ts);
+                let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
+                return any_p(kayak_rt::as_proc(raw_meta_p), kayak_rt::heap_cons(p_r, ts));
             } else if Ty::__is_TyProc(tagcase_) {
                 let (es, ps, r,) = Ty::__TyProc(tagcase_);
                 return (raw_meta_p(r) || any_p(kayak_rt::as_proc(raw_meta_p), ps));
@@ -2865,7 +2869,7 @@ pub mod expressions {
         if has_prefix_p(step, str_lit!(".")) {
             let tagcase_ = x;
             if Ty::__is_TyShape(tagcase_) {
-                let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+                let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
                 if p {
                     field_typed(after_prefix(step, str_lit!(".")), ls, ts)
                 } else {
@@ -3841,7 +3845,7 @@ pub mod expressions {
                 let (e, r,) = Ty::__TyFlat(tagcase_);
                 return lst(kayak_rt::heap_cons(sym(str_lit!("flatarrayof"), str_lit!(""), 0i64), kayak_rt::heap_cons(ty_sexp(v, s, e), kayak_rt::heap_cons(ty_sexp(v, s, r), kayak_rt::nil()))), str_lit!(""), 0i64, 0i64);
             } else if Ty::__is_TyShape(tagcase_) {
-                let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+                let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
                 return lst(kayak_rt::heap_cons(sym(if p {
                     str_lit!("productof")
                 } else {
@@ -4065,10 +4069,10 @@ pub mod expressions {
                     }
                 }
             } else if Ty::__is_TyShape(tagcase_) {
-                let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+                let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
                 return any_p(kayak_rt::as_proc(kayak_rt::closure1s((s,), |(s,), x: kayak_rt::data::DataAt<'static, Ty>| {
                     has_var_p(s, x)
-                })), ts);
+                })), kayak_rt::heap_cons(p_r, ts));
             } else if Ty::__is_TyProc(tagcase_) {
                 let (es, ps, r,) = Ty::__TyProc(tagcase_);
                 return (has_var_p(s, r) || any_p(kayak_rt::as_proc(kayak_rt::closure1s((s,), |(s,), x: kayak_rt::data::DataAt<'static, Ty>| {
@@ -4211,7 +4215,7 @@ pub mod expressions {
                 let (a, h, d, r,) = Ty::__TyTag(tagcase_);
                 return string_append(str_lit!("a "), show_ty(s, t));
             } else if Ty::__is_TyShape(tagcase_) {
-                let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+                let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
                 return untransmissible_all(v, s, ts, bound, seen);
             } else if Ty::__is_TyProc(tagcase_) {
                 let (es, ps, r,) = Ty::__TyProc(tagcase_);
@@ -4323,7 +4327,7 @@ pub mod expressions {
                 t = e;
                 continue;
             } else if Ty::__is_TyShape(tagcase_) {
-                let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+                let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
                 return concat(map(kayak_rt::as_proc(kayak_rt::closure1s((v, s, seen,), |(v, s, seen,), x: kayak_rt::data::DataAt<'static, Ty>| {
                     types_relied(v, s, x, seen)
                 })), ts));
@@ -4422,7 +4426,7 @@ pub mod expressions {
                 let (n,) = Ty::__TyVar(tagcase_);
                 return false;
             } else if Ty::__is_TyShape(tagcase_) {
-                let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+                let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
                 return all_sync_p(v, s, ts, seen);
             } else if Ty::__is_TyProc(tagcase_) {
                 let (es, ps, r,) = Ty::__TyProc(tagcase_);
@@ -4915,6 +4919,178 @@ pub mod expressions {
         }
     }
 
+    // `placing-in` (Fixpt's e8ceea8f, its parser's `placing-in-exp`; C764): the
+    // sums, products and `cons`es `(placing-in p e)` builds in `p`, read from
+    // the text: each that is `e`'s value, through `if`, `cond`, `let`, `let*`,
+    // `letrec`, `begin`'s last form, a `tagcase`'s arms and `the`; and each
+    // that is a field of one so built, through the same. Each a mark in
+    // scope, `%placed FILE:POS`, `int` for a value, `bool` for a field, `void`
+    // once its construction has been checked (`placed-form`). A value `e`
+    // gives that it does not build is refused, there.
+    #[inline]
+    pub fn placing_none() -> Str {
+        string_append(str_lit!("`placing-in` makes in its place the sums, products and pairs it builds, and this "), str_lit!("value is not built here: build it here, or pass the place to what builds it"))
+    }
+
+    #[inline]
+    pub fn placed_key(e: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
+        kayak_rt::strings_appended(&[str_lit!("%placed "), datum_file(e), str_lit!(":"), i64_to_string(datum_pos(e))])
+    }
+
+    pub fn placed_marks(mut v: kayak_rt::data::DataAt<'static, Cv>, mut e: kayak_rt::data::DataAt<'static, Sexp>, mut tail: bool) -> Binds {
+        loop {
+            let (kept, made) = (kayak_rt::closure0s((v, e, tail,), |(v, e, tail,)| {
+                if tail {
+                    match refuse(near(v, datum_file(e), 0i64, datum_pos(e)), placing_none()) {}
+                } else {
+                    the::<Binds>(nil::<kayak_rt::data::DataAt<'static, Bind>>())
+                }
+            }), kayak_rt::closure0s((v, e, tail,), |(v, e, tail,)| {
+                the::<Binds>(kayak_rt::heap_cons(local(v, placed_key(e), if tail {
+                    ty_int()
+                } else {
+                    ty_bool()
+                }), kayak_rt::nil()))
+            }));
+            let tagcase_ = e;
+            if Sexp::__is_Lst(tagcase_) {
+                let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
+                if null_p(xs) {
+                    return kept.call();
+                } else {
+                    let h = {
+                        let tagcase_ = car(xs);
+                        if Sexp::__is_Sym(tagcase_) {
+                            let (n, f2, p2,) = Sexp::__Sym(tagcase_);
+                            n
+                        } else {
+                            let other = tagcase_;
+                            str_lit!("")
+                        }
+                    };
+                    if (string_eq_p(h, str_lit!("sum")) && i64_eq(size(xs), 3i64)) {
+                        return onto(made.call(), placed_marks(v, third(xs), false));
+                    } else if string_eq_p(h, str_lit!("product")) {
+                        return onto(made.call(), concat(map(kayak_rt::as_proc(kayak_rt::closure1s((v,), |(v,), fx: kayak_rt::data::DataAt<'static, Sexp>| {
+                            let tagcase_ = fx;
+                            if Sexp::__is_Lst(tagcase_) {
+                                let (ys, f3, l3, p3,) = Sexp::__Lst(tagcase_);
+                                if i64_eq(size(ys), 2i64) {
+                                    placed_marks(v, second(ys), false)
+                                } else {
+                                    nil::<kayak_rt::data::DataAt<'static, Bind>>()
+                                }
+                            } else {
+                                let other = tagcase_;
+                                nil::<kayak_rt::data::DataAt<'static, Bind>>()
+                            }
+                        })), cdr(xs))));
+                    } else if (string_eq_p(h, str_lit!("cons")) && i64_eq(size(xs), 3i64)) {
+                        return onto(made.call(), onto(placed_marks(v, second(xs), false), placed_marks(v, third(xs), false)));
+                    } else if (string_eq_p(h, str_lit!("if")) && i64_eq(size(xs), 4i64)) {
+                        return onto(placed_marks(v, third(xs), tail), placed_marks(v, fourth(xs), tail));
+                    } else if string_eq_p(h, str_lit!("cond")) {
+                        return concat(map(kayak_rt::as_proc(kayak_rt::closure1s((v, tail, kept,), |(v, tail, kept,), c: kayak_rt::data::DataAt<'static, Sexp>| {
+                            let tagcase_ = c;
+                            if Sexp::__is_Lst(tagcase_) {
+                                let (ys, f3, l3, p3,) = Sexp::__Lst(tagcase_);
+                                if (i64_lt(size(ys), 2i64) || sym_is_p(second(ys), str_lit!("=>"))) {
+                                    kept.call()
+                                } else {
+                                    placed_marks(v, last(ys), tail)
+                                }
+                            } else {
+                                let other = tagcase_;
+                                kept.call()
+                            }
+                        })), cdr(xs)));
+                    } else if (string_eq_p(h, str_lit!("let")) || string_eq_p(h, str_lit!("let*")) || string_eq_p(h, str_lit!("letrec"))) {
+                        if (i64_lt(size(xs), 3i64) || {
+                            let tagcase_ = second(xs);
+                            if Sexp::__is_Sym(tagcase_) {
+                                let (n, f3, p3,) = Sexp::__Sym(tagcase_);
+                                true
+                            } else {
+                                let other = tagcase_;
+                                false
+                            }
+                        }) {
+                            return kept.call();
+                        } else {
+                            e = last(xs);
+                            continue;
+                        }
+                    } else if (string_eq_p(h, str_lit!("begin")) && i64_gt_eq(size(xs), 2i64)) {
+                        e = last(xs);
+                        continue;
+                    } else if (string_eq_p(h, str_lit!("the")) && i64_eq(size(xs), 3i64)) {
+                        e = third(xs);
+                        continue;
+                    } else if string_eq_p(h, str_lit!("tagcase")) {
+                        return concat(map(kayak_rt::as_proc(kayak_rt::closure1s((v, tail, kept,), |(v, tail, kept,), arm: kayak_rt::data::DataAt<'static, Sexp>| {
+                            let tagcase_ = arm;
+                            if Sexp::__is_Lst(tagcase_) {
+                                let (ys, f3, l3, p3,) = Sexp::__Lst(tagcase_);
+                                if i64_lt(size(ys), 3i64) {
+                                    kept.call()
+                                } else {
+                                    placed_marks(v, last(ys), tail)
+                                }
+                            } else {
+                                let other = tagcase_;
+                                kept.call()
+                            }
+                        })), cdr(cdr(xs))));
+                    } else if string_eq_p(h, str_lit!("placing-in")) {
+                        return nil::<kayak_rt::data::DataAt<'static, Bind>>();
+                    } else {
+                        return kept.call();
+                    }
+                }
+            } else {
+                let other = tagcase_;
+                return kept.call();
+            }
+        }
+    }
+
+    /// `placed` (a value), `field`, or none: what `placing-in` marked `e`.
+    pub fn placed_kind(v: kayak_rt::data::DataAt<'static, Cv>, e: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
+        let b = scope_bind(placed_key(e), v);
+        if null_p(b) {
+            str_lit!("")
+        } else {
+            let tagcase_ = car(b);
+            if Bind::__is_Bind(tagcase_) {
+                let (n, sc, w,) = Bind::__Bind(tagcase_);
+                let tagcase_ = sc;
+                if Scheme::__is_Scheme(tagcase_) {
+                    let (tv, t,) = Scheme::__Scheme(tagcase_);
+                    let tagcase_ = t;
+                    if Ty::__is_TyInt(tagcase_) {
+                        str_lit!("placed")
+                    } else if Ty::__is_TyBool(tagcase_) {
+                        str_lit!("field")
+                    } else {
+                        let other = tagcase_;
+                        str_lit!("")
+                    }
+                } else { kayak_rt::data::no_variant() }
+            } else { kayak_rt::data::no_variant() }
+        }
+    }
+
+    pub fn at_name_p(e: kayak_rt::data::DataAt<'static, Sexp>) -> bool {
+        let tagcase_ = e;
+        if Sexp::__is_Sym(tagcase_) {
+            let (n, f, p,) = Sexp::__Sym(tagcase_);
+            (i64_gt(string_length_i64(n), 1i64) && char_eq_p(string_ref_i64(n, 0i64), '@'))
+        } else {
+            let other = tagcase_;
+            false
+        }
+    }
+
     // A module value made (C170): the scope its items have made so far, its
     // items' types (newest first), the effect of making it, the state.
     #[derive(Clone, Copy)]
@@ -5191,10 +5367,10 @@ pub mod expressions {
                 let (e, r,) = Ty::__TyFlat(tagcase_);
                 return onto(regions_in(v, s, r, seen), regions_in(v, s, e, seen));
             } else if Ty::__is_TyShape(tagcase_) {
-                let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+                let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
                 return concat(map(kayak_rt::as_proc(kayak_rt::closure1s((v, s, seen,), |(v, s, seen,), x: kayak_rt::data::DataAt<'static, Ty>| {
                     regions_in(v, s, x, seen)
-                })), ts));
+                })), kayak_rt::heap_cons(p_r, ts)));
             } else if Ty::__is_TyProc(tagcase_) {
                 let (es, ps, r,) = Ty::__TyProc(tagcase_);
                 return onto(atoms_regions(s, es), concat(map(kayak_rt::as_proc(kayak_rt::closure1s((v, s, seen,), |(v, s, seen,), x: kayak_rt::data::DataAt<'static, Ty>| {
@@ -6486,7 +6662,7 @@ pub mod expressions {
                     return false;
                 }
             } else if Ty::__is_TyShape(tagcase_) {
-                let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+                let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
                 return all_safe_p(s, ts, n, positive);
             } else {
                 let other = tagcase_;
@@ -6551,7 +6727,7 @@ pub mod expressions {
     pub fn evidence_covered(s: kayak_rt::data::DataAt<'static, St>, g: kayak_rt::data::DataAt<'static, Ty>) -> Strings {
         let tagcase_ = walk(s, g);
         if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
             map(kayak_rt::as_proc(kayak_rt::closure1s((s,), |(s,), t: kayak_rt::data::DataAt<'static, Ty>| {
                 evidence_of(s, t)
             })), ts)
@@ -6565,7 +6741,7 @@ pub mod expressions {
     pub fn evidence_bounds(s: kayak_rt::data::DataAt<'static, St>, g: kayak_rt::data::DataAt<'static, Ty>) -> Strings {
         let tagcase_ = walk(s, g);
         if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
             concat(map(kayak_rt::as_proc(kayak_rt::closure1s((s,), |(s,), t: kayak_rt::data::DataAt<'static, Ty>| {
                 let tagcase_ = walk(s, t);
                 if Ty::__is_TyData(tagcase_) {
@@ -6660,7 +6836,7 @@ pub mod expressions {
                     return no.call(str_lit!("mutable"));
                 }
             } else if Ty::__is_TyShape(tagcase_) {
-                let (product, ls, ts,) = Ty::__TyShape(tagcase_);
+                let (product, ls, ts, product_r,) = Ty::__TyShape(tagcase_);
                 return data_within(v, s, inside, str_lit!("#"), t, false, kayak_rt::as_proc(kayak_rt::closure1s((v, s, ts,), |(v, s, ts,), ins: Strings| {
                     data_walk_each(v, s, ts, ins)
                 })), kayak_rt::as_proc(kayak_rt::closure3s((v, s, t, product, ls, ts,), |(v, s, t, product, ls, ts,), n: i64, ds: Strings, ps: Strings| {
@@ -6762,7 +6938,7 @@ pub mod expressions {
                                         let tagcase_ = x;
                                         if Variant::__is_Variant(tagcase_) {
                                             let (c, fs,) = Variant::__Variant(tagcase_);
-                                            ty_shape(true, data_numbers(1i64, size(fs), nil::<Str>()), fs)
+                                            ty_shape(true, data_numbers(1i64, size(fs), nil::<Str>()), fs, heap_data())
                                         } else { kayak_rt::data::no_variant() }
                                     })), vs2), ins)
                                 })), kayak_rt::as_proc(kayak_rt::closure3s((d, vs2,), |(d, vs2,), nn: i64, ds: Strings, ps2: Strings| {
@@ -7164,10 +7340,10 @@ pub mod expressions {
                                         })), evidence_bounds(s, gt))))) {}
                                     } else {
                                         res(ty_shape(false, kayak_rt::heap_cons(str_lit!("ok"), kayak_rt::heap_cons(str_lit!("failed"), kayak_rt::nil())), kayak_rt::heap_cons(if session {
-                                            ty_shape(false, kayak_rt::heap_cons(str_lit!("expression"), kayak_rt::heap_cons(str_lit!("definition"), kayak_rt::nil())), kayak_rt::heap_cons(ty_proc(es, nil::<kayak_rt::data::DataAt<'static, Ty>>(), r), kayak_rt::heap_cons(ty_data(str_lit!("%pending"), kayak_rt::heap_cons(ty_proc(es, nil::<kayak_rt::data::DataAt<'static, Ty>>(), ty_unit()), kayak_rt::heap_cons(sr, kayak_rt::nil()))), kayak_rt::nil())))
+                                            ty_shape(false, kayak_rt::heap_cons(str_lit!("expression"), kayak_rt::heap_cons(str_lit!("definition"), kayak_rt::nil())), kayak_rt::heap_cons(ty_proc(es, nil::<kayak_rt::data::DataAt<'static, Ty>>(), r), kayak_rt::heap_cons(ty_data(str_lit!("%pending"), kayak_rt::heap_cons(ty_proc(es, nil::<kayak_rt::data::DataAt<'static, Ty>>(), ty_unit()), kayak_rt::heap_cons(sr, kayak_rt::nil()))), kayak_rt::nil())), heap_data())
                                         } else {
                                             ty_proc(es, nil::<kayak_rt::data::DataAt<'static, Ty>>(), r)
-                                        }, kayak_rt::heap_cons(parse_type(v, cv_tvars(v), sym(str_lit!("stage-failure"), str_lit!(""), 0i64)), kayak_rt::nil()))), effs_union(if session {
+                                        }, kayak_rt::heap_cons(parse_type(v, cv_tvars(v), sym(str_lit!("stage-failure"), str_lit!(""), 0i64)), kayak_rt::nil())), heap_data()), effs_union(if session {
                                             kayak_rt::heap_cons(str_lit!("stage"), kayak_rt::heap_cons(str_lit!("spin"), kayak_rt::heap_cons(string_append(str_lit!("read:"), region_string(s, sr)), kayak_rt::nil())))
                                         } else {
                                             kayak_rt::heap_cons(str_lit!("stage"), kayak_rt::heap_cons(str_lit!("spin"), kayak_rt::nil()))
@@ -7405,6 +7581,12 @@ pub mod expressions {
         loop {
             if keyword_name_p(h) {
                 return synth(v, s, keyword_constructed(e));
+            } else if ((string_eq_p(h, str_lit!("sum")) || string_eq_p(h, str_lit!("product")) || string_eq_p(h, str_lit!("cons"))) && not(string_eq_p(placed_kind(v, e), str_lit!("")))) {
+                return placed_form(v, s, e, h, nil::<kayak_rt::data::DataAt<'static, Ty>>());
+            } else if (string_eq_p(h, str_lit!("placing-in")) && null_p(scope_bind(h, v))) {
+                return placing_in_form(v, s, xs, nil::<kayak_rt::data::DataAt<'static, Ty>>());
+            } else if (string_eq_p(h, str_lit!("place-of")) && null_p(scope_bind(h, v))) {
+                return place_of_form(v, s, xs);
             } else if string_eq_p(h, str_lit!("spawn")) {
                 return spawn_form(v, s, xs, nil::<kayak_rt::data::DataAt<'static, Ty>>());
             } else if string_eq_p(h, str_lit!("spawn-monitored")) {
@@ -7656,7 +7838,7 @@ pub mod expressions {
                     let tagcase_ = synth(v, s, second(xs));
                     if Res::__is_Res(tagcase_) {
                         let (t, es, s,) = Res::__Res(tagcase_);
-                        return res(ty_shape(false, kayak_rt::heap_cons(label_of(car(xs)), kayak_rt::nil()), kayak_rt::heap_cons(t, kayak_rt::nil())), es, s);
+                        return res(ty_shape(false, kayak_rt::heap_cons(label_of(car(xs)), kayak_rt::nil()), kayak_rt::heap_cons(t, kayak_rt::nil()), heap_data()), es, s);
                     } else { kayak_rt::data::no_variant() }
                 }
             } else if string_eq_p(h, str_lit!("extract")) {
@@ -7676,7 +7858,7 @@ pub mod expressions {
                             };
                             let tagcase_ = flat;
                             if Ty::__is_TyShape(tagcase_) {
-                                let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+                                let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
                                 if string_member_p(label_of(second(xs)), ls) {
                                     return res(ty_data(str_lit!("%blobref"), kayak_rt::heap_cons(car(args), kayak_rt::heap_cons(member_type(label_of(second(xs)), ls, ts), kayak_rt::nil()))), es, note_fact(note_fact(note_types(s, cv_file(v), cv_pos(v), str_lit!("blob-owner"), kayak_rt::heap_cons(car(args), kayak_rt::nil())), cv_file(v), cv_pos(v), string_append(str_lit!("blob-field "), i64_to_string(index_of(label_of(second(xs)), ls, 0i64)))), cv_file(v), cv_pos(v), string_append(str_lit!("blob-offset "), i64_to_string(field_offset(ls, ts, label_of(second(xs)))))));
                                 } else {
@@ -7687,9 +7869,9 @@ pub mod expressions {
                                 return match refuse(v, kayak_rt::strings_appended(&[str_lit!("an extract from a "), show_ty(s, t), str_lit!(", no product")])) {};
                             }
                         } else if Ty::__is_TyShape(tagcase_) {
-                            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+                            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
                             if (p && string_member_p(label_of(second(xs)), ls)) {
-                                return res(member_type(label_of(second(xs)), ls, ts), es, note_fact(s, cv_file(v), cv_pos(v), string_append(str_lit!("extract-index "), i64_to_string(index_of(label_of(second(xs)), ls, 0i64)))));
+                                return res(member_type(label_of(second(xs)), ls, ts), effs_union(shape_read(s, p_r), es), note_fact(s, cv_file(v), cv_pos(v), string_append(str_lit!("extract-index "), i64_to_string(index_of(label_of(second(xs)), ls, 0i64)))));
                             } else {
                                 return match refuse(v, kayak_rt::strings_appended(&[str_lit!("no field "), label_of(second(xs)), str_lit!(" in a "), show_ty(s, t)])) {};
                             }
@@ -7777,6 +7959,12 @@ pub mod expressions {
     pub fn check_form(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data::DataAt<'static, St>, e: kayak_rt::data::DataAt<'static, Sexp>, h: Str, xs: Sexps, expected: kayak_rt::data::DataAt<'static, Ty>) -> kayak_rt::data::DataAt<'static, Res> {
         if keyword_name_p(h) {
             check(v, s, keyword_constructed(e), expected)
+        } else if ((string_eq_p(h, str_lit!("sum")) || string_eq_p(h, str_lit!("product")) || string_eq_p(h, str_lit!("cons"))) && not(string_eq_p(placed_kind(v, e), str_lit!("")))) {
+            placed_form(v, s, e, h, kayak_rt::heap_cons(expected, kayak_rt::nil()))
+        } else if (string_eq_p(h, str_lit!("placing-in")) && null_p(scope_bind(h, v))) {
+            placing_in_form(v, s, xs, kayak_rt::heap_cons(expected, kayak_rt::nil()))
+        } else if (string_eq_p(h, str_lit!("place-of")) && null_p(scope_bind(h, v))) {
+            check_by_synth(v, s, e, expected)
         } else if string_eq_p(h, str_lit!("spawn")) {
             spawn_form(v, s, xs, kayak_rt::heap_cons(expected, kayak_rt::nil()))
         } else if string_eq_p(h, str_lit!("spawn-monitored")) {
@@ -8440,7 +8628,7 @@ pub mod expressions {
                             }
                         }
                     } else if Ty::__is_TyShape(tagcase_) {
-                        let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+                        let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
                         if p {
                             return match refuse(v, kayak_rt::strings_appended(&[str_lit!("tagcase of a "), show_ty(s, t), str_lit!(", no sum")])) {};
                         } else {
@@ -8457,7 +8645,7 @@ pub mod expressions {
                             } else {
                                 s
                             };
-                            return with_effs(tag_arms(v, note_fact(note_fact(s, cv_file(v), cv_pos(v), string_append(str_lit!("tagcase-sum "), words_of(ls))), cv_file(v), cv_pos(v), string_append(str_lit!("tagcase-sum-type "), show_sexp(ty_sexp(v, s, zonk(s, t))))), walk(s, t), map(kayak_rt::as_proc(sum_arm), arms), sum_variants(v, ls, ts, unholed(arms)), expected), es);
+                            return with_effs(tag_arms(v, note_fact(note_fact(s, cv_file(v), cv_pos(v), string_append(str_lit!("tagcase-sum "), words_of(ls))), cv_file(v), cv_pos(v), string_append(str_lit!("tagcase-sum-type "), show_sexp(ty_sexp(v, s, zonk(s, t))))), walk(s, t), map(kayak_rt::as_proc(sum_arm), arms), sum_variants(v, ls, ts, unholed(arms)), expected), effs_union(shape_read(s, p_r), es));
                         }
                     } else {
                         let other = tagcase_;
@@ -8530,7 +8718,7 @@ pub mod expressions {
         } else {
             let tagcase_ = walk_mu(s, car(expected));
             if Ty::__is_TyShape(tagcase_) {
-                let (p, ms, us,) = Ty::__TyShape(tagcase_);
+                let (p, ms, us, p_r,) = Ty::__TyShape(tagcase_);
                 if (p && strings_eq_p(ls, ms)) {
                     us
                 } else {
@@ -8560,8 +8748,8 @@ pub mod expressions {
                 let (t, es, s,) = Res::__Res(tagcase_);
                 let tagcase_ = t;
                 if Ty::__is_TyShape(tagcase_) {
-                    let (p, ms, us,) = Ty::__TyShape(tagcase_);
-                    let r = res(ty_shape(true, ls, us), es, s);
+                    let (p, ms, us, p_r,) = Ty::__TyShape(tagcase_);
+                    let r = res(ty_shape(true, ls, us, heap_data()), es, s);
                     if null_p(expected) {
                         r
                     } else {
@@ -8583,7 +8771,7 @@ pub mod expressions {
     /// their types as a sum of no tags, a carrier.
     pub fn product_values(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data::DataAt<'static, St>, es: Sexps, want: Tys) -> kayak_rt::data::DataAt<'static, Res> {
         if null_p(es) {
-            res(ty_shape(true, nil::<Str>(), nil::<kayak_rt::data::DataAt<'static, Ty>>()), nil::<Str>(), s)
+            res(ty_shape(true, nil::<Str>(), nil::<kayak_rt::data::DataAt<'static, Ty>>(), heap_data()), nil::<Str>(), s)
         } else {
             let tagcase_ = if null_p(want) {
                 synth(v, s, car(es))
@@ -8601,8 +8789,8 @@ pub mod expressions {
                     let (rest, es1, s,) = Res::__Res(tagcase_);
                     let tagcase_ = rest;
                     if Ty::__is_TyShape(tagcase_) {
-                        let (p, ls, ts,) = Ty::__TyShape(tagcase_);
-                        res(ty_shape(true, ls, kayak_rt::heap_cons(t, ts)), effs_union(es0, es1), s)
+                        let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
+                        res(ty_shape(true, ls, kayak_rt::heap_cons(t, ts), p_r), effs_union(es0, es1), s)
                     } else {
                         let other = tagcase_;
                         res(rest, es1, s)
@@ -8612,13 +8800,271 @@ pub mod expressions {
         }
     }
 
+    /// `(placing-in p e)` (Fixpt's e8ceea8f, C764): `p` a place, or a region
+    /// constant, short for `(place-of @c)` (b3d189d8); `e` checked with
+    /// `%placing-in` bound to it and its constructions marked
+    /// (`placed-marks`), which `placed-form` checks; noted `placing-in`
+    /// for the compilers, which bind `%placing-in` as a `let` would.
+    pub fn placing_in_form(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data::DataAt<'static, St>, xs: Sexps, expected: Tys) -> kayak_rt::data::DataAt<'static, Res> {
+        if not(i64_eq(size(xs), 2i64)) {
+            match refuse(v, str_lit!("`(placing-in place expression)`")) {}
+        } else {
+            let pe = if at_name_p(car(xs)) {
+                lst(kayak_rt::heap_cons(sym(str_lit!("place-of"), datum_file(car(xs)), datum_pos(car(xs))), kayak_rt::heap_cons(car(xs), kayak_rt::nil())), datum_file(car(xs)), 0i64, datum_pos(car(xs)))
+            } else {
+                car(xs)
+            };
+            let tagcase_ = synth(v, s, pe);
+            if Res::__is_Res(tagcase_) {
+                let (pt, es0, s0,) = Res::__Res(tagcase_);
+                if not(place_region(s0, pt)) {
+                    match refuse(v, string_append(str_lit!("a place is expected here, and this is a "), show_ty(s0, pt))) {}
+                } else {
+                    let v2 = with_binds(v, kayak_rt::heap_cons(local(v, str_lit!("%placing-in"), walk(s0, pt)), placed_marks(v, second(xs), true)));
+                    let tagcase_ = if null_p(expected) {
+                        synth(v2, s0, second(xs))
+                    } else {
+                        check(v2, s0, second(xs), car(expected))
+                    };
+                    if Res::__is_Res(tagcase_) {
+                        let (t, es, s1,) = Res::__Res(tagcase_);
+                        res(t, effs_union(es0, es), note_fact(s1, cv_file(v), cv_pos(v), str_lit!("placing-in")))
+                    } else { kayak_rt::data::no_variant() }
+                }
+            } else { kayak_rt::data::no_variant() }
+        }
+    }
+
+    /// `(place-of @c)` (Fixpt's b3d189d8, C764): region constant `@c`'s
+    /// place, a `(place @c)`, pure; the heap's at run time in Fixpt, a
+    /// space of its own in kayak's heap.
+    pub fn place_of_form(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data::DataAt<'static, St>, xs: Sexps) -> kayak_rt::data::DataAt<'static, Res> {
+        if not(i64_eq(size(xs), 1i64)) {
+            match refuse(v, str_lit!("`(place-of @name)`")) {}
+        } else if not(at_name_p(car(xs))) {
+            match refuse(v, str_lit!("`place-of` takes a region constant, `@name`; a place variable is its place's value already")) {}
+        } else {
+            res(ty_data(str_lit!("%place"), kayak_rt::heap_cons(ty_rconst(sym_name(car(xs))), kayak_rt::nil())), nil::<Str>(), s)
+        }
+    }
+
+    /// A sum, product or `cons` that `placing-in` builds (`placed-marks`), as
+    /// Fixpt's `synth_placed` and `synth_placed_pair` (C764): at `(acyclic
+    /// p)` for a place `p`, the heap's for a constant's; its allocation
+    /// `(alloc p)`; noted `placed` for the compilers. A field whose type is
+    /// the heap's is built in the heap, as its type says.
+    pub fn placed_form(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data::DataAt<'static, St>, e: kayak_rt::data::DataAt<'static, Sexp>, h: Str, expected: Tys) -> kayak_rt::data::DataAt<'static, Res> {
+        let kind = placed_kind(v, e);
+        let v2 = with_binds(v, kayak_rt::heap_cons(local(v, placed_key(e), ty_void()), kayak_rt::nil()));
+        let g = {
+            let tagcase_ = walk(s, bound_type(v, str_lit!("%placing-in")));
+            if Ty::__is_TyData(tagcase_) {
+                let (d, args,) = Ty::__TyData(tagcase_);
+                car(args)
+            } else {
+                let other = tagcase_;
+                heap_data()
+            }
+        };
+        let gv = {
+            let tagcase_ = walk(s, g);
+            if Ty::__is_TyVar(tagcase_) {
+                let (n,) = Ty::__TyVar(tagcase_);
+                n
+            } else {
+                let other = tagcase_;
+                str_lit!("")
+            }
+        };
+        let at = if string_eq_p(gv, str_lit!("")) {
+            heap_data()
+        } else {
+            ty_data(str_lit!("%frozen"), kayak_rt::heap_cons(ty_rconst(str_lit!("acyclic")), kayak_rt::heap_cons(g, kayak_rt::nil())))
+        };
+        let allocs = kayak_rt::heap_cons(string_append(str_lit!("alloc:"), region_string(s, g)), kayak_rt::nil());
+        let want = if null_p(expected) {
+            nil::<kayak_rt::data::DataAt<'static, Ty>>()
+        } else {
+            let tagcase_ = named_seen(s, car(expected));
+            if Ty::__is_TyShape(tagcase_) {
+                let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
+                the::<Tys>(kayak_rt::heap_cons(named_seen(s, car(expected)), kayak_rt::nil()))
+            } else {
+                let other = tagcase_;
+                nil::<kayak_rt::data::DataAt<'static, Ty>>()
+            }
+        };
+        if string_eq_p(h, str_lit!("cons")) {
+            placed_pair(v2, s, e, expected, g, gv, allocs)
+        } else if (string_eq_p(kind, str_lit!("field")) && not(null_p(want)) && ty_same_p(zonk(s, shape_region(car(want))), heap_data())) {
+            check(v2, s, e, car(expected))
+        } else {
+            let tagcase_ = if null_p(want) {
+                synth(v2, s, e)
+            } else {
+                check(v2, s, e, car(want))
+            };
+            if Res::__is_Res(tagcase_) {
+                let (t, es, s1,) = Res::__Res(tagcase_);
+                let tagcase_ = named_seen(s1, if null_p(want) {
+                    t
+                } else {
+                    car(want)
+                });
+                if Ty::__is_TyShape(tagcase_) {
+                    let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
+                    let made = ty_shape(p, ls, ts, at);
+                    res(made, effs_union(allocs, es), note_fact(if null_p(expected) {
+                        s1
+                    } else {
+                        fits(v, s1, made, car(expected))
+                    }, datum_file(e), datum_pos(e), str_lit!("placed")))
+                } else {
+                    let other = tagcase_;
+                    match refuse(v, string_append(str_lit!("a sum or a product is expected here, and this is a "), show_ty(s1, t))) {}
+                }
+            } else { kayak_rt::data::no_variant() }
+        }
+    }
+
+    /// A `cons` `placing-in` builds (Fixpt's 81b50638, `synth_placed_pair`):
+    /// typed as `cons` is; made in place `p` where its region is `p`'s, `p`
+    /// or `(acyclic p)`; with nothing said, retyped at `(acyclic p)`. At a
+    /// constant's place, whose data is the heap's, one at the heap's
+    /// `acyclic` is placed too: kayak keeps a constant's data in a space of
+    /// its own (C764). Else in the heap, as its type says.
+    pub fn placed_pair(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data::DataAt<'static, St>, e: kayak_rt::data::DataAt<'static, Sexp>, expected: Tys, g: kayak_rt::data::DataAt<'static, Ty>, gv: Str, allocs: Strings) -> kayak_rt::data::DataAt<'static, Res> {
+        let tagcase_ = if null_p(expected) {
+            synth(v, s, e)
+        } else {
+            check(v, s, e, car(expected))
+        };
+        if Res::__is_Res(tagcase_) {
+            let (t, es, s1,) = Res::__Res(tagcase_);
+            let tw = walk(s1, t);
+            let pr = {
+                let tagcase_ = tw;
+                if Ty::__is_TyList(tagcase_) {
+                    let (el, r,) = Ty::__TyList(tagcase_);
+                    walk(s1, r)
+                } else if Ty::__is_TyData(tagcase_) {
+                    let (d, args,) = Ty::__TyData(tagcase_);
+                    if (string_eq_p(d, str_lit!("%pairof")) && i64_eq(size(args), 3i64)) {
+                        walk(s1, car(cdr(cdr(args))))
+                    } else {
+                        ty_unit()
+                    }
+                } else {
+                    let other = tagcase_;
+                    ty_unit()
+                }
+            };
+            let own = (not(string_eq_p(gv, str_lit!(""))) && {
+                let tagcase_ = pr;
+                if Ty::__is_TyVar(tagcase_) {
+                    let (n,) = Ty::__TyVar(tagcase_);
+                    string_eq_p(n, gv)
+                } else if Ty::__is_TyData(tagcase_) {
+                    let (d, args,) = Ty::__TyData(tagcase_);
+                    (string_eq_p(d, str_lit!("%frozen")) && i64_eq(size(args), 2i64) && {
+                        let tagcase_ = walk(s1, car(cdr(args)));
+                        if Ty::__is_TyVar(tagcase_) {
+                            let (n,) = Ty::__TyVar(tagcase_);
+                            string_eq_p(n, gv)
+                        } else {
+                            let other = tagcase_;
+                            false
+                        }
+                    })
+                } else {
+                    let other = tagcase_;
+                    false
+                }
+            });
+            let heap_said = {
+                let tagcase_ = pr;
+                if Ty::__is_TyRconst(tagcase_) {
+                    let (n,) = Ty::__TyRconst(tagcase_);
+                    string_eq_p(n, str_lit!("acyclic"))
+                } else if Ty::__is_TyMeta(tagcase_) {
+                    let (k,) = Ty::__TyMeta(tagcase_);
+                    true
+                } else {
+                    let other = tagcase_;
+                    false
+                }
+            };
+            let std_cons = std_prim_p(v, str_lit!("cons"));
+            if not(std_cons) {
+                res(t, es, s1)
+            } else if own {
+                res(t, effs_union(allocs, filter(kayak_rt::as_proc(kayak_rt::closure1s((s1, pr,), |(s1, pr,), a: Str| {
+                    not(string_eq_p(a, string_append(str_lit!("alloc:"), region_string(s1, pr))))
+                })), es)), note_fact(s1, datum_file(e), datum_pos(e), str_lit!("placed")))
+            } else if (heap_said && null_p(expected) && not(string_eq_p(gv, str_lit!("")))) {
+                let r = ty_data(str_lit!("%frozen"), kayak_rt::heap_cons(ty_rconst(str_lit!("acyclic")), kayak_rt::heap_cons(g, kayak_rt::nil())));
+                let tagcase_ = pr;
+                if Ty::__is_TyMeta(tagcase_) {
+                    let (k,) = Ty::__TyMeta(tagcase_);
+                    res(t, effs_union(allocs, es), note_fact(solve(s1, k, r), datum_file(e), datum_pos(e), str_lit!("placed")))
+                } else {
+                    let other = tagcase_;
+                    res({
+                        let tagcase_ = tw;
+                        if Ty::__is_TyList(tagcase_) {
+                            let (el, r0,) = Ty::__TyList(tagcase_);
+                            ty_list(el, r)
+                        } else if Ty::__is_TyData(tagcase_) {
+                            let (d, args,) = Ty::__TyData(tagcase_);
+                            ty_data(d, kayak_rt::heap_cons(car(args), kayak_rt::heap_cons(car(cdr(args)), kayak_rt::heap_cons(r, kayak_rt::nil()))))
+                        } else {
+                            let other = tagcase_;
+                            tw
+                        }
+                    }, effs_union(allocs, es), note_fact({
+                        let tagcase_ = tw;
+                        if Ty::__is_TyData(tagcase_) {
+                            let (d, args,) = Ty::__TyData(tagcase_);
+                            if i64_eq(size(args), 3i64) {
+                                let tagcase_ = walk(s1, car(cdr(args)));
+                                if Ty::__is_TyList(tagcase_) {
+                                    let (el2, r2,) = Ty::__TyList(tagcase_);
+                                    let tagcase_ = walk(s1, r2);
+                                    if Ty::__is_TyMeta(tagcase_) {
+                                        let (k,) = Ty::__TyMeta(tagcase_);
+                                        solve(s1, k, r)
+                                    } else {
+                                        let other = tagcase_;
+                                        s1
+                                    }
+                                } else {
+                                    let other = tagcase_;
+                                    s1
+                                }
+                            } else {
+                                s1
+                            }
+                        } else {
+                            let other = tagcase_;
+                            s1
+                        }
+                    }, datum_file(e), datum_pos(e), str_lit!("placed")))
+                }
+            } else if (heap_said && string_eq_p(gv, str_lit!(""))) {
+                res(t, effs_union(allocs, es), note_fact(s1, datum_file(e), datum_pos(e), str_lit!("placed")))
+            } else {
+                res(t, es, s1)
+            }
+        } else { kayak_rt::data::no_variant() }
+    }
+
     /// `(sum tag e)`, where a sum with that tag is expected: its type known
     /// whole, which the emitter is told, for Rust's sake.
     pub fn sum_form(mut v: kayak_rt::data::DataAt<'static, Cv>, mut s: kayak_rt::data::DataAt<'static, St>, mut xs: Sexps, mut expected: kayak_rt::data::DataAt<'static, Ty>) -> kayak_rt::data::DataAt<'static, Res> {
         loop {
             let tagcase_ = walk_mu(s, expected);
             if Ty::__is_TyShape(tagcase_) {
-                let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+                let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
                 if (not(p) && not(null_p(xs)) && draft_hole_p(car(xs))) {
                     return match refuse_named(v, s, string_append(str_lit!("the hole: a tag, then its value: "), words_joined(tags_wanted(s, ls, ts), str_lit!(", ")))) {};
                 } else {
@@ -9195,7 +9641,7 @@ pub mod expressions {
                 match refuse_named(v, s, string_append(str_lit!("the hole: "), arms_wanted(s, vs, {
                     let tagcase_ = whole;
                     if Ty::__is_TyShape(tagcase_) {
-                        let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+                        let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
                         str_lit!("name")
                     } else {
                         let other = tagcase_;
@@ -9210,7 +9656,7 @@ pub mod expressions {
                         let sum_whole = {
                             let tagcase_ = walk(s, whole);
                             if Ty::__is_TyShape(tagcase_) {
-                                let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+                                let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
                                 (not(p) && i64_lt(size(vs), size(ls)) && not(null_p(vs)))
                             } else {
                                 let other = tagcase_;
@@ -9234,7 +9680,7 @@ pub mod expressions {
                                         car(fields)
                                     }
                                 } else { kayak_rt::data::no_variant() }
-                            })), vs))
+                            })), vs), shape_region(walk(s, whole)))
                         } else {
                             whole
                         };
@@ -9738,7 +10184,7 @@ pub mod expressions {
                     writes_region_p(s, a, r)
                 })), args);
             } else if Ty::__is_TyShape(tagcase_) {
-                let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+                let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
                 return any_p(kayak_rt::as_proc(kayak_rt::closure1s((s, r,), |(s, r,), a: kayak_rt::data::DataAt<'static, Ty>| {
                     writes_region_p(s, a, r)
                 })), ts);
@@ -9866,29 +10312,33 @@ pub mod expressions {
                 nil::<kayak_rt::data::DataAt<'static, Bind>>()
             }
         };
-        if null_p(found) {
-            match refuse(v, str_lit!("an allocator's place is a letrena's name")) {}
+        if (head_is_p(e, str_lit!("place-of")) && i64_eq(size(items(e)), 2i64) && at_name_p(second(items(e)))) {
+            ty_rconst(sym_name(second(items(e))))
         } else {
-            let tagcase_ = car(found);
-            if Bind::__is_Bind(tagcase_) {
-                let (n, sc, w,) = Bind::__Bind(tagcase_);
-                let tagcase_ = sc;
-                if Scheme::__is_Scheme(tagcase_) {
-                    let (tv, t,) = Scheme::__Scheme(tagcase_);
-                    let tagcase_ = walk(s, t);
-                    if Ty::__is_TyData(tagcase_) {
-                        let (d, args,) = Ty::__TyData(tagcase_);
-                        if string_eq_p(d, str_lit!("%place")) {
-                            car(args)
+            if null_p(found) {
+                match refuse(v, str_lit!("an allocator's place is a letrena's name")) {}
+            } else {
+                let tagcase_ = car(found);
+                if Bind::__is_Bind(tagcase_) {
+                    let (n, sc, w,) = Bind::__Bind(tagcase_);
+                    let tagcase_ = sc;
+                    if Scheme::__is_Scheme(tagcase_) {
+                        let (tv, t,) = Scheme::__Scheme(tagcase_);
+                        let tagcase_ = walk(s, t);
+                        if Ty::__is_TyData(tagcase_) {
+                            let (d, args,) = Ty::__TyData(tagcase_);
+                            if string_eq_p(d, str_lit!("%place")) {
+                                car(args)
+                            } else {
+                                match refuse(v, string_append(n, str_lit!(" is no place"))) {}
+                            }
                         } else {
+                            let other = tagcase_;
                             match refuse(v, string_append(n, str_lit!(" is no place"))) {}
                         }
-                    } else {
-                        let other = tagcase_;
-                        match refuse(v, string_append(n, str_lit!(" is no place"))) {}
-                    }
+                    } else { kayak_rt::data::no_variant() }
                 } else { kayak_rt::data::no_variant() }
-            } else { kayak_rt::data::no_variant() }
+            }
         }
     }
 
@@ -11735,8 +12185,8 @@ pub mod expressions {
                         })), cdr(x))
                     })), vs);
                     let sum = ty_shape(false, tags, map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), fs2: Tys| {
-                        ty_shape(true, counting_labels(1i64, size(fs2)), fs2)
-                    })), fields));
+                        ty_shape(true, counting_labels(1i64, size(fs2)), fs2, heap_data())
+                    })), fields), heap_data());
                     if any_p(kayak_rt::as_proc(kayak_rt::closure1s((n,), |(n,), x: Sexps| {
                         any_p(kayak_rt::as_proc(kayak_rt::closure1s((n,), |(n,), t: kayak_rt::data::DataAt<'static, Sexp>| {
                             sexp_mentions_p(t, n)
@@ -13580,7 +14030,7 @@ pub mod expressions {
                     return str_lit!("a list that can be written");
                 }
             } else if Ty::__is_TyShape(tagcase_) {
-                let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+                let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
                 return or_else_all(v, s, ts, seen);
             } else if Ty::__is_TyProc(tagcase_) {
                 let (es, ps, r,) = Ty::__TyProc(tagcase_);
@@ -14857,7 +15307,7 @@ pub mod expressions {
     /// solved first to the union, an invariant argument (an array of an
     /// `int`) would not fit.
     pub fn bound_after_p(s: kayak_rt::data::DataAt<'static, St>, r: kayak_rt::data::DataAt<'static, Ty>, e: kayak_rt::data::DataAt<'static, Ty>) -> bool {
-        ({
+        (({
             let tagcase_ = walk(s, r);
             if Ty::__is_TyMeta(tagcase_) {
                 let (k,) = Ty::__TyMeta(tagcase_);
@@ -14875,7 +15325,7 @@ pub mod expressions {
                 let other = tagcase_;
                 false
             }
-        })
+        }) || frozen_meta_in_p(s, r))
     }
 
     /// A lambda of effect `es`: one that may abort returns a `Result`, and

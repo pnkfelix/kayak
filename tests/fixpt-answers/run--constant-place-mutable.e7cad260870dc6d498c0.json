@@ -1,0 +1,30 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"constant-place-mutable.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define count : (ref int @db) ! (alloc @db)",
+"define cells : (arrayof int @db) ! (alloc @db)",
+"define name : (stringof @db) ! (alloc @db)",
+"define bump! : (subr (maxeff (read @db) (read @globals) (write @db) spin) (int) unit) ! pure",
+"unit ! (maxeff (read @db) (read @globals) (write @db) spin)",
+"unit ! (maxeff (read @db) (read @globals) (write @db) spin)",
+"(listof int acyclic) ! (maxeff (read (globals cells count name)) (read @db))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@81b5063822f5a97b61ea215f5087344a80a948bd"
+]
+}
+]
+}

@@ -1149,6 +1149,23 @@ pub fn lower_form(mut h: Str, mut xs: Sexps, mut e: kayak_rt::data::DataAt<'stat
             return i_if(lower(car(xs), sc, gs), lower(second(xs), sc, gs), lower(third(xs), sc, gs));
         } else if string_eq_p(h, str_lit!("begin")) {
             return i_seq(lower_all(xs, sc, gs));
+        } else if string_eq_p(h, str_lit!("placing-in")) {
+            return i_let(kayak_rt::heap_cons(named(str_lit!("%placing-in"), if ({
+                let tagcase_ = car(xs);
+                if Sexp::__is_Sym(tagcase_) {
+                    let (n, f2, p2,) = Sexp::__Sym(tagcase_);
+                    has_prefix_p(n, str_lit!("@"))
+                } else {
+                    let other = tagcase_;
+                    false
+                }
+            } || head_is_p(car(xs), str_lit!("place-of"))) {
+                i_lit(v_unit())
+            } else {
+                lower(car(xs), sc, gs)
+            }), kayak_rt::nil()), lower(second(xs), kayak_rt::heap_cons(kayak_rt::heap_cons(str_lit!("%placing-in"), kayak_rt::nil()), sc), gs));
+        } else if string_eq_p(h, str_lit!("place-of")) {
+            return i_lit(v_unit());
         } else if string_eq_p(h, str_lit!("let")) {
             let bs = items(car(xs));
             return i_let(map(kayak_rt::as_proc(kayak_rt::closure1s((sc, gs,), |(sc, gs,), b: kayak_rt::data::DataAt<'static, Sexp>| {

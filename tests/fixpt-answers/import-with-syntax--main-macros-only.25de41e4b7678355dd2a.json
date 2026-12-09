@@ -14,13 +14,13 @@
 ],
 "err": [
 "",
-"thread 'fixpt' (3434412) panicked at crates/fixpt-fx26/src/syn.rs:726:72:",
+"thread 'fixpt' (329343) panicked at crates/fixpt-fx26/src/syn.rs:726:72:",
 "range end index 1 out of range for slice of length 0",
 "note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
 ""
 ],
 "by": [
-"x86_64-linux@5a102d2d7b4370fbd5d49aab61dbb772dbf6a14f"
+"x86_64-linux@81b5063822f5a97b61ea215f5087344a80a948bd"
 ]
 }
 ]

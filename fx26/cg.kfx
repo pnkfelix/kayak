@@ -813,6 +813,16 @@
             ((string=? h "lambda") (x-lambda (map binder-name (items (second xs))) (parse-body (cdr (cdr xs)) a) a))
             ((string=? h "if") (x-if (parse-x (second xs)) (parse-x (car (cdr (cdr xs)))) (parse-x (car (cdr (cdr (cdr xs))))) a))
             ((string=? h "let") (x-let (parse-binds (items (second xs))) (parse-body (cdr (cdr xs)) a) a))
+            ;; `(placing-in p e)` (C764): `e` with `%placing-in` bound to the place, as
+            ;; Fixpt's parser writes it; what it builds made in the heap here, as
+            ;; the engine drops places (`x-region`). `(place-of @c)`: the standard
+            ;; `%place-of`, the heap's (Fixpt's b3d189d8).
+            ((string=? h "placing-in")
+             (x-let (list (cbind "%placing-in" (if (tagcase (second xs) (sym (n f2 p2) (has-prefix? n "@")) (else other #f))
+                                                   (x-app (std-written-var "%place-of" a) nil a)
+                                                   (parse-x (second xs)))))
+                    (parse-x (third xs)) a))
+            ((string=? h "place-of") (x-app (std-written-var "%place-of" a) nil a))
             ((string=? h "let*") (parse-let* (items (second xs)) (parse-body (cdr (cdr xs)) a)))
             ((string=? h "letrec") (x-letrec (parse-typed-binds (items (second xs))) (parse-body (cdr (cdr xs)) a) a))
             ((string=? h "begin") (parse-body (cdr xs) a))

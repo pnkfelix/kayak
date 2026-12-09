@@ -1002,9 +1002,9 @@ pub fn rp_datatype_sum(d: kayak_rt::data::DataAt<'static, Dt>, args: Tys) -> kay
             let tagcase_ = v;
             if Variant::__is_Variant(tagcase_) {
                 let (tag, ts,) = Variant::__Variant(tagcase_);
-                ty_shape(true, rp_labels(1i64, size(ts)), ts)
+                ty_shape(true, rp_labels(1i64, size(ts)), ts, heap_data())
             } else { kayak_rt::data::no_variant() }
-        })), vs))))
+        })), vs), heap_data())))
     } else { kayak_rt::data::no_variant() }
 }
 
@@ -1924,7 +1924,7 @@ pub fn rx_ty_at(mut s: kayak_rt::data::DataAt<'static, St>, mut x: kayak_rt::dat
                 } else { kayak_rt::data::no_variant() }
             } else { kayak_rt::data::no_variant() }
         } else if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
             let tagcase_ = rx_parts(s, x, sc, ls, ts);
             if Rxs::__is_Rxs(tagcase_) {
                 let (x, r#as,) = Rxs::__Rxs(tagcase_);
@@ -3245,7 +3245,7 @@ pub fn ri_made(c: kayak_rt::data::DataAt<'static, Ri>, k: Int, head: Str, args: 
             p.0
         })), ps), map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), p: Product_11_12<Str, kayak_rt::data::DataAt<'static, Ty>>| {
             p.1
-        })), ps))
+        })), ps), heap_data())
     } else if (string_eq_p(head, str_lit!("icell")) || string_eq_p(head, str_lit!("mark-key"))) {
         ty_data(string_append(str_lit!("%"), head), kayak_rt::heap_cons(ri_ty(c, car(args)), kayak_rt::heap_cons(ri_region(c, car(cdr(args))), kayak_rt::nil())))
     } else if string_eq_p(head, str_lit!("place")) {
@@ -3302,7 +3302,7 @@ pub fn ri_made(c: kayak_rt::data::DataAt<'static, Ri>, k: Int, head: Str, args: 
                 }), {
                     let tagcase_ = sm;
                     if Ty::__is_TyShape(tagcase_) {
-                        let (pp, ls, ts,) = Ty::__TyShape(tagcase_);
+                        let (pp, ls, ts, pp_r,) = Ty::__TyShape(tagcase_);
                         concat(map2(kayak_rt::as_proc(kayak_rt::closure2s((), |(), l: Str, t: kayak_rt::data::DataAt<'static, Ty>| {
                             the::<Tys>(kayak_rt::heap_cons(ty_rconst(l), kayak_rt::heap_cons(t, kayak_rt::nil())))
                         })), ls, ts))
@@ -3508,8 +3508,8 @@ pub fn mtypes_expanded(mut v: kayak_rt::data::DataAt<'static, Cv>, mut s: kayak_
             let (es, ps, r,) = Ty::__TyProc(tagcase_);
             return ty_proc(es, mtypes_each(v, s, ps), mtypes_expanded(v, s, r));
         } else if Ty::__is_TyShape(tagcase_) {
-            let (p, ls, ts,) = Ty::__TyShape(tagcase_);
-            return ty_shape(p, ls, mtypes_each(v, s, ts));
+            let (p, ls, ts, p_r,) = Ty::__TyShape(tagcase_);
+            return ty_shape(p, ls, mtypes_each(v, s, ts), mtypes_expanded(v, s, p_r));
         } else {
             let other = tagcase_;
             return t;

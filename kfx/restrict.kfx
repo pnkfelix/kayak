@@ -98,6 +98,16 @@
                        "Data: its names name nothing (C429: the macros' kernel's table quotes
                         `oneshot`, a form's word)."
                        #u)
+                      ;; `placing-in` (C764): at a region constant's place, whose data is
+                      ;; the heap's, its body; at a place variable's, data frozen into
+                      ;; it, which KFX has not yet. `place-of` only there.
+                      ((and (sym-is? (car xs) "placing-in") (i64= (size xs) 3))
+                       (if (or (tagcase (second xs) (sym (n f2 p2) (has-prefix? n "@")) (else other #f))
+                               (and (head-is? (second xs) "place-of") (i64= (size (items-of (second xs))) 2)))
+                           (restricted (third xs) f l)
+                           (restriction-refused f l "`placing-in` at a place variable, data frozen into a place, FX-26's, which KFX has not yet (C764)")))
+                      ((sym-is? (car xs) "place-of")
+                       (restriction-refused f l "`place-of` but as `placing-in`'s place, FX-26's, which KFX has not yet (C764)"))
                       ((and (sym-is? (car xs) "define-generative") (i64> (size xs) 3))
                        "Its conversions' names, `#:seal mk #:unseal get` (C428): keywords
                         KFX reads there, as names, not values."

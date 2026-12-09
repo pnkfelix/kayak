@@ -2735,7 +2735,10 @@
            alone, not of all the program's (C84: seven searches of every fact
            for each expression had made kfx three times slower)."
           (let ((fs (facts-at c e)) (e (unprojected c e)))
-          (cond ((self-call? t e) (put-continue c (cdr (items e)) n t acc))
+          (cond ;; `(placing-in @c e)` (C764): `e`, its data the heap's.
+                ((and (head-is? e "placing-in") (i64= (size (items e)) 3) (string=? (local-kind "placing-in" (ctx-locals c)) ""))
+                 (put-exp c (third (items e)) n t acc))
+                ((self-call? t e) (put-continue c (cdr (items e)) n t acc))
                 ((and (returns? t) (or (head-is? e "and") (head-is? e "or")) (tail-calls? t e))
                  (put-exp c (as-ifs e) n t acc))
                 ((and (returns? t) (abort? c e)) (put ";" (put-exp c e n (value) acc)))
