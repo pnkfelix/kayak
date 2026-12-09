@@ -24885,3 +24885,20 @@ Larceny that never paid off, "a well tuned Cheney loop is really fast".
 - **Measuring kc**: a copied `kc` needs `libkayak_kcrt.so` beside the
   `.a`, or it links the program it builds statically, ~160 ms more
   (found as main's binary, copied, ran 23% slower).
+
+## C777. The remembered slots' copies drained before the exact roots: no gain, not kept (2026-12-09)
+
+The user had considered scanning the remembered set before the globals,
+to collocate what is evacuated with its owner's region. A minor
+collection already takes the barrier's slots (and what was placed since)
+before the exact roots, after the pins (constants and stack words, which
+move nothing); but only a slot's target was the table's, what it holds
+being copied as Cheney's loop reached it, after the exact roots. Tried:
+the copies drained after the remembered slots, before the exact roots.
+Cold macros-300: `@q`'s fields to the old pages 21,678 against 21,717,
+the same; minors the same. So the 14% of `@q`'s fields pointing out are
+not a race among a collection's roots: they hold what was old when
+stored (promoted by a minor as the stack alone held it), or what a stack
+word pinned in place. Reached only by a major one evacuating toward the
+holder's space, or by making the value in the space (place-parametric
+code, step 3). Not kept (on no branch); this entry the record.
