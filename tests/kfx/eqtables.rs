@@ -31,11 +31,10 @@ pub fn by_arrays() -> Int {
 
 pub fn in_arena(n: Int) -> Int {
     {
-        struct Region_P<'p> { a0: Arena<kayak_rt::RefObj<Int>>, place_: kayak_rt::Place, phantom_: std::marker::PhantomData<(&'p (),)> }
-        impl<'p> Default for Region_P<'p> { fn default() -> Self { Region_P { a0: Arena::default(), place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }
-        impl<'p> Holds<kayak_rt::RefObj<Int>> for Region_P<'p> { fn arena(&self) -> &Arena<kayak_rt::RefObj<Int>> { &self.a0 } }
+        struct Region_P<'p> { place_: kayak_rt::Place, phantom_: std::marker::PhantomData<(&'p (),)> }
+        impl<'p> Default for Region_P<'p> { fn default() -> Self { Region_P { place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }
         impl<'p> kayak_rt::HasPlace for Region_P<'p> { fn place(&self) -> &kayak_rt::Place { &self.place_ } }
-        impl<'p> kayak_rt::Visit for Region_P<'p> { fn visit<'a_>(&'a_ self, t: &mut kayak_rt::Tracer<'a_>) { kayak_rt::Visit::visit(&self.a0, t); } }
+        impl<'p> kayak_rt::Visit for Region_P<'p> { fn visit<'a_>(&'a_ self, _: &mut kayak_rt::Tracer<'a_>) { } }
         fn letrena__p<'p>(p: &'p Region_P<'p>, n: Int) -> Int {
             let (t, a, b) = (the::<MappingAt<'p, RefAt<'p, Int>, Int>>(make_mapping(kayak_rt::identity_of())), the::<RefAt<'p, Int>>(rnew(p, n)), the::<RefAt<'p, Int>>(rnew(p, n)));
             mapping_set_x(t, a, int_lit(1));

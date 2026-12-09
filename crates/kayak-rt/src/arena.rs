@@ -41,29 +41,73 @@ type Chunk<T> = Box<[OnceCell<Block<T>>]>;
 /// by its address as a word (`HeapWord::outside`).
 #[repr(align(8))]
 pub struct Place {
-    space: Cell<u32>,
+    /// Its space's number, 0 till it is opened (atomic, so that a
+    /// constant's, `ConstPlace`, may be a static's).
+    space: std::sync::atomic::AtomicU32,
+    /// Whether its space is a region constant's (C781), never closed.
+    constant: bool,
 }
 
 impl Place {
     /// A place, none of its space taken yet.
     pub const fn new() -> Self {
         Place {
-            space: Cell::new(0),
+            space: std::sync::atomic::AtomicU32::new(0),
+            constant: false,
         }
     }
 
     /// Its space's number, opened at the first call.
     #[inline]
     pub fn space(&self) -> u32 {
-        match self.space.get() {
+        use std::sync::atomic::Ordering::Relaxed;
+        match self.space.load(Relaxed) {
             0 => {
                 let n = kayak_heap::space::space_open();
-                self.space.set(n);
+                self.space.store(n, Relaxed);
                 n
             }
             n => n,
         }
     }
+}
+
+/// A region constant's place (C781, step 3c: `(place-of @c)` as a value),
+/// its space the constant's (`space_named`), kept for the run:
+/// `kayak_rt::place_of!("q")` for `@q`'s, a `&'static ConstPlace`, given
+/// to a procedure poly in a place as a `letrena`'s region is.
+pub struct ConstPlace(Place);
+
+impl ConstPlace {
+    /// Region constant `name`'s place.
+    pub fn named(name: &str) -> Self {
+        ConstPlace(Place {
+            space: std::sync::atomic::AtomicU32::new(crate::space_named(name)),
+            constant: true,
+        })
+    }
+}
+
+impl HasPlace for ConstPlace {
+    fn place(&self) -> &Place {
+        &self.0
+    }
+}
+
+/// A constant's place holds nothing of its own to trace: its objects are
+/// its space's.
+impl crate::Visit for ConstPlace {
+    fn visit<'a>(&'a self, _: &mut crate::Tracer<'a>) {}
+}
+
+/// Region constant `name`'s place (`ConstPlace`), found once at each place
+/// kfx writes it: `kayak_rt::place_of!("q")`.
+#[macro_export]
+macro_rules! place_of {
+    ($name:literal) => {{
+        static P: ::std::sync::OnceLock<$crate::ConstPlace> = ::std::sync::OnceLock::new();
+        P.get_or_init(|| $crate::ConstPlace::named($name))
+    }};
 }
 
 impl Default for Place {
@@ -74,8 +118,8 @@ impl Default for Place {
 
 impl Drop for Place {
     fn drop(&mut self) {
-        let n = self.space.get();
-        if n != 0 {
+        let n = *self.space.get_mut();
+        if n != 0 && !self.constant {
             kayak_heap::space::space_close(n);
         }
     }
@@ -213,21 +257,26 @@ pub trait HasPlace {
     fn place(&self) -> &Place;
 }
 
-/// `(rcons r x xs)`: a pair made in the region `r`, in its place.
-pub fn rcons<'r, T: crate::Trace, R: Holds<Cons<'r, T>> + HasPlace>(
+/// `(rcons r x xs)`: a pair made in the region `r`, in its place's space
+/// (C781: no arena of the region's needed, so a constant's place, which has
+/// none, makes one too).
+pub fn rcons<'r, T: crate::Trace, R: HasPlace + ?Sized>(
     r: &'r R,
     car: T,
     cdr: ListAt<'r, T>,
 ) -> ListAt<'r, T> {
-    ListAt::of_pair(r.arena().alloc_in(r.place(), Cons::new(car, cdr)))
+    ListAt::of_pair(crate::Handle::made(crate::obj::space::put_in(
+        r.place().space(),
+        Cons::new(car, cdr),
+    )))
 }
 
-/// `(rnew r v)`: a reference made in the region `r`, in its place.
-pub fn rnew<'r, T: crate::Trace, R: Holds<crate::RefObj<T>> + HasPlace>(
-    r: &'r R,
-    v: T,
-) -> RefAt<'r, T> {
-    RefAt::of_obj(r.arena().alloc_in(r.place(), crate::RefObj::new(v)))
+/// `(rnew r v)`: a reference made in the region `r`, in its place's space.
+pub fn rnew<'r, T: crate::Trace, R: HasPlace + ?Sized>(r: &'r R, v: T) -> RefAt<'r, T> {
+    RefAt::of_obj(crate::Handle::made(crate::obj::space::put_in(
+        r.place().space(),
+        crate::RefObj::new(v),
+    )))
 }
 
 /// `(placing-in p e)` at a place variable (C778, step 3c): what `f` makes,

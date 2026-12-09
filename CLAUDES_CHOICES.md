@@ -25002,3 +25002,34 @@ before (its body), and `place-of` still only as `placing-in`'s place.
   needs); a placed sum whose payload holds a place's data (`placed_sum_
   tagged` is of `'static` payloads); region bloblets, bytevectors and
   datatypes' boxes still in the arenas' cells (C778).
+
+## C782. Step 3c: `(place-of @c)` a value; four of Fixpt's programs KFX newly took, fixed (2026-12-09)
+
+C780's gate failed in `fixpt-programs`: four of Fixpt's programs KFX took
+once frozen data in a place was its (`run/acyclic-in-a-place.fx`,
+`terminate/frozen-place-walk.fx`, `run/placing-in-pairs.fx`,
+`regions/frozen-covariant.fx`) wrote Rust rustc refused. Each fixed:
+- **`(%frozen k p)` written as `(acyclic p)`** (`settled-sexp`): a local's
+  type noted so reached the emitter as no region, the heap's `'static`.
+- **A procedure reading a place variable's frozen data is no `Send +
+  Sync` one** (the emitter's `crossing-effect?`): as the checker's
+  `crossing-atom?` has it, only the heap's or a constant's (`read:acyclic`);
+  its knot was typed `Proc2s` and its closure made `Proc2`.
+- **A `plambda` whose body is no `lambda`** is a constant (`note`'s rule):
+  written as one (`unpoly`), called `f().call(...)`, not `f(...)`.
+- Five programs left the engine's beyond-KFX list (`--bless-drop`): KFX
+  runs them, each as Fixpt (246 agree); `refused-fixpt-programs` still
+  every one.
+`(place-of @c)` as a value (C781's "not yet"): a `ConstPlace`, the
+constant's space's (`kayak_rt::place_of!("q")`, a `&'static ConstPlace`;
+`Place`'s number an atomic, so a static may hold one), whose type `(place
+@c)` is written so; given to a procedure poly in a place, what that
+`placing-in`s is made in `@q`'s space. `rcons`, `rnew` need only
+`HasPlace` (their objects the place's space's, C778), so a region's arenas
+hold, and a place's bound names, only what is not of the heap's format
+(bloblets, bytevectors, datatypes' boxes). The checker made consistent:
+data frozen into a constant's place is the heap's in an effect's atom too
+(`frozen-region-string`, `rename-atoms`), as in a type (C764's
+`frozen-normal`): a call of `pair-of` at `@q` read `(acyclic @q)`, which
+no declared effect could say. `tests/kfx/placing-in-place.kfx` extended:
+`(pair-of (place-of @q) 100)`; Fixpt's `3 15 201`.

@@ -1255,7 +1255,7 @@ pub mod emitter {
             } else if module_def_p(form) {
                 let m = sym_name(second(items(form)));
                 note_module_datatypes(m, unhidden(module_written(form)), ctx(ds, ts, ks, ls, xs, fs, fx, ms, es, kayak_rt::heap_cons(typed(m, lst(kayak_rt::heap_cons(sym(str_lit!("module"), str_lit!(""), 0i64), module_written(form)), str_lit!(""), 0i64, 0i64)), mods)))
-            } else if (head_is_p(form, str_lit!("define")) && (i64_eq(size(items(form)), 3i64) || i64_eq(size(items(form)), 4i64)) && not(lambda_form_p(last(items(form)))) && not(any_p(kayak_rt::as_proc(kayak_rt::closure1s((form,), |(form,), x: kayak_rt::data::DataAt<'static, Typed>| {
+            } else if (head_is_p(form, str_lit!("define")) && (i64_eq(size(items(form)), 3i64) || i64_eq(size(items(form)), 4i64)) && not((head_is_p(last(items(form)), str_lit!("lambda")) || (head_is_p(last(items(form)), str_lit!("plambda")) && head_is_p(third(items(last(items(form)))), str_lit!("lambda"))))) && not(any_p(kayak_rt::as_proc(kayak_rt::closure1s((form,), |(form,), x: kayak_rt::data::DataAt<'static, Typed>| {
                 let tagcase_ = x;
                 if Typed::__is_Typed(tagcase_) {
                     let (n, t,) = Typed::__Typed(tagcase_);
@@ -3350,7 +3350,16 @@ pub mod emitter {
             } else if (sym_is_p(car(xs), str_lit!("send")) || sym_is_p(car(xs), str_lit!("init")) || sym_is_p(car(xs), str_lit!("await")) || sym_is_p(car(xs), str_lit!("io"))) {
                 true
             } else if sym_is_p(car(xs), str_lit!("read")) {
-                (string_eq_p(at, str_lit!("@globals")) || string_eq_p(at, str_lit!("acyclic")) || string_eq_p(at, str_lit!("const")) || head_is_p(second(xs), str_lit!("globals")) || head_is_p(second(xs), str_lit!("const")) || head_is_p(second(xs), str_lit!("acyclic")))
+                (string_eq_p(at, str_lit!("@globals")) || string_eq_p(at, str_lit!("acyclic")) || string_eq_p(at, str_lit!("const")) || head_is_p(second(xs), str_lit!("globals")) || ((head_is_p(second(xs), str_lit!("const")) || head_is_p(second(xs), str_lit!("acyclic"))) && {
+                    let tagcase_ = second(items(second(xs)));
+                    if Sexp::__is_Sym(tagcase_) {
+                        let (pn, pf, pp,) = Sexp::__Sym(tagcase_);
+                        (string_eq_p(pn, str_lit!("heap")) || has_prefix_p(pn, str_lit!("@")))
+                    } else {
+                        let other = tagcase_;
+                        false
+                    }
+                }))
             } else if sym_is_p(car(xs), str_lit!("alloc")) {
                 (has_prefix_p(at, str_lit!("@")) || string_eq_p(at, str_lit!("acyclic")))
             } else {
@@ -4303,6 +4312,9 @@ pub mod emitter {
                     } else {
                         put_type(c, fourth(xs), acc)
                     });
+                } else if (sym_is_p(car(xs), str_lit!("place")) && has_prefix_p(sym_name(second(xs)), str_lit!("@"))) {
+                    // A region constant's place (C781): its `ConstPlace`, the run's.
+                    return put(str_lit!("&'static kayak_rt::ConstPlace"), acc);
                 } else if (sym_is_p(car(xs), str_lit!("place")) && string_member_p(string_append(str_lit!("%placeparam "), unquoted(sym_name(second(xs)))), ctx_locals(c))) {
                     let p = unquoted(sym_name(second(xs)));
                     return put(kayak_rt::strings_appended(&[str_lit!("&"), lifetime(p), str_lit!(" Place_"), camel(p)]), acc);
@@ -5374,6 +5386,8 @@ pub mod emitter {
             }
         } || head_is_p(second(items(e)), str_lit!("place-of")))) {
             put_exp(c, third(items(e)), n, t, acc)
+        } else if (head_is_p(e, str_lit!("place-of")) && i64_eq(size(items(e)), 2i64) && string_eq_p(local_kind(str_lit!("place-of"), ctx_locals(c)), str_lit!(""))) {
+            put(kayak_rt::strings_appended(&[str_lit!("kayak_rt::place_of!(\""), after_prefix(sym_name(second(items(e))), str_lit!("@")), str_lit!("\")")]), acc)
         } else if (head_is_p(e, str_lit!("placing-in")) && i64_eq(size(items(e)), 3i64) && string_eq_p(local_kind(str_lit!("placing-in"), ctx_locals(c)), str_lit!("")) && {
             let tagcase_ = t;
             if Tail::__is_Value(tagcase_) {
@@ -7468,7 +7482,7 @@ pub mod emitter {
             let kind = car(split_at_char(rest, '@'));
             let after = after_prefix(rest, string_append(kind, str_lit!("@")));
             let ws = read_all(after, str_lit!(""), 1i64);
-            if (string_eq_p(sym_name(car(ws)), place) && (not(string_eq_p(kind, str_lit!("data"))) || {
+            if (string_eq_p(sym_name(car(ws)), place) && not((string_eq_p(kind, str_lit!("cons")) || string_eq_p(kind, str_lit!("ref")))) && (not(string_eq_p(kind, str_lit!("data"))) || {
                 let tagcase_ = second(ws);
                 if Sexp::__is_Lst(tagcase_) {
                     let (ys, f, l, p,) = Sexp::__Lst(tagcase_);

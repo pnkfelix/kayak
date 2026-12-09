@@ -3626,7 +3626,11 @@ pub fn rename_atoms(es: Strings, from: Str, to: Str) -> Strings {
         } else if (region_atom_p(x) && string_eq_p(atom_region(x), from)) {
             string_append(atom_kind(x), to)
         } else if (region_atom_p(x) && frozen_place_p(atom_region(x)) && string_eq_p(frozen_place_of(atom_region(x)), from)) {
-            kayak_rt::strings_appended(&[atom_kind(x), str_lit!("("), frozen_place_kind(atom_region(x)), str_lit!(" "), to, str_lit!(")")])
+            if (has_prefix_p(to, str_lit!("@")) || string_eq_p(to, str_lit!("heap"))) {
+                string_append(atom_kind(x), frozen_place_kind(atom_region(x)))
+            } else {
+                kayak_rt::strings_appended(&[atom_kind(x), str_lit!("("), frozen_place_kind(atom_region(x)), str_lit!(" "), to, str_lit!(")")])
+            }
         } else if (has_prefix_p(from, str_lit!("~")) && string_eq_p(x, from)) {
             if has_prefix_p(to, str_lit!("~")) {
                 to
@@ -12468,10 +12472,10 @@ pub fn vsubr_as_proc(t: kayak_rt::data::DataAt<'static, Ty>, n: i64) -> kayak_rt
 }
 
 /// Frozen data's region, `(acyclic 'p)`; the heap's, `acyclic` or `const`
-/// (C284: a place nothing settled is the heap).
-#[inline]
+/// (C284: a place nothing settled is the heap), and so a region constant's
+/// (C764's `frozen-normal`; C782: its atoms as its types).
 pub fn frozen_region_string(kind: Str, place: Str) -> Str {
-    if string_eq_p(place, str_lit!("heap")) {
+    if (string_eq_p(place, str_lit!("heap")) || has_prefix_p(place, str_lit!("@"))) {
         kind
     } else {
         kayak_rt::strings_appended(&[str_lit!("("), kind, str_lit!(" "), place, str_lit!(")")])

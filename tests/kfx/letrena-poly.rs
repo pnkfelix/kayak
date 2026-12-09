@@ -8,11 +8,10 @@ use kayak_rt::*;
 
 pub fn second_of<A: Copy + 'static + kayak_rt::Trace>(x: A, y: A) -> A {
     {
-        struct Region_R<'r, A: Copy + 'static + kayak_rt::Trace> { a0: Arena<Cons<'r, A>>, place_: kayak_rt::Place, phantom_: std::marker::PhantomData<(&'r (), A,)> }
-        impl<'r, A: Copy + 'static + kayak_rt::Trace> Default for Region_R<'r, A> { fn default() -> Self { Region_R { a0: Arena::default(), place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }
-        impl<'r, A: Copy + 'static + kayak_rt::Trace> Holds<Cons<'r, A>> for Region_R<'r, A> { fn arena(&self) -> &Arena<Cons<'r, A>> { &self.a0 } }
+        struct Region_R<'r, A: Copy + 'static + kayak_rt::Trace> { place_: kayak_rt::Place, phantom_: std::marker::PhantomData<(&'r (), A,)> }
+        impl<'r, A: Copy + 'static + kayak_rt::Trace> Default for Region_R<'r, A> { fn default() -> Self { Region_R { place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }
         impl<'r, A: Copy + 'static + kayak_rt::Trace> kayak_rt::HasPlace for Region_R<'r, A> { fn place(&self) -> &kayak_rt::Place { &self.place_ } }
-        impl<'r, A: Copy + 'static + kayak_rt::Trace> kayak_rt::Visit for Region_R<'r, A> { fn visit<'a_>(&'a_ self, t: &mut kayak_rt::Tracer<'a_>) { kayak_rt::Visit::visit(&self.a0, t); } }
+        impl<'r, A: Copy + 'static + kayak_rt::Trace> kayak_rt::Visit for Region_R<'r, A> { fn visit<'a_>(&'a_ self, _: &mut kayak_rt::Tracer<'a_>) { } }
         fn letrena__r<'r, A: Copy + 'static + kayak_rt::Trace>(r: &'r Region_R<'r, A>, x: A, y: A) -> A {
             let xs = the::<ListAt<'r, A>>(rcons(r, x, rcons(r, y, nil::<A>())));
             car(cdr(xs))

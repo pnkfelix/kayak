@@ -644,6 +644,8 @@ pub mod expressions {
                 })), args)), str_lit!(""), 0i64, 0i64)
             } else if string_eq_p(d, str_lit!("%place")) {
                 lst(kayak_rt::heap_cons(sym(str_lit!("place"), str_lit!(""), 0i64), kayak_rt::heap_cons(settled_sexp(s, car(args), true), kayak_rt::nil())), str_lit!(""), 0i64, 0i64)
+            } else if (string_eq_p(d, str_lit!("%frozen")) && i64_eq(size(args), 2i64)) {
+                lst(kayak_rt::heap_cons(settled_sexp(s, car(args), true), kayak_rt::heap_cons(settled_sexp(s, car(cdr(args)), true), kayak_rt::nil())), str_lit!(""), 0i64, 0i64)
             } else if string_eq_p(d, str_lit!("%mark-key")) {
                 lst(kayak_rt::heap_cons(sym(str_lit!("mark-key"), str_lit!(""), 0i64), kayak_rt::heap_cons(settled_sexp(s, car(args), false), kayak_rt::heap_cons(settled_sexp(s, car(cdr(args)), true), kayak_rt::nil()))), str_lit!(""), 0i64, 0i64)
             } else if string_eq_p(d, str_lit!("%poly")) {

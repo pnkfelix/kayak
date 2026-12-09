@@ -207,6 +207,10 @@
                       ((string=? d "%array") (lst (list (sym "arrayof" "" 0) (settled-sexp s (car args) #f) (settled-sexp s (car (cdr args)) #t)) "" 0 0))
                       ((string=? d "%flat-array") (lst (cons (sym "arrayof" "" 0) (map (lambda ((x ty)) (settled-sexp s x #f)) args)) "" 0 0))
                       ((string=? d "%place") (lst (list (sym "place" "" 0) (settled-sexp s (car args) #t)) "" 0 0))
+                      ;; Data frozen into a place (C206), as written: `(acyclic p)`,
+                      ;; `(const p)`, its kind and its place (C782: KFX's types).
+                      ((and (string=? d "%frozen") (i64= (size args) 2))
+                       (lst (list (settled-sexp s (car args) #t) (settled-sexp s (car (cdr args)) #t)) "" 0 0))
                       ((string=? d "%mark-key")
                        (lst (list (sym "mark-key" "" 0) (settled-sexp s (car args) #f) (settled-sexp s (car (cdr args)) #t)) "" 0 0))
                       ((string=? d "%poly")

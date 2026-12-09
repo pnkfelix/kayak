@@ -292,7 +292,6 @@ modules/module-parameters-modules.fx
 modules/module-parameters-none.fx
 modules/nested.fx
 modules/own-macros-params.fx
-modules/poly-scope-module.fx
 modules/region-parameter.fx
 modules/reshape-in-list.fx
 modules/restrict.fx
@@ -308,7 +307,6 @@ modules/toplevel-qualified-value.fx
 modules/toplevel-qualified-with.fx
 modules/type-and-value.fx
 modules/types-mutual.fx
-modules/unplaced-lists-are-acyclic.fx
 modules/with-local-module-file.fx
 modules/with-local-module.fx
 modules/with-shadows-applied.fx
@@ -343,6 +341,7 @@ native/raw-args.fx
 native/raw-returns.fx
 native/raw-slots.fx
 native/redefined.fx
+native/region-made.fx
 native/variadic-standard.fx
 native/variadic.fx
 native/whole-captures.fx
@@ -365,6 +364,7 @@ procedural/contract-sc.fx
 procedural/defines-macro.fx
 procedural/for-syntax-helper.fx
 procedural/makes-definitions.fx
+procedural/placed-datatype.fx
 procedural/private-definition.fx
 procedural/quotes-its-input.fx
 procedural/rename-quoted-er.fx
@@ -403,12 +403,14 @@ recursive/unfold.fx
 redefine/compatible.fx
 redefine/knot-held-spin.fx
 redefine/specialized.fx
+regions/data-covariant.fx
 regions/distinct-swap.fx
-regions/frozen-covariant.fx
-run/acyclic-in-a-place.fx
+regions/placing-in-fields.fx
 run/acyclic-lists.fx
 run/alloc-in-line.fx
 run/apply-fresh.fx
+run/arena-data.fx
+run/constant-place-mutable.fx
 run/deep-handler.fx
 run/evaluator-writes.fx
 run/f32.fx
@@ -429,6 +431,8 @@ run/members-reexported-chain.fx
 run/module-members-inlined.fx
 run/oneshot-once.fx
 run/oneshot-twice.fx
+run/placing-in-pair-fields.fx
+run/placing-in.fx
 run/quoted-parts.fx
 run/redefinition.fx
 run/region-allocators.fx
@@ -494,7 +498,6 @@ specs/unnamed-params.fx
 specs/wrong-ensures.fx
 specs/wrong-requires.fx
 terminate/cwcc-escape.fx
-terminate/frozen-place-walk.fx
 terminate/poly-self-application-spin.fx
 top-include/include-except.fx
 top-include/include-only.fx

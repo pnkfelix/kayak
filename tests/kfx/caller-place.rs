@@ -11,17 +11,16 @@ use kayak_rt::*;
 pub type Builder<'r, 'p, Place_P> = kayak_rt::Proc2<'r, &'p Place_P, i64, ListAt<'r, i64>>;
 
 #[inline]
-pub fn build<'p, Place_P: kayak_rt::Visit + kayak_rt::HasPlace + Holds<Cons<'p, i64>>>(h: &'p Place_P, n: i64) -> ListAt<'p, i64> {
+pub fn build<'p, Place_P: kayak_rt::Visit + kayak_rt::HasPlace>(h: &'p Place_P, n: i64) -> ListAt<'p, i64> {
     rcons(h, n, rcons(h, i64_plus(n, 1i64), nil::<i64>()))
 }
 
 pub fn total(n: i64) -> i64 {
     {
-        struct Region_A<'a> { a0: Arena<Cons<'a, i64>>, place_: kayak_rt::Place, phantom_: std::marker::PhantomData<(&'a (),)> }
-        impl<'a> Default for Region_A<'a> { fn default() -> Self { Region_A { a0: Arena::default(), place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }
-        impl<'a> Holds<Cons<'a, i64>> for Region_A<'a> { fn arena(&self) -> &Arena<Cons<'a, i64>> { &self.a0 } }
+        struct Region_A<'a> { place_: kayak_rt::Place, phantom_: std::marker::PhantomData<(&'a (),)> }
+        impl<'a> Default for Region_A<'a> { fn default() -> Self { Region_A { place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }
         impl<'a> kayak_rt::HasPlace for Region_A<'a> { fn place(&self) -> &kayak_rt::Place { &self.place_ } }
-        impl<'a> kayak_rt::Visit for Region_A<'a> { fn visit<'a_>(&'a_ self, t: &mut kayak_rt::Tracer<'a_>) { kayak_rt::Visit::visit(&self.a0, t); } }
+        impl<'a> kayak_rt::Visit for Region_A<'a> { fn visit<'a_>(&'a_ self, _: &mut kayak_rt::Tracer<'a_>) { } }
         fn letrena__a<'a>(a: &'a Region_A<'a>, n: i64) -> i64 {
             let xs = build(a, n);
             i64_plus(car(xs), car(cdr(xs)))

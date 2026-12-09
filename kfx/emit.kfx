@@ -465,7 +465,11 @@
                                               (ctx ds ts ks ls xs fs fx ms es (cons (typed m (lst (cons (sym "module" "" 0) (module-written form)) "" 0 0)) mods)))))
                     ((and (head-is? form "define")
                           (or (i64= (size (items form)) 3) (i64= (size (items form)) 4))
-                          (not (lambda-form? (last (items form))))
+                          ;; A `plambda` whose body is no `lambda` is a constant too, as
+                          ;; it is written (`unpoly`, C782): called `f().call(...)`.
+                          (not (or (head-is? (last (items form)) "lambda")
+                                   (and (head-is? (last (items form)) "plambda")
+                                        (head-is? (third (items (last (items form)))) "lambda"))))
                           ;; A module's poly procedure given on is that procedure (C107).
                           (not (any? (lambda ((x typed)) (tagcase x (typed (n t) (and (string=? n (sym-name (second (items form)))) (head-is? t "%reexport")))))
                                      xs)))
@@ -1668,7 +1672,13 @@
                       ((or (sym-is? (car xs) "send") (sym-is? (car xs) "init") (sym-is? (car xs) "await") (sym-is? (car xs) "io")) #t)
                       ((sym-is? (car xs) "read")
                        (or (string=? at "@globals") (string=? at "acyclic") (string=? at "const") (head-is? (second xs) "globals")
-                           (head-is? (second xs) "const") (head-is? (second xs) "acyclic")))
+                           ;; Frozen data, the heap's or a constant's; not a place
+                           ;; variable's, which a thread's place holds (C782: as the
+                           ;; checker's `crossing-atom?`, `read:acyclic` alone).
+                           (and (or (head-is? (second xs) "const") (head-is? (second xs) "acyclic"))
+                                (tagcase (second (items (second xs)))
+                                  (sym (pn pf pp) (or (string=? pn "heap") (has-prefix? pn "@")))
+                                  (else other #f)))))
                       ((sym-is? (car xs) "alloc") (or (has-prefix? at "@") (string=? at "acyclic")))
                       (else #f))))
             (else other #f))))
@@ -2223,6 +2233,9 @@
                              ((fallible-effect? c (second xs))
                               (put ", Unwind>" (put-type c (fourth xs) (put "Result<" acc))))
                              (else (put-type c (fourth xs) acc))))))
+                    ((and (sym-is? (car xs) "place") (has-prefix? (sym-name (second xs)) "@"))
+                     "A region constant's place (C781): its `ConstPlace`, the run's."
+                     (put "&'static kayak_rt::ConstPlace" acc))
                     ((and (sym-is? (car xs) "place") (string-member? (string-append "%placeparam " (unquoted (sym-name (second xs)))) (ctx-locals c)))
                      (let ((p (unquoted (sym-name (second xs)))))
                        (put (string-append "&" (string-append (lifetime p) (string-append " Place_" (camel p)))) acc)))
@@ -2801,6 +2814,9 @@
                       (or (tagcase (second (items e)) (sym (pn pf pp) (has-prefix? pn "@")) (else other #f))
                           (head-is? (second (items e)) "place-of")))
                  (put-exp c (third (items e)) n t acc))
+                ;; `(place-of @c)` as a value (C781): the constant's `ConstPlace`.
+                ((and (head-is? e "place-of") (i64= (size (items e)) 2) (string=? (local-kind "place-of" (ctx-locals c)) ""))
+                 (put (string-append "kayak_rt::place_of!(\"" (string-append (after-prefix (sym-name (second (items e))) "@") "\")")) acc))
                 ;; At a place variable (C781, step 3c): the place bound, as the
                 ;; checker binds `%placing-in`, for what `e` builds placed there.
                 ;; A value's; in a tail, the general wrapping's, as for any value.
@@ -4162,6 +4178,9 @@
                                 (after (after-prefix rest (string-append kind "@")))
                                 (ws (read-all after "" 1)))
                            (if (and (string=? (sym-name (car ws)) place)
+                                    ;; A pair, a reference's cell: in the place's space, no
+                                    ;; arena's (C781).
+                                    (not (or (string=? kind "cons") (string=? kind "ref")))
                                     ;; A datatype's value only where it has lived regions,
                                     ;; and so is made in the place (C270).
                                     (or (not (string=? kind "data"))

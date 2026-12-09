@@ -552,7 +552,7 @@ pub mod writing {
         let bounds = kayak_rt::closure1s((c, needs,), |(c, needs,), p: Str| {
             distinct_strings(concat(map(kayak_rt::as_proc(kayak_rt::closure1s((c, p,), |(c, p,), n: Str| {
                 let ws = read_all(n, str_lit!(""), 1i64);
-                if (string_eq_p(sym_name(car(ws)), string_append(str_lit!("'"), p)) && (not(sym_is_p(second(ws), str_lit!("data"))) || {
+                if (string_eq_p(sym_name(car(ws)), string_append(str_lit!("'"), p)) && not((sym_is_p(second(ws), str_lit!("cons")) || sym_is_p(second(ws), str_lit!("ref")))) && (not(sym_is_p(second(ws), str_lit!("data"))) || {
                     let tagcase_ = third(ws);
                     if Sexp::__is_Lst(tagcase_) {
                         let (ys, f, l, q,) = Sexp::__Lst(tagcase_);

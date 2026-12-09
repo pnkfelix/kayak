@@ -1,7 +1,9 @@
 "`placing-in` at a place variable (C781, step 3c): lists built in an
  arena's place by `placing-in`, `(acyclic a)`, made in its space; one by a
- procedure given the place; walked by a procedure poly in the place."
-(define-effect kfx (maxeff (read @globals) spin))
+ procedure given the place; walked by a procedure poly in the place. And
+ the same procedure given a region constant's place, `(place-of @q)`: its
+ list `(acyclic @q)`, the heap's, made in `@q`'s space."
+(define-effect kfx (maxeff (read @globals) spin (alloc @q)))
 (define* len (poly ((p place)) (subr (maxeff (read (acyclic p)) spin) ((listof i64 (acyclic p)) i64) i64))
   (lambda (xs n) (if (null? xs) n (len (cdr xs) (i64+ n 1)))))
 "A procedure given a place, building in it."
@@ -11,7 +13,9 @@
   (lambda ()
     (letrena a
       (let* ((xs (placing-in a (the (listof i64 (acyclic a)) (cons 10 (cons 20 (cons 30 nil))))))
-             (ys (pair-of a 7)))
+             (ys (pair-of a 7))
+             (zs (pair-of (place-of @q) 100)))
         (string-append (i64->string (len xs 0))
-          (string-append " " (i64->string (i64+ (car ys) (car (cdr ys))))))))))
+          (string-append " " (string-append (i64->string (i64+ (car ys) (car (cdr ys))))
+            (string-append " " (i64->string (i64+ (car zs) (car (cdr zs))))))))))))
 (main)

@@ -1216,8 +1216,11 @@
                     (string-append "~@" (bars-joined (cons (car ps) (map (lambda ((r string)) (if (string=? r from) to r)) (cdr ps)))))))
                  ((and (region-atom? x) (string=? (atom-region x) from)) (string-append (atom-kind x) to))
                  ((and (region-atom? x) (frozen-place? (atom-region x)) (string=? (frozen-place-of (atom-region x)) from))
-                  ;; A place given, its frozen data's too (C206).
-                  (string-append (atom-kind x) (string-append "(" (string-append (frozen-place-kind (atom-region x)) (string-append " " (string-append to ")"))))))
+                  ;; A place given, its frozen data's too (C206); a constant's, the
+                  ;; heap's frozen data, as `frozen-normal` makes a type's (C782).
+                  (if (or (has-prefix? to "@") (string=? to "heap"))
+                      (string-append (atom-kind x) (frozen-place-kind (atom-region x)))
+                      (string-append (atom-kind x) (string-append "(" (string-append (frozen-place-kind (atom-region x)) (string-append " " (string-append to ")")))))))
                  ((and (has-prefix? from "~") (string=? x from)) (if (has-prefix? to "~") to (string-append "~" to)))
                  (else x)))
          es)))
@@ -4972,8 +4975,9 @@
 (define frozen-region-string (subr kfx (string string) string)
   (lambda (kind place)
     "Frozen data's region, `(acyclic 'p)`; the heap's, `acyclic` or `const`
-     (C284: a place nothing settled is the heap)."
-    (if (string=? place "heap") kind (string-append "(" (string-append kind (string-append " " (string-append place ")")))))))
+     (C284: a place nothing settled is the heap), and so a region constant's
+     (C764's `frozen-normal`; C782: its atoms as its types)."
+    (if (or (string=? place "heap") (has-prefix? place "@")) kind (string-append "(" (string-append kind (string-append " " (string-append place ")")))))))
 
 (define-rec
   (region-string (subr kfx (st ty) string)

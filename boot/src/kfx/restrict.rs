@@ -224,8 +224,6 @@ pub mod restrictions {
                     } else {
                         return restricted_all(cdr(xs), f, l);
                     }
-                } else if sym_is_p(car(xs), str_lit!("place-of")) {
-                    return match restriction_refused(f, l, str_lit!("`place-of` but as `placing-in`'s place, FX-26's, which KFX has not yet (C764)")) {};
                 } else if (sym_is_p(car(xs), str_lit!("define-generative")) && i64_gt(size(xs), 3i64)) {
                     // Its conversions' names, `#:seal mk #:unseal get` (C428): keywords
                     // KFX reads there, as names, not values.

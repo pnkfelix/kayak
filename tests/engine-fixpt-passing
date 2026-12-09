@@ -120,6 +120,7 @@ modules/own-name.fx
 modules/param-define-type.fx
 modules/param-select.fx
 modules/parameter.fx
+modules/poly-scope-module.fx
 modules/proj-select.fx
 modules/rec.fx
 modules/reexport.fx
@@ -133,6 +134,7 @@ modules/strings.fx
 modules/transparent-as-abstract.fx
 modules/transparent.fx
 modules/types-ahead.fx
+modules/unplaced-lists-are-acyclic.fx
 modules/width.fx
 modules/with-falls-back.fx
 native/blobrefs.fx
@@ -165,7 +167,9 @@ query/shapes.fx
 recursive/constcov.fx
 recursive/types-in-any-order.fx
 redefine/local-fib.fx
+regions/frozen-covariant.fx
 regions/place-is-a-region.fx
+run/acyclic-in-a-place.fx
 run/applied-lambda.fx
 run/arena.fx
 run/array-length.fx
@@ -201,6 +205,7 @@ run/map-specialized-inlines.fx
 run/map-specialized.fx
 run/modulo.fx
 run/operand-order.fx
+run/placing-in-pairs.fx
 run/prompt-delimits.fx
 run/reap.fx
 run/recursion.fx
@@ -220,6 +225,7 @@ sizes/fixed-width-64-literals.fx
 sizes/length-of-a-list.fx
 sizes/zero-counts-down.fx
 terminate/datums.fx
+terminate/frozen-place-walk.fx
 terminate/string-walk.fx
 terminate/swapped.fx
 terminate/up-to-free.fx

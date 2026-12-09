@@ -4,7 +4,9 @@ use kayak_rt::*;
 
 // `placing-in` at a place variable (C781, step 3c): lists built in an
 // arena's place by `placing-in`, `(acyclic a)`, made in its space; one by a
-// procedure given the place; walked by a procedure poly in the place.
+// procedure given the place; walked by a procedure poly in the place. And
+// the same procedure given a region constant's place, `(place-of @q)`: its
+// list `(acyclic @q)`, the heap's, made in `@q`'s space.
 
 pub fn len<'p>(mut xs: ListAt<'p, i64>, mut n: i64) -> i64 {
     loop {
@@ -32,7 +34,8 @@ pub fn main() -> Str {
         fn letrena__a<'a>(a: &'a Region_A<'a>) -> Str {
             let xs = { let placing_in__ = a; the::<ListAt<'a, i64>>(kayak_rt::placed_cons_at(kayak_rt::HasPlace::place(placing_in__).space(), 10i64, kayak_rt::placed_cons_at(kayak_rt::HasPlace::place(placing_in__).space(), 20i64, kayak_rt::placed_cons_at(kayak_rt::HasPlace::place(placing_in__).space(), 30i64, nil::<i64>())))) };
             let ys = pair_of(a, 7i64);
-            kayak_rt::strings_appended(&[i64_to_string(len(xs, 0i64)), str_lit!(" "), i64_to_string(i64_plus(car(ys), car(cdr(ys))))])
+            let zs = pair_of(kayak_rt::place_of!("q"), 100i64);
+            kayak_rt::strings_appended(&[i64_to_string(len(xs, 0i64)), str_lit!(" "), i64_to_string(i64_plus(car(ys), car(cdr(ys)))), str_lit!(" "), i64_to_string(i64_plus(car(zs), car(cdr(zs))))])
         }
         let a__arena = Region_A::default();
         letrena__a(&a__arena)

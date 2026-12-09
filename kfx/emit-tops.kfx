@@ -221,6 +221,8 @@
                              (concat (map (lambda ((n string))
                                             (let ((ws (read-all n "" 1)))
                                               (if (and (string=? (sym-name (car ws)) (string-append "'" p))
+                                                       ;; A pair, a reference's cell: in the place's space (C781).
+                                                       (not (or (sym-is? (second ws) "cons") (sym-is? (second ws) "ref")))
                                                        ;; A datatype's value only where it has lived regions (C270).
                                                        (or (not (sym-is? (second ws) "data"))
                                                            (tagcase (third ws) (lst (ys f l q) (not (null? (module-body c (string-append "%lived " (sym-name (car ys))))))) (else other #f))))
