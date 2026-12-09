@@ -25088,3 +25088,35 @@ The user: "Let's finish step 3 first". Its three remaining parts:
   datatype is FX-26's way to the same data.
 Corpus, `fixpt-programs` (246), `refused-fixpt-programs` (683),
 kc-parity, the I/O programs and the stress suite as before.
+
+## C785. Where `@q`'s data is made; its maps placed there a loss, not kept (2026-12-09)
+
+The user: "Do the db.kfx work now" (place-parametric `lib/db.kfx`, its
+data made in `@q`). First where that data is made: the survivors' census
+by origin (`KAYAK_GC_ORIGINS`, C692) now counts, of what minors move,
+what they evacuate to a space (C773) by the stack that made it
+(`origins::moved`'s `placed`; rows `stackp`; `gc-origins.py --placed`).
+- **Cold macros-300**: minors moved 69.8 MB, 36.6 MB of it evacuated to
+  `@q`: half the survivors end in the database's space. Spread thin: the
+  save (`shards_saved` 2.2 MB of 27.7 made), `db_execute` 1.8 of 9.9,
+  the reader (`read_datum` 1.2 of 26.6), `deps_made` 1.1 of 16.7, the
+  shard maps' puts and gets ~2.3 of ~15; no site keeps more than ~35% of
+  what it makes.
+- **Tried**: the database's three persistent maps (`imap`, `kmap`,
+  `smap`: `nodes`, keys, `shards`) made in `@q`, each node placed
+  (`placing-in @q` of its structural form, as C766's `db-made-node`).
+  Five interleaved runs: minors 217-223 ms against 180-186, task-clock
+  709-726 against 670-683 (+5%); placed words 1.2 M to 3.4 M, evacuated
+  to `@q` 4.6 M to 5.6 M (more, not less); the remembered set's roots the
+  same. A path copy is replaced as soon as the next put is made; placed,
+  it is old though dead, and keeps its young key and value, which the
+  next minor evacuates to its space: C766's nepotism again. The
+  executable built the same.
+- **Decision** (for review): not kept; the census kept. What pre-placing
+  saves is the copy of what survives; what it costs is every dead
+  object's young fields kept, and at under ~35% kept per site the cost
+  wins. Evacuation to the holder (C773) already puts what survives in
+  `@q`, at the copy's cost alone. Placing at the making pays only where a
+  site keeps nearly all it makes and holds little young data: none in a
+  cold build of kc's now (as C766 found for nodes); what a long
+  `kc serve` keeps (its cached values) is the case to measure next.

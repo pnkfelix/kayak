@@ -23,7 +23,9 @@ struct Census {
     /// Each stack's number.
     stacks: HashMap<Vec<usize>, u32>,
     /// By number: its stack, pages taken, words moved by minors, by majors.
-    rows: Vec<(Vec<usize>, u64, u64, u64)>,
+    /// Each stack's pages taken, words minors moved, words majors moved,
+    /// and of those minors moved, words evacuated to a space (C785).
+    rows: Vec<(Vec<usize>, u64, u64, u64, u64)>,
     /// Each page's start, its taker's number.
     pages: HashMap<usize, u32>,
     /// By kind (0 a pair), fields and a sum's tag word: objects moved by
@@ -54,7 +56,7 @@ fn census() -> Option<&'static Mutex<Census>> {
         let mut c = Census::default();
         // Number 0: a collection's to-space.
         c.stacks.insert(Vec::new(), 0);
-        c.rows.push((Vec::new(), 0, 0, 0));
+        c.rows.push((Vec::new(), 0, 0, 0, 0));
         Some(Mutex::new(c))
     })
     .as_ref()
@@ -113,16 +115,17 @@ pub fn page_taken(start: usize, collecting: bool) {
     let n = c.rows.len() as u32;
     let id = *c.stacks.entry(stack.clone()).or_insert(n);
     if id == n {
-        c.rows.push((stack, 0, 0, 0));
+        c.rows.push((stack, 0, 0, 0, 0));
     }
     c.rows[id as usize].1 += 1;
     c.pages.insert(start, id);
 }
 
 /// An object of `words` at `addr` moved by a collection (`minor` or not):
-/// charged to its page's taker.
+/// charged to its page's taker; `placed` where a minor evacuated it to a
+/// space (C773, C785: what a space's tables keep, by where it was made).
 #[inline]
-pub fn moved(addr: usize, words: usize, minor: bool) {
+pub fn moved(addr: usize, words: usize, minor: bool, placed: bool) {
     let Some(c) = census() else { return };
     let mut c = c.lock().unwrap_or_else(|e| e.into_inner());
     let page = addr & !(crate::space::PAGE_BYTES - 1);
@@ -130,6 +133,9 @@ pub fn moved(addr: usize, words: usize, minor: bool) {
         let r = &mut c.rows[id as usize];
         if minor {
             r.2 += words as u64;
+            if placed {
+                r.4 += words as u64;
+            }
         } else {
             r.3 += words as u64;
         }
@@ -189,8 +195,8 @@ extern "C" fn written() {
         s.push_str(l);
         s.push('\n');
     }
-    for (stack, pages, minor, major) in &c.rows {
-        s.push_str(&format!("stack {pages} {minor} {major}"));
+    for (stack, pages, minor, major, placed) in &c.rows {
+        s.push_str(&format!("stackp {pages} {minor} {major} {placed}"));
         for r in stack {
             s.push_str(&format!(" {r:x}"));
         }

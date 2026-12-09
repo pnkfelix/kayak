@@ -2214,16 +2214,6 @@ impl Mark<'_> {
         let mut end = s;
         each_object(&self.view, s, |o| end = o.end);
         let n = self.view.extent_of(s, end);
-        if crate::origins::on() {
-            crate::origins::moved(s, n, self.minor);
-            // By kind (C758): each object of the allocation, from where
-            // the one before it ended.
-            let (minor, mut at) = (self.minor, s);
-            each_object(&self.view, s, |o| {
-                crate::origins::moved_object(s, o.pair, o.id, o.fields, (o.end - at) / 8, minor);
-                at = o.end;
-            });
-        }
         // A space's object copied (C775: a major one's compaction, a
         // cycle's evacuation) stays in its space.
         let own = self
@@ -2232,6 +2222,16 @@ impl Mark<'_> {
             .filter(|&(c, p)| c.is_placed(p))
             .map_or(0, |(c, p)| space::space_of_page(c, p));
         let dest = if own != 0 { own } else { self.dest };
+        if crate::origins::on() {
+            crate::origins::moved(s, n, self.minor, dest != 0);
+            // By kind (C758): each object of the allocation, from where
+            // the one before it ended.
+            let (minor, mut at) = (self.minor, s);
+            each_object(&self.view, s, |o| {
+                crate::origins::moved_object(s, o.pair, o.id, o.fields, (o.end - at) / 8, minor);
+                at = o.end;
+            });
+        }
         let to = if dest != 0 {
             if own == 0 {
                 self.evacuated_words += n;
