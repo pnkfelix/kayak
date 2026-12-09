@@ -639,6 +639,7 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
     // what it reaches there in place and sweeps them as it sweeps a page
     // pinned, one with nothing reached freed.
     let mut shared_swept: Vec<(&'static space::Chunk, usize)> = Vec::new();
+    let mut occupancy: Vec<(u32, usize)> = Vec::new();
     for &(c, p) in &mine {
         let k = space::page_key(c, p);
         if unsettled.contains(&k) {
@@ -653,6 +654,19 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
         if shared && shared_kept() {
             c.clear_marks(p);
             continue;
+        }
+        if placed && stats_on() {
+            // Each space's pages and live words, as this major leaves them
+            // (C774).
+            let mut words = 0;
+            c.each_start(p, |a| {
+                if c.is_marked(a) {
+                    let mut end = a;
+                    each_object(&view, a, |o| end = o.end);
+                    words += (end - a) / 8;
+                }
+            });
+            occupancy.push((space::space_of_page(c, p), words));
         }
         if (shared || placed) && !in_place {
             let mut live = false;
@@ -687,6 +701,9 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
             });
         });
         c.clear_marks(p);
+    }
+    if !occupancy.is_empty() {
+        occupancy_note(&occupancy);
     }
     // To-space: the pages taken since the collection began, after those it
     // began with.
@@ -1063,6 +1080,52 @@ fn slots_report() {
     }
 }
 
+/// Each space's occupancy as major collections left it (C774): its pages
+/// and live words at the last, its most pages at any, and the majors.
+/// Its pages are swept, never compacted: a page with one object live is
+/// kept whole, so pages much past its live words are its fragmentation.
+static OCCUPANCY: std::sync::Mutex<Vec<Occupancy>> = std::sync::Mutex::new(Vec::new());
+
+/// A space's: its number, pages and live words at the last major, its
+/// most pages, the majors that swept it.
+type Occupancy = (u32, usize, usize, usize, usize);
+
+fn occupancy_note(pages: &[(u32, usize)]) {
+    let mut by: Vec<(u32, usize, usize)> = Vec::new();
+    for &(sp, w) in pages {
+        match by.iter_mut().find(|b| b.0 == sp) {
+            Some(b) => {
+                b.1 += 1;
+                b.2 += w;
+            }
+            None => by.push((sp, 1, w)),
+        }
+    }
+    let mut all = OCCUPANCY.lock().unwrap_or_else(|e| e.into_inner());
+    for (sp, n, w) in by {
+        match all.iter_mut().find(|o| o.0 == sp) {
+            Some(o) => {
+                o.1 = n;
+                o.2 = w;
+                o.3 = o.3.max(n);
+                o.4 += 1;
+            }
+            None => all.push((sp, n, w, n, 1)),
+        }
+    }
+}
+
+fn occupancy_report() {
+    let all = OCCUPANCY.lock().unwrap_or_else(|e| e.into_inner());
+    for &(sp, n, w, most, majors) in all.iter() {
+        eprintln!(
+            "kayak-gc: @{} after the last of {majors} majors: {n} pages swept, {w} words live ({:.0}% of their words); at most {most} pages",
+            space::space_name(sp),
+            100.0 * w as f64 / (n * space::PAGE_BYTES / 8).max(1) as f64
+        );
+    }
+}
+
 /// The crossings census (C773), as the run ends: each field of each object
 /// in a region constant's space (its pages', and the large objects placed
 /// there), by where what it points to is: the same space, another, the
@@ -1278,6 +1341,7 @@ pub fn report_stats() {
             space::evacuated_words_total() as f64 / 1e6
         );
         crossings_report();
+        occupancy_report();
     }
     let mut where_ = REMEMBERED_WHERE
         .lock()
@@ -3414,6 +3478,7 @@ fn cycle_finish_from(saved: &[usize; 12], from: usize) {
     });
     let mut swept: Vec<(&'static space::Chunk, usize)> = freed;
     let mut sparse: Vec<(&'static space::Chunk, usize, usize)> = Vec::new();
+    let mut occupancy: Vec<(u32, usize)> = Vec::new();
     let unsettled = space::unsettled();
     for (c, p) in space::my_pages() {
         let k = space::page_key(c, p);
@@ -3427,6 +3492,9 @@ fn cycle_finish_from(saved: &[usize; 12], from: usize) {
         let mut live = false;
         c.each_start(p, |a| live |= c.is_marked(a));
         if !live {
+            if c.is_placed(p) && stats_on() {
+                occupancy.push((space::space_of_page(c, p), 0));
+            }
             swept.push((c, p));
             continue;
         }
@@ -3452,6 +3520,9 @@ fn cycle_finish_from(saved: &[usize; 12], from: usize) {
             });
         });
         c.clear_marks(p);
+        if c.is_placed(p) && stats_on() {
+            occupancy.push((space::space_of_page(c, p), live_bytes / 8));
+        }
         // Not the shared space's (K8), which is not evacuated.
         // Nor a region constant's space (C765), kept apart.
         if !c.is_shared(p)
@@ -3460,6 +3531,11 @@ fn cycle_finish_from(saved: &[usize; 12], from: usize) {
         {
             sparse.push((c, p, live_bytes));
         }
+    }
+    if !occupancy.is_empty() {
+        // Of the pages the cycle began with: what is placed after is live
+        // by its snapshot's rule.
+        occupancy_note(&occupancy);
     }
     let candidates = sparse.len();
     let moved_bytes: usize = sparse.iter().map(|&(_, _, b)| b).sum();

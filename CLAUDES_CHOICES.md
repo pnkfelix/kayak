@@ -24789,3 +24789,25 @@ thread's old pages). Now it does, the plan after C772 the user took.
   stored as the array is new and after a collection, each pair in the
   array's space after a minor and a major; where not checked under
   stress, a collection there may run before a list is stored).
+
+## C774. Each space's occupancy as majors leave it (2026-12-09)
+
+The user, on C773's "swept, never compacted": was fragmentation kept down
+by filling holes as the nursery is promoted? No: a space is bumped into,
+page by page; a major collection zeroes its dead objects and frees a
+page with none live, and no hole is used again, nor is a sparse page of
+a space evacuated (C583's candidates are the old pages'). So, measured
+first: `KAYAK_GC_STATS` says, per space, the pages its last major swept,
+their live words and share, and its most pages (the stop-the-world
+sweep's and an incremental cycle's, of the pages the cycle began with).
+- **A long session** (`kc serve`, 30 builds of m300, each with an edit of
+  its own; scratchpad `serve.sh`): 3 majors; with evacuation `@q` 21,322
+  pages, 99% live; without, 81 pages, 80% live. No fragmentation, but
+  the session keeps nearly all it builds: held 360 M words at most, each
+  build's 14,594 bodies run again and ~12 M words more kept a build, with
+  evacuation or without (to look into, TODO §65). Till that is known, no
+  workload here drops what is in `@q`, so none shows its fragmentation.
+- **Not done** (for review): a space's sparse pages evacuated within the
+  space by a cycle (C583's, extended), or its holes filled by what a
+  minor evacuates there (the user's suggestion: a free list by size, the
+  copies being small); taken when a workload shows the need.
