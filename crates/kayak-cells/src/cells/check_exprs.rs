@@ -10200,11 +10200,7 @@ pub mod expressions {
                 nil::<kayak_rt::data::DataAt<'static, Ty>>()
             }
         };
-        let s = if null_p(place) {
-            s
-        } else {
-            kfx_restricted(v, s, str_lit!("a letfreeze into a place but the heap, FX-26's, which KFX has not yet (C206)"))
-        };
+        let s = s;
         let name = string_append(str_lit!("'"), r);
         if string_member_p(name, cv_tvars(v)) {
             match refuse(v, string_append(str_lit!("a letfreeze of a region named already: "), r)) {}

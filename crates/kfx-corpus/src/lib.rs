@@ -168,6 +168,11 @@ pub mod fresh_list_region;
 
 #[allow(warnings, clippy::all)]
 #[rustfmt::skip]
+#[path = "../../../tests/kfx/frozen-in-place.rs"]
+pub mod frozen_in_place;
+
+#[allow(warnings, clippy::all)]
+#[rustfmt::skip]
 #[path = "../../../tests/kfx/frozen-shared.rs"]
 pub mod frozen_shared;
 
@@ -664,6 +669,7 @@ pub const PROGRAMS: &[(&str, Main)] = &[
     ("flat-sums", flat_sums::main),
     ("floats", floats::main),
     ("fresh-list-region", fresh_list_region::main),
+    ("frozen-in-place", frozen_in_place::main),
     ("frozen-shared", frozen_shared::main),
     ("generative", generative::main),
     ("generative-named", generative_named::main),

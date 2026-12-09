@@ -193,11 +193,24 @@
           "A poly type's body, or a plambda's: what is under the binders."
           (if (or (head-is? e "poly") (head-is? e "plambda")) (third (items e)) e)))
 
-      (define put-place-generics (subr kfx (ctx string sexps strings strings chars) chars)
-        (lambda (c name binders lives places acc)
+      (define-rec
+        (takes-place? (subr kfx (sexp string) bool)
+          (lambda (e p)
+            "Whether `(place p)` is in the type `e`: the place given as a value."
+            (tagcase e
+              (lst (xs f l q)
+                (or (and (i64= (size xs) 2) (sym-is? (car xs) "place") (sym-is? (second xs) p))
+                    (any? (lambda ((x sexp)) (takes-place? x p)) xs)))
+              (else other #f)))))
+
+      (define put-place-generics (subr kfx (ctx string sexps strings strings strings chars) chars)
+        (lambda (c name binders lives places valued acc)
           "A procedure given places' generics (C34): each place a lifetime, `'p`,
-           and a type, `Place_P`, bound to hold what the procedure makes there,
-           by itself or by those it gives the place to; the types `Copy`."
+           and, each it is given as a value (`valued`, C780: one its type names
+           only as data's place, `(acyclic p)`, has none, which no argument
+           would let rustc infer), a type, `Place_P`, bound to hold what the
+           procedure makes there, by itself or by those it gives the place
+           to; the types `Copy`."
           (let* ((maker (concat (map (lambda ((k string)) (if (has-prefix? k "%maker-needs ") (the strings (list (after-prefix k "%maker-needs "))) nil)) (ctx-locals c))))
                  ;; A module maker's item, bound as the maker is (C274).
                  (name (if (null? maker) name (car maker)))
@@ -220,7 +233,7 @@
                                             (let ((bs (bounds p)))
                                               ;; Traced (C492): a closure or a module's state may hold it.
                                               (string-append "Place_" (string-append (camel p) (string-append ": " (words-of-sep (cons "kayak_rt::Visit" (cons "kayak_rt::HasPlace" bs)) " + "))))))
-                                          places)))))
+                                          valued)))))
             (put (string-append "<" (string-append (words-of-sep params ", ") ">")) acc))))
 
       (define free-regions (subr kfx (sexps) strings)
@@ -397,7 +410,9 @@
                  (acc (if (and (not suspends) (not loops?) (i64>= (weight-under body 24) 0)) (put "#[inline]\n" acc) acc))
                  (acc (put (if suspends "pub async fn " "pub fn ") acc))
                  (acc (put (mangle (sym-name name)) acc))
-                 (acc (cond ((not (null? places)) (put-place-generics c (sym-name name) binders lives places acc))
+                 (acc (cond ((not (null? places))
+                             (put-place-generics c (sym-name name) binders lives places
+                                                 (filter (lambda ((p string)) (takes-place? typ p)) places) acc))
                             ((not (null? lives)) (put-lifetime-generics lives binders acc))
                             (else (put-generics binders #t acc))))
                  (acc (cond ((null? mparams) acc)
@@ -1379,7 +1394,7 @@
                  ;; each ref made, in order, its first value's expression able to
                  ;; call the items, which are given the state, its refs so far made.
                  (body (put "pub fn maker_state" (put "\n\n" body)))
-                 (body (put-place-generics c name binders nil (list p) body))
+                 (body (put-place-generics c name binders nil (list p) (list p) body))
                  ;; In the heap, of its format (C753): a header, a word for each
                  ;; value, unset till made, and a trailer (`kayak_rt::state`).
                  (body (put (concat-strings (list "(" (mangle p) ": &" (lifetime p) " " pt ") -> &" (lifetime p) " kayak_rt::state::StateObj<" state-named "> {\n"
@@ -1427,7 +1442,7 @@
                                                  "        kayak_rt::Trace::trace(self.0, t);\n        kayak_rt::Trace::trace(self.1, t);\n    }\n}\n\n"))
                            acc))
                  (acc (put-module-around c name body acc))
-                 (acc (put (string-append " " (string-append named " {\n")) (put-place-generics c name binders nil (list p) (put "impl" acc))))
+                 (acc (put (string-append " " (string-append named " {\n")) (put-place-generics c name binders nil (list p) (list p) (put "impl" acc))))
                  (acc (put-sep (lambda ((d sexp) (acc chars))
                                  (let* ((ys (items d))
                                         (t (unpoly (second ys)))
@@ -1455,7 +1470,7 @@
                                "\n" (filter (lambda ((d sexp)) (string-member? (sym-name (car (items d))) shown)) defs) acc))
                  (acc (put "}\n\n" acc))
                  (acc (put (string-append (if (in-async-mode? c) "pub async fn " "pub fn ") (mangle name)) acc))
-                 (acc (put-place-generics c name binders nil (list p) acc))
+                 (acc (put-place-generics c name binders nil (list p) (list p) acc))
                  (acc (put (concat-strings (list "(" (mangle p) ": &" (lifetime p) " " pt ") -> " named " {\n")) acc)))
             (put (concat-strings (list "    " iface "(" (mangle p) ", " (mangle name) "::maker_state(" (mangle p) "))\n}\n\n")) acc))))
 

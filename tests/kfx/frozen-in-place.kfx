@@ -1,0 +1,23 @@
+"Data frozen into a place (C780, step 3c; Fixpt's run/acyclic-in-a-place.fx,
+ run/letfreeze-into-place.fx): lists built at a region within an arena and
+ frozen into it as the `letfreeze` ends, `(acyclic a)` where the body never
+ wrote the region, `(const a)` where it did (a reference of the region's
+ set), the first walked by a procedure polymorphic in the place; each freed
+ with its arena."
+(define-effect kfx (maxeff (read @globals) spin))
+(define* len (poly ((p place)) (subr (maxeff (read (acyclic p)) spin) ((listof i64 (acyclic p)) i64) i64))
+  (lambda (xs n) (if (null? xs) n (len (cdr xs) (i64+ n 1)))))
+(define total (subr pure (i64) i64)
+  (lambda (n)
+    (letrena a
+      (let ((xs (letfreeze (r a)
+                  (let ((c (the (ref i64 r) (rnew a n))))
+                    (begin (set c (i64+ (get c) 1))
+                           (the (listof i64 r) (rcons a (get c) (rcons a 2 nil))))))))
+        (i64+ (car xs) (car (cdr xs)))))))
+(define three (subr kfx () i64)
+  (lambda ()
+    (letrena a (len (letfreeze (r a) (the (listof i64 r) (rcons a 1 (rcons a 2 (rcons a 3 nil))))) 0))))
+(define main (subr kfx () string)
+  (lambda () (string-append (i64->string (three)) (string-append " " (i64->string (total 5))))))
+(main)

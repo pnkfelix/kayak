@@ -615,6 +615,18 @@
                   ((has-prefix? (car ls) (string-append "%within " (string-append n " "))) (after-prefix (car ls) (string-append "%within " (string-append n " "))))
                   (else (within-of (cdr ls) n))))))
 
+      (define frozen-locals (subr kfx (sexp) strings)
+        (lambda (r)
+          "A `letfreeze`'s locals: its region, a `letregion`'s; into a place but
+           the heap (C780, step 3c), within it, its data the place's."
+          (let ((name (tagcase r (sym (n f p) n) (lst (xs f l p) (if (null? xs) "" (tagcase (car xs) (sym (n f2 p2) n) (else other "")))) (else other ""))))
+            (tagcase r
+              (lst (xs f l p)
+                (if (and (i64= (size xs) 2) (not (sym-is? (second xs) "heap")))
+                    (list (string-append "%within " (string-append name (string-append " " (sym-name (second xs))))) (string-append "%letregion " name))
+                    (list (string-append "%letregion " name))))
+              (else other (list (string-append "%letregion " name)))))))
+
       (define frozen-region-name (subr kfx (sexp) string)
         (lambda (r)
           "A `letregion`'s region, or a `letfreeze`'s: `r`, or `(r heap)` (C193)."
@@ -626,7 +638,10 @@
            within a place, the place's, where its data is (C40); a `letregion`
            inside a `letrena`, that one's, which its data may be in; or ``."
           (let ((n (tagcase r (sym (x f p) (if (has-prefix? x "'") (after-prefix x "'") x)) (else other ""))))
-            (cond ((string=? n "") "")
+            (cond ((and (or (head-is? r "acyclic") (head-is? r "const")) (i64= (size (items r)) 2))
+                   "Data frozen into a place (C780, step 3c): the place's."
+                   (region-lifetime c (second (items r))))
+                  ((string=? n "") "")
                   ((string-member? (string-append "%letrena " n) (ctx-locals c)) (lifetime n))
                   ((not (string=? (within-of (ctx-locals c) n) ""))
                    (lifetime (within-of (ctx-locals c) n)))
@@ -3112,7 +3127,7 @@
                    "A `letfreeze` into the heap as a `letregion` (C193): what its body
                     makes at its region in the heap's arenas, the value of the type it
                     would have at the heap; frozen, `const` or `acyclic`, to the checker."
-                   (put-stmts (with-locals c (list (string-append "%letregion " (frozen-region-name (second (items e)))))) (cdr (cdr (items e))) n t acc))
+                   (put-stmts (with-locals c (frozen-locals (second (items e)))) (cdr (cdr (items e))) n t acc))
                   ((head-is? e "with") (put-stmts (with-opened c e) (cdr (cdr (items e))) n (opened-tail c e t) acc))
                   ((head-is? e "letrec")
                    (let* ((xs (cdr (items e)))

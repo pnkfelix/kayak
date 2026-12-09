@@ -1530,6 +1530,47 @@ pub mod emitter {
         }
     }
 
+    /// A `letfreeze`'s locals: its region, a `letregion`'s; into a place but
+    /// the heap (C780, step 3c), within it, its data the place's.
+    pub fn frozen_locals(r: kayak_rt::data::DataAt<'static, Sexp>) -> Strings {
+        let name = {
+            let tagcase_ = r;
+            if Sexp::__is_Sym(tagcase_) {
+                let (n, f, p,) = Sexp::__Sym(tagcase_);
+                n
+            } else if Sexp::__is_Lst(tagcase_) {
+                let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
+                if null_p(xs) {
+                    str_lit!("")
+                } else {
+                    let tagcase_ = car(xs);
+                    if Sexp::__is_Sym(tagcase_) {
+                        let (n, f2, p2,) = Sexp::__Sym(tagcase_);
+                        n
+                    } else {
+                        let other = tagcase_;
+                        str_lit!("")
+                    }
+                }
+            } else {
+                let other = tagcase_;
+                str_lit!("")
+            }
+        };
+        let tagcase_ = r;
+        if Sexp::__is_Lst(tagcase_) {
+            let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
+            if (i64_eq(size(xs), 2i64) && not(sym_is_p(second(xs), str_lit!("heap")))) {
+                kayak_rt::heap_cons(kayak_rt::strings_appended(&[str_lit!("%within "), name, str_lit!(" "), sym_name(second(xs))]), kayak_rt::heap_cons(string_append(str_lit!("%letregion "), name), kayak_rt::nil()))
+            } else {
+                kayak_rt::heap_cons(string_append(str_lit!("%letregion "), name), kayak_rt::nil())
+            }
+        } else {
+            let other = tagcase_;
+            kayak_rt::heap_cons(string_append(str_lit!("%letregion "), name), kayak_rt::nil())
+        }
+    }
+
     /// A `letregion`'s region, or a `letfreeze`'s: `r`, or `(r heap)` (C193).
     pub fn frozen_region_name(r: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
         let tagcase_ = r;
@@ -1559,31 +1600,37 @@ pub mod emitter {
     /// The lifetime of the region `r` names: a `letrena`'s, its own; a region
     /// within a place, the place's, where its data is (C40); a `letregion`
     /// inside a `letrena`, that one's, which its data may be in; or ``.
-    pub fn region_lifetime(c: kayak_rt::data::DataAt<'static, Ctx>, r: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
-        let n = {
-            let tagcase_ = r;
-            if Sexp::__is_Sym(tagcase_) {
-                let (x, f, p,) = Sexp::__Sym(tagcase_);
-                if has_prefix_p(x, str_lit!("'")) {
-                    after_prefix(x, str_lit!("'"))
+    pub fn region_lifetime(mut c: kayak_rt::data::DataAt<'static, Ctx>, mut r: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
+        loop {
+            let n = {
+                let tagcase_ = r;
+                if Sexp::__is_Sym(tagcase_) {
+                    let (x, f, p,) = Sexp::__Sym(tagcase_);
+                    if has_prefix_p(x, str_lit!("'")) {
+                        after_prefix(x, str_lit!("'"))
+                    } else {
+                        x
+                    }
                 } else {
-                    x
+                    let other = tagcase_;
+                    str_lit!("")
                 }
+            };
+            if ((head_is_p(r, str_lit!("acyclic")) || head_is_p(r, str_lit!("const"))) && i64_eq(size(items(r)), 2i64)) {
+                // Data frozen into a place (C780, step 3c): the place's.
+                r = second(items(r));
+                continue;
+            } else if string_eq_p(n, str_lit!("")) {
+                return str_lit!("");
+            } else if string_member_p(string_append(str_lit!("%letrena "), n), ctx_locals(c)) {
+                return lifetime(n);
+            } else if not(string_eq_p(within_of(ctx_locals(c), n), str_lit!(""))) {
+                return lifetime(within_of(ctx_locals(c), n));
+            } else if string_member_p(string_append(str_lit!("%letregion "), n), ctx_locals(c)) {
+                return letrena_outside(ctx_locals(c), string_append(str_lit!("%letregion "), n));
             } else {
-                let other = tagcase_;
-                str_lit!("")
+                return str_lit!("");
             }
-        };
-        if string_eq_p(n, str_lit!("")) {
-            str_lit!("")
-        } else if string_member_p(string_append(str_lit!("%letrena "), n), ctx_locals(c)) {
-            lifetime(n)
-        } else if not(string_eq_p(within_of(ctx_locals(c), n), str_lit!(""))) {
-            lifetime(within_of(ctx_locals(c), n))
-        } else if string_member_p(string_append(str_lit!("%letregion "), n), ctx_locals(c)) {
-            letrena_outside(ctx_locals(c), string_append(str_lit!("%letregion "), n))
-        } else {
-            str_lit!("")
         }
     }
 
@@ -5825,7 +5872,7 @@ pub mod emitter {
                 // A `letfreeze` into the heap as a `letregion` (C193): what its body
                 // makes at its region in the heap's arenas, the value of the type it
                 // would have at the heap; frozen, `const` or `acyclic`, to the checker.
-                (c, es) = (with_locals(c, kayak_rt::heap_cons(string_append(str_lit!("%letregion "), frozen_region_name(second(items(e)))), kayak_rt::nil())), cdr(cdr(items(e))));
+                (c, es) = (with_locals(c, frozen_locals(second(items(e)))), cdr(cdr(items(e))));
                 continue;
             } else if head_is_p(e, str_lit!("with")) {
                 (c, es, t) = (with_opened(c, e), cdr(cdr(items(e))), opened_tail(c, e, t));

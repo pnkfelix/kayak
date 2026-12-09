@@ -4727,7 +4727,8 @@
                  (place (tagcase (car xs)
                           (lst (ys f l p) (if (sym-is? (second ys) "heap") nil (the tys (list (place-region-of v s (second ys))))))
                           (else other nil)))
-                 (s (if (null? place) s (kfx-restricted v s "a letfreeze into a place but the heap, FX-26's, which KFX has not yet (C206)"))))
+                 ;; KFX emits it since C780 (step 3c): `r` within the place.
+                 (s s))
             (let ((name (string-append "'" r)))
               (if (string-member? name (cv-tvars v))
                   (refuse v (string-append "a letfreeze of a region named already: " r))

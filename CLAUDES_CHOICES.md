@@ -24955,3 +24955,28 @@ variable (3c). `Place` aligned to a word: a region of no arena was zero
 sized, and is held by its address as a word (`HeapWord::outside`'s
 assertion found it in kc's `Region_P`). The corpus's 20 programs of
 places blessed again (their regions' Rust only).
+
+## C780. Step 3c, first part: data frozen into a place (2026-12-09)
+
+The checker has had data frozen into a place since C206 (`(acyclic p)`,
+`(const p)`, `(letfreeze (r p) ...)`, refusals as Fixpt's); KFX refused it
+(`kfx-restricted`, and its restriction pass any type of a frozen place).
+Now KFX writes it: the place's lifetime is the frozen region's
+(`region-lifetime` of `(acyclic p)`, `(const p)`), and a `letfreeze` into a
+place puts its region within the place (`frozen-locals`: `%within r p`),
+its data the place's, as a region binder `(r region p)` is (C40). What
+`placing-in` makes at a place variable is such data (3c's next part).
+- **A place given only as data's place** (`(poly ((p place)) ... (listof
+  i64 (acyclic p)) ...)`, no `(place p)` argument): its lifetime, and no
+  `Place_P` type parameter (`put-place-generics`'s `valued`), which no
+  argument would let rustc infer. No program before had such a place.
+- `tests/kfx/frozen-in-place.kfx`: lists frozen into an arena, `acyclic`
+  walked by a procedure poly in the place, `const` after a reference of
+  the region's is set; Fixpt's `3 8`. Fixpt's `run/acyclic-in-a-place.fx`
+  KFX takes now; `run/letfreeze-into-place.fx` it refuses for `set-car!`
+  (C75), `run/placing-in.fx` and `run/arena-data.fx` for recursive types
+  (C174): not places'.
+- **Noticed**: a `plambda` of a place called with the place inferred
+  (`(len xs 0)` where `len` is a `plambda` returning a procedure) is
+  written by KFX as a `fn` of no arguments called with two (rustc
+  refuses): not taken up; the test is written as a `poly` `lambda`.

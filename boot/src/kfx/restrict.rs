@@ -271,19 +271,6 @@ pub mod restrictions {
                         false
                     }
                 } && any_p(kayak_rt::as_proc(kayak_rt::closure1s((), |(), a: kayak_rt::data::DataAt<'static, Sexp>| {
-                    ((head_is_p(a, str_lit!("const")) || head_is_p(a, str_lit!("acyclic"))) && not(sym_is_p(second(items(a)), str_lit!("heap"))))
-                })), cdr(xs))) {
-                    return match restriction_refused(f, l, str_lit!("data frozen into a place but the heap, FX-26's, which KFX has not yet (C161, C193)")) {};
-                } else if ({
-                    let tagcase_ = car(xs);
-                    if Sexp::__is_Sym(tagcase_) {
-                        let (h, f2, p2,) = Sexp::__Sym(tagcase_);
-                        string_member_p(h, region_heads())
-                    } else {
-                        let other = tagcase_;
-                        false
-                    }
-                } && any_p(kayak_rt::as_proc(kayak_rt::closure1s((), |(), a: kayak_rt::data::DataAt<'static, Sexp>| {
                     sym_is_p(a, str_lit!("heap"))
                 })), cdr(xs))) {
                     return match restriction_refused(f, l, str_lit!("the heap's region written `heap`, FX-26's, which KFX writes `@heap` (C171)")) {};

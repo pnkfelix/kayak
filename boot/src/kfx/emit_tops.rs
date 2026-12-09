@@ -508,10 +508,27 @@ pub mod writing {
         }
     }
 
+    /// Whether `(place p)` is in the type `e`: the place given as a value.
+    pub fn takes_place_p(e: kayak_rt::data::DataAt<'static, Sexp>, p: Str) -> bool {
+        let tagcase_ = e;
+        if Sexp::__is_Lst(tagcase_) {
+            let (xs, f, l, q,) = Sexp::__Lst(tagcase_);
+            ((i64_eq(size(xs), 2i64) && sym_is_p(car(xs), str_lit!("place")) && sym_is_p(second(xs), p)) || any_p(kayak_rt::as_proc(kayak_rt::closure1s((p,), |(p,), x: kayak_rt::data::DataAt<'static, Sexp>| {
+                takes_place_p(x, p)
+            })), xs))
+        } else {
+            let other = tagcase_;
+            false
+        }
+    }
+
     /// A procedure given places' generics (C34): each place a lifetime, `'p`,
-    /// and a type, `Place_P`, bound to hold what the procedure makes there,
-    /// by itself or by those it gives the place to; the types `Copy`.
-    pub fn put_place_generics(c: kayak_rt::data::DataAt<'static, Ctx>, name: Str, binders: Sexps, lives: Strings, places: Strings, acc: Chars) -> Chars {
+    /// and, each it is given as a value (`valued`, C780: one its type names
+    /// only as data's place, `(acyclic p)`, has none, which no argument
+    /// would let rustc infer), a type, `Place_P`, bound to hold what the
+    /// procedure makes there, by itself or by those it gives the place
+    /// to; the types `Copy`.
+    pub fn put_place_generics(c: kayak_rt::data::DataAt<'static, Ctx>, name: Str, binders: Sexps, lives: Strings, places: Strings, valued: Strings, acc: Chars) -> Chars {
         let maker = concat(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), k: Str| {
             if has_prefix_p(k, str_lit!("%maker-needs ")) {
                 the::<Strings>(kayak_rt::heap_cons(after_prefix(k, str_lit!("%maker-needs ")), kayak_rt::nil()))
@@ -558,7 +575,7 @@ pub mod writing {
         })), types), map(kayak_rt::as_proc(kayak_rt::closure1s((bounds,), |(bounds,), p: Str| {
             let bs = bounds.call(p);
             kayak_rt::strings_appended(&[str_lit!("Place_"), camel(p), str_lit!(": "), words_of_sep(kayak_rt::heap_cons(str_lit!("kayak_rt::Visit"), kayak_rt::heap_cons(str_lit!("kayak_rt::HasPlace"), bs)), str_lit!(" + "))])
-        })), places)));
+        })), valued)));
         put(kayak_rt::strings_appended(&[str_lit!("<"), words_of_sep(params, str_lit!(", ")), str_lit!(">")]), acc)
     }
 
@@ -892,7 +909,9 @@ pub mod writing {
         }, acc);
         let acc = put(mangle(sym_name(name)), acc);
         let acc = if not(null_p(places)) {
-            put_place_generics(c, sym_name(name), binders, lives, places, acc)
+            put_place_generics(c, sym_name(name), binders, lives, places, filter(kayak_rt::as_proc(kayak_rt::closure1s((typ,), |(typ,), p: Str| {
+                takes_place_p(typ, p)
+            })), places), acc)
         } else if not(null_p(lives)) {
             put_lifetime_generics(lives, binders, acc)
         } else {
@@ -2477,7 +2496,7 @@ pub mod writing {
             }
         })), str_lit!(""), defs, nil::<char>());
         let body = put(str_lit!("pub fn maker_state"), put(str_lit!("\n\n"), body));
-        let body = put_place_generics(c, name, binders, nil::<Str>(), kayak_rt::heap_cons(p, kayak_rt::nil()), body);
+        let body = put_place_generics(c, name, binders, nil::<Str>(), kayak_rt::heap_cons(p, kayak_rt::nil()), kayak_rt::heap_cons(p, kayak_rt::nil()), body);
         let body = put(concat_strings(kayak_rt::heap_cons(str_lit!("("), kayak_rt::heap_cons(mangle(p), kayak_rt::heap_cons(str_lit!(": &"), kayak_rt::heap_cons(lifetime(p), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(pt, kayak_rt::heap_cons(str_lit!(") -> &"), kayak_rt::heap_cons(lifetime(p), kayak_rt::heap_cons(str_lit!(" kayak_rt::state::StateObj<"), kayak_rt::heap_cons(state_named, kayak_rt::heap_cons(str_lit!("> {\n"), kayak_rt::heap_cons(str_lit!("    let maker_st: &"), kayak_rt::heap_cons(lifetime(p), kayak_rt::heap_cons(str_lit!(" kayak_rt::state::StateObj<"), kayak_rt::heap_cons(state_named, kayak_rt::heap_cons(str_lit!("> = kayak_rt::state::StateObj::put("), kayak_rt::heap_cons(iface, kayak_rt::heap_cons(str_lit!("State {\n"), kayak_rt::nil()))))))))))))))))))), body);
         let body = put_sep(kayak_rt::as_proc(kayak_rt::closure2s((), |(), d: kayak_rt::data::DataAt<'static, Sexp>, acc: Chars| {
             put(concat_strings(kayak_rt::heap_cons(str_lit!("        "), kayak_rt::heap_cons(mangle(sym_name(car(items(d)))), kayak_rt::heap_cons(str_lit!(": kayak_rt::state::StateSlot::unset(),\n"), kayak_rt::nil())))), acc)
@@ -2510,7 +2529,7 @@ pub mod writing {
         let body = onto(body, head);
         let acc = put(concat_strings(kayak_rt::heap_cons(str_lit!("pub struct "), kayak_rt::heap_cons(named, kayak_rt::heap_cons(str_lit!("(pub &"), kayak_rt::heap_cons(lifetime(p), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(pt, kayak_rt::heap_cons(str_lit!(", pub &"), kayak_rt::heap_cons(lifetime(p), kayak_rt::heap_cons(str_lit!(" kayak_rt::state::StateObj<"), kayak_rt::heap_cons(state_path, kayak_rt::heap_cons(str_lit!(">);\n\n"), kayak_rt::heap_cons(str_lit!("impl<"), kayak_rt::heap_cons(lifetime(p), kayak_rt::heap_cons(str_lit!(", "), kayak_rt::heap_cons(pt, kayak_rt::heap_cons(str_lit!("> Clone for "), kayak_rt::heap_cons(named, kayak_rt::heap_cons(str_lit!(" {\n    fn clone(&self) -> Self {\n        *self\n    }\n}\n\n"), kayak_rt::heap_cons(str_lit!("impl<"), kayak_rt::heap_cons(lifetime(p), kayak_rt::heap_cons(str_lit!(", "), kayak_rt::heap_cons(pt, kayak_rt::heap_cons(str_lit!("> Copy for "), kayak_rt::heap_cons(named, kayak_rt::heap_cons(str_lit!(" {}\n\n"), kayak_rt::heap_cons(str_lit!("impl<"), kayak_rt::heap_cons(lifetime(p), kayak_rt::heap_cons(str_lit!(", "), kayak_rt::heap_cons(pt, kayak_rt::heap_cons(str_lit!(": kayak_rt::Visit> kayak_rt::Trace for "), kayak_rt::heap_cons(named, kayak_rt::heap_cons(str_lit!(" {\n"), kayak_rt::heap_cons(str_lit!("    type Stored = (&"), kayak_rt::heap_cons(lifetime(p), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(pt, kayak_rt::heap_cons(str_lit!(", kayak_rt::HeapWord);\n"), kayak_rt::heap_cons(str_lit!("    #[inline(always)]\n    fn store(self) -> Self::Stored {\n        (self.0, self.1.word())\n    }\n"), kayak_rt::heap_cons(str_lit!("    #[inline(always)]\n    fn load(s: Self::Stored) -> Self {\n        "), kayak_rt::heap_cons(iface, kayak_rt::heap_cons(str_lit!("(s.0, kayak_rt::state::StateObj::of_word(s.1))\n    }\n"), kayak_rt::heap_cons(str_lit!("    fn trace<'a>(self, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {\n"), kayak_rt::heap_cons(str_lit!("        kayak_rt::Trace::trace(self.0, t);\n        kayak_rt::Trace::trace(self.1, t);\n    }\n}\n\n"), kayak_rt::nil())))))))))))))))))))))))))))))))))))))))))))), acc);
         let acc = put_module_around(c, name, body, acc);
-        let acc = put(kayak_rt::strings_appended(&[str_lit!(" "), named, str_lit!(" {\n")]), put_place_generics(c, name, binders, nil::<Str>(), kayak_rt::heap_cons(p, kayak_rt::nil()), put(str_lit!("impl"), acc)));
+        let acc = put(kayak_rt::strings_appended(&[str_lit!(" "), named, str_lit!(" {\n")]), put_place_generics(c, name, binders, nil::<Str>(), kayak_rt::heap_cons(p, kayak_rt::nil()), kayak_rt::heap_cons(p, kayak_rt::nil()), put(str_lit!("impl"), acc)));
         let acc = put_sep(kayak_rt::as_proc(kayak_rt::closure2s((name, siblings, c, cp,), |(name, siblings, c, cp,), d: kayak_rt::data::DataAt<'static, Sexp>, acc: Chars| {
             let ys = items(d);
             let t = unpoly(second(ys));
@@ -2565,7 +2584,7 @@ pub mod writing {
         } else {
             str_lit!("pub fn ")
         }, mangle(name)), acc);
-        let acc = put_place_generics(c, name, binders, nil::<Str>(), kayak_rt::heap_cons(p, kayak_rt::nil()), acc);
+        let acc = put_place_generics(c, name, binders, nil::<Str>(), kayak_rt::heap_cons(p, kayak_rt::nil()), kayak_rt::heap_cons(p, kayak_rt::nil()), acc);
         let acc = put(concat_strings(kayak_rt::heap_cons(str_lit!("("), kayak_rt::heap_cons(mangle(p), kayak_rt::heap_cons(str_lit!(": &"), kayak_rt::heap_cons(lifetime(p), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(pt, kayak_rt::heap_cons(str_lit!(") -> "), kayak_rt::heap_cons(named, kayak_rt::heap_cons(str_lit!(" {\n"), kayak_rt::nil())))))))))), acc);
         put(concat_strings(kayak_rt::heap_cons(str_lit!("    "), kayak_rt::heap_cons(iface, kayak_rt::heap_cons(str_lit!("("), kayak_rt::heap_cons(mangle(p), kayak_rt::heap_cons(str_lit!(", "), kayak_rt::heap_cons(mangle(name), kayak_rt::heap_cons(str_lit!("::maker_state("), kayak_rt::heap_cons(mangle(p), kayak_rt::heap_cons(str_lit!("))\n}\n\n"), kayak_rt::nil())))))))))), acc)
     }
