@@ -897,6 +897,14 @@ pub fn placed_at(a: usize) -> bool {
     View::new().page_of(a).is_some_and(|(c, p)| c.is_placed(p))
 }
 
+/// The space the word at `a` is in (C773): its placed page's, 0 if none.
+pub fn space_at(a: usize) -> u32 {
+    View::new()
+        .page_of(a)
+        .filter(|&(c, p)| c.is_placed(p))
+        .map_or(0, |(c, p)| space_of_page(c, p))
+}
+
 /// The space a placed page is of (C768), 0 if none.
 #[inline]
 pub fn space_of_page(c: &Chunk, page: usize) -> u32 {
@@ -914,6 +922,65 @@ pub fn space_name(n: u32) -> String {
 
 /// Words placed in region constants' spaces, the run's (C765).
 static PLACED_WORDS: AtomicU64 = AtomicU64::new(0);
+
+/// The space each large object made as one was placed (C773): none of its
+/// own, a large object being a block apart, but its space's for what a
+/// minor collection evacuates of what it holds.
+static PLACED_LARGE: std::sync::Mutex<std::collections::BTreeMap<usize, u32>> =
+    std::sync::Mutex::new(std::collections::BTreeMap::new());
+
+/// The space the large object at `start` was placed in, 0 if none.
+pub fn space_of_large(start: usize) -> u32 {
+    PLACED_LARGE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .get(&start)
+        .copied()
+        .unwrap_or(0)
+}
+
+/// Each large object placed (its first word) and its space.
+pub fn placed_large_all() -> Vec<(usize, u32)> {
+    PLACED_LARGE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .iter()
+        .map(|(&a, &s)| (a, s))
+        .collect()
+}
+
+/// Words a minor collection evacuated into region constants' spaces
+/// (C773), each by what held it.
+static EVACUATED_WORDS: AtomicU64 = AtomicU64::new(0);
+
+/// Words evacuated into spaces so far.
+pub fn evacuated_words_total() -> u64 {
+    EVACUATED_WORDS.load(Ordering::Relaxed)
+}
+
+/// Whether a minor collection copies a young object a placed object holds
+/// into that object's space (C773; `KAYAK_GC_EVACUATE_TO_HOLDER=0` not).
+pub fn evacuate_to_holder() -> bool {
+    static V: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *V.get_or_init(|| {
+        env_number("KAYAK_GC_EVACUATE_TO_HOLDER") != Some(0)
+            && env_number("KAYAK_GC_PLACING") != Some(0)
+    })
+}
+
+/// `n` words for a collection's copy in space `space` (C773): as
+/// `placing` would make them, the space's page noted (cleared as the
+/// collection ends, its copies scanned by it). Counted by the collection
+/// (`evacuated`).
+#[inline]
+pub fn evacuated_words(space: u32, n: usize) -> *mut u64 {
+    BUMP.with(|b| space_words(b, space, n))
+}
+
+/// What a collection evacuated, counted once (`evacuated_words_total`).
+pub fn evacuated(n: usize) {
+    EVACUATED_WORDS.fetch_add(n as u64, Ordering::Relaxed);
+}
 
 /// Words placed in region constants' spaces so far (`KAYAK_GC_SUMMARY`).
 pub fn placed_words_total() -> u64 {
@@ -980,10 +1047,21 @@ impl Drop for Placing {
 /// it being young, 690,000 in a cold build of kc's).
 fn placed_words(b: &Bump, w: usize) -> *mut u64 {
     PLACED_WORDS.fetch_add(w as u64, Ordering::Relaxed);
+    space_words(b, b.placing.get(), w)
+}
+
+/// `w` words in space `space` (`placed_words`'s, uncounted).
+#[inline]
+fn space_words(b: &Bump, space: u32, w: usize) -> *mut u64 {
     if w * 8 > LARGE_BYTES {
-        return large(b, w);
+        let p = large(b, w);
+        PLACED_LARGE
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(p.addr(), space);
+        return p;
     }
-    let i = b.placing.get() as usize - 1;
+    let i = space as usize - 1;
     let mut spaces = b.spaces.borrow_mut();
     if spaces.len() <= i {
         spaces.resize(i + 1, SpaceBump::NONE);
@@ -995,7 +1073,7 @@ fn placed_words(b: &Bump, w: usize) -> *mut u64 {
         let (chunk, page) = pool_page(b.me.get());
         chunk.set_young(page, false);
         chunk.placed.fetch_or(1u64 << page, Ordering::Relaxed);
-        chunk.spaces[page].store(b.placing.get(), Ordering::Relaxed);
+        chunk.spaces[page].store(space, Ordering::Relaxed);
         b.pages.borrow_mut().push((chunk, page));
         b.taken.set(b.taken.get() + 1);
         let start = chunk.page_start(page);
@@ -1127,6 +1205,10 @@ fn large_memory(w: usize) -> *mut u64 {
 /// `at` a large object of `w` words `large_memory` made, which no one
 /// reaches; given back once.
 unsafe fn large_free(at: *mut u64, w: usize) {
+    PLACED_LARGE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .remove(&at.addr());
     #[cfg(target_os = "linux")]
     crate::range::give_back(at.cast(), large_span(w), false);
     #[cfg(not(target_os = "linux"))]
@@ -2237,7 +2319,7 @@ fn enabled() -> bool {
 }
 
 /// `KAYAK_GC_STRESS=n`: a collection at every `n`th allocation; 0, none.
-fn stress() -> u64 {
+pub fn stress() -> u64 {
     static N: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
     *N.get_or_init(|| env_number("KAYAK_GC_STRESS").unwrap_or(0))
 }

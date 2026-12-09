@@ -3017,8 +3017,10 @@ rest, counted so (`run-fixpt-programs`, 102), and kc has none of it:
   beyond kc's `@q` (C771: `new`, `make-array`, `make-mapping`,
   `mapping-set!` at a constant of the emitter's `placed-regions`; the
   engine's `@c`/`@g` and the scheduler's `@sched` not, unmeasured; kc's
-  own compiled programs not), a crossing census (which space's slots
-  point into which, at a major collection's marking), the barrier's young
+  own compiled programs not), a space collected apart (C773: a minor
+  collection evacuates what a placed object holds to its space, `@q` 86%
+  within itself; the crossings census by space, `KAYAK_GC_STATS`), a
+  major's evacuation to a space and a space's compaction, the barrier's young
   holders (C772: 173,000 of a cold build's 233,000 distinct noted slots are
   in young objects, mostly grown tables, looked up and skipped by each
   minor; a cheap test at the store, a young page's bit or a young large

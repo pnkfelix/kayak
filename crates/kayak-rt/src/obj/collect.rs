@@ -162,6 +162,63 @@ mod tests {
         );
     }
 
+    /// What a placed array holds young evacuated to its space by a minor
+    /// collection (C773): lists stored as it is new (its fields scanned as
+    /// what was placed since) and after a collection (its slots noted by
+    /// the barrier), each pair of each in the array's space after the next
+    /// minor; and so after a major one.
+    #[test]
+    fn what_a_placed_array_holds_is_evacuated_to_its_space() {
+        if !kayak_heap::space::evacuate_to_holder() {
+            return;
+        }
+        let space = crate::space_named("collect-test-evacuate");
+        let a: crate::Array<List<Int>> = crate::In(space).make_array(i64_to_int(16), nil());
+        // Under stress, a collection may run as a list is made, before it
+        // is stored: what it made so far, the stack's alone, goes to the
+        // old pages, as any.
+        let where_checked = kayak_heap::space::stress() == 0;
+        let in_space = |xs: List<Int>| {
+            if !where_checked {
+                return;
+            }
+            let mut at = xs;
+            while let Some(c) = at.pair() {
+                assert_eq!(
+                    kayak_heap::space::space_at(std::ptr::from_ref(c.to_ref()).addr()),
+                    space,
+                    "a pair the placed array holds out of its space"
+                );
+                at = c.cdr;
+            }
+        };
+        // Made in a frame of its own, then the stack scrubbed: a stale word
+        // to a list pins its page, which then turns old in place.
+        #[inline(never)]
+        fn fill(a: crate::Array<List<Int>>, round: i64) {
+            for i in 0..16 {
+                crate::array_set_x(a, i64_to_int(i), list(4).pipe_first(i + round));
+            }
+            let _ = std::hint::black_box(list(2_000));
+        }
+        for round in 0..3 {
+            fill(a, round);
+            scrub_stack();
+            super::collect_minor();
+            for i in 0..16 {
+                let xs = crate::array_ref(a, i64_to_int(i));
+                assert_eq!(sum(xs), 6000 + i + round);
+                in_space(xs);
+            }
+        }
+        kayak_heap::collect::collect();
+        for i in 0..16 {
+            let xs = crate::array_ref(a, i64_to_int(i));
+            assert_eq!(sum(xs), 6000 + i + 2);
+            in_space(xs);
+        }
+    }
+
     /// Stack words below the caller's frame overwritten: no stale word left
     /// of a callee's to keep its garbage.
     #[inline(never)]

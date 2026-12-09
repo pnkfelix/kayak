@@ -354,6 +354,9 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
         moving: false,
         checked: space::verifying(),
         copies: Vec::new(),
+        copy_dests: Vec::new(),
+        dest: 0,
+        evacuated_words: 0,
         moved_words: 0,
         snapshot: None,
         summarizing: summarizing(),
@@ -484,6 +487,7 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
     // this thread's (a young one's is scanned as its object is), taken as
     // a field is. A slot no longer of the space (an arena's dropped, a
     // stack's) left.
+    let evacuate = minor && space::evacuate_to_holder();
     for &slot in &noted {
         // A placed page's slot (C771): of an old object of this thread's,
         // its page says, taken without finding the object.
@@ -498,6 +502,18 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
                 continue;
             };
             Some(o)
+        };
+        // What it holds young evacuated to its space (C773): a placed
+        // page's, or a placed large object's.
+        m.dest = if !evacuate {
+            0
+        } else if placed_mine {
+            m.view
+                .page_of(slot)
+                .map_or(0, |(c, p)| space::space_of_page(c, p))
+        } else {
+            o.filter(|&o| m.view.page_of(o).is_none())
+                .map_or(0, space::space_of_large)
         };
         if let Some(o) = o {
             if young(&m.view, &young_large, o) {
@@ -524,9 +540,17 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
         if m.summarizing {
             summarize(&m.view, slot, new);
         }
+        m.dest = 0;
     }
     // What was placed since the last collection, each field (C771).
     for &slot in &placed_slots {
+        m.dest = if evacuate {
+            m.view
+                .page_of(slot)
+                .map_or(0, |(c, p)| space::space_of_page(c, p))
+        } else {
+            0
+        };
         // SAFETY: a field of an object this thread placed, read.
         let w = unsafe { std::ptr::with_exposed_provenance::<u64>(slot).read() };
         let new = m.field(w, Way::Own);
@@ -538,6 +562,7 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
             summarize(&m.view, slot, new);
         }
     }
+    m.dest = 0;
     // The exact roots (C542: native code's frames and cells), each taken
     // as a field is: what only they reach moves.
     for &slot in &roots.exact {
@@ -568,6 +593,7 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
         })
     };
 
+    space::evacuated(m.evacuated_words);
     let Mark {
         view,
         marked,
@@ -1037,6 +1063,64 @@ fn slots_report() {
     }
 }
 
+/// The crossings census (C773), as the run ends: each field of each object
+/// in a region constant's space (its pages', and the large objects placed
+/// there), by where what it points to is: the same space, another, the
+/// thread's other old pages, a young page, a large object (and its space),
+/// the shared space. Which spaces point into which: whether they are
+/// disjoint, and could be collected apart.
+fn crossings_report() {
+    let view = View::new();
+    let mut counts: Vec<((u32, String), u64)> = Vec::new();
+    let mut add =
+        |from: u32, to: String| match counts.iter_mut().find(|(k, _)| k.0 == from && k.1 == to) {
+            Some((_, n)) => *n += 1,
+            None => counts.push(((from, to), 1)),
+        };
+    let mut fields_of = |from: u32, o: &laid::Laid| {
+        for &w in o.fields {
+            let Some(t) = target_word(&view, w) else {
+                continue;
+            };
+            let to = match view.page_of(t) {
+                Some((c, p)) if c.is_placed(p) => {
+                    let s = space::space_of_page(c, p);
+                    if s == from {
+                        "same space".to_string()
+                    } else {
+                        format!("@{}", space::space_name(s))
+                    }
+                }
+                Some((c, p)) if c.is_shared(p) => "shared".to_string(),
+                Some((c, p)) if c.is_young(p) => "young".to_string(),
+                Some(_) => "old pages".to_string(),
+                None => match space::space_of_large(t) {
+                    0 => "large".to_string(),
+                    s if s == from => "same space (large)".to_string(),
+                    s => format!("@{} (large)", space::space_name(s)),
+                },
+            };
+            add(from, to);
+        }
+    };
+    for (c, p) in space::my_pages() {
+        if !c.is_placed(p) {
+            continue;
+        }
+        let from = space::space_of_page(c, p);
+        c.each_start(p, |a| each_object(&view, a, |o| fields_of(from, o)));
+    }
+    for (a, from) in space::placed_large_all() {
+        each_object(&view, a, |o| fields_of(from, o));
+    }
+    counts.sort_by_key(|c| (c.0.0, std::cmp::Reverse(c.1)));
+    let mut line = String::new();
+    for ((from, to), n) in &counts {
+        line.push_str(&format!(" @{} -> {to} {n};", space::space_name(*from)));
+    }
+    eprintln!("kayak-gc: crossings, each space's objects' fields by where they point:{line}");
+}
+
 /// `KAYAK_GC_STATS=1`: each collection's phases timed, summed over the
 /// run's threads, and said when the run ends (`report_stats`).
 fn stats_on() -> bool {
@@ -1189,9 +1273,11 @@ pub fn report_stats() {
     let placed = space::placed_words_total();
     if placed > 0 {
         eprintln!(
-            "kayak-gc: {:.1} M words placed in region constants' spaces",
-            placed as f64 / 1e6
+            "kayak-gc: {:.1} M words placed in region constants' spaces, {:.1} M evacuated there by what held them",
+            placed as f64 / 1e6,
+            space::evacuated_words_total() as f64 / 1e6
         );
+        crossings_report();
     }
     let mut where_ = REMEMBERED_WHERE
         .lock()
@@ -1363,6 +1449,14 @@ struct Mark<'v> {
     checked: bool,
     /// Each copy's first word, in the order made: Cheney's queue.
     copies: Vec<usize>,
+    /// Each copy's space (C773), as `copies`: a minor collection's copy
+    /// of what a placed object held made in that object's space, and what
+    /// it holds young after it; 0, the thread's old pages.
+    copy_dests: Vec<u32>,
+    /// The space what is copied now goes to (C773), 0 for none.
+    dest: u32,
+    /// Words copied into spaces (C773).
+    evacuated_words: usize,
     moved_words: usize,
     /// An incremental major cycle's (C581): the pages it began with, its
     /// snapshot's; an object on any other is live by the snapshot's rule
@@ -1636,8 +1730,10 @@ impl Mark<'_> {
                 self.scan(a, way, whose);
             } else if self.drain_kept_one() {
             } else if let Some(&to) = self.copies.get(next) {
+                self.dest = self.copy_dests[next];
                 next += 1;
                 self.scan(to, Way::Own, Whose::Mine);
+                self.dest = 0;
             } else {
                 return;
             }
@@ -1754,7 +1850,12 @@ impl Mark<'_> {
                 at = o.end;
             });
         }
-        let to = space::words(n);
+        let to = if self.dest != 0 {
+            self.evacuated_words += n;
+            space::evacuated_words(self.dest, n)
+        } else {
+            space::words(n)
+        };
         // SAFETY: `n` words of the allocation, read whole into `n` new
         // words of to-space, which no other object overlaps; then its
         // first word, its forwarding word.
@@ -1776,6 +1877,7 @@ impl Mark<'_> {
             self.view = View::new();
         }
         self.copies.push(to);
+        self.copy_dests.push(self.dest);
         self.moved_words += n;
         to
     }
@@ -2878,6 +2980,7 @@ fn evacuate(
     }
     m.moved_words = 0;
     m.copies.clear();
+    m.copy_dests.clear();
     chosen
 }
 
@@ -3041,6 +3144,9 @@ fn cycle_begin_from(saved: &[usize; 12], from: usize) {
         moving: false,
         checked: space::verifying(),
         copies: Vec::new(),
+        copy_dests: Vec::new(),
+        dest: 0,
+        evacuated_words: 0,
         moved_words: 0,
         snapshot: Some(snapshot),
         summarizing: false,

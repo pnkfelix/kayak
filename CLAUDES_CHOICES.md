@@ -24747,3 +24747,45 @@ kind the slot held; said at the run's end.
   chunk's young bit) would drop most, but not those of a young large
   object, which holds most of them (a grown table filled before the next
   minor): noted as TODO §65's, not done.
+
+## C773. A minor collection evacuates what a placed object holds to its space (2026-12-09)
+
+The user asked whether the collector evacuates the nursery "into the
+initial 'owning' pointer's region"; it did not (every copy went to the
+thread's old pages). Now it does, the plan after C772 the user took.
+- **How**: a minor collection's copy goes to the space of what held the
+  object it copies (`Mark::dest`): a slot the barrier noted on a placed
+  page (its space), or in a large object placed as one (`PLACED_LARGE`,
+  a large object's space recorded as it is placed); a field of what was
+  placed since the last collection (its page's space). What the copy
+  holds young follows it there (each copy's space queued with it,
+  `copy_dests`, Cheney's). Noted slots are taken before the exact roots,
+  so what a placed table and the stack both hold goes to the table's
+  space; what the stack alone holds, to the old pages, as before. Minor
+  collections only; a major one moves nothing into a space.
+  `KAYAK_GC_EVACUATE_TO_HOLDER=0` turns it off (and `KAYAK_GC_PLACING=0`).
+- **The crossings census** (`KAYAK_GC_STATS`, as the run ends): each
+  field of each object in a space, by where it points (the same space,
+  another, the old pages, young, large, shared). The first of TODO §65's
+  "which space points into which".
+- **Measured** (cold macros-300): 4.6 M words evacuated to `@q`; `@q`'s
+  fields pointing into `@q` 128,000 and out 22,000 (86% within), against
+  6,600 and 143,000 (4%) without. Minors (five runs each, interleaved)
+  189–203 ms against 183–197 off, wall within noise. The remembered set
+  unchanged, as C772 said it would be: a slot is noted when the young
+  value is stored, before any collection moves it. Under
+  `KAYAK_GC_STRESS=4001` with growth 8 (46 majors): held at most 9.8 M
+  words against 9.5 M (+3%), `@q` 89% within; the executable built the
+  same, as under `KAYAK_GC_VERIFY=1`.
+- **Decisions** (for review): on by default (a layout to build per-space
+  collection on, at ~3% of minors' time); a space's pages swept, never
+  compacted, so what is evacuated there and dropped stays till its page
+  is empty (the +3% held under stress); a young object two spaces hold
+  goes to whichever's slot is taken first; a young page a stack word
+  pins (conservatively, Bartlett's) turns old in place, what is on it
+  never evacuated (the test's first gate failed so: its lists made in a
+  frame of its own now, the stack scrubbed).
+- **Test**: `what_a_placed_array_holds_is_evacuated_to_its_space` (lists
+  stored as the array is new and after a collection, each pair in the
+  array's space after a minor and a major; where not checked under
+  stress, a collection there may run before a list is stored).
