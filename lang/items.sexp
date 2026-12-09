@@ -1167,6 +1167,7 @@
 (emitter-call "par2" kayak)
 (emitter-call "par2_shared" kayak)
 (emitter-call "payload" kayak)
+(emitter-call "placed_cons" kayak)
 (emitter-call "prompt" kayak)
 (emitter-call "prompt_at" kayak)
 (emitter-call "put" kayak)

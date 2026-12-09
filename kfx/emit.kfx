@@ -207,6 +207,15 @@
        so that two products of the same labels and types are one type, as in
        FX-26."
 
+      (define placed-space (subr kfx (ctx sexp) string)
+        (lambda (c e)
+          "The space a construction `placing-in` built at a region constant's
+           place is made in (C765): `kayak_rt::space_named!(\"db\")` for `@db`;
+           none for one not so built."
+          (let ((at (fact-with c e "placed-in ")))
+            (if (string=? at "")
+                ""
+                (string-append "kayak_rt::space_named!(\"" (string-append (after-prefix at "@") "\")"))))))
       (define-rec
         (split-words-from (subr kfx (chars chars strings) strings)
           (lambda (cs word acc)
@@ -2735,7 +2744,13 @@
            alone, not of all the program's (C84: seven searches of every fact
            for each expression had made kfx three times slower)."
           (let ((fs (facts-at c e)) (e (unprojected c e)))
-          (cond ;; `(placing-in @c e)` (C764): `e`, its data the heap's.
+          (cond ;; A pair `placing-in` builds at a region constant's place (C765):
+                ;; made in that constant's space.
+                ((and (head-is? e "cons") (i64= (size (items e)) 3) (not (string=? (placed-space c e) "")))
+                 (put ")" (put-exp c (third (items e)) n (value)
+                                   (put ", " (put-exp c (second (items e)) n (value)
+                                                      (put (string-append "kayak_rt::placed_cons(" (string-append (placed-space c e) ", ")) acc))))))
+                ;; `(placing-in @c e)` (C764): `e`, its data the heap's.
                 ((and (head-is? e "placing-in") (i64= (size (items e)) 3) (string=? (local-kind "placing-in" (ctx-locals c)) ""))
                  (put-exp c (third (items e)) n t acc))
                 ((self-call? t e) (put-continue c (cdr (items e)) n t acc))
@@ -3656,9 +3671,12 @@
                         (payload (if (string=? st "") nil
                                      (filter (lambda ((f sexps)) (string=? (label-of (car f)) tag))
                                              (map items (cdr (items (car (read-all st "" 1))))))))
-                        (acc (put "kayak_rt::sum_tagged" acc))
+                        ;; Built by `placing-in` at a region constant's place (C765): in
+                        ;; that constant's space.
+                        (space (placed-space c e))
+                        (acc (put (if (string=? space "") "kayak_rt::sum_tagged" "kayak_rt::placed_sum_tagged") acc))
                         (acc (if (null? payload) acc (put ">" (put-type (in-heap c) (second (car payload)) (put "::<" acc)))))
-                        (acc (put "\"), " (put tag (put "(kayak_rt::tag_lit!(\"" acc)))))
+                        (acc (put "\"), " (put tag (put "kayak_rt::tag_lit!(\"" (put (if (string=? space "") "(" (string-append "(" (string-append space ", "))) acc))))))
                    (put ")" (put-exp c (second xs) n (value) acc))))
                 ((and (string=? h "attempt") (i64= (size xs) 2) (head-is? (second xs) "lambda") (i64= (size (items (second (items (second xs))))) 1))
                  "FX-26's `attempt` (C415): kayak-rt's, its body a closure, which a

@@ -800,6 +800,18 @@ pub mod emitter {
     // a sum's values references, as a datatype's are. The name holds the labels,
     // so that two products of the same labels and types are one type, as in
     // FX-26.
+    /// The space a construction `placing-in` built at a region constant's
+    /// place is made in (C765): `kayak_rt::space_named!("db")` for `@db`;
+    /// none for one not so built.
+    pub fn placed_space(c: kayak_rt::data::DataAt<'static, Ctx>, e: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
+        let at = fact_with(c, e, str_lit!("placed-in "));
+        if string_eq_p(at, str_lit!("")) {
+            str_lit!("")
+        } else {
+            kayak_rt::strings_appended(&[str_lit!("kayak_rt::space_named!(\""), after_prefix(at, str_lit!("@")), str_lit!("\")")])
+        }
+    }
+
     pub fn split_words_from(mut cs: Chars, mut word: Chars, mut acc: Strings) -> Strings {
         loop {
             if null_p(cs) {
@@ -5263,7 +5275,9 @@ pub mod emitter {
     /// for each expression had made kfx three times slower).
     pub fn put_exp(c: kayak_rt::data::DataAt<'static, Ctx>, e: kayak_rt::data::DataAt<'static, Sexp>, n: i64, t: kayak_rt::data::DataAt<'static, Tail>, acc: Chars) -> Chars {
         let (fs, e) = (facts_at(c, e), unprojected(c, e));
-        if (head_is_p(e, str_lit!("placing-in")) && i64_eq(size(items(e)), 3i64) && string_eq_p(local_kind(str_lit!("placing-in"), ctx_locals(c)), str_lit!(""))) {
+        if (head_is_p(e, str_lit!("cons")) && i64_eq(size(items(e)), 3i64) && not(string_eq_p(placed_space(c, e), str_lit!("")))) {
+            put(str_lit!(")"), put_exp(c, third(items(e)), n, value(), put(str_lit!(", "), put_exp(c, second(items(e)), n, value(), put(kayak_rt::strings_appended(&[str_lit!("kayak_rt::placed_cons("), placed_space(c, e), str_lit!(", ")]), acc)))))
+        } else if (head_is_p(e, str_lit!("placing-in")) && i64_eq(size(items(e)), 3i64) && string_eq_p(local_kind(str_lit!("placing-in"), ctx_locals(c)), str_lit!(""))) {
             put_exp(c, third(items(e)), n, t, acc)
         } else if self_call_p(t, e) {
             put_continue(c, cdr(items(e)), n, t, acc)
@@ -6670,13 +6684,22 @@ pub mod emitter {
                         string_eq_p(label_of(car(f)), tag)
                     })), map(kayak_rt::as_proc(items), cdr(items(car(read_all(st, str_lit!(""), 1i64))))))
                 };
-                let acc = put(str_lit!("kayak_rt::sum_tagged"), acc);
+                let space = placed_space(c, e);
+                let acc = put(if string_eq_p(space, str_lit!("")) {
+                    str_lit!("kayak_rt::sum_tagged")
+                } else {
+                    str_lit!("kayak_rt::placed_sum_tagged")
+                }, acc);
                 let acc = if null_p(payload) {
                     acc
                 } else {
                     put(str_lit!(">"), put_type(in_heap(c), second(car(payload)), put(str_lit!("::<"), acc)))
                 };
-                let acc = put(str_lit!("\"), "), put(tag, put(str_lit!("(kayak_rt::tag_lit!(\""), acc)));
+                let acc = put(str_lit!("\"), "), put(tag, put(str_lit!("kayak_rt::tag_lit!(\""), put(if string_eq_p(space, str_lit!("")) {
+                    str_lit!("(")
+                } else {
+                    kayak_rt::strings_appended(&[str_lit!("("), space, str_lit!(", ")])
+                }, acc))));
                 return put(str_lit!(")"), put_exp(c, second(xs), n, value(), acc));
             } else if (string_eq_p(h, str_lit!("attempt")) && i64_eq(size(xs), 2i64) && head_is_p(second(xs), str_lit!("lambda")) && i64_eq(size(items(second(items(second(xs))))), 1i64)) {
                 // FX-26's `attempt` (C415): kayak-rt's, its body a closure, which a

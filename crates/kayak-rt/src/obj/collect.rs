@@ -38,6 +38,16 @@ mod tests {
             .fold(nil(), |acc, i| heap_cons(i64_to_int(i * 1000), acc))
     }
 
+    trait PipeFirst {
+        fn pipe_first(self, i: i64) -> Self;
+    }
+    /// A list with `i` before it.
+    impl PipeFirst for List<Int> {
+        fn pipe_first(self, i: i64) -> Self {
+            heap_cons(i64_to_int(i), self)
+        }
+    }
+
     fn sum(xs: List<Int>) -> i64 {
         let mut s = 0;
         let mut at = xs;
@@ -63,6 +73,45 @@ mod tests {
         let ls = std::hint::black_box(ls);
         super::collect_minor();
         std::hint::black_box(ls)[0]
+    }
+
+    /// What `placing-in` builds at a region constant's place (C765): pairs
+    /// made in its space, each holding a young list made just before, and
+    /// garbage between; across a minor collection, which copies the young
+    /// lists out (the placed pairs' fields its roots) and moves no placed
+    /// pair, and a major one, which keeps them in their space too.
+    #[test]
+    fn placed_pairs_stay_in_their_space_across_collections() {
+        let db = crate::space_named("collect-test");
+        let mut kept: List<List<Int>> = nil();
+        for i in 0..3000 {
+            let young = list(3).pipe_first(i);
+            kept = crate::placed_cons(db, young, kept);
+            let _ = std::hint::black_box(list(20));
+        }
+        let kept = std::hint::black_box(kept);
+        let check = |kept: List<List<Int>>| {
+            let mut at = kept;
+            let mut n = 3000;
+            while let Some(c) = at.pair() {
+                n -= 1;
+                assert!(
+                    kayak_heap::space::placed_at(std::ptr::from_ref(c.to_ref()).addr()),
+                    "a placed pair out of its space"
+                );
+                assert_eq!(sum(c.car()), n + 3000);
+                at = c.cdr;
+            }
+            assert_eq!(n, 0);
+        };
+        check(kept);
+        super::collect_minor();
+        check(std::hint::black_box(kept));
+        let _ = std::hint::black_box(list(5_000));
+        kayak_heap::collect::collect();
+        check(std::hint::black_box(kept));
+        super::collect_minor();
+        check(std::hint::black_box(kept));
     }
 
     /// Stack words below the caller's frame overwritten: no stale word left

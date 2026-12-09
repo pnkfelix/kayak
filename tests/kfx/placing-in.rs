@@ -23,9 +23,9 @@ pub type Found = kayak_rt::Sum;
 
 pub fn made(k: i64) -> Found {
     if i64_eq(k, 0i64) {
-        kayak_rt::sum_tagged::<()>(kayak_rt::tag_lit!("none"), ())
+        kayak_rt::placed_sum_tagged::<()>(kayak_rt::space_named!("db"), kayak_rt::tag_lit!("none"), ())
     } else {
-        kayak_rt::sum_tagged::<Product_3key_4vals<i64, List<i64>>>(kayak_rt::tag_lit!("some"), Product_3key_4vals(k, kayak_rt::heap_cons(k, kayak_rt::heap_cons(i64_star(k, 2i64), nil::<i64>()))))
+        kayak_rt::placed_sum_tagged::<Product_3key_4vals<i64, List<i64>>>(kayak_rt::space_named!("db"), kayak_rt::tag_lit!("some"), Product_3key_4vals(k, kayak_rt::placed_cons(kayak_rt::space_named!("db"), k, kayak_rt::placed_cons(kayak_rt::space_named!("db"), i64_star(k, 2i64), nil::<i64>()))))
     }
 }
 

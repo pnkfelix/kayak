@@ -4156,6 +4156,12 @@
                 ((not (at-name? (car xs)))
                  (refuse v "`place-of` takes a region constant, `@name`; a place variable is its place's value already"))
                 (else (res (ty-data "%place" (list (ty-rconst (sym-name (car xs))))) nil s)))))
+      (placed-note (subr kfx (st ty) string)
+        (lambda (s g)
+          "What a placed construction is noted: `placed`, and at a region
+           constant's place, which one, `placed-in @c`, for KFX's Rust, which
+           makes it in that constant's space (C765)."
+          (tagcase (walk s g) (ty-rconst (n) (string-append "placed-in " n)) (else other "placed"))))
       (placed-form (subr kfx (cv st sexp string tys) res)
         (lambda (v s e h expected)
           "A sum, product or `cons` that `placing-in` builds (`placed-marks`), as
@@ -4181,7 +4187,7 @@
                          (ty-shape (p ls ts p-r)
                            (let ((made (ty-shape p ls ts at)))
                              (res made (effs-union allocs es)
-                                  (note-fact (if (null? expected) s1 (fits v s1 made (car expected))) (datum-file e) (datum-pos e) "placed"))))
+                                  (note-fact (if (null? expected) s1 (fits v s1 made (car expected))) (datum-file e) (datum-pos e) (placed-note s g)))))
                          (else other (refuse v (string-append "a sum or a product is expected here, and this is a " (show-ty s1 t))))))))))))
       (placed-pair (subr kfx (cv st sexp tys ty string strings) res)
         (lambda (v s e expected g gv allocs)
@@ -4205,12 +4211,12 @@
                 (cond ((not std-cons) (res t es s1))
                       ;; `cons`'s own allocation at its frozen region is the place's.
                       (own (res t (effs-union allocs (filter (lambda ((a string)) (not (string=? a (string-append "alloc:" (region-string s1 pr))))) es))
-                                (note-fact s1 (datum-file e) (datum-pos e) "placed")))
+                                (note-fact s1 (datum-file e) (datum-pos e) (placed-note s g))))
                       ((and heap-said (null? expected) (not (string=? gv "")))
                        (let ((r (ty-data "%frozen" (list (ty-rconst "acyclic") g))))
                          (tagcase pr
                            ;; Not solved yet: solved so, as the pairs it is joined to are.
-                           (ty-meta (k) (res t (effs-union allocs es) (note-fact (solve s1 k r) (datum-file e) (datum-pos e) "placed")))
+                           (ty-meta (k) (res t (effs-union allocs es) (note-fact (solve s1 k r) (datum-file e) (datum-pos e) (placed-note s g))))
                            (else other
                              (res (tagcase tw (ty-list (el r0) (ty-list el r)) (ty-data (d args) (ty-data d (list (car args) (car (cdr args)) r))) (else other tw))
                                   (effs-union allocs es)
@@ -4224,9 +4230,9 @@
                                                        (else other s1))
                                                      s1))
                                                (else other s1))
-                                             (datum-file e) (datum-pos e) "placed"))))))
+                                             (datum-file e) (datum-pos e) (placed-note s g)))))))
                       ((and heap-said (string=? gv ""))
-                       (res t (effs-union allocs es) (note-fact s1 (datum-file e) (datum-pos e) "placed")))
+                       (res t (effs-union allocs es) (note-fact s1 (datum-file e) (datum-pos e) (placed-note s g))))
                       (else (res t es s1))))))))
       (sum-form (subr kfx (cv st sexps ty) res)
         (lambda (v s xs expected)

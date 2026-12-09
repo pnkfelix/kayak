@@ -24526,3 +24526,48 @@ and kc share.
   3. The marks are scope entries, not a rewritten tree: KFX checks text,
      and the compilers read facts by position, so `placing-in` is a `let`
      to them and each placed construction a fact.
+
+## C765. A region constant's space in kayak's heap (2026-12-08)
+
+Step 2 of the four (C764): what `placing-in` builds at a region constant's
+place made in a space of its own, never young.
+- **kayak-heap**: a page bit `placed` (as K8's `shared`); a space per
+  constant, numbered by name for the run (`space_named`), each the
+  thread's bump of its own (`SpaceBump`). `placing(space)` makes what the
+  thread allocates until it is dropped go there: it hides the page's room
+  from `words`'s bump (`end` set to `at`), so each allocation is a
+  `refill`, which sends it to `placed_words`; the ordinary fast path is
+  unchanged, and placing is no safepoint. A space's page is old from the
+  start and among those `received` since the last collection, so a minor
+  collection takes its objects' fields as roots (what is placed may point
+  to young objects made before it, which no barrier saw) and the barrier
+  verifier leaves it; a store into a placed object later is the barrier's
+  as any old object's. A major collection never copies from a placed page
+  nor evacuates it as sparse: it marks what it reaches there in place and
+  sweeps the page as the shared space's, freeing one with nothing reached;
+  every space's bump starts a new page after it. A large object placed is
+  an ordinary large one, received. `KAYAK_GC_STATS` says the words placed.
+- **kayak-rt**: `space_named!("db")` (found once per site), `placed(space,
+  f)`, `placed_sum_tagged`, `placed_cons`: the parts made before, the
+  construction (and the product its payload or head boxes) in the space.
+- **The checker** notes a construction placed at a constant `placed-in @c`;
+  **KFX** writes it `kayak_rt::placed_sum_tagged(space_named!("c"), …)` and
+  `kayak_rt::placed_cons(…)`.
+- **Tests**: `placed_pairs_stay_in_their_space_across_collections` (3000
+  placed pairs, each holding a young list, garbage between; a minor, a
+  major and a minor collection: each pair still in its space, each list
+  intact), also under `KAYAK_GC_STRESS=1 KAYAK_GC_VERIFY=1`; kayak-rt and
+  kayak-heap's 102 tests; `tests/kfx/placing-in.kfx` as Fixpt's.
+- **Decisions made without asking** (for review):
+  1. A placed sum's payload product, or a placed pair's head product, is
+     made in the space with it even where Fixpt would build a field of the
+     heap's type in the heap (KFX's products are Rust values, boxed as they
+     are stored): the same answers, and data placed with what holds it.
+     A product `placing-in` gives as its value is not placed in KFX (it is
+     boxed later, where it is stored).
+  2. Placed pages are swept, not compacted: a page with anything live is
+     kept whole. Compacting a space on its own schedule (for kc's db, at a
+     save) is later work.
+  3. Step 4 (kc's database at `@db`) before step 3 (arenas in the heap's
+     format): constants need no step 3, and kc's census says where the
+     survivors are.

@@ -41,6 +41,48 @@ pub fn heap_cons<T: 'static + crate::Trace>(car: T, cdr: List<T>) -> List<T> {
     crate::ListAt::of_pair(heap_alloc(Cons::new(car, cdr)))
 }
 
+/// Region constant `name`'s space's number (C765; Fixpt's `(place-of
+/// @c)`), found once at each place kfx writes it: `space_named!("db")`.
+#[macro_export]
+macro_rules! space_named {
+    ($name:literal) => {{
+        static ID: ::std::sync::OnceLock<u32> = ::std::sync::OnceLock::new();
+        *ID.get_or_init(|| $crate::space_named($name))
+    }};
+}
+
+/// Region constant `name`'s space's number (`space_named!`).
+pub fn space_named(name: &str) -> u32 {
+    crate::obj::space::space_named(name)
+}
+
+/// What `f` makes, made in space `space` (C765): each object it allocates
+/// there, never young, so no minor collection copies it. What `placing-in`
+/// builds at a region constant's place, its parts made before.
+#[inline]
+pub fn placed<R>(space: u32, f: impl FnOnce() -> R) -> R {
+    let _p = crate::obj::space::placing(space);
+    f()
+}
+
+/// A sum, as `sum_tagged`'s, made in space `space` with its payload's
+/// product (C765).
+#[inline]
+pub fn placed_sum_tagged<T: 'static + crate::Trace>(
+    space: u32,
+    tag: &'static crate::SymObj,
+    payload: T,
+) -> crate::Sum {
+    placed(space, move || crate::sum_tagged(tag, payload))
+}
+
+/// `cons`, as `heap_cons`'s, its pair (and its head's product) made in space
+/// `space` (C765).
+#[inline]
+pub fn placed_cons<T: 'static + crate::Trace>(space: u32, car: T, cdr: List<T>) -> List<T> {
+    placed(space, move || heap_cons(car, cdr))
+}
+
 /// `new`, in the heap's arena of cells.
 #[inline]
 pub fn heap_new<T: Copy + 'static + crate::Trace>(v: T) -> Ref<T> {

@@ -415,6 +415,8 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
                 && !m.pinned.contains(&k)
                 && !unsettled.contains(&k)
                 && !c.is_shared(p)
+                // A region constant's space (C765): never copied from.
+                && !c.is_placed(p)
                 && (!minor || c.is_young(p))
         })
         .collect();
@@ -558,14 +560,16 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
             c.clear_marks(p);
         }
         let shared = !minor && c.is_shared(p);
-        if unsettled.contains(&k) || !(pinned.contains(&k) || in_place || shared) {
+        // A region constant's space (C765), swept as the shared space is.
+        let placed = !minor && c.is_placed(p);
+        if unsettled.contains(&k) || !(pinned.contains(&k) || in_place || shared || placed) {
             continue;
         }
         if shared && shared_kept() {
             c.clear_marks(p);
             continue;
         }
-        if shared && !in_place {
+        if (shared || placed) && !in_place {
             let mut live = false;
             c.each_start(p, |a| live |= c.is_marked(a));
             if !live {
@@ -863,6 +867,14 @@ pub fn report_stats() {
         }
     }
     report_cycles();
+    // What `placing-in` made in region constants' spaces (C765), never young.
+    let placed = space::placed_words_total();
+    if placed > 0 {
+        eprintln!(
+            "kayak-gc: {:.1} M words placed in region constants' spaces",
+            placed as f64 / 1e6
+        );
+    }
     let ns: Vec<u64> = STATS.phase_ns.iter().map(|a| a.load(r)).collect();
     let total: u64 = ns.iter().sum();
     let ms = |x: u64| x as f64 / 1e6;
@@ -2998,7 +3010,11 @@ fn cycle_finish_from(saved: &[usize; 12], from: usize) {
         });
         c.clear_marks(p);
         // Not the shared space's (K8), which is not evacuated.
-        if !c.is_shared(p) && live_bytes * 100 < space::PAGE_BYTES * sparse_percent() {
+        // Nor a region constant's space (C765), kept apart.
+        if !c.is_shared(p)
+            && !c.is_placed(p)
+            && live_bytes * 100 < space::PAGE_BYTES * sparse_percent()
+        {
             sparse.push((c, p, live_bytes));
         }
     }

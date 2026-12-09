@@ -8848,6 +8848,21 @@ pub mod expressions {
         }
     }
 
+    /// What a placed construction is noted: `placed`, and at a region
+    /// constant's place, which one, `placed-in @c`, for KFX's Rust, which
+    /// makes it in that constant's space (C765).
+    #[inline]
+    pub fn placed_note(s: kayak_rt::data::DataAt<'static, St>, g: kayak_rt::data::DataAt<'static, Ty>) -> Str {
+        let tagcase_ = walk(s, g);
+        if Ty::__is_TyRconst(tagcase_) {
+            let (n,) = Ty::__TyRconst(tagcase_);
+            string_append(str_lit!("placed-in "), n)
+        } else {
+            let other = tagcase_;
+            str_lit!("placed")
+        }
+    }
+
     /// A sum, product or `cons` that `placing-in` builds (`placed-marks`), as
     /// Fixpt's `synth_placed` and `synth_placed_pair` (C764): at `(acyclic
     /// p)` for a place `p`, the heap's for a constant's; its allocation
@@ -8918,7 +8933,7 @@ pub mod expressions {
                         s1
                     } else {
                         fits(v, s1, made, car(expected))
-                    }, datum_file(e), datum_pos(e), str_lit!("placed")))
+                    }, datum_file(e), datum_pos(e), placed_note(s, g)))
                 } else {
                     let other = tagcase_;
                     match refuse(v, string_append(str_lit!("a sum or a product is expected here, and this is a "), show_ty(s1, t))) {}
@@ -9000,13 +9015,13 @@ pub mod expressions {
             } else if own {
                 res(t, effs_union(allocs, filter(kayak_rt::as_proc(kayak_rt::closure1s((s1, pr,), |(s1, pr,), a: Str| {
                     not(string_eq_p(a, string_append(str_lit!("alloc:"), region_string(s1, pr))))
-                })), es)), note_fact(s1, datum_file(e), datum_pos(e), str_lit!("placed")))
+                })), es)), note_fact(s1, datum_file(e), datum_pos(e), placed_note(s, g)))
             } else if (heap_said && null_p(expected) && not(string_eq_p(gv, str_lit!("")))) {
                 let r = ty_data(str_lit!("%frozen"), kayak_rt::heap_cons(ty_rconst(str_lit!("acyclic")), kayak_rt::heap_cons(g, kayak_rt::nil())));
                 let tagcase_ = pr;
                 if Ty::__is_TyMeta(tagcase_) {
                     let (k,) = Ty::__TyMeta(tagcase_);
-                    res(t, effs_union(allocs, es), note_fact(solve(s1, k, r), datum_file(e), datum_pos(e), str_lit!("placed")))
+                    res(t, effs_union(allocs, es), note_fact(solve(s1, k, r), datum_file(e), datum_pos(e), placed_note(s, g)))
                 } else {
                     let other = tagcase_;
                     res({
@@ -9048,10 +9063,10 @@ pub mod expressions {
                             let other = tagcase_;
                             s1
                         }
-                    }, datum_file(e), datum_pos(e), str_lit!("placed")))
+                    }, datum_file(e), datum_pos(e), placed_note(s, g)))
                 }
             } else if (heap_said && string_eq_p(gv, str_lit!(""))) {
-                res(t, effs_union(allocs, es), note_fact(s1, datum_file(e), datum_pos(e), str_lit!("placed")))
+                res(t, effs_union(allocs, es), note_fact(s1, datum_file(e), datum_pos(e), placed_note(s, g)))
             } else {
                 res(t, es, s1)
             }

@@ -59,6 +59,13 @@ pub struct Chunk {
     /// collections and cycles, which at one worker are the shared space's
     /// stop-the-world ones.
     shared: AtomicU64,
+    /// The pages of a region constant's space (C765; Fixpt's `(place-of
+    /// @c)`, b3d189d8), a bit each: allocated into directly by `placing`,
+    /// never young, so no minor collection copies what is there; never
+    /// copied from by a major one either, which marks what it reaches there
+    /// in place and frees a page with nothing reached, as it sweeps the
+    /// shared space's. A constant's data so stays apart from the rest.
+    placed: AtomicU64,
     /// For each page, the thread it is given to (its `ThreadId`'s
     /// number), 0 while no thread has it.
     owners: [AtomicU64; CHUNK_PAGES],
@@ -177,6 +184,32 @@ struct Bump {
     /// write made before it began is in the shared space (its claim may be
     /// made full).
     moved_through: Cell<u64>,
+    /// The region constant's space being allocated into (`placing`), 0 for
+    /// none; and each space's bump, by its number less one (C765).
+    placing: Cell<u32>,
+    spaces: RefCell<Vec<SpaceBump>>,
+}
+
+/// A region constant's space's bump (C765): its page's next word and end,
+/// and its chunk, null till its first object and after a major collection;
+/// whether its page is among those `received` since the last collection,
+/// whose fields a minor one takes as roots (what is placed may point to
+/// young objects, made before it, that no barrier saw).
+#[derive(Clone, Copy)]
+struct SpaceBump {
+    at: *mut u64,
+    limit: *mut u64,
+    chunk: Option<&'static Chunk>,
+    noted: bool,
+}
+
+impl SpaceBump {
+    const NONE: SpaceBump = SpaceBump {
+        at: std::ptr::null_mut(),
+        limit: std::ptr::null_mut(),
+        chunk: None,
+        noted: false,
+    };
 }
 
 thread_local! {
@@ -210,6 +243,8 @@ thread_local! {
             taken: Cell::new(0),
             shared_buffer: RefCell::new(Vec::new()),
             moved_through: Cell::new(0),
+            placing: Cell::new(0),
+            spaces: RefCell::new(Vec::new()),
         }
     };
     /// Touched as the thread takes its first page or large object, so that
@@ -451,6 +486,7 @@ impl Chunk {
         self.owners[page].store(0, Ordering::Relaxed);
         self.set_young(page, false);
         self.shared.fetch_and(!(1u64 << page), Ordering::Relaxed);
+        self.placed.fetch_and(!(1u64 << page), Ordering::Relaxed);
     }
 
     /// Whether an object starts at `addr`, a word of this chunk.
@@ -542,6 +578,12 @@ impl Chunk {
         self.shared.load(Ordering::Relaxed) & 1 << page != 0
     }
 
+    /// Whether page `page` is of a region constant's space (C765).
+    #[inline]
+    pub fn is_placed(&self, page: usize) -> bool {
+        self.placed.load(Ordering::Relaxed) & 1 << page != 0
+    }
+
     /// Whether `addr` is on a page a collection copies from.
     #[inline]
     pub fn is_from(&self, addr: usize) -> bool {
@@ -560,6 +602,11 @@ impl Chunk {
 /// the page, else a new page.
 #[cold]
 fn refill(b: &Bump, w: usize) -> *mut u64 {
+    // In a region constant's space (C765): not a safepoint, as the shared
+    // space's is not, so that what `placing` builds is made whole there.
+    if b.placing.get() != 0 {
+        return placed_words(b, w);
+    }
     let stress = stress();
     if b.held.get() == 0 && enabled() {
         // A collection due: under stress, at every `stress`th allocation,
@@ -817,6 +864,116 @@ pub fn shared_bump_reset() {
     });
 }
 
+/// The number of region constant `name`'s space (C765; `@db`'s, `"db"`),
+/// the same for the run: 1 for the first named, and so on.
+pub fn space_named(name: &str) -> u32 {
+    static NAMES: Mutex<Vec<String>> = Mutex::new(Vec::new());
+    let mut names = NAMES.lock().unwrap_or_else(|e| e.into_inner());
+    match names.iter().position(|n| n == name) {
+        Some(i) => i as u32 + 1,
+        None => {
+            names.push(name.to_string());
+            names.len() as u32
+        }
+    }
+}
+
+/// Whether the allocation at `a` is on a page of a region constant's
+/// space (C765; its tests').
+pub fn placed_at(a: usize) -> bool {
+    View::new().page_of(a).is_some_and(|(c, p)| c.is_placed(p))
+}
+
+/// Words placed in region constants' spaces, the run's (C765).
+static PLACED_WORDS: AtomicU64 = AtomicU64::new(0);
+
+/// Words placed in region constants' spaces so far (`KAYAK_GC_SUMMARY`).
+pub fn placed_words_total() -> u64 {
+    PLACED_WORDS.load(Ordering::Relaxed)
+}
+
+/// While a value is built in a region constant's space (C765; Fixpt's
+/// `placing-in`): each object the thread makes goes there
+/// (`placed_words`), its page's room hidden from `words`'s bump so that
+/// each one is a refill; given back as it is dropped.
+pub struct Placing {
+    was: u32,
+    end: *mut u64,
+}
+
+/// Placing in space `space` (`space_named`) until what it gives is
+/// dropped: what the thread allocates meanwhile is made in that space,
+/// never young. Not a safepoint.
+pub fn placing(space: u32) -> Placing {
+    assert!(space > 0, "kayak: a space numbered 0");
+    BUMP.with(|b| {
+        let p = Placing {
+            was: b.placing.replace(space),
+            end: b.end.get(),
+        };
+        b.end.set(b.at.get());
+        p
+    })
+}
+
+impl Drop for Placing {
+    fn drop(&mut self) {
+        let _ = BUMP.try_with(|b| {
+            b.placing.set(self.was);
+            if self.was == 0 {
+                b.end.set(self.end);
+            }
+        });
+    }
+}
+
+/// The words of a new object of `w` words in the space `b` places in, as
+/// `shared_words` makes one in the shared space: its pages old, of the
+/// thread's, each among those received since the last collection (a
+/// minor one takes its fields as roots); one past a page's quarter, a
+/// large object, as any.
+fn placed_words(b: &Bump, w: usize) -> *mut u64 {
+    PLACED_WORDS.fetch_add(w as u64, Ordering::Relaxed);
+    if w * 8 > LARGE_BYTES {
+        let p = large(b, w);
+        b.received_large.borrow_mut().push(p.addr());
+        return p;
+    }
+    let i = b.placing.get() as usize - 1;
+    let mut spaces = b.spaces.borrow_mut();
+    if spaces.len() <= i {
+        spaces.resize(i + 1, SpaceBump::NONE);
+    }
+    let mut s = spaces[i];
+    if s.at.is_null() || (s.limit.addr() - s.at.addr()) / 8 < w {
+        note_me(b);
+        TAKEN_WORDS.fetch_add(PAGE_WORDS as u64, Ordering::Relaxed);
+        let (chunk, page) = pool_page(b.me.get());
+        chunk.set_young(page, false);
+        chunk.placed.fetch_or(1u64 << page, Ordering::Relaxed);
+        b.pages.borrow_mut().push((chunk, page));
+        b.taken.set(b.taken.get() + 1);
+        let start = chunk.page_start(page);
+        s.chunk = Some(chunk);
+        s.at = start;
+        // SAFETY: the page's end, one past its last word.
+        s.limit = unsafe { start.add(PAGE_WORDS) };
+        s.noted = false;
+    }
+    let chunk = s.chunk.expect("a page");
+    if !s.noted {
+        let page = (s.at.addr() - chunk.base.addr()) / PAGE_BYTES;
+        b.received.borrow_mut().push((chunk, page));
+        s.noted = true;
+    }
+    let at = s.at;
+    // SAFETY: `w` words fit before the page's end.
+    s.at = unsafe { at.add(w) };
+    chunk.note_start(at);
+    spaces[i] = s;
+    at
+}
+
 /// A chunk, zeroed, kept for the run.
 fn new_chunk() -> &'static Chunk {
     let base = chunk_memory();
@@ -833,6 +990,7 @@ fn new_chunk() -> &'static Chunk {
         from: AtomicU64::new(0),
         young: AtomicU64::new(0),
         shared: AtomicU64::new(0),
+        placed: AtomicU64::new(0),
         owners: std::array::from_fn(|_| AtomicU64::new(0)),
     }))
 }
@@ -1589,6 +1747,15 @@ pub fn end_collection(freed: &[(&'static Chunk, usize)], minor: bool) {
         b.young_large.borrow_mut().clear();
         b.received.borrow_mut().clear();
         b.received_large.borrow_mut().clear();
+        // Each space's page received again as more is placed (C765); after a
+        // major one, which may have freed it, a new page.
+        for sp in b.spaces.borrow_mut().iter_mut() {
+            if minor {
+                sp.noted = false;
+            } else {
+                *sp = SpaceBump::NONE;
+            }
+        }
         b.at.set(std::ptr::null_mut());
         b.end.set(std::ptr::null_mut());
         b.limit.set(std::ptr::null_mut());
