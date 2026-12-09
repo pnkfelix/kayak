@@ -25149,3 +25149,18 @@ library's own, FX-26's since C270) where one maker serves both.
   executable the same. (The integer lists alone: minors -3%.)
 - **Next**: the save's records and texts, keys, query results (a region-
   parametric datum where a maker serves both kept and passing data).
+
+## C787. A run's dependencies reversed into `@q`: a loss, not kept (2026-12-09)
+
+`db-execute` gives its node `(reverse ds)`, the run's dependencies in the
+order read: a young copy of the list C786 makes in `@q`. Tried: reversed
+into pairs made in `@q` (`deps-in-order`), and the two other reverses of
+the same list (a comparison, the readers' update) the node's list. Three
+builds in one sitting (six interleaved cold macros-300 runs each): C784's
+minors 182-190 ms, C786's 176-179, with this 178-185 (task-clock 683-696
+against C786's 677-686): it gives back half C786's gain. A cold build
+makes a node and soon makes it again (C766): the list placed dies with
+it, kept in `@q` till a major; young, it died in the nursery for free.
+The dependencies themselves stay placed (C786): the node made again
+shares them. Not kept. The user, on the reverses: TODO §78 (lists built
+backwards and reversed).
