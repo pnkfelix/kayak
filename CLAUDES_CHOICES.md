@@ -24628,3 +24628,14 @@ barrier's as any old object's. The barrier's verifier checks a placed
 page's objects before its mark and leaves those past it, as a received
 page's. Tests: `placed_pairs_stay_in_their_space_across_collections` under
 `KAYAK_GC_STRESS=1 KAYAK_GC_VERIFY=1`, kayak-rt and kayak-heap's 102.
+
+## C768. The remembered set's census by space (2026-12-08)
+
+For the user's second aim (disjoint places from global regions, "how the
+remembered set structure ends up looking"): `KAYAK_GC_STATS` now says,
+over all minors, where each slot their store buffers held is: an old page,
+a region constant's space by name (`@db`), the shared space, a large
+object, or no page of the heap (a stack, an arena, a kept block). A
+placed page keeps its space's number (`space_of_page`). A cold macros-300
+build (C766's kc): old pages 648,043, large objects 171,457, nothing in a
+space (nothing placed in a cold build).

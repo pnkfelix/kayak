@@ -69,6 +69,9 @@ pub struct Chunk {
     /// For each page, the thread it is given to (its `ThreadId`'s
     /// number), 0 while no thread has it.
     owners: [AtomicU64; CHUNK_PAGES],
+    /// For each placed page, its space's number (`space_named`); 0 for any
+    /// other (C768: the remembered set's census by space).
+    spaces: [std::sync::atomic::AtomicU32; CHUNK_PAGES],
 }
 
 // SAFETY: a chunk's words are only bumped into, and collected, by the
@@ -494,6 +497,7 @@ impl Chunk {
         self.set_young(page, false);
         self.shared.fetch_and(!(1u64 << page), Ordering::Relaxed);
         self.placed.fetch_and(!(1u64 << page), Ordering::Relaxed);
+        self.spaces[page].store(0, Ordering::Relaxed);
     }
 
     /// Whether an object starts at `addr`, a word of this chunk.
@@ -871,11 +875,13 @@ pub fn shared_bump_reset() {
     });
 }
 
+/// The region constants' spaces' names, the first numbered 1 (C765).
+static SPACE_NAMES: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
 /// The number of region constant `name`'s space (C765; `@db`'s, `"db"`),
 /// the same for the run: 1 for the first named, and so on.
 pub fn space_named(name: &str) -> u32 {
-    static NAMES: Mutex<Vec<String>> = Mutex::new(Vec::new());
-    let mut names = NAMES.lock().unwrap_or_else(|e| e.into_inner());
+    let mut names = SPACE_NAMES.lock().unwrap_or_else(|e| e.into_inner());
     match names.iter().position(|n| n == name) {
         Some(i) => i as u32 + 1,
         None => {
@@ -889,6 +895,21 @@ pub fn space_named(name: &str) -> u32 {
 /// space (C765; its tests').
 pub fn placed_at(a: usize) -> bool {
     View::new().page_of(a).is_some_and(|(c, p)| c.is_placed(p))
+}
+
+/// The space a placed page is of (C768), 0 if none.
+#[inline]
+pub fn space_of_page(c: &Chunk, page: usize) -> u32 {
+    c.spaces[page].load(Ordering::Relaxed)
+}
+
+/// Space `n`'s name (`space_named`'s), or `?`.
+pub fn space_name(n: u32) -> String {
+    let names = SPACE_NAMES.lock().unwrap_or_else(|e| e.into_inner());
+    names
+        .get(n as usize - 1)
+        .cloned()
+        .unwrap_or_else(|| "?".to_string())
 }
 
 /// Words placed in region constants' spaces, the run's (C765).
@@ -973,6 +994,7 @@ fn placed_words(b: &Bump, w: usize) -> *mut u64 {
         let (chunk, page) = pool_page(b.me.get());
         chunk.set_young(page, false);
         chunk.placed.fetch_or(1u64 << page, Ordering::Relaxed);
+        chunk.spaces[page].store(b.placing.get(), Ordering::Relaxed);
         b.pages.borrow_mut().push((chunk, page));
         b.taken.set(b.taken.get() + 1);
         let start = chunk.page_start(page);
@@ -1014,6 +1036,7 @@ fn new_chunk() -> &'static Chunk {
         shared: AtomicU64::new(0),
         placed: AtomicU64::new(0),
         owners: std::array::from_fn(|_| AtomicU64::new(0)),
+        spaces: std::array::from_fn(|_| std::sync::atomic::AtomicU32::new(0)),
     }))
 }
 

@@ -255,6 +255,9 @@ fn collect_from(saved: &[usize; 12], from: usize, minor: bool) {
     } else {
         Vec::new()
     };
+    if minor && stats_on() {
+        remembered_census(&View::new(), &noted);
+    }
     if minor {
         let view = View::new();
         let (pages, large) = space::received();
@@ -745,6 +748,40 @@ fn verify_barrier(
     }
 }
 
+/// The remembered set's census (C768, `KAYAK_GC_STATS`): the slots each
+/// minor collection's store buffer held, by where each is: an old page of
+/// the heap's, a region constant's space (by its name), the shared space's,
+/// a large object, or no page of the heap (a stack, an arena, a kept
+/// block); summed over the run.
+static REMEMBERED_WHERE: std::sync::Mutex<Vec<(String, u64)>> = std::sync::Mutex::new(Vec::new());
+
+fn remembered_census(view: &View, slots: &[usize]) {
+    let mut counts: Vec<(String, u64)> = Vec::new();
+    let mut add = |k: String| match counts.iter_mut().find(|(n, _)| *n == k) {
+        Some((_, c)) => *c += 1,
+        None => counts.push((k, 1)),
+    };
+    for &slot in slots {
+        match view.page_of(slot) {
+            Some((c, p)) if c.is_placed(p) => add(format!(
+                "@{}",
+                space::space_name(space::space_of_page(c, p))
+            )),
+            Some((c, p)) if c.is_shared(p) => add("shared".to_string()),
+            Some(_) => add("old pages".to_string()),
+            None if view.object_of(slot).is_some() => add("large objects".to_string()),
+            None => add("no page (stacks, arenas, blocks)".to_string()),
+        }
+    }
+    let mut all = REMEMBERED_WHERE.lock().unwrap_or_else(|e| e.into_inner());
+    for (k, n) in counts {
+        match all.iter_mut().find(|(m, _)| *m == k) {
+            Some((_, c)) => *c += n,
+            None => all.push((k, n)),
+        }
+    }
+}
+
 /// `KAYAK_GC_STATS=1`: each collection's phases timed, summed over the
 /// run's threads, and said when the run ends (`report_stats`).
 fn stats_on() -> bool {
@@ -896,6 +933,21 @@ pub fn report_stats() {
         eprintln!(
             "kayak-gc: {:.1} M words placed in region constants' spaces",
             placed as f64 / 1e6
+        );
+    }
+    let mut where_ = REMEMBERED_WHERE
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .clone();
+    if !where_.is_empty() {
+        where_.sort_by_key(|w| std::cmp::Reverse(w.1));
+        eprintln!(
+            "kayak-gc: remembered slots by where they are, all minors: {}",
+            where_
+                .iter()
+                .map(|(k, n)| format!("{k} {n}"))
+                .collect::<Vec<_>>()
+                .join(", ")
         );
     }
     let ns: Vec<u64> = STATS.phase_ns.iter().map(|a| a.load(r)).collect();
