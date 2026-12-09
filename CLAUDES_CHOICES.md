@@ -24652,3 +24652,15 @@ left as a cycle begins, each space's is too (`placed_bumps_reset`): what is
 placed next goes to a new page, outside the snapshot. The test passes at
 every interval from 1 to 31 tried, with the verifier too; `gc-stress.sh rt`
 passes.
+
+## C770. kc builds `placing-in`, as the engine does (2026-12-09)
+
+The gate's kc-parity found Fixpt's placed-data programs, which the engine
+runs since C764, not yet kc's: `not yet: a form, placing-in`. kc's
+lowering (`l0-of`) writes `(placing-in p e)` as a `let` of `%placing-in`
+(unit at a constant's place, its heap's one), a place being nothing at its
+run time; `(place-of @c)` unit. In the lowering, not the front's
+`instances-in` (where `letrena` is), whose expansions kc-expanded compares
+with the engine's: there it made them differ. kc-parity blessed: 577
+alike (569), the 8 placed-data programs kc runs now; `run/constant-
+place-mutable.fx` not yet, kc having no `rnew` at all (before this).

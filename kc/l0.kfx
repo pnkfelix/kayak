@@ -870,6 +870,22 @@
                                 (cond ((null? (cdr xs)) (sym "#f" f p))
                                       ((null? (cdr (cdr xs))) (second xs))
                                       (else (lst (list (sym "if" f p) (second xs) (sym "#t" f p) (lst (cons (car xs) (cdr (cdr xs))) f l p)) f l p)))))
+                        ;; `(placing-in p e)` (C770): `e` with `%placing-in` bound, as
+                        ;; Fixpt's parser writes it, what it builds made in the one heap,
+                        ;; a place nothing at run time; `(place-of @c)` unit.
+                        ((and (string=? h "placing-in") (i64= (size xs) 3))
+                         (l0-of path scope env next
+                                (lst (list (sym "let" f p)
+                                           (lst (list (lst (list (sym "%placing-in" f p)
+                                                                 (if (or (tagcase (second xs) (sym (n f2 p2) (has-prefix? n "@")) (else other #f))
+                                                                         (head-is? (second xs) "place-of"))
+                                                                     (sym "#u" f p)
+                                                                     (second xs)))
+                                                           f l p))
+                                                f l p)
+                                           (third xs))
+                                     f l p)))
+                        ((and (string=? h "place-of") (i64= (size xs) 2)) (l0-of path scope env next (sym "#u" f p)))
                         ((string=? h "cond") (l0-of path scope env next (l0-cond-as-if path (cdr xs) f l p)))
                         ((and (string=? h "case") (i64>= (size xs) 3))
                          ;; The key once, in a binder of its own, then each clause's

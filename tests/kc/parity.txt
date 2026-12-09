@@ -1005,7 +1005,7 @@ alike native/raw-slots.fx
 alike native/raw-tests.fx
 not-yet native/redefined.fx
 alike native/region-cons.fx
-both-refused native/region-made.fx
+alike native/region-made.fx
 alike native/remainder.fx
 alike native/shift-counts.fx
 alike native/shifts.fx
@@ -1057,7 +1057,7 @@ both-refused procedural/for-syntax-refused.fx
 both-refused procedural/free-reference-missing.fx
 both-refused procedural/in-template.fx
 alike procedural/makes-definitions.fx
-both-refused procedural/placed-datatype.fx
+alike procedural/placed-datatype.fx
 alike procedural/private-definition.fx
 alike procedural/quotes-its-input.fx
 alike procedural/rename-quoted-er.fx
@@ -1159,7 +1159,7 @@ both-refused regions/bytevector-escapes.fx
 both-refused regions/caller-region-outside.fx
 both-refused regions/const-is-not-acyclic.fx
 both-refused regions/continuation-escapes.fx
-both-refused regions/data-covariant.fx
+alike regions/data-covariant.fx
 both-refused regions/data-escapes.fx
 both-refused regions/data-not-a-place.fx
 both-refused regions/data-not-data.fx
@@ -1193,7 +1193,7 @@ alike regions/place-is-a-region.fx
 both-refused regions/place-of-variable.fx
 both-refused regions/placing-in-branch.fx
 both-refused regions/placing-in-call.fx
-both-refused regions/placing-in-fields.fx
+alike regions/placing-in-fields.fx
 both-refused regions/placing-in-made.fx
 both-refused regions/region-for-a-place.fx
 both-refused regions/region-outlives-place.fx
@@ -1212,7 +1212,7 @@ not-yet run/acyclic-lists.fx
 not-yet run/alloc-in-line.fx
 alike run/applied-lambda.fx
 alike run/apply-fresh.fx
-both-refused run/arena-data.fx
+alike run/arena-data.fx
 alike run/arena.fx
 alike run/array-length.fx
 alike run/big-literals.fx
@@ -1228,7 +1228,7 @@ not-yet run/caller-place.fx
 alike run/case-tree.fx
 alike run/case.fx
 not-yet run/conditions.fx
-both-refused run/constant-place-mutable.fx
+not-yet run/constant-place-mutable.fx
 both-refused run/constant-place.fx
 both-refused run/data-bytes.fx
 not-yet run/deep-handler.fx
@@ -1289,9 +1289,9 @@ alike run/oneshot-once.fx
 both-refused run/oneshot-twice.fx
 alike run/operand-order.fx
 both-refused run/pinned-bytevector.fx
-both-refused run/placing-in-pair-fields.fx
-both-refused run/placing-in-pairs.fx
-both-refused run/placing-in.fx
+alike run/placing-in-pair-fields.fx
+alike run/placing-in-pairs.fx
+alike run/placing-in.fx
 alike run/prompt-delimits.fx
 alike run/quoted-parts.fx
 both-refused run/raw-strings.fx

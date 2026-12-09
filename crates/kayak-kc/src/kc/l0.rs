@@ -1519,6 +1519,25 @@ pub mod kc_l0 {
                         lst(kayak_rt::heap_cons(sym(str_lit!("if"), f, p), kayak_rt::heap_cons(second(xs), kayak_rt::heap_cons(sym(str_lit!("#t"), f, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(car(xs), cdr(cdr(xs))), f, l, p), kayak_rt::nil())))), f, l, p)
                     };
                     continue;
+                } else if (string_eq_p(h, str_lit!("placing-in")) && i64_eq(size(xs), 3i64)) {
+                    e = lst(kayak_rt::heap_cons(sym(str_lit!("let"), f, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("%placing-in"), f, p), kayak_rt::heap_cons(if ({
+                        let tagcase_ = second(xs);
+                        if Sexp::__is_Sym(tagcase_) {
+                            let (n, f2, p2,) = Sexp::__Sym(tagcase_);
+                            has_prefix_p(n, str_lit!("@"))
+                        } else {
+                            let other = tagcase_;
+                            false
+                        }
+                    } || head_is_p(second(xs), str_lit!("place-of"))) {
+                        sym(str_lit!("#u"), f, p)
+                    } else {
+                        second(xs)
+                    }, kayak_rt::nil())), f, l, p), kayak_rt::nil()), f, l, p), kayak_rt::heap_cons(third(xs), kayak_rt::nil()))), f, l, p);
+                    continue;
+                } else if (string_eq_p(h, str_lit!("place-of")) && i64_eq(size(xs), 2i64)) {
+                    e = sym(str_lit!("#u"), f, p);
+                    continue;
                 } else if string_eq_p(h, str_lit!("cond")) {
                     e = l0_cond_as_if(path, cdr(xs), f, l, p);
                     continue;
