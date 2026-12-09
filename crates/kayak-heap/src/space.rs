@@ -1018,6 +1018,16 @@ fn placed_words(b: &Bump, w: usize) -> *mut u64 {
     at
 }
 
+/// Each region constant's space's bump reset (C769), as the shared
+/// space's is as a cycle begins: what is placed next goes to a new page.
+pub fn placed_bumps_reset() {
+    BUMP.with(|b| {
+        for sp in b.spaces.borrow_mut().iter_mut() {
+            *sp = SpaceBump::NONE;
+        }
+    });
+}
+
 /// A chunk, zeroed, kept for the run.
 fn new_chunk() -> &'static Chunk {
     let base = chunk_memory();

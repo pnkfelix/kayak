@@ -24639,3 +24639,16 @@ object, or no page of the heap (a stack, an arena, a kept block). A
 placed page keeps its space's number (`space_of_page`). A cold macros-300
 build (C766's kc): old pages 648,043, large objects 171,457, nothing in a
 space (nothing placed in a cold build).
+
+## C769. What is placed as a cycle marks goes to a new page (2026-12-09)
+
+The gate of C767 failed in `gc-stress-rt`: under `KAYAK_GC_STRESS=7` (minors
+and incremental cycles mixed) a placed pair's young list read back empty.
+An incremental major cycle marks from a snapshot of the thread's pages,
+taking what is made after it live (on pages not in the snapshot); a space's
+current page was in it, so what was placed there as the cycle marked was
+never marked, and its sweep cleared it. Now, as the shared space's bump is
+left as a cycle begins, each space's is too (`placed_bumps_reset`): what is
+placed next goes to a new page, outside the snapshot. The test passes at
+every interval from 1 to 31 tried, with the verifier too; `gc-stress.sh rt`
+passes.

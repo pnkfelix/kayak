@@ -2735,6 +2735,10 @@ fn cycle_begin_from(saved: &[usize; 12], from: usize) {
     // The shared space's bump left (K8): what is made after is on a page
     // not in the snapshot, live by its rule.
     space::shared_bump_reset();
+    // Each region constant's space too (C769): what is placed as the cycle
+    // marks goes to a page not in its snapshot, live by its rule, not onto
+    // one the cycle sweeps with it unmarked.
+    space::placed_bumps_reset();
     // No orphans adopted here (C581): an ended thread's pages are adopted by
     // a collection, which takes their fields as noted slots (what they hold
     // of their young objects no barrier of this thread's saw); adopted in a
