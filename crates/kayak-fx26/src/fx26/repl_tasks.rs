@@ -4398,8 +4398,9 @@ pub mod tasks {
             ()
         };
         {
-            struct Region_P<'p> { phantom_: std::marker::PhantomData<(&'p (),)> }
-            impl<'p> Default for Region_P<'p> { fn default() -> Self { Region_P { phantom_: std::marker::PhantomData } } }
+            struct Region_P<'p> { place_: kayak_rt::Place, phantom_: std::marker::PhantomData<(&'p (),)> }
+            impl<'p> Default for Region_P<'p> { fn default() -> Self { Region_P { place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }
+            impl<'p> kayak_rt::HasPlace for Region_P<'p> { fn place(&self) -> &kayak_rt::Place { &self.place_ } }
             impl<'p> kayak_rt::Visit for Region_P<'p> { fn visit<'a_>(&'a_ self, _: &mut kayak_rt::Tracer<'a_>) { } }
             fn letrena__p<'p>(p: &'p Region_P<'p>, live: bool, height: i64, width: i64, path: Str) -> Result<Int, Unwind> {
                 let x = made__load__3__main(p);
@@ -4544,8 +4545,9 @@ pub mod tasks {
             repl_start_x();
             set(m_live(), true);
             {
-                struct Region_P<'p> { phantom_: std::marker::PhantomData<(&'p (),)> }
-                impl<'p> Default for Region_P<'p> { fn default() -> Self { Region_P { phantom_: std::marker::PhantomData } } }
+                struct Region_P<'p> { place_: kayak_rt::Place, phantom_: std::marker::PhantomData<(&'p (),)> }
+                impl<'p> Default for Region_P<'p> { fn default() -> Self { Region_P { place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }
+                impl<'p> kayak_rt::HasPlace for Region_P<'p> { fn place(&self) -> &kayak_rt::Place { &self.place_ } }
                 impl<'p> kayak_rt::Visit for Region_P<'p> { fn visit<'a_>(&'a_ self, _: &mut kayak_rt::Tracer<'a_>) { } }
                 fn letrena__p<'p>(p: &'p Region_P<'p>, arrivals: List<kayak_rt::data::DataAt<'static, tasks::Arrival>>) -> Result<Int, Unwind> {
                     let x = made__load__3__main(p);

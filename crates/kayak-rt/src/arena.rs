@@ -36,7 +36,10 @@ type Chunk<T> = Box<[OnceCell<Block<T>>]>;
 
 /// A place a program makes (C778, step 3): a space of the heap's, opened
 /// as the first object is placed there and closed as the place is
-/// dropped, its pages freed with it.
+/// dropped (`space_close`: its pages void, given again). A region's one
+/// (3b, `HasPlace`). Aligned to a word: a region holding it alone is held
+/// by its address as a word (`HeapWord::outside`).
+#[repr(align(8))]
 pub struct Place {
     space: Cell<u32>,
 }
@@ -144,13 +147,20 @@ fn place(i: usize) -> (usize, usize) {
 }
 
 impl<T: InPlace> Arena<T> {
-    /// `v`, kept in the arena: in its place's space, if of the heap's
+    /// `v`, kept in the arena: in its own place's space, if of the heap's
     /// format (C778); else in the next free cell.
     #[inline]
     pub fn alloc(&self, v: T) -> crate::Handle<'_, T> {
+        self.alloc_in(&self.place, v)
+    }
+
+    /// `v`, kept in the arena: in `place`'s space, its region's (C778, step
+    /// 3b: one space a region), if of the heap's format; else in the next
+    /// free cell.
+    #[inline]
+    pub fn alloc_in<'a>(&'a self, at: &'a Place, v: T) -> crate::Handle<'a, T> {
         if T::HEAP {
-            let space = self.place.space();
-            return crate::Handle::made(crate::obj::space::put_in(space, v));
+            return crate::Handle::made(crate::obj::space::put_in(at.space(), v));
         }
         let i = self.used.get();
         self.used.set(i + 1);
@@ -197,18 +207,34 @@ pub trait Holds<T> {
     fn arena(&self) -> &Arena<T>;
 }
 
-/// `(rcons r x xs)`: a pair made in the region `r`.
-pub fn rcons<'r, T: crate::Trace, R: Holds<Cons<'r, T>>>(
+/// A place (C778, step 3b): the one its region's objects of the heap's
+/// format are made in, whatever their types; what `placing-in` names.
+pub trait HasPlace {
+    fn place(&self) -> &Place;
+}
+
+/// `(rcons r x xs)`: a pair made in the region `r`, in its place.
+pub fn rcons<'r, T: crate::Trace, R: Holds<Cons<'r, T>> + HasPlace>(
     r: &'r R,
     car: T,
     cdr: ListAt<'r, T>,
 ) -> ListAt<'r, T> {
-    ListAt::of_pair(r.arena().alloc(Cons::new(car, cdr)))
+    ListAt::of_pair(r.arena().alloc_in(r.place(), Cons::new(car, cdr)))
 }
 
-/// `(rnew r v)`: a reference made in the region `r`.
-pub fn rnew<'r, T: crate::Trace, R: Holds<crate::RefObj<T>>>(r: &'r R, v: T) -> RefAt<'r, T> {
-    RefAt::of_obj(r.arena().alloc(crate::RefObj::new(v)))
+/// `(rnew r v)`: a reference made in the region `r`, in its place.
+pub fn rnew<'r, T: crate::Trace, R: Holds<crate::RefObj<T>> + HasPlace>(
+    r: &'r R,
+    v: T,
+) -> RefAt<'r, T> {
+    RefAt::of_obj(r.arena().alloc_in(r.place(), crate::RefObj::new(v)))
+}
+
+/// `(placing-in p e)` at a place variable (C778, step 3c): what `f` makes,
+/// made in `p`'s space.
+#[inline]
+pub fn placing_in<P: HasPlace + ?Sized, R>(p: &P, f: impl FnOnce() -> R) -> R {
+    crate::placed(p.place().space(), f)
 }
 
 #[cfg(test)]
@@ -220,6 +246,13 @@ mod tests {
     struct Region<'r> {
         pairs: Arena<Cons<'r, i64>>,
         cells: Arena<crate::RefObj<i64>>,
+        place: Place,
+    }
+
+    impl HasPlace for Region<'_> {
+        fn place(&self) -> &Place {
+            &self.place
+        }
     }
 
     impl<'r> Holds<Cons<'r, i64>> for Region<'r> {

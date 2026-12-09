@@ -74,8 +74,9 @@ pub fn terminal() -> Str {
 pub fn start_keyed(out: ICell<Int>) -> Addr<Int> {
     kayak_rt::process::spawn_env((out,), |r#box: kayak_rt::Inbox<Int>, (out,)| {
         let _ = {
-            struct Region_R<'r> { phantom_: std::marker::PhantomData<(&'r (),)> }
-            impl<'r> Default for Region_R<'r> { fn default() -> Self { Region_R { phantom_: std::marker::PhantomData } } }
+            struct Region_R<'r> { place_: kayak_rt::Place, phantom_: std::marker::PhantomData<(&'r (),)> }
+            impl<'r> Default for Region_R<'r> { fn default() -> Self { Region_R { place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }
+            impl<'r> kayak_rt::HasPlace for Region_R<'r> { fn place(&self) -> &kayak_rt::Place { &self.place_ } }
             impl<'r> kayak_rt::Visit for Region_R<'r> { fn visit<'a_>(&'a_ self, _: &mut kayak_rt::Tracer<'a_>) { } }
             fn letrena__r<'r>(r: &'r Region_R<'r>, r#box: Inbox<Int>, out: ICell<Int>) -> () {
                 {

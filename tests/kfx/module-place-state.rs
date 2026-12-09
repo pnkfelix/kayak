@@ -66,20 +66,20 @@ pub mod counter_in {
     }
 
     #[inline]
-    pub fn bump<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p kayak_rt::state::StateObj<CounterState<'p, Place_P>>) -> i64 {
+    pub fn bump<'p, Place_P: kayak_rt::Visit + kayak_rt::HasPlace>(p: &'p Place_P, maker_st: &'p kayak_rt::state::StateObj<CounterState<'p, Place_P>>) -> i64 {
         set(maker_st.n.get(), i64_plus(get(maker_st.n.get()), 1i64));
         set(maker_st.bumps.get(), i64_plus(get(maker_st.bumps.get()), 1i64));
         get(maker_st.n.get())
     }
 
     #[inline]
-    pub fn total<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p kayak_rt::state::StateObj<CounterState<'p, Place_P>>) -> i64 {
+    pub fn total<'p, Place_P: kayak_rt::Visit + kayak_rt::HasPlace>(p: &'p Place_P, maker_st: &'p kayak_rt::state::StateObj<CounterState<'p, Place_P>>) -> i64 {
         i64_plus(get(maker_st.n.get()), i64_star(100i64, get(maker_st.bumps.get())))
     }
 
 
 
-    pub fn maker_state<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P) -> &'p kayak_rt::state::StateObj<CounterState<'p, Place_P>> {
+    pub fn maker_state<'p, Place_P: kayak_rt::Visit + kayak_rt::HasPlace>(p: &'p Place_P) -> &'p kayak_rt::state::StateObj<CounterState<'p, Place_P>> {
         let maker_st: &'p kayak_rt::state::StateObj<CounterState<'p, Place_P>> = kayak_rt::state::StateObj::put(CounterState {
             base: kayak_rt::state::StateSlot::unset(),
             n: kayak_rt::state::StateSlot::unset(),
@@ -93,7 +93,7 @@ pub mod counter_in {
     }
 }
 
-impl<'p, Place_P: kayak_rt::Visit> Counter<'p, Place_P> {
+impl<'p, Place_P: kayak_rt::Visit + kayak_rt::HasPlace> Counter<'p, Place_P> {
     pub fn bump(self) -> i64 {
         counter_in::bump(self.0, self.1)
     }
@@ -103,19 +103,21 @@ impl<'p, Place_P: kayak_rt::Visit> Counter<'p, Place_P> {
     }
 }
 
-pub fn counter_in<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P) -> Counter<'p, Place_P> {
+pub fn counter_in<'p, Place_P: kayak_rt::Visit + kayak_rt::HasPlace>(p: &'p Place_P) -> Counter<'p, Place_P> {
     Counter(p, counter_in::maker_state(p))
 }
 
 pub fn main() -> Str {
     {
-        struct Region_A<'a> { phantom_: std::marker::PhantomData<(&'a (),)> }
-        impl<'a> Default for Region_A<'a> { fn default() -> Self { Region_A { phantom_: std::marker::PhantomData } } }
+        struct Region_A<'a> { place_: kayak_rt::Place, phantom_: std::marker::PhantomData<(&'a (),)> }
+        impl<'a> Default for Region_A<'a> { fn default() -> Self { Region_A { place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }
+        impl<'a> kayak_rt::HasPlace for Region_A<'a> { fn place(&self) -> &kayak_rt::Place { &self.place_ } }
         impl<'a> kayak_rt::Visit for Region_A<'a> { fn visit<'a_>(&'a_ self, _: &mut kayak_rt::Tracer<'a_>) { } }
         fn letrena__a<'a>(a: &'a Region_A<'a>) -> Str {
             {
-                struct Region_B<'b, 'a> { phantom_: std::marker::PhantomData<(&'b (), &'a (),)> }
-                impl<'b, 'a> Default for Region_B<'b, 'a> { fn default() -> Self { Region_B { phantom_: std::marker::PhantomData } } }
+                struct Region_B<'b, 'a> { place_: kayak_rt::Place, phantom_: std::marker::PhantomData<(&'b (), &'a (),)> }
+                impl<'b, 'a> Default for Region_B<'b, 'a> { fn default() -> Self { Region_B { place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }
+                impl<'b, 'a> kayak_rt::HasPlace for Region_B<'b, 'a> { fn place(&self) -> &kayak_rt::Place { &self.place_ } }
                 impl<'b, 'a> kayak_rt::Visit for Region_B<'b, 'a> { fn visit<'a_>(&'a_ self, _: &mut kayak_rt::Tracer<'a_>) { } }
                 fn letrena__b<'a, 'b>(b: &'b Region_B<'b, 'a>, a: &'a Region_A<'a>) -> Str {
                     let (x, y) = (counter_in(a), counter_in(b));

@@ -44,8 +44,9 @@ pub fn score(r: Report) -> Int {
 pub fn start_collector(count: Int, out: ICell<Int>) -> Addr<Report> {
     kayak_rt::process::spawn_env((count, out,), |r#box: kayak_rt::Inbox<kayak_rt::Sum>, (count, out,)| {
         let _ = {
-            struct Region_R<'r> { phantom_: std::marker::PhantomData<(&'r (),)> }
-            impl<'r> Default for Region_R<'r> { fn default() -> Self { Region_R { phantom_: std::marker::PhantomData } } }
+            struct Region_R<'r> { place_: kayak_rt::Place, phantom_: std::marker::PhantomData<(&'r (),)> }
+            impl<'r> Default for Region_R<'r> { fn default() -> Self { Region_R { place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }
+            impl<'r> kayak_rt::HasPlace for Region_R<'r> { fn place(&self) -> &kayak_rt::Place { &self.place_ } }
             impl<'r> kayak_rt::Visit for Region_R<'r> { fn visit<'a_>(&'a_ self, _: &mut kayak_rt::Tracer<'a_>) { } }
             fn letrena__r<'r>(r: &'r Region_R<'r>, count: Int, out: ICell<Int>, r#box: Inbox<kayak_rt::Sum>) -> () {
                 let go__knot = knot::<kayak_rt::Proc2<'r, Int, Int, ()>>();
@@ -96,8 +97,9 @@ pub fn work(k: Int) -> Int {
 pub fn start_worker(collector: Addr<Report>) -> Addr<Int> {
     kayak_rt::process::spawn_monitored_env(collector, kayak_rt::as_proc(failed), (collector,), |r#box: kayak_rt::Inbox<Int>, (collector,)| {
         let _ = {
-            struct Region_R<'r> { phantom_: std::marker::PhantomData<(&'r (),)> }
-            impl<'r> Default for Region_R<'r> { fn default() -> Self { Region_R { phantom_: std::marker::PhantomData } } }
+            struct Region_R<'r> { place_: kayak_rt::Place, phantom_: std::marker::PhantomData<(&'r (),)> }
+            impl<'r> Default for Region_R<'r> { fn default() -> Self { Region_R { place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }
+            impl<'r> kayak_rt::HasPlace for Region_R<'r> { fn place(&self) -> &kayak_rt::Place { &self.place_ } }
             impl<'r> kayak_rt::Visit for Region_R<'r> { fn visit<'a_>(&'a_ self, _: &mut kayak_rt::Tracer<'a_>) { } }
             fn letrena__r<'r>(r: &'r Region_R<'r>, collector: Addr<kayak_rt::Sum>, r#box: Inbox<Int>) -> () {
                 kayak_rt::process::send(collector, kayak_rt::sum_tagged::<Int>(kayak_rt::tag_lit!("ok"), work(kayak_rt::process::receive(r#box))))
@@ -113,8 +115,9 @@ pub fn start_worker(collector: Addr<Report>) -> Addr<Int> {
 pub fn start_pair(collector: Addr<Report>, both: bool) -> Addr<Int> {
     kayak_rt::process::spawn_monitored_env(collector, kayak_rt::as_proc(failed), (collector, both,), |r#box: kayak_rt::Inbox<Int>, (collector, both,)| {
         let _ = {
-            struct Region_R<'r> { phantom_: std::marker::PhantomData<(&'r (),)> }
-            impl<'r> Default for Region_R<'r> { fn default() -> Self { Region_R { phantom_: std::marker::PhantomData } } }
+            struct Region_R<'r> { place_: kayak_rt::Place, phantom_: std::marker::PhantomData<(&'r (),)> }
+            impl<'r> Default for Region_R<'r> { fn default() -> Self { Region_R { place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }
+            impl<'r> kayak_rt::HasPlace for Region_R<'r> { fn place(&self) -> &kayak_rt::Place { &self.place_ } }
             impl<'r> kayak_rt::Visit for Region_R<'r> { fn visit<'a_>(&'a_ self, _: &mut kayak_rt::Tracer<'a_>) { } }
             fn letrena__r<'r>(r: &'r Region_R<'r>, r#box: Inbox<Int>, both: bool, collector: Addr<kayak_rt::Sum>) -> () {
                 let n = kayak_rt::process::receive(r#box);
@@ -143,8 +146,9 @@ pub fn start_pair(collector: Addr<Report>, both: bool) -> Addr<Int> {
 pub fn start_divider(collector: Addr<Report>) -> Addr<Int> {
     kayak_rt::process::spawn_monitored_env(collector, kayak_rt::as_proc(failed), (collector,), |r#box: kayak_rt::Inbox<Int>, (collector,)| {
         let _ = {
-            struct Region_R<'r> { phantom_: std::marker::PhantomData<(&'r (),)> }
-            impl<'r> Default for Region_R<'r> { fn default() -> Self { Region_R { phantom_: std::marker::PhantomData } } }
+            struct Region_R<'r> { place_: kayak_rt::Place, phantom_: std::marker::PhantomData<(&'r (),)> }
+            impl<'r> Default for Region_R<'r> { fn default() -> Self { Region_R { place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }
+            impl<'r> kayak_rt::HasPlace for Region_R<'r> { fn place(&self) -> &kayak_rt::Place { &self.place_ } }
             impl<'r> kayak_rt::Visit for Region_R<'r> { fn visit<'a_>(&'a_ self, _: &mut kayak_rt::Tracer<'a_>) { } }
             fn letrena__r<'r>(r: &'r Region_R<'r>, collector: Addr<kayak_rt::Sum>, r#box: Inbox<Int>) -> () {
                 kayak_rt::process::send(collector, kayak_rt::sum_tagged::<Int>(kayak_rt::tag_lit!("ok"), quotient(int_lit(7), kayak_rt::process::receive(r#box))))
@@ -193,8 +197,9 @@ pub fn divided() -> Int {
 pub fn start_counter(out: ICell<Int>) -> Addr<Int> {
     kayak_rt::process::spawn_env((out,), |r#box: kayak_rt::Inbox<Int>, (out,)| {
         let _ = {
-            struct Region_R<'r> { phantom_: std::marker::PhantomData<(&'r (),)> }
-            impl<'r> Default for Region_R<'r> { fn default() -> Self { Region_R { phantom_: std::marker::PhantomData } } }
+            struct Region_R<'r> { place_: kayak_rt::Place, phantom_: std::marker::PhantomData<(&'r (),)> }
+            impl<'r> Default for Region_R<'r> { fn default() -> Self { Region_R { place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }
+            impl<'r> kayak_rt::HasPlace for Region_R<'r> { fn place(&self) -> &kayak_rt::Place { &self.place_ } }
             impl<'r> kayak_rt::Visit for Region_R<'r> { fn visit<'a_>(&'a_ self, _: &mut kayak_rt::Tracer<'a_>) { } }
             fn letrena__r<'r>(r: &'r Region_R<'r>, out: ICell<Int>, r#box: Inbox<Int>) -> () {
                 let go__knot = knot::<kayak_rt::Proc1<'r, Int, ()>>();

@@ -219,7 +219,7 @@
                                      (map (lambda ((p string))
                                             (let ((bs (bounds p)))
                                               ;; Traced (C492): a closure or a module's state may hold it.
-                                              (string-append "Place_" (string-append (camel p) (string-append ": " (words-of-sep (cons "kayak_rt::Visit" bs) " + "))))))
+                                              (string-append "Place_" (string-append (camel p) (string-append ": " (words-of-sep (cons "kayak_rt::Visit" (cons "kayak_rt::HasPlace" bs)) " + "))))))
                                           places)))))
             (put (string-append "<" (string-append (words-of-sep params ", ") ">")) acc))))
 

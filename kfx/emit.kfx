@@ -3935,13 +3935,19 @@
                  (acc (put-nl n1 (put "{" acc)))
                  (acc (put (string-append "struct " (string-append region (string-append "<" (string-append lives-bounded "> {")))) acc))
                  (acc (put-held-fields held 0 acc))
+                 ;; Its place (C778, step 3b): the one space its objects of the
+                 ;; heap's format are made in, closed as the region is dropped.
+                 (acc (put " place_: kayak_rt::Place," acc))
                  (acc (put (string-append " phantom_: std::marker::PhantomData<(" (string-append (words-of-sep (onto (map (lambda ((l string)) (string-append "&" (string-append l " ()"))) (cons life outer)) tvars) ", ") ",)> }")) acc))
                  (acc (put-nl n1 acc))
                  (acc (put (string-append "impl<" (string-append lives-bounded (string-append "> Default for " (string-append region (string-append "<" (string-append lives
                              (string-append "> { fn default() -> Self { " (string-append region (string-append " { "
                                (string-append (run-together-strings (map (lambda ((i i64)) (string-append "a" (string-append (i64->string i) ": Arena::default(), "))) (counting 0 (size held))))
-                                 "phantom_: std::marker::PhantomData } } }")))))))))) acc))
+                                 "place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }")))))))))) acc))
                  (acc (put-held-impls held 0 region lives lives-bounded n1 acc))
+                 (acc (put-nl n1 acc))
+                 (acc (put (string-append "impl<" (string-append lives-bounded (string-append "> kayak_rt::HasPlace for " (string-append region (string-append "<" (string-append lives
+                             "> { fn place(&self) -> &kayak_rt::Place { &self.place_ } }")))))) acc))
                  ;; Its `Visit` (C492): each arena's values, a place a closure may hold.
                  (acc (put-nl n1 acc))
                  (acc (put (string-append "impl<" (string-append lives-bounded (string-append "> kayak_rt::Visit for " (string-append region (string-append "<" (string-append lives

@@ -9,39 +9,40 @@ use kayak_rt::*;
 
 // Fixpt's place-is-a-region.fx, at i64.
 #[inline]
-pub fn total<'p, Place_P: kayak_rt::Visit + Holds<Cons<'p, i64>>>(h: &'p Place_P, n: i64) -> i64 {
+pub fn total<'p, Place_P: kayak_rt::Visit + kayak_rt::HasPlace + Holds<Cons<'p, i64>>>(h: &'p Place_P, n: i64) -> i64 {
     car(the::<ListAt<'p, i64>>(rcons(h, n, nil::<i64>())))
 }
 
 // A place given on: sum2 gives build its place, and needs what build makes.
 #[inline]
-pub fn build<'p, Place_P: kayak_rt::Visit + Holds<Cons<'p, i64>>>(h: &'p Place_P, n: i64, xs: ListAt<'p, i64>) -> ListAt<'p, i64> {
+pub fn build<'p, Place_P: kayak_rt::Visit + kayak_rt::HasPlace + Holds<Cons<'p, i64>>>(h: &'p Place_P, n: i64, xs: ListAt<'p, i64>) -> ListAt<'p, i64> {
     rcons(h, n, xs)
 }
 
 #[inline]
-pub fn sum2<'p, Place_P: kayak_rt::Visit + Holds<Cons<'p, i64>>>(h: &'p Place_P) -> i64 {
+pub fn sum2<'p, Place_P: kayak_rt::Visit + kayak_rt::HasPlace + Holds<Cons<'p, i64>>>(h: &'p Place_P) -> i64 {
     let xs = build(h, 1i64, build(h, 2i64, nil::<i64>()));
     i64_plus(car(xs), car(cdr(xs)))
 }
 
 #[inline]
-pub fn counter<'p, Place_P: kayak_rt::Visit + Holds<kayak_rt::RefObj<i64>>>(h: &'p Place_P, n: i64) -> RefAt<'p, i64> {
+pub fn counter<'p, Place_P: kayak_rt::Visit + kayak_rt::HasPlace + Holds<kayak_rt::RefObj<i64>>>(h: &'p Place_P, n: i64) -> RefAt<'p, i64> {
     rnew(h, n)
 }
 
 #[inline]
-pub fn mk<'p, Place_P: kayak_rt::Visit + Holds<Bloblet<(kayak_rt::Slot<i64>,)>>>(h: &'p Place_P, n: i64) -> kayak_rt::BlobletAt<'p, (kayak_rt::Slot<i64>,)> {
+pub fn mk<'p, Place_P: kayak_rt::Visit + kayak_rt::HasPlace + Holds<Bloblet<(kayak_rt::Slot<i64>,)>>>(h: &'p Place_P, n: i64) -> kayak_rt::BlobletAt<'p, (kayak_rt::Slot<i64>,)> {
     rmake_bloblet(h, int_lit(8), (kayak_rt::Slot::new(n),))
 }
 
 pub fn main() -> Str {
     {
-        struct Region_R<'r> { a0: Arena<kayak_rt::RefObj<i64>>, a1: Arena<Cons<'r, i64>>, a2: Arena<Bloblet<(kayak_rt::Slot<i64>,)>>, phantom_: std::marker::PhantomData<(&'r (),)> }
-        impl<'r> Default for Region_R<'r> { fn default() -> Self { Region_R { a0: Arena::default(), a1: Arena::default(), a2: Arena::default(), phantom_: std::marker::PhantomData } } }
+        struct Region_R<'r> { a0: Arena<kayak_rt::RefObj<i64>>, a1: Arena<Cons<'r, i64>>, a2: Arena<Bloblet<(kayak_rt::Slot<i64>,)>>, place_: kayak_rt::Place, phantom_: std::marker::PhantomData<(&'r (),)> }
+        impl<'r> Default for Region_R<'r> { fn default() -> Self { Region_R { a0: Arena::default(), a1: Arena::default(), a2: Arena::default(), place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }
         impl<'r> Holds<kayak_rt::RefObj<i64>> for Region_R<'r> { fn arena(&self) -> &Arena<kayak_rt::RefObj<i64>> { &self.a0 } }
         impl<'r> Holds<Cons<'r, i64>> for Region_R<'r> { fn arena(&self) -> &Arena<Cons<'r, i64>> { &self.a1 } }
         impl<'r> Holds<Bloblet<(kayak_rt::Slot<i64>,)>> for Region_R<'r> { fn arena(&self) -> &Arena<Bloblet<(kayak_rt::Slot<i64>,)>> { &self.a2 } }
+        impl<'r> kayak_rt::HasPlace for Region_R<'r> { fn place(&self) -> &kayak_rt::Place { &self.place_ } }
         impl<'r> kayak_rt::Visit for Region_R<'r> { fn visit<'a_>(&'a_ self, t: &mut kayak_rt::Tracer<'a_>) { kayak_rt::Visit::visit(&self.a0, t); kayak_rt::Visit::visit(&self.a1, t); kayak_rt::Visit::visit(&self.a2, t); } }
         fn letrena__r<'r>(r: &'r Region_R<'r>) -> Str {
             let c = counter(r, 10i64);

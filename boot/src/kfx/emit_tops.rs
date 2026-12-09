@@ -557,7 +557,7 @@ pub mod writing {
             string_append(t, str_lit!(": Copy + 'static + kayak_rt::Trace"))
         })), types), map(kayak_rt::as_proc(kayak_rt::closure1s((bounds,), |(bounds,), p: Str| {
             let bs = bounds.call(p);
-            kayak_rt::strings_appended(&[str_lit!("Place_"), camel(p), str_lit!(": "), words_of_sep(kayak_rt::heap_cons(str_lit!("kayak_rt::Visit"), bs), str_lit!(" + "))])
+            kayak_rt::strings_appended(&[str_lit!("Place_"), camel(p), str_lit!(": "), words_of_sep(kayak_rt::heap_cons(str_lit!("kayak_rt::Visit"), kayak_rt::heap_cons(str_lit!("kayak_rt::HasPlace"), bs)), str_lit!(" + "))])
         })), places)));
         put(kayak_rt::strings_appended(&[str_lit!("<"), words_of_sep(params, str_lit!(", ")), str_lit!(">")]), acc)
     }

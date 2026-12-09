@@ -1062,6 +1062,12 @@ mod tests {
         #[derive(Default)]
         struct Region<'r> {
             pairs: Arena<crate::Cons<'r, i64>>,
+            place: crate::arena::Place,
+        }
+        impl crate::arena::HasPlace for Region<'_> {
+            fn place(&self) -> &crate::arena::Place {
+                &self.place
+            }
         }
         impl<'r> Holds<crate::Cons<'r, i64>> for Region<'r> {
             fn arena(&self) -> &Arena<crate::Cons<'r, i64>> {

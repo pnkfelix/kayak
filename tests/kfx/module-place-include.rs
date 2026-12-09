@@ -167,12 +167,12 @@ pub mod tally_in {
     }
 
     #[inline]
-    pub fn with_bonus<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p kayak_rt::state::StateObj<TallyState<'p, Place_P>>, n: i64) -> i64 {
+    pub fn with_bonus<'p, Place_P: kayak_rt::Visit + kayak_rt::HasPlace>(p: &'p Place_P, maker_st: &'p kayak_rt::state::StateObj<TallyState<'p, Place_P>>, n: i64) -> i64 {
         i64_plus(n, get(maker_st.bonus.get()))
     }
 
     #[inline]
-    pub fn applied<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p kayak_rt::state::StateObj<TallyState<'p, Place_P>>, f: kayak_rt::Proc1<'p, i64, i64>, n: i64) -> i64 {
+    pub fn applied<'p, Place_P: kayak_rt::Visit + kayak_rt::HasPlace>(p: &'p Place_P, maker_st: &'p kayak_rt::state::StateObj<TallyState<'p, Place_P>>, f: kayak_rt::Proc1<'p, i64, i64>, n: i64) -> i64 {
         f.call(n)
     }
 
@@ -181,7 +181,7 @@ pub mod tally_in {
         f.call(f.call(x))
     }
 
-    pub fn add<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p kayak_rt::state::StateObj<TallyState<'p, Place_P>>, w: i64, h: i64) -> () {
+    pub fn add<'p, Place_P: kayak_rt::Visit + kayak_rt::HasPlace>(p: &'p Place_P, maker_st: &'p kayak_rt::state::StateObj<TallyState<'p, Place_P>>, w: i64, h: i64) -> () {
         set(maker_st.bonus.get(), twice(kayak_rt::as_proc(kayak_rt::closure1s((), |(), k: i64| {
             i64_plus(k, 1i64)
         })), get(maker_st.bonus.get())));
@@ -193,7 +193,7 @@ pub mod tally_in {
     }
 
     #[inline]
-    pub fn total<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p kayak_rt::state::StateObj<TallyState<'p, Place_P>>) -> i64 {
+    pub fn total<'p, Place_P: kayak_rt::Visit + kayak_rt::HasPlace>(p: &'p Place_P, maker_st: &'p kayak_rt::state::StateObj<TallyState<'p, Place_P>>) -> i64 {
         applied(p, maker_st, kayak_rt::closure1((p, maker_st,), |(p, maker_st,), n: i64| {
             with_bonus(p, maker_st, n)
         }), total_of(get(maker_st.kept.get())))
@@ -201,7 +201,7 @@ pub mod tally_in {
 
 
 
-    pub fn maker_state<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P) -> &'p kayak_rt::state::StateObj<TallyState<'p, Place_P>> {
+    pub fn maker_state<'p, Place_P: kayak_rt::Visit + kayak_rt::HasPlace>(p: &'p Place_P) -> &'p kayak_rt::state::StateObj<TallyState<'p, Place_P>> {
         let maker_st: &'p kayak_rt::state::StateObj<TallyState<'p, Place_P>> = kayak_rt::state::StateObj::put(TallyState {
             kept: kayak_rt::state::StateSlot::unset(),
             bonus: kayak_rt::state::StateSlot::unset(),
@@ -215,7 +215,7 @@ pub mod tally_in {
     }
 }
 
-impl<'p, Place_P: kayak_rt::Visit> Tally<'p, Place_P> {
+impl<'p, Place_P: kayak_rt::Visit + kayak_rt::HasPlace> Tally<'p, Place_P> {
     pub fn add(self, w: i64, h: i64) -> () {
         tally_in::add(self.0, self.1, w, h)
     }
@@ -225,14 +225,15 @@ impl<'p, Place_P: kayak_rt::Visit> Tally<'p, Place_P> {
     }
 }
 
-pub fn tally_in<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P) -> Tally<'p, Place_P> {
+pub fn tally_in<'p, Place_P: kayak_rt::Visit + kayak_rt::HasPlace>(p: &'p Place_P) -> Tally<'p, Place_P> {
     Tally(p, tally_in::maker_state(p))
 }
 
 pub fn main() -> Str {
     {
-        struct Region_A<'a> { phantom_: std::marker::PhantomData<(&'a (),)> }
-        impl<'a> Default for Region_A<'a> { fn default() -> Self { Region_A { phantom_: std::marker::PhantomData } } }
+        struct Region_A<'a> { place_: kayak_rt::Place, phantom_: std::marker::PhantomData<(&'a (),)> }
+        impl<'a> Default for Region_A<'a> { fn default() -> Self { Region_A { place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }
+        impl<'a> kayak_rt::HasPlace for Region_A<'a> { fn place(&self) -> &kayak_rt::Place { &self.place_ } }
         impl<'a> kayak_rt::Visit for Region_A<'a> { fn visit<'a_>(&'a_ self, _: &mut kayak_rt::Tracer<'a_>) { } }
         fn letrena__a<'a>(a: &'a Region_A<'a>) -> Str {
             let x = tally_in(a);

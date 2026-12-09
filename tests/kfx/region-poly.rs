@@ -50,9 +50,10 @@ pub fn fold<'r, A: Copy + 'static + kayak_rt::Trace>(mut f: kayak_rt::Proc2<'r, 
 // Two regions, and a letrena inside: its body given both lifetimes.
 pub fn both<'r, 's>(xs: ListAt<'r, i64>, ys: ListAt<'s, i64>) -> i64 {
     {
-        struct Region_T<'t, 'r, 's> { a0: Arena<Cons<'t, i64>>, phantom_: std::marker::PhantomData<(&'t (), &'r (), &'s (),)> }
-        impl<'t, 'r, 's> Default for Region_T<'t, 'r, 's> { fn default() -> Self { Region_T { a0: Arena::default(), phantom_: std::marker::PhantomData } } }
+        struct Region_T<'t, 'r, 's> { a0: Arena<Cons<'t, i64>>, place_: kayak_rt::Place, phantom_: std::marker::PhantomData<(&'t (), &'r (), &'s (),)> }
+        impl<'t, 'r, 's> Default for Region_T<'t, 'r, 's> { fn default() -> Self { Region_T { a0: Arena::default(), place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }
         impl<'t, 'r, 's> Holds<Cons<'t, i64>> for Region_T<'t, 'r, 's> { fn arena(&self) -> &Arena<Cons<'t, i64>> { &self.a0 } }
+        impl<'t, 'r, 's> kayak_rt::HasPlace for Region_T<'t, 'r, 's> { fn place(&self) -> &kayak_rt::Place { &self.place_ } }
         impl<'t, 'r, 's> kayak_rt::Visit for Region_T<'t, 'r, 's> { fn visit<'a_>(&'a_ self, t: &mut kayak_rt::Tracer<'a_>) { kayak_rt::Visit::visit(&self.a0, t); } }
         fn letrena__t<'r, 's, 't>(t: &'t Region_T<'t, 'r, 's>, xs: ListAt<'r, i64>, ys: ListAt<'s, i64>) -> i64 {
             let zs = the::<ListAt<'t, i64>>(rcons(t, add_up(xs, 0i64), rcons(t, add_up(ys, 0i64), nil::<i64>())));
@@ -65,12 +66,12 @@ pub fn both<'r, 's>(xs: ListAt<'r, i64>, ys: ListAt<'s, i64>) -> i64 {
 
 // A place's procedure that gives a region-poly one its data.
 #[inline]
-pub fn made<'p, Place_P: kayak_rt::Visit + Holds<Cons<'p, i64>>>(h: &'p Place_P, n: i64) -> i64 {
+pub fn made<'p, Place_P: kayak_rt::Visit + kayak_rt::HasPlace + Holds<Cons<'p, i64>>>(h: &'p Place_P, n: i64) -> i64 {
     add_up(the::<ListAt<'p, i64>>(rcons(h, n, rcons(h, n, nil::<i64>()))), 0i64)
 }
 
 // A define*'s place, its needs kept as a define's, and a define*'s region.
-pub fn iota<'p, Place_P: kayak_rt::Visit + Holds<Cons<'p, i64>>>(mut h: &'p Place_P, mut n: i64, mut acc: ListAt<'p, i64>) -> ListAt<'p, i64> {
+pub fn iota<'p, Place_P: kayak_rt::Visit + kayak_rt::HasPlace + Holds<Cons<'p, i64>>>(mut h: &'p Place_P, mut n: i64, mut acc: ListAt<'p, i64>) -> ListAt<'p, i64> {
     loop {
         if i64_eq(n, 0i64) {
             return acc;
@@ -95,9 +96,10 @@ pub fn total<'r>(mut xs: ListAt<'r, i64>, mut acc: i64) -> i64 {
 #[inline]
 pub fn counted(n: i64) -> i64 {
     {
-        struct Region_R<'r> { a0: Arena<Cons<'r, i64>>, phantom_: std::marker::PhantomData<(&'r (),)> }
-        impl<'r> Default for Region_R<'r> { fn default() -> Self { Region_R { a0: Arena::default(), phantom_: std::marker::PhantomData } } }
+        struct Region_R<'r> { a0: Arena<Cons<'r, i64>>, place_: kayak_rt::Place, phantom_: std::marker::PhantomData<(&'r (),)> }
+        impl<'r> Default for Region_R<'r> { fn default() -> Self { Region_R { a0: Arena::default(), place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }
         impl<'r> Holds<Cons<'r, i64>> for Region_R<'r> { fn arena(&self) -> &Arena<Cons<'r, i64>> { &self.a0 } }
+        impl<'r> kayak_rt::HasPlace for Region_R<'r> { fn place(&self) -> &kayak_rt::Place { &self.place_ } }
         impl<'r> kayak_rt::Visit for Region_R<'r> { fn visit<'a_>(&'a_ self, t: &mut kayak_rt::Tracer<'a_>) { kayak_rt::Visit::visit(&self.a0, t); } }
         fn letrena__r<'r>(r: &'r Region_R<'r>, n: i64) -> i64 {
             total(iota(r, n, nil::<i64>()), 0i64)
@@ -109,11 +111,12 @@ pub fn counted(n: i64) -> i64 {
 
 pub fn main() -> Str {
     {
-        struct Region_R<'r> { a0: Arena<Cons<'r, i64>>, a1: Arena<kayak_rt::RefObj<i64>>, a2: Arena<Cons<'r, Product_1k<i64>>>, phantom_: std::marker::PhantomData<(&'r (),)> }
-        impl<'r> Default for Region_R<'r> { fn default() -> Self { Region_R { a0: Arena::default(), a1: Arena::default(), a2: Arena::default(), phantom_: std::marker::PhantomData } } }
+        struct Region_R<'r> { a0: Arena<Cons<'r, i64>>, a1: Arena<kayak_rt::RefObj<i64>>, a2: Arena<Cons<'r, Product_1k<i64>>>, place_: kayak_rt::Place, phantom_: std::marker::PhantomData<(&'r (),)> }
+        impl<'r> Default for Region_R<'r> { fn default() -> Self { Region_R { a0: Arena::default(), a1: Arena::default(), a2: Arena::default(), place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }
         impl<'r> Holds<Cons<'r, i64>> for Region_R<'r> { fn arena(&self) -> &Arena<Cons<'r, i64>> { &self.a0 } }
         impl<'r> Holds<kayak_rt::RefObj<i64>> for Region_R<'r> { fn arena(&self) -> &Arena<kayak_rt::RefObj<i64>> { &self.a1 } }
         impl<'r> Holds<Cons<'r, Product_1k<i64>>> for Region_R<'r> { fn arena(&self) -> &Arena<Cons<'r, Product_1k<i64>>> { &self.a2 } }
+        impl<'r> kayak_rt::HasPlace for Region_R<'r> { fn place(&self) -> &kayak_rt::Place { &self.place_ } }
         impl<'r> kayak_rt::Visit for Region_R<'r> { fn visit<'a_>(&'a_ self, t: &mut kayak_rt::Tracer<'a_>) { kayak_rt::Visit::visit(&self.a0, t); kayak_rt::Visit::visit(&self.a1, t); kayak_rt::Visit::visit(&self.a2, t); } }
         fn letrena__r<'r>(r: &'r Region_R<'r>) -> Str {
             let xs = the::<ListAt<'r, i64>>(rcons(r, 1i64, rcons(r, 2i64, rcons(r, 3i64, nil::<i64>()))));
@@ -121,9 +124,10 @@ pub fn main() -> Str {
             let ps = the::<ListAt<'r, Product_1k<i64>>>(rcons(r, Product_1k(4i64), rcons(r, Product_1k(5i64), nil::<Product_1k<i64>>())));
             bump(c, 5i64);
             {
-                struct Region_S<'s, 'r> { a0: Arena<Cons<'s, i64>>, phantom_: std::marker::PhantomData<(&'s (), &'r (),)> }
-                impl<'s, 'r> Default for Region_S<'s, 'r> { fn default() -> Self { Region_S { a0: Arena::default(), phantom_: std::marker::PhantomData } } }
+                struct Region_S<'s, 'r> { a0: Arena<Cons<'s, i64>>, place_: kayak_rt::Place, phantom_: std::marker::PhantomData<(&'s (), &'r (),)> }
+                impl<'s, 'r> Default for Region_S<'s, 'r> { fn default() -> Self { Region_S { a0: Arena::default(), place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }
                 impl<'s, 'r> Holds<Cons<'s, i64>> for Region_S<'s, 'r> { fn arena(&self) -> &Arena<Cons<'s, i64>> { &self.a0 } }
+                impl<'s, 'r> kayak_rt::HasPlace for Region_S<'s, 'r> { fn place(&self) -> &kayak_rt::Place { &self.place_ } }
                 impl<'s, 'r> kayak_rt::Visit for Region_S<'s, 'r> { fn visit<'a_>(&'a_ self, t: &mut kayak_rt::Tracer<'a_>) { kayak_rt::Visit::visit(&self.a0, t); } }
                 fn letrena__s<'r, 's>(s: &'s Region_S<'s, 'r>, c: RefAt<'r, i64>, ps: ListAt<'r, Product_1k<i64>>, xs: ListAt<'r, i64>, r: &'r Region_R<'r>) -> Str {
                     let ys = the::<ListAt<'s, i64>>(rcons(s, 100i64, nil::<i64>()));

@@ -32,8 +32,9 @@ pub type Req = Product_1n_5reply<Int, ICell<Int>>;
 pub fn start_doubler() -> Addr<Req> {
     kayak_rt::process::spawn_env((), |r#box: kayak_rt::Inbox<Product_1n_5reply<Int, ICell<Int>>>, ()| {
         let _ = {
-            struct Region_P<'p> { phantom_: std::marker::PhantomData<(&'p (),)> }
-            impl<'p> Default for Region_P<'p> { fn default() -> Self { Region_P { phantom_: std::marker::PhantomData } } }
+            struct Region_P<'p> { place_: kayak_rt::Place, phantom_: std::marker::PhantomData<(&'p (),)> }
+            impl<'p> Default for Region_P<'p> { fn default() -> Self { Region_P { place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }
+            impl<'p> kayak_rt::HasPlace for Region_P<'p> { fn place(&self) -> &kayak_rt::Place { &self.place_ } }
             impl<'p> kayak_rt::Visit for Region_P<'p> { fn visit<'a_>(&'a_ self, _: &mut kayak_rt::Tracer<'a_>) { } }
             fn letrena__p<'p>(p: &'p Region_P<'p>, r#box: Inbox<Product_1n_5reply<Int, ICell<Int>>>) -> () {
                 let serve__knot = knot::<kayak_rt::Proc0<'p, ()>>();
@@ -66,8 +67,9 @@ pub type Job = Product_1f_1x_3out<kayak_rt::Proc1s<'static, Int, Int>, Int, ICel
 pub fn start_worker() -> Addr<Job> {
     kayak_rt::process::spawn_env((), |r#box: kayak_rt::Inbox<Product_1f_1x_3out<kayak_rt::Proc1s<'static, Int, Int>, Int, ICell<Int>>>, ()| {
         let _ = {
-            struct Region_P<'p> { phantom_: std::marker::PhantomData<(&'p (),)> }
-            impl<'p> Default for Region_P<'p> { fn default() -> Self { Region_P { phantom_: std::marker::PhantomData } } }
+            struct Region_P<'p> { place_: kayak_rt::Place, phantom_: std::marker::PhantomData<(&'p (),)> }
+            impl<'p> Default for Region_P<'p> { fn default() -> Self { Region_P { place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }
+            impl<'p> kayak_rt::HasPlace for Region_P<'p> { fn place(&self) -> &kayak_rt::Place { &self.place_ } }
             impl<'p> kayak_rt::Visit for Region_P<'p> { fn visit<'a_>(&'a_ self, _: &mut kayak_rt::Tracer<'a_>) { } }
             fn letrena__p<'p>(p: &'p Region_P<'p>, r#box: Inbox<Product_1f_1x_3out<kayak_rt::Proc1s<'static, Int, Int>, Int, ICell<Int>>>) -> () {
                 let go__knot = knot::<kayak_rt::Proc0<'p, ()>>();
@@ -96,8 +98,9 @@ pub type Summing = Product_4stop_5total<ICell<()>, ICell<Int>>;
 pub fn start_summer(cells: Summing) -> Addr<Int> {
     kayak_rt::process::spawn_env((cells,), |r#box: kayak_rt::Inbox<Int>, (cells,)| {
         let _ = {
-            struct Region_R<'r> { phantom_: std::marker::PhantomData<(&'r (),)> }
-            impl<'r> Default for Region_R<'r> { fn default() -> Self { Region_R { phantom_: std::marker::PhantomData } } }
+            struct Region_R<'r> { place_: kayak_rt::Place, phantom_: std::marker::PhantomData<(&'r (),)> }
+            impl<'r> Default for Region_R<'r> { fn default() -> Self { Region_R { place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }
+            impl<'r> kayak_rt::HasPlace for Region_R<'r> { fn place(&self) -> &kayak_rt::Place { &self.place_ } }
             impl<'r> kayak_rt::Visit for Region_R<'r> { fn visit<'a_>(&'a_ self, _: &mut kayak_rt::Tracer<'a_>) { } }
             fn letrena__r<'r>(r: &'r Region_R<'r>, r#box: Inbox<Int>, cells: Product_4stop_5total<ICell<()>, ICell<Int>>) -> () {
                 let loop__knot = knot::<kayak_rt::Proc1<'r, Int, ()>>();

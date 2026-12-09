@@ -24942,3 +24942,16 @@ region's `Arena<T>` fields, `Holds<T>`, `rcons`, `rnew`).
 - **Test**: `a_region_pair_in_its_place` (was `a_region_arena_owned`: a
   pair in its place's space, an inner region's in another, kept by a
   minor); the full stress suite.
+
+## C779. Step 3b: a region's one place, `HasPlace` (2026-12-09)
+
+Each `letrena`'s region struct a field `place_: kayak_rt::Place` and an
+impl of `kayak_rt::HasPlace` (its place); `rcons`, `rnew` take `R: Holds<T>
++ HasPlace` and make their object in `r.place()` (`Arena::alloc_in`), so a
+region's pairs and cells of every type share one space, as FX-26's place
+is one; a place parameter's bound `Place_P: Visit + HasPlace + Holds<...>`
+(`emit-tops`). `kayak_rt::placing_in(p, f)`, for `placing-in` at a place
+variable (3c). `Place` aligned to a word: a region of no arena was zero
+sized, and is held by its address as a word (`HeapWord::outside`'s
+assertion found it in kc's `Region_P`). The corpus's 20 programs of
+places blessed again (their regions' Rust only).

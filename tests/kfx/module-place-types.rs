@@ -147,7 +147,7 @@ pub mod shapes_in {
     }
 
     #[inline]
-    pub fn add<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p kayak_rt::state::StateObj<ShapesState<'p, Place_P>>, w: i64, h: i64) -> () {
+    pub fn add<'p, Place_P: kayak_rt::Visit + kayak_rt::HasPlace>(p: &'p Place_P, maker_st: &'p kayak_rt::state::StateObj<ShapesState<'p, Place_P>>, w: i64, h: i64) -> () {
         set(maker_st.kept.get(), cons(if i64_eq(w, h) {
             square(w)
         } else {
@@ -165,13 +165,13 @@ pub mod shapes_in {
     }
 
     #[inline]
-    pub fn area<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P, maker_st: &'p kayak_rt::state::StateObj<ShapesState<'p, Place_P>>) -> i64 {
+    pub fn area<'p, Place_P: kayak_rt::Visit + kayak_rt::HasPlace>(p: &'p Place_P, maker_st: &'p kayak_rt::state::StateObj<ShapesState<'p, Place_P>>) -> i64 {
         total_of(get(maker_st.kept.get()))
     }
 
 
 
-    pub fn maker_state<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P) -> &'p kayak_rt::state::StateObj<ShapesState<'p, Place_P>> {
+    pub fn maker_state<'p, Place_P: kayak_rt::Visit + kayak_rt::HasPlace>(p: &'p Place_P) -> &'p kayak_rt::state::StateObj<ShapesState<'p, Place_P>> {
         let maker_st: &'p kayak_rt::state::StateObj<ShapesState<'p, Place_P>> = kayak_rt::state::StateObj::put(ShapesState {
             kept: kayak_rt::state::StateSlot::unset(),
             phantom_: std::marker::PhantomData,
@@ -181,7 +181,7 @@ pub mod shapes_in {
     }
 }
 
-impl<'p, Place_P: kayak_rt::Visit> Shapes<'p, Place_P> {
+impl<'p, Place_P: kayak_rt::Visit + kayak_rt::HasPlace> Shapes<'p, Place_P> {
     pub fn add(self, w: i64, h: i64) -> () {
         shapes_in::add(self.0, self.1, w, h)
     }
@@ -191,14 +191,15 @@ impl<'p, Place_P: kayak_rt::Visit> Shapes<'p, Place_P> {
     }
 }
 
-pub fn shapes_in<'p, Place_P: kayak_rt::Visit>(p: &'p Place_P) -> Shapes<'p, Place_P> {
+pub fn shapes_in<'p, Place_P: kayak_rt::Visit + kayak_rt::HasPlace>(p: &'p Place_P) -> Shapes<'p, Place_P> {
     Shapes(p, shapes_in::maker_state(p))
 }
 
 pub fn main() -> Str {
     {
-        struct Region_A<'a> { phantom_: std::marker::PhantomData<(&'a (),)> }
-        impl<'a> Default for Region_A<'a> { fn default() -> Self { Region_A { phantom_: std::marker::PhantomData } } }
+        struct Region_A<'a> { place_: kayak_rt::Place, phantom_: std::marker::PhantomData<(&'a (),)> }
+        impl<'a> Default for Region_A<'a> { fn default() -> Self { Region_A { place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }
+        impl<'a> kayak_rt::HasPlace for Region_A<'a> { fn place(&self) -> &kayak_rt::Place { &self.place_ } }
         impl<'a> kayak_rt::Visit for Region_A<'a> { fn visit<'a_>(&'a_ self, _: &mut kayak_rt::Tracer<'a_>) { } }
         fn letrena__a<'a>(a: &'a Region_A<'a>) -> Str {
             let x = shapes_in(a);

@@ -7115,14 +7115,17 @@ pub mod emitter {
         let acc = put_nl(n1, put(str_lit!("{"), acc));
         let acc = put(kayak_rt::strings_appended(&[str_lit!("struct "), region, str_lit!("<"), lives_bounded, str_lit!("> {")]), acc);
         let acc = put_held_fields(held, 0i64, acc);
+        let acc = put(str_lit!(" place_: kayak_rt::Place,"), acc);
         let acc = put(kayak_rt::strings_appended(&[str_lit!(" phantom_: std::marker::PhantomData<("), words_of_sep(onto(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), l: Str| {
             kayak_rt::strings_appended(&[str_lit!("&"), l, str_lit!(" ()")])
         })), kayak_rt::heap_cons(life, outer)), tvars), str_lit!(", ")), str_lit!(",)> }")]), acc);
         let acc = put_nl(n1, acc);
         let acc = put(kayak_rt::strings_appended(&[str_lit!("impl<"), lives_bounded, str_lit!("> Default for "), region, str_lit!("<"), lives, str_lit!("> { fn default() -> Self { "), region, str_lit!(" { "), run_together_strings(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), i: i64| {
             kayak_rt::strings_appended(&[str_lit!("a"), i64_to_string(i), str_lit!(": Arena::default(), ")])
-        })), counting(0i64, size(held)))), str_lit!("phantom_: std::marker::PhantomData } } }")]), acc);
+        })), counting(0i64, size(held)))), str_lit!("place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }")]), acc);
         let acc = put_held_impls(held, 0i64, region, lives, lives_bounded, n1, acc);
+        let acc = put_nl(n1, acc);
+        let acc = put(kayak_rt::strings_appended(&[str_lit!("impl<"), lives_bounded, str_lit!("> kayak_rt::HasPlace for "), region, str_lit!("<"), lives, str_lit!("> { fn place(&self) -> &kayak_rt::Place { &self.place_ } }")]), acc);
         let acc = put_nl(n1, acc);
         let acc = put(kayak_rt::strings_appended(&[str_lit!("impl<"), lives_bounded, str_lit!("> kayak_rt::Visit for "), region, str_lit!("<"), lives, if null_p(held) {
             str_lit!("> { fn visit<'a_>(&'a_ self, _: &mut kayak_rt::Tracer<'a_>) { ")

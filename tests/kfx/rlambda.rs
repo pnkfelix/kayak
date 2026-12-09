@@ -10,8 +10,9 @@ use kayak_rt::*;
 
 pub fn adders(n: i64) -> i64 {
     {
-        struct Region_R<'r> { phantom_: std::marker::PhantomData<(&'r (),)> }
-        impl<'r> Default for Region_R<'r> { fn default() -> Self { Region_R { phantom_: std::marker::PhantomData } } }
+        struct Region_R<'r> { place_: kayak_rt::Place, phantom_: std::marker::PhantomData<(&'r (),)> }
+        impl<'r> Default for Region_R<'r> { fn default() -> Self { Region_R { place_: kayak_rt::Place::new(), phantom_: std::marker::PhantomData } } }
+        impl<'r> kayak_rt::HasPlace for Region_R<'r> { fn place(&self) -> &kayak_rt::Place { &self.place_ } }
         impl<'r> kayak_rt::Visit for Region_R<'r> { fn visit<'a_>(&'a_ self, _: &mut kayak_rt::Tracer<'a_>) { } }
         fn letrena__r<'r>(r: &'r Region_R<'r>, n: i64) -> i64 {
             let make__knot = knot::<kayak_rt::Proc2<'r, i64, ListAt<'r, kayak_rt::Proc1<'r, i64, i64>>, ListAt<'r, kayak_rt::Proc1<'r, i64, i64>>>>();
