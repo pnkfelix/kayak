@@ -2,7 +2,7 @@
 ;; Fixpt's expander, a file of a place, loaded by a kc program as kc's
 ;; `kc-instance` loads it (C471), under a `letrena`, an instance its own:
 ;; a file's facts, what each form defines, a macro or a value.
-(define-effect asks (maxeff (read @globals) spin nondet (read @q) (write @q) (alloc @q) (io process) (io fs-read) (io fs-write)
+(define-effect asks (maxeff (read @globals) spin nondet (read @q) (write @q) (alloc @q) (alloc @db) (io process) (io fs-read) (io fs-write)
                             (io stderr) (io exit) (alloc @io) (read @io) (write @io) (io native) (io sys)))
 (define facts (subr (maxeff asks (alloc @w)) (datum) datum)
   (lambda (forms)
