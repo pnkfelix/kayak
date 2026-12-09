@@ -1,0 +1,33 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"constant-place-mutable.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"count : (ref int @db) ! (alloc @db)",
+"cells : (arrayof int @db) ! (alloc @db)",
+"name : (stringof @db) ! (alloc @db)",
+"bump! : (subr (maxeff (read @db) (read @globals) (write @db) spin) (int) unit) ! pure",
+"#u : unit ! (maxeff (read @db) (read @globals) (write @db) spin)",
+"#u : unit ! (maxeff (read @db) (read @globals) (write @db) spin)",
+"(2 3 4 3) : (listof int acyclic) ! (maxeff (read @db) (read (globals cells count name)))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@81b5063822f5a97b61ea215f5087344a80a948bd"
+]
+}
+]
+}

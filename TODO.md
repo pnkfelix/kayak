@@ -3003,6 +3003,33 @@ rest, counted so (`run-fixpt-programs`, 102), and kc has none of it:
     a word at a time (`eqtable.rs`): the runtime of keys by value above.
   - A placed monitored process's failure relayed (4372677f): carried by
     K8 step 3.6 (C657), a relay something to wait for.
+- **Since the pin moved to Fixpt 81b50638 (C763)**, carried: tier 1's
+  `%fx26-heap-place` (`#f`, the heap's handle). Not carried, as placed
+  data above is not:
+  - **A region constant's place** (b3d189d8; our request,
+    `docs/requests/fixpt-constant-places.md`): `(place-of @c)`, a
+    `(place @c)`, the heap's at run time; `(placing-in @c e)`; a constant
+    is a place wherever one may stand (`rcons`, `rnew`, `rmake-*`,
+    `rlambda`, a `(p place)` binder, `letfreeze`); frozen data there is the
+    heap's `acyclic`, mutable data at `@c`; `rcons` told `acyclic` makes a
+    frozen pair. A place binder nothing solves defaults to the heap
+    (`default_regions`, `k-default-places`). Not done in Fixpt: declared
+    constants (our question 4); a never-ended reap per constant (the
+    user: "heap dumping is probably more important"). For kayak: once
+    KFX has placed data, a space per constant in kayak-heap (allocated
+    into directly, its own remembered set; for kc's db, `@db`).
+  - **`cons` placed** (81b50638): `placing-in` builds a plain `cons` in its
+    place where the pair's type is the place's (`k-placed-pair`), as
+    `%region-cons`; `regions/data-not-data.fx` now refuses list's pairs.
+  - The 5 new programs (`run/constant-place*.fx`, `run/placing-in-pair*.fx`,
+    `regions/place-of-variable.fx`) refused by the engine's checker.
+  - **KFX's `form-keyword?` behind Fixpt's `top.rs` `KEYWORDS`** (found
+    in C763): 51 of Fixpt's keywords missing (`placing-in`, `place-of`,
+    `letregion`, `letfreeze`, `typecase`, `spawn`, `tupleof`, …). Fixpt
+    parses a keyword as its form even where a program binds the name, so
+    KFX accepts programs Fixpt refuses (KFX ⊂ FX-26): C763's fixpoint
+    failed on KFX's own local `place-of`. `top.rs` has no stamp, so drift
+    does not see it; bring the list level and stamp it.
 - **Since the pin moved to Fixpt 5a102d2d (C762)**, carried: `mmap-file`'s
   `(full unit)` arm (7e76ca11; kayak-rt never full, its own large
   objects); the generative types `socket` and `listener` (49c24454), as

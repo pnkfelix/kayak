@@ -659,6 +659,7 @@
 (primitive "%fx26-mapping-store-commit!" 4 4 fixpt)
 (primitive "%fx26-mapping-store-publish!" 4 4 fixpt)
 (primitive "%region-make-frozen" 2 -1 fixpt)
+(primitive "%fx26-heap-place" 0 0 fixpt)
 (primitive "%fx26-syscall" 3 9 kayak)
 (primitive "%kayak-stage-run" 5 5 kayak)
 (primitive "%kayak-reify" 3 3 kayak)

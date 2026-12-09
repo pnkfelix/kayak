@@ -6,7 +6,7 @@
  takes, at least and at most; Fixpt's own numbers, later, with the
  layout. What tier 1 does not do yet as Fixpt does is marked `(C122)`,
  and counted as not yet, never as an answer.
- fixpt-source: crates/fixpt-runtime/src/prim.rs@5a102d2"
+ fixpt-source: crates/fixpt-runtime/src/prim.rs@81b5063"
 
 "Each primitive: its name, how many arguments it takes, at least and at
  most (-1: any), and its operation."
@@ -304,6 +304,9 @@
 (define o-bytes-bytevector i64 264)
 (define o-bytes-int-ref i64 265)
 (define o-bytes-int-ref-at i64 271)
+"A region constant's place, `(place-of @c)`: the heap's, `#f` (Fixpt's
+ 81b50638)."
+(define o-heap-place i64 272)
 (define o-fixed i64 1000)
 (define o-f64 i64 1200)
 (define o-f32-ops i64 1300)
@@ -392,7 +395,7 @@
          (pdef "string->list" 1 1 o-string-list) (pdef "symbol->string" 1 1 o-symbol-string)
          (pdef "%fx26-syscall-require" 3 3 o-syscall-require) (pdef "%fx26-syscall-available?" 2 2 o-syscall-available)
          (pdef "%fx26-syscall" 3 9 o-syscall)
-         (pdef "%fx26-seal-code" 1 1 o-seal-code) (pdef "%fx26-native-procedure" 1 1 o-native-procedure) (pdef "%reap-enter" 0 0 o-reap-enter) (pdef "%region-new" 2 2 o-region-new)
+         (pdef "%fx26-seal-code" 1 1 o-seal-code) (pdef "%fx26-native-procedure" 1 1 o-native-procedure) (pdef "%reap-enter" 0 0 o-reap-enter) (pdef "%region-new" 2 2 o-region-new) (pdef "%fx26-heap-place" 0 0 o-heap-place)
          (pdef "%region-make-array" 3 3 o-region-make-array) (pdef "%region-make-bloblet" 2 -1 o-region-make-bloblet)
          (pdef "%region-closure" 2 -1 o-region-closure) (pdef "%fx26-vlambda" 1 1 o-vlambda) (pdef "%fx26-make-icell" 0 0 o-make-icell)
          (pdef "%region-make-icell" 1 1 o-region-make-icell) (pdef "%fx26-icell-get" 1 1 o-icell-get)
@@ -2127,6 +2130,7 @@
         ((or (i64= op o-region-enter) (i64= op o-reap-enter))
          (begin (set regions (i64+ (get regions) 1)) (fix (get regions))))
         ((i64= op o-region-exit) b)
+        ((i64= op o-heap-place) v-false)
         ((i64= op o-region-cons) (cons! b c))
         ((i64= op o-make-frozen)
          (cond ((not (is-fixnum? a)) (expected! machine-word))

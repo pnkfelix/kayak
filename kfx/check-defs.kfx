@@ -1328,7 +1328,7 @@
       (cond ((and (or (head-is? f "proj") (head-is? f "the")) (i64> (size (items f)) 1))
              (operator-of (if (head-is? f "the") (third (items f)) (second (items f)))))
             (else (tagcase f (sym (n p2 q) n) (else other ""))))))
-  (place-of (subr kfx (cv sexp) strings)
+  (proof-place (subr kfx (cv sexp) strings)
     (lambda (v e)
       "The place `e` names: a variable then the labels extracted, a list; or
        none, the empty list."
@@ -1337,7 +1337,7 @@
           (sym (n f p) (the strings (list n)))
           (else other
             (if (and (head-is? x "extract") (i64= (size (items x)) 3))
-                (let ((inner (place-of v (second (items x)))))
+                (let ((inner (proof-place v (second (items x)))))
                   (if (null? inner) nil (onto inner (list (label-of (third (items x)))))))
                 nil)))))))
 
@@ -1371,11 +1371,11 @@
           (let ((no (lambda ((why string)) (refuse v (string-append "this does not prove " (string-append want (string-append ": " why))))))
                 (x (lemma-stripped v e)))
             (cond
-              ((strings=? (place-of v x) at) #u)
+              ((strings=? (proof-place v x) at) #u)
               ((head-is? x "tagcase")
                (let* ((xs (cdr (items x)))
                       (view (generative-rep v t)))
-                 (if (not (strings=? (place-of v (car xs)) at))
+                 (if (not (strings=? (proof-place v (car xs)) at))
                      (no "a proof takes apart only what was given here")
                      (tagcase view
                        (ty-shape (q ls ts)
@@ -1407,13 +1407,13 @@
                (let* ((f (operator-of (car (items x)))) (args (cdr (items x))))
                  (cond ((string=? f "") (no "a proof may call only its hypotheses, itself, or another proof"))
                        ((string-member? f hyps)
-                        (if (and (i64= (size args) 1) (strings=? (place-of v (car args)) at)) #u
+                        (if (and (i64= (size args) 1) (strings=? (proof-place v (car args)) at)) #u
                             (no "a hypothesis applies only to what was given here")))
                        ((and (not (string=? f me)) (null? (scope-bind (string-append "%lemma " f) v)))
                         (no "a proof may call only its hypotheses, itself, or another proof"))
                        ((and (string=? f me) (not guarded)) (no "it uses itself before rebuilding anything, which proves nothing"))
                        ((null? args) (no "a proof applies to something"))
-                       ((not (strings=? (place-of v (last args)) at)) (no "a proof applies only to what was given here"))
+                       ((not (strings=? (proof-place v (last args)) at)) (no "a proof applies only to what was given here"))
                        (else (begin (map (lambda ((c sexp)) (proof-coercion v c guarded p)) (but-last-sexps args)) #u)))))
               (else (no "a proof may only take apart and rebuild what it was given"))))))))
   (proof-arm (subr kfx (cv sexps string strings tys strings proof) unit)
@@ -3606,7 +3606,7 @@
  `with`, `m::name` or `import`; `(m T #:unqualified)`, or for now `(m T)`,
  included, hidden. The mark's spelling before keywords, the symbol
  `qualified`, refused in Fixpt's words; any other mark refused too.
- fixpt-source: crates/fixpt-fx26/src/parser-forms.fx@5a102d2"
+ fixpt-source: crates/fixpt-fx26/src/parser-forms.fx@81b5063"
 (define old-qualified-said string
   "a module parameter's mark is a keyword now: `#:qualified`, its names reached by `m::name`, `with` or `import`; or `#:unqualified`, its names the file's own, as a parameter with no mark's are for now")
 

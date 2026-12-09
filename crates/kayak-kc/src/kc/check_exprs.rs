@@ -9660,7 +9660,7 @@ pub mod expressions {
                 if sym_is_p(second(ys), str_lit!("heap")) {
                     nil::<kayak_rt::data::DataAt<'static, Ty>>()
                 } else {
-                    the::<Tys>(kayak_rt::heap_cons(place_of(v, s, second(ys)), kayak_rt::nil()))
+                    the::<Tys>(kayak_rt::heap_cons(place_region_of(v, s, second(ys)), kayak_rt::nil()))
                 }
             } else {
                 let other = tagcase_;
@@ -9855,7 +9855,7 @@ pub mod expressions {
     }
 
     /// The region of the place `e` names, given to an allocator.
-    pub fn place_of(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data::DataAt<'static, St>, e: kayak_rt::data::DataAt<'static, Sexp>) -> kayak_rt::data::DataAt<'static, Ty> {
+    pub fn place_region_of(v: kayak_rt::data::DataAt<'static, Cv>, s: kayak_rt::data::DataAt<'static, St>, e: kayak_rt::data::DataAt<'static, Sexp>) -> kayak_rt::data::DataAt<'static, Ty> {
         let found = {
             let tagcase_ = e;
             if Sexp::__is_Sym(tagcase_) {
@@ -10019,7 +10019,7 @@ pub mod expressions {
             // `(rmake-icell p)`: an I-cell in a region within place `p` (Fixpt's
             // `(poly ((p place) (r region p)) ...)`; C187); FX-26's, as KFX's
             // I-cells are made by `make-icell` alone.
-            let r = place_of(v, s, car(args));
+            let r = place_region_of(v, s, car(args));
             let tagcase_ = fresh(s);
             if Res::__is_Res(tagcase_) {
                 let (m, es0, s,) = Res::__Res(tagcase_);
@@ -10036,7 +10036,7 @@ pub mod expressions {
             // `(rmake-string p n c)`: `n` of `c`, a string in a region within place
             // `p` (C285; Fixpt's `(poly ((p place) (r region p)) ...)`), the
             // place's own if nothing says which.
-            let r = place_of(v, s, car(args));
+            let r = place_region_of(v, s, car(args));
             let at = region_within(v, s, r, expected);
             let made = ty_data(str_lit!("%stringof"), kayak_rt::heap_cons(at, kayak_rt::nil()));
             let s = if null_p(expected) {
@@ -10064,7 +10064,7 @@ pub mod expressions {
         } else if string_eq_p(h, str_lit!("rmake-array")) {
             // `(rmake-array p n x)`: an array of `n` of `x`, in a region within
             // place `p` (Fixpt's `(poly ((p place) (r region p)) ...)`).
-            let r = place_of(v, s, car(args));
+            let r = place_region_of(v, s, car(args));
             let tagcase_ = fresh(s);
             if Res::__is_Res(tagcase_) {
                 let (m, es0, s,) = Res::__Res(tagcase_);
@@ -10082,7 +10082,7 @@ pub mod expressions {
                 } else { kayak_rt::data::no_variant() }
             } else { kayak_rt::data::no_variant() }
         } else {
-            let r = place_of(v, s, car(args));
+            let r = place_region_of(v, s, car(args));
             let tagcase_ = fresh(s);
             if Res::__is_Res(tagcase_) {
                 let (m, es0, s,) = Res::__Res(tagcase_);
@@ -10187,7 +10187,7 @@ pub mod expressions {
                     match refuse(v, kayak_rt::strings_appended(&[str_lit!("a bloblet made where a "), show_ty(s, want), str_lit!(" is expected, or not of its fields")])) {}
                 } else {
                     let s = if placed {
-                        fits(v, s, place_of(v, s, car(xs)), car(args))
+                        fits(v, s, place_region_of(v, s, car(xs)), car(args))
                     } else {
                         s
                     };
@@ -10226,7 +10226,7 @@ pub mod expressions {
                         if Mres::__is_Mres(tagcase_) {
                             let (v2, tys, es, s,) = Mres::__Mres(tagcase_);
                             let tagcase_ = if placed {
-                                res(place_of(v, s, car(xs)), nil::<Str>(), s)
+                                res(place_region_of(v, s, car(xs)), nil::<Str>(), s)
                             } else {
                                 let tagcase_ = fresh(s);
                                 if Res::__is_Res(tagcase_) {
@@ -11053,7 +11053,7 @@ pub mod expressions {
         if i64_lt(size(xs), 3i64) {
             match refuse(v, str_lit!("(rlambda r params body ...)")) {}
         } else {
-            let r = place_of(v, s, car(xs));
+            let r = place_region_of(v, s, car(xs));
             let read = string_append(str_lit!("read:"), region_string(s, r));
             let lam = lst(kayak_rt::heap_cons(sym(str_lit!("lambda"), str_lit!(""), 0i64), cdr(xs)), datum_file(e), 0i64, datum_pos(e));
             let tagcase_ = if (not(null_p(expected)) && proc_type_p(s, car(expected))) {

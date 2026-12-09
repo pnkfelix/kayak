@@ -13,38 +13,38 @@
  one host's asker's effect (C449, `ASKS`), which answers a
  procedural macro's transformer's request: expander.fx the
  engine's, expander-kc.fx kc's.
- fixpt-source: crates/fixpt-fx26/src/eager-reader-types.fx@5a102d2
- fixpt-source: crates/fixpt-fx26/src/syn.fx@5a102d2
- fixpt-source: crates/fixpt-fx26/src/parser-types.fx@5a102d2
- fixpt-source: crates/fixpt-fx26/src/parser-loads.fx@5a102d2
- fixpt-source: crates/fixpt-fx26/src/parser.fx@5a102d2
- fixpt-source: crates/fixpt-fx26/src/macros-kernel.fx@5a102d2
- fixpt-source: crates/fixpt-fx26/src/macros-syntax.fx@5a102d2
- fixpt-source: crates/fixpt-fx26/src/macros-types.fx@5a102d2
- fixpt-source: crates/fixpt-fx26/src/macros-env-types.fx@5a102d2
- fixpt-source: crates/fixpt-fx26/src/macros-env-indexed.fx@5a102d2
- fixpt-source: crates/fixpt-fx26/src/macros-nodes.fx@5a102d2
- fixpt-source: crates/fixpt-fx26/src/macros-align.fx@5a102d2
- fixpt-source: crates/fixpt-fx26/src/macros-scopes.fx@5a102d2
- fixpt-source: crates/fixpt-fx26/src/macros-match.fx@5a102d2
- fixpt-source: crates/fixpt-fx26/src/macros-exports.fx@5a102d2
- fixpt-source: crates/fixpt-fx26/src/macros-facts.fx@5a102d2
- fixpt-source: crates/fixpt-fx26/src/macros-files.fx@5a102d2
- fixpt-source: crates/fixpt-fx26/src/macros-infer.fx@5a102d2
- fixpt-source: crates/fixpt-fx26/src/macros-show.fx@5a102d2
- fixpt-source: crates/fixpt-fx26/src/macros-shown.fx@5a102d2
- fixpt-source: crates/fixpt-fx26/src/macros-solve.fx@5a102d2
- fixpt-source: crates/fixpt-fx26/src/macros-fresh.fx@5a102d2
- fixpt-source: crates/fixpt-fx26/src/macros-contracts.fx@5a102d2
- fixpt-source: crates/fixpt-fx26/src/macros-written.fx@5a102d2
- fixpt-source: crates/fixpt-fx26/src/macros-procedural.fx@5a102d2
- fixpt-source: crates/fixpt-fx26/src/macros.fx@5a102d2
- fixpt-source: crates/fixpt-fx26/src/macros-templates.fx@5a102d2
- fixpt-source: crates/fixpt-fx26/src/macros-imports.fx@5a102d2
- fixpt-source: crates/fixpt-fx26/src/macros-walk.fx@5a102d2
- fixpt-source: crates/fixpt-fx26/src/macros-tree.fx@5a102d2
- fixpt-source: crates/fixpt-fx26/src/macros-shaper.fx@5a102d2
- fixpt-source: crates/fixpt-fx26/src/macros-shapes.fx@5a102d2"
+ fixpt-source: crates/fixpt-fx26/src/eager-reader-types.fx@81b5063
+ fixpt-source: crates/fixpt-fx26/src/syn.fx@81b5063
+ fixpt-source: crates/fixpt-fx26/src/parser-types.fx@81b5063
+ fixpt-source: crates/fixpt-fx26/src/parser-loads.fx@81b5063
+ fixpt-source: crates/fixpt-fx26/src/parser.fx@81b5063
+ fixpt-source: crates/fixpt-fx26/src/macros-kernel.fx@81b5063
+ fixpt-source: crates/fixpt-fx26/src/macros-syntax.fx@81b5063
+ fixpt-source: crates/fixpt-fx26/src/macros-types.fx@81b5063
+ fixpt-source: crates/fixpt-fx26/src/macros-env-types.fx@81b5063
+ fixpt-source: crates/fixpt-fx26/src/macros-env-indexed.fx@81b5063
+ fixpt-source: crates/fixpt-fx26/src/macros-nodes.fx@81b5063
+ fixpt-source: crates/fixpt-fx26/src/macros-align.fx@81b5063
+ fixpt-source: crates/fixpt-fx26/src/macros-scopes.fx@81b5063
+ fixpt-source: crates/fixpt-fx26/src/macros-match.fx@81b5063
+ fixpt-source: crates/fixpt-fx26/src/macros-exports.fx@81b5063
+ fixpt-source: crates/fixpt-fx26/src/macros-facts.fx@81b5063
+ fixpt-source: crates/fixpt-fx26/src/macros-files.fx@81b5063
+ fixpt-source: crates/fixpt-fx26/src/macros-infer.fx@81b5063
+ fixpt-source: crates/fixpt-fx26/src/macros-show.fx@81b5063
+ fixpt-source: crates/fixpt-fx26/src/macros-shown.fx@81b5063
+ fixpt-source: crates/fixpt-fx26/src/macros-solve.fx@81b5063
+ fixpt-source: crates/fixpt-fx26/src/macros-fresh.fx@81b5063
+ fixpt-source: crates/fixpt-fx26/src/macros-contracts.fx@81b5063
+ fixpt-source: crates/fixpt-fx26/src/macros-written.fx@81b5063
+ fixpt-source: crates/fixpt-fx26/src/macros-procedural.fx@81b5063
+ fixpt-source: crates/fixpt-fx26/src/macros.fx@81b5063
+ fixpt-source: crates/fixpt-fx26/src/macros-templates.fx@81b5063
+ fixpt-source: crates/fixpt-fx26/src/macros-imports.fx@81b5063
+ fixpt-source: crates/fixpt-fx26/src/macros-walk.fx@81b5063
+ fixpt-source: crates/fixpt-fx26/src/macros-tree.fx@81b5063
+ fixpt-source: crates/fixpt-fx26/src/macros-shaper.fx@81b5063
+ fixpt-source: crates/fixpt-fx26/src/macros-shapes.fx@81b5063"
 (include (load-module "expander-types.fx"))
 
 "macros-shim.kfx: what Fixpt's expander, made KFX (fx26/macros/,
@@ -617,6 +617,7 @@
     (form mapping-store-commit! (desc desc expr expr expr))
     (form mapping-update! (expr expr expr expr))
     (form placing-in (expr expr))
+    (form place-of (desc))
     (form session-commit! (expr expr expr))
     (form syscall-available? (data))
     (form send (expr expr))
@@ -698,12 +699,12 @@
     load-module import define-datatype make-bloblet bloblet-ref bloblet-set! bloblet-freeze
     bloblet-byte bloblet-set-byte! bloblet-bytes rmake-bloblet dlambda => blobref-at blobref+
     blobref-owner blobref-offset blobref-get blobref-set! blobref-index blobref-length
-    blobref-variant! placing-in vlambda stage session-check session-commit! typecase reify-type
-    reify-effect reify-region confirm-length confirm-nat convention extend load-input quasiquote
-    letregion letfreeze spawn spawn-monitored send receive self par race attempt attempt-within
-    pselect icell-get icell-put! acyclic identity-of eqv? mapping-update! data->bytes bytes->data
-    mapping->file mmap-mapping-file mmap-mapping-store mapping-store-add! mapping-store-merge!
-    mapping-store-commit!)))
+    blobref-variant! placing-in place-of vlambda stage session-check session-commit! typecase
+    reify-type reify-effect reify-region confirm-length confirm-nat convention extend load-input
+    quasiquote letregion letfreeze spawn spawn-monitored send receive self par race attempt
+    attempt-within pselect icell-get icell-put! acyclic identity-of eqv? mapping-update!
+    data->bytes bytes->data mapping->file mmap-mapping-file mmap-mapping-store mapping-store-add!
+    mapping-store-merge! mapping-store-commit!)))
 ;; The words of descriptions (`typed-macros.md`, "Decided: a template's free
 ;; description names, one qualified name each"), which a template's
 ;; descriptions write as they are, not the top level's: the heads of the

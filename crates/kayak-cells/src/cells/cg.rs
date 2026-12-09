@@ -23,11 +23,11 @@ use super::*;
 // twin, the `regs-*.kfx` files' (C248), from the twins noted here
 // (`cg-twins`); the form loop and the listing in `cg-top.kfx`, after them.
 // fixpt-source: crates/fixpt-fx26/src/compile.fx@b7396c3
-// fixpt-source: crates/fixpt-fx26/src/compile-exps.fx@5a102d2
+// fixpt-source: crates/fixpt-fx26/src/compile-exps.fx@81b5063
 // fixpt-source: crates/fixpt-fx26/src/compile-state.fx@4372677
 // fixpt-source: crates/fixpt-fx26/src/compile-lift.fx@3d3fb59
 // fixpt-source: crates/fixpt-fx26/src/compile-programs.fx@b7396c3
-// fixpt-source: crates/fixpt-fx26/src/parser-exps.fx@5a102d2
+// fixpt-source: crates/fixpt-fx26/src/parser-exps.fx@81b5063
 // fixpt-source: crates/fixpt-fx26/src/parser.fx@5a102d2
 
 // The generator's data lives at `@g`.
@@ -843,6 +843,9 @@ pub mod made__load__1__cg {
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("parse-nat")) => {
                         str_lit!("%fx26-parse-nat")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("%place-of")) => {
+                        str_lit!("%fx26-heap-place")
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("icell-get")) => {
                         str_lit!("%fx26-icell-get")

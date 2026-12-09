@@ -24430,3 +24430,34 @@ from the clone's GitHub `origin`.
   C669 and every verdict compared with it (the variadic-300 `add` bisected
   this morning: 18 bodies to 40 over C719-C739, the forms' check's). C761's
   rows (its `--all` check) recorded under it here, by `kc-bench.py --tag`.
+
+## C763. The pin moved to Fixpt 81b5063: a region constant's place, cons placed (2026-12-08)
+
+The user: "Pull updated Fixpt from github". 5a102d2d to 81b50638, 2
+commits, from the clone's GitHub `origin`.
+- **b3d189d8 is our request** (`docs/requests/fixpt-constant-places.md`,
+  drafted this afternoon, sent by the user): `(place-of @c)`, a region
+  constant's place, the heap's at run time, and `(placing-in @c e)`.
+  Fixpt answered the request's questions: `place-of`; frozen data there
+  the heap's `acyclic`; `rcons` told `acyclic` frozen as it is made;
+  constants not declared. The request's status says so.
+- **81b50638**: `placing-in` places a plain `cons` where the pair's type is
+  the place's.
+- **Carried**: tier 1's `%fx26-heap-place` (`cells/cprims.kfx`, op 272,
+  `#f`), the one runtime change, and `built-in.py`'s `%place-of` mapping
+  to it. **Not carried** (TODO §65): both features, as placed data before
+  them (C762) is not; KFX's and the engine's checkers refuse them.
+- **Ports**: every ported source stamped at the pin (the changed
+  `check.rs`, `parser-forms.fx`, `parser-exps.fx`, `compile-exps.fx`,
+  `macros-kernel.fx`, `prim.rs`: the features above, not the parts kayak
+  ports). `macros-port.py`, `built-in.py`, `fx26-tests.py` (5 new
+  programs), gen (`lang-items` agree).
+- **Tests**: pre-check passed (the engine beyond KFX 503 agree, as before;
+  125 refused). Corpus re-blessed, kfx-corpus passed. kc-parity blessed
+  (1510, 569 alike): the 5 new programs both refused.
+- **`place-of` is Fixpt's keyword now** (`top.rs` `KEYWORDS`), parsed as
+  its form even where bound: the first `--all` check's fixpoint failed,
+  Fixpt refusing `kfx.fx` at KFX's own `(place-of v x)`. Three local
+  helpers renamed: `check-defs.kfx`'s `proof-place`, `check-exprs.kfx`'s
+  `place-region-of`, kc's `kx-place-named` (`expand.kfx`). KFX's
+  `form-keyword?`, which mirrors `KEYWORDS`, lacks 51 of them; TODO §65.

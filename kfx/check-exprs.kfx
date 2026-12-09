@@ -4507,7 +4507,7 @@
                  ;; Into a place but the heap (C206): `r` a region within it,
                  ;; frozen into it, `(acyclic p)` or `(const p)`.
                  (place (tagcase (car xs)
-                          (lst (ys f l p) (if (sym-is? (second ys) "heap") nil (the tys (list (place-of v s (second ys))))))
+                          (lst (ys f l p) (if (sym-is? (second ys) "heap") nil (the tys (list (place-region-of v s (second ys))))))
                           (else other nil)))
                  (s (if (null? place) s (kfx-restricted v s "a letfreeze into a place but the heap, FX-26's, which KFX has not yet (C206)"))))
             (let ((name (string-append "'" r)))
@@ -4594,7 +4594,7 @@
           "Whether `t` is a place's type."
           (tagcase (walk s t) (ty-data (d args) (string=? d "%place")) (else other #f))))
 
-      (place-of (subr kfx (cv st sexp) ty)
+      (place-region-of (subr kfx (cv st sexp) ty)
         (lambda (v s e)
           "The region of the place `e` names, given to an allocator."
           (let ((found (tagcase e (sym (n f p) (scope-bind n v)) (else other nil))))
@@ -4667,7 +4667,7 @@
                  "`(rmake-icell p)`: an I-cell in a region within place `p` (Fixpt's
                   `(poly ((p place) (r region p)) ...)`; C187); FX-26's, as KFX's
                   I-cells are made by `make-icell` alone."
-                 (let ((r (place-of v s (car args))))
+                 (let ((r (place-region-of v s (car args))))
                    (tagcase (fresh s)
                      (res (m es0 s)
                        (let* ((at (region-within v s r expected))
@@ -4679,7 +4679,7 @@
                  "`(rmake-string p n c)`: `n` of `c`, a string in a region within place
                   `p` (C285; Fixpt's `(poly ((p place) (r region p)) ...)`), the
                   place's own if nothing says which."
-                 (let* ((r (place-of v s (car args)))
+                 (let* ((r (place-region-of v s (car args)))
                         (at (region-within v s r expected))
                         (made (ty-data "%stringof" (list at)))
                         (s (if (null? expected) s (fits v s made (car expected)))))
@@ -4693,7 +4693,7 @@
                 ((string=? h "rmake-array")
                  "`(rmake-array p n x)`: an array of `n` of `x`, in a region within
                   place `p` (Fixpt's `(poly ((p place) (r region p)) ...)`)."
-                 (let ((r (place-of v s (car args))))
+                 (let ((r (place-region-of v s (car args))))
                    (tagcase (fresh s)
                      (res (m es0 s)
                        (let* ((at (region-within v s r expected))
@@ -4703,7 +4703,7 @@
                            (res (u es s)
                              (res made (effs-union (list (string-append "alloc:" (region-string s r)) (string-append "alloc:" (region-string s at))) es) s))))))))
                 (else
-                 (let ((r (place-of v s (car args))))
+                 (let ((r (place-region-of v s (car args))))
                    (tagcase (fresh s)
                      (res (m es0 s)
                        (let* ((frozen (if (string=? h "rcons") (frozen-in-place v s r expected) (ty-unit)))
@@ -4747,7 +4747,7 @@
                    (ty-data (d args)
                      (if (or (not (string=? d "%bloblet")) (null? rest) (not (i64= (size (cdr rest)) (size (cdr args)))))
                          (refuse v (string-append "a bloblet made where a " (string-append (show-ty s want) " is expected, or not of its fields")))
-                         (let* ((s (if placed (fits v s (place-of v s (car xs)) (car args)) s))
+                         (let* ((s (if placed (fits v s (place-region-of v s (car xs)) (car args)) s))
                                 (s (if placed (note-types s (cv-file v) (cv-pos v) (string-append "rheld-blob@" (region-string s (car args))) (list want)) s)))
                            (tagcase (call-args v s rest (cons (ty-int) (cdr args)) nil)
                              (res (u es s)
@@ -4765,7 +4765,7 @@
                              (tagcase (synth-fields v s (cdr rest) nil bes)
                                (mres (v2 tys es s)
                                  (tagcase (if placed
-                                              (res (place-of v s (car xs)) nil s)
+                                              (res (place-region-of v s (car xs)) nil s)
                                               ;; A new constant region, as Fixpt's
                                               ;; `fresh_region_named`: masked where nothing names it.
                                               (tagcase (fresh s)
@@ -5196,7 +5196,7 @@
            as anything wants it: where its memory is is all that differs."
           (if (i64< (size xs) 3)
               (refuse v "(rlambda r params body ...)")
-              (let* ((r (place-of v s (car xs)))
+              (let* ((r (place-region-of v s (car xs)))
                      (read (string-append "read:" (region-string s r)))
                      (lam (lst (cons (sym "lambda" "" 0) (cdr xs)) (datum-file e) 0 (datum-pos e))))
                 (tagcase (if (and (not (null? expected)) (proc-type? s (car expected)))

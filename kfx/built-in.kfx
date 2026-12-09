@@ -1,6 +1,6 @@
 "built-in.kfx: the modules Fixpt builds in that KFX has (C107), each
  loaded by its name, `(load-module \"fx26:NAME\")`, its text Fixpt's at
- 5a102d2. Written by scripts/built-in.py: edit that, not this."
+ 81b5063. Written by scripts/built-in.py: edit that, not this."
 
 (define built-in-0 string
   ";; Conditions, design B (`docs/research/conditions.md`, `TODO.md` §89): a
@@ -2480,6 +2480,7 @@
          ((\"string<=?\") \"%fx26-string<=?\")
          ((\"string>=?\") \"%fx26-string>=?\")
          ((\"parse-nat\") \"%fx26-parse-nat\")
+         ((\"%place-of\") \"%fx26-heap-place\")
          ((\"icell-get\") \"%fx26-icell-get\")
          ((\"make-word\") \"%make-word\")
          ((\"tword-int\") \"%tword-int\")

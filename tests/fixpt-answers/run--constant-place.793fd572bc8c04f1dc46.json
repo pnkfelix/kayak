@@ -1,0 +1,33 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"constant-place.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"icons : (poly ((r place)) (subr (alloc r) ((place r) int (mu %3 (sumof (#:nil (productof)) (#:cons (productof (#:head int) (#:tail %3) #:at (acyclic r))) #:at (acyclic r)))) (mu %3 (sumof (#:nil (productof)) (#:cons (productof (#:head int) (#:tail %3) #:at (acyclic r))) #:at (acyclic r))))) ! pure",
+"build : (poly ((r place)) (subr (maxeff (read @globals) (alloc r) spin) ((place r) int (mu %3 (sumof (#:nil (productof)) (#:cons (productof (#:head int) (#:tail %3) #:at (acyclic r))) #:at (acyclic r)))) (mu %3 (sumof (#:nil (productof)) (#:cons (productof (#:head int) (#:tail %3) #:at (acyclic r))) #:at (acyclic r))))) ! pure",
+"add-up : (poly ((r place)) (subr (maxeff (read (acyclic r)) (read @globals) spin) ((mu %3 (sumof (#:nil (productof)) (#:cons (productof (#:head int) (#:tail %3) #:at (acyclic r))) #:at (acyclic r)))) int)) ! pure",
+"kept : (mu %1 (sumof (#:nil (productof)) (#:cons (productof (#:head int) (#:tail %1))))) ! (maxeff (read @globals) spin)",
+"in-arena : (subr (maxeff (read @globals) spin) () int) ! pure",
+"frozen : (listof int acyclic) ! pure",
+"(55 115 2 62) : (listof int acyclic) ! (maxeff (read @globals) spin)",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@81b5063822f5a97b61ea215f5087344a80a948bd"
+]
+}
+]
+}

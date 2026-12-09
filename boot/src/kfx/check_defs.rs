@@ -1993,7 +1993,7 @@ pub fn operator_of(mut f: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
 
 /// The place `e` names: a variable then the labels extracted, a list; or
 /// none, the empty list.
-pub fn place_of(v: kayak_rt::data::DataAt<'static, Cv>, e: kayak_rt::data::DataAt<'static, Sexp>) -> Strings {
+pub fn proof_place(v: kayak_rt::data::DataAt<'static, Cv>, e: kayak_rt::data::DataAt<'static, Sexp>) -> Strings {
     let x = lemma_stripped(v, e);
     let tagcase_ = x;
     if Sexp::__is_Sym(tagcase_) {
@@ -2002,7 +2002,7 @@ pub fn place_of(v: kayak_rt::data::DataAt<'static, Cv>, e: kayak_rt::data::DataA
     } else {
         let other = tagcase_;
         if (head_is_p(x, str_lit!("extract")) && i64_eq(size(items(x)), 3i64)) {
-            let inner = place_of(v, second(items(x)));
+            let inner = proof_place(v, second(items(x)));
             if null_p(inner) {
                 nil::<Str>()
             } else {
@@ -2061,12 +2061,12 @@ pub fn proof_rebuilt(v: kayak_rt::data::DataAt<'static, Cv>, e: kayak_rt::data::
         let (no, x) = (kayak_rt::closure1s((v, want,), |(v, want,), why: Str| {
             match refuse(v, kayak_rt::strings_appended(&[str_lit!("this does not prove "), want, str_lit!(": "), why])) {}
         }), lemma_stripped(v, e));
-        if strings_eq_p(place_of(v, x), at) {
+        if strings_eq_p(proof_place(v, x), at) {
             ()
         } else if head_is_p(x, str_lit!("tagcase")) {
             let xs = cdr(items(x));
             let view = generative_rep(v, t);
-            if not(strings_eq_p(place_of(v, car(xs)), at)) {
+            if not(strings_eq_p(proof_place(v, car(xs)), at)) {
                 match no.call(str_lit!("a proof takes apart only what was given here")) {}
             } else {
                 let tagcase_ = view;
@@ -2130,7 +2130,7 @@ pub fn proof_rebuilt(v: kayak_rt::data::DataAt<'static, Cv>, e: kayak_rt::data::
             if string_eq_p(f, str_lit!("")) {
                 match no.call(str_lit!("a proof may call only its hypotheses, itself, or another proof")) {}
             } else if string_member_p(f, hyps) {
-                if (i64_eq(size(args), 1i64) && strings_eq_p(place_of(v, car(args)), at)) {
+                if (i64_eq(size(args), 1i64) && strings_eq_p(proof_place(v, car(args)), at)) {
                     ()
                 } else {
                     match no.call(str_lit!("a hypothesis applies only to what was given here")) {}
@@ -2141,7 +2141,7 @@ pub fn proof_rebuilt(v: kayak_rt::data::DataAt<'static, Cv>, e: kayak_rt::data::
                 match no.call(str_lit!("it uses itself before rebuilding anything, which proves nothing")) {}
             } else if null_p(args) {
                 match no.call(str_lit!("a proof applies to something")) {}
-            } else if not(strings_eq_p(place_of(v, last(args)), at)) {
+            } else if not(strings_eq_p(proof_place(v, last(args)), at)) {
                 match no.call(str_lit!("a proof applies only to what was given here")) {}
             } else {
                 map(kayak_rt::as_proc(kayak_rt::closure1s((v, guarded, p,), |(v, guarded, p,), c: kayak_rt::data::DataAt<'static, Sexp>| {
@@ -7192,7 +7192,7 @@ pub fn run_items(its: Sexps) -> Sexps {
 // `with`, `m::name` or `import`; `(m T #:unqualified)`, or for now `(m T)`,
 // included, hidden. The mark's spelling before keywords, the symbol
 // `qualified`, refused in Fixpt's words; any other mark refused too.
-// fixpt-source: crates/fixpt-fx26/src/parser-forms.fx@5a102d2
+// fixpt-source: crates/fixpt-fx26/src/parser-forms.fx@81b5063
 #[inline]
 pub fn old_qualified_said() -> Str {
     str_lit!("a module parameter's mark is a keyword now: `#:qualified`, its names reached by `m::name`, `with` or `import`; or `#:unqualified`, its names the file's own, as a parameter with no mark's are for now")

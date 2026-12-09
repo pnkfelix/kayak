@@ -759,8 +759,8 @@
       "Where each written form begins, its key's: its line, its offset."
       (define-datatype kx-place (kx-place string i64 i64))
       (define-rec
-        (place-of (subr kfx (string (listof kx-place acyclic)) (listof kx-place acyclic))
-          (lambda (k ps) (cond ((null? ps) nil) ((tagcase (car ps) (kx-place (x l o) (string=? x k))) (list (car ps))) (else (place-of k (cdr ps)))))))
+        (kx-place-named (subr kfx (string (listof kx-place acyclic)) (listof kx-place acyclic))
+          (lambda (k ps) (cond ((null? ps) nil) ((tagcase (car ps) (kx-place (x l o) (string=? x k))) (list (car ps))) (else (kx-place-named k (cdr ps)))))))
       (define-rec
         (lines-to (subr kfx (string i64 i64 i64) i64)
           (lambda (t i at n)
@@ -773,7 +773,7 @@
         (moved (subr kfx (sexp string (listof kx-place acyclic)) sexp)
           (lambda (e path ps)
             (let* ((f (kc-atom-file e))
-                   (at (if (has-prefix? f "%form:") (place-of (substring f 6 (string-length f)) ps) nil))
+                   (at (if (has-prefix? f "%form:") (kx-place-named (substring f 6 (string-length f)) ps) nil))
                    (l0 (if (null? at) (the i64 1) (tagcase (car at) (kx-place (k l o) l))))
                    (o0 (if (null? at) (the i64 0) (tagcase (car at) (kx-place (k l o) o))))
                    (f2 (if (null? at) f path)))
@@ -916,7 +916,7 @@
                 (expanded-forms (reverse out))
                 (tagcase (car fs)
                   (kx-fact (hs names ms)
-                    (let* ((here (tagcase (car (place-of (car ks) ps)) (kx-place (k l o) l)))
+                    (let* ((here (tagcase (car (kx-place-named (car ks) ps)) (kx-place (k l o) l)))
                            (why (unwritten-why (symbols-of (car forms) nil) ds ms)))
                       (if (not (string=? why ""))
                           (expanded-refused (string-list-append (list "kfx: " path ":" (i64->string here) ": " why)))
@@ -925,7 +925,7 @@
                               ((sym-is? (car (items v)) "refused")
                                 (let* ((xs (cdr (items v)))
                                        (f (tagcase (car xs) (str (t f2 p2) t) (else other "")))
-                                       (at (if (has-prefix? f "%form:") (place-of (substring f 6 (string-length f)) ps) nil))
+                                       (at (if (has-prefix? f "%form:") (kx-place-named (substring f 6 (string-length f)) ps) nil))
                                        (l (tagcase (second xs) (num (i f2 p2) i) (else other (the i64 0))))
                                        (line (if (null? at) (kx-packed-line (kx-lplace-of f lps) l) (tagcase (car at) (kx-place (k l0 o) (i64+ l (i64- l0 1))))))
                                        (m (tagcase (third xs) (str (t f2 p2) t) (else other ""))))

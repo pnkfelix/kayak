@@ -1190,6 +1190,7 @@ not-yet regions/mapping-read-only.fx
 both-refused regions/narrow-to-bytevector.fx
 both-refused regions/not-a-place.fx
 alike regions/place-is-a-region.fx
+both-refused regions/place-of-variable.fx
 both-refused regions/placing-in-branch.fx
 both-refused regions/placing-in-call.fx
 both-refused regions/placing-in-fields.fx
@@ -1227,6 +1228,8 @@ not-yet run/caller-place.fx
 alike run/case-tree.fx
 alike run/case.fx
 not-yet run/conditions.fx
+both-refused run/constant-place-mutable.fx
+both-refused run/constant-place.fx
 both-refused run/data-bytes.fx
 not-yet run/deep-handler.fx
 alike run/define-rec.fx
@@ -1286,6 +1289,8 @@ alike run/oneshot-once.fx
 both-refused run/oneshot-twice.fx
 alike run/operand-order.fx
 both-refused run/pinned-bytevector.fx
+both-refused run/placing-in-pair-fields.fx
+both-refused run/placing-in-pairs.fx
 both-refused run/placing-in.fx
 alike run/prompt-delimits.fx
 alike run/quoted-parts.fx
