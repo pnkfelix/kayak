@@ -3466,3 +3466,26 @@ only what a request reaches, the pipeline's order kept.)
   made while the full check runs (K8's parallelism).
 - **To weigh**: two stages kept in agreement; a speculation wrong, its
   code made and dropped.
+
+## 78. Lists built backwards and reversed (the user, 2026-12-09)
+
+The accumulate-then-`reverse` way of building a list (a loop's results
+consed onto an accumulator, the list reversed at the end), used to keep a
+recursion from overflowing the stack, makes every list twice: the first
+copy garbage as soon as the reverse is done. Found in `lib/db.kfx`'s
+`db-execute` (C786): a run's dependencies `reverse`d into its node, three
+times over, each a list's copy the next minor collection then had to
+deal with.
+- **Survey**: how many times `reverse` (and `reverse-onto`, `rev-onto`,
+  `rev->string` and the like) is used, in `kfx/`, `kc/`, `lib/`, `fx26/`,
+  `cells/` (a first count: 401 calls of `reverse` alone); which build a
+  list only to reverse it, which reverse for a reason of their own; their
+  cost where it is measured (kc-bench, the survivors' census, C692).
+- **Then how to avoid them**: building in order where the stack allows
+  (a list made forward by a self tail call KFX writes as a loop with a
+  tail pointer: destination-passing, "tail recursion modulo cons", which
+  Rust could write safely through the list's cell); a primitive that
+  builds a list in order (`list-from` of a generator, `map` already in
+  order); or keeping the reversed list where its order does not matter.
+  Which of these KFX/FX-26 has, or would need (Fixpt first for language,
+  a prototype first: `prototype-before-fixpt-request`).
