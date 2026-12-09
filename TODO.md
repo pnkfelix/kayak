@@ -3020,7 +3020,10 @@ rest, counted so (`run-fixpt-programs`, 102), and kc has none of it:
   own compiled programs not), a space collected apart (C773: a minor
   collection evacuates what a placed object holds to its space, `@q` 86%
   within itself; the crossings census by space, `KAYAK_GC_STATS`), a
-  the copy's order (C776: `cdr`, `moon`, `dfs`, `payload` as build options,
+  a place closed as a cycle marks (C778: retired, its pages left to the
+  collector, since the cycle's mark stack and the barrier's log may hold
+  its objects; the user's idea: a mark stack for each place, dropped
+  whole as the place closes; not urgent), the copy's order (C776: `cdr`, `moon`, `dfs`, `payload` as build options,
   Cheney's kept; `cdr` -2% on kc, lists' walks 3.4x faster with any; to
   measure again as kc's data changes), a space's holes filled by a
   minor's copies (C775 compacts a space by
