@@ -1275,7 +1275,31 @@
  changed, fingerprint, its value's offset and length in the values, its
  key's text, and its reads, each what it read (a place, or `-1 - J`) and
  the fingerprint."
-(define-datatype rec9 (rec9 i64 i64 i64 i64 i64 i64 i64 string (listof (tupleof i64 i64) acyclic) (listof (tupleof i64 i64) acyclic)))
+(define-datatype rec9 (rec9 i64 i64 i64 i64 i64 i64 i64 string i64 i64 i64 i64))
+
+"A segment's reads as its records are made (C808): pairs of `i64`s, a
+ place (or another group's `-1 - J`) and a fingerprint, in a flat array
+ grown as need be, each record's reads and readers a run of them (its
+ `rec9`'s first pair and count). Before, each a list of tuples: a boxed
+ pair and a bignum fingerprint each, made again by the `reverse` that
+ put them in order, and a record of the labels' state a read."
+(define-type dbuf (productof (pairs (ref (flatarrayof i64 @q) @q)) (count (ref i64 @q))))
+(define dbuf-make (subr qe () dbuf)
+  (lambda ()
+    (product (pairs (the (ref (flatarrayof i64 @q) @q) (new (the (flatarrayof i64 @q) (make-flatarray-i64 2048 0)))))
+             (count (the (ref i64 @q) (new 0))))))
+(define dbuf-count (subr qe (dbuf) i64) (lambda (b) (get (extract b count))))
+(define dbuf-put! (subr qe (dbuf i64 i64) unit)
+  (lambda (b x f)
+    (let* ((n (get (extract b count)))
+           (a0 (get (extract b pairs)))
+           (a (if (i64< (i64+ (i64* 2 n) 1) (flatarray-length-i64 a0))
+                  a0
+                  (let ((a1 (the (flatarrayof i64 @q) (make-flatarray-i64 (grown 2048 (i64* 2 (i64+ n 1))) 0))))
+                    (begin (fa-copied! a0 a1 0) (set (extract b pairs) a1) a1)))))
+      (begin (flatarray-set-i64! a (i64* 2 n) x)
+             (flatarray-set-i64! a (i64+ (i64* 2 n) 1) f)
+             (set (extract b count) (i64+ n 1))))))
 
 (define-rec
   (bytes-total (subr qe ((listof dbytes acyclic) i64) i64)
@@ -1291,26 +1315,27 @@
                  (bytes-copied! to (i64+ at (bytes-count (car bs))) (cdr bs)))))))
 (define-rec
   (deps-count (subr kfx ((listof rec9 acyclic) i64) i64)
-    (lambda (rs n) (if (null? rs) n (deps-count (cdr rs) (tagcase (car rs) (rec9 (p fl v c f vo vl kt ds rs9) (i64+ n (size ds))))))))
+    (lambda (rs n) (if (null? rs) n (deps-count (cdr rs) (tagcase (car rs) (rec9 (p fl v c f vo vl kt da dn ra rn) (i64+ n dn)))))))
   (readers-count (subr kfx ((listof rec9 acyclic) i64) i64)
-    (lambda (rs n) (if (null? rs) n (readers-count (cdr rs) (tagcase (car rs) (rec9 (p fl v c f vo vl kt ds rs9) (i64+ n (size rs9)))))))))
+    (lambda (rs n) (if (null? rs) n (readers-count (cdr rs) (tagcase (car rs) (rec9 (p fl v c f vo vl kt da dn ra rn) (i64+ n rn))))))))
 (define-rec
-  (deps-filled! (poly ((w region)) (subr (maxeff bw (write w)) ((bytevectorof w) i64 (listof (tupleof i64 i64) acyclic)) i64))
-    (lambda (b at ds)
-      (if (null? ds)
+  (deps-filled! (poly ((w region)) (subr (maxeff bw (write w) (read @q)) ((bytevectorof w) i64 (flatarrayof i64 @q) i64 i64) i64))
+    (lambda (b at a k n)
+      "`n` pairs of `a` from its `k`th, at `at`."
+      (if (i64<= n 0)
           at
-          (begin (b-s64-set! b at (extract (car ds) 1))
-                 (b-s64-set! b (i64+ at 8) (extract (car ds) 2))
-                 (deps-filled! b (i64+ at 16) (cdr ds)))))))
+          (begin (b-s64-set! b at (flatarray-ref-i64 a (i64* 2 k)))
+                 (b-s64-set! b (i64+ at 8) (flatarray-ref-i64 a (i64+ (i64* 2 k) 1)))
+                 (deps-filled! b (i64+ at 16) a (i64+ k 1) (i64- n 1)))))))
 (define-rec
-  (recs-filled! (poly ((w region)) (subr (maxeff bw (write w)) ((bytevectorof w) i64 i64 i64 (listof rec9 acyclic) (listof dbytes acyclic) i64 i64 i64) unit))
-    (lambda (b at deps-at j rs kbs ko readers-at jr)
+  (recs-filled! (poly ((w region)) (subr (maxeff bw (write w) (read @q)) ((bytevectorof w) i64 i64 i64 (listof rec9 acyclic) (listof dbytes acyclic) i64 i64 i64 (flatarrayof i64 @q)) unit))
+    (lambda (b at deps-at j rs kbs ko readers-at jr a)
       "Each record at `at`, its reads from the `j`th at `deps-at`, its key
        at `ko` in the keys (`kbs`, the keys' bytes, in order)."
       (if (null? rs)
           #u
           (tagcase (car rs)
-            (rec9 (p fl v c f vo vl kt ds rs9)
+            (rec9 (p fl v c f vo vl kt da dn ra rn)
               (begin
                 (b-u32-set! b at p)
                 (b-u32-set! b (i64+ at 4) fl)
@@ -1322,13 +1347,13 @@
                 (b-u32-set! b (i64+ at 40) ko)
                 (b-u32-set! b (i64+ at 44) (bytes-count (car kbs)))
                 (b-u32-set! b (i64+ at 48) j)
-                (b-u32-set! b (i64+ at 52) (size ds))
+                (b-u32-set! b (i64+ at 52) dn)
                 ;; Its readers (kayak-db 11, C716), as its reads are kept.
                 (b-u32-set! b (i64+ at 56) jr)
-                (b-u32-set! b (i64+ at 60) (size rs9))
-                (deps-filled! b (i64+ deps-at (i64* 16 j)) ds)
-                (deps-filled! b (i64+ readers-at (i64* 16 jr)) rs9)
-                (recs-filled! b (i64+ at 64) deps-at (i64+ j (size ds)) (cdr rs) (cdr kbs) (i64+ ko (bytes-count (car kbs))) readers-at (i64+ jr (size rs9))))))))))
+                (b-u32-set! b (i64+ at 60) rn)
+                (deps-filled! b (i64+ deps-at (i64* 16 j)) a da dn)
+                (deps-filled! b (i64+ readers-at (i64* 16 jr)) a ra rn)
+                (recs-filled! b (i64+ at 64) deps-at (i64+ j dn) (cdr rs) (cdr kbs) (i64+ ko (bytes-count (car kbs))) readers-at (i64+ jr rn) a))))))))
 (define-rec
   (ix-filled! (poly ((w region)) (subr (maxeff bw (write w) (read @q)) ((bytevectorof w) i64 (flatarrayof i64 @q) i64) unit))
     (lambda (b at a i)
@@ -3191,31 +3216,45 @@
  the texts, the newest first; `fn`, the next label); and the fingerprint
  it had. A read of no node known is of `(%gone)`, which no node is: what
  read it runs again."
-(define-datatype deps-out (deps-out (listof (tupleof i64 i64) acyclic) kmap (listof string acyclic) i64))
+(define-datatype deps-out (deps-out kmap (listof string acyclic) i64))
+"One read, of node `i` (or, `i` negative, of key `k`), its fingerprint
+ `f`, put in `buf`; the labels after."
+(define dep-put (subr qe (db i64 dbuf i64 sexp i64 kmap (listof string acyclic) i64) deps-out)
+  (lambda (d sh buf i k0 f fkeys frecs fn)
+    (if (and (i64>= i 0) (i64= (shard-of-number i) sh))
+        (begin (dbuf-put! buf (i64- i (i64* sh shard-span)) f) (deps-out fkeys frecs fn))
+        (let* ((k (if (i64>= i 0)
+                      (let* ((n0 (nodes-get d i))
+                             ;; Its shard evicted (C806): read again.
+                             (n (if (null? n0) (db-node-at d i) n0)))
+                        (if (null? n) (key1 "%gone" "") (node-key (car n))))
+                      k0))
+               (t (key-text k))
+               (j (km-get fkeys t))
+               (label (if (i64>= j 0) j fn)))
+          (begin
+            (dbuf-put! buf (i64- -1 label) f)
+            (if (i64>= j 0) (deps-out fkeys frecs fn) (deps-out (km-put fkeys t fn) (cons t frecs) (i64+ fn 1))))))))
 (define-rec
-  (deps-made (subr qe (db i64 (listof db-dep acyclic) deps-out) deps-out)
-    (lambda (d sh is r)
+  (deps-made (subr qe (db i64 (listof db-dep acyclic) dbuf deps-out) deps-out)
+    (lambda (d sh is buf r)
       (if (null? is)
           r
-          (tagcase r
-            (deps-out (acc fkeys frecs fn)
-              (let ((x (car is)))
-                (if (and (i64>= (dep-id x) 0) (i64= (shard-of-number (dep-id x)) sh))
-                    (deps-made d sh (cdr is) (deps-out (cons (tuple (i64- (dep-id x) (i64* sh shard-span)) (dep-fp x)) acc) fkeys frecs fn))
-                    (let* ((k (if (i64>= (dep-id x) 0)
-                                  (let* ((n0 (nodes-get d (dep-id x)))
-                                         ;; Its shard evicted (C806): read again.
-                                         (n (if (null? n0) (db-node-at d (dep-id x)) n0)))
-                                    (if (null? n) (key1 "%gone" "") (node-key (car n))))
-                                  (dep-key x)))
-                           (t (key-text k))
-                           (j (km-get fkeys t))
-                           (label (if (i64>= j 0) j fn)))
-                      (deps-made d sh (cdr is)
-                                 (deps-out (cons (tuple (i64- -1 label) (dep-fp x)) acc)
-                                           (if (i64>= j 0) fkeys (km-put fkeys t fn))
-                                           (if (i64>= j 0) frecs (cons t frecs))
-                                           (if (i64>= j 0) fn (i64+ fn 1)))))))))))))
+          (let ((x (car is)))
+            (if (and (i64>= (dep-id x) 0) (i64= (shard-of-number (dep-id x)) sh))
+                ;; Of its own shard, the most: nothing made but the pair.
+                (begin (dbuf-put! buf (i64- (dep-id x) (i64* sh shard-span)) (dep-fp x)) (deps-made d sh (cdr is) buf r))
+                (deps-made d sh (cdr is) buf
+                           (tagcase r (deps-out (fkeys frecs fn) (dep-put d sh buf (dep-id x) (dep-key x) (dep-fp x) fkeys frecs fn)))))))))
+  (readers-made (subr qe (db i64 (listof i64 acyclic) dbuf deps-out) deps-out)
+    (lambda (d sh is buf r)
+      "Its readers (kayak-db 11, C716), as its reads, each fingerprint 0."
+      (if (null? is)
+          r
+          (if (and (i64>= (car is) 0) (i64= (shard-of-number (car is)) sh))
+              (begin (dbuf-put! buf (i64- (car is) (i64* sh shard-span)) 0) (readers-made d sh (cdr is) buf r))
+              (readers-made d sh (cdr is) buf
+                            (tagcase r (deps-out (fkeys frecs fn) (dep-put d sh buf (car is) no-key 0 fkeys frecs fn)))))))))
 
 "Where a node's value goes: in the shard, its bytes, and whether they are a
  datum's (kayak-db 10, C685: `data->bytes`); in a file of its own, a new
@@ -3256,8 +3295,8 @@
               (gensym u (db-text-placed (db-datum-text e)))))))))
 
 (define-rec
-  (nodes-files (subr qe (db i64 (listof i64 acyclic) (subr kfx (sexp) bool) bool made9) made9)
-    (lambda (d sh is keep relocate m)
+  (nodes-files (subr qe (db i64 (listof i64 acyclic) (subr kfx (sexp) bool) bool dbuf made9) made9)
+    (lambda (d sh is keep relocate buf m)
       "Each node of shard `sh` of `is`, its record, its value into the
        segment's values or a file of its own (C473), and, if `relocate` (a
        whole's, its bytes the shard's after), as they have it after."
@@ -3266,14 +3305,16 @@
           (tagcase m
             (made9 (recs files payload at fkeys frecs fn)
               (if (null? (db-node-at d (car is)))
-                  (nodes-files d sh (cdr is) keep relocate m)
+                  (nodes-files d sh (cdr is) keep relocate buf m)
                   (let* ((n (car (db-node-at d (car is))))
                          (place (i64- (car is) (i64* sh shard-span)))
-                         (rd0 (deps-made d sh (node-deps n) (deps-out nil fkeys frecs fn)))
+                         (da (dbuf-count buf))
+                         (rd0 (deps-made d sh (node-deps n) buf (deps-out fkeys frecs fn)))
+                         (ra (dbuf-count buf))
                          ;; Its readers (kayak-db 11, C716), kept as its reads are,
                          ;; another group's by its key in the same table.
-                         (rr (tagcase rd0 (deps-out (dacc fk fr fnn) (deps-made d sh (map (lambda ((r i64)) (db-dep r 0 no-key)) (db-readers d (car is))) (deps-out nil fk fr fnn)))))
-                         (rd (tagcase rr (deps-out (racc fk fr fnn) (tagcase rd0 (deps-out (dacc fk0 fr0 fnn0) (deps-out dacc fk fr fnn))))))
+                         (rd (readers-made d sh (db-readers d (car is)) buf rd0))
+                         (re (dbuf-count buf))
                          (p (value-placed d n (or (node-input? n) (keep (node-key n)))))
                          (vlen (tagcase p (in-shard (raw bin) (bytes-count raw)) (else other (the i64 0))))
                          (kind (tagcase p (in-shard (raw bin) (the i64 0)) (in-file (bs vs bin) (the i64 1)) (nowhere () (the i64 2))))
@@ -3290,8 +3331,8 @@
                               (nodes-put! d (car is) (node k inp v c f ds du (car after))))
                             (else other #u)))
                       (tagcase rd
-                        (deps-out (dacc fk fr fnn)
-                          (nodes-files d sh (cdr is) keep relocate
+                        (deps-out (fk fr fnn)
+                          (nodes-files d sh (cdr is) keep relocate buf
                             (made9 (cons (rec9 place
                                                (i64-or (i64-or (i64-or (i64-or (if (node-input? n) (the i64 1) (the i64 0)) (i64-shl kind 1))
                                                                        (if binary (the i64 8) (the i64 0)))
@@ -3301,8 +3342,7 @@
                                                        (the i64 0))
                                                (node-verified n) (node-changed n) (node-fp n)
                                                (if (i64= kind 0) at (the i64 0)) vlen
-                                               (node-key-text n) (reverse dacc)
-                                               (tagcase rr (deps-out (racc fk2 fr2 fnn2) (reverse racc))))
+                                               (node-key-text n) da (i64- ra da) ra (i64- re ra))
                                          recs)
                                    (tagcase p
                                      (in-file (bs vs bin) (if (null? bs) files (cons (db-file (value-file-of (get (extract d mark)) (node-key n) (node-fp n)) (car bs)) files)))
@@ -3412,8 +3452,9 @@
        key's hash (`key-hash`) and its record's place."
       (if (or (null? is) (null? rs))
           #u
-          (begin (flatarray-set-i64! a (i64* 2 i) (key-hash (key-text (node-key (car (db-node-at d (car is)))))))
-                 (flatarray-set-i64! a (i64+ (i64* 2 i) 1) (tagcase (car rs) (rec9 (p fl v c f vo vl kt ds rs9) p)))
+          ;; The record's key's text hashed (C808), not made again of its key.
+          (begin (flatarray-set-i64! a (i64* 2 i) (tagcase (car rs) (rec9 (p fl v c f vo vl kt da dn ra rn) (key-hash kt))))
+                 (flatarray-set-i64! a (i64+ (i64* 2 i) 1) (tagcase (car rs) (rec9 (p fl v c f vo vl kt da dn ra rn) p)))
                  (index-filled! d a (i64+ i 1) (cdr is) (cdr rs)))))))
 
 "A segment's index (kayak-db 8): the hashes of the keys of `is`'s nodes,
@@ -3433,10 +3474,10 @@
  its directory; its values (`payload`, in order); its records' keys'
  texts; the other groups' keys its records read (`frecs`, by label); its
  records (`rs`, by place); their reads; its index (`index-of`)."
-(define segment-bytes (subr qe (string (listof dbytes acyclic) (listof rec9 acyclic) (listof string acyclic) (flatarrayof i64 @q)) dbytes)
-  (lambda (head payload rs frecs index)
+(define segment-bytes (subr qe (string (listof dbytes acyclic) (listof rec9 acyclic) (listof string acyclic) (flatarrayof i64 @q) dbuf) dbytes)
+  (lambda (head payload rs frecs index buf)
     (let* ((hb (db-text-bytes head))
-           (kbs (texts-bytes (map (lambda ((r rec9)) (tagcase r (rec9 (p fl v c f vo vl kt ds rs9) kt))) rs)))
+           (kbs (texts-bytes (map (lambda ((r rec9)) (tagcase r (rec9 (p fl v c f vo vl kt da dn ra rn) kt))) rs)))
            (fbs (texts-bytes frecs))
            (count (size rs))
            (dir (bytes-count hb))
@@ -3466,7 +3507,7 @@
         (b-u32-set! b reads-at (size frecs))
         (frecs-filled! b (i64+ reads-at 4) 0 fbs)
         (bytes-copied! b (i64+ (i64+ reads-at 4) (i64* 8 (size frecs))) fbs)
-        (recs-filled! b records-at deps-at 0 rs kbs 0 readers-at 0)
+        (recs-filled! b records-at deps-at 0 rs kbs 0 readers-at 0 (get (extract buf pairs)))
         (ix-filled! b index-at index 0)
         b)))))))
 
@@ -3509,11 +3550,21 @@
         (let* ((n (size xs)) (a (the (flatarrayof i64 @q) (make-flatarray-i64 n 0))))
           (begin (fa-put! a 0 xs) (fa-sorted! a 1 n) (fa-distinct a (i64- n 1) nil))))))
 
-"The nodes of shard `n` put since read or saved (`touched`), ascending,
- each once."
-(define touched-of (subr qe (db i64) (listof i64 acyclic))
-  (lambda (d n)
-    (ids-sorted (filter (lambda ((i i64)) (i64= (shard-of-number i) n)) (get (extract d touched))))))
+"The nodes put since read or saved (`touched`), ascending, each once:
+ sorted once for a save, each shard's its run of them (`touched-split`),
+ not the whole list filtered a shard (C808: a save of 30 files, 300
+ shards, spent most of its time there)."
+(define touched-sorted (subr qe (db) (listof i64 acyclic))
+  (lambda (d) (ids-sorted (get (extract d touched)))))
+(define-rec
+  (touched-split (subr kfx (i64 (listof i64 acyclic) (listof i64 acyclic)) (tupleof (listof i64 acyclic) (listof i64 acyclic)))
+    (lambda (n ts acc)
+      "Of `ts`, ascending, those of shard `n` (onto `acc`, reversed), and
+       those of shards after it; those of shards before it dropped."
+      (cond ((null? ts) (tuple (reverse acc) nil))
+            ((i64< (shard-of-number (car ts)) n) (touched-split n (cdr ts) acc))
+            ((i64= (shard-of-number (car ts)) n) (touched-split n (cdr ts) (cons (car ts) acc)))
+            (else (tuple (reverse acc) ts))))))
 
 "A chain's deltas (C724): its files but its whole, the last."
 (define-rec
@@ -3537,9 +3588,9 @@
                                  acc)))))))
 
 (define-rec
-  (shards-saved (subr qe (db (listof i64 acyclic) (subr kfx (sexp) bool) string (listof db-file acyclic) (listof db-file acyclic) (listof string acyclic))
+  (shards-saved (subr qe (db (listof i64 acyclic) (listof i64 acyclic) (subr kfx (sexp) bool) string (listof db-file acyclic) (listof db-file acyclic) (listof string acyclic))
                       (tupleof (listof db-file acyclic) (listof db-file acyclic) (listof string acyclic)))
-    (lambda (d ns keep run values graphs heads)
+    (lambda (d ns ts0 keep run values graphs heads)
       "Each shard of `ns`: if a node of it changed, its file written anew,
        `gMARKHASH.RUN` (kayak-db 5: never written again, so that a run
        reading older files finds them as they were written), and its
@@ -3548,16 +3599,18 @@
        with their values' files it does not name, are old (`db-dropped`)."
       (if (null? ns)
           (tuple values graphs (reverse heads))
+          (let* ((split (touched-split (car ns) ts0 nil))
+                 (ts (extract split 2)))
           (tagcase (db-shard d (car ns))
             (shard (h where text next loaded dirty)
               (if (not dirty)
-                  (shards-saved d (cdr ns) keep run values graphs heads)
+                  (shards-saved d (cdr ns) ts keep run values graphs heads)
                   (let* ((old (where-files where))
                          ;; A delta (kayak-db 7) of the nodes put since read, over
                          ;; the chain there: its cost what changed. Whole where
                          ;; there is none, another run's files were put in, or
                          ;; the chain is long (a compaction).
-                         (put (touched-of d (car ns)))
+                         (put (extract split 1))
                          (ch (chain-at d (car ns)))
                          (can (and (not (null? ch)) (i64> (bytes-count text) 0) (not (null? put))
                                    (not (i64-member? (car ns) (get (extract d wholes))))))
@@ -3580,7 +3633,8 @@
                                                              (if merge (ids-sorted (deltas-places d (car ns) olds nil)) nil) nil) nil)
                                  ;; Whole: no memo a file's last check did not use (C704).
                                  (ids-unstale d (numbers-from (i64* (car ns) shard-span) 0 next nil) nil))))
-                    (tagcase (nodes-files d (car ns) is keep (not delta) (made9 nil nil nil 0 (km-none) nil 0))
+                    (let ((buf (dbuf-make)))
+                    (tagcase (nodes-files d (car ns) is keep (not delta) buf (made9 nil nil nil 0 (km-none) nil 0))
                       (made9 (recs files payload at fkeys frecs fn)
                         (let* ((file (string-append "g" (string-append (get (extract d mark)) (string-append h (string-append "." run)))))
                                (vs (db-value-names d is nil))
@@ -3594,7 +3648,7 @@
                                             (string-list-append (map (lambda ((x string)) (string-append " " x)) (append vs (if delta (if merge (cons whole-file (map (lambda ((x string)) (string-append "x" x)) olds)) ch) old))))
                                             ")\n"))
                                     (reverse payload) rrs (reverse frecs)
-                                    (seg-index-of d had rrs)))
+                                    (seg-index-of d had rrs) buf))
                                ;; A merge's values kept: its whole's and its own;
                                ;; the old deltas' others not named again.
                                (wvals (if merge (filter (lambda ((x string)) (db-prefix? x "v")) (shard-names text)) nil))
@@ -3620,9 +3674,9 @@
                                 #u
                                 (set (extract d dropped)
                                      (onto old (onto (filter (lambda ((x string)) (not (string-member? x vs))) (where-values where)) (get (extract d dropped))))))
-                            (shards-saved d (cdr ns) keep run (onto (reverse files) values)
+                            (shards-saved d (cdr ns) ts keep run (onto (reverse files) values)
                                           (cons (db-file file t) graphs)
-                                          heads)))))))))))))
+                                          heads)))))))))))))))
 
 (define-rec
   (db-padded (subr kfx (string i64) string)
@@ -3684,7 +3738,7 @@
            (ck (side-kept! d "%marks-held-clean" (lambda ((i i64)) (db-held-clean? d i)) (get (extract d held))))
            (bk (side-kept! d "%barriers" (lambda ((i i64)) (db-barrier? d i)) (get (extract d bars-list))))
            (m (set (extract d mark) (db-mark whose)))
-           (r (shards-saved d (sm-numbers (get (extract d shards)) nil) keep run nil nil nil))
+           (r (shards-saved d (sm-numbers (get (extract d shards)) nil) (touched-sorted d) keep run nil nil nil))
            (g (i64+ (get (extract d gen)) 1))
            (name (db-head-name g run))
            (text (string-list-append

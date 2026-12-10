@@ -170,6 +170,23 @@ pub fn bytevector_u8_set_x(b: BytesAt<'_>, i: Int, v: u8) {
 
 /// Whether endianness `e` is big; `little` is not; anything else fails.
 fn big_endian(e: Symbol, what: &str) -> bool {
+    // By its hash first (C808): a symbol's is Fixpt's of its name, made
+    // with it, so `little` and `big` are told apart by one compare, not
+    // their names' characters read at each write (a save writes millions:
+    // half its `bytevector-u32-set!`s' time). Another name of the same
+    // 61-bit hash, never a program's endianness, is taken as that one,
+    // where Fixpt would refuse it.
+    // As a symbol holds it: a fixnum's 61 bits, sign-extended (`hash`).
+    const fn held(h: u64) -> u64 {
+        (((h as i64) << 3) >> 3) as u64
+    }
+    const LITTLE: u64 = held(crate::sum::tag_hash("little"));
+    const BIG: u64 = held(crate::sum::tag_hash("big"));
+    match e.hash() {
+        LITTLE => return false,
+        BIG => return true,
+        _ => {}
+    }
     // Compared in place (`Str::is`): no text made at each read and write
     // (C680: kayak-db 9 reads a record a dozen of them).
     let n = e.name();
@@ -1774,6 +1791,14 @@ pub fn process_signal(p: Int, sig: Int) {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn endianness_told_by_hash() {
+        // C808: `little` and `big` by their hashes, as quoted symbols hold them.
+        assert!(!big_endian(crate::sym_lit!("little"), "t"));
+        assert!(big_endian(crate::sym_lit!("big"), "t"));
+    }
+
     use super::*;
     use crate::{int_lit, str_lit};
 

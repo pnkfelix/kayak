@@ -25333,3 +25333,52 @@ runs for the 1 s windows):
 Not yet: kc-bench and check-snapshot do not record these; its TSV's
 columns would grow (p50, p95, max latency, gc max, MMU at 100 ms and
 1 s), which the trend readers must learn.
+
+## C808. A save made cheaper: 12.4 s to 3.8 s for 30 files, the same bytes (2026-12-10)
+
+The user chose, of C807's options for eviction's pause (most of it the
+save), to make the save itself cheaper. A bench (scratch: 30 files built
+by one `kc serve`, eviction off, then one `save`, timed; 300 shards, 172
+MB) and a check that the files written are the same: `scripts/db-compare.py`
+(new), section by section, since the mark (the compiler's identity) is in
+each shard's first line, and a mark of another length moves every offset
+of its directory.
+
+- `touched-of` filtered the whole `touched` list for each shard: with
+  every node touched (a server's first save), shards x nodes, 58% of the
+  save. Now sorted once a save (`touched-sorted`), each shard taking its
+  run (`touched-split`, shards being ranges of numbers, visited in
+  order). 12.4 s to 5.0 s.
+- A record's reads and readers were lists of `(tupleof i64 i64)`: a boxed
+  pair each and a bignum fingerprint, made again by the `reverse` that
+  ordered them, and a `deps-out` record a read. Now pairs of `i64`s in a
+  flat array a shard (`dbuf`), each `rec9` its run's first pair and count;
+  `deps-out` only the labels, made only for a read of another group
+  (`dep-put`); readers with no `db-dep` made for each (`readers-made`).
+  And the index hashes each record's key text, not one made again from
+  its key. 5.0 s to 3.75 s.
+- `bytevector-u32-set!`'s endianness (`big_endian`, kayak-rt) compared
+  the symbol's name's characters at every write, half of its time: now
+  its hash first (`little` and `big` told apart by one compare; another
+  name of the same 61-bit hash, never a program's, taken as that one
+  where Fixpt would refuse it). Its share of the save 8.9% to 5.4%; the
+  wall time within noise (3.7-4.1 s).
+
+The bytes are the same as before each step (db-compare, 300 files). On
+the eviction bench (C806's 60 builds, default policy), each eviction's
+pause ~340 to ~300 ms; the run's task-clock, interleaved with C806's kc,
+24.8 to 23.5 s.
+
+What is left of the save (its profile): minor collections, 35% (each
+shard's records, key texts and values held in lists until the segment is
+made, copied as they survive); `data->bytes` of values, 17% (C685's,
+already tuned); key texts made of keys, 8% (a node made this run has its
+key, not its text, though `db-id` made the text to find it); `utf8->bytes`
+copying what `string->utf8` made (FX-26's: a fresh bytevector, so two
+copies a text). Next, if wanted: records and key bytes into flat buffers
+as the reads now are, so that little survives.
+
+Note: `scripts/gen.py` says "each step current" and builds nothing when no
+KFX changed; a kayak-rt change alone needs `cargo build --release -p
+kayak-kc -p kayak-kcrt` for kc to have it (the first measurement of the
+endianness change was of the old runtime).

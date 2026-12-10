@@ -78,6 +78,12 @@ kayak_rt::trace_product!(Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards
 
 #[allow(non_camel_case_types)]
 #[derive(Clone, Copy)]
+pub struct Product_5pairs_5count<A0, A1>(pub A0, pub A1);
+
+kayak_rt::trace_product!(Product_5pairs_5count, A0 0, A1 1);
+
+#[allow(non_camel_case_types)]
+#[derive(Clone, Copy)]
 pub struct Product_11_12_13_14<A0, A1, A2, A3>(pub A0, pub A1, pub A2, pub A3);
 
 kayak_rt::trace_product!(Product_11_12_13_14, A0 0, A1 1, A2 2, A3 3);
