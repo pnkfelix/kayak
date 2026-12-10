@@ -1298,7 +1298,7 @@ pub type Reader = kayak_rt::Proc1<'static, Str, Dbytes>;
 // queries being run, the innermost first; for each durability, 0 to 3, the
 // revision an input of it or more last changed in; how many times a body
 // has run, and whose (for tests and measures).
-pub type Db = Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5asked_5fresh_5memos_9memo_live_13scope_compare_11forms_check_5edges_4seen_5added_9marks_use_11marks_check_6merged_5queue_3inq_8draining_10queue_read_13barrier_query_14barrier_prefix_5ranks_10drained_to_4bars_9bars_list_4held_4rest<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<Reader>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<Sexps>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>, Mapping<i64, i64>, Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>, Ref<bool>, Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>, Mapping<i64, i64>, Mapping<i64, List<i64>>, Ref<bool>, Ref<bool>, Ref<List<i64>>, Ref<List<i64>>, Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>, Ref<bool>, Ref<bool>, Ref<Str>, Ref<Str>, Ref<kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Sexp>, i64>>, Ref<i64>, Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>, Ref<List<i64>>, Ref<List<i64>>, Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>>;
+pub type Db = Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5asked_5fresh_5memos_9memo_live_13scope_compare_11forms_check_5edges_4seen_5added_9marks_use_11marks_check_6merged_5queue_3inq_8draining_10queue_read_13barrier_query_14barrier_prefix_5ranks_10drained_to_4bars_9bars_list_4held_4rest_4used_5epoch_8stamping<Ref<i64>, Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<kayak_rt::data::DataAt<'static, Ktab>>, Ref<kayak_rt::data::DataAt<'static, Smap>>, Ref<kayak_rt::data::DataAt<'static, Kmap>>, Ref<i64>, Ref<Reader>, Ref<bool>, Ref<List<kayak_rt::data::DataAt<'static, Frame>>>, Ref<kayak_rt::data::DataAt<'static, Imap>>, Ref<i64>, Ref<List<Str>>, Ref<List<Str>>, Ref<List<Str>>, Ref<Str>, Ref<List<i64>>, Ref<i64>, Ref<Sexps>, Ref<bool>, Ref<List<Str>>, Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>, Ref<List<i64>>, Ref<List<i64>>, Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>, Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>, Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>, Mapping<i64, i64>, Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>, Ref<kayak_rt::data::DataAt<'static, Mindex>>, Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>, Ref<bool>, Ref<bool>, Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>, Mapping<i64, i64>, Mapping<i64, List<i64>>, Ref<bool>, Ref<bool>, Ref<List<i64>>, Ref<List<i64>>, Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>, Ref<bool>, Ref<bool>, Ref<Str>, Ref<Str>, Ref<kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Sexp>, i64>>, Ref<i64>, Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>, Ref<List<i64>>, Ref<List<i64>>, Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>, Ref<FlatArray<i64>>, Ref<i64>, Ref<bool>>;
 
 // What runs a query: given the database and a key, its value.
 
@@ -2436,6 +2436,54 @@ pub fn nodes_put_x(mut d: Db, mut i: i64, mut x: kayak_rt::data::DataAt<'static,
             };
             return array_set_x(r, i64_to_int(k), kayak_rt::heap_cons(x, kayak_rt::nil()));
         }
+    }
+}
+
+pub fn fa_copied_x(mut from: FlatArray<i64>, mut to: FlatArray<i64>, mut j: i64) -> () {
+    loop {
+        if i64_gt_eq(j, flatarray_length_i64(from)) {
+            return ();
+        } else {
+            flatarray_set_i64_x(to, j, flatarray_ref_i64(from, j));
+            j = i64_plus(j, 1i64);
+            continue;
+        }
+    }
+}
+
+// Shard `n` used in this epoch (C806): its last-used epoch, by which
+// eviction (`db-evict!`) keeps what the work in hand uses. A store a use.
+pub fn db_used_x(d: Db, n: i64) -> () {
+    if (i64_lt(n, 0i64) || i64_gt_eq(n, rows_most()) || not(get(d.53))) {
+        ()
+    } else {
+        let u0 = get(d.51);
+        let u = if i64_lt(n, flatarray_length_i64(u0)) {
+            u0
+        } else {
+            let u1 = the::<FlatArray<i64>>(make_flatarray_i64(grown(64i64, i64_plus(n, 1i64)), 0i64));
+            fa_copied_x(u0, u1, 0i64);
+            set(d.51, u1);
+            u1
+        };
+        flatarray_set_i64_x(u, n, get(d.52))
+    }
+}
+
+// Whether uses are stamped (C806): not while the client saves the
+// database, which reads shards no request used.
+#[inline]
+pub fn db_stamping_x(d: Db, b: bool) -> () {
+    set(d.53, b)
+}
+
+// Shard `n`'s last-used epoch; 0 if never.
+pub fn db_used_at(d: Db, n: i64) -> i64 {
+    let u = get(d.51);
+    if (i64_lt(n, 0i64) || i64_gt_eq(n, flatarray_length_i64(u))) {
+        0i64
+    } else {
+        flatarray_ref_i64(u, n)
     }
 }
 
@@ -4745,7 +4793,10 @@ pub fn where_live(mut d: Db, mut gs: List<Str>, mut skip: List<Str>, mut acc: Li
 // (its next number the head's), so that none is given to another key, and
 // what read one of them runs again.
 pub fn db_shard_read_x(d: Db, n: i64) -> () {
-    let x = sm_get(get(d.4), n);
+    let x = {
+        db_used_x(d, n);
+        sm_get(get(d.4), n)
+    };
     if null_p(x) {
         ()
     } else {
@@ -5038,11 +5089,11 @@ pub fn db_node_read_x(d: Db, i: i64) -> () {
 }
 
 pub fn db_make() -> Db {
-    Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5asked_5fresh_5memos_9memo_live_13scope_compare_11forms_check_5edges_4seen_5added_9marks_use_11marks_check_6merged_5queue_3inq_8draining_10queue_read_13barrier_query_14barrier_prefix_5ranks_10drained_to_4bars_9bars_list_4held_4rest(the::<Ref<i64>>(kayak_rt::In(kayak_rt::space_named!("q")).new(1i64)), the::<Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(the::<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>(kayak_rt::In(kayak_rt::space_named!("q")).make_array(int_lit(0), the::<Array<List<kayak_rt::data::DataAt<'static, Node>>>>(kayak_rt::In(kayak_rt::space_named!("q")).make_array(int_lit(0), nil::<kayak_rt::data::DataAt<'static, Node>>())))))), the::<Ref<kayak_rt::data::DataAt<'static, Imap>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(im_none())), the::<Ref<kayak_rt::data::DataAt<'static, Ktab>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(ktab_made(64i64))), the::<Ref<kayak_rt::data::DataAt<'static, Smap>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(sm_none())), the::<Ref<kayak_rt::data::DataAt<'static, Kmap>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(km_none())), the::<Ref<i64>>(kayak_rt::In(kayak_rt::space_named!("q")).new(0i64)), the::<Ref<Reader>>(kayak_rt::In(kayak_rt::space_named!("q")).new(kayak_rt::closure1((), |(), name: Str| {
+    Product_3rev_4rows_5nodes_3ids_6shards_6groups_7nshards_5reads_5dirty_6frames_7foreign_3gen_7parents_10superseded_7dropped_4mark_4last_4runs_3ran_3why_4whys_6guards_7touched_6wholes_6chains_4segs_6parsed_5asked_5fresh_5memos_9memo_live_13scope_compare_11forms_check_5edges_4seen_5added_9marks_use_11marks_check_6merged_5queue_3inq_8draining_10queue_read_13barrier_query_14barrier_prefix_5ranks_10drained_to_4bars_9bars_list_4held_4rest_4used_5epoch_8stamping(the::<Ref<i64>>(kayak_rt::In(kayak_rt::space_named!("q")).new(1i64)), the::<Ref<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(the::<Array<Array<List<kayak_rt::data::DataAt<'static, Node>>>>>(kayak_rt::In(kayak_rt::space_named!("q")).make_array(int_lit(0), the::<Array<List<kayak_rt::data::DataAt<'static, Node>>>>(kayak_rt::In(kayak_rt::space_named!("q")).make_array(int_lit(0), nil::<kayak_rt::data::DataAt<'static, Node>>())))))), the::<Ref<kayak_rt::data::DataAt<'static, Imap>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(im_none())), the::<Ref<kayak_rt::data::DataAt<'static, Ktab>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(ktab_made(64i64))), the::<Ref<kayak_rt::data::DataAt<'static, Smap>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(sm_none())), the::<Ref<kayak_rt::data::DataAt<'static, Kmap>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(km_none())), the::<Ref<i64>>(kayak_rt::In(kayak_rt::space_named!("q")).new(0i64)), the::<Ref<Reader>>(kayak_rt::In(kayak_rt::space_named!("q")).new(kayak_rt::closure1((), |(), name: Str| {
         bytes_none()
     }))), the::<Ref<bool>>(kayak_rt::In(kayak_rt::space_named!("q")).new(false)), the::<Ref<List<kayak_rt::data::DataAt<'static, Frame>>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<kayak_rt::data::DataAt<'static, Frame>>())), the::<Ref<kayak_rt::data::DataAt<'static, Imap>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(im_none())), the::<Ref<i64>>(kayak_rt::In(kayak_rt::space_named!("q")).new(0i64)), the::<Ref<List<Str>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<Str>())), the::<Ref<List<Str>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<Str>())), the::<Ref<List<Str>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<Str>())), the::<Ref<Str>>(kayak_rt::In(kayak_rt::space_named!("q")).new(str_lit!(""))), the::<Ref<List<i64>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(zeros(durabilities()))), the::<Ref<i64>>(kayak_rt::In(kayak_rt::space_named!("q")).new(0i64)), the::<Ref<Sexps>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<kayak_rt::data::DataAt<'static, Sexp>>())), the::<Ref<bool>>(kayak_rt::In(kayak_rt::space_named!("q")).new(false)), the::<Ref<List<Str>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<Str>())), the::<Ref<List<kayak_rt::data::DataAt<'static, DbGuard>>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<kayak_rt::data::DataAt<'static, DbGuard>>())), the::<Ref<List<i64>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<i64>())), the::<Ref<List<i64>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<i64>())), the::<Ref<List<kayak_rt::data::DataAt<'static, ShardChain>>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<kayak_rt::data::DataAt<'static, ShardChain>>())), the::<Ref<List<kayak_rt::data::DataAt<'static, ShardSegs>>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<kayak_rt::data::DataAt<'static, ShardSegs>>())), the::<Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>>(kayak_rt::In(kayak_rt::space_named!("q")).make_mapping(kayak_rt::identity_of())), the::<Mapping<i64, i64>>(kayak_rt::In(kayak_rt::space_named!("q")).make_mapping(kayak_rt::identity_of())), the::<Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>>(kayak_rt::In(kayak_rt::space_named!("q")).make_mapping(kayak_rt::identity_of())), the::<Ref<kayak_rt::data::DataAt<'static, Mindex>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(mi_none())), the::<Ref<List<kayak_rt::data::DataAt<'static, MemoLive>>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<kayak_rt::data::DataAt<'static, MemoLive>>())), the::<Ref<bool>>(kayak_rt::In(kayak_rt::space_named!("q")).new(false)), the::<Ref<bool>>(kayak_rt::In(kayak_rt::space_named!("q")).new(false)), the::<Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>>(kayak_rt::In(kayak_rt::space_named!("q")).make_mapping(kayak_rt::identity_of())), the::<Mapping<i64, i64>>(kayak_rt::In(kayak_rt::space_named!("q")).make_mapping(kayak_rt::identity_of())), the::<Mapping<i64, List<i64>>>(kayak_rt::In(kayak_rt::space_named!("q")).make_mapping(kayak_rt::identity_of())), the::<Ref<bool>>(kayak_rt::In(kayak_rt::space_named!("q")).new(false)), the::<Ref<bool>>(kayak_rt::In(kayak_rt::space_named!("q")).new(false)), the::<Ref<List<i64>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<i64>())), the::<Ref<List<i64>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<i64>())), the::<Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>>(kayak_rt::In(kayak_rt::space_named!("q")).make_mapping(kayak_rt::identity_of())), the::<Ref<bool>>(kayak_rt::In(kayak_rt::space_named!("q")).new(false)), the::<Ref<bool>>(kayak_rt::In(kayak_rt::space_named!("q")).new(false)), the::<Ref<Str>>(kayak_rt::In(kayak_rt::space_named!("q")).new(str_lit!(""))), the::<Ref<Str>>(kayak_rt::In(kayak_rt::space_named!("q")).new(str_lit!(""))), the::<Ref<kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Sexp>, i64>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(kayak_rt::as_proc(kayak_rt::closure1s((), |(), q: kayak_rt::data::DataAt<'static, Sexp>| {
         the::<i64>(0i64)
-    })))), the::<Ref<i64>>(kayak_rt::In(kayak_rt::space_named!("q")).new(-1i64)), the::<Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>>(kayak_rt::In(kayak_rt::space_named!("q")).make_mapping(kayak_rt::identity_of())), the::<Ref<List<i64>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<i64>())), the::<Ref<List<i64>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<i64>())), the::<Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>>(kayak_rt::In(kayak_rt::space_named!("q")).make_mapping(kayak_rt::identity_of())))
+    })))), the::<Ref<i64>>(kayak_rt::In(kayak_rt::space_named!("q")).new(-1i64)), the::<Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>>(kayak_rt::In(kayak_rt::space_named!("q")).make_mapping(kayak_rt::identity_of())), the::<Ref<List<i64>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<i64>())), the::<Ref<List<i64>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(nil::<i64>())), the::<Mapping<i64, kayak_rt::data::DataAt<'static, Pentry>>>(kayak_rt::In(kayak_rt::space_named!("q")).make_mapping(kayak_rt::identity_of())), the::<Ref<FlatArray<i64>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(the::<FlatArray<i64>>(make_flatarray_i64(0i64, 0i64)))), the::<Ref<i64>>(kayak_rt::In(kayak_rt::space_named!("q")).new(1i64)), the::<Ref<bool>>(kayak_rt::In(kayak_rt::space_named!("q")).new(true)))
 }
 
 #[inline]
@@ -5056,6 +5107,7 @@ pub fn db_id(d: Db, k: kayak_rt::data::DataAt<'static, Sexp>) -> i64 {
     let t = key_text(k);
     let i = ids_get(d, t);
     if i64_gt_eq(i, 0i64) {
+        db_used_x(d, shard_of_number(i));
         i
     } else {
         let s = db_shard_of_group_x(d, key_group(k));
@@ -5100,7 +5152,10 @@ pub fn dep_resolved(d: Db, x: kayak_rt::data::DataAt<'static, DbDep>) -> i64 {
 // (`node-at`), not the node the database holds (which may be made whole).
 pub fn rec_of_node(d: Db, i: i64) -> List<kayak_rt::data::DataAt<'static, Node>> {
     let n = shard_of_number(i);
-    let gs = segs_of(d, n);
+    let gs = {
+        db_shard_read_x(d, n);
+        segs_of(d, n)
+    };
     if null_p(gs) {
         nil::<kayak_rt::data::DataAt<'static, Node>>()
     } else {
@@ -6952,7 +7007,12 @@ pub fn deps_made(mut d: Db, mut sh: i64, mut is: List<kayak_rt::data::DataAt<'st
                     continue;
                 } else {
                     let k = if i64_gt_eq(dep_id(x), 0i64) {
-                        let n = nodes_get(d, dep_id(x));
+                        let n0 = nodes_get(d, dep_id(x));
+                        let n = if null_p(n0) {
+                            db_node_at(d, dep_id(x))
+                        } else {
+                            n0
+                        };
                         if null_p(n) {
                             key1(str_lit!("%gone"), str_lit!(""))
                         } else {
@@ -8577,6 +8637,319 @@ pub fn db_keys(d: Db) -> Sexps {
     } else {
         let last = i64_minus(int_to_i64(array_length(rs)), 1i64);
         rows_keys(rs, last, i64_minus(int_to_i64(array_length(array_ref(rs, i64_to_int(last)))), 1i64), im_keys(get(d.2), nil::<kayak_rt::data::DataAt<'static, Sexp>>()))
+    }
+}
+
+// A new epoch (C806), one a request: what it uses, its shards, stamped so
+// (`db-used!`). `ran` begins again: a request's stats ask only its own.
+#[inline]
+pub fn db_epoch_x(d: Db) -> () {
+    set(d.52, i64_plus(get(d.52), 1i64));
+    set(d.18, nil::<kayak_rt::data::DataAt<'static, Sexp>>())
+}
+
+// A shard's weight (C806): its nodes, its places, if read; else none.
+#[inline]
+pub fn shard_weight(s: kayak_rt::data::DataAt<'static, Shard>) -> i64 {
+    let tagcase_ = s;
+    if Shard::__is_Shard(tagcase_) {
+        let (h, w, t, next, loaded, dirty,) = Shard::__Shard(tagcase_);
+        if loaded {
+            next
+        } else {
+            0i64
+        }
+    } else { kayak_rt::data::no_variant() }
+}
+
+/// Of shards `ns`: the nodes read, and of those the ones of shards used
+/// since epoch `since`.
+pub fn weights(mut d: Db, mut ns: List<i64>, mut since: i64, mut all: i64, mut act: i64) -> Product_11_12<i64, i64> {
+    loop {
+        if null_p(ns) {
+            return Product_11_12(all, act);
+        } else {
+            let w = shard_weight(db_shard(d, car(ns)));
+            (ns, all, act) = (cdr(ns), i64_plus(all, w), if i64_gt_eq(db_used_at(d, car(ns)), since) {
+                i64_plus(act, w)
+            } else {
+                act
+            });
+            continue;
+        }
+    }
+}
+
+// The nodes read, and those of shards the last `window` epochs used (C806):
+// what is kept and what the work in hand is, both counted, not estimated.
+pub fn db_weights(d: Db, window: i64) -> Product_11_12<i64, i64> {
+    weights(d, sm_numbers(get(d.4), nil::<i64>()), i64_minus(i64_plus(get(d.52), 1i64), window), 0i64, 0i64)
+}
+
+// Whether what is kept is more than `factor` times the work in hand, and
+// `floor` more (C806): an eviction due, the database to be saved first.
+pub fn db_evict_due_p(d: Db, window: i64, factor: i64, floor: i64) -> bool {
+    let w = db_weights(d, window);
+    i64_gt(w.0, i64_plus(i64_star(factor, w.1), floor))
+}
+
+pub fn pins(mut is: List<i64>, mut acc: List<i64>) -> List<i64> {
+    loop {
+        if null_p(is) {
+            return acc;
+        } else {
+            (is, acc) = (cdr(is), kayak_rt::heap_cons(shard_of_number(car(is)), acc));
+            continue;
+        }
+    }
+}
+
+// Whether shard `n` may be evicted (C806): read, in the arrays, written
+// (none of its nodes put since, nor a number given in it: its next place
+// its chain's), and none of its nodes queued, held, or to be queued.
+pub fn shard_evictable_p(d: Db, n: i64, pinned: List<i64>) -> bool {
+    (i64_lt(n, rows_most()) && not(i64_member_p(n, pinned)) && not(null_p(chain_entry(d, n))) && {
+        let tagcase_ = db_shard(d, n);
+        if Shard::__is_Shard(tagcase_) {
+            let (h, r#where, text, next, loaded, dirty,) = Shard::__Shard(tagcase_);
+            (loaded && not(dirty) && not(string_eq_p(r#where, str_lit!(""))) && i64_eq(next, chain_base(d, n)))
+        } else { kayak_rt::data::no_variant() }
+    })
+}
+
+/// Of shards `ns`, those that may be evicted.
+pub fn evictables(mut d: Db, mut ns: List<i64>, mut pinned: List<i64>, mut acc: List<i64>) -> List<i64> {
+    loop {
+        if null_p(ns) {
+            return acc;
+        } else {
+            (ns, acc) = (cdr(ns), if shard_evictable_p(d, car(ns), pinned) {
+                kayak_rt::heap_cons(car(ns), acc)
+            } else {
+                acc
+            });
+            continue;
+        }
+    }
+}
+
+/// Of node `i`'s readers `rs`, each pair `seen` has as `i`'s.
+pub fn seen_dropped_x(mut d: Db, mut i: i64, mut rs: List<i64>) -> () {
+    loop {
+        if null_p(rs) {
+            return ();
+        } else {
+            let k = edge_key(i, car(rs));
+            if (mapping_has_p(d.34, k) && i64_eq(mapping_ref(d.34, k, -1i64), i)) {
+                mapping_delete_x(d.34, k)
+            } else {
+                ()
+            };
+            rs = cdr(rs);
+            continue;
+        }
+    }
+}
+
+/// Each node of places `p` to `next` of a shard, its number `base` and
+/// its place: what was read of it, or kept of a run's, dropped. Its
+/// readers are in its records (saved: written with what added them).
+pub fn places_dropped_x(mut d: Db, mut base: i64, mut p: i64, mut next: i64) -> () {
+    loop {
+        if i64_gt_eq(p, next) {
+            return ();
+        } else {
+            let i = i64_plus(base, p);
+            mapping_delete_x(d.26, i);
+            mapping_delete_x(d.27, i);
+            mapping_delete_x(d.33, i);
+            if mapping_has_p(d.35, i) {
+                seen_dropped_x(d, i, kayak_rt::heap_cons(i, mapping_ref(d.35, i, nil::<i64>())));
+                mapping_delete_x(d.35, i)
+            } else {
+                ()
+            };
+            p = i64_plus(p, 1i64);
+            continue;
+        }
+    }
+}
+
+// Shard `n` evicted (C806): as if not yet read, its files where they are;
+// read again when one of its keys is asked for. Its keys' numbers stay
+// (its places', as its files have them), so that what reads one from
+// another shard reads the same node; its last-used epoch -1 till then.
+pub fn shard_evicted_x(d: Db, n: i64) -> () {
+    let tagcase_ = db_shard(d, n);
+    if Shard::__is_Shard(tagcase_) {
+        let (h, r#where, text, next, loaded, dirty,) = Shard::__Shard(tagcase_);
+        sm_set_x(d, n, shard(h, r#where, bytes_none(), next, false, false));
+        segs_set_x(d, n, nil::<kayak_rt::data::DataAt<'static, Seg>>());
+        set(d.24, filter(kayak_rt::as_proc(kayak_rt::closure1s((n,), |(n,), c: kayak_rt::data::DataAt<'static, ShardChain>| {
+            let tagcase_ = c;
+            if ShardChain::__is_ShardChain(tagcase_) {
+                let (k, fs, b,) = ShardChain::__ShardChain(tagcase_);
+                not(i64_eq(k, n))
+            } else { kayak_rt::data::no_variant() }
+        })), get(d.24)));
+        {
+            let rs = get(d.1);
+            if i64_lt(n, int_to_i64(array_length(rs))) {
+                array_set_x(rs, i64_to_int(n), the::<Array<List<kayak_rt::data::DataAt<'static, Node>>>>(kayak_rt::In(kayak_rt::space_named!("q")).make_array(int_lit(0), nil::<kayak_rt::data::DataAt<'static, Node>>())))
+            } else {
+                ()
+            }
+        };
+        places_dropped_x(d, i64_star(n, shard_span()), 0i64, next);
+        let u = get(d.51);
+        if i64_lt(n, flatarray_length_i64(u)) {
+            flatarray_set_i64_x(u, n, -1i64)
+        } else {
+            ()
+        }
+    } else { kayak_rt::data::no_variant() }
+}
+
+// Whether number `i`'s shard was evicted, not read since (C806).
+#[inline]
+pub fn number_evicted_p(d: Db, i: i64) -> bool {
+    i64_eq(db_used_at(d, shard_of_number(i)), -1i64)
+}
+
+/// Each full slot of `from` from `j` whose number's shard is read, put
+/// in `to`.
+pub fn ktab_kept_x(mut d: Db, mut from: kayak_rt::data::DataAt<'static, Ktab>, mut to: kayak_rt::data::DataAt<'static, Ktab>, mut j: i64) -> kayak_rt::data::DataAt<'static, Ktab> {
+    loop {
+        let tagcase_ = from;
+        if Ktab::__is_Ktab(tagcase_) {
+            let (fps, ns, ts, n,) = Ktab::__Ktab(tagcase_);
+            if i64_gt_eq(j, int_to_i64(array_length(ts))) {
+                return to;
+            } else {
+                let id = flatarray_ref_i64(ns, j);
+                if (i64_lt(id, 0i64) || number_evicted_p(d, id)) {
+                    j = i64_plus(j, 1i64);
+                    continue;
+                } else {
+                    (to, j) = (ktab_placed_x(to, array_ref(ts, i64_to_int(j)), flatarray_ref_i64(fps, j), id), i64_plus(j, 1i64));
+                    continue;
+                }
+            }
+        } else { kayak_rt::data::no_variant() }
+    }
+}
+
+/// How many slots of `tb` from `j` hold a number whose shard is read.
+pub fn ktab_live(mut d: Db, mut tb: kayak_rt::data::DataAt<'static, Ktab>, mut j: i64, mut acc: i64) -> i64 {
+    loop {
+        let tagcase_ = tb;
+        if Ktab::__is_Ktab(tagcase_) {
+            let (fps, ns, ts, n,) = Ktab::__Ktab(tagcase_);
+            if i64_gt_eq(j, int_to_i64(array_length(ts))) {
+                return acc;
+            } else {
+                let id = flatarray_ref_i64(ns, j);
+                (j, acc) = (i64_plus(j, 1i64), if (i64_lt(id, 0i64) || number_evicted_p(d, id)) {
+                    acc
+                } else {
+                    i64_plus(acc, 1i64)
+                });
+                continue;
+            }
+        } else { kayak_rt::data::no_variant() }
+    }
+}
+
+pub fn foreign_kept(mut d: Db, mut m: kayak_rt::data::DataAt<'static, Imap>, mut ks: List<i64>, mut acc: kayak_rt::data::DataAt<'static, Imap>) -> kayak_rt::data::DataAt<'static, Imap> {
+    loop {
+        if null_p(ks) {
+            return acc;
+        } else {
+            (ks, acc) = (cdr(ks), if number_evicted_p(d, car(ks)) {
+                acc
+            } else {
+                let x = im_get(m, car(ks));
+                if null_p(x) {
+                    acc
+                } else {
+                    im_put(acc, car(ks), car(x))
+                }
+            });
+            continue;
+        }
+    }
+}
+
+// The tables keyed by number made again without the evicted shards' (C806):
+// the keys' table, its size as its keys now need; another group's reads.
+pub fn tables_kept_x(d: Db) -> () {
+    let tb = get(d.3);
+    let live = ktab_live(d, tb, 0i64, 0i64);
+    let fo = get(d.10);
+    set(d.3, ktab_kept_x(d, tb, ktab_made(grown(64i64, i64_star(2i64, i64_plus(live, 1i64)))), 0i64));
+    set(d.10, foreign_kept(d, fo, im_list(fo, nil::<i64>()), im_none()))
+}
+
+/// Shards `ns` as keys sorting by last use, the least recent first.
+pub fn by_use(mut d: Db, mut ns: List<i64>, mut acc: List<i64>) -> List<i64> {
+    loop {
+        if null_p(ns) {
+            return acc;
+        } else {
+            (ns, acc) = (cdr(ns), kayak_rt::heap_cons(i64_plus(i64_star(db_used_at(d, car(ns)), rows_most()), car(ns)), acc));
+            continue;
+        }
+    }
+}
+
+/// Shards of keys `ks` (`by-use`) evicted, the least recently used
+/// first, till what is read, `have`, is `target` or less; the nodes
+/// evicted.
+pub fn evicted_to_x(mut d: Db, mut ks: List<i64>, mut have: i64, mut target: i64, mut gone: i64) -> i64 {
+    loop {
+        if (null_p(ks) || i64_lt_eq(have, target)) {
+            return gone;
+        } else {
+            let n = i64_minus(car(ks), i64_star(i64_quotient(car(ks), rows_most()), rows_most()));
+            let w = shard_weight(db_shard(d, n));
+            shard_evicted_x(d, n);
+            (ks, have, gone) = (cdr(ks), i64_minus(have, w), i64_plus(gone, w));
+            continue;
+        }
+    }
+}
+
+// Eviction (C806), between requests, the database saved: if what is read
+// is more than `factor` times the nodes of the shards the last `window`
+// epochs used, and `floor` more, the shards least recently used evicted
+// till it is the midpoint of that and the work in hand (half its slack
+// left, so that the next is not at once); `all`: every shard that may be
+// (a test's). The nodes evicted.
+pub fn db_evict_x(d: Db, window: i64, factor: i64, floor: i64, all: bool) -> i64 {
+    if not(null_p(get(d.9))) {
+        0i64
+    } else {
+        let w = db_weights(d, window);
+        let have = w.0;
+        let act = w.1;
+        if (not(all) && i64_lt_eq(have, i64_plus(i64_star(factor, act), floor))) {
+            0i64
+        } else {
+            let pinned = pins(get(d.22), pins(get(d.23), pins(get(d.39), pins(get(d.49), get(d.38)))));
+            let ns = evictables(d, sm_numbers(get(d.4), nil::<i64>()), pinned, nil::<i64>());
+            let target = if all {
+                the::<i64>(0i64)
+            } else {
+                i64_plus(i64_quotient(i64_star(i64_plus(factor, 1i64), act), 2i64), i64_quotient(floor, 2i64))
+            };
+            let gone = evicted_to_x(d, ids_sorted(by_use(d, ns, nil::<i64>())), have, target, 0i64);
+            if i64_gt(gone, 0i64) {
+                tables_kept_x(d)
+            } else {
+                ()
+            };
+            gone
+        }
     }
 }
 

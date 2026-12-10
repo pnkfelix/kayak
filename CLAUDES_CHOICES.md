@@ -25188,3 +25188,86 @@ old-to-young pointer source either way (C771's census); placed, what
 they hold is copied into `@q` (C773) and kept there till a major. The
 runtime's own changes since C770 (C772-C784) cost nothing measurable.
 Every placement figure from here is shown against the no-placement build.
+
+## C806. kc serve evicts its database's shards as a collector would (2026-12-10)
+
+The user: kc should manage itself, evicting what is no longer the work
+in hand, keeping its overhead a constant factor of that work, as a GC
+keeps a heap a constant factor of what is live. A serve session building
+30 different files kept every file's results: ~25 MB live a file under
+kayak, 3 GB RSS.
+
+First, where the growth is, with Fixpt (the user's suggestion): kc run by
+the pinned Fixpt (`fixpt --dialect fx26 --syscalls run`, the prelude and
+kc.unit joined, kc's `kayak:` syscalls made optional in that scratch copy
+only; `fx-regs-rsjit-cellcc`, since the default `fx-regs-rsjit-nativecc`
+panics in `heap.rs:809` part way through a build, to be reported). Fixpt's
+majors' live words: 28 M during build 1, 57 M after 5, 131 M after 20,
+~5 M words a file, kayak's growth in kind. The same with the database
+saved and opened anew after each request: 35, 38, 38, 38 M words. So all
+of it hangs off the db record: the program, not kayak's runtime, and not
+kc's front end.
+
+The mechanism (lib/db.kfx), a shard (a group's keys: a file's, most) the
+unit:
+- `db-used!`: each shard's last-used epoch in a flat array, a store a use,
+  stamped where a shard is read (`db-shard-read!`, which every node's read
+  passes) and on `db-id`'s fast path. `db-epoch!`: one epoch a request;
+  `ran` begins again there (a request's stats ask only its own; it grew a
+  key a body run, never trimmed). Not stamped while the client saves
+  (`db-stamping!`): the save reads shards no request used, which hid the
+  work in hand (a first run evicted nothing at times so).
+- `shard-evicted!`: the shard as if not read (no text, no segments, no
+  chain entry, its row of nodes empty), and of each of its places what
+  was read or kept of a run: `parsed`, `asked`, `edges` (a cache of its
+  records' readers), `added` and its pairs in `seen` (its readers, saved
+  with what added them, `db-touched!`). Its keys' numbers stay its places',
+  as its files have them, so what reads one from another shard reads the
+  same node when it is read again. Number-keyed marks (`inq`, `bars`,
+  `rest`, `queue`, `held`) stay as they are. Then, once for all evicted,
+  the keys' table made again at the size its keys need (it never shrank),
+  and `foreign` without theirs.
+- Which may be: read, in the arrays, not dirty, on disk, its next place
+  its chain's (no number given in it since read or saved: one given and
+  not written would be given again to another key), and none of its nodes
+  touched, to be written whole, queued, held, or merged.
+- Two readers that took a shard to be read now read it first:
+  `rec-of-node` (else a node's readers were none, and a change reached no
+  one) and `deps-made` (else a read was written `%gone`).
+- `db-evict!`: if the nodes of the shards read are more than FACTOR times
+  those of the shards the last WINDOW epochs used, plus FLOOR, the least
+  recently used are evicted till it is the midpoint of the two; both
+  counted, not estimated (the user's rule for growth, C798-C805). With
+  `all`, every one that may be (a test's).
+
+kc (kc/main.kfx): `serve` stamps an epoch a request; after the answer, if
+an eviction is due, saves the database (serve saved only at `save` and
+`quit` before) and evicts. `evict WINDOW FACTOR FLOOR`, `evict off`,
+`evict all` set the policy; 1 2 16384 at first. With --stats, what was
+evicted. And a bug saving often found: a save's files are named by the
+second and the process, so two saves in one second named their files
+alike, a delta naming itself in its chain, the next read of it walking
+that for ever (a hang, at `evict all` in an edit loop). A save's name now
+ends with its generation.
+
+Interleaved, three rounds, task-clock medians (CPUs 64-127; pretenuring
+as default); 60 builds are the 30 files twice, the second pass rebuilding
+evicted shards' files; every answer (bodies run) the same as off:
+
+| eviction | 60 builds (ms) | RSS | held (M words) | 30 edits (ms) |
+|---|---|---|---|---|
+| off (no eviction, before C806) | 37372 | 3.07 GB | 372 | 2785 |
+| 1 2 65536 | 26978 | 1.43 GB | 155 | 2737 |
+| 1 2 16384 (the default) | 24554 | 0.97 GB | 99 | 2713 |
+| all | 22093 | 0.37 GB | 34 | 3170 |
+
+The edit loop never reaches the floor (one file's shards), so it runs as
+before; `all` costs it 14% (a save and reads a request). The many-files
+session is 34% faster at the default, and a third of the memory.
+
+Not yet: a shard whose group is a query's name, not a file's, is used by
+every request and holds every file's keys, so it is never evicted, and
+neither the shards nor the files on disk ever drop a dead key (the edit
+loop's shard grows with its edits); `fresh` (by key hash) and `memos`
+are not trimmed. Light checks: gen, corpus.py --bless, nextest kfx-corpus,
+kc-steps (429, 0 wrong).

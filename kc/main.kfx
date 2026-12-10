@@ -46,7 +46,16 @@
  read anew at each. Its answer, a line: `ok N`, `refused N MESSAGE` (the
  message on one line), or `error MESSAGE`, `N` the query bodies run; with
  --stats, their names after a tab. At the end of the input the database
- is written to DB, as at `save`."
+ is written to DB, as at `save`.
+
+ What it keeps it keeps as a collector keeps a heap (C806): after a
+ request, if the nodes of the shards read are more than FACTOR times those
+ of the shards the last WINDOW requests used, and FLOOR more, the database
+ is saved and the shards least recently used evicted, read again from DB
+ when asked for. `evict WINDOW FACTOR FLOOR` sets that (1 2 16384 at
+ first); `evict off`, none; `evict all`, each shard that may be, each
+ request (a test's). With --stats, what was evicted, on the standard
+ error."
 
 (define kc-driver
   (module
@@ -175,7 +184,8 @@
 
       "This save's name (kayak-db 5): the clock's seconds, twelve digits, so
        that a later save's names sort after, and the process's number, so
-       that two at once are two; `` if the shell will not say."
+       that two at once are two; `` if the shell will not say. A save adds
+       its generation (`save-db`)."
       (define run-name (subr driving () string)
         (lambda ()
           ;; With no process (C675), where Linux's `/proc` says them: the
@@ -239,8 +249,12 @@
 
       (define save-db (subr driving (db string) unit)
         (lambda (d dbp)
-          (let ((dir (string-append dbp ".d")) (run (run-name)))
-            (if (i64< (string-length-i64 run) 13)
+          ;; The generation after the process's number (C806): a server
+          ;; that evicts saves often, two saves in a second, and no file of
+          ;; the database is written twice (kayak-db 5).
+          (let* ((dir (string-append dbp ".d")) (base (run-name))
+                 (run (string-append base (string-append "-" (db-padded (i64->string (db-generation d)) 10)))))
+            (if (i64< (string-length-i64 base) 13)
                 (fail-with "kc: cannot name this save of the database (`sh`, `date`)" 1)
                 (begin
                   (tagcase (file-info dir)
@@ -761,9 +775,47 @@
       (define said (subr (maxeff (io stdout)) (string) unit)
         (lambda (s) (tagcase (write-out (string-append s "\n")) (done u #u) (failed e #u))))
 
+      "Eviction after a request (C806): if due by the policy `ev` (the
+       epochs a shard used is in hand for, the factor what is kept may be of
+       what is in hand, a floor of nodes, and 0 off, 1 on, 2 every shard
+       that may be: a test's), the database saved, then the shards least
+       recently used evicted (`db-evict!`). Not without a database's path:
+       none to read them again from."
+      (define evicted (subr driving (db string bool (tupleof i64 i64 i64 i64)) unit)
+        (lambda (d dbp stats ev)
+          (let ((window (extract ev 1)) (factor (extract ev 2)) (floor (extract ev 3)) (mode (extract ev 4)))
+            (if (or (string=? dbp "") (i64= mode 0)
+                    (and (i64= mode 1) (not (db-evict-due? d window factor floor))))
+                #u
+                (let* ((quiet (db-stamping! d #f))
+                       (saved (if (db-dirty? d) (save-db d dbp) #u))
+                       (loud (db-stamping! d #t))
+                       (w (db-weights d window))
+                       (gone (db-evict! d window factor floor (i64= mode 2))))
+                  (if stats
+                      (tagcase (write-err (string-list-append (list "kc: evicted " (i64->string gone) " of " (i64->string (extract w 1))
+                                                                    " nodes read; " (i64->string (extract w 2)) " in hand\n")))
+                        (done u #u) (failed e #u))
+                      #u))))))
+
+      "A policy from a request's words (C806): `evict off`, `evict all`, or
+       `evict WINDOW FACTOR FLOOR`; the one before if neither."
+      (define policy-of (subr kfx ((listof string acyclic) (tupleof i64 i64 i64 i64)) (tupleof i64 i64 i64 i64))
+        (lambda (ws ev)
+          (cond ((and (i64= (size ws) 2) (string=? (car (cdr ws)) "off")) (tuple (extract ev 1) (extract ev 2) (extract ev 3) 0))
+                ((and (i64= (size ws) 2) (string=? (car (cdr ws)) "all")) (tuple (extract ev 1) (extract ev 2) (extract ev 3) 2))
+                ((i64= (size ws) 4)
+                 (tuple (string->i64-db (car (cdr ws))) (string->i64-db (car (cdr (cdr ws)))) (string->i64-db (car (cdr (cdr (cdr ws))))) 1))
+                (else ev))))
+
+      "The policy a server begins with (C806): a shard used in the last
+       request in hand, what is kept at most twice that and 16384 nodes
+       (a 300-line program's shards hold some 18600)."
+      (define policy-default (tupleof i64 i64 i64 i64) (tuple 1 2 16384 1))
+
       (define-rec
-        (serve (subr driving (db string bool string) int)
-          (lambda (d dbp stats at)
+        (serve (subr driving (db string bool string (tupleof i64 i64 i64 i64)) int)
+          (lambda (d dbp stats at ev)
             "Requests until the input ends, or `quit`."
             (tagcase (read-line)
               (line s
@@ -771,17 +823,20 @@
                        (n (size ws)))
                   (cond ((and (i64= n 1) (string=? (car ws) "quit")) (begin (if (or (string=? dbp "") (not (db-dirty? d))) #u (save-db d dbp)) 0))
                         ((and (i64= n 1) (string=? (car ws) "save"))
-                         (begin (if (or (string=? dbp "") (not (db-dirty? d))) #u (save-db d dbp)) (said "ok 0") (serve d dbp stats at)))
+                         (begin (if (or (string=? dbp "") (not (db-dirty? d))) #u (save-db d dbp)) (said "ok 0") (serve d dbp stats at ev)))
+                        ((and (i64>= n 2) (string=? (car ws) "evict"))
+                         (begin (said "ok 0") (serve d dbp stats at (policy-of ws ev))))
                         ((or (and (i64= n 2) (string=? (car ws) "check"))
                              (and (i64= n 3) (or (string=? (car ws) "asm") (string=? (car ws) "rust") (string=? (car ws) "build"))))
-                         (tagcase (request d at (car ws) (car (cdr ws)) (if (i64= n 3) (car (cdr (cdr ws))) ""))
+                         (tagcase (begin (db-epoch! d) (request d at (car ws) (car (cdr ws)) (if (i64= n 3) (car (cdr (cdr ws))) "")))
                            (answer (no msg k names)
                              (begin
                                (said (string-list-append (list (if no "refused " "ok ") (i64->string k)
                                                                (if no (string-append " " (one-line (string-chars msg) nil)) "")
                                                                (if stats (string-append "\t" names) ""))))
-                               (serve d dbp stats at)))))
-                        (else (begin (said (string-append "error not a request: " s)) (serve d dbp stats at))))))
+                               (evicted d dbp stats ev)
+                               (serve d dbp stats at ev)))))
+                        (else (begin (said (string-append "error not a request: " s)) (serve d dbp stats at ev))))))
               (eof u (begin (if (or (string=? dbp "") (not (db-dirty? d))) #u (save-db d dbp)) 0))
               (failed e (begin (if (or (string=? dbp "") (not (db-dirty? d))) #u (save-db d dbp)) 1)))))))
 
@@ -877,7 +932,7 @@
                    (status
               (cond ((null? rest)
                      (fail-with "usage: kc [--db DB] [--stats] [--rt RUNTIME] (--check FILE | --rust FILE OUT | --asm FILE OUT | build FILE EXE | run [--heap WORDS] FILE | serve)" 2))
-                    ((string=? (car rest) "serve") (serve d dbp stats at))
+                    ((string=? (car rest) "serve") (serve d dbp stats at policy-default))
                     ;; An assembly file made an object by kc's assembler (C450),
                     ;; for comparing with `as`'s (scripts/kc-objects.py); its
                     ;; branches as `as` lays them out if asked (C549).

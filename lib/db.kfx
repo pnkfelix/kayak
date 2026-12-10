@@ -296,7 +296,14 @@
              ;; resumes there, so a node of thousands of reads released one
              ;; by one is not walked each time (as it was first: 11 s at
              ;; 5000 forms). Its being held again starts it over.
-             (rest (mapping i64 pentry @q))))
+             (rest (mapping i64 pentry @q))
+             ;; Eviction (C806): each shard's last-used epoch, by its number
+             ;; (`db-used!`), and the epoch, one a request (`db-epoch!`).
+             (used (ref (flatarrayof i64 @q) @q))
+             (epoch (ref i64 @q))
+             ;; Whether a use is stamped: not while saving, which reads
+             ;; shards the work did not use (`db-stamping!`).
+             (stamping (ref bool @q))))
 
 "What runs a query: given the database and a key, its value."
 "What a query's body gives (C661): its value as text, or as a datum.
@@ -835,6 +842,36 @@
                         (let ((r1 (the (arrayof (listof node acyclic) @q) (make-array (i64->int (grown 64 (i64+ k 1))) nil))))
                           (begin (row-copied! r0 r1 0) (array-set! rs (i64->int sh) r1) r1)))))
             (array-set! r (i64->int k) (list x)))))))
+
+(define-rec
+  (fa-copied! (subr (maxeff kfx (read @q) (write @q)) ((flatarrayof i64 @q) (flatarrayof i64 @q) i64) unit)
+    (lambda (from to j)
+      (if (i64>= j (flatarray-length-i64 from))
+          #u
+          (begin (flatarray-set-i64! to j (flatarray-ref-i64 from j)) (fa-copied! from to (i64+ j 1)))))))
+
+"Shard `n` used in this epoch (C806): its last-used epoch, by which
+ eviction (`db-evict!`) keeps what the work in hand uses. A store a use."
+(define db-used! (subr qe (db i64) unit)
+  (lambda (d n)
+    (if (or (i64< n 0) (i64>= n rows-most) (not (get (extract d stamping))))
+        #u
+        (let* ((u0 (get (extract d used)))
+               (u (if (i64< n (flatarray-length-i64 u0))
+                      u0
+                      (let ((u1 (the (flatarrayof i64 @q) (make-flatarray-i64 (grown 64 (i64+ n 1)) 0))))
+                        (begin (fa-copied! u0 u1 0) (set (extract d used) u1) u1)))))
+          (flatarray-set-i64! u n (get (extract d epoch)))))))
+
+"Whether uses are stamped (C806): not while the client saves the
+ database, which reads shards no request used."
+(define db-stamping! (subr qe (db bool) unit) (lambda (d b) (set (extract d stamping) b)))
+
+"Shard `n`'s last-used epoch; 0 if never."
+(define db-used-at (subr qe (db i64) i64)
+  (lambda (d n)
+    (let ((u (get (extract d used))))
+      (if (or (i64< n 0) (i64>= n (flatarray-length-i64 u))) 0 (flatarray-ref-i64 u n)))))
 
 "The graph's scanner's first parts (C417)."
 (define-datatype scanned (scanned i64 i64))
@@ -1846,7 +1883,7 @@
  what read one of them runs again."
 (define db-shard-read! (subr qe (db i64) unit)
   (lambda (d n)
-    (let ((x (sm-get (get (extract d shards)) n)))
+    (let ((x (begin (db-used! d n) (sm-get (get (extract d shards)) n))))
       (if (null? x)
           #u
           (tagcase (car x)
@@ -2041,7 +2078,10 @@
              (bars (the (mapping i64 pentry @q) (make-mapping (identity-of i64))))
              (bars-list (the (ref (listof i64 acyclic) @q) (new nil)))
              (held (the (ref (listof i64 acyclic) @q) (new nil)))
-             (rest (the (mapping i64 pentry @q) (make-mapping (identity-of i64)))))))
+             (rest (the (mapping i64 pentry @q) (make-mapping (identity-of i64))))
+             (used (the (ref (flatarrayof i64 @q) @q) (new (the (flatarrayof i64 @q) (make-flatarray-i64 0 0)))))
+             (epoch (the (ref i64 @q) (new 1)))
+             (stamping (the (ref bool @q) (new #t))))))
 
 (define db-revision (subr qe (db) i64) (lambda (d) (get (extract d rev))))
 
@@ -2051,7 +2091,7 @@
   (lambda (d k)
     (let* ((t (key-text k)) (i (ids-get d t)))
       (if (i64>= i 0)
-          i
+          (begin (db-used! d (shard-of-number i)) i)
           (let* ((s (db-shard-of-group! d (key-group k)))
                  (j (ids-get d t))
                  ;; A shard opened lazily (kayak-db 8): its key by its index.
@@ -2082,7 +2122,8 @@
  (`node-at`), not the node the database holds (which may be made whole)."
 (define rec-of-node (subr qe (db i64) (listof node acyclic))
   (lambda (d i)
-    (let* ((n (shard-of-number i)) (gs (segs-of d n)))
+    ;; Its shard read first: one evicted (C806) has no segments till then.
+    (let* ((n (shard-of-number i)) (gs (begin (db-shard-read! d n) (segs-of d n))))
       (if (null? gs) nil (segs-node gs n (i64- i (i64* n shard-span)))))))
 
 (define-rec
@@ -3162,7 +3203,10 @@
                 (if (and (i64>= (dep-id x) 0) (i64= (shard-of-number (dep-id x)) sh))
                     (deps-made d sh (cdr is) (deps-out (cons (tuple (i64- (dep-id x) (i64* sh shard-span)) (dep-fp x)) acc) fkeys frecs fn))
                     (let* ((k (if (i64>= (dep-id x) 0)
-                                  (let ((n (nodes-get d (dep-id x)))) (if (null? n) (key1 "%gone" "") (node-key (car n))))
+                                  (let* ((n0 (nodes-get d (dep-id x)))
+                                         ;; Its shard evicted (C806): read again.
+                                         (n (if (null? n0) (db-node-at d (dep-id x)) n0)))
+                                    (if (null? n) (key1 "%gone" "") (node-key (car n))))
                                   (dep-key x)))
                            (t (key-text k))
                            (j (km-get fkeys t))
@@ -3933,3 +3977,211 @@
             (im-keys (get (extract d nodes)) nil)
             (let ((last (i64- (int->i64 (array-length rs)) 1)))
               (rows-keys rs last (i64- (int->i64 (array-length (array-ref rs (i64->int last)))) 1) (im-keys (get (extract d nodes)) nil))))))))
+
+;;; ------------------------------------------------------------ eviction (C806)
+
+"A new epoch (C806), one a request: what it uses, its shards, stamped so
+ (`db-used!`). `ran` begins again: a request's stats ask only its own."
+(define db-epoch! (subr qe (db) unit)
+  (lambda (d)
+    (begin
+      (set (extract d epoch) (i64+ (get (extract d epoch)) 1))
+      (set (extract d ran) nil))))
+
+"A shard's weight (C806): its nodes, its places, if read; else none."
+(define shard-weight (subr kfx (shard) i64)
+  (lambda (s) (tagcase s (shard (h w t next loaded dirty) (if loaded next 0)))))
+
+(define-rec
+  (weights (subr qe (db (listof i64 acyclic) i64 i64 i64) (tupleof i64 i64))
+    (lambda (d ns since all act)
+      "Of shards `ns`: the nodes read, and of those the ones of shards used
+       since epoch `since`."
+      (if (null? ns)
+          (tuple all act)
+          (let ((w (shard-weight (db-shard d (car ns)))))
+            (weights d (cdr ns) since (i64+ all w)
+                     (if (i64>= (db-used-at d (car ns)) since) (i64+ act w) act)))))))
+
+"The nodes read, and those of shards the last `window` epochs used (C806):
+ what is kept and what the work in hand is, both counted, not estimated."
+(define db-weights (subr qe (db i64) (tupleof i64 i64))
+  (lambda (d window)
+    (weights d (sm-numbers (get (extract d shards)) nil)
+             (i64- (i64+ (get (extract d epoch)) 1) window) 0 0)))
+
+"Whether what is kept is more than `factor` times the work in hand, and
+ `floor` more (C806): an eviction due, the database to be saved first."
+(define db-evict-due? (subr qe (db i64 i64 i64) bool)
+  (lambda (d window factor floor)
+    (let ((w (db-weights d window)))
+      (i64> (extract w 1) (i64+ (i64* factor (extract w 2)) floor)))))
+
+(define-rec
+  (pins (subr kfx ((listof i64 acyclic) (listof i64 acyclic)) (listof i64 acyclic))
+    (lambda (is acc) (if (null? is) acc (pins (cdr is) (cons (shard-of-number (car is)) acc))))))
+
+"Whether shard `n` may be evicted (C806): read, in the arrays, written
+ (none of its nodes put since, nor a number given in it: its next place
+ its chain's), and none of its nodes queued, held, or to be queued."
+(define shard-evictable? (subr qe (db i64 (listof i64 acyclic)) bool)
+  (lambda (d n pinned)
+    (and (i64< n rows-most)
+         (not (i64-member? n pinned))
+         (not (null? (chain-entry d n)))
+         (tagcase (db-shard d n)
+           (shard (h where text next loaded dirty)
+             (and loaded (not dirty) (not (string=? where "")) (i64= next (chain-base d n))))))))
+
+(define-rec
+  (evictables (subr qe (db (listof i64 acyclic) (listof i64 acyclic) (listof i64 acyclic)) (listof i64 acyclic))
+    (lambda (d ns pinned acc)
+      "Of shards `ns`, those that may be evicted."
+      (if (null? ns) acc (evictables d (cdr ns) pinned (if (shard-evictable? d (car ns) pinned) (cons (car ns) acc) acc))))))
+
+(define-rec
+  (seen-dropped! (subr qe (db i64 (listof i64 acyclic)) unit)
+    (lambda (d i rs)
+      "Of node `i`'s readers `rs`, each pair `seen` has as `i`'s."
+      (if (null? rs)
+          #u
+          (let ((k (edge-key i (car rs))))
+            (begin
+              (if (and (mapping-has? (extract d seen) k) (i64= (mapping-ref (extract d seen) k -1) i))
+                  (mapping-delete! (extract d seen) k)
+                  #u)
+              (seen-dropped! d i (cdr rs))))))))
+
+(define-rec
+  (places-dropped! (subr qe (db i64 i64 i64) unit)
+    (lambda (d base p next)
+      "Each node of places `p` to `next` of a shard, its number `base` and
+       its place: what was read of it, or kept of a run's, dropped. Its
+       readers are in its records (saved: written with what added them)."
+      (if (i64>= p next)
+          #u
+          (let ((i (i64+ base p)))
+            (begin
+              (mapping-delete! (extract d parsed) i)
+              (mapping-delete! (extract d asked) i)
+              (mapping-delete! (extract d edges) i)
+              (if (mapping-has? (extract d added) i)
+                  (begin
+                    (seen-dropped! d i (cons i (mapping-ref (extract d added) i nil)))
+                    (mapping-delete! (extract d added) i))
+                  #u)
+              (places-dropped! d base (i64+ p 1) next)))))))
+
+"Shard `n` evicted (C806): as if not yet read, its files where they are;
+ read again when one of its keys is asked for. Its keys' numbers stay
+ (its places', as its files have them), so that what reads one from
+ another shard reads the same node; its last-used epoch -1 till then."
+(define shard-evicted! (subr qe (db i64) unit)
+  (lambda (d n)
+    (tagcase (db-shard d n)
+      (shard (h where text next loaded dirty)
+        (begin
+          (sm-set! d n (shard h where (bytes-none) next #f #f))
+          (segs-set! d n nil)
+          (set (extract d chains) (filter (lambda ((c shard-chain)) (tagcase c (shard-chain (k fs b) (not (i64= k n))))) (get (extract d chains))))
+          (let ((rs (get (extract d rows))))
+            (if (i64< n (int->i64 (array-length rs)))
+                (array-set! rs (i64->int n) (the (arrayof (listof node acyclic) @q) (make-array 0 nil)))
+                #u))
+          (places-dropped! d (i64* n shard-span) 0 next)
+          (let ((u (get (extract d used)))) (if (i64< n (flatarray-length-i64 u)) (flatarray-set-i64! u n -1) #u)))))))
+
+"Whether number `i`'s shard was evicted, not read since (C806)."
+(define number-evicted? (subr qe (db i64) bool)
+  (lambda (d i) (i64= (db-used-at d (shard-of-number i)) -1)))
+
+(define-rec
+  (ktab-kept! (subr qe (db ktab ktab i64) ktab)
+    (lambda (d from to j)
+      "Each full slot of `from` from `j` whose number's shard is read, put
+       in `to`."
+      (tagcase from
+        (ktab (fps ns ts n)
+          (if (i64>= j (int->i64 (array-length ts)))
+              to
+              (let ((id (flatarray-ref-i64 ns j)))
+                (if (or (i64< id 0) (number-evicted? d id))
+                    (ktab-kept! d from to (i64+ j 1))
+                    (ktab-kept! d from (ktab-placed! to (array-ref ts (i64->int j)) (flatarray-ref-i64 fps j) id) (i64+ j 1))))))))))
+(define-rec
+  (ktab-live (subr qe (db ktab i64 i64) i64)
+    (lambda (d tb j acc)
+      "How many slots of `tb` from `j` hold a number whose shard is read."
+      (tagcase tb
+        (ktab (fps ns ts n)
+          (if (i64>= j (int->i64 (array-length ts)))
+              acc
+              (let ((id (flatarray-ref-i64 ns j)))
+                (ktab-live d tb (i64+ j 1) (if (or (i64< id 0) (number-evicted? d id)) acc (i64+ acc 1))))))))))
+
+(define-rec
+  (foreign-kept (subr qe (db imap (listof i64 acyclic) imap) imap)
+    (lambda (d m ks acc)
+      (if (null? ks)
+          acc
+          (foreign-kept d m (cdr ks)
+                        (if (number-evicted? d (car ks))
+                            acc
+                            (let ((x (im-get m (car ks)))) (if (null? x) acc (im-put acc (car ks) (car x))))))))))
+
+"The tables keyed by number made again without the evicted shards' (C806):
+ the keys' table, its size as its keys now need; another group's reads."
+(define tables-kept! (subr qe (db) unit)
+  (lambda (d)
+    (let* ((tb (get (extract d ids)))
+           (live (ktab-live d tb 0 0))
+           (fo (get (extract d foreign))))
+      (begin
+        (set (extract d ids) (ktab-kept! d tb (ktab-made (grown 64 (i64* 2 (i64+ live 1)))) 0))
+        (set (extract d foreign) (foreign-kept d fo (im-list fo nil) (im-none)))))))
+
+(define-rec
+  (by-use (subr qe (db (listof i64 acyclic) (listof i64 acyclic)) (listof i64 acyclic))
+    (lambda (d ns acc)
+      "Shards `ns` as keys sorting by last use, the least recent first."
+      (if (null? ns) acc (by-use d (cdr ns) (cons (i64+ (i64* (db-used-at d (car ns)) rows-most) (car ns)) acc))))))
+
+(define-rec
+  (evicted-to! (subr qe (db (listof i64 acyclic) i64 i64 i64) i64)
+    (lambda (d ks have target gone)
+      "Shards of keys `ks` (`by-use`) evicted, the least recently used
+       first, till what is read, `have`, is `target` or less; the nodes
+       evicted."
+      (if (or (null? ks) (i64<= have target))
+          gone
+          (let* ((n (i64- (car ks) (i64* (i64-quotient (car ks) rows-most) rows-most)))
+                 (w (shard-weight (db-shard d n))))
+            (begin
+              (shard-evicted! d n)
+              (evicted-to! d (cdr ks) (i64- have w) target (i64+ gone w))))))))
+
+"Eviction (C806), between requests, the database saved: if what is read
+ is more than `factor` times the nodes of the shards the last `window`
+ epochs used, and `floor` more, the shards least recently used evicted
+ till it is the midpoint of that and the work in hand (half its slack
+ left, so that the next is not at once); `all`: every shard that may be
+ (a test's). The nodes evicted."
+(define db-evict! (subr qe (db i64 i64 i64 bool) i64)
+  (lambda (d window factor floor all)
+    (if (not (null? (get (extract d frames))))
+        0
+        (let* ((w (db-weights d window))
+               (have (extract w 1))
+               (act (extract w 2)))
+          (if (and (not all) (i64<= have (i64+ (i64* factor act) floor)))
+              0
+              (let* ((pinned (pins (get (extract d touched))
+                                   (pins (get (extract d wholes))
+                                         (pins (get (extract d queue))
+                                               (pins (get (extract d held)) (get (extract d merged)))))))
+                     (ns (evictables d (sm-numbers (get (extract d shards)) nil) pinned nil))
+                     (target (if all (the i64 0) (i64+ (i64-quotient (i64* (i64+ factor 1) act) 2) (i64-quotient floor 2))))
+                     (gone (evicted-to! d (ids-sorted (by-use d ns nil)) have target 0)))
+                (begin
+                  (if (i64> gone 0) (tables-kept! d) #u)
+                  gone)))))))
