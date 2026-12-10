@@ -29,6 +29,7 @@ pub mod laid;
 pub mod num;
 #[allow(unsafe_code)]
 pub mod origins;
+pub mod pauses;
 #[allow(unsafe_code)]
 pub mod range;
 pub mod roots;

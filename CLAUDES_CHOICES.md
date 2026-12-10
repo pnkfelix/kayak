@@ -25271,3 +25271,65 @@ neither the shards nor the files on disk ever drop a dead key (the edit
 loop's shard grows with its edits); `fresh` (by key hash) and `memos`
 are not trimmed. Light checks: gen, corpus.py --bless, nextest kfx-corpus,
 kc-steps (429, 0 wrong).
+
+## C807. Pause log, request latency, MMU: kc serve's responsiveness measured (2026-12-10)
+
+The user asked whether to record MMU, bounded MMU, maximum and p50/p95
+pauses. Until now kayak said only sums (task-clock, collections' ms, a
+bucket count of pauses) and the longest pause; nothing said what a request
+waits, which is what warm incremental work (kc's first priority) is.
+
+What is new:
+
+- `kayak-heap/src/pauses.rs`: `KAYAK_GC_PAUSES=FILE` logs every pause
+  the collector makes its thread take (a minor, a whole collection, an
+  incremental cycle's begin, slice or finish), one line each, thread,
+  start, end, kind, written as the run ends (`report_stats`). Nested
+  pauses (a slice that finishes its cycle) are the outer one's, its kind
+  the greatest, so pauses never overlap. Off, a thread-local read.
+- The clock: `kayak-rt`'s `world::clock` is now the heap's `now_ns`, one
+  epoch for both, so a program's own times line up with the log.
+- `kc --stats serve` says, after each request, `kc: request T0 T1 T2`:
+  read, answered, and the work after the answer ended (eviction, C806),
+  which the next request waits on as it waits on a collection.
+- `scripts/pauses.py PAUSES [KC-STDERR]`: the collector's pauses (count,
+  sum, p50/p95/p99/max, by kind); requests' latency (p50/p95/max) and the
+  work after them; MMU and bounded MMU at 10 ms, 100 ms and 1 s, over the
+  thread that paused most, first for the collector alone, then with the
+  post-answer work counted as pauses. (1 ms windows were 0% in every run:
+  dropped.)
+
+What it found (the eviction A/B of C806, three interleaved rounds,
+CPUs 64-127; the rounds agreed within a few percent; a fourth pair of
+runs for the 1 s windows):
+
+| 60 builds | gc max | gc p99 | latency p50 / p95 / max | after answer max | MMU 1 s gc / with eviction |
+|---|---|---|---|---|---|
+| eviction off | 459-487 ms | 7.5 ms | 558 / 822 / 2376 ms | - | 3.0% / 3.0% |
+| 1 2 65536 | 176 ms | 5.9 ms | 538 / 892 / 1332 ms | 1205 ms | - |
+| 1 2 16384 (default) | 104 ms | 5.6 ms | 528 / 812 / 932 ms | 777 ms | 40.1% / 14.9% |
+| all | 39-41 ms | 5.5 ms | 510 / 631 / 640 ms | 182 ms | - |
+
+| 30 edits | gc max | latency p50 / p95 / max | MMU 100 ms / 1 s |
+|---|---|---|---|
+| eviction off | 33 ms | 70 / 196 / 617 ms | 11.8% / 68.6% |
+| default | 33 ms | 70 / 196 / 604 ms | 12.0% / 68.7% |
+| all | 18.5 ms | 84 / 112 / 613 ms | 52-53% (gc) / 0% |
+
+- The longest collector pauses are incremental cycles' finishes (460 and
+  189 ms with eviction off; 62-104 ms under the default), then large
+  minors (156 ms). A finish's work grows with what is held: eviction
+  shortens them fivefold. They are the regional collector's case
+  (C801-C805): its pauses bound, not its throughput.
+- Eviction's own pause (its save, then the shards dropped) is now the
+  longest one under the default, 777 ms: a save of what the request made
+  dirty, done after the answer, but the next request waits on it. Saving
+  less at once (only the shards evicted), or off the request path, is
+  the follow-up.
+- MMU at 10 ms is 0% in every run (p99 pauses are 5-7 ms but the longest
+  exceed 10 ms); at 100 ms only the edit loop has any. The edit loop's
+  first request (cold, ~610 ms) is its max latency in every policy.
+
+Not yet: kc-bench and check-snapshot do not record these; its TSV's
+columns would grow (p50, p95, max latency, gc max, MMU at 100 ms and
+1 s), which the trend readers must learn.

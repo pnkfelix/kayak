@@ -798,6 +798,18 @@
                         (done u #u) (failed e #u))
                       #u))))))
 
+      "A request's times (C807), with `--stats`: `kc: request T0 T1 T2`,
+       nanoseconds in the run's clock (the collector's pause log's,
+       `KAYAK_GC_PAUSES`): when it was read, when its answer was said, and
+       when what follows it (eviction) ended, the next one free to begin.
+       `scripts/pauses.py` reads them: latency T1-T0; T1..T2 a pause."
+      (define timed (subr driving (bool i64 i64) unit)
+        (lambda (stats t0 t1)
+          (if stats
+              (tagcase (write-err (string-list-append (list "kc: request " (i64->string t0) " " (i64->string t1) " " (i64->string (clock)) "\n")))
+                (done u #u) (failed e #u))
+              #u)))
+
       "A policy from a request's words (C806): `evict off`, `evict all`, or
        `evict WINDOW FACTOR FLOOR`; the one before if neither."
       (define policy-of (subr kfx ((listof string acyclic) (tupleof i64 i64 i64 i64)) (tupleof i64 i64 i64 i64))
@@ -828,14 +840,18 @@
                          (begin (said "ok 0") (serve d dbp stats at (policy-of ws ev))))
                         ((or (and (i64= n 2) (string=? (car ws) "check"))
                              (and (i64= n 3) (or (string=? (car ws) "asm") (string=? (car ws) "rust") (string=? (car ws) "build"))))
-                         (tagcase (begin (db-epoch! d) (request d at (car ws) (car (cdr ws)) (if (i64= n 3) (car (cdr (cdr ws))) "")))
-                           (answer (no msg k names)
-                             (begin
-                               (said (string-list-append (list (if no "refused " "ok ") (i64->string k)
-                                                               (if no (string-append " " (one-line (string-chars msg) nil)) "")
-                                                               (if stats (string-append "\t" names) ""))))
-                               (evicted d dbp stats ev)
-                               (serve d dbp stats at ev)))))
+                         (let ((t0 (clock)))
+                           (tagcase (begin (db-epoch! d) (request d at (car ws) (car (cdr ws)) (if (i64= n 3) (car (cdr (cdr ws))) "")))
+                             (answer (no msg k names)
+                               (begin
+                                 (said (string-list-append (list (if no "refused " "ok ") (i64->string k)
+                                                                 (if no (string-append " " (one-line (string-chars msg) nil)) "")
+                                                                 (if stats (string-append "\t" names) ""))))
+                                 (let ((t1 (clock)))
+                                   (begin
+                                     (evicted d dbp stats ev)
+                                     (timed stats t0 t1)))
+                                 (serve d dbp stats at ev))))))
                         (else (begin (said (string-append "error not a request: " s)) (serve d dbp stats at ev))))))
               (eof u (begin (if (or (string=? dbp "") (not (db-dirty? d))) #u (save-db d dbp)) 0))
               (failed e (begin (if (or (string=? dbp "") (not (db-dirty? d))) #u (save-db d dbp)) 1)))))))

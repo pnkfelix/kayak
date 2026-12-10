@@ -190,6 +190,7 @@ pub fn last() -> Last {
 /// stack read from there.
 #[inline(never)]
 pub fn collect() {
+    let _pause = crate::pauses::begin(crate::pauses::Kind::Major);
     // A cycle under way finished first (C581): its marks are on the pages
     // a whole collection would mark too.
     cycle_complete();
@@ -203,6 +204,7 @@ pub fn collect() {
 /// they hold went. Its thread's alone: no other thread reads its objects.
 #[inline(never)]
 pub fn collect_minor() {
+    let _pause = crate::pauses::begin(crate::pauses::Kind::Minor);
     collect_as(true);
 }
 
@@ -1461,6 +1463,7 @@ pub fn report_stats() {
     if layout_on() {
         layout_report();
     }
+    crate::pauses::write();
     if !stats_on() {
         return;
     }
@@ -3472,6 +3475,7 @@ pub fn cycling() -> bool {
 /// mailbox's taken message), and marking on.
 #[inline(never)]
 pub fn cycle_begin() {
+    let _pause = crate::pauses::begin(crate::pauses::Kind::Begin);
     if cycling() {
         return;
     }
@@ -3658,6 +3662,7 @@ fn cycle_begin_from(saved: &[usize; 12], from: usize) {
 /// followed; once nothing is, the cycle finished.
 #[inline(never)]
 pub fn cycle_slice() {
+    let _pause = crate::pauses::begin(crate::pauses::Kind::Slice);
     let t = std::time::Instant::now();
     space::begin_slice();
     let done = CYCLE.with(|c| {
@@ -3705,6 +3710,7 @@ pub fn cycle_slice() {
 /// `cycle_finish_from`, after a minor collection, its registers spilled
 /// for the evacuation's roots.
 fn cycle_finish() {
+    let _pause = crate::pauses::begin(crate::pauses::Kind::Finish);
     collect_minor();
     let mut saved = [0usize; 12];
     host().spill(&mut saved);
@@ -3952,6 +3958,7 @@ pub fn cycle_idle(now: &dyn Fn() -> i64, until: Option<i64>) {
 /// This thread's cycle, if one is under way, finished now (a collection
 /// asked for whole: `collect`).
 pub fn cycle_complete() {
+    let _pause = crate::pauses::begin(crate::pauses::Kind::Finish);
     while cycling() {
         cycle_slice();
     }

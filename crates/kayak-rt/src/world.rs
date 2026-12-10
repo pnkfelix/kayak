@@ -16,7 +16,7 @@ use std::cell::Cell;
 use std::collections::VecDeque;
 use std::io::{Read, Write};
 use std::sync::{Condvar, Mutex, MutexGuard, Once};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 // The standard shapes, as `put-shape-decls` writes a program's.
 
@@ -1103,13 +1103,12 @@ pub fn finish() {
     let _ = terminal_restore();
 }
 
-static START: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
-
 /// Monotonic nanoseconds since the clock was first asked, by any thread:
 /// one clock for every process, so that a deadline one makes is another's
-/// too (C108).
+/// too (C108). The heap's (C807), so that the collector's pause log
+/// (`KAYAK_GC_PAUSES`) and a program's own times line up.
 pub fn clock() -> i64 {
-    START.get_or_init(Instant::now).elapsed().as_nanos() as i64
+    kayak_heap::pauses::now_ns()
 }
 
 pub fn sleep_until(t: i64) {

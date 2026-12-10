@@ -1922,6 +1922,27 @@ pub mod kc_driver {
         }
     }
 
+    // A request's times (C807), with `--stats`: `kc: request T0 T1 T2`,
+    // nanoseconds in the run's clock (the collector's pause log's,
+    // `KAYAK_GC_PAUSES`): when it was read, when its answer was said, and
+    // when what follows it (eviction) ended, the next one free to begin.
+    // `scripts/pauses.py` reads them: latency T1-T0; T1..T2 a pause.
+    pub fn timed(stats: bool, t0: i64, t1: i64) -> () {
+        if stats {
+            let tagcase_ = write_err(string_list_append(kayak_rt::heap_cons(str_lit!("kc: request "), kayak_rt::heap_cons(i64_to_string(t0), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(t1), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(clock()), kayak_rt::heap_cons(str_lit!("\n"), kayak_rt::nil())))))))));
+            let tag_ = kayak_rt::sum_tag(tagcase_);
+            if tag_ == const { kayak_rt::tag_hash("done") } {
+                let u: () = kayak_rt::sum_payload::<()>(tagcase_);
+                ()
+            } else if tag_ == const { kayak_rt::tag_hash("failed") } {
+                let e: Product_4kind_6detail<kayak_rt::Sum, Str> = kayak_rt::sum_payload::<Product_4kind_6detail<kayak_rt::Sum, Str>>(tagcase_);
+                ()
+            } else { unreachable!() }
+        } else {
+            ()
+        }
+    }
+
     // A policy from a request's words (C806): `evict off`, `evict all`, or
     // `evict WINDOW FACTOR FLOOR`; the one before if neither.
     pub fn policy_of(ws: List<Str>, ev: Product_11_12_13_14<i64, i64, i64, i64>) -> Product_11_12_13_14<i64, i64, i64, i64> {
@@ -1973,6 +1994,7 @@ pub mod kc_driver {
                     ev = policy_of(ws, ev);
                     continue;
                 } else if ((i64_eq(n, 2i64) && string_eq_p(car(ws), str_lit!("check"))) || (i64_eq(n, 3i64) && (string_eq_p(car(ws), str_lit!("asm")) || string_eq_p(car(ws), str_lit!("rust")) || string_eq_p(car(ws), str_lit!("build"))))) {
+                    let t0 = clock();
                     let tagcase_ = {
                         db_epoch_x(d);
                         request(d, at, car(ws), car(cdr(ws)), if i64_eq(n, 3i64) {
@@ -1996,7 +2018,11 @@ pub mod kc_driver {
                         } else {
                             str_lit!("")
                         }, kayak_rt::nil()))))));
-                        evicted(d, dbp, stats, ev);
+                        {
+                            let t1 = clock();
+                            evicted(d, dbp, stats, ev);
+                            timed(stats, t0, t1)
+                        };
                         continue;
                     } else { kayak_rt::data::no_variant() }
                 } else {
