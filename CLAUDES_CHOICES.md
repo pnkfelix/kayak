@@ -25508,3 +25508,57 @@ and minor collections (25%).
 
 Light checks: gen, corpus re-bless (116), nextest kfx-corpus, kayak-rt's
 bytes tests, clippy -D warnings, kc-steps --edits 0 wrong.
+
+## C812. A save's relocated nodes made at `@db`, not copied there (2026-12-11)
+
+The user wanted the collector left alone: no collections started or timed
+by kc, only annotations on types or constructions. So first, what of an
+eviction is collection. Of 19 evictions (3.78 s, C809's kc), 25% was the
+collector: minors in all of them, and in the longest (749 ms) 456 ms of a
+major's marking, 2,086 slices paid for by the save's allocation, none over
+7 ms. Of a save (the save bench), 63 minors, 596 ms of its 2.7 s, about
+504 MB allocated. The census by origin (C692) placed the minors' work:
+`nodes_files` made 354 MB, of which minors moved 125 MB, 124.8 MB of it
+evacuated into `@db`'s space (C773). Those are the relocated nodes. Each
+of 551k nodes was made again with its value `v-at` in its segment: a
+`node` (sum, product of 9 words), a `v-at` (sum, product of 5), the row's
+list cell, and its fingerprint's bignum. They stay, as a node read does,
+yet were made young and copied.
+
+- `db-made-v-at` builds a `v-at` with `placing-in @db`, as `db-made-node`
+  (C766) builds a node read.
+- `nodes-files` relocates a node with `db-made-node` and `db-made-v-at`,
+  and sets it with `nodes-placed!`, whose list cell is a `cons` at `@db`.
+  `nodes-put!` and `nodes-placed!` share `nodes-cell!`. The fingerprint's
+  bignum is still made young: `placing-in` places only sums, products
+  and conses.
+
+Census of the save after: minors moved about 0.2 MB of `nodes_files`'s
+allocation, where they moved 125 MB. db-compare against C811's save: all
+300 files the same. Save bench, interleaved with C811's kc, 3 each:
+2.57-2.80 s against 2.71-2.89 s; the save's minors 55 (63), 455-496 ms
+(596-636).
+
+The eviction A/B (60 builds, default eviction), 3 rounds each:
+
+| kc | task clock | RSS | majors | held at most | evictions' sum | eviction max | collector within evictions | longest pause | request latency p50 / p95 / max |
+|---|---|---|---|---|---|---|---|---|---|
+| C770, nothing placed (no eviction) | 31.9-32.8 s | 2.97 GB | 3 | 358.8 Mw | - | - | - | - | - |
+| C784, `placed-regions` empty (no eviction) | 32.0-32.8 s | 2.98 GB | 3 | 359.8 Mw | - | - | - | - | - |
+| C811 | 23.3-23.4 s | 1.62 GB | 4 | 167.8 Mw | 3552-3575 ms | 650-656 ms | 23.5% (minor, slice, finish) | 176 ms | 537-552 / 813 / 1363-1380 ms |
+| C812, relocated nodes at `@db` | 22.9-23.2 s | 1.53 GB | 5 | 160.6 Mw | 3190-3241 ms | 553-555 ms | 13.7% (minors only) | 153 ms | 543-546 / 817-824 / 1550-1558 ms |
+
+The baselines ran in an earlier sitting the same hour (tr/ev-ab4.txt),
+with C812's at 22.7-23.3 s there. Both predate kc's eviction and its
+pause log, so they never evict and log no pauses. A first sitting's C811
+rows (33 s) are discarded: its copied kc lacked `libkayak_kcrt.so`
+beside its runtime and linked each build statically.
+
+No major's work falls in an eviction now: there are 10% fewer
+evictions' milliseconds, and the longest eviction is 15% shorter. The
+longest pause (a major's finish) is shorter too. But there is one more
+major, and the longest request latency is about 180 ms longer: a major's
+work moved from an eviction into a request. Total time is the same.
+
+Light checks: gen, corpus re-bless (116), nextest kfx-corpus, clippy -D
+warnings, kc-steps --edits 0 wrong.

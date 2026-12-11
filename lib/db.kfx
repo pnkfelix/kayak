@@ -118,6 +118,12 @@
 (define db-made-node (subr kdb (sexp bool i64 i64 i64 (listof db-dep acyclic) i64 value) node)
   (lambda (k i v c f ds du val)
     (placing-in @db (sum node (product (1 k) (2 i) (3 v) (4 c) (5 f) (6 ds) (7 du) (8 val))))))
+"A value at its place in a shard's segment (`v-at`), made at `@db` as a
+ node read is (C812): a save's relocated nodes' (`nodes-files`), which
+ stay, as one read does; made young, each was copied there by a minor
+ collection (C773), the save's minors' most."
+(define db-made-v-at (subr kdb (i64 i64 i64 bool) value)
+  (lambda (sh at n bin) (placing-in @db (sum v-at (product (1 sh) (2 at) (3 n) (4 bin))))))
 
 "Nodes by number, and numbers by a key's text: AVL trees, as
  `lib/query.kfx`'s `fmap`."
@@ -824,11 +830,12 @@
 
 "Node `i` set, `x`: its shard's array, and the array of shards, made
  larger as need be (doubled)."
-(define nodes-put! (subr qe (db i64 node) unit)
+(define-rec
+ (nodes-cell! (subr qe (db i64 (listof node acyclic)) unit)
   (lambda (d i x)
     (let ((sh (i64-quotient i shard-span)))
       (if (or (i64< i 0) (i64>= sh rows-most))
-          (nodes-put! d i x)
+          (nodes-cell! d i x)
           (let* ((k (i64- i (i64* sh shard-span)))
                  (rs0 (get (extract d rows)))
                  (rs (if (i64< sh (int->i64 (array-length rs0)))
@@ -841,7 +848,10 @@
                         r0
                         (let ((r1 (the (arrayof (listof node acyclic) @q) (make-array (i64->int (grown 64 (i64+ k 1))) nil))))
                           (begin (row-copied! r0 r1 0) (array-set! rs (i64->int sh) r1) r1)))))
-            (array-set! r (i64->int k) (list x)))))))
+            (array-set! r (i64->int k) x)))))))
+(define nodes-put! (subr qe (db i64 node) unit) (lambda (d i x) (nodes-cell! d i (list x))))
+"Node `i` set, `x`, a node at `@db` (`db-made-node`), its cell there too (C812)."
+(define nodes-placed! (subr qe (db i64 node) unit) (lambda (d i x) (nodes-cell! d i (placing-in @db (cons x nil)))))
 
 (define-rec
   (fa-copied! (subr (maxeff kfx (read @q) (write @q)) ((flatarrayof i64 @q) (flatarrayof i64 @q) i64) unit)
@@ -3491,7 +3501,7 @@
                          (kind (tagcase p (in-shard (raw bin) (the i64 0)) (in-file (bs vs bin) (the i64 1)) (nowhere () (the i64 2))))
                          (binary (tagcase p (in-shard (raw bin) bin) (in-file (bs vs bin) bin) (nowhere () #f)))
                          (after (tagcase p
-                                  (in-shard (raw bin) (list (v-at sh at vlen bin)))
+                                  (in-shard (raw bin) (list (db-made-v-at sh at vlen bin)))
                                   (in-file (bs vs bin) vs)
                                   (nowhere () nil))))
                     (begin
@@ -3499,7 +3509,7 @@
                           #u
                           (tagcase (node-whole n)
                             (node (k inp v c f ds du val)
-                              (nodes-put! d (car is) (node k inp v c f ds du (car after))))
+                              (nodes-placed! d (car is) (db-made-node k inp v c f ds du (car after))))
                             (else other #u)))
                       (tagcase rd
                         (deps-out (fk fr fnn)

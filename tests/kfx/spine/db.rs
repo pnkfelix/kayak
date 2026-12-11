@@ -501,6 +501,15 @@ pub fn db_made_node(k: kayak_rt::data::DataAt<'static, Sexp>, i: bool, v: i64, c
     { let f = (k, i, v, c, f, ds, du, val,); kayak_rt::placed(kayak_rt::space_named!("db"), move || node(f.0, f.1, f.2, f.3, f.4, f.5, f.6, f.7)) }
 }
 
+// A value at its place in a shard's segment (`v-at`), made at `@db` as a
+// node read is (C812): a save's relocated nodes' (`nodes-files`), which
+// stay, as one read does; made young, each was copied there by a minor
+// collection (C773), the save's minors' most.
+#[inline]
+pub fn db_made_v_at(sh: i64, at: i64, n: i64, bin: bool) -> kayak_rt::data::DataAt<'static, Value> {
+    { let f = (sh, at, n, bin,); kayak_rt::placed(kayak_rt::space_named!("db"), move || v_at(f.0, f.1, f.2, f.3)) }
+}
+
 // Nodes by number, and numbers by a key's text: AVL trees, as
 // `lib/query.kfx`'s `fmap`.
 #[derive(Clone, Copy)]
@@ -2409,7 +2418,7 @@ pub fn grown(mut m: i64, mut n: i64) -> i64 {
 
 // Node `i` set, `x`: its shard's array, and the array of shards, made
 // larger as need be (doubled).
-pub fn nodes_put_x(mut d: Db, mut i: i64, mut x: kayak_rt::data::DataAt<'static, Node>) -> () {
+pub fn nodes_cell_x(mut d: Db, mut i: i64, mut x: List<kayak_rt::data::DataAt<'static, Node>>) -> () {
     loop {
         let sh = i64_quotient(i, shard_span());
         if (i64_lt(i, 0i64) || i64_gt_eq(sh, rows_most())) {
@@ -2434,9 +2443,20 @@ pub fn nodes_put_x(mut d: Db, mut i: i64, mut x: kayak_rt::data::DataAt<'static,
                 array_set_x(rs, i64_to_int(sh), r1);
                 r1
             };
-            return array_set_x(r, i64_to_int(k), kayak_rt::heap_cons(x, kayak_rt::nil()));
+            return array_set_x(r, i64_to_int(k), x);
         }
     }
+}
+
+#[inline]
+pub fn nodes_put_x(d: Db, i: i64, x: kayak_rt::data::DataAt<'static, Node>) -> () {
+    nodes_cell_x(d, i, kayak_rt::heap_cons(x, kayak_rt::nil()))
+}
+
+// Node `i` set, `x`, a node at `@db` (`db-made-node`), its cell there too (C812).
+#[inline]
+pub fn nodes_placed_x(d: Db, i: i64, x: kayak_rt::data::DataAt<'static, Node>) -> () {
+    nodes_cell_x(d, i, kayak_rt::placed_cons_at(kayak_rt::space_named!("db"), x, nil::<kayak_rt::data::DataAt<'static, Node>>()))
 }
 
 pub fn fa_copied_x(mut from: FlatArray<i64>, mut to: FlatArray<i64>, mut j: i64) -> () {
@@ -7535,7 +7555,7 @@ pub fn nodes_files(mut d: Db, mut sh: i64, mut is: List<i64>, mut keep: kayak_rt
                         let tagcase_ = p;
                         if Placed::__is_InShard(tagcase_) {
                             let (raw, bin,) = Placed::__InShard(tagcase_);
-                            kayak_rt::heap_cons(v_at(sh, at, vlen, bin), kayak_rt::nil())
+                            kayak_rt::heap_cons(db_made_v_at(sh, at, vlen, bin), kayak_rt::nil())
                         } else if Placed::__is_InFile(tagcase_) {
                             let (bs, vs, bin,) = Placed::__InFile(tagcase_);
                             vs
@@ -7549,7 +7569,7 @@ pub fn nodes_files(mut d: Db, mut sh: i64, mut is: List<i64>, mut keep: kayak_rt
                         let tagcase_ = node_whole(n);
                         if Node::__is_Node(tagcase_) {
                             let (k, inp, v, c, f, ds, du, val,) = Node::__Node(tagcase_);
-                            nodes_put_x(d, car(is), node(k, inp, v, c, f, ds, du, car(after)))
+                            nodes_placed_x(d, car(is), db_made_node(k, inp, v, c, f, ds, du, car(after)))
                         } else {
                             let other = tagcase_;
                             ()
