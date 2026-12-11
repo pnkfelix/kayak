@@ -25562,3 +25562,53 @@ work moved from an eviction into a request. Total time is the same.
 
 Light checks: gen, corpus re-bless (116), nextest kfx-corpus, clippy -D
 warnings, kc-steps --edits 0 wrong.
+
+## C813. Fingerprints held as two 32-bit words, again, after C812 (2026-12-11)
+
+The user's encoding (C745, `exp/fp-halves`), redone on today's tree and
+measured by what C812 left. After C812, a relocated node, its `v-at` and
+its cell are made at `@db`, but its fingerprint's bignum is still made
+young: a placed object pointing at a young one, copied by minors. C745
+judged the halves by a cold build's total collection time; this judges
+them by the save's and evictions' minors. C758's "not taken again"
+should not have stood as a standing verdict.
+
+- lib/db.kfx: `fp-hi` (signed), `fp-lo` (unsigned), `fp-joined`. `node`
+  holds its fingerprint's halves (9 fields). `node-of` takes it whole, and
+  so does `db-made-node`, which places both halves. `db-dep` holds the
+  halves too (`dep-made`, and the `@q` cons `frame`'s reads build by hand).
+  Each `tagcase` arm binds the halves and joins them where the fingerprint
+  is used, which is arithmetic on locals with nothing allocated. Done by a
+  script: constructions by their count of arguments, arms by paren
+  matching. Records and the save's index are flat `i64` arrays since
+  C809 and hold raw words, so they are unchanged. `pmap` holds only 0 now.
+  The spine's fingerprints (`sentry`, `sroot`, `scanned`, in C745) are
+  not done yet.
+- The census of the save bench: bignums minors moved 558,677 (17.9 MB) ->
+  62,626 (2.0 MB); all moved by minors 1234.0 -> 1228.1 MB.
+- db-compare against C812's save: all 300 files the same.
+
+Save bench, interleaved with C812's kc, 3 each: 2.499-2.501 s against
+2.528-2.532 s (1%).
+
+The eviction A/B, interleaved, 3 rounds of C812 and C813, then a 4th with
+the baselines in the same sitting:
+
+| kc | task clock | RSS | majors | held at most | evictions' sum | eviction max | minors within evictions | longest pause | request latency p50 / p95 / max |
+|---|---|---|---|---|---|---|---|---|---|
+| C770, nothing placed (no eviction) | 32.5 s | 2.97 GB | 3 | 358.8 Mw | - | - | - | - | - |
+| C784, `placed-regions` empty (no eviction) | 32.5 s | 2.98 GB | 3 | 359.8 Mw | - | - | - | - | - |
+| C812 | 23.1-23.3 s | 1.53-1.54 GB | 5 | 160.3 Mw | 3334-3353 ms | 548-554 ms | 439-441 ms | 147-153 ms | 541-549 / 797-823 / 1396-1407 ms |
+| C813, fingerprints by halves | 23.2-23.5 s | 1.62-1.63 GB | 4 | 172.7 Mw | 3311-3324 ms | 547-551 ms | 423-428 ms | 188-194 ms | 522-546 / 814-821 / 1321-1324 ms |
+
+About as C745 found: the bignums are gone, and the minors within
+evictions are 3.5% shorter, but the rest is within a few percent either
+way. There are fewer majors (4, against 5), so the peak held before the
+last one is higher (+8%, RSS +6%), the longest pause (a major's finish)
+is longer, and the longest request is shorter. Most likely the major
+trigger is reached later with less allocated, and a major's phase moves
+which request it lands in; this is not yet verified. The halves remove
+a kind of garbage, but here it was not what cost.
+
+Light checks: gen, corpus re-bless (116), nextest kfx-corpus, clippy -D
+warnings, kc-steps --edits --marks-check 0 wrong.

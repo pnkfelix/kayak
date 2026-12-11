@@ -22,9 +22,9 @@ kayak_rt::trace_product!(Product_4line_3pos, A0 0, A1 1);
 
 #[allow(non_camel_case_types)]
 #[derive(Clone, Copy)]
-pub struct Product_11_12_13_14_15_16_17_18<A0, A1, A2, A3, A4, A5, A6, A7>(pub A0, pub A1, pub A2, pub A3, pub A4, pub A5, pub A6, pub A7);
+pub struct Product_11_12_13_14_15_16_17_18_19<A0, A1, A2, A3, A4, A5, A6, A7, A8>(pub A0, pub A1, pub A2, pub A3, pub A4, pub A5, pub A6, pub A7, pub A8);
 
-kayak_rt::trace_product!(Product_11_12_13_14_15_16_17_18, A0 0, A1 1, A2 2, A3 3, A4 4, A5 5, A6 6, A7 7);
+kayak_rt::trace_product!(Product_11_12_13_14_15_16_17_18_19, A0 0, A1 1, A2 2, A3 3, A4 4, A5 5, A6 6, A7 7, A8 8);
 
 #[allow(non_camel_case_types)]
 #[derive(Clone, Copy)]
