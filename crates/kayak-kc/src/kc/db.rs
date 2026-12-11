@@ -3687,18 +3687,25 @@ pub fn dbuf_put_x(b: Dbuf, x: i64, f: i64) -> () {
 
 // `x`'s bytes after the `(get nr)` of `r`'s used, `r`'s bytevector made
 // larger as need be (doubled); where they start.
-pub fn bytes_put_x(r: Ref<Bytes>, nr: Ref<i64>, x: Dbytes) -> i64 {
-    let n = get(nr);
-    let len = bytes_count(x);
+
+// `r`'s bytevector, with room for `need` bytes: made larger (doubled) if
+// it has not, its first `n` copied.
+pub fn bytes_room(r: Ref<Bytes>, n: i64, need: i64) -> Bytes {
     let b0 = get(r);
-    let b = if i64_lt_eq(i64_plus(n, len), int_to_i64(bytevector_length(b0))) {
+    if i64_lt_eq(need, int_to_i64(bytevector_length(b0))) {
         b0
     } else {
-        let b1 = the::<Bytes>(make_bytevector(i64_to_int(grown(4096i64, i64_plus(n, len))), int_to_u8(int_lit(0))));
+        let b1 = the::<Bytes>(make_bytevector(i64_to_int(grown(4096i64, need)), int_to_u8(int_lit(0))));
         bytevector_copy_x(b1, int_lit(0), b0, int_lit(0), i64_to_int(n));
         set(r, b1);
         b1
-    };
+    }
+}
+
+pub fn bytes_put_x(r: Ref<Bytes>, nr: Ref<i64>, x: Dbytes) -> i64 {
+    let n = get(nr);
+    let len = bytes_count(x);
+    let b = bytes_room(r, n, i64_plus(n, len));
     bytevector_copy_x(b, i64_to_int(n), x, int_lit(0), bytes_length(x));
     set(nr, i64_plus(n, len));
     n
@@ -3710,10 +3717,9 @@ pub fn dbuf_val_x(b: Dbuf, x: Dbytes) -> i64 {
     bytes_put_x(b.6, b.7, x)
 }
 
-// A record put: its words (`rec-word`), its key's text's bytes `kb` put in
-// the keys.
-pub fn dbuf_rec_x(b: Dbuf, p: i64, fl: i64, v: i64, c: i64, f: i64, vo: i64, vl: i64, kb: Dbytes, kh: i64, da: i64, dn: i64, ra: i64, rn: i64) -> () {
-    let ko = bytes_put_x(b.4, b.5, kb);
+// A record put: its words (`rec-word`), its key's bytes the keys' `kl`
+// from `ko` (`dbuf-key!`), their hash `kh`.
+pub fn dbuf_rec_x(b: Dbuf, p: i64, fl: i64, v: i64, c: i64, f: i64, vo: i64, vl: i64, ko: i64, kl: i64, kh: i64, da: i64, dn: i64, ra: i64, rn: i64) -> () {
     let r = get(b.3);
     let at = i64_star(rec_words(), r);
     let a = fa_room(b.2, i64_plus(at, rec_words()));
@@ -3725,13 +3731,149 @@ pub fn dbuf_rec_x(b: Dbuf, p: i64, fl: i64, v: i64, c: i64, f: i64, vo: i64, vl:
     flatarray_set_i64_x(a, i64_plus(at, 5i64), vo);
     flatarray_set_i64_x(a, i64_plus(at, 6i64), vl);
     flatarray_set_i64_x(a, i64_plus(at, 7i64), ko);
-    flatarray_set_i64_x(a, i64_plus(at, 8i64), bytes_count(kb));
+    flatarray_set_i64_x(a, i64_plus(at, 8i64), kl);
     flatarray_set_i64_x(a, i64_plus(at, 9i64), da);
     flatarray_set_i64_x(a, i64_plus(at, 10i64), dn);
     flatarray_set_i64_x(a, i64_plus(at, 11i64), ra);
     flatarray_set_i64_x(a, i64_plus(at, 12i64), rn);
     flatarray_set_i64_x(a, i64_plus(at, 13i64), kh);
     set(b.3, i64_plus(r, 1i64))
+}
+
+// Byte `x` at `v`'s `n + i`.
+#[inline]
+pub fn bv_put_x(v: Bytes, n: i64, i: i64, x: i64) -> () {
+    bytevector_u8_set_x(v, i64_to_int(i64_plus(n, i)), int_to_u8(i64_to_int(x)))
+}
+
+// Character `k` (its code) written after the keys' used, its UTF-8 bytes;
+// `h` and them hashed.
+pub fn kw_char_x(b: Dbuf, k: i64, h: i64) -> i64 {
+    let n = get(b.5);
+    let v = bytes_room(b.4, n, i64_plus(n, 4i64));
+    if i64_lt(k, 128i64) {
+        bv_put_x(v, n, 0i64, k);
+        set(b.5, i64_plus(n, 1i64));
+        fnv_byte(h, k)
+    } else if i64_lt(k, 2048i64) {
+        bv_put_x(v, n, 0i64, i64_or(192i64, i64_shr(k, int_lit(6))));
+        bv_put_x(v, n, 1i64, i64_or(128i64, i64_and(k, 63i64)));
+        set(b.5, i64_plus(n, 2i64));
+        fnv_char(h, k)
+    } else if i64_lt(k, 65536i64) {
+        bv_put_x(v, n, 0i64, i64_or(224i64, i64_shr(k, int_lit(12))));
+        bv_put_x(v, n, 1i64, i64_or(128i64, i64_and(i64_shr(k, int_lit(6)), 63i64)));
+        bv_put_x(v, n, 2i64, i64_or(128i64, i64_and(k, 63i64)));
+        set(b.5, i64_plus(n, 3i64));
+        fnv_char(h, k)
+    } else {
+        bv_put_x(v, n, 0i64, i64_or(240i64, i64_shr(k, int_lit(18))));
+        bv_put_x(v, n, 1i64, i64_or(128i64, i64_and(i64_shr(k, int_lit(12)), 63i64)));
+        bv_put_x(v, n, 2i64, i64_or(128i64, i64_and(i64_shr(k, int_lit(6)), 63i64)));
+        bv_put_x(v, n, 3i64, i64_or(128i64, i64_and(k, 63i64)));
+        set(b.5, i64_plus(n, 4i64));
+        fnv_char(h, k)
+    }
+}
+
+/// `s`'s characters from `i`, of `n`, written; the hash after.
+pub fn kw_str_x(mut b: Dbuf, mut s: Str, mut i: i64, mut n: i64, mut h: i64) -> i64 {
+    loop {
+        if i64_gt_eq(i, n) {
+            return h;
+        } else {
+            (i, h) = (i64_plus(i, 1i64), kw_char_x(b, char_to_i64(string_ref_i64(s, i)), h));
+            continue;
+        }
+    }
+}
+
+#[inline]
+pub fn kw_text_x(b: Dbuf, s: Str, h: i64) -> i64 {
+    kw_str_x(b, s, 0i64, string_length_i64(s), h)
+}
+
+/// `s`'s characters from `i`, of `n`, written as `key-escaped` has them.
+pub fn kw_escaped_x(mut b: Dbuf, mut s: Str, mut i: i64, mut n: i64, mut h: i64) -> i64 {
+    loop {
+        if i64_gt_eq(i, n) {
+            return h;
+        } else {
+            let k = char_to_i64(string_ref_i64(s, i));
+            (i, h) = (i64_plus(i, 1i64), if i64_eq(k, 34i64) {
+                kw_char_x(b, 34i64, kw_char_x(b, 92i64, h))
+            } else if i64_eq(k, 92i64) {
+                kw_char_x(b, 92i64, kw_char_x(b, 92i64, h))
+            } else if i64_eq(k, 10i64) {
+                kw_char_x(b, 110i64, kw_char_x(b, 92i64, h))
+            } else if i64_eq(k, 9i64) {
+                kw_char_x(b, 116i64, kw_char_x(b, 92i64, h))
+            } else if i64_gt(k, 127i64) {
+                kw_char_x(b, 125i64, kw_text_x(b, hex_of(k, str_lit!("")), kw_text_x(b, str_lit!("\\u{"), h)))
+            } else {
+                kw_char_x(b, k, h)
+            });
+            continue;
+        }
+    }
+}
+
+/// `k`'s text (`key-text`) written; the hash after.
+pub fn key_written_x(b: Dbuf, k: kayak_rt::data::DataAt<'static, Sexp>, h: i64) -> i64 {
+    let tagcase_ = k;
+    if Sexp::__is_Sym(tagcase_) {
+        let (n, f, p,) = Sexp::__Sym(tagcase_);
+        kw_text_x(b, n, h)
+    } else if Sexp::__is_Str(tagcase_) {
+        let (s, f, p,) = Sexp::__Str(tagcase_);
+        kw_char_x(b, 34i64, if plain_from_p(s, 0i64, string_length_i64(s)) {
+            kw_text_x(b, s, kw_char_x(b, 34i64, h))
+        } else {
+            kw_escaped_x(b, s, 0i64, string_length_i64(s), kw_char_x(b, 34i64, h))
+        })
+    } else if Sexp::__is_Num(tagcase_) {
+        let (n, f, p,) = Sexp::__Num(tagcase_);
+        kw_text_x(b, i64_to_string(n), h)
+    } else if Sexp::__is_Lst(tagcase_) {
+        let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
+        kw_char_x(b, 41i64, keys_written_x(b, xs, kw_char_x(b, 40i64, h)))
+    } else {
+        let other = tagcase_;
+        kw_char_x(b, 63i64, h)
+    }
+}
+
+pub fn keys_written_x(mut b: Dbuf, mut xs: Sexps, mut h: i64) -> i64 {
+    loop {
+        if null_p(xs) {
+            return h;
+        } else if null_p(cdr(xs)) {
+            return key_written_x(b, car(xs), h);
+        } else {
+            (xs, h) = (cdr(xs), kw_char_x(b, 32i64, key_written_x(b, car(xs), h)));
+            continue;
+        }
+    }
+}
+
+// A node's key's bytes put in the keys; their hash (`key-hash`). A node in
+// place (C693) has them in its segment: a slice of it copied, nothing
+// decoded; another its key written (`key-written!`).
+pub fn dbuf_key_x(b: Dbuf, n: kayak_rt::data::DataAt<'static, Node>) -> i64 {
+    key_hash_of({
+        let tagcase_ = n;
+        if Node::__is_Node(tagcase_) {
+            let (k, i, v, c, f, ds, du, x,) = Node::__Node(tagcase_);
+            key_written_x(b, k, queries::fnv_offset())
+        } else if Node::__is_NodeAt(tagcase_) {
+            let (sb, dir, r, sh, fo, w, nv, ndu,) = Node::__NodeAt(tagcase_);
+            let at = rec_at(sb, dir, r);
+            let o = i64_plus(seg_at(sb, dir, 1i64), b_u32(sb, i64_plus(at, 40i64)));
+            let l = b_u32(sb, i64_plus(at, 44i64));
+            bytes_put_x(b.4, b.5, b_slice(sb, o, l));
+            fnv_bytes(sb, o, i64_plus(o, l), queries::fnv_offset())
+        } else { kayak_rt::data::no_variant() }
+    })
 }
 
 pub fn bytes_total(mut bs: List<Dbytes>, mut n: i64) -> i64 {
@@ -3885,7 +4027,7 @@ pub fn shard_text(x: kayak_rt::data::DataAt<'static, Shard>) -> Dbytes {
 // flags' bit 8 (docs/research/db-reverse-edges.md).
 #[inline]
 pub fn shard_head() -> Str {
-    str_lit!("(kayak-shard 11 ")
+    str_lit!("(kayak-shard 12 ")
 }
 
 // Whether bytes `b` are a shard's segment (kayak-db 9).
@@ -7408,7 +7550,9 @@ pub fn nodes_files(mut d: Db, mut sh: i64, mut is: List<i64>, mut keep: kayak_rt
                     let tagcase_ = rd;
                     if DepsOut::__is_DepsOut(tagcase_) {
                         let (fk, fr, fnn,) = DepsOut::__DepsOut(tagcase_);
-                        let t = node_key_text(n);
+                        let ko = dbuf_nkeys(buf);
+                        let kh = dbuf_key_x(buf, n);
+                        let kl = i64_minus(dbuf_nkeys(buf), ko);
                         dbuf_rec_x(buf, place, i64_or(i64_or(i64_or(i64_or(if node_input_p(n) {
                             the::<i64>(1i64)
                         } else {
@@ -7417,7 +7561,7 @@ pub fn nodes_files(mut d: Db, mut sh: i64, mut is: List<i64>, mut keep: kayak_rt
                             the::<i64>(8i64)
                         } else {
                             the::<i64>(0i64)
-                        }), i64_shl(node_durability(n), int_lit(4))), the::<i64>(0i64)), node_verified(n), node_changed(n), node_fp(n), at, vlen, db_text_bytes(t), key_hash(t), da, i64_minus(ra, da), ra, i64_minus(re, ra));
+                        }), i64_shl(node_durability(n), int_lit(4))), the::<i64>(0i64)), node_verified(n), node_changed(n), node_fp(n), at, vlen, ko, kl, kh, da, i64_minus(ra, da), ra, i64_minus(re, ra));
                         (is, m) = (cdr(is), made9({
                             let tagcase_ = p;
                             if Placed::__is_InFile(tagcase_) {

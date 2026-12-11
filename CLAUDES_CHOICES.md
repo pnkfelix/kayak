@@ -25439,3 +25439,44 @@ for each key 12% (FX-26's two copies), and minor collections 28%, mostly
 
 Light checks: gen, corpus re-bless (116), nextest kfx-corpus, kayak-rt
 `world::` 5/5, clippy -D warnings, kc-steps --edits 0 wrong.
+
+## C810. Keys written as they are walked; kayak-db 12 hashes keys' UTF-8 bytes (2026-12-11)
+
+The user asked whether the key's text-to-bytes copies could become slices,
+then whether we could just walk the string. Their bytes went: `key-parts`,
+then `string-list-append` (a UTF-32 `string`), `string->utf8`,
+`utf8->bytes` (FX-26 has `bytes-as-utf8`, a view, but no view the other
+way), and the buffer's copy. They also asked whether the index format may
+change if that pays: it may (a shard of another version is not read, so
+the cost is one cold build per database, as at C716).
+
+- `key-written!` walks a key as `key-parts` and `key-escaped` would write
+  it. Each character's UTF-8 bytes go straight into the save's keys buffer
+  (`kw-char!`), hashed as they go. Nothing is made between. A node still in
+  place (C693) copies its key's slice of its segment instead, and hashes
+  it there (`dbuf-key!`).
+- kayak-db 12: `key-hash` is FNV-1a over the key's UTF-8 bytes
+  (`fnv-byte`, `fnv-char`, `fnv-bytes` in lib/segs.kfx). Before, it hashed
+  characters, with a separator first. A lookup hashes its `string` by
+  encoding each character as it walks, with nothing allocated. A key's
+  bytes hash the same wherever they are (a segment, a buffer), which is
+  what lets keys become `utf8` or slices later.
+
+db-compare against C809's save: the keys and the records are the same, and
+only each shard's head (the version) and index differ.
+
+No faster yet. Interleaved with C809's kc, 3 each: 2.78-3.02 s against
+2.75-3.01 s. Profiled, the walk (`key_written_x`) is 13.6% of the save,
+where `key_parts`, `string_to_utf8` and `utf8_to_bytes` were about 22%.
+The gap is lost in the cost of a byte: each write is `bv-put!`, which
+calls `i64->int` and `int->u8`, then `bytevector_u8_set_x` (an index check,
+then `cells()` with its slice check). Each character also has its room
+checked (`bytes-room`, 4.3%: `bytevector-length` through `cells()` too).
+Fixpt's native code writes a byte in line; kayak's generated Rust does not.
+Next steps, if wanted: room reserved once per atom, not per character, and
+kayak-rt's byte operations made cheap for a whole bytevector, which would
+help all KFX byte code.
+
+Light checks: gen (one kfx generation: segs.kfx is kfx's too), corpus
+re-bless (116), nextest kfx-corpus, clippy -D warnings, kc-steps --edits
+0 wrong.

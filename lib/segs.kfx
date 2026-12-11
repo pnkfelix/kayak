@@ -104,10 +104,36 @@
           acc
           (ix-places b ix (i64+ j 1) count h (cons (b-u32 b (i64+ (i64+ ix (i64* 16 j)) 8)) acc))))))
 
-"A key's hash in a segment's index (kayak-db 8): its text's FNV-1a, its
- sign cleared."
+"A key's hash in a segment's index (kayak-db 12, C810): FNV-1a of its
+ text's UTF-8 bytes, its sign cleared. Of the bytes, not the characters
+ (kayak-db 8 to 11), so that a key's bytes are hashed where they are, a
+ segment's or a buffer's as it is written, no text made of them; and of
+ a `string`, its characters encoded as they are walked, nothing made."
+(define fnv-byte (subr kfx (i64 i64) i64) (lambda (h x) (i64* (i64-xor h x) 1099511628211)))
+"Character `k` (its code) onto `h`, its UTF-8 bytes each."
+(define fnv-char (subr kfx (i64 i64) i64)
+  (lambda (h k)
+    (cond ((i64< k 128) (fnv-byte h k))
+          ((i64< k 2048) (fnv-byte (fnv-byte h (i64-or 192 (i64-shr k 6))) (i64-or 128 (i64-and k 63))))
+          ((i64< k 65536)
+           (fnv-byte (fnv-byte (fnv-byte h (i64-or 224 (i64-shr k 12))) (i64-or 128 (i64-and (i64-shr k 6) 63))) (i64-or 128 (i64-and k 63))))
+          (else
+           (fnv-byte (fnv-byte (fnv-byte (fnv-byte h (i64-or 240 (i64-shr k 18))) (i64-or 128 (i64-and (i64-shr k 12) 63)))
+                               (i64-or 128 (i64-and (i64-shr k 6) 63)))
+                     (i64-or 128 (i64-and k 63)))))))
+(define-rec
+  (fnv-chars (subr kfx (string i64 i64 i64) i64)
+    (lambda (s i n h)
+      "`s`'s characters from `i`, of `n`, onto `h`, as UTF-8."
+      (if (i64>= i n) h (fnv-chars s (i64+ i 1) n (fnv-char h (char->i64 (string-ref-i64 s i))))))))
+(define-rec
+  (fnv-bytes (subr kfx (dbytes i64 i64 i64) i64)
+    (lambda (b i n h)
+      "`b`'s bytes from `i`, before `n`, onto `h`."
+      (if (i64>= i n) h (fnv-bytes b (i64+ i 1) n (fnv-byte h (int->i64 (u8->int (bytes-u8-ref b (i64->int i))))))))))
+(define key-hash-of (subr kfx (i64) i64) (lambda (h) (i64-and h 9223372036854775807)))
 (define key-hash (subr kfx (string) i64)
-  (lambda (t) (i64-and ((with queries fnv-string) t (with queries fnv-offset)) 9223372036854775807)))
+  (lambda (t) (key-hash-of (fnv-chars t 0 (string-length-i64 t) (with queries fnv-offset)))))
 
 "A value in a segment's values: its text."
 (define seg-value-text (subr kfx (dbytes i64 i64) string)

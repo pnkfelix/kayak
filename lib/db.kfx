@@ -1332,26 +1332,30 @@
              (set (extract b count) (i64+ n 1))))))
 "`x`'s bytes after the `(get nr)` of `r`'s used, `r`'s bytevector made
  larger as need be (doubled); where they start."
+"`r`'s bytevector, with room for `need` bytes: made larger (doubled) if
+ it has not, its first `n` copied."
+(define bytes-room (subr qe ((ref (bytevectorof @q) @q) i64 i64) (bytevectorof @q))
+  (lambda (r n need)
+    (let ((b0 (get r)))
+      (if (i64<= need (int->i64 (bytevector-length b0)))
+          b0
+          (let ((b1 (the (bytevectorof @q) (make-bytevector (i64->int (grown 4096 need)) (int->u8 0)))))
+            (begin (bytevector-copy! b1 0 b0 0 (i64->int n)) (set r b1) b1))))))
 (define bytes-put! (subr qe ((ref (bytevectorof @q) @q) (ref i64 @q) dbytes) i64)
   (lambda (r nr x)
     (let* ((n (get nr))
            (len (bytes-count x))
-           (b0 (get r))
-           (b (if (i64<= (i64+ n len) (int->i64 (bytevector-length b0)))
-                  b0
-                  (let ((b1 (the (bytevectorof @q) (make-bytevector (i64->int (grown 4096 (i64+ n len))) (int->u8 0)))))
-                    (begin (bytevector-copy! b1 0 b0 0 (i64->int n)) (set r b1) b1)))))
+           (b (bytes-room r n (i64+ n len))))
       (begin (bytevector-copy! b (i64->int n) x 0 (bytes-length x))
              (set nr (i64+ n len))
              n))))
 "A value's bytes put in the segment's values; where they start."
 (define dbuf-val! (subr qe (dbuf dbytes) i64) (lambda (b x) (bytes-put! (extract b vals) (extract b nvals) x)))
-"A record put: its words (`rec-word`), its key's text's bytes `kb` put in
- the keys."
-(define dbuf-rec! (subr qe (dbuf i64 i64 i64 i64 i64 i64 i64 dbytes i64 i64 i64 i64 i64) unit)
-  (lambda (b p fl v c f vo vl kb kh da dn ra rn)
-    (let* ((ko (bytes-put! (extract b keys) (extract b nkeys) kb))
-           (r (get (extract b nrecs)))
+"A record put: its words (`rec-word`), its key's bytes the keys' `kl`
+ from `ko` (`dbuf-key!`), their hash `kh`."
+(define dbuf-rec! (subr qe (dbuf i64 i64 i64 i64 i64 i64 i64 i64 i64 i64 i64 i64 i64 i64) unit)
+  (lambda (b p fl v c f vo vl ko kl kh da dn ra rn)
+    (let* ((r (get (extract b nrecs)))
            (at (i64* rec-words r))
            (a (fa-room (extract b recs) (i64+ at rec-words))))
       (begin (flatarray-set-i64! a at p)
@@ -1362,13 +1366,94 @@
              (flatarray-set-i64! a (i64+ at 5) vo)
              (flatarray-set-i64! a (i64+ at 6) vl)
              (flatarray-set-i64! a (i64+ at 7) ko)
-             (flatarray-set-i64! a (i64+ at 8) (bytes-count kb))
+             (flatarray-set-i64! a (i64+ at 8) kl)
              (flatarray-set-i64! a (i64+ at 9) da)
              (flatarray-set-i64! a (i64+ at 10) dn)
              (flatarray-set-i64! a (i64+ at 11) ra)
              (flatarray-set-i64! a (i64+ at 12) rn)
              (flatarray-set-i64! a (i64+ at 13) kh)
              (set (extract b nrecs) (i64+ r 1))))))
+
+;;; A key written into a segment's keys as its text's UTF-8 bytes (C810):
+;;; its atoms walked, each character encoded where it goes and hashed as
+;;; written (`fnv-char`'s bytes), so that neither its text (`key-text`, a
+;;; UTF-32 string of its pieces) nor that text's UTF-8 copy, nor their
+;;; bytes, are made. Its bytes are `key-text`'s, as `key-parts` and
+;;; `key-escaped` make it: the two kept alike (`db-compare`'s keys).
+
+"Byte `x` at `v`'s `n + i`."
+(define bv-put! (subr qe ((bytevectorof @q) i64 i64 i64) unit)
+  (lambda (v n i x) (bytevector-u8-set! v (i64->int (i64+ n i)) (int->u8 (i64->int x)))))
+"Character `k` (its code) written after the keys' used, its UTF-8 bytes;
+ `h` and them hashed."
+(define kw-char! (subr qe (dbuf i64 i64) i64)
+  (lambda (b k h)
+    (let* ((n (get (extract b nkeys)))
+           (v (bytes-room (extract b keys) n (i64+ n 4))))
+      (cond ((i64< k 128) (begin (bv-put! v n 0 k) (set (extract b nkeys) (i64+ n 1)) (fnv-byte h k)))
+            ((i64< k 2048)
+             (begin (bv-put! v n 0 (i64-or 192 (i64-shr k 6))) (bv-put! v n 1 (i64-or 128 (i64-and k 63)))
+                    (set (extract b nkeys) (i64+ n 2)) (fnv-char h k)))
+            ((i64< k 65536)
+             (begin (bv-put! v n 0 (i64-or 224 (i64-shr k 12))) (bv-put! v n 1 (i64-or 128 (i64-and (i64-shr k 6) 63))) (bv-put! v n 2 (i64-or 128 (i64-and k 63)))
+                    (set (extract b nkeys) (i64+ n 3)) (fnv-char h k)))
+            (else
+             (begin (bv-put! v n 0 (i64-or 240 (i64-shr k 18))) (bv-put! v n 1 (i64-or 128 (i64-and (i64-shr k 12) 63)))
+                    (bv-put! v n 2 (i64-or 128 (i64-and (i64-shr k 6) 63))) (bv-put! v n 3 (i64-or 128 (i64-and k 63)))
+                    (set (extract b nkeys) (i64+ n 4)) (fnv-char h k)))))))
+(define-rec
+  (kw-str! (subr qe (dbuf string i64 i64 i64) i64)
+    (lambda (b s i n h)
+      "`s`'s characters from `i`, of `n`, written; the hash after."
+      (if (i64>= i n) h (kw-str! b s (i64+ i 1) n (kw-char! b (char->i64 (string-ref-i64 s i)) h))))))
+(define kw-text! (subr qe (dbuf string i64) i64) (lambda (b s h) (kw-str! b s 0 (string-length-i64 s) h)))
+(define-rec
+  (kw-escaped! (subr qe (dbuf string i64 i64 i64) i64)
+    (lambda (b s i n h)
+      "`s`'s characters from `i`, of `n`, written as `key-escaped` has them."
+      (if (i64>= i n)
+          h
+          (let ((k (char->i64 (string-ref-i64 s i))))
+            (kw-escaped! b s (i64+ i 1) n
+                         (cond ((i64= k 34) (kw-char! b 34 (kw-char! b 92 h)))
+                               ((i64= k 92) (kw-char! b 92 (kw-char! b 92 h)))
+                               ((i64= k 10) (kw-char! b 110 (kw-char! b 92 h)))
+                               ((i64= k 9) (kw-char! b 116 (kw-char! b 92 h)))
+                               ((i64> k 127) (kw-char! b 125 (kw-text! b (hex-of k "") (kw-text! b "\\u{" h))))
+                               (else (kw-char! b k h)))))))))
+(define-rec
+  (key-written! (subr qe (dbuf sexp i64) i64)
+    (lambda (b k h)
+      "`k`'s text (`key-text`) written; the hash after."
+      (tagcase k
+        (sym (n f p) (kw-text! b n h))
+        (str (s f p)
+          (kw-char! b 34 (if (plain-from? s 0 (string-length-i64 s))
+                              (kw-text! b s (kw-char! b 34 h))
+                              (kw-escaped! b s 0 (string-length-i64 s) (kw-char! b 34 h)))))
+        (num (n f p) (kw-text! b (i64->string n) h))
+        (lst (xs f l p) (kw-char! b 41 (keys-written! b xs (kw-char! b 40 h))))
+        (else other (kw-char! b 63 h)))))
+  (keys-written! (subr qe (dbuf sexps i64) i64)
+    (lambda (b xs h)
+      (cond ((null? xs) h)
+            ((null? (cdr xs)) (key-written! b (car xs) h))
+            (else (keys-written! b (cdr xs) (kw-char! b 32 (key-written! b (car xs) h))))))))
+
+"A node's key's bytes put in the keys; their hash (`key-hash`). A node in
+ place (C693) has them in its segment: a slice of it copied, nothing
+ decoded; another its key written (`key-written!`)."
+(define dbuf-key! (subr qe (dbuf node) i64)
+  (lambda (b n)
+    (key-hash-of
+      (tagcase n
+        (node (k i v c f ds du x) (key-written! b k (with queries fnv-offset)))
+        (node-at (sb dir r sh fo w nv ndu)
+          (let* ((at (rec-at sb dir r))
+                 (o (i64+ (seg-at sb dir 1) (b-u32 sb (i64+ at 40))))
+                 (l (b-u32 sb (i64+ at 44))))
+            (begin (bytes-put! (extract b keys) (extract b nkeys) (b-slice sb o l))
+                   (fnv-bytes sb o (i64+ o l) (with queries fnv-offset)))))))))
 
 (define-rec
   (bytes-total (subr qe ((listof dbytes acyclic) i64) i64)
@@ -1468,7 +1553,7 @@
 "kayak-db 11 (C716): each record's readers too, in a table after the
  index, its offset and count at bytes 56 and 60, and its dirty mark its
  flags' bit 8 (docs/research/db-reverse-edges.md)."
-(define shard-head string "(kayak-shard 11 ")
+(define shard-head string "(kayak-shard 12 ")
 
 "Whether bytes `b` are a shard's segment (kayak-db 9)."
 (define seg-ok? (subr qe (dbytes) bool)
@@ -3408,7 +3493,9 @@
                             (else other #u)))
                       (tagcase rd
                         (deps-out (fk fr fnn)
-                          (let ((t (node-key-text n)))
+                          (let* ((ko (dbuf-nkeys buf))
+                                 (kh (dbuf-key! buf n))
+                                 (kl (i64- (dbuf-nkeys buf) ko)))
                             (begin
                               (dbuf-rec! buf place
                                          (i64-or (i64-or (i64-or (i64-or (if (node-input? n) (the i64 1) (the i64 0)) (i64-shl kind 1))
@@ -3419,7 +3506,7 @@
                                                  (the i64 0))
                                          (node-verified n) (node-changed n) (node-fp n)
                                          at vlen
-                                         (db-text-bytes t) (key-hash t) da (i64- ra da) ra (i64- re ra))
+                                         ko kl kh da (i64- ra da) ra (i64- re ra))
                               (nodes-files d sh (cdr is) keep relocate buf
                                 (made9 (tagcase p
                                          (in-file (bs vs bin) (if (null? bs) files (cons (db-file (value-file-of (get (extract d mark)) (node-key n) (node-fp n)) (car bs)) files)))

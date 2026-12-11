@@ -165,11 +165,61 @@ pub fn ix_places(mut b: Dbytes, mut ix: i64, mut j: i64, mut count: i64, mut h: 
     }
 }
 
-// A key's hash in a segment's index (kayak-db 8): its text's FNV-1a, its
-// sign cleared.
+// A key's hash in a segment's index (kayak-db 12, C810): FNV-1a of its
+// text's UTF-8 bytes, its sign cleared. Of the bytes, not the characters
+// (kayak-db 8 to 11), so that a key's bytes are hashed where they are, a
+// segment's or a buffer's as it is written, no text made of them; and of
+// a `string`, its characters encoded as they are walked, nothing made.
+#[inline]
+pub fn fnv_byte(h: i64, x: i64) -> i64 {
+    i64_star(i64_xor(h, x), 1099511628211i64)
+}
+
+// Character `k` (its code) onto `h`, its UTF-8 bytes each.
+pub fn fnv_char(h: i64, k: i64) -> i64 {
+    if i64_lt(k, 128i64) {
+        fnv_byte(h, k)
+    } else if i64_lt(k, 2048i64) {
+        fnv_byte(fnv_byte(h, i64_or(192i64, i64_shr(k, int_lit(6)))), i64_or(128i64, i64_and(k, 63i64)))
+    } else if i64_lt(k, 65536i64) {
+        fnv_byte(fnv_byte(fnv_byte(h, i64_or(224i64, i64_shr(k, int_lit(12)))), i64_or(128i64, i64_and(i64_shr(k, int_lit(6)), 63i64))), i64_or(128i64, i64_and(k, 63i64)))
+    } else {
+        fnv_byte(fnv_byte(fnv_byte(fnv_byte(h, i64_or(240i64, i64_shr(k, int_lit(18)))), i64_or(128i64, i64_and(i64_shr(k, int_lit(12)), 63i64))), i64_or(128i64, i64_and(i64_shr(k, int_lit(6)), 63i64))), i64_or(128i64, i64_and(k, 63i64)))
+    }
+}
+
+/// `s`'s characters from `i`, of `n`, onto `h`, as UTF-8.
+pub fn fnv_chars(mut s: Str, mut i: i64, mut n: i64, mut h: i64) -> i64 {
+    loop {
+        if i64_gt_eq(i, n) {
+            return h;
+        } else {
+            (i, h) = (i64_plus(i, 1i64), fnv_char(h, char_to_i64(string_ref_i64(s, i))));
+            continue;
+        }
+    }
+}
+
+/// `b`'s bytes from `i`, before `n`, onto `h`.
+pub fn fnv_bytes(mut b: Dbytes, mut i: i64, mut n: i64, mut h: i64) -> i64 {
+    loop {
+        if i64_gt_eq(i, n) {
+            return h;
+        } else {
+            (i, h) = (i64_plus(i, 1i64), fnv_byte(h, int_to_i64(u8_to_int(bytes_u8_ref(b, i64_to_int(i))))));
+            continue;
+        }
+    }
+}
+
+#[inline]
+pub fn key_hash_of(h: i64) -> i64 {
+    i64_and(h, 9223372036854775807i64)
+}
+
 #[inline]
 pub fn key_hash(t: Str) -> i64 {
-    i64_and(queries::fnv_string(t, queries::fnv_offset()), 9223372036854775807i64)
+    key_hash_of(fnv_chars(t, 0i64, string_length_i64(t), queries::fnv_offset()))
 }
 
 // A value in a segment's values: its text.
