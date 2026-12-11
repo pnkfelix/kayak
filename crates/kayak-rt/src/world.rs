@@ -386,9 +386,20 @@ pub fn bytevector_copy_x(to: BytesAt<'_>, at: Int, from: BytesAt<'_>, start: Int
     if at + (e - s) > to.cells().len() {
         fail("bytevector-copy!: a span that does not fit")
     }
-    let moved: Vec<u8> = from.cells()[s..e].iter().map(Cell::get).collect();
-    for (k, v) in moved.into_iter().enumerate() {
-        to.cells()[at + k].set(v);
+    // Each span taken once (C809), not `cells` (a slice's check) each byte,
+    // and no copy but where the two are one bytevector's and overlap: 13% of
+    // a save's time before.
+    if e == s {
+        return;
+    }
+    let src = &from.cells()[s..e];
+    let dst = &to.cells()[at..at + (e - s)];
+    let (sr, dr) = (src.as_ptr_range(), dst.as_ptr_range());
+    if sr.start < dr.end && dr.start < sr.end {
+        let moved: Vec<u8> = src.iter().map(Cell::get).collect();
+        dst.iter().zip(moved).for_each(|(d, v)| d.set(v));
+    } else {
+        dst.iter().zip(src).for_each(|(d, x)| d.set(x.get()));
     }
 }
 
@@ -1801,6 +1812,30 @@ mod tests {
 
     use super::*;
     use crate::{int_lit, str_lit};
+
+    #[test]
+    fn bytes_copied_within_one_overlapping() {
+        // C809: a copy within one bytevector, its spans overlapping, either way.
+        let fill = |b: Bytes| {
+            for i in 0..8 {
+                bytevector_u8_set_x(b, int_lit(i), i as u8);
+            }
+        };
+        let got = |b: Bytes| {
+            (0..8)
+                .map(|i| bytevector_u8_ref(b, int_lit(i)))
+                .collect::<Vec<u8>>()
+        };
+        let b = make_bytevector(int_lit(8), 0);
+        fill(b);
+        bytevector_copy_x(b, int_lit(2), b, int_lit(0), int_lit(5));
+        assert_eq!(got(b), [0, 1, 0, 1, 2, 3, 4, 7]);
+        fill(b);
+        bytevector_copy_x(b, int_lit(0), b, int_lit(2), int_lit(7));
+        assert_eq!(got(b), [2, 3, 4, 5, 6, 5, 6, 7]);
+        bytevector_copy_x(b, int_lit(8), b, int_lit(3), int_lit(3));
+        assert_eq!(got(b), [2, 3, 4, 5, 6, 5, 6, 7]);
+    }
 
     #[test]
     fn bytes_made_read_and_copied() {

@@ -25382,3 +25382,60 @@ Note: `scripts/gen.py` says "each step current" and builds nothing when no
 KFX changed; a kayak-rt change alone needs `cargo build --release -p
 kayak-kc -p kayak-kcrt` for kc to have it (the first measurement of the
 endianness change was of the old runtime).
+
+## C809. A save's records, keys and values in flat buffers: 3.85 s to 2.8 s (2026-12-11)
+
+The user's go-ahead for C808's next step. A shard's records were a list
+of `rec9`s, each with its key's text; its values' bytes a list; and the
+keys' bytes made again from the texts when the segment was built. All of
+it lived from the shard's first node to its last, copied by each minor
+collection between (35% of the save, C808's profile).
+
+- `dbuf` (C808's buffer of reads) gains three buffers. The first holds
+  the records: a flat array of `i64`s, `rec-words` (14) a record, its
+  key's hash among them. The other two hold the keys' and the values'
+  bytes, `(bytevectorof @q)`s, each doubled as need be (`bytes-put!`).
+  `nodes-files` puts each node's record, key bytes and value bytes in
+  them as it goes, so its key text and value bytes die young.
+  `segment-bytes` copies them out once, `recs-filled!` and the index
+  (`seg-index-of`) read the record array, and `made9` keeps only the
+  values' own files and the other groups' labels. `rec9`, `deps-count`
+  and `readers-count` are gone.
+- One `dbuf` for the save, emptied for each shard (`dbuf-emptied!`), not
+  one a shard: each shard's growth from 4 KB again had cost 11%
+  (`make-bytevector`) plus copies.
+- `bytevector-copy!` (kayak-rt) collected its span into a `Vec`, then set
+  each byte through `cells()`, a slice's check every byte: 13% of the
+  save. Now each span is taken once and the cells are copied directly,
+  through a copy only when the spans are one bytevector's and overlap (a
+  new test, `bytes_copied_within_one_overlapping`). This helps every use
+  of `bytevector-copy!`.
+
+The save bench (C808's: 30 files, 300 shards, 172 MB): 3.85 s to 2.8 s
+(2.77, 2.80; 3.60 with the buffers alone). The files are the same
+(db-compare, 300 files). Profiled samples under `shards-saved`, 13090 to
+9597; of those, minor collections 4385 to about 2680.
+
+The eviction bench (C806's 60 builds, default policy, pause log C807),
+interleaved with C808's kc, rounds 1 and 3 (round 2's C809 run was slower
+across the board, task-clock 35.7 s, the machine's load):
+
+| kc   | task-clock | evictions' sum | eviction max | latency p95 | GC max | held at most | RSS |
+| ---- | ---------- | -------------- | ------------ | ----------- | ------ | ------------ | --- |
+| C808 | 24.5-25.0 s | 4430-4509 ms | 792-809 ms | 989-1014 ms | 200-205 ms | 181.6 M words | 1.74 GB |
+| C809 | 23.7-24.1 s | 3781-3787 ms | 749-757 ms | 825-829 ms | 234-235 ms | 158.6 M words | 1.62 GB |
+
+Eviction's pauses are 15% less in sum. The largest is little changed:
+it is one with a major cycle's slices and finish inside it. Less is
+held at the peak (a major marking a save in progress no longer finds
+its lists), and there are 4 majors, not 5. The longest collector pause
+is longer, 200 to 234 ms: a finish's, over a different heap; not
+investigated.
+
+What is left of the save: `data->bytes` of values 22% (C685's), key
+texts made of keys 10% (`key-parts`), `string->utf8` then `utf8->bytes`
+for each key 12% (FX-26's two copies), and minor collections 28%, mostly
+`data->bytes`'s and the key texts' garbage now, not survivors.
+
+Light checks: gen, corpus re-bless (116), nextest kfx-corpus, kayak-rt
+`world::` 5/5, clippy -D warnings, kc-steps --edits 0 wrong.

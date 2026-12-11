@@ -3600,69 +3600,41 @@ pub fn seg_recs(mut b: Dbytes, mut dir: i64, mut r: i64, mut count: i64, mut acc
     }
 }
 
-// A segment's record to write (kayak-db 9): its place, flags, verified,
-// changed, fingerprint, its value's offset and length in the values, its
-// key's text, and its reads, each what it read (a place, or `-1 - J`) and
-// the fingerprint.
-#[derive(Clone, Copy)]
-pub enum Rec9 {
-    Rec9(i64, i64, i64, i64, i64, i64, i64, Str, i64, i64, i64, i64),
-}
+// A segment's records and reads as they are made (C808, C809): in flat
+// buffers, grown as need be, each written once and copied out once when the
+// segment's bytes are built.
+//
+// `pairs`: its reads, pairs of `i64`s, a place (or another group's
+// `-1 - J`) and a fingerprint, each record's reads and readers a run of
+// them. `recs`: its records, `rec-words` words each (`rec-word` names
+// them): its place, flags, verified, changed, fingerprint, its value's
+// offset and length in the values, its key's offset and length in the
+// keys, its reads' first pair and count, its readers', and its key's hash
+// (kayak-db 8's index). `keys`, `vals`: its keys' texts' bytes and its
+// values', one after another, as many used as `nkeys` and `nvals` say.
+//
+// Before (C808), a list of records, each with its key's text, a list of
+// its values' bytes, and the keys' bytes made again of the texts: all of
+// them kept from a shard's first node to its last, through every minor
+// collection between (35% of a save's time, C808's profile).
+pub type Dbuf = Product_5pairs_5count_4recs_5nrecs_4keys_5nkeys_4vals_5nvals<Ref<FlatArray<i64>>, Ref<i64>, Ref<FlatArray<i64>>, Ref<i64>, Ref<Bytes>, Ref<i64>, Ref<Bytes>, Ref<i64>>;
 
-impl kayak_rt::data::Variant<0> for Rec9 {
-    type Fields = (i64, i64, i64, i64, i64, i64, i64, Str, i64, i64, i64, i64,);
-    #[inline(always)]
-    fn tag() -> &'static kayak_rt::SymObj {
-        kayak_rt::tag_lit!("rec9")
-    }
+#[inline]
+pub fn rec_words() -> i64 {
+    14i64
 }
-
-#[allow(non_snake_case)]
-impl Rec9 {
-    #[inline(always)]
-    pub fn __is_Rec9(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
-        w.is::<0>()
-    }
-    #[inline(always)]
-    pub fn __Rec9(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
-        w.fields::<0>()
-    }
-}
-
-impl kayak_rt::data::Datatype for Rec9 {
-    #[inline]
-    fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
-        if w.is::<0>() {
-            let (f0, f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11,) = w.fields::<0>();
-            Self::Rec9(f0, f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11)
-        } else {
-            kayak_rt::data::no_variant()
-        }
-    }
-    fn reach<'a>(w: kayak_rt::data::DataAt<'a, Self>, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
-        if w.is::<0>() { return t.reach(w.obj::<0>()); }
-    }
-    fn has(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
-        if w.is::<0>() { return true; }
-        let _ = w;
-        false
-    }
-}
-
-pub fn rec9(f0: i64, f1: i64, f2: i64, f3: i64, f4: i64, f5: i64, f6: i64, f7: Str, f8: i64, f9: i64, f10: i64, f11: i64) -> kayak_rt::data::DataAt<'static, Rec9> {
-    kayak_rt::data::data_heap::<Rec9, 0>((f0, f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11,))
-}
-
-// A segment's reads as its records are made (C808): pairs of `i64`s, a
-// place (or another group's `-1 - J`) and a fingerprint, in a flat array
-// grown as need be, each record's reads and readers a run of them (its
-// `rec9`'s first pair and count). Before, each a list of tuples: a boxed
-// pair and a bignum fingerprint each, made again by the `reverse` that
-// put them in order, and a record of the labels' state a read.
-pub type Dbuf = Product_5pairs_5count<Ref<FlatArray<i64>>, Ref<i64>>;
 
 pub fn dbuf_make() -> Dbuf {
-    Product_5pairs_5count(the::<Ref<FlatArray<i64>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(the::<FlatArray<i64>>(make_flatarray_i64(2048i64, 0i64)))), the::<Ref<i64>>(kayak_rt::In(kayak_rt::space_named!("q")).new(0i64)))
+    Product_5pairs_5count_4recs_5nrecs_4keys_5nkeys_4vals_5nvals(the::<Ref<FlatArray<i64>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(the::<FlatArray<i64>>(make_flatarray_i64(2048i64, 0i64)))), the::<Ref<i64>>(kayak_rt::In(kayak_rt::space_named!("q")).new(0i64)), the::<Ref<FlatArray<i64>>>(kayak_rt::In(kayak_rt::space_named!("q")).new(the::<FlatArray<i64>>(make_flatarray_i64(i64_star(64i64, rec_words()), 0i64)))), the::<Ref<i64>>(kayak_rt::In(kayak_rt::space_named!("q")).new(0i64)), the::<Ref<Bytes>>(kayak_rt::In(kayak_rt::space_named!("q")).new(the::<Bytes>(make_bytevector(int_lit(4096), int_to_u8(int_lit(0)))))), the::<Ref<i64>>(kayak_rt::In(kayak_rt::space_named!("q")).new(0i64)), the::<Ref<Bytes>>(kayak_rt::In(kayak_rt::space_named!("q")).new(the::<Bytes>(make_bytevector(int_lit(4096), int_to_u8(int_lit(0)))))), the::<Ref<i64>>(kayak_rt::In(kayak_rt::space_named!("q")).new(0i64)))
+}
+
+// `b`, emptied: its buffers kept, none of them used.
+pub fn dbuf_emptied_x(b: Dbuf) -> Dbuf {
+    set(b.1, 0i64);
+    set(b.3, 0i64);
+    set(b.5, 0i64);
+    set(b.7, 0i64);
+    b
 }
 
 #[inline]
@@ -3670,20 +3642,96 @@ pub fn dbuf_count(b: Dbuf) -> i64 {
     get(b.1)
 }
 
-pub fn dbuf_put_x(b: Dbuf, x: i64, f: i64) -> () {
-    let n = get(b.1);
-    let a0 = get(b.0);
-    let a = if i64_lt(i64_plus(i64_star(2i64, n), 1i64), flatarray_length_i64(a0)) {
+#[inline]
+pub fn dbuf_nrecs(b: Dbuf) -> i64 {
+    get(b.3)
+}
+
+#[inline]
+pub fn dbuf_nvals(b: Dbuf) -> i64 {
+    get(b.7)
+}
+
+#[inline]
+pub fn dbuf_nkeys(b: Dbuf) -> i64 {
+    get(b.5)
+}
+
+// Word `k` of record `r`.
+#[inline]
+pub fn rec_word(b: Dbuf, r: i64, k: i64) -> i64 {
+    flatarray_ref_i64(get(b.2), i64_plus(i64_star(rec_words(), r), k))
+}
+
+// A flat array of `i64`s with room for `n`: `r`'s, or, if it has not, a
+// larger one (doubled), `r`'s copied, put in `r`.
+pub fn fa_room(r: Ref<FlatArray<i64>>, n: i64) -> FlatArray<i64> {
+    let a0 = get(r);
+    if i64_lt_eq(n, flatarray_length_i64(a0)) {
         a0
     } else {
-        let a1 = the::<FlatArray<i64>>(make_flatarray_i64(grown(2048i64, i64_star(2i64, i64_plus(n, 1i64))), 0i64));
+        let a1 = the::<FlatArray<i64>>(make_flatarray_i64(grown(2048i64, n), 0i64));
         fa_copied_x(a0, a1, 0i64);
-        set(b.0, a1);
+        set(r, a1);
         a1
-    };
+    }
+}
+
+pub fn dbuf_put_x(b: Dbuf, x: i64, f: i64) -> () {
+    let n = get(b.1);
+    let a = fa_room(b.0, i64_plus(i64_star(2i64, n), 2i64));
     flatarray_set_i64_x(a, i64_star(2i64, n), x);
     flatarray_set_i64_x(a, i64_plus(i64_star(2i64, n), 1i64), f);
     set(b.1, i64_plus(n, 1i64))
+}
+
+// `x`'s bytes after the `(get nr)` of `r`'s used, `r`'s bytevector made
+// larger as need be (doubled); where they start.
+pub fn bytes_put_x(r: Ref<Bytes>, nr: Ref<i64>, x: Dbytes) -> i64 {
+    let n = get(nr);
+    let len = bytes_count(x);
+    let b0 = get(r);
+    let b = if i64_lt_eq(i64_plus(n, len), int_to_i64(bytevector_length(b0))) {
+        b0
+    } else {
+        let b1 = the::<Bytes>(make_bytevector(i64_to_int(grown(4096i64, i64_plus(n, len))), int_to_u8(int_lit(0))));
+        bytevector_copy_x(b1, int_lit(0), b0, int_lit(0), i64_to_int(n));
+        set(r, b1);
+        b1
+    };
+    bytevector_copy_x(b, i64_to_int(n), x, int_lit(0), bytes_length(x));
+    set(nr, i64_plus(n, len));
+    n
+}
+
+// A value's bytes put in the segment's values; where they start.
+#[inline]
+pub fn dbuf_val_x(b: Dbuf, x: Dbytes) -> i64 {
+    bytes_put_x(b.6, b.7, x)
+}
+
+// A record put: its words (`rec-word`), its key's text's bytes `kb` put in
+// the keys.
+pub fn dbuf_rec_x(b: Dbuf, p: i64, fl: i64, v: i64, c: i64, f: i64, vo: i64, vl: i64, kb: Dbytes, kh: i64, da: i64, dn: i64, ra: i64, rn: i64) -> () {
+    let ko = bytes_put_x(b.4, b.5, kb);
+    let r = get(b.3);
+    let at = i64_star(rec_words(), r);
+    let a = fa_room(b.2, i64_plus(at, rec_words()));
+    flatarray_set_i64_x(a, at, p);
+    flatarray_set_i64_x(a, i64_plus(at, 1i64), fl);
+    flatarray_set_i64_x(a, i64_plus(at, 2i64), v);
+    flatarray_set_i64_x(a, i64_plus(at, 3i64), c);
+    flatarray_set_i64_x(a, i64_plus(at, 4i64), f);
+    flatarray_set_i64_x(a, i64_plus(at, 5i64), vo);
+    flatarray_set_i64_x(a, i64_plus(at, 6i64), vl);
+    flatarray_set_i64_x(a, i64_plus(at, 7i64), ko);
+    flatarray_set_i64_x(a, i64_plus(at, 8i64), bytes_count(kb));
+    flatarray_set_i64_x(a, i64_plus(at, 9i64), da);
+    flatarray_set_i64_x(a, i64_plus(at, 10i64), dn);
+    flatarray_set_i64_x(a, i64_plus(at, 11i64), ra);
+    flatarray_set_i64_x(a, i64_plus(at, 12i64), rn);
+    flatarray_set_i64_x(a, i64_plus(at, 13i64), kh);
+    set(b.3, i64_plus(r, 1i64))
 }
 
 pub fn bytes_total(mut bs: List<Dbytes>, mut n: i64) -> i64 {
@@ -3711,35 +3759,13 @@ pub fn bytes_copied_x<'w>(mut to: BytesAt<'w>, mut at: i64, mut bs: List<Dbytes>
     }
 }
 
-pub fn deps_count(mut rs: List<kayak_rt::data::DataAt<'static, Rec9>>, mut n: i64) -> i64 {
+/// The sum of word `k` of records `r` on, onto `n`.
+pub fn recs_sum(mut b: Dbuf, mut k: i64, mut r: i64, mut n: i64) -> i64 {
     loop {
-        if null_p(rs) {
+        if i64_gt_eq(r, dbuf_nrecs(b)) {
             return n;
         } else {
-            (rs, n) = (cdr(rs), {
-                let tagcase_ = car(rs);
-                if Rec9::__is_Rec9(tagcase_) {
-                    let (p, fl, v, c, f, vo, vl, kt, da, dn, ra, rn,) = Rec9::__Rec9(tagcase_);
-                    i64_plus(n, dn)
-                } else { kayak_rt::data::no_variant() }
-            });
-            continue;
-        }
-    }
-}
-
-pub fn readers_count(mut rs: List<kayak_rt::data::DataAt<'static, Rec9>>, mut n: i64) -> i64 {
-    loop {
-        if null_p(rs) {
-            return n;
-        } else {
-            (rs, n) = (cdr(rs), {
-                let tagcase_ = car(rs);
-                if Rec9::__is_Rec9(tagcase_) {
-                    let (p, fl, v, c, f, vo, vl, kt, da, dn, ra, rn,) = Rec9::__Rec9(tagcase_);
-                    i64_plus(n, rn)
-                } else { kayak_rt::data::no_variant() }
-            });
+            (r, n) = (i64_plus(r, 1i64), i64_plus(n, rec_word(b, r, k)));
             continue;
         }
     }
@@ -3759,34 +3785,36 @@ pub fn deps_filled_x<'w>(mut b: BytesAt<'w>, mut at: i64, mut a: FlatArray<i64>,
     }
 }
 
-/// Each record at `at`, its reads from the `j`th at `deps-at`, its key
-/// at `ko` in the keys (`kbs`, the keys' bytes, in order).
-pub fn recs_filled_x<'w>(mut b: BytesAt<'w>, mut at: i64, mut deps_at: i64, mut j: i64, mut rs: List<kayak_rt::data::DataAt<'static, Rec9>>, mut kbs: List<Dbytes>, mut ko: i64, mut readers_at: i64, mut jr: i64, mut a: FlatArray<i64>) -> () {
+/// Records `r` on of the `n` of `rs` (`dbuf`'s, `rec-words` each) from
+/// `at`, their reads from the `j`th at `deps-at`, their readers from the
+/// `jr`th at `readers-at`; the pairs, `a`.
+pub fn recs_filled_x<'w>(mut b: BytesAt<'w>, mut at: i64, mut deps_at: i64, mut j: i64, mut readers_at: i64, mut jr: i64, mut r: i64, mut n: i64, mut rs: FlatArray<i64>, mut a: FlatArray<i64>) -> () {
     loop {
-        if null_p(rs) {
+        if i64_gt_eq(r, n) {
             return ();
         } else {
-            let tagcase_ = car(rs);
-            if Rec9::__is_Rec9(tagcase_) {
-                let (p, fl, v, c, f, vo, vl, kt, da, dn, ra, rn,) = Rec9::__Rec9(tagcase_);
-                b_u32_set_x(b, at, p);
-                b_u32_set_x(b, i64_plus(at, 4i64), fl);
-                b_s64_set_x(b, i64_plus(at, 8i64), v);
-                b_s64_set_x(b, i64_plus(at, 16i64), c);
-                b_s64_set_x(b, i64_plus(at, 24i64), f);
-                b_u32_set_x(b, i64_plus(at, 32i64), vo);
-                b_u32_set_x(b, i64_plus(at, 36i64), vl);
-                b_u32_set_x(b, i64_plus(at, 40i64), ko);
-                b_u32_set_x(b, i64_plus(at, 44i64), bytes_count(car(kbs)));
-                b_u32_set_x(b, i64_plus(at, 48i64), j);
-                b_u32_set_x(b, i64_plus(at, 52i64), dn);
-                b_u32_set_x(b, i64_plus(at, 56i64), jr);
-                b_u32_set_x(b, i64_plus(at, 60i64), rn);
-                deps_filled_x(b, i64_plus(deps_at, i64_star(16i64, j)), a, da, dn);
-                deps_filled_x(b, i64_plus(readers_at, i64_star(16i64, jr)), a, ra, rn);
-                (at, j, rs, kbs, ko, jr) = (i64_plus(at, 64i64), i64_plus(j, dn), cdr(rs), cdr(kbs), i64_plus(ko, bytes_count(car(kbs))), i64_plus(jr, rn));
-                continue;
-            } else { kayak_rt::data::no_variant() }
+            let x = i64_star(rec_words(), r);
+            let da = flatarray_ref_i64(rs, i64_plus(x, 9i64));
+            let dn = flatarray_ref_i64(rs, i64_plus(x, 10i64));
+            let ra = flatarray_ref_i64(rs, i64_plus(x, 11i64));
+            let rn = flatarray_ref_i64(rs, i64_plus(x, 12i64));
+            b_u32_set_x(b, at, flatarray_ref_i64(rs, x));
+            b_u32_set_x(b, i64_plus(at, 4i64), flatarray_ref_i64(rs, i64_plus(x, 1i64)));
+            b_s64_set_x(b, i64_plus(at, 8i64), flatarray_ref_i64(rs, i64_plus(x, 2i64)));
+            b_s64_set_x(b, i64_plus(at, 16i64), flatarray_ref_i64(rs, i64_plus(x, 3i64)));
+            b_s64_set_x(b, i64_plus(at, 24i64), flatarray_ref_i64(rs, i64_plus(x, 4i64)));
+            b_u32_set_x(b, i64_plus(at, 32i64), flatarray_ref_i64(rs, i64_plus(x, 5i64)));
+            b_u32_set_x(b, i64_plus(at, 36i64), flatarray_ref_i64(rs, i64_plus(x, 6i64)));
+            b_u32_set_x(b, i64_plus(at, 40i64), flatarray_ref_i64(rs, i64_plus(x, 7i64)));
+            b_u32_set_x(b, i64_plus(at, 44i64), flatarray_ref_i64(rs, i64_plus(x, 8i64)));
+            b_u32_set_x(b, i64_plus(at, 48i64), j);
+            b_u32_set_x(b, i64_plus(at, 52i64), dn);
+            b_u32_set_x(b, i64_plus(at, 56i64), jr);
+            b_u32_set_x(b, i64_plus(at, 60i64), rn);
+            deps_filled_x(b, i64_plus(deps_at, i64_star(16i64, j)), a, da, dn);
+            deps_filled_x(b, i64_plus(readers_at, i64_star(16i64, jr)), a, ra, rn);
+            (at, j, jr, r) = (i64_plus(at, 64i64), i64_plus(j, dn), i64_plus(jr, rn), i64_plus(r, 1i64));
+            continue;
         }
     }
 }
@@ -6918,17 +6946,17 @@ pub fn inline_most() -> i64 {
     4096i64
 }
 
-// A segment's records made (kayak-db 9): its records, the values' own files
-// to write, and its values kept in it, the newest first; the values' bytes
-// so far; the other groups' keys its records read, by text to label, their
-// texts the newest first, and the next label.
+// A segment's records made (kayak-db 9), beside its buffer's (`dbuf`, C809):
+// the values' own files to write, the newest first; the other groups' keys
+// its records read, by text to label, their texts the newest first, and
+// the next label.
 #[derive(Clone, Copy)]
 pub enum Made9 {
-    Made9(List<kayak_rt::data::DataAt<'static, Rec9>>, List<kayak_rt::data::DataAt<'static, DbFile>>, List<Dbytes>, i64, kayak_rt::data::DataAt<'static, Kmap>, List<Str>, i64),
+    Made9(List<kayak_rt::data::DataAt<'static, DbFile>>, kayak_rt::data::DataAt<'static, Kmap>, List<Str>, i64),
 }
 
 impl kayak_rt::data::Variant<0> for Made9 {
-    type Fields = (List<kayak_rt::data::DataAt<'static, Rec9>>, List<kayak_rt::data::DataAt<'static, DbFile>>, List<Dbytes>, i64, kayak_rt::data::DataAt<'static, Kmap>, List<Str>, i64,);
+    type Fields = (List<kayak_rt::data::DataAt<'static, DbFile>>, kayak_rt::data::DataAt<'static, Kmap>, List<Str>, i64,);
     #[inline(always)]
     fn tag() -> &'static kayak_rt::SymObj {
         kayak_rt::tag_lit!("made9")
@@ -6951,8 +6979,8 @@ impl kayak_rt::data::Datatype for Made9 {
     #[inline]
     fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
         if w.is::<0>() {
-            let (f0, f1, f2, f3, f4, f5, f6,) = w.fields::<0>();
-            Self::Made9(f0, f1, f2, f3, f4, f5, f6)
+            let (f0, f1, f2, f3,) = w.fields::<0>();
+            Self::Made9(f0, f1, f2, f3)
         } else {
             kayak_rt::data::no_variant()
         }
@@ -6967,8 +6995,8 @@ impl kayak_rt::data::Datatype for Made9 {
     }
 }
 
-pub fn made9(f0: List<kayak_rt::data::DataAt<'static, Rec9>>, f1: List<kayak_rt::data::DataAt<'static, DbFile>>, f2: List<Dbytes>, f3: i64, f4: kayak_rt::data::DataAt<'static, Kmap>, f5: List<Str>, f6: i64) -> kayak_rt::data::DataAt<'static, Made9> {
-    kayak_rt::data::data_heap::<Made9, 0>((f0, f1, f2, f3, f4, f5, f6,))
+pub fn made9(f0: List<kayak_rt::data::DataAt<'static, DbFile>>, f1: kayak_rt::data::DataAt<'static, Kmap>, f2: List<Str>, f3: i64) -> kayak_rt::data::DataAt<'static, Made9> {
+    kayak_rt::data::data_heap::<Made9, 0>((f0, f1, f2, f3,))
 }
 
 // What a node read, as its record writes it (kayak-db 5, 9), onto `acc`,
@@ -7296,7 +7324,7 @@ pub fn nodes_files(mut d: Db, mut sh: i64, mut is: List<i64>, mut keep: kayak_rt
         } else {
             let tagcase_ = m;
             if Made9::__is_Made9(tagcase_) {
-                let (recs, files, payload, at, fkeys, frecs, r#fn,) = Made9::__Made9(tagcase_);
+                let (files, fkeys, frecs, r#fn,) = Made9::__Made9(tagcase_);
                 if null_p(db_node_at(d, car(is))) {
                     is = cdr(is);
                     continue;
@@ -7314,6 +7342,16 @@ pub fn nodes_files(mut d: Db, mut sh: i64, mut is: List<i64>, mut keep: kayak_rt
                         if Placed::__is_InShard(tagcase_) {
                             let (raw, bin,) = Placed::__InShard(tagcase_);
                             bytes_count(raw)
+                        } else {
+                            let other = tagcase_;
+                            the::<i64>(0i64)
+                        }
+                    };
+                    let at = {
+                        let tagcase_ = p;
+                        if Placed::__is_InShard(tagcase_) {
+                            let (raw, bin,) = Placed::__InShard(tagcase_);
+                            dbuf_val_x(buf, raw)
                         } else {
                             let other = tagcase_;
                             the::<i64>(0i64)
@@ -7370,7 +7408,8 @@ pub fn nodes_files(mut d: Db, mut sh: i64, mut is: List<i64>, mut keep: kayak_rt
                     let tagcase_ = rd;
                     if DepsOut::__is_DepsOut(tagcase_) {
                         let (fk, fr, fnn,) = DepsOut::__DepsOut(tagcase_);
-                        (is, m) = (cdr(is), made9(kayak_rt::heap_cons(rec9(place, i64_or(i64_or(i64_or(i64_or(if node_input_p(n) {
+                        let t = node_key_text(n);
+                        dbuf_rec_x(buf, place, i64_or(i64_or(i64_or(i64_or(if node_input_p(n) {
                             the::<i64>(1i64)
                         } else {
                             the::<i64>(0i64)
@@ -7378,11 +7417,8 @@ pub fn nodes_files(mut d: Db, mut sh: i64, mut is: List<i64>, mut keep: kayak_rt
                             the::<i64>(8i64)
                         } else {
                             the::<i64>(0i64)
-                        }), i64_shl(node_durability(n), int_lit(4))), the::<i64>(0i64)), node_verified(n), node_changed(n), node_fp(n), if i64_eq(kind, 0i64) {
-                            at
-                        } else {
-                            the::<i64>(0i64)
-                        }, vlen, node_key_text(n), da, i64_minus(ra, da), ra, i64_minus(re, ra)), recs), {
+                        }), i64_shl(node_durability(n), int_lit(4))), the::<i64>(0i64)), node_verified(n), node_changed(n), node_fp(n), at, vlen, db_text_bytes(t), key_hash(t), da, i64_minus(ra, da), ra, i64_minus(re, ra));
+                        (is, m) = (cdr(is), made9({
                             let tagcase_ = p;
                             if Placed::__is_InFile(tagcase_) {
                                 let (bs, vs, bin,) = Placed::__InFile(tagcase_);
@@ -7395,16 +7431,7 @@ pub fn nodes_files(mut d: Db, mut sh: i64, mut is: List<i64>, mut keep: kayak_rt
                                 let other = tagcase_;
                                 files
                             }
-                        }, {
-                            let tagcase_ = p;
-                            if Placed::__is_InShard(tagcase_) {
-                                let (raw, bin,) = Placed::__InShard(tagcase_);
-                                kayak_rt::heap_cons(raw, payload)
-                            } else {
-                                let other = tagcase_;
-                                payload
-                            }
-                        }, i64_plus(at, vlen), fk, fr, fnn));
+                        }, fk, fr, fnn));
                         continue;
                     } else { kayak_rt::data::no_variant() }
                 }
@@ -7589,44 +7616,28 @@ pub fn fa_sorted_x(a: FlatArray<i64>, s: i64, n: i64) -> () {
     fa_drained_x(a, s, n)
 }
 
-/// From element `i` of `a`, each of `is` and `rs` in step: its node's
-/// key's hash (`key-hash`) and its record's place.
-pub fn index_filled_x(mut d: Db, mut a: FlatArray<i64>, mut i: i64, mut is: List<i64>, mut rs: List<kayak_rt::data::DataAt<'static, Rec9>>) -> () {
+/// From element `r` of `a`, each record's of `b` from its `r`th: its key's
+/// hash (`key-hash`, of its text as the record was made, C808) and its
+/// place.
+pub fn index_filled_x(mut b: Dbuf, mut a: FlatArray<i64>, mut r: i64) -> () {
     loop {
-        if (null_p(is) || null_p(rs)) {
+        if i64_gt_eq(r, dbuf_nrecs(b)) {
             return ();
         } else {
-            flatarray_set_i64_x(a, i64_star(2i64, i), {
-                let tagcase_ = car(rs);
-                if Rec9::__is_Rec9(tagcase_) {
-                    let (p, fl, v, c, f, vo, vl, kt, da, dn, ra, rn,) = Rec9::__Rec9(tagcase_);
-                    key_hash(kt)
-                } else { kayak_rt::data::no_variant() }
-            });
-            flatarray_set_i64_x(a, i64_plus(i64_star(2i64, i), 1i64), {
-                let tagcase_ = car(rs);
-                if Rec9::__is_Rec9(tagcase_) {
-                    let (p, fl, v, c, f, vo, vl, kt, da, dn, ra, rn,) = Rec9::__Rec9(tagcase_);
-                    p
-                } else { kayak_rt::data::no_variant() }
-            });
-            (i, is, rs) = (i64_plus(i, 1i64), cdr(is), cdr(rs));
+            flatarray_set_i64_x(a, i64_star(2i64, r), rec_word(b, r, 13i64));
+            flatarray_set_i64_x(a, i64_plus(i64_star(2i64, r), 1i64), rec_word(b, r, 0i64));
+            r = i64_plus(r, 1i64);
             continue;
         }
     }
 }
 
-// A segment's index (kayak-db 8): the hashes of the keys of `is`'s nodes,
-// each with the place of its record of `rs`, in step, by hash ascending; a
-// flat array, two words an entry.
-pub fn seg_index_of(d: Db, is: List<i64>, rs: List<kayak_rt::data::DataAt<'static, Rec9>>) -> FlatArray<i64> {
-    let n = if i64_lt(size(is), size(rs)) {
-        size(is)
-    } else {
-        size(rs)
-    };
+// A segment's index (kayak-db 8): the hashes of its records' keys, each with
+// its record's place, by hash ascending; a flat array, two words an entry.
+pub fn seg_index_of(b: Dbuf) -> FlatArray<i64> {
+    let n = dbuf_nrecs(b);
     let a = the::<FlatArray<i64>>(make_flatarray_i64(i64_star(2i64, n), 0i64));
-    index_filled_x(d, a, 0i64, is, rs);
+    index_filled_x(b, a, 0i64);
     fa_sorted_x(a, 2i64, n);
     a
 }
@@ -7641,29 +7652,25 @@ pub fn texts_bytes(ts: List<Str>) -> List<Dbytes> {
 }
 
 // A segment's bytes (kayak-db 9, `db-binary.md`): its first line `head`;
-// its directory; its values (`payload`, in order); its records' keys'
-// texts; the other groups' keys its records read (`frecs`, by label); its
-// records (`rs`, by place); their reads; its index (`index-of`).
-pub fn segment_bytes(head: Str, payload: List<Dbytes>, rs: List<kayak_rt::data::DataAt<'static, Rec9>>, frecs: List<Str>, index: FlatArray<i64>, buf: Dbuf) -> Dbytes {
+// its directory; its values, its records' keys' texts, its records (by
+// place) and their reads, all `buf`'s (C809); the other groups' keys its
+// records read (`frecs`, by label); its index.
+pub fn segment_bytes(head: Str, frecs: List<Str>, buf: Dbuf) -> Dbytes {
     let hb = db_text_bytes(head);
-    let kbs = texts_bytes(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), r: kayak_rt::data::DataAt<'static, Rec9>| {
-        let tagcase_ = r;
-        if Rec9::__is_Rec9(tagcase_) {
-            let (p, fl, v, c, f, vo, vl, kt, da, dn, ra, rn,) = Rec9::__Rec9(tagcase_);
-            kt
-        } else { kayak_rt::data::no_variant() }
-    })), rs));
+    let index = seg_index_of(buf);
     let fbs = texts_bytes(frecs);
-    let count = size(rs);
+    let count = dbuf_nrecs(buf);
+    let nvals = dbuf_nvals(buf);
+    let nkeys = dbuf_nkeys(buf);
     let dir = bytes_count(hb);
     let values_at = i64_plus(dir, 64i64);
-    let keys_at = i64_plus(values_at, bytes_total(payload, 0i64));
-    let reads_at = i64_plus(keys_at, bytes_total(kbs, 0i64));
+    let keys_at = i64_plus(values_at, nvals);
+    let reads_at = i64_plus(keys_at, nkeys);
     let records_at = i64_plus(i64_plus(i64_plus(reads_at, 4i64), i64_star(8i64, size(frecs))), bytes_total(fbs, 0i64));
     let deps_at = i64_plus(records_at, i64_star(64i64, count));
-    let index_at = i64_plus(deps_at, i64_star(16i64, deps_count(rs, 0i64)));
+    let index_at = i64_plus(deps_at, i64_star(16i64, recs_sum(buf, 10i64, 0i64, 0i64)));
     let readers_at = i64_plus(index_at, i64_star(16i64, count));
-    let end = i64_plus(readers_at, i64_star(16i64, readers_count(rs, 0i64)));
+    let end = i64_plus(readers_at, i64_star(16i64, recs_sum(buf, 12i64, 0i64, 0i64)));
     the::<Dbytes>({
         let b = the::<Bytes>(make_bytevector(i64_to_int(end), int_to_u8(int_lit(0))));
         bytes_copied_x(b, 0i64, kayak_rt::heap_cons(hb, kayak_rt::nil()));
@@ -7675,12 +7682,12 @@ pub fn segment_bytes(head: Str, payload: List<Dbytes>, rs: List<kayak_rt::data::
         b_s64_set_x(b, i64_plus(dir, 40i64), index_at);
         b_s64_set_x(b, i64_plus(dir, 48i64), end);
         b_s64_set_x(b, i64_plus(dir, 56i64), count);
-        bytes_copied_x(b, values_at, payload);
-        bytes_copied_x(b, keys_at, kbs);
+        bytevector_copy_x(b, i64_to_int(values_at), get(buf.6), int_lit(0), i64_to_int(nvals));
+        bytevector_copy_x(b, i64_to_int(keys_at), get(buf.4), int_lit(0), i64_to_int(nkeys));
         b_u32_set_x(b, reads_at, size(frecs));
         frecs_filled_x(b, i64_plus(reads_at, 4i64), 0i64, fbs);
         bytes_copied_x(b, i64_plus(i64_plus(reads_at, 4i64), i64_star(8i64, size(frecs))), fbs);
-        recs_filled_x(b, records_at, deps_at, 0i64, rs, kbs, 0i64, readers_at, 0i64, get(buf.0));
+        recs_filled_x(b, records_at, deps_at, 0i64, readers_at, 0i64, 0i64, count, get(buf.2), get(buf.0));
         ix_filled_x(b, index_at, index, 0i64);
         b
     })
@@ -7853,7 +7860,7 @@ pub fn deltas_places(mut d: Db, mut n: i64, mut fs: List<Str>, mut acc: List<i64
 /// values' files; its first line names those, and the files of its
 /// group it was made of, which it replaces (kayak-db 6), and which,
 /// with their values' files it does not name, are old (`db-dropped`).
-pub fn shards_saved(mut d: Db, mut ns: List<i64>, mut ts0: List<i64>, mut keep: kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Sexp>, bool>, mut run: Str, mut values: List<kayak_rt::data::DataAt<'static, DbFile>>, mut graphs: List<kayak_rt::data::DataAt<'static, DbFile>>, mut heads: List<Str>) -> Product_11_12_13<List<kayak_rt::data::DataAt<'static, DbFile>>, List<kayak_rt::data::DataAt<'static, DbFile>>, List<Str>> {
+pub fn shards_saved(mut d: Db, mut ns: List<i64>, mut ts0: List<i64>, mut sbuf: Dbuf, mut keep: kayak_rt::Proc1s<'static, kayak_rt::data::DataAt<'static, Sexp>, bool>, mut run: Str, mut values: List<kayak_rt::data::DataAt<'static, DbFile>>, mut graphs: List<kayak_rt::data::DataAt<'static, DbFile>>, mut heads: List<Str>) -> Product_11_12_13<List<kayak_rt::data::DataAt<'static, DbFile>>, List<kayak_rt::data::DataAt<'static, DbFile>>, List<Str>> {
     loop {
         if null_p(ns) {
             return Product_11_12_13(values, graphs, reverse(heads));
@@ -7890,15 +7897,13 @@ pub fn shards_saved(mut d: Db, mut ns: List<i64>, mut ts0: List<i64>, mut keep: 
                     } else {
                         ids_unstale(d, numbers_from(i64_star(car(ns), shard_span()), 0i64, next, nil::<i64>()), nil::<i64>())
                     };
-                    let buf = dbuf_make();
-                    let tagcase_ = nodes_files(d, car(ns), is, keep, not(delta), buf, made9(nil::<kayak_rt::data::DataAt<'static, Rec9>>(), nil::<kayak_rt::data::DataAt<'static, DbFile>>(), nil::<Bytes>(), 0i64, km_none(), nil::<Str>(), 0i64));
+                    let buf = dbuf_emptied_x(sbuf);
+                    let tagcase_ = nodes_files(d, car(ns), is, keep, not(delta), buf, made9(nil::<kayak_rt::data::DataAt<'static, DbFile>>(), km_none(), nil::<Str>(), 0i64));
                     if Made9::__is_Made9(tagcase_) {
-                        let (recs, files, payload, at, fkeys, frecs, r#fn,) = Made9::__Made9(tagcase_);
+                        let (files, fkeys, frecs, r#fn,) = Made9::__Made9(tagcase_);
                         let file = kayak_rt::strings_appended(&[str_lit!("g"), get(d.15), h, str_lit!("."), run]);
                         let vs = db_value_names(d, is, nil::<Str>());
-                        let had = ids_had(d, is, nil::<i64>());
-                        let rrs = reverse(recs);
-                        let t = segment_bytes(string_list_append(kayak_rt::heap_cons(shard_head(), kayak_rt::heap_cons(i64_to_string(next), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(at), kayak_rt::heap_cons(if delta {
+                        let t = segment_bytes(string_list_append(kayak_rt::heap_cons(shard_head(), kayak_rt::heap_cons(i64_to_string(next), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(dbuf_nvals(buf)), kayak_rt::heap_cons(if delta {
                             str_lit!(" delta")
                         } else {
                             str_lit!(" whole")
@@ -7914,7 +7919,7 @@ pub fn shards_saved(mut d: Db, mut ns: List<i64>, mut ts0: List<i64>, mut keep: 
                             }
                         } else {
                             old
-                        }))), kayak_rt::heap_cons(str_lit!(")\n"), kayak_rt::nil())))))))), reverse(payload), rrs, reverse(frecs), seg_index_of(d, had, rrs), buf);
+                        }))), kayak_rt::heap_cons(str_lit!(")\n"), kayak_rt::nil())))))))), reverse(frecs), buf);
                         let wvals = if merge {
                             filter(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: Str| {
                                 db_prefix_p(x, str_lit!("v"))
@@ -8076,7 +8081,7 @@ pub fn db_saved(d: Db, whose: Str, keep: kayak_rt::Proc1s<'static, kayak_rt::dat
         db_barrier_p(d, i)
     }), get(d.48));
     let m = set(d.15, db_mark(whose));
-    let r = shards_saved(d, sm_numbers(get(d.4), nil::<i64>()), touched_sorted(d), keep, run, nil::<kayak_rt::data::DataAt<'static, DbFile>>(), nil::<kayak_rt::data::DataAt<'static, DbFile>>(), nil::<Str>());
+    let r = shards_saved(d, sm_numbers(get(d.4), nil::<i64>()), touched_sorted(d), dbuf_make(), keep, run, nil::<kayak_rt::data::DataAt<'static, DbFile>>(), nil::<kayak_rt::data::DataAt<'static, DbFile>>(), nil::<Str>());
     let g = i64_plus(get(d.11), 1i64);
     let name = db_head_name(g, run);
     let text = string_list_append(append(kayak_rt::heap_cons(str_lit!("("), kayak_rt::heap_cons(db_format(), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(str_text(whose), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(g), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(get(d.0)), kayak_rt::heap_cons(str_lit!(" ("), kayak_rt::nil()))))))))), append(cdr(numbers_text(get(d.16))), kayak_rt::heap_cons(str_lit!(") ("), kayak_rt::heap_cons(db_words_joined(get(d.12)), kayak_rt::heap_cons(str_lit!("))\n"), kayak_rt::nil()))))));
