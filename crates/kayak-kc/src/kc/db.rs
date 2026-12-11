@@ -3746,11 +3746,10 @@ pub fn bv_put_x(v: Bytes, n: i64, i: i64, x: i64) -> () {
     bytevector_u8_set_x(v, i64_to_int(i64_plus(n, i)), int_to_u8(i64_to_int(x)))
 }
 
-// Character `k` (its code) written after the keys' used, its UTF-8 bytes;
-// `h` and them hashed.
-pub fn kw_char_x(b: Dbuf, k: i64, h: i64) -> i64 {
+// Character `k` (its code) written after the keys' used, its UTF-8 bytes,
+// in `v`, the keys' bytevector with room for them; `h` and them hashed.
+pub fn kw_char_in_x(b: Dbuf, v: Bytes, k: i64, h: i64) -> i64 {
     let n = get(b.5);
-    let v = bytes_room(b.4, n, i64_plus(n, 4i64));
     if i64_lt(k, 128i64) {
         bv_put_x(v, n, 0i64, k);
         set(b.5, i64_plus(n, 1i64));
@@ -3776,21 +3775,30 @@ pub fn kw_char_x(b: Dbuf, k: i64, h: i64) -> i64 {
     }
 }
 
-/// `s`'s characters from `i`, of `n`, written; the hash after.
-pub fn kw_str_x(mut b: Dbuf, mut s: Str, mut i: i64, mut n: i64, mut h: i64) -> i64 {
+// Character `k` written, room made for it first.
+pub fn kw_char_x(b: Dbuf, k: i64, h: i64) -> i64 {
+    let n = get(b.5);
+    kw_char_in_x(b, bytes_room(b.4, n, i64_plus(n, 4i64)), k, h)
+}
+
+/// `s`'s characters from `i`, of `n`, written in `v`; the hash after.
+pub fn kw_str_x(mut b: Dbuf, mut v: Bytes, mut s: Str, mut i: i64, mut n: i64, mut h: i64) -> i64 {
     loop {
         if i64_gt_eq(i, n) {
             return h;
         } else {
-            (i, h) = (i64_plus(i, 1i64), kw_char_x(b, char_to_i64(string_ref_i64(s, i)), h));
+            (i, h) = (i64_plus(i, 1i64), kw_char_in_x(b, v, char_to_i64(string_ref_i64(s, i)), h));
             continue;
         }
     }
 }
 
-#[inline]
+// `s` written, room made once for all its characters (C811), not each.
 pub fn kw_text_x(b: Dbuf, s: Str, h: i64) -> i64 {
-    kw_str_x(b, s, 0i64, string_length_i64(s), h)
+    let len = string_length_i64(s);
+    let n = get(b.5);
+    let v = bytes_room(b.4, n, i64_plus(n, i64_star(4i64, len)));
+    kw_str_x(b, v, s, 0i64, len, h)
 }
 
 /// `s`'s characters from `i`, of `n`, written as `key-escaped` has them.

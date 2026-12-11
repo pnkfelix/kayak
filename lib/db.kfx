@@ -1384,12 +1384,11 @@
 "Byte `x` at `v`'s `n + i`."
 (define bv-put! (subr qe ((bytevectorof @q) i64 i64 i64) unit)
   (lambda (v n i x) (bytevector-u8-set! v (i64->int (i64+ n i)) (int->u8 (i64->int x)))))
-"Character `k` (its code) written after the keys' used, its UTF-8 bytes;
- `h` and them hashed."
-(define kw-char! (subr qe (dbuf i64 i64) i64)
-  (lambda (b k h)
-    (let* ((n (get (extract b nkeys)))
-           (v (bytes-room (extract b keys) n (i64+ n 4))))
+"Character `k` (its code) written after the keys' used, its UTF-8 bytes,
+ in `v`, the keys' bytevector with room for them; `h` and them hashed."
+(define kw-char-in! (subr qe (dbuf (bytevectorof @q) i64 i64) i64)
+  (lambda (b v k h)
+    (let ((n (get (extract b nkeys))))
       (cond ((i64< k 128) (begin (bv-put! v n 0 k) (set (extract b nkeys) (i64+ n 1)) (fnv-byte h k)))
             ((i64< k 2048)
              (begin (bv-put! v n 0 (i64-or 192 (i64-shr k 6))) (bv-put! v n 1 (i64-or 128 (i64-and k 63)))
@@ -1401,12 +1400,23 @@
              (begin (bv-put! v n 0 (i64-or 240 (i64-shr k 18))) (bv-put! v n 1 (i64-or 128 (i64-and (i64-shr k 12) 63)))
                     (bv-put! v n 2 (i64-or 128 (i64-and (i64-shr k 6) 63))) (bv-put! v n 3 (i64-or 128 (i64-and k 63)))
                     (set (extract b nkeys) (i64+ n 4)) (fnv-char h k)))))))
+"Character `k` written, room made for it first."
+(define kw-char! (subr qe (dbuf i64 i64) i64)
+  (lambda (b k h)
+    (let ((n (get (extract b nkeys))))
+      (kw-char-in! b (bytes-room (extract b keys) n (i64+ n 4)) k h))))
 (define-rec
-  (kw-str! (subr qe (dbuf string i64 i64 i64) i64)
-    (lambda (b s i n h)
-      "`s`'s characters from `i`, of `n`, written; the hash after."
-      (if (i64>= i n) h (kw-str! b s (i64+ i 1) n (kw-char! b (char->i64 (string-ref-i64 s i)) h))))))
-(define kw-text! (subr qe (dbuf string i64) i64) (lambda (b s h) (kw-str! b s 0 (string-length-i64 s) h)))
+  (kw-str! (subr qe (dbuf (bytevectorof @q) string i64 i64 i64) i64)
+    (lambda (b v s i n h)
+      "`s`'s characters from `i`, of `n`, written in `v`; the hash after."
+      (if (i64>= i n) h (kw-str! b v s (i64+ i 1) n (kw-char-in! b v (char->i64 (string-ref-i64 s i)) h))))))
+"`s` written, room made once for all its characters (C811), not each."
+(define kw-text! (subr qe (dbuf string i64) i64)
+  (lambda (b s h)
+    (let* ((len (string-length-i64 s))
+           (n (get (extract b nkeys)))
+           (v (bytes-room (extract b keys) n (i64+ n (i64* 4 len)))))
+      (kw-str! b v s 0 len h))))
 (define-rec
   (kw-escaped! (subr qe (dbuf string i64 i64 i64) i64)
     (lambda (b s i n h)

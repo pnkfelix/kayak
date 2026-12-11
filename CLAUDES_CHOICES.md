@@ -25480,3 +25480,31 @@ help all KFX byte code.
 Light checks: gen (one kfx generation: segs.kfx is kfx's too), corpus
 re-bless (116), nextest kfx-corpus, clippy -D warnings, kc-steps --edits
 0 wrong.
+
+## C811. A byte's read and write inlined; a key's room made once per atom (2026-12-11)
+
+C810's two next steps, at the user's word.
+
+- kayak-rt: `bytevector-u8-ref`, `bytevector-u8-set!`, `bytevector-length`,
+  `bytes-u8-ref` and `bytes-length` are `#[inline]` now, and so is
+  `index`. The release build has no LTO, so before this each byte KFX read
+  or wrote was a call into another crate. They find their byte with a new
+  `BytesAt::cell`: for a whole bytevector, one length compare and the
+  byte's address, with no slice of its bytes made. `cells` reads a whole
+  bytevector's length itself, not through `len`, which had asked a second
+  time whether it is a slice. This corrects C810's diagnosis: the
+  conversions (`i64->int`, `int->u8`) were inlined already; what cost was
+  the call.
+- lib/db.kfx: `kw-text!` makes room for four bytes per character of its
+  atom once, and then writes them through `kw-char-in!`, which checks no
+  room. `kw-char!` (a lone character: quotes, brackets, spaces, escapes)
+  still makes room for its own.
+
+db-compare against C810's save: all 300 files are the same in every part.
+Interleaved with C810's kc, 3 each: 2.62-2.67 s against 2.75-2.76 s, about
+4.5% faster. Profiled, the walk (`key_written_x`) is 9.4% of the save,
+where it was 13.6%. What is left: value encoding (`data_to_bytes`, 24%)
+and minor collections (25%).
+
+Light checks: gen, corpus re-bless (116), nextest kfx-corpus, kayak-rt's
+bytes tests, clippy -D warnings, kc-steps --edits 0 wrong.

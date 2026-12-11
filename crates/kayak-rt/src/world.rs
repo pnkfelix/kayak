@@ -110,6 +110,7 @@ fn bytes_in<'r, R: crate::HasPlace + ?Sized>(r: &'r R, v: Vec<u8>) -> BytesAt<'r
     crate::obj::bytes_at(crate::obj::bytes_in_space(r.place().space(), &v))
 }
 
+#[inline]
 fn index(n: Int, what: &str) -> usize {
     match usize::try_from(int_to_i64(n)) {
         Ok(i) => i,
@@ -138,25 +139,22 @@ pub fn make_bytevector_in<'r, R: crate::HasPlace + ?Sized>(r: &'r R, n: Int, v: 
     bytes_in(r, vec![v; index(n, "make-bytevector: a negative length")])
 }
 
+#[inline]
 pub fn bytevector_length(b: BytesAt<'_>) -> Int {
-    i64_to_int(b.cells().len() as i64)
+    i64_to_int(b.len() as i64)
 }
 
+#[inline]
 pub fn bytevector_u8_ref(b: BytesAt<'_>, i: Int) -> u8 {
-    match b
-        .cells()
-        .get(index(i, "bytevector-u8-ref: index out of range"))
-    {
+    match b.cell(index(i, "bytevector-u8-ref: index out of range")) {
         Some(c) => c.get(),
         None => fail("bytevector-u8-ref: index out of range"),
     }
 }
 
+#[inline]
 pub fn bytevector_u8_set_x(b: BytesAt<'_>, i: Int, v: u8) {
-    match b
-        .cells()
-        .get(index(i, "bytevector-u8-set!: index out of range"))
-    {
+    match b.cell(index(i, "bytevector-u8-set!: index out of range")) {
         Some(c) => c.set(v),
         None => fail("bytevector-u8-set!: index out of range"),
     }
@@ -258,13 +256,15 @@ fn int_set(b: BytesAt<'_>, i: Int, x: Int, n: usize, signed: bool, e: Symbol, wh
 // `(bytesof R)` a `BytesAt` of a whole bytevector or a slice of one.
 
 /// `(bytes-length b)`.
+#[inline]
 pub fn bytes_length(b: BytesAt<'_>) -> Int {
     i64_to_int(b.len() as i64)
 }
 
 /// `(bytes-u8-ref b i)`.
+#[inline]
 pub fn bytes_u8_ref(b: BytesAt<'_>, i: Int) -> u8 {
-    match b.cells().get(index(i, "bytes-u8-ref: index out of range")) {
+    match b.cell(index(i, "bytes-u8-ref: index out of range")) {
         Some(c) => c.get(),
         None => fail("bytes-u8-ref: index out of range"),
     }

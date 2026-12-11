@@ -690,7 +690,33 @@ impl<'r> BytesAt<'r> {
         // SAFETY: its bytes follow the header and length, `len` of them,
         // within its object's words (whose pointer it keeps), alive for
         // `'r`; a `Cell<u64>`'s bytes are cells too, each `UnsafeCell`.
-        unsafe { std::slice::from_raw_parts(self.0.as_ptr().add(2).cast::<Cell<u8>>(), self.len()) }
+        // Its length read here, not by `len`, which would ask again
+        // whether it is a slice (C811).
+        unsafe {
+            let n = (*self.0.as_ptr().add(1)).get() as usize;
+            std::slice::from_raw_parts(self.0.as_ptr().add(2).cast::<Cell<u8>>(), n)
+        }
+    }
+
+    /// Byte `i`'s cell, if it has one (C811): a whole bytevector's found
+    /// in place, its length checked, no slice of its bytes made; a
+    /// slice's through `cells`. A byte's read or write (`bytevector-u8-
+    /// set!`, `bytes-u8-ref`) one compare and one load.
+    #[inline(always)]
+    pub fn cell(self, i: usize) -> Option<&'r Cell<u8>> {
+        if self.is_slice() {
+            return self.cells().get(i);
+        }
+        // SAFETY: as `cells`: its length the word after its header, its
+        // bytes after that, `i` checked below it.
+        unsafe {
+            let n = (*self.0.as_ptr().add(1)).get() as usize;
+            if i < n {
+                Some(&*self.0.as_ptr().add(2).cast::<Cell<u8>>().add(i))
+            } else {
+                None
+            }
+        }
     }
 }
 
