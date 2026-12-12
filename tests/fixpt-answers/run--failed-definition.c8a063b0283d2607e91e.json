@@ -1,0 +1,56 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"compile",
+"--full-literals",
+"failed-definition.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"",
+"word program (58 cells, cellular):",
+"     0: lit 1",
+"     2: lit 0",
+"     4: lit 1",
+"     6: int-add",
+"     7: int-eq",
+"     8: 0branch → 17",
+"    10: lit \"no x\"",
+"    12: prim %fx26-error 1",
+"    15: branch → 24",
+"    17: lit 0",
+"    19: lit 5",
+"    21: prim %make-bloblet 2",
+"    24: global! x",
+"    26: global x",
+"    28: field 2",
+"    30: drop",
+"    31: global x",
+"    33: lit 2",
+"    35: lit 7",
+"    37: prim %bloblet-set! 3",
+"    40: drop",
+"    41: lit |#u|",
+"    43: drop",
+"    44: lit 0",
+"    46: lit 9",
+"    48: prim %make-bloblet 2",
+"    51: global! x",
+"    53: global x",
+"    55: field 2",
+"    57: exit",
+"; both compilers made this",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@526e4d0eb37f394201a7e6ae6e340c8e7424c538"
+]
+}
+]
+}

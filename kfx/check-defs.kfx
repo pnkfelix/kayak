@@ -213,6 +213,7 @@
    (terminal-size (subr (io terminal) () (sumof (size (productof (rows int) (columns int))) (not-a-terminal unit) (failed io-error))))
    (native-code? (subr pure () bool))
    (native-convention (poly ((r region)) (subr (alloc r) () (listof string r))))
+   (native-conventions (poly ((r region)) (subr (alloc r) () (listof (listof string r) r))))
    (seal-code (poly ((r region)) (subr (io native) ((bloblet (fields) r)) (bloblet (fields) r))))
    (clock (subr (io clock) () i64))
    (sleep-until (subr (io clock) (i64) unit))
@@ -4577,15 +4578,39 @@
               (lst (map (lambda ((x sexp)) (loads-from x dir)) xs) f l p)))
         (else other e)))))
 
-(define input-expanded (subr kfx (sexp string fileds) sexps)
-  (lambda (f dir loaded)
+(define-rec
+  (let-loads (subr kfx (sexp) sexps)
+    (lambda (e)
+      "The binds of `e`'s `let`s, one inside another (C818: Fixpt's
+       `convention-x86_64.fx`, a `let` of loaded modules around a `let` of
+       a `load-input`), outermost first."
+      (if (and (head-is? e "let") (i64= (size (items e)) 3))
+          (onto (items (second (items e))) (let-loads (third (items e))))
+          nil))))
+(define-rec
+  (let-loads-body (subr kfx (sexp) sexp)
+    (lambda (e)
+      "What `e`'s `let`s, one inside another, are around."
+      (if (and (head-is? e "let") (i64= (size (items e)) 3)) (let-loads-body (third (items e))) e))))
+(define load-bound? (subr kfx (sexp) bool)
+  (lambda (b)
+    "Whether a `let`'s bind is of a loaded module or a file's one expression."
+    (let ((x (second (items b))))
+      (or (head-is? x "load-module")
+          (and (head-is? x "load-input") (i64= (size (items x)) 2) (tagcase (second (items x)) (str (s f2 p2) #t) (else other #f)))))))
+
+(define-rec
+ (input-expanded-at (subr kfx (sexp string fileds string) sexps)
+  (lambda (f dir loaded tag)
     "`(define x (load-input \"fx26:p\"))` (C116, FX-26's M7): the built-in
      file's one expression, as Fixpt's code generators are written: a
-     module, or a `let` of loaded modules around one. The module is a
-     loaded one, which sees the standard environment alone; the `let`'s
-     modules are defined before it, each `made--input--P--n` (`P` where the
-     load is), which it alone sees, by that name. A file of the program's
-     from the loading file's directory, as `load-module`'s."
+     module, or `let`s of loaded modules around one (one inside another,
+     C818, a `let` binding a file's one expression too). The module is a
+     loaded one, which sees the standard environment alone; the `let`s'
+     modules are defined before it, each `made--input--TP--n` (`P` where the
+     load is, `T` the loads' it is inside of), which it alone sees, by
+     that name; a `load-input` among them expanded so in turn. A file of
+     the program's from the loading file's directory, as `load-module`'s."
     (tagcase f
       (lst (xs fl l p)
         (if (and (head-is? f "define") (i64= (size xs) 3) (head-is? (third xs) "load-input"))
@@ -4601,16 +4626,21 @@
                            (map (lambda ((x sexp)) (imports-in (if (built-in-path? path) x (loads-from x (directory-of path)))))
                                 (read-all text path 1))))
                    (e (if (i64= (size es) 1) (car es) (error (string-append "kfx: " (string-append path ": not a file of one expression")))))
-                   (bound (if (head-is? e "let") (items (second (items e))) nil))
-                   (body (if (head-is? e "let") (third (items e)) e))
+                   (bound (let-loads e))
+                   (body (let-loads-body e))
                    (names (map (lambda ((b sexp)) (sym-name (car (items b)))) bound))
-                   (lifted (map (lambda ((n string)) (string-append "made--input--" (string-append (i64->string (datum-pos (third xs))) (string-append "--" n)))) names)))
+                   (at (string-append tag (i64->string (datum-pos (third xs)))))
+                   (lifted (map (lambda ((n string)) (string-append "made--input--" (string-append at (string-append "--" n)))) names)))
               (if (or (not (head-is? body "module"))
-                      (and (head-is? e "let") (not (i64= (size (items e)) 3)))
-                      (any? (lambda ((b sexp)) (not (head-is? (second (items b)) "load-module"))) bound))
+                      (any? (lambda ((b sexp)) (not (load-bound? b))) bound))
                   ;; Any other file of one expression, a value (C171): `spliced`'s.
                   (list f)
-                  (onto (map2 (lambda ((b sexp) (n string)) (lst (list (sym "define" fl p) (sym n fl p) (second (items b))) fl l p)) bound lifted)
+                  (onto (concat (map2 (lambda ((b sexp) (n string))
+                                        (let ((d (lst (list (sym "define" fl p) (sym n fl p) (second (items b))) fl l p)))
+                                          (if (head-is? (second (items b)) "load-input")
+                                              (input-expanded-at d dir loaded (string-append at "-"))
+                                              (the sexps (list d)))))
+                                      bound lifted))
                         (list (lst (list (car xs) (second xs)
                                          (lst (cons (sym "module" fl p)
                                                     (cons (lst (cons (sym "%loaded" fl p) (cons (str path fl p) (map (lambda ((n string)) (sym n fl p)) lifted))) fl l p)
@@ -4618,7 +4648,10 @@
                                               fl l p))
                                    fl l p)))))
             (list f)))
-      (else other (list f)))))
+      (else other (list f))))))
+
+(define input-expanded (subr kfx (sexp string fileds) sexps)
+  (lambda (f dir loaded) (input-expanded-at f dir loaded "")))
 
 (define-rec
   (spliced-tops-known (subr kfx (sexps string fileds keyeds sexps) spliced-to)

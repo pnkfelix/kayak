@@ -1567,6 +1567,9 @@ pub mod made__load__1__cg {
             }
             case_ if kayak_rt::_eq(case_, int_lit(18)) => {
                 match n {
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("native-conventions")) => {
+                        str_lit!("%fx26-native-conventions")
+                    }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("string-fingerprint")) => {
                         str_lit!("%fx26-string-fingerprint")
                     }

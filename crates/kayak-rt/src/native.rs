@@ -304,6 +304,12 @@ pub fn native_convention() -> crate::List<crate::Str> {
         })
 }
 
+/// `(native-conventions)` (Fixpt's 8d6c8a65; C818): every convention
+/// this implementation supports, that one alone.
+pub fn native_conventions() -> crate::List<crate::List<crate::Str>> {
+    crate::heap_cons(native_convention(), crate::nil())
+}
+
 /// `(native-code?)`.
 pub fn native_code_p() -> bool {
     kayak_jit::native_code()

@@ -1920,13 +1920,18 @@ const DECLARATION: &str = include_str!("../../kayak-jit/src/native-arm64.conv");
 /// `(native-convention)`: its clauses, each a string, a list, in order
 /// (kayak-rt's `native_convention`). Its room had at once, the strings
 /// then the pairs, so that no collection moves one made before another.
-fn native_convention_list(block: *mut u64) -> Result<u64, String> {
+/// `(native-conventions)` (Fixpt's 8d6c8a65; C818), its argument the
+/// fixnum 1: every convention kayak supports, that one alone, in a list.
+fn native_convention_list(args: *const u64, block: *mut u64) -> Result<u64, String> {
+    let every = arg(args, 0) == fixnum(1);
     let strings: Vec<Vec<u64>> = DECLARATION
         .lines()
         .filter(|l| !l.is_empty())
         .map(|l| string_words(&points_of(l)))
         .collect();
-    let total: usize = strings.iter().map(|w| w.len()).sum::<usize>() + 2 * strings.len();
+    let total: usize = strings.iter().map(|w| w.len()).sum::<usize>()
+        + 2 * strings.len()
+        + if every { 2 } else { 0 };
     let at = heap::words(block, total as u64)?;
     let mut p = at;
     let mut values = Vec::with_capacity(strings.len());
@@ -1943,6 +1948,11 @@ fn native_convention_list(block: *mut u64) -> Result<u64, String> {
         set(p + 8, head);
         head = p + TAG_PAIR;
         p += 16;
+    }
+    if every {
+        set(p, head);
+        set(p + 8, null());
+        head = p + TAG_PAIR;
     }
     Ok(head)
 }
@@ -1983,12 +1993,12 @@ extern "C" fn here_native_call(args: *const u64, block: *mut u64) -> Answered {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn kcrt_native_convention(_args: *const u64, block: *mut u64) -> u64 {
-    native_convention_list(block).unwrap_or_else(|m| failed(&m))
+pub extern "C" fn kcrt_native_convention(args: *const u64, block: *mut u64) -> u64 {
+    native_convention_list(args, block).unwrap_or_else(|m| failed(&m))
 }
 
-extern "C" fn here_native_convention(_args: *const u64, block: *mut u64) -> u64 {
-    native_convention_list(block).unwrap_or_else(failed_here)
+extern "C" fn here_native_convention(args: *const u64, block: *mut u64) -> u64 {
+    native_convention_list(args, block).unwrap_or_else(failed_here)
 }
 
 #[unsafe(no_mangle)]

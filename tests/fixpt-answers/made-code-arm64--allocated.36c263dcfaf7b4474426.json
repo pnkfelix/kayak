@@ -1,0 +1,24 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"allocated.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"! <programs>/made-code-arm64/allocated.fx:38:3: `define-convention`: the `code` clause is not this implementation's: (code (runs-at reference plus (state delta)) (field-k-before-code 8))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@526e4d0eb37f394201a7e6ae6e340c8e7424c538"
+]
+}
+]
+}

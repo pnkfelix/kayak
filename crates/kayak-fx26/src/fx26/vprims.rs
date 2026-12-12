@@ -127,6 +127,8 @@ pub fn op_need(op: i64, args: i64) -> i64 {
         i64_plus(fixnum_value(b), 8i64)
     } else if i64_eq(op, 222i64) {
         8192i64
+    } else if i64_eq(op, 299i64) {
+        8200i64
     } else if i64_eq(op, 223i64) {
         24i64
     } else if i64_eq(op, 227i64) {
@@ -1387,6 +1389,9 @@ pub fn apply_op(op: i64, args: i64) -> i64 {
         deleted_word_x(delete_file(word_string(a)))
     } else if i64_eq(op, 298i64) {
         made_dir_word_x(make_directory(word_string(a)))
+    } else if i64_eq(op, 299i64) {
+        let one = strings_word_x(native_convention());
+        pair_x(one, w_nil())
     } else if i64_eq(op, 250i64) {
         string_made_x(fixnum_value(a), b)
     } else if i64_eq(op, 255i64) {

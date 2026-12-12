@@ -624,6 +624,7 @@ not-yet macros/with-value-free.fx
 both-refused macros/with-value-missing.fx
 alike macros/with-value.fx
 both-refused made-code-arm64/allocated.fx
+both-refused made-code-arm64/barrier.fx
 both-refused made-code-arm64/declared.fx
 both-refused made-code-arm64/frames.fx
 both-refused made-code-arm64/generated.fx
@@ -632,6 +633,7 @@ both-refused made-code-arm64/linked.fx
 both-refused made-code-arm64/stubs.fx
 alike made-code-arm64/typed-calls.fx
 both-refused made-code-x86_64/allocated.fx
+refused made-code-x86_64/barrier.fx
 alike made-code-x86_64/declared.fx
 alike made-code-x86_64/frames.fx
 alike made-code-x86_64/generated.fx
@@ -740,6 +742,7 @@ both-refused modules/abs-kind.fx
 alike modules/abs-list.fx
 both-refused modules/abstract-as-transparent.fx
 both-refused modules/abstract.fx
+both-refused modules/barrier-read.fx
 both-refused modules/capture-self.fx
 both-refused modules/capture.fx
 alike modules/closure-two-of-one-type.fx
@@ -1202,6 +1205,7 @@ alike recursive/types-in-any-order.fx
 alike recursive/unfold.fx
 both-refused redefine/broken-use.fx
 not-yet redefine/compatible.fx
+both-refused redefine/failed.fx
 both-refused redefine/incompatible.fx
 not-yet redefine/knot-effect-var-any.fx
 not-yet redefine/knot-effect-var.fx
@@ -1307,6 +1311,7 @@ both-refused run/eqv-kinds.fx
 both-refused run/eqv.fx
 alike run/evaluator-writes.fx
 alike run/f32.fx
+not-yet run/failed-definition.fx
 both-refused run/fails-car.fx
 both-refused run/fails-error.fx
 both-refused run/fails-integer-char.fx

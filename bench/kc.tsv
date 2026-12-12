@@ -5066,3 +5066,48 @@ bb47a4187	variadic-300	undo	19.9	4.6	2.6	259.3	17	-
 bb47a4187	variadic-300	error2	20.0	5.4	0.0	153.0	17	-
 bb47a4187	variadic-300	fix-forward	56.4	43.6	1.9	259.4	25	-
 bb47a4187	variadic-300	add	67.9	56.9	2.0	261.0	40	-
+5cb05770a2	100	cold	106.5	83.2	2.5	140.2	970	-
+5cb05770a2	100	same	6.8	0.2	2.6	138.0	0	none
+5cb05770a2	100	comment	11.6	2.2	2.4	139.3	0	none
+5cb05770a2	100	body	49.7	36.7	2.3	140.3	14	none
+5cb05770a2	100	error	18.7	3.6	0.0	95.6	18	checked×2 ffiles interface
+5cb05770a2	100	undo	17.7	2.7	2.5	138.2	17	checked×2 ffiles
+5cb05770a2	100	error2	18.1	2.8	0.0	95.2	17	checked×2 ffiles interface
+5cb05770a2	100	fix-forward	50.8	36.7	2.1	139.7	22	checked×2
+5cb05770a2	100	add	53.4	40.0	2.3	140.0	40	-
+5cb05770a2	1000	cold	670.8	481.3	4.0	1301.6	9290	-
+5cb05770a2	1000	same	9.2	1.4	2.7	1302.5	0	none
+5cb05770a2	1000	comment	32.3	18.2	3.0	1306.5	0	none
+5cb05770a2	1000	body	65.3	48.9	2.0	1297.7	14	none
+5cb05770a2	1000	error	27.9	13.2	0.0	787.7	18	checked×2 ffiles interface
+5cb05770a2	1000	undo	26.0	10.6	3.0	1297.9	17	checked×2 ffiles
+5cb05770a2	1000	error2	29.2	13.4	0.0	789.1	17	checked×2 ffiles interface
+5cb05770a2	1000	fix-forward	70.6	51.2	2.0	1302.1	22	checked×2
+5cb05770a2	1000	add	113.5	91.5	2.1	1309.6	40	-
+5cb05770a2	modules-300	cold	242.4	181.8	2.8	261.4	2262	-
+5cb05770a2	modules-300	same	7.5	1.3	2.3	260.3	0	-
+5cb05770a2	modules-300	comment	24.3	24.6	2.2	260.7	0	-
+5cb05770a2	modules-300	body	77.9	90.0	1.8	261.4	23	-
+5cb05770a2	modules-300	error	34.4	36.2	0.0	40.7	18	-
+5cb05770a2	modules-300	undo	49.4	59.8	2.6	261.3	18	-
+5cb05770a2	modules-300	error2	39.1	20.4	0.0	41.2	18	-
+5cb05770a2	modules-300	fix-forward	90.4	68.9	1.9	260.2	23	-
+5cb05770a2	modules-300	add	116.7	113.7	2.1	263.4	342	-
+5cb05770a2	macros-300	cold	669.9	531.8	4.6	388.2	14594	-
+5cb05770a2	macros-300	same	8.5	1.3	2.2	388.5	0	-
+5cb05770a2	macros-300	comment	59.5	65.8	2.3	389.9	0	-
+5cb05770a2	macros-300	body	100.9	71.5	2.2	391.3	19	-
+5cb05770a2	macros-300	error	67.9	60.0	0.0	246.0	25	-
+5cb05770a2	macros-300	undo	68.3	36.9	2.0	387.8	20	-
+5cb05770a2	macros-300	error2	69.9	37.0	0.0	245.1	20	-
+5cb05770a2	macros-300	fix-forward	102.9	69.4	2.2	389.6	25	-
+5cb05770a2	macros-300	add	126.3	99.8	1.8	391.2	374	-
+5cb05770a2	variadic-300	cold	284.6	214.4	2.9	361.3	3150	-
+5cb05770a2	variadic-300	same	8.2	0.7	2.3	362.4	0	-
+5cb05770a2	variadic-300	comment	15.8	8.6	2.1	360.5	0	-
+5cb05770a2	variadic-300	body	55.4	42.6	2.6	364.6	17	-
+5cb05770a2	variadic-300	error	20.0	5.2	0.0	217.8	18	-
+5cb05770a2	variadic-300	undo	20.6	5.9	2.1	363.2	17	-
+5cb05770a2	variadic-300	error2	20.7	4.6	0.0	219.5	17	-
+5cb05770a2	variadic-300	fix-forward	56.2	45.2	2.0	365.8	25	-
+5cb05770a2	variadic-300	add	70.9	57.8	1.8	364.0	40	-

@@ -25825,3 +25825,72 @@ so that the move lands with no answer of the engine's wrong.
 Tests: run-fixpt-programs (KFX 246 agree; the engine 245, beyond KFX 526
 agree, 507 before, the one known difference); kc-parity blessed; corpus
 blessed.
+
+## C818. The pin moved to Fixpt 526e4d0: a runtime's declared barrier, failed definitions broken (2026-12-12)
+
+The user: "Update from Fixpt on GitHub. They should have your barrier
+interface that you asked for." Three commits:
+
+- **8d6c8a65, §347, our request** (`docs/requests/fixpt-runtime-chosen-
+  barrier.md`, C815): the native convention's `barrier` clause has a second
+  form, `(barrier (before-store (entry state F) (in (slot R) (value R))
+  (keeps all|general)) (skip …) …)`: a routine called before a store,
+  unless one of the `skip`s, tests in line, holds. The tests compare terms
+  (`new`, `old`, `slot`, `(tag t)`, `(state f)`, `(low t k)`, `(byte
+  (state f) t k)`), enough for kayak's fast path (a marking word, the old
+  value's tag); `modules/barrier-read.fx` reads one shaped as kayak's
+  would be. A new primitive, `native-conventions`: every convention an
+  implementation supports, its own first; Fixpt's two, cards and before.
+- **90657b00**: the barrier's checking mode, a `check` routine called at
+  every store told which skip held, so the runtime tests the inline
+  decisions (`Heap::needs_barrier_at`).
+- **526e4d0e, §349**: a top-level definition that failed as it ran breaks
+  its name in both checkers until defined again.
+
+Carried:
+- Marks moved (prim.rs, cellular.rs, heap.rs: nothing kayak's ports
+  copy changed: new constants, `needs_barrier_at`, `remember_at_address`,
+  `barrier_remember`, all for Fixpt's own before-store convention);
+  built-in, macros-port (marks only), fx26-tests (5 new programs).
+- **`native-conventions`** in every front end, since `fx26:convention.fx`'s
+  `cv-supported` now calls it and `made-code-*/generated.fx`, `linked.fx`
+  failed on the engine ("unbound variable"): kayak supports one
+  convention, kayak-jit's (Fixpt's card-marking one), so a list of
+  `native-convention`'s one. The vm's op 299 (`fx26/table.kfx`, `vprims.kfx`
+  by hand), cells' `o-native-conventions` 273, the KFX checker's type,
+  kayak-rt's `native_conventions`, kc's `(prim %native-convention (int 1))`
+  (kcrt's routine told 1 wraps its list).
+
+- **`fx26:convention-x86_64.fx`, `-arm64.fx` built in** (`built-in.py`):
+  `allocated.fx` now stores through `cvx-store`/`cva-store`, so the KFX
+  corpus's copies (`tests/kfx/made-allocated-x86_64.kfx`,
+  `made-allocated.kfx`) were remade from it, as before but its last
+  three forms (the full check's async corpus refused the old copy: its
+  barrier read as `cards`' product, now a sum). The answers the same.
+- **KFX: a loaded file's `let`s one inside another** (`check-defs.kfx`'s
+  `input-expanded-at`, `let-loads`): `convention-x86_64.fx` is a `let` of
+  loaded modules around a `let` of a `load-input` (`fx26:x86_64.fx`); KFX
+  lifted one `let` of `load-module`s alone, so the inner file went the
+  value's way, where its own `let`'s module's effect (`x86-encodes`) was
+  not seen. Now every bind of the nested `let`s is lifted, a `load-input`
+  among them expanded so in turn, its names tagged by the outer load's
+  place.
+
+- **kayak-checks' cells suite has a `KNOWN` list** (as
+  `run-fixpt-programs.py`'s `BEYOND_KNOWN`): `made-code-x86_64/barrier.fx`
+  and `modules/barrier-read.fx`, now run past their loads, read the second
+  convention Fixpt supports, which kayak has not yet; kept as `known`.
+
+Not yet (TODO 6a.4): kayak's own barrier declared as the before-store
+form and made code given it (`allocated.fx` on kc); the new programs that
+read two conventions (`barrier.fx` on both machines,
+`modules/barrier-read.fx`, which also defines a global `read`, a kernel
+word the engine's checker refuses, C817's gap). §349's REPL half: kc-serve's sessions do not yet break a
+failed definition's name (`run/failed-definition.fx` not-yet in kc; the
+engine's run stops at the failure, as Fixpt's).
+
+Tests: pre-check (the engine beyond KFX 529 agree, 526 before, 0 differ);
+kc-expanded 328 agree, 0 differ; kc-parity blessed (598 alike; 5 new
+programs: x86_64 `barrier.fx` refused, `failed-definition` not-yet, three
+both-refused); corpus blessed (the two `made-allocated` copies remade;
+`made-generated`, `made-linked`'s Rust anew for the convention module's).

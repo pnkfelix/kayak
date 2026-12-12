@@ -1079,6 +1079,8 @@ pub mod kc_l0 {
                     return l0_made(str_lit!("(prim %sched (int 107) (unit) (unit))"), next);
                 } else if (string_eq_p(h, str_lit!("native-convention")) && i64_eq(size(xs), 1i64) && i64_lt(l0_number_of(h, env), 0i64) && string_eq_p(l0_global_kind(h, scope), str_lit!(""))) {
                     return l0_made(str_lit!("(prim %native-convention (unit))"), next);
+                } else if (string_eq_p(h, str_lit!("native-conventions")) && i64_eq(size(xs), 1i64) && i64_lt(l0_number_of(h, env), 0i64) && string_eq_p(l0_global_kind(h, scope), str_lit!(""))) {
+                    return l0_made(str_lit!("(prim %native-convention (int 1))"), next);
                 } else if ((string_eq_p(h, str_lit!("assert")) || string_eq_p(h, str_lit!("assume"))) && i64_eq(size(xs), 2i64) && i64_lt(l0_number_of(h, env), 0i64) && string_eq_p(l0_global_kind(h, scope), str_lit!(""))) {
                     e = lst(kayak_rt::heap_cons(sym(str_lit!("if"), f, p), kayak_rt::heap_cons(second(xs), kayak_rt::heap_cons(sym(str_lit!("#u"), f, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("error"), f, p), kayak_rt::heap_cons(str(if string_eq_p(h, str_lit!("assert")) {
                         str_lit!("assertion failed")

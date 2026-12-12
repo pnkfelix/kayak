@@ -1,0 +1,28 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"failed-definition.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define x : c ! (alloc @heap)",
+"int ! (maxeff (read (globals x)) (read @heap))",
+"unit ! (maxeff (read (globals x)) (write @heap))",
+"define x : c ! (alloc @heap)",
+"int ! (maxeff (read (globals x)) (read @heap))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@526e4d0eb37f394201a7e6ae6e340c8e7424c538"
+]
+}
+]
+}

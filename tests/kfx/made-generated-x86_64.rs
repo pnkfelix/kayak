@@ -64,9 +64,9 @@ kayak_rt::trace_product!(Product_5align_6header_4link_6return_3map_11values_from
 
 #[allow(non_camel_case_types)]
 #[derive(Clone, Copy)]
-pub struct Product_4fuel_7reserve_4trap_2pc_4args_5nargs_3aux_7callout_7rust_sp_9native_sp_2fp_3top_5words_11alloc_limit_4code_3clo_5delta_7code_lo_9trap_stub_7foreign_7closure_5cards_11stack_limit_8overflow_4poll_4cons_7bloblet_4reg4<A0, A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, A14, A15, A16, A17, A18, A19, A20, A21, A22, A23, A24, A25, A26, A27>(pub A0, pub A1, pub A2, pub A3, pub A4, pub A5, pub A6, pub A7, pub A8, pub A9, pub A10, pub A11, pub A12, pub A13, pub A14, pub A15, pub A16, pub A17, pub A18, pub A19, pub A20, pub A21, pub A22, pub A23, pub A24, pub A25, pub A26, pub A27);
+pub struct Product_4fuel_7reserve_4trap_2pc_4args_5nargs_3aux_7callout_7rust_sp_9native_sp_2fp_3top_5words_11alloc_limit_4code_3clo_5delta_7code_lo_9trap_stub_7foreign_7closure_5cards_11stack_limit_8overflow_4poll_4cons_7bloblet_4reg4_5names<A0, A1, A2, A3, A4, A5, A6, A7, A8, A9, A10, A11, A12, A13, A14, A15, A16, A17, A18, A19, A20, A21, A22, A23, A24, A25, A26, A27, A28>(pub A0, pub A1, pub A2, pub A3, pub A4, pub A5, pub A6, pub A7, pub A8, pub A9, pub A10, pub A11, pub A12, pub A13, pub A14, pub A15, pub A16, pub A17, pub A18, pub A19, pub A20, pub A21, pub A22, pub A23, pub A24, pub A25, pub A26, pub A27, pub A28);
 
-kayak_rt::trace_product!(Product_4fuel_7reserve_4trap_2pc_4args_5nargs_3aux_7callout_7rust_sp_9native_sp_2fp_3top_5words_11alloc_limit_4code_3clo_5delta_7code_lo_9trap_stub_7foreign_7closure_5cards_11stack_limit_8overflow_4poll_4cons_7bloblet_4reg4, A0 0, A1 1, A2 2, A3 3, A4 4, A5 5, A6 6, A7 7, A8 8, A9 9, A10 10, A11 11, A12 12, A13 13, A14 14, A15 15, A16 16, A17 17, A18 18, A19 19, A20 20, A21 21, A22 22, A23 23, A24 24, A25 25, A26 26, A27 27);
+kayak_rt::trace_product!(Product_4fuel_7reserve_4trap_2pc_4args_5nargs_3aux_7callout_7rust_sp_9native_sp_2fp_3top_5words_11alloc_limit_4code_3clo_5delta_7code_lo_9trap_stub_7foreign_7closure_5cards_11stack_limit_8overflow_4poll_4cons_7bloblet_4reg4_5names, A0 0, A1 1, A2 2, A3 3, A4 4, A5 5, A6 6, A7 7, A8 8, A9 9, A10 10, A11 11, A12 12, A13 13, A14 14, A15 15, A16 16, A17 17, A18 18, A19 19, A20 20, A21 21, A22 22, A23 23, A24 24, A25 25, A26 26, A27 27, A28 28);
 
 #[allow(non_camel_case_types)]
 #[derive(Clone, Copy)]
@@ -106,6 +106,30 @@ kayak_rt::trace_product!(Product_5cards_10card_shift_4mark, A0 0, A1 1, A2 2);
 
 #[allow(non_camel_case_types)]
 #[derive(Clone, Copy)]
+pub struct Product_2of_5width<A0, A1>(pub A0, pub A1);
+
+kayak_rt::trace_product!(Product_2of_5width, A0 0, A1 1);
+
+#[allow(non_camel_case_types)]
+#[derive(Clone, Copy)]
+pub struct Product_5table_2of_5shift<A0, A1, A2>(pub A0, pub A1, pub A2);
+
+kayak_rt::trace_product!(Product_5table_2of_5shift, A0 0, A1 1, A2 2);
+
+#[allow(non_camel_case_types)]
+#[derive(Clone, Copy)]
+pub struct Product_2op_1a_1b<A0, A1, A2>(pub A0, pub A1, pub A2);
+
+kayak_rt::trace_product!(Product_2op_1a_1b, A0 0, A1 1, A2 2);
+
+#[allow(non_camel_case_types)]
+#[derive(Clone, Copy)]
+pub struct Product_5entry_4slot_5value_5keeps_6checks_11check_entry_10check_skip_11check_keeps_5skips<A0, A1, A2, A3, A4, A5, A6, A7, A8>(pub A0, pub A1, pub A2, pub A3, pub A4, pub A5, pub A6, pub A7, pub A8);
+
+kayak_rt::trace_product!(Product_5entry_4slot_5value_5keeps_6checks_11check_entry_10check_skip_11check_keeps_5skips, A0 0, A1 1, A2 2, A3 3, A4 4, A5 5, A6 6, A7 7, A8 8);
+
+#[allow(non_camel_case_types)]
+#[derive(Clone, Copy)]
 pub struct Product_6target_9registers_6values_8closures_4code_6frames_5state_8routines_4fuel_7barrier<A0, A1, A2, A3, A4, A5, A6, A7, A8, A9>(pub A0, pub A1, pub A2, pub A3, pub A4, pub A5, pub A6, pub A7, pub A8, pub A9);
 
 kayak_rt::trace_product!(Product_6target_9registers_6values_8closures_4code_6frames_5state_8routines_4fuel_7barrier, A0 0, A1 1, A2 2, A3 3, A4 4, A5 5, A6 6, A7 7, A8 8, A9 9);
@@ -116,7 +140,7 @@ pub struct Product_3x86_2sn<A0, A1>(pub A0, pub A1);
 
 kayak_rt::trace_product!(Product_3x86_2sn, A0 0, A1 1);
 
-const _: () = kayak_rt::tags_apart_from_runtime(&["refused", "ok"]);
+const _: () = kayak_rt::tags_apart_from_runtime(&["before", "cards", "refused", "ok"]);
 
 // Fixpt's programs/made-code-x86_64/generated.fx, as it is but its last two
 // forms, which main says (C116, C135): frames.fx's code, made from a
@@ -261,7 +285,7 @@ pub mod made__load__0__fx26_convention {
 
     pub type CvFrames = Product_5align_6header_4link_6return_3map_11values_from_10live_below_12fields_above_4stub<Int, Int, Int, Int, Int, Int, Int, Int, Int>;
 
-    pub type CvState = Product_4fuel_7reserve_4trap_2pc_4args_5nargs_3aux_7callout_7rust_sp_9native_sp_2fp_3top_5words_11alloc_limit_4code_3clo_5delta_7code_lo_9trap_stub_7foreign_7closure_5cards_11stack_limit_8overflow_4poll_4cons_7bloblet_4reg4<Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int>;
+    pub type CvState = Product_4fuel_7reserve_4trap_2pc_4args_5nargs_3aux_7callout_7rust_sp_9native_sp_2fp_3top_5words_11alloc_limit_4code_3clo_5delta_7code_lo_9trap_stub_7foreign_7closure_5cards_11stack_limit_8overflow_4poll_4cons_7bloblet_4reg4_5names<Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, CvNames>;
 
     pub type CvRoutine = Product_5entry_2in_3out_11may_collect<Int, CvRegs, Int, bool>;
 
@@ -273,7 +297,216 @@ pub mod made__load__0__fx26_convention {
 
     pub type CvFuel = Product_8register_8subtract<Int, Int>;
 
-    pub type CvBarrier = Product_5cards_10card_shift_4mark<Int, Int, Int>;
+    pub type CvCards = Product_5cards_10card_shift_4mark<Int, Int, Int>;
+
+    #[derive(Clone, Copy)]
+    pub enum CvTerm {
+        CtValue(Str),
+        CtInt(Int),
+        CtTag(Product_4name_6number<Str, Int>),
+        CtState(Int),
+        CtLow(Product_2of_5width<kayak_rt::data::DataAt<'static, CvTerm>, Int>),
+        CtByte(Product_5table_2of_5shift<Int, kayak_rt::data::DataAt<'static, CvTerm>, Int>),
+    }
+
+    impl kayak_rt::data::Variant<5> for CvTerm {
+        type Fields = (Str,);
+        #[inline(always)]
+        fn tag() -> &'static kayak_rt::SymObj {
+            kayak_rt::tag_lit!("ct-value")
+        }
+    }
+
+    #[allow(non_snake_case)]
+    impl CvTerm {
+        #[inline(always)]
+        pub fn __is_CtValue(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+            w.is::<5>()
+        }
+        #[inline(always)]
+        pub fn __CtValue(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<5>>::Fields {
+            w.fields::<5>()
+        }
+    }
+
+    impl kayak_rt::data::Variant<4> for CvTerm {
+        type Fields = (Int,);
+        #[inline(always)]
+        fn tag() -> &'static kayak_rt::SymObj {
+            kayak_rt::tag_lit!("ct-int")
+        }
+    }
+
+    #[allow(non_snake_case)]
+    impl CvTerm {
+        #[inline(always)]
+        pub fn __is_CtInt(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+            w.is::<4>()
+        }
+        #[inline(always)]
+        pub fn __CtInt(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<4>>::Fields {
+            w.fields::<4>()
+        }
+    }
+
+    impl kayak_rt::data::Variant<3> for CvTerm {
+        type Fields = (Product_4name_6number<Str, Int>,);
+        #[inline(always)]
+        fn tag() -> &'static kayak_rt::SymObj {
+            kayak_rt::tag_lit!("ct-tag")
+        }
+    }
+
+    #[allow(non_snake_case)]
+    impl CvTerm {
+        #[inline(always)]
+        pub fn __is_CtTag(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+            w.is::<3>()
+        }
+        #[inline(always)]
+        pub fn __CtTag(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<3>>::Fields {
+            w.fields::<3>()
+        }
+    }
+
+    impl kayak_rt::data::Variant<2> for CvTerm {
+        type Fields = (Int,);
+        #[inline(always)]
+        fn tag() -> &'static kayak_rt::SymObj {
+            kayak_rt::tag_lit!("ct-state")
+        }
+    }
+
+    #[allow(non_snake_case)]
+    impl CvTerm {
+        #[inline(always)]
+        pub fn __is_CtState(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+            w.is::<2>()
+        }
+        #[inline(always)]
+        pub fn __CtState(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<2>>::Fields {
+            w.fields::<2>()
+        }
+    }
+
+    impl kayak_rt::data::Variant<1> for CvTerm {
+        type Fields = (Product_2of_5width<kayak_rt::data::DataAt<'static, CvTerm>, Int>,);
+        #[inline(always)]
+        fn tag() -> &'static kayak_rt::SymObj {
+            kayak_rt::tag_lit!("ct-low")
+        }
+    }
+
+    #[allow(non_snake_case)]
+    impl CvTerm {
+        #[inline(always)]
+        pub fn __is_CtLow(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+            w.is::<1>()
+        }
+        #[inline(always)]
+        pub fn __CtLow(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<1>>::Fields {
+            w.fields::<1>()
+        }
+    }
+
+    impl kayak_rt::data::Variant<0> for CvTerm {
+        type Fields = (Product_5table_2of_5shift<Int, kayak_rt::data::DataAt<'static, CvTerm>, Int>,);
+        #[inline(always)]
+        fn tag() -> &'static kayak_rt::SymObj {
+            kayak_rt::tag_lit!("ct-byte")
+        }
+    }
+
+    #[allow(non_snake_case)]
+    impl CvTerm {
+        #[inline(always)]
+        pub fn __is_CtByte(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+            w.is::<0>()
+        }
+        #[inline(always)]
+        pub fn __CtByte(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
+            w.fields::<0>()
+        }
+    }
+
+    impl kayak_rt::data::Datatype for CvTerm {
+        #[inline]
+        fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
+            if w.is::<5>() {
+                let (f0,) = w.fields::<5>();
+                Self::CtValue(f0)
+            } else if w.is::<4>() {
+                let (f0,) = w.fields::<4>();
+                Self::CtInt(f0)
+            } else if w.is::<3>() {
+                let (f0,) = w.fields::<3>();
+                Self::CtTag(f0)
+            } else if w.is::<2>() {
+                let (f0,) = w.fields::<2>();
+                Self::CtState(f0)
+            } else if w.is::<1>() {
+                let (f0,) = w.fields::<1>();
+                Self::CtLow(f0)
+            } else if w.is::<0>() {
+                let (f0,) = w.fields::<0>();
+                Self::CtByte(f0)
+            } else {
+                kayak_rt::data::no_variant()
+            }
+        }
+        fn reach<'a>(w: kayak_rt::data::DataAt<'a, Self>, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
+            if w.is::<5>() { return t.reach(w.obj::<5>()); }
+            if w.is::<4>() { return t.reach(w.obj::<4>()); }
+            if w.is::<3>() { return t.reach(w.obj::<3>()); }
+            if w.is::<2>() { return t.reach(w.obj::<2>()); }
+            if w.is::<1>() { return t.reach(w.obj::<1>()); }
+            if w.is::<0>() { return t.reach(w.obj::<0>()); }
+        }
+        fn has(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+            if w.is::<5>() { return true; }
+            if w.is::<4>() { return true; }
+            if w.is::<3>() { return true; }
+            if w.is::<2>() { return true; }
+            if w.is::<1>() { return true; }
+            if w.is::<0>() { return true; }
+            let _ = w;
+            false
+        }
+    }
+
+    pub fn ct_value(f0: Str) -> kayak_rt::data::DataAt<'static, CvTerm> {
+        kayak_rt::data::data_heap::<CvTerm, 5>((f0,))
+    }
+
+    pub fn ct_int(f0: Int) -> kayak_rt::data::DataAt<'static, CvTerm> {
+        kayak_rt::data::data_heap::<CvTerm, 4>((f0,))
+    }
+
+    pub fn ct_tag(f0: Product_4name_6number<Str, Int>) -> kayak_rt::data::DataAt<'static, CvTerm> {
+        kayak_rt::data::data_heap::<CvTerm, 3>((f0,))
+    }
+
+    pub fn ct_state(f0: Int) -> kayak_rt::data::DataAt<'static, CvTerm> {
+        kayak_rt::data::data_heap::<CvTerm, 2>((f0,))
+    }
+
+    pub fn ct_low(f0: Product_2of_5width<kayak_rt::data::DataAt<'static, CvTerm>, Int>) -> kayak_rt::data::DataAt<'static, CvTerm> {
+        kayak_rt::data::data_heap::<CvTerm, 1>((f0,))
+    }
+
+    pub fn ct_byte(f0: Product_5table_2of_5shift<Int, kayak_rt::data::DataAt<'static, CvTerm>, Int>) -> kayak_rt::data::DataAt<'static, CvTerm> {
+        kayak_rt::data::data_heap::<CvTerm, 0>((f0,))
+    }
+
+    pub type CvAtom = Product_2op_1a_1b<Str, kayak_rt::data::DataAt<'static, CvTerm>, kayak_rt::data::DataAt<'static, CvTerm>>;
+
+    pub type CvSkip = List<CvAtom>;
+
+    pub type CvSkips = List<CvSkip>;
+
+    pub type CvBefore = Product_5entry_4slot_5value_5keeps_6checks_11check_entry_10check_skip_11check_keeps_5skips<Int, Int, Int, Str, bool, Int, Int, Str, CvSkips>;
+
+    pub type CvBarrier = kayak_rt::Sum;
 
     pub type Convention = Product_6target_9registers_6values_8closures_4code_6frames_5state_8routines_4fuel_7barrier<Str, CvRegisters, CvValues, CvClosures, CvCode, CvFrames, CvState, CvRoutines, CvFuel, CvBarrier>;
 
@@ -285,13 +518,13 @@ pub mod made__load__0__fx26_convention {
 pub mod made__input__4685__convention_types {
     use super::*;
 
-    pub use super::made__load__0__fx26_convention::{cx_name, cx_int, cx_list, CvSx, CvSxs, CvAt, CvSxsAt, CvNames, CvInts, CvStrs, CvRegs, CvRegisters, CvBits, CvValues, CvClosures, CvCode, CvFrames, CvState, CvRoutine, CvOverflow, CvTrap, CvRoutines, CvFuel, CvBarrier, Convention, CvNm, CvRead};
+    pub use super::made__load__0__fx26_convention::{cx_name, cx_int, cx_list, ct_value, ct_int, ct_tag, ct_state, ct_low, ct_byte, CvSx, CvSxs, CvAt, CvSxsAt, CvNames, CvInts, CvStrs, CvRegs, CvRegisters, CvBits, CvValues, CvClosures, CvCode, CvFrames, CvState, CvRoutine, CvOverflow, CvTrap, CvRoutines, CvFuel, CvCards, CvTerm, CvAtom, CvSkip, CvSkips, CvBefore, CvBarrier, Convention, CvNm, CvRead};
 }
 
 pub mod cv {
     use super::*;
 
-    use super::made__input__4685__convention_types::{cx_name, cx_int, cx_list, CvSx, CvSxs, CvAt, CvSxsAt, CvNames, CvInts, CvStrs, CvRegs, CvRegisters, CvBits, CvValues, CvClosures, CvCode, CvFrames, CvState, CvRoutine, CvOverflow, CvTrap, CvRoutines, CvFuel, CvBarrier, Convention, CvNm, CvRead};
+    use super::made__input__4685__convention_types::{cx_name, cx_int, cx_list, ct_value, ct_int, ct_tag, ct_state, ct_low, ct_byte, CvSx, CvSxs, CvAt, CvSxsAt, CvNames, CvInts, CvStrs, CvRegs, CvRegisters, CvBits, CvValues, CvClosures, CvCode, CvFrames, CvState, CvRoutine, CvOverflow, CvTrap, CvRoutines, CvFuel, CvCards, CvTerm, CvAtom, CvSkip, CvSkips, CvBefore, CvBarrier, Convention, CvNm, CvRead};
 
     #[inline]
     pub fn cv_ch(t: Str, i: Int) -> char {
@@ -601,7 +834,7 @@ pub mod cv {
         let at = kayak_rt::closure1s((st,), |(st,), n: Str| {
             cx_int_at(st, n)
         });
-        Product_4fuel_7reserve_4trap_2pc_4args_5nargs_3aux_7callout_7rust_sp_9native_sp_2fp_3top_5words_11alloc_limit_4code_3clo_5delta_7code_lo_9trap_stub_7foreign_7closure_5cards_11stack_limit_8overflow_4poll_4cons_7bloblet_4reg4(at.call(str_lit!("fuel")), at.call(str_lit!("reserve")), at.call(str_lit!("trap")), at.call(str_lit!("pc")), at.call(str_lit!("args")), at.call(str_lit!("nargs")), at.call(str_lit!("aux")), at.call(str_lit!("callout")), at.call(str_lit!("rust-sp")), at.call(str_lit!("native-sp")), at.call(str_lit!("fp")), at.call(str_lit!("top")), at.call(str_lit!("words")), at.call(str_lit!("alloc-limit")), at.call(str_lit!("code")), at.call(str_lit!("clo")), at.call(str_lit!("delta")), at.call(str_lit!("code-lo")), at.call(str_lit!("trap-stub")), at.call(str_lit!("foreign")), at.call(str_lit!("closure")), at.call(str_lit!("cards")), at.call(str_lit!("stack-limit")), at.call(str_lit!("overflow")), at.call(str_lit!("poll")), at.call(str_lit!("cons")), at.call(str_lit!("bloblet")), at.call(str_lit!("reg4")))
+        Product_4fuel_7reserve_4trap_2pc_4args_5nargs_3aux_7callout_7rust_sp_9native_sp_2fp_3top_5words_11alloc_limit_4code_3clo_5delta_7code_lo_9trap_stub_7foreign_7closure_5cards_11stack_limit_8overflow_4poll_4cons_7bloblet_4reg4_5names(at.call(str_lit!("fuel")), at.call(str_lit!("reserve")), at.call(str_lit!("trap")), at.call(str_lit!("pc")), at.call(str_lit!("args")), at.call(str_lit!("nargs")), at.call(str_lit!("aux")), at.call(str_lit!("callout")), at.call(str_lit!("rust-sp")), at.call(str_lit!("native-sp")), at.call(str_lit!("fp")), at.call(str_lit!("top")), at.call(str_lit!("words")), at.call(str_lit!("alloc-limit")), at.call(str_lit!("code")), at.call(str_lit!("clo")), at.call(str_lit!("delta")), at.call(str_lit!("code-lo")), at.call(str_lit!("trap-stub")), at.call(str_lit!("foreign")), at.call(str_lit!("closure")), at.call(str_lit!("cards")), at.call(str_lit!("stack-limit")), at.call(str_lit!("overflow")), at.call(str_lit!("poll")), at.call(str_lit!("cons")), at.call(str_lit!("bloblet")), at.call(str_lit!("reg4")), cx_names(st))
     }
 
     pub fn cv_routine_of(r: CvSxs, st: CvSxs) -> CvRoutine {
@@ -624,13 +857,104 @@ pub mod cv {
         Product_7foreign_8overflow_4poll_4cons_7bloblet_4trap(cv_routine_of(cx_get(rt, str_lit!("foreign")), st), cv_overflow_of(cx_get(rt, str_lit!("overflow")), st), cv_routine_of(cx_get(rt, str_lit!("poll")), st), cv_routine_of(cx_get(rt, str_lit!("cons")), st), cv_routine_of(cx_get(rt, str_lit!("bloblet")), st), Product_5entry_4kind_5kinds(cx_state_at(t, str_lit!("entry"), st), cx_reg_at(st, cx_get(t, str_lit!("in")), str_lit!("kind")), cx_numbered(cx_get(t, str_lit!("kinds")))))
     }
 
+    pub fn cv_number_of(mut ns: CvNames, mut n: Str) -> Int {
+        loop {
+            if null_p(ns) {
+                return int_lit(-1);
+            } else if string_eq_p(car(ns).0, n) {
+                return car(ns).1;
+            } else {
+                ns = cdr(ns);
+                continue;
+            }
+        }
+    }
+
+    pub fn cv_term_of(st: CvSxs, tags: CvNames, x: kayak_rt::data::DataAt<'static, CvSx>) -> kayak_rt::data::DataAt<'static, CvTerm> {
+        let (n, r, xs) = (cx_name_of(x), cx_role(x), cx_items(x));
+        if (string_eq_p(n, str_lit!("new")) || string_eq_p(n, str_lit!("old")) || string_eq_p(n, str_lit!("slot"))) {
+            ct_value(n)
+        } else if {
+            let tagcase_ = x;
+            if made__load__0__fx26_convention::CvSx::__is_CxInt(tagcase_) {
+                let (k,) = made__load__0__fx26_convention::CvSx::__CxInt(tagcase_);
+                true
+            } else {
+                let y = tagcase_;
+                false
+            }
+        } {
+            ct_int(cx_int_of(x))
+        } else if string_eq_p(r, str_lit!("tag")) {
+            ct_tag(Product_4name_6number(str_lit!(""), cv_number_of(tags, cx_name_of(cx_nth(xs, int_lit(1))))))
+        } else if string_eq_p(r, str_lit!("state")) {
+            ct_state(cx_int_at(st, cx_name_of(cx_nth(xs, int_lit(1)))))
+        } else if string_eq_p(r, str_lit!("low")) {
+            ct_low(Product_2of_5width(cv_term_of(st, tags, cx_nth(xs, int_lit(1))), cx_int_of(cx_nth(xs, int_lit(2)))))
+        } else if string_eq_p(r, str_lit!("byte")) {
+            ct_byte(Product_5table_2of_5shift(cx_int_at(st, cx_name_of(cx_nth(cx_items(cx_nth(xs, int_lit(1))), int_lit(1)))), cv_term_of(st, tags, cx_nth(xs, int_lit(2))), cx_int_of(cx_nth(xs, int_lit(3)))))
+        } else {
+            ct_value(str_lit!(""))
+        }
+    }
+
+    pub fn cv_atom_of(st: CvSxs, tags: CvNames, x: kayak_rt::data::DataAt<'static, CvSx>) -> CvAtom {
+        let (xs, op) = (cx_items(x), cx_role(x));
+        Product_2op_1a_1b(if (string_eq_p(op, str_lit!("eq")) || string_eq_p(op, str_lit!("ne")) || string_eq_p(op, str_lit!("le"))) {
+            op
+        } else {
+            str_lit!("")
+        }, cv_term_of(st, tags, cx_nth(xs, int_lit(1))), cv_term_of(st, tags, cx_nth(xs, int_lit(2))))
+    }
+
+    pub fn cv_atoms_of(st: CvSxs, tags: CvNames, xs: CvSxs) -> CvSkip {
+        if null_p(xs) {
+            nil::<Product_2op_1a_1b<Str, kayak_rt::data::DataAt<'static, made__load__0__fx26_convention::CvTerm>, kayak_rt::data::DataAt<'static, made__load__0__fx26_convention::CvTerm>>>()
+        } else {
+            the::<CvSkip>(kayak_rt::heap_cons(cv_atom_of(st, tags, car(xs)), cv_atoms_of(st, tags, cdr(xs))))
+        }
+    }
+
+    pub fn cv_skips_of(mut st: CvSxs, mut tags: CvNames, mut xs: CvSxs) -> CvSkips {
+        loop {
+            if null_p(xs) {
+                return nil::<List<Product_2op_1a_1b<Str, kayak_rt::data::DataAt<'static, made__load__0__fx26_convention::CvTerm>, kayak_rt::data::DataAt<'static, made__load__0__fx26_convention::CvTerm>>>>();
+            } else if string_eq_p(cx_role(car(xs)), str_lit!("skip")) {
+                return the::<CvSkips>(kayak_rt::heap_cons(cv_atoms_of(st, tags, cdr(cx_items(car(xs)))), cv_skips_of(st, tags, cdr(xs))));
+            } else {
+                xs = cdr(xs);
+                continue;
+            }
+        }
+    }
+
+    pub fn cv_barrier_of(ba: CvSxs, st: CvSxs, tags: CvNames) -> CvBarrier {
+        if cx_has_p(ba, str_lit!("before-store")) {
+            let bs = cx_get(ba, str_lit!("before-store"));
+            let r#in = cx_get(bs, str_lit!("in"));
+            let keeps = kayak_rt::closure1s((), |(), xs: CvSxs| {
+                let k = cx_name_of(cx_nth(cx_get(xs, str_lit!("keeps")), int_lit(0)));
+                if (string_eq_p(k, str_lit!("all")) || string_eq_p(k, str_lit!("general"))) {
+                    k
+                } else {
+                    str_lit!("")
+                }
+            });
+            let ch = cx_get(ba, str_lit!("check"));
+            let cin = cx_get(ch, str_lit!("in"));
+            kayak_rt::sum_tagged::<Product_5entry_4slot_5value_5keeps_6checks_11check_entry_10check_skip_11check_keeps_5skips<Int, Int, Int, Str, bool, Int, Int, Str, List<List<Product_2op_1a_1b<Str, kayak_rt::data::DataAt<'static, made__load__0__fx26_convention::CvTerm>, kayak_rt::data::DataAt<'static, made__load__0__fx26_convention::CvTerm>>>>>>(kayak_rt::tag_lit!("before"), Product_5entry_4slot_5value_5keeps_6checks_11check_entry_10check_skip_11check_keeps_5skips(cx_state_at(bs, str_lit!("entry"), st), cx_reg_at(st, r#in, str_lit!("slot")), cx_reg_at(st, r#in, str_lit!("value")), keeps.call(bs), cx_has_p(ba, str_lit!("check")), cx_state_at(ch, str_lit!("entry"), st), cx_reg_at(st, cin, str_lit!("skip")), keeps.call(ch), cv_skips_of(st, tags, ba)))
+        } else {
+            kayak_rt::sum_tagged::<Product_5cards_10card_shift_4mark<Int, Int, Int>>(kayak_rt::tag_lit!("cards"), Product_5cards_10card_shift_4mark(cx_state_at(ba, str_lit!("cards"), st), cx_int_at(ba, str_lit!("card-shift")), cx_int_at(ba, str_lit!("mark"))))
+        }
+    }
+
     pub fn cv_of(cs: CvSxs) -> Convention {
         let (st, fu, ba) = (cx_get(cs, str_lit!("state")), cx_get(cs, str_lit!("fuel")), cx_get(cs, str_lit!("barrier")));
         Product_6target_9registers_6values_8closures_4code_6frames_5state_8routines_4fuel_7barrier(cx_name_of(cx_nth(cx_get(cs, str_lit!("target")), int_lit(0))), cv_registers_of(cx_get(cs, str_lit!("registers")), st), cv_values_of(cx_get(cs, str_lit!("values"))), cv_closures_of(cx_get(cs, str_lit!("closures")), st), Product_19field_k_before_code(cx_int_at(cx_get(cs, str_lit!("code")), str_lit!("field-k-before-code"))), cv_frames_of(cx_get(cs, str_lit!("frames"))), cv_state_of(st), cv_routines_of(cx_get(cs, str_lit!("routines")), st), Product_8register_8subtract(if cx_has_p(fu, str_lit!("register")) {
             cx_reg_at(st, fu, str_lit!("register"))
         } else {
             cx_reg(st, cx_find(fu, str_lit!("state")))
-        }, cx_int_at(fu, str_lit!("subtract"))), Product_5cards_10card_shift_4mark(cx_state_at(ba, str_lit!("cards"), st), cx_int_at(ba, str_lit!("card-shift")), cx_int_at(ba, str_lit!("mark"))))
+        }, cx_int_at(fu, str_lit!("subtract"))), cv_barrier_of(ba, st, cx_names(cx_get(cx_get(cs, str_lit!("values")), str_lit!("tags")))))
     }
 
     pub fn cv_cat(xs: CvStrs) -> Str {
@@ -727,22 +1051,9 @@ pub mod cv {
         }
     }
 
-    pub fn cv_reg_names(mut at: Int, mut k: Int, mut acc: CvNames) -> CvNames {
-        loop {
-            if (_eq(at, int_lit(0)) || _lt(k, int_lit(4))) {
-                return acc;
-            } else {
-                (k, acc) = (_minus(k, int_lit(1)), the::<CvNames>(kayak_rt::heap_cons(Product_4name_6number(string_append(str_lit!("reg"), int_to_string(k)), _plus(at, _star(int_lit(8), _minus(k, int_lit(4))))), acc)));
-                continue;
-            }
-        }
-    }
-
+    #[inline]
     pub fn cv_state_names(s: CvState) -> CvNames {
-        let f = kayak_rt::closure2s((), |(), n: Str, k: Int| {
-            Product_4name_6number(n, k)
-        });
-        append(kayak_rt::heap_cons(f.call(str_lit!("fuel"), s.0), kayak_rt::heap_cons(f.call(str_lit!("reserve"), s.1), kayak_rt::heap_cons(f.call(str_lit!("trap"), s.2), kayak_rt::heap_cons(f.call(str_lit!("pc"), s.3), kayak_rt::heap_cons(f.call(str_lit!("args"), s.4), kayak_rt::heap_cons(f.call(str_lit!("nargs"), s.5), kayak_rt::heap_cons(f.call(str_lit!("aux"), s.6), kayak_rt::heap_cons(f.call(str_lit!("callout"), s.7), kayak_rt::heap_cons(f.call(str_lit!("rust-sp"), s.8), kayak_rt::heap_cons(f.call(str_lit!("native-sp"), s.9), kayak_rt::heap_cons(f.call(str_lit!("fp"), s.10), kayak_rt::heap_cons(f.call(str_lit!("top"), s.11), kayak_rt::heap_cons(f.call(str_lit!("words"), s.12), kayak_rt::heap_cons(f.call(str_lit!("alloc-limit"), s.13), kayak_rt::heap_cons(f.call(str_lit!("code"), s.14), kayak_rt::heap_cons(f.call(str_lit!("clo"), s.15), kayak_rt::heap_cons(f.call(str_lit!("delta"), s.16), kayak_rt::heap_cons(f.call(str_lit!("code-lo"), s.17), kayak_rt::heap_cons(f.call(str_lit!("trap-stub"), s.18), kayak_rt::heap_cons(f.call(str_lit!("foreign"), s.19), kayak_rt::heap_cons(f.call(str_lit!("closure"), s.20), kayak_rt::heap_cons(f.call(str_lit!("cards"), s.21), kayak_rt::heap_cons(f.call(str_lit!("stack-limit"), s.22), kayak_rt::heap_cons(f.call(str_lit!("overflow"), s.23), kayak_rt::heap_cons(f.call(str_lit!("poll"), s.24), kayak_rt::heap_cons(f.call(str_lit!("cons"), s.25), kayak_rt::heap_cons(f.call(str_lit!("bloblet"), s.26), kayak_rt::nil()))))))))))))))))))))))))))), cv_reg_names(s.27, int_lit(8), nil::<Product_4name_6number<Str, Int>>()))
+        s.28
     }
 
     pub fn cv_pr_registers(nm: CvNm, r: CvRegisters) -> Str {
@@ -826,6 +1137,72 @@ pub mod cv {
         }, kayak_rt::nil())))))))
     }
 
+    pub fn cv_pr_term(nm: CvNm, tags: CvNames, t: kayak_rt::data::DataAt<'static, CvTerm>) -> Str {
+        let field = kayak_rt::closure1s((nm,), |(nm,), k: Int| {
+            cv_par(str_lit!("state"), kayak_rt::heap_cons(cv_name_at(nm.1, k), kayak_rt::nil()))
+        });
+        let tagcase_ = t;
+        if made__load__0__fx26_convention::CvTerm::__is_CtValue(tagcase_) {
+            let (n,) = made__load__0__fx26_convention::CvTerm::__CtValue(tagcase_);
+            n
+        } else if made__load__0__fx26_convention::CvTerm::__is_CtInt(tagcase_) {
+            let (k,) = made__load__0__fx26_convention::CvTerm::__CtInt(tagcase_);
+            int_to_string(k)
+        } else if made__load__0__fx26_convention::CvTerm::__is_CtTag(tagcase_) {
+            let (g,) = made__load__0__fx26_convention::CvTerm::__CtTag(tagcase_);
+            cv_par(str_lit!("tag"), kayak_rt::heap_cons(cv_name_at(tags, g.1), kayak_rt::nil()))
+        } else if made__load__0__fx26_convention::CvTerm::__is_CtState(tagcase_) {
+            let (k,) = made__load__0__fx26_convention::CvTerm::__CtState(tagcase_);
+            field.call(k)
+        } else if made__load__0__fx26_convention::CvTerm::__is_CtLow(tagcase_) {
+            let (l,) = made__load__0__fx26_convention::CvTerm::__CtLow(tagcase_);
+            cv_par(str_lit!("low"), kayak_rt::heap_cons(cv_pr_term(nm, tags, l.0), kayak_rt::heap_cons(int_to_string(l.1), kayak_rt::nil())))
+        } else if made__load__0__fx26_convention::CvTerm::__is_CtByte(tagcase_) {
+            let (b,) = made__load__0__fx26_convention::CvTerm::__CtByte(tagcase_);
+            cv_par(str_lit!("byte"), kayak_rt::heap_cons(field.call(b.0), kayak_rt::heap_cons(cv_pr_term(nm, tags, b.1), kayak_rt::heap_cons(int_to_string(b.2), kayak_rt::nil()))))
+        } else { kayak_rt::data::no_variant() }
+    }
+
+    pub fn cv_pr_atoms(nm: CvNm, tags: CvNames, r#as: CvSkip) -> CvStrs {
+        if null_p(r#as) {
+            nil::<Str>()
+        } else {
+            let a = car(r#as);
+            the::<CvStrs>(kayak_rt::heap_cons(cv_par(a.0, kayak_rt::heap_cons(cv_pr_term(nm, tags, a.1), kayak_rt::heap_cons(cv_pr_term(nm, tags, a.2), kayak_rt::nil()))), cv_pr_atoms(nm, tags, cdr(r#as))))
+        }
+    }
+
+    pub fn cv_pr_skips(nm: CvNm, tags: CvNames, ss: CvSkips) -> CvStrs {
+        if null_p(ss) {
+            nil::<Str>()
+        } else {
+            the::<CvStrs>(kayak_rt::heap_cons(cv_par(str_lit!("skip"), cv_pr_atoms(nm, tags, car(ss))), cv_pr_skips(nm, tags, cdr(ss))))
+        }
+    }
+
+    pub fn cv_pr_barrier(nm: CvNm, tags: CvNames, ba: CvBarrier) -> Str {
+        let tagcase_ = ba;
+        let tag_ = kayak_rt::sum_tag(tagcase_);
+        if tag_ == const { kayak_rt::tag_hash("cards") } {
+            let c: Product_5cards_10card_shift_4mark<Int, Int, Int> = kayak_rt::sum_payload::<Product_5cards_10card_shift_4mark<Int, Int, Int>>(tagcase_);
+            cv_par(str_lit!("barrier"), kayak_rt::heap_cons(cv_par(str_lit!("cards"), kayak_rt::heap_cons(str_lit!("state"), kayak_rt::heap_cons(cv_name_at(nm.1, c.0), kayak_rt::nil()))), kayak_rt::heap_cons(cv_kv(str_lit!("card-shift"), c.1), kayak_rt::heap_cons(cv_kv(str_lit!("mark"), c.2), kayak_rt::nil()))))
+        } else if tag_ == const { kayak_rt::tag_hash("before") } {
+            let b: Product_5entry_4slot_5value_5keeps_6checks_11check_entry_10check_skip_11check_keeps_5skips<Int, Int, Int, Str, bool, Int, Int, Str, List<List<Product_2op_1a_1b<Str, kayak_rt::data::DataAt<'static, made__load__0__fx26_convention::CvTerm>, kayak_rt::data::DataAt<'static, made__load__0__fx26_convention::CvTerm>>>>> = kayak_rt::sum_payload::<Product_5entry_4slot_5value_5keeps_6checks_11check_entry_10check_skip_11check_keeps_5skips<Int, Int, Int, Str, bool, Int, Int, Str, List<List<Product_2op_1a_1b<Str, kayak_rt::data::DataAt<'static, made__load__0__fx26_convention::CvTerm>, kayak_rt::data::DataAt<'static, made__load__0__fx26_convention::CvTerm>>>>>>(tagcase_);
+            let r#in = kayak_rt::closure2s((nm,), |(nm,), role: Str, r: Int| {
+                cv_par(role, kayak_rt::heap_cons(cv_reg(nm, r), kayak_rt::nil()))
+            });
+            let slot = r#in.call(str_lit!("slot"), b.1);
+            let value = r#in.call(str_lit!("value"), b.2);
+            let check_skip = r#in.call(str_lit!("skip"), b.6);
+            let skips = cv_pr_skips(nm, tags, b.8);
+            cv_par(str_lit!("barrier"), the::<CvStrs>(kayak_rt::heap_cons(cv_par(str_lit!("before-store"), kayak_rt::heap_cons(cv_pr_entry(nm.1, b.0), kayak_rt::heap_cons(cv_par(str_lit!("in"), kayak_rt::heap_cons(slot, kayak_rt::heap_cons(value, kayak_rt::nil()))), kayak_rt::heap_cons(cv_par(str_lit!("keeps"), kayak_rt::heap_cons(b.3, kayak_rt::nil())), kayak_rt::nil())))), if b.4 {
+                the::<CvStrs>(kayak_rt::heap_cons(cv_par(str_lit!("check"), kayak_rt::heap_cons(cv_pr_entry(nm.1, b.5), kayak_rt::heap_cons(cv_par(str_lit!("in"), kayak_rt::heap_cons(slot, kayak_rt::heap_cons(value, kayak_rt::heap_cons(check_skip, kayak_rt::nil())))), kayak_rt::heap_cons(cv_par(str_lit!("keeps"), kayak_rt::heap_cons(b.7, kayak_rt::nil())), kayak_rt::nil())))), skips))
+            } else {
+                skips
+            })))
+        } else { unreachable!() }
+    }
+
     #[inline]
     pub fn cv_naming(c: Convention) -> CvNm {
         Product_3x86_2sn(string_eq_p(c.0, str_lit!("x86_64")), cv_state_names(c.6))
@@ -846,7 +1223,7 @@ pub mod cv {
             cv_reg(nm, fu.0)
         } else {
             cv_par(str_lit!("register"), kayak_rt::heap_cons(cv_reg(nm, fu.0), kayak_rt::nil()))
-        }, kayak_rt::heap_cons(cv_kv(str_lit!("subtract"), fu.1), kayak_rt::heap_cons(str_lit!("(on entry back-edge)"), kayak_rt::heap_cons(str_lit!("(borrow poll)"), kayak_rt::nil()))))), kayak_rt::heap_cons(cv_par(str_lit!("barrier"), kayak_rt::heap_cons(cv_par(str_lit!("cards"), kayak_rt::heap_cons(str_lit!("state"), kayak_rt::heap_cons(cv_name_at(sn, ba.0), kayak_rt::nil()))), kayak_rt::heap_cons(cv_kv(str_lit!("card-shift"), ba.1), kayak_rt::heap_cons(cv_kv(str_lit!("mark"), ba.2), kayak_rt::nil())))), kayak_rt::nil()))))))))))
+        }, kayak_rt::heap_cons(cv_kv(str_lit!("subtract"), fu.1), kayak_rt::heap_cons(str_lit!("(on entry back-edge)"), kayak_rt::heap_cons(str_lit!("(borrow poll)"), kayak_rt::nil()))))), kayak_rt::heap_cons(cv_pr_barrier(nm, c.2.0, ba), kayak_rt::nil()))))))))))
     }
 
     #[inline]
@@ -920,7 +1297,7 @@ pub mod cv {
             }
         };
         if string_eq_p(why, str_lit!("")) {
-            kayak_rt::sum_tagged::<Product_6target_9registers_6values_8closures_4code_6frames_5state_8routines_4fuel_7barrier<Str, Product_9arguments_7rest_in_5count_6result_7closure_4link_5frame_5state_4fuel_11stack_limit_13code_distance<List<Int>, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int>, Product_4tags_12fixnum_shift_11fixnum_bits_10immediates_11char_subtag_18char_payload_shift_3car_3cdr_19bloblet_past_suffix_21field_k_before_suffix_6header_5kinds<List<Product_4name_6number<Str, Int>>, Int, Int, List<Product_4name_6number<Str, Int>>, Int, Int, Int, Int, Int, Int, List<Product_4name_2at_5width<Str, Int, Int>>, List<Product_4name_6number<Str, Int>>>, Product_4kind_10code_field_16first_free_field_25native_when_code_at_least_16code_always_runs<Int, Int, Int, Int, bool>, Product_19field_k_before_code<Int>, Product_5align_6header_4link_6return_3map_11values_from_10live_below_12fields_above_4stub<Int, Int, Int, Int, Int, Int, Int, Int, Int>, Product_4fuel_7reserve_4trap_2pc_4args_5nargs_3aux_7callout_7rust_sp_9native_sp_2fp_3top_5words_11alloc_limit_4code_3clo_5delta_7code_lo_9trap_stub_7foreign_7closure_5cards_11stack_limit_8overflow_4poll_4cons_7bloblet_4reg4<Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int>, Product_7foreign_8overflow_4poll_4cons_7bloblet_4trap<Product_5entry_2in_3out_11may_collect<Int, List<Product_4name_9registers<Str, List<Int>>>, Int, bool>, Product_5entry_4code_4info_7held_at_10held_width_12closure_read_8variadic_5keeps<Int, Int, Int, Int, Int, Int, Int, List<Int>>, Product_5entry_2in_3out_11may_collect<Int, List<Product_4name_9registers<Str, List<Int>>>, Int, bool>, Product_5entry_2in_3out_11may_collect<Int, List<Product_4name_9registers<Str, List<Int>>>, Int, bool>, Product_5entry_2in_3out_11may_collect<Int, List<Product_4name_9registers<Str, List<Int>>>, Int, bool>, Product_5entry_4kind_5kinds<Int, Int, List<Product_4name_6number<Str, Int>>>>, Product_8register_8subtract<Int, Int>, Product_5cards_10card_shift_4mark<Int, Int, Int>>>(kayak_rt::tag_lit!("ok"), c)
+            kayak_rt::sum_tagged::<Product_6target_9registers_6values_8closures_4code_6frames_5state_8routines_4fuel_7barrier<Str, Product_9arguments_7rest_in_5count_6result_7closure_4link_5frame_5state_4fuel_11stack_limit_13code_distance<List<Int>, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int>, Product_4tags_12fixnum_shift_11fixnum_bits_10immediates_11char_subtag_18char_payload_shift_3car_3cdr_19bloblet_past_suffix_21field_k_before_suffix_6header_5kinds<List<Product_4name_6number<Str, Int>>, Int, Int, List<Product_4name_6number<Str, Int>>, Int, Int, Int, Int, Int, Int, List<Product_4name_2at_5width<Str, Int, Int>>, List<Product_4name_6number<Str, Int>>>, Product_4kind_10code_field_16first_free_field_25native_when_code_at_least_16code_always_runs<Int, Int, Int, Int, bool>, Product_19field_k_before_code<Int>, Product_5align_6header_4link_6return_3map_11values_from_10live_below_12fields_above_4stub<Int, Int, Int, Int, Int, Int, Int, Int, Int>, Product_4fuel_7reserve_4trap_2pc_4args_5nargs_3aux_7callout_7rust_sp_9native_sp_2fp_3top_5words_11alloc_limit_4code_3clo_5delta_7code_lo_9trap_stub_7foreign_7closure_5cards_11stack_limit_8overflow_4poll_4cons_7bloblet_4reg4_5names<Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, List<Product_4name_6number<Str, Int>>>, Product_7foreign_8overflow_4poll_4cons_7bloblet_4trap<Product_5entry_2in_3out_11may_collect<Int, List<Product_4name_9registers<Str, List<Int>>>, Int, bool>, Product_5entry_4code_4info_7held_at_10held_width_12closure_read_8variadic_5keeps<Int, Int, Int, Int, Int, Int, Int, List<Int>>, Product_5entry_2in_3out_11may_collect<Int, List<Product_4name_9registers<Str, List<Int>>>, Int, bool>, Product_5entry_2in_3out_11may_collect<Int, List<Product_4name_9registers<Str, List<Int>>>, Int, bool>, Product_5entry_2in_3out_11may_collect<Int, List<Product_4name_9registers<Str, List<Int>>>, Int, bool>, Product_5entry_4kind_5kinds<Int, Int, List<Product_4name_6number<Str, Int>>>>, Product_8register_8subtract<Int, Int>, kayak_rt::Sum>>(kayak_rt::tag_lit!("ok"), c)
         } else {
             kayak_rt::sum_tagged::<Str>(kayak_rt::tag_lit!("refused"), why)
         }
@@ -930,12 +1307,26 @@ pub mod cv {
     pub fn cv_native() -> CvRead {
         cv_read_clauses(the::<CvStrs>(native_convention()))
     }
+
+    #[inline]
+    pub fn cv_read_each(ts: List<CvStrs>) -> List<CvRead> {
+        if null_p(ts) {
+            nil::<kayak_rt::Sum>()
+        } else {
+            the::<List<CvRead>>(kayak_rt::heap_cons(cv_read_clauses(car(ts)), cv_read_each(cdr(ts))))
+        }
+    }
+
+    #[inline]
+    pub fn cv_supported() -> List<CvRead> {
+        cv_read_each(the::<List<CvStrs>>(native_conventions()))
+    }
 }
 
 pub mod cvt {
     use super::*;
 
-    pub use super::made__load__0__fx26_convention::{cx_name, cx_int, cx_list, CvSx, CvSxs, CvAt, CvSxsAt, CvNames, CvInts, CvStrs, CvRegs, CvRegisters, CvBits, CvValues, CvClosures, CvCode, CvFrames, CvState, CvRoutine, CvOverflow, CvTrap, CvRoutines, CvFuel, CvBarrier, Convention, CvNm, CvRead};
+    pub use super::made__load__0__fx26_convention::{cx_name, cx_int, cx_list, ct_value, ct_int, ct_tag, ct_state, ct_low, ct_byte, CvSx, CvSxs, CvAt, CvSxsAt, CvNames, CvInts, CvStrs, CvRegs, CvRegisters, CvBits, CvValues, CvClosures, CvCode, CvFrames, CvState, CvRoutine, CvOverflow, CvTrap, CvRoutines, CvFuel, CvCards, CvTerm, CvAtom, CvSkip, CvSkips, CvBefore, CvBarrier, Convention, CvNm, CvRead};
 }
 
 pub type Convention = cvt::Convention;
@@ -1812,7 +2203,7 @@ pub fn conv() -> Convention {
     let tagcase_ = cv::cv_native();
     let tag_ = kayak_rt::sum_tag(tagcase_);
     if tag_ == const { kayak_rt::tag_hash("ok") } {
-        let c: Product_6target_9registers_6values_8closures_4code_6frames_5state_8routines_4fuel_7barrier<Str, Product_9arguments_7rest_in_5count_6result_7closure_4link_5frame_5state_4fuel_11stack_limit_13code_distance<List<Int>, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int>, Product_4tags_12fixnum_shift_11fixnum_bits_10immediates_11char_subtag_18char_payload_shift_3car_3cdr_19bloblet_past_suffix_21field_k_before_suffix_6header_5kinds<List<Product_4name_6number<Str, Int>>, Int, Int, List<Product_4name_6number<Str, Int>>, Int, Int, Int, Int, Int, Int, List<Product_4name_2at_5width<Str, Int, Int>>, List<Product_4name_6number<Str, Int>>>, Product_4kind_10code_field_16first_free_field_25native_when_code_at_least_16code_always_runs<Int, Int, Int, Int, bool>, Product_19field_k_before_code<Int>, Product_5align_6header_4link_6return_3map_11values_from_10live_below_12fields_above_4stub<Int, Int, Int, Int, Int, Int, Int, Int, Int>, Product_4fuel_7reserve_4trap_2pc_4args_5nargs_3aux_7callout_7rust_sp_9native_sp_2fp_3top_5words_11alloc_limit_4code_3clo_5delta_7code_lo_9trap_stub_7foreign_7closure_5cards_11stack_limit_8overflow_4poll_4cons_7bloblet_4reg4<Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int>, Product_7foreign_8overflow_4poll_4cons_7bloblet_4trap<Product_5entry_2in_3out_11may_collect<Int, List<Product_4name_9registers<Str, List<Int>>>, Int, bool>, Product_5entry_4code_4info_7held_at_10held_width_12closure_read_8variadic_5keeps<Int, Int, Int, Int, Int, Int, Int, List<Int>>, Product_5entry_2in_3out_11may_collect<Int, List<Product_4name_9registers<Str, List<Int>>>, Int, bool>, Product_5entry_2in_3out_11may_collect<Int, List<Product_4name_9registers<Str, List<Int>>>, Int, bool>, Product_5entry_2in_3out_11may_collect<Int, List<Product_4name_9registers<Str, List<Int>>>, Int, bool>, Product_5entry_4kind_5kinds<Int, Int, List<Product_4name_6number<Str, Int>>>>, Product_8register_8subtract<Int, Int>, Product_5cards_10card_shift_4mark<Int, Int, Int>> = kayak_rt::sum_payload::<Product_6target_9registers_6values_8closures_4code_6frames_5state_8routines_4fuel_7barrier<Str, Product_9arguments_7rest_in_5count_6result_7closure_4link_5frame_5state_4fuel_11stack_limit_13code_distance<List<Int>, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int>, Product_4tags_12fixnum_shift_11fixnum_bits_10immediates_11char_subtag_18char_payload_shift_3car_3cdr_19bloblet_past_suffix_21field_k_before_suffix_6header_5kinds<List<Product_4name_6number<Str, Int>>, Int, Int, List<Product_4name_6number<Str, Int>>, Int, Int, Int, Int, Int, Int, List<Product_4name_2at_5width<Str, Int, Int>>, List<Product_4name_6number<Str, Int>>>, Product_4kind_10code_field_16first_free_field_25native_when_code_at_least_16code_always_runs<Int, Int, Int, Int, bool>, Product_19field_k_before_code<Int>, Product_5align_6header_4link_6return_3map_11values_from_10live_below_12fields_above_4stub<Int, Int, Int, Int, Int, Int, Int, Int, Int>, Product_4fuel_7reserve_4trap_2pc_4args_5nargs_3aux_7callout_7rust_sp_9native_sp_2fp_3top_5words_11alloc_limit_4code_3clo_5delta_7code_lo_9trap_stub_7foreign_7closure_5cards_11stack_limit_8overflow_4poll_4cons_7bloblet_4reg4<Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int>, Product_7foreign_8overflow_4poll_4cons_7bloblet_4trap<Product_5entry_2in_3out_11may_collect<Int, List<Product_4name_9registers<Str, List<Int>>>, Int, bool>, Product_5entry_4code_4info_7held_at_10held_width_12closure_read_8variadic_5keeps<Int, Int, Int, Int, Int, Int, Int, List<Int>>, Product_5entry_2in_3out_11may_collect<Int, List<Product_4name_9registers<Str, List<Int>>>, Int, bool>, Product_5entry_2in_3out_11may_collect<Int, List<Product_4name_9registers<Str, List<Int>>>, Int, bool>, Product_5entry_2in_3out_11may_collect<Int, List<Product_4name_9registers<Str, List<Int>>>, Int, bool>, Product_5entry_4kind_5kinds<Int, Int, List<Product_4name_6number<Str, Int>>>>, Product_8register_8subtract<Int, Int>, Product_5cards_10card_shift_4mark<Int, Int, Int>>>(tagcase_);
+        let c: Product_6target_9registers_6values_8closures_4code_6frames_5state_8routines_4fuel_7barrier<Str, Product_9arguments_7rest_in_5count_6result_7closure_4link_5frame_5state_4fuel_11stack_limit_13code_distance<List<Int>, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int>, Product_4tags_12fixnum_shift_11fixnum_bits_10immediates_11char_subtag_18char_payload_shift_3car_3cdr_19bloblet_past_suffix_21field_k_before_suffix_6header_5kinds<List<Product_4name_6number<Str, Int>>, Int, Int, List<Product_4name_6number<Str, Int>>, Int, Int, Int, Int, Int, Int, List<Product_4name_2at_5width<Str, Int, Int>>, List<Product_4name_6number<Str, Int>>>, Product_4kind_10code_field_16first_free_field_25native_when_code_at_least_16code_always_runs<Int, Int, Int, Int, bool>, Product_19field_k_before_code<Int>, Product_5align_6header_4link_6return_3map_11values_from_10live_below_12fields_above_4stub<Int, Int, Int, Int, Int, Int, Int, Int, Int>, Product_4fuel_7reserve_4trap_2pc_4args_5nargs_3aux_7callout_7rust_sp_9native_sp_2fp_3top_5words_11alloc_limit_4code_3clo_5delta_7code_lo_9trap_stub_7foreign_7closure_5cards_11stack_limit_8overflow_4poll_4cons_7bloblet_4reg4_5names<Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, List<Product_4name_6number<Str, Int>>>, Product_7foreign_8overflow_4poll_4cons_7bloblet_4trap<Product_5entry_2in_3out_11may_collect<Int, List<Product_4name_9registers<Str, List<Int>>>, Int, bool>, Product_5entry_4code_4info_7held_at_10held_width_12closure_read_8variadic_5keeps<Int, Int, Int, Int, Int, Int, Int, List<Int>>, Product_5entry_2in_3out_11may_collect<Int, List<Product_4name_9registers<Str, List<Int>>>, Int, bool>, Product_5entry_2in_3out_11may_collect<Int, List<Product_4name_9registers<Str, List<Int>>>, Int, bool>, Product_5entry_2in_3out_11may_collect<Int, List<Product_4name_9registers<Str, List<Int>>>, Int, bool>, Product_5entry_4kind_5kinds<Int, Int, List<Product_4name_6number<Str, Int>>>>, Product_8register_8subtract<Int, Int>, kayak_rt::Sum> = kayak_rt::sum_payload::<Product_6target_9registers_6values_8closures_4code_6frames_5state_8routines_4fuel_7barrier<Str, Product_9arguments_7rest_in_5count_6result_7closure_4link_5frame_5state_4fuel_11stack_limit_13code_distance<List<Int>, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int>, Product_4tags_12fixnum_shift_11fixnum_bits_10immediates_11char_subtag_18char_payload_shift_3car_3cdr_19bloblet_past_suffix_21field_k_before_suffix_6header_5kinds<List<Product_4name_6number<Str, Int>>, Int, Int, List<Product_4name_6number<Str, Int>>, Int, Int, Int, Int, Int, Int, List<Product_4name_2at_5width<Str, Int, Int>>, List<Product_4name_6number<Str, Int>>>, Product_4kind_10code_field_16first_free_field_25native_when_code_at_least_16code_always_runs<Int, Int, Int, Int, bool>, Product_19field_k_before_code<Int>, Product_5align_6header_4link_6return_3map_11values_from_10live_below_12fields_above_4stub<Int, Int, Int, Int, Int, Int, Int, Int, Int>, Product_4fuel_7reserve_4trap_2pc_4args_5nargs_3aux_7callout_7rust_sp_9native_sp_2fp_3top_5words_11alloc_limit_4code_3clo_5delta_7code_lo_9trap_stub_7foreign_7closure_5cards_11stack_limit_8overflow_4poll_4cons_7bloblet_4reg4_5names<Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, Int, List<Product_4name_6number<Str, Int>>>, Product_7foreign_8overflow_4poll_4cons_7bloblet_4trap<Product_5entry_2in_3out_11may_collect<Int, List<Product_4name_9registers<Str, List<Int>>>, Int, bool>, Product_5entry_4code_4info_7held_at_10held_width_12closure_read_8variadic_5keeps<Int, Int, Int, Int, Int, Int, Int, List<Int>>, Product_5entry_2in_3out_11may_collect<Int, List<Product_4name_9registers<Str, List<Int>>>, Int, bool>, Product_5entry_2in_3out_11may_collect<Int, List<Product_4name_9registers<Str, List<Int>>>, Int, bool>, Product_5entry_2in_3out_11may_collect<Int, List<Product_4name_9registers<Str, List<Int>>>, Int, bool>, Product_5entry_4kind_5kinds<Int, Int, List<Product_4name_6number<Str, Int>>>>, Product_8register_8subtract<Int, Int>, kayak_rt::Sum>>(tagcase_);
         c
     } else if tag_ == const { kayak_rt::tag_hash("refused") } {
         let why: Str = kayak_rt::sum_payload::<Str>(tagcase_);

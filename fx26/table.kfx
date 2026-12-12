@@ -223,7 +223,10 @@
         "bytevector-u64-set!" "bytevector-s64-set!"
         ;; Files appended to, renamed, deleted; a directory made (Fixpt's
         ;; 405e0505; C674): 295 to 298.
-        "append-file" "rename-file" "delete-file" "make-directory"))
+        "append-file" "rename-file" "delete-file" "make-directory"
+        ;; Every native convention this implementation supports (Fixpt's
+        ;; 8d6c8a65; C818): 299, a list of `native-convention`'s one.
+        "native-conventions"))
 
 (define-rec
   (list-position (subr kfx (string strings i64) i64)

@@ -585,6 +585,10 @@
                         ;; `(native-convention)` (C624): its clauses, kcrt's.
                         ((and (string=? h "native-convention") (i64= (size xs) 1) (i64< (l0-number-of h env) 0) (string=? (l0-global-kind h scope) ""))
                          (l0-made "(prim %native-convention (unit))" next))
+                        ;; `(native-conventions)` (Fixpt's 8d6c8a65; C818): the same
+                        ;; routine told 1, that one convention in a list.
+                        ((and (string=? h "native-conventions") (i64= (size xs) 1) (i64< (l0-number-of h env) 0) (string=? (l0-global-kind h scope) ""))
+                         (l0-made "(prim %native-convention (int 1))" next))
                         ;; `(assert p)`, `(assume p)` (C622): unit, or a failure
                         ;; of the program's, as the engine writes them
                         ;; (`standard-written`).

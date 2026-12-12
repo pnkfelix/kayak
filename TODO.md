@@ -2913,9 +2913,15 @@ times are. In order:
        `foreign` into kc's closures (a nested run, `kcrt_call_closure`),
        made code's frames read by their maps and the outer kc frames held
        as roots: `frames`, `generated`, `linked` alike. Not `allocated`,
-       which marks cards: waits for Fixpt to let a runtime declare its
+       which marks cards: waited for Fixpt to let a runtime declare its
        barrier (`docs/requests/fixpt-runtime-chosen-barrier.md`, C815);
-       made code is lent no card table till then.
+       made code is lent no card table till then. Fixpt has it since
+       8d6c8a65 (its §347; the pin since C818): the `barrier` clause's
+       `before-store` form, tests in line (`skip`) and a `check` mode.
+       Next: declare kc's barrier in that form (a `native-conventions`
+       of two, kayak-jit's and kcrt's), its `remember` routine kcrt's,
+       `fx26:convention-x86_64.fx`/`-arm64.fx` built in, so that
+       `allocated`, `barrier`, `modules/barrier-read` run.
      - Debt (C816): a failure or abort inside a callback (`foreign`'s
        kc closure) goes to a prompt outside the native frames, past
        kcrt's and kayak-jit's Rust frames, the state still lent. A

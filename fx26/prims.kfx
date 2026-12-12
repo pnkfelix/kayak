@@ -115,7 +115,7 @@
           ((string=? n "rmake-icell") 1)
           ((string=? n "call-with-oneshot-continuation") 2)
           ((string=? n "cwcc") 1)
-          ((string=? n "native-convention") 0)
+          ((string-member? n (list "native-convention" "native-conventions")) 0)
           ((string-member? n (list "seal-code" "native-procedure")) 1)
           ((string=? n "%syscall-require") 3)
           ((string=? n "%syscall-available?") 2)

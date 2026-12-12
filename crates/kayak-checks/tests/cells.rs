@@ -628,6 +628,25 @@ fn generated() -> Result<(), String> {
     Ok(())
 }
 
+/// Fixpt's programs whose answers kayak's differ from for a reason known
+/// and recorded, each its reason (as `run-fixpt-programs.py`'s
+/// `BEYOND_KNOWN`): kept as `known`, no failure.
+const KNOWN: &[(&str, &str)] = &[
+    (
+        "made-code-x86_64/barrier.fx",
+        "Fixpt's 8d6c8a65 (its TODO §347): it makes code for both conventions \
+         Fixpt supports, `(car (cdr (native-conventions)))` the one whose \
+         barrier calls a routine before a store; kayak supports one convention \
+         so far, kayak-jit's, which marks cards (C818, TODO 6a.4)",
+    ),
+    (
+        "modules/barrier-read.fx",
+        "Fixpt's 8d6c8a65: it reads the second convention Fixpt supports, \
+         `(car (cdr (native-conventions)))`; kayak supports one so far (C818, \
+         TODO 6a.4)",
+    ),
+];
+
 fn main() {
     let mut programs = fixpt::programs();
     programs.extend(fixpt::kayak_programs());
@@ -643,7 +662,12 @@ fn main() {
                     keep(suite, &name, &found("elsewhere", ""));
                     return Ok(());
                 }
-                let f = one(&name, &path, suite == "ours");
+                let mut f = one(&name, &path, suite == "ours");
+                if let Some((_, why)) = KNOWN.iter().find(|(n, _)| *n == name)
+                    && f.kind == "differ"
+                {
+                    f = found("known", format!("{why}; {}", f.why));
+                }
                 keep(suite, &name, &f);
                 match f.kind {
                     "differ" => Err(format!("differs: {}", f.why)),

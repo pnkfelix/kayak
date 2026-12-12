@@ -65,6 +65,7 @@
         ((i64= op 270) 65536)
         ((i64= op 212) (i64+ (fixnum-value b) 8))
         ((i64= op 222) 8192)
+        ((i64= op 299) 8200)
         ((i64= op 223) 24)
         ((i64= op 227) (i64+ (i64* 2 (obj-size (slot-of a 3))) 16))
         ((i64>= op fixed-base) 8)
@@ -723,6 +724,8 @@
         ((i64= op 296) (written-word! (rename-file (word-string a) (word-string b))))
         ((i64= op 297) (deleted-word! (delete-file (word-string a))))
         ((i64= op 298) (made-dir-word! (make-directory (word-string a))))
+        ;; `native-conventions` (C818): kayak-jit's one convention, in a list.
+        ((i64= op 299) (let ((one (strings-word! (native-convention)))) (pair! one w-nil)))
         ;; Strings at a region (C285), hand-written (gen-vprims.py has them not).
         ((i64= op 250) (string-made! (fixnum-value a) b))
         ((i64= op 255) (string-made! (fixnum-value b) c))

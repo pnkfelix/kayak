@@ -6,7 +6,7 @@
  takes, at least and at most; Fixpt's own numbers, later, with the
  layout. What tier 1 does not do yet as Fixpt does is marked `(C122)`,
  and counted as not yet, never as an answer.
- fixpt-source: crates/fixpt-runtime/src/prim.rs@c4c848d"
+ fixpt-source: crates/fixpt-runtime/src/prim.rs@526e4d0"
 
 "Each primitive: its name, how many arguments it takes, at least and at
  most (-1: any), and its operation."
@@ -307,6 +307,9 @@
 "A region constant's place, `(place-of @c)`: the heap's, `#f` (Fixpt's
  81b50638)."
 (define o-heap-place i64 272)
+"Every native convention this implementation supports (Fixpt's 8d6c8a65,
+ `TODO.md` §347; C818): kayak-jit's one, Fixpt's card-marking one."
+(define o-native-conventions i64 273)
 (define o-fixed i64 1000)
 (define o-f64 i64 1200)
 (define o-f32-ops i64 1300)
@@ -386,6 +389,7 @@
          (pdef "%bloblet-freeze!" 3 3 o-bloblet-freeze) (pdef "%bloblet-frozen?" 1 1 o-bloblet-frozen)
          (pdef "%fx26-array->list" 1 1 o-array-list) (pdef "%fx26-list->array" 1 1 o-list-array) (pdef "%stay-cellular" 1 1 o-stay-cellular)
          (pdef "%fx26-native-code?" 0 0 o-native-code) (pdef "%fx26-native-convention" 0 0 o-native-convention)
+         (pdef "%fx26-native-conventions" 0 0 o-native-conventions)
          (pdef "%fx26-make-eqtable" 1 1 o-make-eqtable) (pdef "%fx26-eqtable-ref" 3 3 o-eqtable-ref)
          (pdef "%fx26-eqtable-has?" 2 2 o-eqtable-has) (pdef "%fx26-eqtable-count" 1 1 o-eqtable-count)
          (pdef "%fx26-eqtable-set!" 3 3 o-eqtable-set) (pdef "%fx26-eqtable-delete!" 2 2 o-eqtable-delete)
@@ -2439,6 +2443,7 @@
         ((i64= op o-native-convention)
          "Fixpt's convention for this machine, which kayak-jit keeps (C220)."
          (strings-list! (native-convention)))
+        ((i64= op o-native-conventions) (let ((one (strings-list! (native-convention)))) (cons! one v-null)))
         ((i64= op o-region-new) (let ((x (make-bloblet! k-box 1 0 #t #f))) (begin (slot-set! x 2 b) x)))
         ((i64= op o-region-closure) (closure-of! (parg (i64- (get pargc) 1)) 1 (i64- (get pargc) 1)))
         ((i64= op o-vlambda) (vlambda! a))

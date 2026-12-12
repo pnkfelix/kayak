@@ -192,7 +192,7 @@ pub fn prim_arity(n: Str) -> i64 {
         2i64
     } else if string_eq_p(n, str_lit!("cwcc")) {
         1i64
-    } else if string_eq_p(n, str_lit!("native-convention")) {
+    } else if string_member_p(n, kayak_rt::heap_cons(str_lit!("native-convention"), kayak_rt::heap_cons(str_lit!("native-conventions"), kayak_rt::nil()))) {
         0i64
     } else if string_member_p(n, kayak_rt::heap_cons(str_lit!("seal-code"), kayak_rt::heap_cons(str_lit!("native-procedure"), kayak_rt::nil()))) {
         1i64
