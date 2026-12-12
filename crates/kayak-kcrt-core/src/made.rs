@@ -22,10 +22,31 @@
 //!   kayak-jit's), its code area's fields and routines lent for the call
 //!   (`kayak_jit::lend_state`) and given back after; no card table, as
 //!   kc's heap's barrier is not one (C815).
+//! - **The routines** made code calls: `cons` and `bloblet` this
+//!   runtime's, making their objects in kc's heap (C816), where made code's
+//!   frames, read by their maps, and the routine's inputs are exact roots
+//!   of a collection, as kc's own frames are; `foreign`, which calls a
+//!   closure of kc's code (its code no native code), on the same state, a
+//!   run nested in this one (`kcrt_call_closure`); `poll`, `overflow` and
+//!   `trap` kayak-jit's, which keep to the state alone.
+//!
+//! **Roots while made code runs.** kc's frames are a run of words, each a
+//! value or reaching no object, scanned whole (kayak-heap's
+//! `with_native_frames`); made code's are read by their maps (kayak-jit's
+//! `traced_slots`). Each routine that may collect keeps made code's
+//! frames (and, for `foreign`, the kc frames outside them, from the stack
+//! pointer of `kc_native_call`'s wrapper to the run's base) in `HELD`,
+//! exact roots of this runtime's, a stack as calls nest.
 
+use std::cell::RefCell;
 use std::sync::Mutex;
 
-use crate::{TAG_BLOBLET, TAG_MASK, layout, word};
+use crate::{B_HI, B_NEXT, TAG_BLOBLET, TAG_MASK, TAG_PAIR, layout, set, word};
+
+/// The collector's block's words for the stack: the run's base, and a heap
+/// routine's stack pointer (kcrt-core's `heap.rs`).
+const B_STACK: usize = 2;
+const B_SP: usize = 6;
 
 /// The code bloblets sealed, each its suffix and its count of fields (the
 /// trailer counted): every thread's, as code is the process's.
@@ -43,11 +64,213 @@ pub(crate) fn slots(f: &mut dyn FnMut(usize)) {
     }
 }
 
+std::thread_local! {
+    /// While a routine of made code's makes room: the words its frames
+    /// hold as values, and the routine's inputs.
+    static HELD: RefCell<Vec<usize>> = const { RefCell::new(Vec::new()) };
+}
+
 /// The runtime's slots off the heap, a collection's exact roots: the
-/// scheduler's and the sealed fields.
+/// scheduler's, the sealed fields, and what made code holds while one of
+/// its routines makes room.
 pub(crate) fn roots(f: &mut dyn FnMut(usize)) {
     kayak_heap::sched::roots(f);
     slots(f);
+    HELD.with(|h| h.borrow().iter().for_each(|&at| f(at)));
+}
+
+/// Room for `n` words in kc's heap, for a routine made code called on
+/// state `state`: taken from what kc's code left (its block's next word
+/// and end, which its heap routine's wrapper keeps), or made, the words
+/// `held` and `inputs` exact roots while it is, as the native frames and
+/// the routine's own inputs; the heap after it the block's, which
+/// `kc_native_call`'s wrapper makes kc's code's.
+fn room(state: usize, n: usize, held: &[usize], inputs: &mut [u64]) -> Result<u64, String> {
+    let block = state + BLOCK_AT;
+    let (next, hi) = (
+        word((block + 8 * B_NEXT) as u64),
+        word((block + 8 * B_HI) as u64),
+    );
+    let bytes = 8 * n as u64;
+    if next.checked_add(bytes).is_some_and(|e| e <= hi) {
+        set((block + 8 * B_NEXT) as u64, next + bytes);
+        return Ok(next);
+    }
+    let at = inputs.as_mut_ptr() as usize;
+    holding(
+        held.iter()
+            .copied()
+            .chain((0..inputs.len()).map(|k| at + 8 * k)),
+        || crate::heap::words(block as *mut u64, n as u64),
+    )
+}
+
+/// `f` run with the words at `slots` exact roots too, as well as those
+/// held already (a call nested in another's).
+fn holding<R>(slots: impl Iterator<Item = usize>, f: impl FnOnce() -> R) -> R {
+    let mark = HELD.with(|h| {
+        let mut h = h.borrow_mut();
+        let mark = h.len();
+        h.extend(slots);
+        mark
+    });
+    let r = f();
+    HELD.with(|h| h.borrow_mut().truncate(mark));
+    r
+}
+
+/// The `foreign` routine (`(foreign (in (closure rbx) (count r10)
+/// (arguments …)) (out rax) (may-collect))`) for a closure of kc's code:
+/// called on `args` on the state, a run nested in this one
+/// (`kcrt_call_closure`), the native frames (`held`) and kc's frames
+/// outside them (from `kc_native_call`'s wrapper's stack pointer to the
+/// run's base as they were) exact roots while it runs.
+///
+/// A debt (TODO §63 6a.4): a failure or an abort in the closure's run
+/// goes to a prompt outside the native frames, past this runtime's and
+/// kayak-jit's Rust frames, the state still lent.
+fn foreign(state: usize, closure: u64, args: &[u64], held: &[usize]) -> Result<u64, String> {
+    if closure & TAG_MASK != TAG_BLOBLET
+        || crate::kind(closure) != u64::from(layout::kind("closure"))
+    {
+        return Err(format!(
+            "native code: called something not a procedure ({closure:#x}, header {:#x})",
+            if closure & TAG_MASK == TAG_BLOBLET {
+                crate::header(closure)
+            } else {
+                0
+            }
+        ));
+    }
+    let block = state + BLOCK_AT;
+    let (sp, base) = (
+        word((block + 8 * B_SP) as u64) as usize,
+        word((block + 8 * B_STACK) as u64) as usize,
+    );
+    let mut a = [0u64; 8];
+    a[..args.len()].copy_from_slice(args);
+    let outer = (sp..base).step_by(8);
+    holding(held.iter().copied().chain(outer), || {
+        // SAFETY: kc's code's closure, called on its own state, its heap's
+        // next word and end the block's, the run's words kept and given
+        // back by the wrapper.
+        Ok(unsafe { kcrt_call_closure(state, closure, a.as_ptr()) })
+    })
+}
+
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+unsafe extern "C" {
+    /// A closure of kc's code called on state `state` with the eight words
+    /// at `args` (the first six in registers, the rest in the state's words
+    /// from 752, as kc's code passes them), a run nested in the one the
+    /// state has (its base, `kc_run_base` and the collector's, and a heap
+    /// routine's stack pointer, kept and given back); the heap's next word
+    /// and end from the collector's block and back into it after.
+    fn kcrt_call_closure(state: usize, closure: u64, args: *const u64) -> u64;
+}
+
+#[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
+unsafe fn kcrt_call_closure(_: usize, _: u64, _: *const u64) -> u64 {
+    panic!("native code: none on this machine")
+}
+
+// `kcrt_call_closure`: Rust's callee-saved registers pushed, then the
+// state's 672 (`kc_run_base`), 704 (the collector's stack base) and 736 (a
+// heap routine's stack pointer), so the stack is 16-byte aligned at the
+// call, as `kc_call2`'s is.
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+std::arch::global_asm!(
+    ".globl kcrt_call_closure",
+    ".p2align 4",
+    "kcrt_call_closure:",
+    "push rbp",
+    "mov rbp, rsp",
+    "push rbx",
+    "push r12",
+    "push r13",
+    "push r14",
+    "push r15",
+    "push qword ptr [rdi + 672]",
+    "push qword ptr [rdi + 704]",
+    "push qword ptr [rdi + 736]",
+    "mov r15, rdi",
+    "mov r10, rsi",
+    "mov r11, rdx",
+    "mov rax, [r11 + 48]",
+    "mov [r15 + 752], rax",
+    "mov rax, [r11 + 56]",
+    "mov [r15 + 760], rax",
+    "mov rdi, [r11]",
+    "mov rsi, [r11 + 8]",
+    "mov rdx, [r11 + 16]",
+    "mov rcx, [r11 + 24]",
+    "mov r8, [r11 + 32]",
+    "mov r9, [r11 + 40]",
+    "mov r12, [r15 + 728]",
+    "mov r13, [r15 + 696]",
+    "mov [r15 + 704], rsp",
+    "mov [r15 + 672], rsp",
+    "call [r10 - 28]",
+    "mov [r15 + 728], r12",
+    "mov [r15 + 696], r13",
+    "pop qword ptr [r15 + 736]",
+    "pop qword ptr [r15 + 704]",
+    "pop qword ptr [r15 + 672]",
+    "pop r15",
+    "pop r14",
+    "pop r13",
+    "pop r12",
+    "pop rbx",
+    "pop rbp",
+    "ret",
+);
+
+/// The `cons` routine (the convention's `(cons (in (car rdi) (cdr rsi))
+/// (out rax) (may-collect))`): a pair in kc's heap.
+fn cons(state: usize, car: u64, cdr: u64, held: &[usize]) -> Result<u64, String> {
+    let mut v = [car, cdr];
+    let at = room(state, 2, held, &mut v)?;
+    set(at, v[0]);
+    set(at + 8, v[1]);
+    Ok(at + TAG_PAIR)
+}
+
+/// The `bloblet` routine (`(makes (kind bloblet) (trailer 1) zeroed)
+/// (traps-when-refused 3)`): a plain bloblet in kc's heap of `bytes`
+/// suffix bytes and `fields` fields, each the fixnum 0, its suffix zeroed;
+/// sizes the header cannot say refused, as kayak-jit's and Fixpt's are.
+fn bloblet(state: usize, bytes: u64, fields: u64, held: &[usize]) -> Result<u64, String> {
+    let size = |w: u64, most: u64| {
+        (w & TAG_MASK == crate::TAG_FIXNUM && (w as i64) >= 0 && (w >> layout::TAG_BITS) < most)
+            .then_some((w >> layout::TAG_BITS) as usize)
+    };
+    let (Some(b), Some(f)) = (size(bytes, 1 << 32), size(fields, (1 << 18) - 1)) else {
+        let n = |w: u64| (w as i64) >> layout::TAG_BITS;
+        return Err(format!(
+            "bloblet: no bloblet of {} bytes and {} fields",
+            n(bytes),
+            n(fields)
+        ));
+    };
+    // The header, the fields, the trailer (counted a field), the suffix.
+    let suffix = b.div_ceil(8);
+    let at = room(state, f + 2 + suffix, held, &mut [])?;
+    set(
+        at,
+        layout::value::make_header(layout::kind("bloblet"), f + 1, b),
+    );
+    for k in 1..=f {
+        set(at + 8 * k as u64, 0);
+    }
+    let trailer = at + 8 * (f + 1) as u64;
+    set(
+        trailer,
+        layout::tag("trailer") | ((f as u64 + 1) << layout::TAG_BITS),
+    );
+    for i in 0..suffix {
+        set(trailer + 8 + 8 * i as u64, 0);
+    }
+    Ok(trailer + 8 + TAG_BLOBLET)
 }
 
 /// `(native-code?)`: whether this machine runs the code a program makes.
@@ -89,10 +312,13 @@ pub(crate) fn seal(b: u64) -> Result<u64, String> {
     Ok(r)
 }
 
-/// kc's state block, from its collector's block (`kc_gc`, the state's
+/// Where kc's collector's block is in its state (`kc_gc`, the state's
 /// words from 688).
+const BLOCK_AT: usize = 688;
+
+/// kc's state block, from its collector's block.
 fn state_of(block: *mut u64) -> usize {
-    block as usize - 688
+    block as usize - BLOCK_AT
 }
 
 /// The cards' base lent to made code: not canonical on x86_64, so any card
@@ -121,6 +347,11 @@ pub(crate) fn call(n: u64, block: *mut u64) -> Result<u64, String> {
     }
     // Field 2, at -20 from the value (its tag counted), as kc's code stores it.
     let code = word(closure.wrapping_sub(20));
+    kayak_jit::set_lent_routines(cons, bloblet, foreign);
+    // What made code holds a root of every collection while it runs: a
+    // built program's scheduler may not have made this runtime's slots
+    // known yet (its first operation does).
+    kayak_heap::roots::runtime_slots(Some(roots));
     let lent = kayak_jit::lend_state(state)
         .ok_or_else(|| "native-procedure: this machine runs no native code".to_string())?;
     // No card table (`docs/requests/fixpt-runtime-chosen-barrier.md`,

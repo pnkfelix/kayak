@@ -596,10 +596,10 @@ both-refused made-code-arm64/stubs.fx
 alike made-code-arm64/typed-calls.fx
 both-refused made-code-x86_64/allocated.fx
 alike made-code-x86_64/declared.fx
-refused made-code-x86_64/frames.fx
-refused made-code-x86_64/generated.fx
+alike made-code-x86_64/frames.fx
+alike made-code-x86_64/generated.fx
 alike made-code-x86_64/leaves.fx
-refused made-code-x86_64/linked.fx
+alike made-code-x86_64/linked.fx
 not-yet made-code-x86_64/stubs.fx
 alike made-code-x86_64/typed-calls.fx
 alike module-files/answer-types.fx

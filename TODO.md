@@ -2909,15 +2909,18 @@ times are. In order:
      - ~~A. Leaves~~ (C814): sealed into kayak-jit's area, fields roots;
        a native procedure a kc closure, field 2 its code; called on kc's
        state, the area lent. 5 programs alike.
-     - B. kcrt's `cons`, `bloblet`, `poll`, `overflow`, `trap` in kc's
-       heap; collections under made code's frames, read by their maps
-       (kayak-jit's `traced_slots`): `frames`, `generated`. Not
-       `allocated`, which marks cards: waits for Fixpt to let a runtime
-       declare its barrier (`docs/requests/fixpt-runtime-chosen-barrier.md`,
-       C815); made code is lent no card table till then.
-     - C. `foreign` into kc's closures (`kc_call2`'s way), kc's frames
-       above native frames above kc's, each segment's roots: `linked`,
-       `native/adapters`.
+     - ~~B and C~~ (C816): kcrt's `cons`, `bloblet` in kc's heap and
+       `foreign` into kc's closures (a nested run, `kcrt_call_closure`),
+       made code's frames read by their maps and the outer kc frames held
+       as roots: `frames`, `generated`, `linked` alike. Not `allocated`,
+       which marks cards: waits for Fixpt to let a runtime declare its
+       barrier (`docs/requests/fixpt-runtime-chosen-barrier.md`, C815);
+       made code is lent no card table till then.
+     - Debt (C816): a failure or abort inside a callback (`foreign`'s
+       kc closure) goes to a prompt outside the native frames, past
+       kcrt's and kayak-jit's Rust frames, the state still lent. A
+       barrier prompt at `kcrt_call_closure` that turns it into the
+       routine's refusal, then the trap word.
      - D. `code-always-runs` for kc's own closures: field 2 a stub from
        the native convention into their kc code (`stubs.fx`, after
        `stay-cellular`).

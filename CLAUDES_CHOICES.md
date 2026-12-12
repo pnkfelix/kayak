@@ -25710,3 +25710,46 @@ kayak-jit's table, which covers only kayak-jit's own range (`made.rs`).
 that marks cards; `frames` and `generated` need only the routines.
 
 Gate: pre-check; nextest kfx-corpus.
+
+## C816. Made code's routines on kc's heap: `cons`, `bloblet`, `foreign` (2026-12-12)
+
+TODO §63 6a.4, stages B and C together. Stage B alone moved nothing:
+`frames`, `generated` and `linked` all call a kc closure back through
+`foreign` once their pairs are made.
+
+- **kayak-jit** lets another runtime lend its own routines
+  (`set_lent_routines`). `lend_state` then puts the lent `cons` and
+  `bloblet` stubs in the state (`kayak_jit_lent_cons`, `_bloblet`), and
+  keeps its own `foreign`. That routine's Rust hands a call to the lending
+  runtime while a state is lent (a per-thread count, `LENDING`, since in
+  process kc's state *is* this thread's kayak-jit state). Each lent routine
+  is given the addresses of the words made code's frames hold as values,
+  read by their maps (`traced_slots`, as the host-heap `foreign` already
+  did).
+- **kcrt** (`made.rs`): `cons` and `bloblet` bump kc's heap from the
+  block's next word and end, which `kc_native_call`'s wrapper keeps and
+  reloads. When the heap is full they call `heap::words`, with made code's
+  frame slots and the routine's own inputs as exact roots (`HELD`, a stack
+  as calls nest, read by `roots`).
+- **`foreign`** calls a kc closure on the same state, as a run nested in
+  this one (`kcrt_call_closure`, asm). It saves and restores the run base
+  (672), the collector's stack base (704) and a heap routine's stack
+  pointer (736), and passes the heap's next word and end through the block.
+  A collection inside sees the nested kc frames as its native frames, plus
+  made code's mapped slots and the outer kc frames (from the wrapper's
+  stack pointer to the outer base), all held. kc's frames are a run of
+  words scanned whole, so nesting needs no frame walk across Rust.
+- **A latent C814 bug**: a built program had not made kcrt's runtime slots
+  known (`runtime_slots`) before its scheduler's first operation, so the
+  sealed fields were no roots there. Built `frames.fx` showed it, with a
+  forwarded closure in a frame slot. `made::call` now registers them.
+- `poll`, `overflow` and `trap` stay kayak-jit's: they keep to the state.
+  `overflow` ends the call (stack overflow) where Fixpt's grows its stack
+  cache; kc's stack is the thread's, so `frames.fx`'s 3000-deep test never
+  reaches it.
+
+Debt (TODO): a failure or abort inside a callback goes to a prompt outside
+the native frames, past the Rust frames, with the state still lent.
+
+`frames`, `generated`, `linked` alike, in process (also `--heap 64` under
+`KAYAK_GC_VERIFY=1`) and built.

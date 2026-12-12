@@ -1213,27 +1213,44 @@ pub fn call_on(state: usize, closure: u64, entry: usize, args: &[u64]) -> Result
 /// [`restore_state`].
 pub struct Lent(Vec<(usize, u64)>);
 
+thread_local! {
+    /// How many states this thread lent, not given back: while any is,
+    /// a `foreign` call is the lending runtime's.
+    static LENDING: Cell<usize> = const { Cell::new(0) };
+}
+
 /// The fields of another runtime's state (kcrt's, C814) that code in this
 /// crate's area reads, set as this thread's own state has them: the code
 /// distance, the area's lowest reference, the card table, and each
 /// routine's entry; what they were given back, for [`restore_state`].
 /// The routines of this crate's heap and host (`cons`, `bloblet`,
 /// `foreign`), which are not the other runtime's, end the call instead,
-/// naming themselves ([`Trap::Routine`]), on x86_64 Linux, kc's machine.
-/// None where this machine runs no native code.
+/// naming themselves ([`Trap::Routine`]), on x86_64 Linux, kc's machine;
+/// but all three are the other runtime's own once it gave them
+/// ([`set_lent_routines`], C816). None where this machine runs no
+/// native code.
 pub fn lend_state(state: usize) -> Option<Lent> {
     native_code().then(|| {
+        LENDING.set(LENDING.get() + 1);
         STATE.with(|s| {
             let mut fields = vec![state::DELTA, state::CODE_LO, state::CARDS];
             fields.extend(sys::routines().iter().map(|&(f, _)| f));
             let unlent = sys::unlent();
+            let hosts = sys::lent();
+            // The other runtime's routines, once given; its `foreign` is
+            // this crate's routine, which hands a call on another state to
+            // it (`foreign`).
+            let given = LENT_ALLOC.get().is_some();
+            let hosts: &[(usize, usize)] = if given { &hosts } else { &[] };
+            let unlent: &[(usize, usize)] = if given { &[] } else { &unlent };
             Lent(
                 fields
                     .into_iter()
                     .map(|f| {
                         let was = sys::get(state + f);
-                        let w = unlent
+                        let w = hosts
                             .iter()
+                            .chain(unlent.iter())
                             .find(|&&(g, _)| g == f)
                             .map_or(s[f / 8].get(), |&(_, at)| at as u64);
                         sys::put(state + f, w);
@@ -1245,8 +1262,61 @@ pub fn lend_state(state: usize) -> Option<Lent> {
     })
 }
 
+/// A routine that makes an object in another runtime's heap (kcrt's,
+/// C816), lent to code in this crate's area on that runtime's state
+/// ([`lend_state`]): given the state, the routine's two inputs (`cons`'s
+/// car and cdr, `bloblet`'s bytes and fields, as the convention's
+/// `routines` clause says them) and the addresses of the words the native
+/// frames hold as values (the frames' maps read, Fixpt's `traced`), which
+/// its collector, if it runs, keeps and moves as exact roots, the inputs
+/// with them; the object, or why it was refused (the convention's
+/// `traps-when-refused`, a primitive's failure).
+pub type LentAlloc = fn(state: usize, a: u64, b: u64, held: &[usize]) -> Result<u64, String>;
+
+/// Another runtime's `foreign` (C816): on its state, the closure called
+/// (one of its own, its code no native code's), its arguments, and the
+/// words the native frames hold as values, as [`LentAlloc`]'s; its answer,
+/// or why it failed.
+pub type LentForeign =
+    fn(state: usize, closure: u64, args: &[u64], held: &[usize]) -> Result<u64, String>;
+
+/// The routines another runtime lends: `cons`'s, `bloblet`'s, `foreign`'s.
+type Lending = (LentAlloc, LentAlloc, LentForeign);
+static LENT_ALLOC: std::sync::OnceLock<Lending> = std::sync::OnceLock::new();
+
+/// From now on, [`lend_state`] lends `cons`, `bloblet` and `foreign` as
+/// these, the other runtime's; once, the process's.
+pub fn set_lent_routines(cons: LentAlloc, bloblet: LentAlloc, foreign: LentForeign) {
+    let _ = LENT_ALLOC.set((cons, bloblet, foreign));
+}
+
+/// A lent routine's Rust (`which` 0 `cons`, 1 `bloblet`): the frames from
+/// the caller's, `caller_fp`, out to the trampoline's traced; a refusal
+/// said, and the trap word set, so that the routine goes back.
+// Called only from x86_64 Linux's trampoline.
+#[cfg_attr(
+    not(all(target_os = "linux", target_arch = "x86_64")),
+    allow(dead_code)
+)]
+extern "C" fn lent_routine(state: usize, a: u64, b: u64, caller_fp: usize, which: u64) -> u64 {
+    let Some(&(cons, bloblet, _)) = LENT_ALLOC.get() else {
+        panic!("native code: a routine lent, and none given")
+    };
+    let held = traced_slots(caller_fp, sys::get(state + state::RUST_SP) as usize);
+    let f = if which == 0 { cons } else { bloblet };
+    match f(state, a, b, &held) {
+        Ok(w) => w,
+        Err(m) => {
+            REFUSAL.with(|r| r.set(Some(m)));
+            sys::put(state + state::TRAP, BY_TRAP << 8 | PRIMITIVE_FAILED);
+            0
+        }
+    }
+}
+
 /// A state's fields put back as [`lend_state`] found them.
 pub fn restore_state(state: usize, lent: Lent) {
+    LENDING.set(LENDING.get() - 1);
     for (f, w) in lent.0 {
         sys::put(state + f, w);
     }
@@ -1265,6 +1335,31 @@ pub fn restore_state(state: usize, lent: Lent) {
 )]
 extern "C" fn foreign(state: usize, closure: u64, count: u64, caller_fp: usize) -> u64 {
     let s = |off: usize| sys::get(state + off);
+    // A state lent (kcrt's, C816; in process kc's state is this thread's
+    // own, so the lending, not the state, says whose call it is): the
+    // other runtime's own `foreign`, given the native frames' values to
+    // keep.
+    if let Some(&(_, _, lent)) = LENT_ALLOC.get()
+        && LENDING.get() > 0
+    {
+        let r = if count > 8 {
+            Err("native code: called a procedure with more than eight arguments, which kayak cannot yet".to_string())
+        } else {
+            let args: Vec<u64> = (0..count as usize)
+                .map(|i| s(state::ARGS + 8 * i))
+                .collect();
+            let held = traced_slots(caller_fp, s(state::RUST_SP) as usize);
+            lent(state, closure, &args, &held)
+        };
+        return match r {
+            Ok(w) => w,
+            Err(m) => {
+                REFUSAL.with(|r| r.set(Some(m)));
+                sys::put(state + state::TRAP, BY_TRAP << 8 | PRIMITIVE_FAILED);
+                0
+            }
+        };
+    }
     // The thread apart runs native code alone: no procedure of the host's,
     // whose Rust frames its collector does not read (K8 step 1e3).
     assert!(
@@ -1657,6 +1752,11 @@ mod sys {
         []
     }
 
+    /// Nor any other runtime's (`set_lent_routines`).
+    pub(super) fn lent() -> [(usize, usize); 0] {
+        []
+    }
+
     pub(super) fn enter(
         state: usize,
         entry: usize,
@@ -1839,6 +1939,8 @@ mod sys {
         fn kayak_jit_unlent_cons();
         fn kayak_jit_unlent_bloblet();
         fn kayak_jit_unlent_foreign();
+        fn kayak_jit_lent_cons();
+        fn kayak_jit_lent_bloblet();
     }
     const PROT_READ: i32 = 1;
     const PROT_WRITE: i32 = 2;
@@ -1975,6 +2077,16 @@ mod sys {
             (state::CONS, at(kayak_jit_unlent_cons)),
             (state::BLOBLET, at(kayak_jit_unlent_bloblet)),
             (state::FOREIGN, at(kayak_jit_unlent_foreign)),
+        ]
+    }
+
+    /// The other runtime's own `cons` and `bloblet` (`set_lent_routines`,
+    /// C816), each calling its Rust by `lent_routine`.
+    pub(super) fn lent() -> [(usize, usize); 2] {
+        let at = |f: unsafe extern "C" fn()| f as *const () as usize;
+        [
+            (state::CONS, at(kayak_jit_lent_cons)),
+            (state::BLOBLET, at(kayak_jit_lent_bloblet)),
         ]
     }
 
@@ -2145,9 +2257,36 @@ mod sys {
         "test r11, r11",
         "jnz kayak_jit_leave",
         "ret",
+        // The other runtime's `cons` and `bloblet` (C816): its Rust given
+        // the state, the two inputs, the caller's frame pointer and which.
+        ".globl kayak_jit_lent_cons",
+        ".p2align 4",
+        "kayak_jit_lent_cons:",
+        "xor r8d, r8d",
+        "jmp .Lkayak_jit_lent",
+        ".globl kayak_jit_lent_bloblet",
+        ".p2align 4",
+        "kayak_jit_lent_bloblet:",
+        "mov r8d, 1",
+        ".Lkayak_jit_lent:",
+        "push rbp",
+        "mov rbp, rsp",
+        "and rsp, -16",
+        "mov rdx, rsi",
+        "mov rsi, rdi",
+        "mov rdi, r15",
+        "mov rcx, [rbp]",
+        "call {lent}",
+        "mov rsp, rbp",
+        "pop rbp",
+        "mov r11, [r15 + 32]",
+        "test r11, r11",
+        "jnz kayak_jit_leave",
+        "ret",
         cons = sym super::cons_routine,
         bloblet = sym super::bloblet_routine,
         foreign = sym super::foreign,
+        lent = sym super::lent_routine,
     );
 }
 
@@ -2185,6 +2324,9 @@ mod sys {
         []
     }
     pub(super) fn unlent() -> [(usize, usize); 0] {
+        []
+    }
+    pub(super) fn lent() -> [(usize, usize); 0] {
         []
     }
     pub(super) fn enter(_: usize, _: usize, _: u64, _: &[u64; 8], _: usize) -> u64 {
