@@ -25674,3 +25674,39 @@ code).
 
 Gate: pre-check (all passed, 2 min 36 s); kc-parity re-blessed; nextest
 kfx-corpus 4 passed.
+
+## C815. A request to Fixpt: the runtime declares its write barrier (2026-12-12)
+
+The native convention's `barrier` clause states one mechanism, a card
+table marked after a store (`(barrier (cards state cards) (card-shift 9)
+(mark 1))`). Which barrier a heap uses is its runtime's choice, though. The
+user: "the barrier in the convention is written as if it had to be a card
+table, but that is a decision made by the runtime itself", then "tell
+Fixpt precisely what our needs are and ask them to generalize their system
+as they see fit". `docs/requests/fixpt-runtime-chosen-barrier.md`:
+
+- kc's barrier (C579, C590, C591) runs **before** the store. It gives the
+  runtime the slot's address and the new value (a precise remembered set),
+  and, while a cycle marks, the overwritten pointer (a snapshot). The fast
+  path is in line, the rest a routine that keeps every register and never
+  collects.
+- A card byte marked after the store names 64 words, not a slot, and loses
+  the old value, so no scan of cards can recover what the snapshot needs.
+  The option I had offered, cards over kc's heap turned into remembered
+  slots, would have been unsound under incremental marking, not just
+  slower. Withdrawn.
+- Asked: a declaration that can say "before the store, call this routine
+  with the slot and the value", its register contract, `convention.fx` and
+  the programs that make storing code (`allocated.fx`) following it, and
+  the supported-set comparison telling the forms apart. The shape is
+  Fixpt's to choose. Suggested: the store itself as the convention's
+  operation, with the barrier part of its lowering, so that generators
+  never compose the barrier by hand.
+
+Meanwhile kcrt lends made code no card table: the cards' base is `1 << 63`,
+not a canonical address, so a card mark faults instead of writing through
+kayak-jit's table, which covers only kayak-jit's own range (`made.rs`).
+`allocated.fx` stays unrun on kc. It is the only one of `made-code-x86_64/`
+that marks cards; `frames` and `generated` need only the routines.
+
+Gate: pre-check; nextest kfx-corpus.

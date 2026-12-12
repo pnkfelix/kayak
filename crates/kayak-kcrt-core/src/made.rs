@@ -20,7 +20,8 @@
 //!   itself (`code-always-runs`).
 //! - **The call** enters the code on kc's own state (`%r15`, laid out as
 //!   kayak-jit's), its code area's fields and routines lent for the call
-//!   (`kayak_jit::lend_state`) and given back after.
+//!   (`kayak_jit::lend_state`) and given back after; no card table, as
+//!   kc's heap's barrier is not one (C815).
 
 use std::sync::Mutex;
 
@@ -94,6 +95,10 @@ fn state_of(block: *mut u64) -> usize {
     block as usize - 688
 }
 
+/// The cards' base lent to made code: not canonical on x86_64, so any card
+/// mark through it faults.
+const NO_CARDS: u64 = 1 << 63;
+
 /// Where kc's code puts a native call's closure and arguments: the state's
 /// words for arguments past the sixth (x64.kfx's `x64-state-args`).
 const CALL_WORDS: usize = 752;
@@ -118,6 +123,12 @@ pub(crate) fn call(n: u64, block: *mut u64) -> Result<u64, String> {
     let code = word(closure.wrapping_sub(20));
     let lent = kayak_jit::lend_state(state)
         .ok_or_else(|| "native-procedure: this machine runs no native code".to_string())?;
+    // No card table (`docs/requests/fixpt-runtime-chosen-barrier.md`,
+    // C815): kc's heap remembers slots before a store, with the value
+    // overwritten while a cycle marks, which a card marked after it cannot
+    // give back. So the cards' base is no address: a card mark faults
+    // rather than writing anywhere.
+    crate::set((state + kayak_jit::state::CARDS) as u64, NO_CARDS);
     let delta = word((state + kayak_jit::state::DELTA) as u64);
     let entry = code.wrapping_add(delta) as usize;
     let r = kayak_jit::call_on(state, closure, entry, &args);

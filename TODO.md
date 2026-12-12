@@ -2910,9 +2910,11 @@ times are. In order:
        a native procedure a kc closure, field 2 its code; called on kc's
        state, the area lent. 5 programs alike.
      - B. kcrt's `cons`, `bloblet`, `poll`, `overflow`, `trap` in kc's
-       heap, cards kc's barrier's; collections under made code's frames,
-       read by their maps (kayak-jit's `traced_slots`): `frames`,
-       `generated`, `allocated`.
+       heap; collections under made code's frames, read by their maps
+       (kayak-jit's `traced_slots`): `frames`, `generated`. Not
+       `allocated`, which marks cards: waits for Fixpt to let a runtime
+       declare its barrier (`docs/requests/fixpt-runtime-chosen-barrier.md`,
+       C815); made code is lent no card table till then.
      - C. `foreign` into kc's closures (`kc_call2`'s way), kc's frames
        above native frames above kc's, each segment's roots: `linked`,
        `native/adapters`.
