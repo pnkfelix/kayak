@@ -1,0 +1,28 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"module-macro-unnamed-nested.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+""
+],
+"err": [
+"fixpt: read error: <programs>/macros/module-macro-unnamed-nested.fx:6:80: `k`, which a macro of a `module` names, where the module an expression makes is opened, within a `with` of another expression: not yet, bind the inner module to a name and open that",
+"  in the expansion of `twice` at <programs>/macros/module-macro-unnamed-nested.fx:8:28",
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

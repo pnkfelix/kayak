@@ -27,19 +27,24 @@
 ;; known (`#f`); or the names references it found reached the module by
 ;; and found it gives, values' and descriptions'.
 (define-datatype relied (rl-none) (rl-unknown) (rl-names mx-parser-types-names mx-parser-types-names))
+;; A module's macros: each name with the name the expander has the macro by,
+;; `%syntax:key:name`, which identifies it (`TODO.md` §341, 5, C).
+(define-type macro-members (listof (tupleof symbol symbol) acyclic))
 ;; What a module gives, as expansion needs it (`macros-shaper.fx`) (`macros/shapes.rs`'s
 ;; `Shape`): its values' names, each with its own shape where it is known
 ;; and a module's (or a function's that makes one), and its descriptions'
 ;; (types, effects, functions of descriptions), each with its own where it
-;; is a module type's; or a function's, its parameters' shapes and its
+;; is a module type's, and with its kind where it is known, in a list of one,
+;; written as a definition of no body (`macros-tree.fx`'s `binder-kind`;
+;; `DescKind`), a value's none; or a function's, its parameters' shapes and its
 ;; result's; or a cell's, `(ref T r)`, what it holds (never none), or a
 ;; product's, `(productof (f T) …)`, its fields' of known shapes (TODO §304,
 ;; Heist's should-work note, entry 17). A shape where it may not be known
 ;; is a list of none or one.
-(define-datatype mx-parser-types-shape (sh-module (listof (tupleof symbol (listof mx-parser-types-shape acyclic)) acyclic) (listof (tupleof symbol (listof mx-parser-types-shape acyclic)) acyclic)) (sh-fun (listof (listof mx-parser-types-shape acyclic) acyclic) (listof mx-parser-types-shape acyclic))
-  (sh-cell (listof mx-parser-types-shape acyclic)) (sh-product (listof (tupleof symbol (listof mx-parser-types-shape acyclic)) acyclic)))
+(define-datatype mx-parser-types-shape (sh-module (listof (tupleof symbol (listof mx-parser-types-shape acyclic) syns-a) acyclic) (listof (tupleof symbol (listof mx-parser-types-shape acyclic) syns-a) acyclic) macro-members)
+  (sh-fun (listof (listof mx-parser-types-shape acyclic) acyclic) (listof mx-parser-types-shape acyclic)) (sh-cell (listof mx-parser-types-shape acyclic)) (sh-product (listof (tupleof symbol (listof mx-parser-types-shape acyclic) syns-a) acyclic)))
 (define-type mx-parser-types-shapes (listof mx-parser-types-shape acyclic))
-(define-type mx-parser-types-members (listof (tupleof symbol mx-parser-types-shapes) acyclic))
+(define-type mx-parser-types-members (listof (tupleof symbol mx-parser-types-shapes syns-a) acyclic))
 ;;; ------------------------------------------------------------------ trees
 ;;; Each node ends with where it starts and ends, and which of the
 ;;; expressions there it is: 0 for the first, in the order of a walk of the
@@ -258,6 +263,43 @@
 ;; in that file's own type: `TODO.md` §235).
 (define-datatype mx-env-indexed-env (env-of (tupleof mx-env-types-levels mx-env-indexed-groups)))
 
+;;; ============================================================ macros-words.fx (whole)
+
+;; What each module a program's top-level form opens gives, by the place of
+;; its expression as the program wrote it: its values' names, where its
+;; shape is known (`macros-shapes.fx`'s `modules-given!`; `macros/shapes.rs`'s
+;; `Aligner::modules_given`, `TODO.md` §341, 5). A head a module opened
+;; around it gives is bound there, as by a binder. On (`given-on`) only
+;; while a program's top-level form is read. And its macros, each with the
+;; name the expander has it by (`TODO.md` §341, 5, C); and its descriptions',
+;; and the kinds of those whose kinds are known (`macros-tree.fx`'s
+;; `binder-kind`), each a definition of no body (`desc-alias-item`).
+(define-type mx-words-given
+  (listof (tupleof int int mx-parser-types-names (listof (tupleof symbol symbol) acyclic) mx-parser-types-names syns-a) acyclic))
+;; A module opened, by a `with`, an `extend` or an `include`, which gives a macro (`hygiene.rs`'s
+;; `Opened`): the place of its expression, and its names outermost first if it is a path, `m`,
+;; `a::b` or `(with a b)`, else none; none opened, of place -1.
+(define-type mx-words-opened (tupleof int int mx-parser-types-names))
+(define-type openeds (listof (tupleof symbol mx-words-opened) acyclic))
+;; A `module`'s macro's used where its module is opened (`hygiene.rs`'s `DefEnv::Module`'s rest):
+;; the names bound around the module, values' and descriptions', which it may not name there;
+;; whether a module opened around it may give any; the path its use came by (in its items, kind 5,
+;; the module's place); its frame's name, `-` if none, and the values it holds (C's rest, step 3);
+;; the descriptions the module shows, `(select P t)`, and those its frame holds, by their aliases.
+(define-type def-more (tupleof mx-parser-types-names mx-parser-types-names bool mx-words-opened symbol mx-parser-types-names mx-parser-types-names mx-parser-types-names))
+;; The type of `macros-nodes.fx`'s `def-env`, which a tuple's type is.
+(define-type def-env-w
+  (tupleof int symbol mx-parser-types-names (listof (tupleof symbol symbol) acyclic) symbol mx-parser-types-names mx-parser-types-names def-more))
+(define-type ixs (listof int acyclic))
+;; What is found at a place: a use of a macro, with the macros' names bound
+;; around it; or a path, naming a description if `#t`, else a value (`macros.rs`'s `Part`).
+;; A use's: and the name the expander has the macro by, a module's (in a
+;; list of one), and the macros modules opened around it give.
+;; And, of those a module opened gives, the module's expression there (`opened-around`).
+(define-datatype mx-words-part (pt-use mx-parser-types-names mx-parser-types-names (listof (tupleof symbol symbol) acyclic) openeds)
+  (pt-path bool) (pt-app))
+(define-type mx-words-uses (listof (tupleof ixs mx-words-part) acyclic))
+
 ;;; ============================================================ macros-nodes.fx (whole)
 
 ;;; ------------------------------------------------------------ macros
@@ -280,21 +322,17 @@
   ;; A trailmark of a file's a template writes: the name the importer has it by.
   (act-mark symbol))
 (define-type actions (listof (tupleof addr action) acyclic))
-;; Where a macro is defined, what its expansions' aliases are read in
-;; (`macros/hygiene.rs`'s `DefEnv`), by its kind: the top level (0); a file
-;; as its importer has it (1), its hidden global `%shared:key` and the
-;; values its module shows (its other names the standard environment's); or
-;; a module file's items, as its own macros see them (2); or a file as an
-;; importer of an instance of it has it (3), the instance's name in place of
-;; `%shared:key`, which a binder at a use is kept from capturing. Then each
-;; of the file's macros' names and the name the importer has it by; and its
-;; frame (`TODO.md` §300), its name and the values it holds, which a name it
-;; does not show reaches before the standard environment's (`'-` and none,
-;; if it has none). A type of its structure, the same in each instance of
-;; the expander's files (`macros.fx`'s `def-envs`).
-(define-type def-env
-  (tupleof int symbol mx-parser-types-names (listof (tupleof symbol symbol) acyclic) symbol mx-parser-types-names
-           mx-parser-types-names))
+;; Where a macro is defined, what its expansions' aliases are read in (`macros/hygiene.rs`'s
+;; `DefEnv`), by its kind: the top level (0); a file as its importer has it (1), its hidden global
+;; `%shared:key` and the values its module shows (its other names the standard environment's); or a
+;; module file's items, as its own macros see them (2); or a file as an importer of an instance of
+;; it has it (3), the instance's name in place of `%shared:key`, which a binder at a use is kept
+;; from capturing. Then each of the file's macros' names and the name the importer has it by; and
+;; its frame (`TODO.md` §300), its name and the values it holds, which a name it does not show
+;; reaches before the standard environment's (`'-` and none, if it has none); a `module`'s
+;; macro's (kinds 4, 5) `def-more` (`macros-words.fx`). A type of its structure, the same in each
+;; instance of the expander's files (`macros.fx`'s `def-envs`).
+(define-type def-env def-env-w)
 (define-type mx-nodes-def-envs (listof (tupleof string def-env) acyclic))
 ;; A clause: its pattern (of the operands), its template, and its actions,
 ;; by their paths in the template, the last made first; its pattern's
@@ -344,15 +382,13 @@
 (define-type earlier-state (tupleof stys syns-a))
 ;;; ------------------------------------------------------------ nodes
 
-;; What is in a node: a pair's two; nothing; a pattern variable (in a
-;; pattern, or placed in a template); a template's binder, of a
-;; description (`#t`) or a value; a name in a template referred to, in a
-;; namespace, and what it is if the template does not bind it (0 the top
-;; level's value, 1 the top level's qualified, 2 as written, 3 refused, the
-;; module a template's `(with m name)` takes from: `macros.rs`'s `Free`); a
-;; form in a template, its operands (or, an application's,
-;; itself); a description's parts, a list a template writes; a list given
-;; by ellipsis, `(p ...)`, its element, repeated; anything else.
+;; What is in a node: a pair's two; nothing; a pattern variable (in a pattern, or placed in a
+;; template); a template's binder, of a description (`#t`) or a value; a name in a template referred
+;; to, in a namespace, and what it is if the template does not bind it (0 the top level's value, 1
+;; the top level's qualified, 2 as written, 3 refused, the module a template's `(with m name)` takes
+;; from: `macros.rs`'s `Free`); a form in a template, its operands (or, an application's, itself); a
+;; description's parts, a list a template writes; a list given by ellipsis, `(p ...)`, its element,
+;; repeated; anything else.
 (define-datatype mx-nodes-kids
   (k-pair int int) (k-nil) (k-pvar symbol) (k-binder symbol bool) (k-ref symbol bool int)
   (k-form int) (k-desc (listof int acyclic)) (mx-nodes-k-seq int) (k-other))
@@ -383,32 +419,17 @@
 (define-type syntax-binder (tupleof bool symbol int int))
 ;;; ------------------------------------------------------------ a program read by its scopes
 
-;; Program form `s`, of syntax type `core`, aligned and walked, each list a
-;; macro's name heads read by its scope (`macros.rs`'s `Aligner::program`,
-;; `TODO.md` §295): an application where the program wrote its head (a
-;; template's is its macro, by hygiene), it makes no description, and a
-;; binder around it binds the name, or `bound` has it (the macros' names
-;; bound around `s`); else a use, whole if `whole` (where a form is
-;; expanded), else by its signature. Read to a fixed point: each list read
-;; otherwise than it is now, with none such around it, read anew, as what
-;; binds a head is read by the lists around it alone; so each round
-;; settles one for good, and it ends. Its root, what the walk found, and
-;; each such list's node, whether it is read an application, and its
+;; Program form `s`, of syntax type `core`, aligned and walked, each list a macro's name heads read
+;; by its scope (`macros.rs`'s `Aligner::program`, `TODO.md` §295): an application where the program
+;; wrote its head (a template's is its macro, by hygiene), it makes no description, and a binder
+;; around it binds the name, or `bound` has it (the macros' names bound around `s`); else a use,
+;; whole if `whole` (where a form is expanded), else by its signature. Read to a fixed point: each
+;; list read otherwise than it is now, with none such around it, read anew, as what binds a head is
+;; read by the lists around it alone; so each round settles one for good, and it ends. Its root,
+;; what the walk found, and each such list's node, whether it is read an application, and its
 ;; environment.
 (define-type mx-scopes-heads-read (listof (tupleof int bool mx-env-indexed-env) acyclic))
-;; The uses of macros in `s`, of type `core`, `bound` the macros' names
-;; bound around it, as the walk finds them, each whole (`program-scoped`;
-;; `Macros::uses_found`): each by its place, the indices of the items it is
-;; in, list by list from `s` (`index-path`), in the order they are written,
-;; with the macros' names bound around it that the program wrote in it.
-;; And each path, `a::b::c`, where a value or a description is named
-;; (`TODO.md` §296); none where a name is bound.
-(define-type ixs (listof int acyclic))
-;; What is found at a place: a use of a macro, with the macros' names bound
-;; around it; or a path, naming a description if `#t`, else a value
-;; (`macros.rs`'s `Part`).
-(define-datatype mx-scopes-part (pt-use mx-parser-types-names) (pt-path bool))
-(define-type mx-scopes-uses (listof (tupleof ixs mx-scopes-part) acyclic))
+(define-type mx-scopes-scope (tupleof int int (listof (tupleof symbol symbol) acyclic)))
 
 ;;; ============================================================ macros-match.fx (whole)
 
@@ -693,11 +714,8 @@
 (define-type mx-top-said (tupleof signed-opt (listof string acyclic)))
 (define-type by-states
   (listof (tupleof int macro-env load-defs mx-parser-types-names seen-keys marked phase1-state) acyclic))
-;;; ------------------------------------------------------------ expanding
-
-;; Each expansion made, the last first: its number, its macro's name, where
-;; its use is, and whether its clause was checked once (`Expansion::typed`);
-;; `syn-expansion` says which made a part.
+;; Each expansion made, the last first: its number, its macro's name, where its use is, and whether
+;; its clause was checked once (`Expansion::typed`); `syn-expansion` says which made a part.
 (define-type expansions-made (listof (tupleof int symbol int int bool) acyclic))
 ;; Each binder's fresh name, by its path and the repetitions it is in; how
 ;; many times each repeated binder was repeated, by its path and the
@@ -712,6 +730,42 @@
 ;; The binders in the scope of hole `n`, outermost first (`levels`), each a
 ;; typed `bvar`: its name and type.
 (define-type scope-vars (listof (tupleof symbol syn) acyclic))
+
+;;; ============================================================ macros-modules.fx (whole)
+
+(define-type mx-modules-pairs (listof (tupleof symbol symbol) acyclic))
+;;; ------------------------------------------------------------ a top-level module's macros
+
+;; A top-level `(define name (module item …))` whose items define macros (`TODO.md` §341, 5, C;
+;; `macros.rs`'s `module_syntax_defined`): each defined twice, `%syntax:mK.in:x` for its items, its
+;; names as written there (kind 5), and `%syntax:mK:x` for what opens the module, its values
+;; reached through `name` (kind 4). The form, each `define-syntax` made its names' `(%module-syntax
+;; name made)`, binding none; the name each has inside; and outside (none of a hidden one's): in a
+;; list of one, none if the form is no such definition.
+(define-type module-syntax (tupleof syn mx-modules-pairs mx-modules-pairs))
+(define-type found-syntax (listof (tupleof syn bool) acyclic))
+;; The macros of a module of items `mitems`, its `define-syntax`es `found`, each defined twice,
+;; `key.in:x` and `key:x`, where the module is opened its values reached through the path a use
+;; came by, or else the global `name` (kind 4, its tag `key`), the names bound around the module,
+;; `more`'s, there through its frame, a value its macros' text names, but those `at`'s first names,
+;; the macros of the modules around it, refused (`macros.rs`'s `module_macros_defined`); in its
+;; items, the module `at`'s second, in form `at`'s third, a template's use of a macro of a module
+;; around it, of `enclosing`, that one's as those items have it. The names its items have them by,
+;; those what opens it has its shown ones by, and its frame's item, in a list of one if any. The
+;; definitions that say the kinds of the descriptions bound around it, `at`'s fourth
+;; (`around-desc-defs`): of each that its macros name, its alias in the frame.
+(define-type module-at (tupleof mx-parser-types-names syn syn syns-a))
+;; The values a module's items `xs` define, those not hidden, and its
+;; descriptions, onto `out`'s (`macros.rs`'s `module_item_names`).
+;; A module's items' names (`macros.rs`'s `ItemNames`): its values, those it shows, its
+;; descriptions, those it shows, and their definitions.
+(define-type mx-modules-item-names (tupleof mx-parser-types-names mx-parser-types-names mx-parser-types-names mx-parser-types-names syns-a))
+;; The descriptions a module's frame holds, by their aliases (`macros.rs`'s `module_frame`): of
+;; those its macros `found` name, each it defines, `ns`'s, and does not show, or bound around it,
+;; `more`'s, whose definition `defs` has, with its alias's item at form `f`'s place
+;; (`desc-alias-item`), in name order; none if every macro is hidden.
+(define-type mx-modules-aliases (listof (tupleof symbol syn) acyclic))
+(define-type placed-pairs (listof (tupleof int int mx-modules-pairs syns-a) acyclic))
 
 ;;; ============================================================ macros-imports.fx (whole)
 
@@ -734,9 +788,13 @@
 ;; Of `found`, each value reference's binder, innermost first: the names
 ;; reached only past a module's names, kept (not renamed); and each
 ;; reference with its binder's node.
-(define-type pairs (listof (tupleof int int) acyclic))
+(define-type mx-walk-pairs (listof (tupleof int int) acyclic))
 ;; Each of binders `bs` with its new name, `name%k` from `k`, by its path.
 (define-type mx-walk-renames (listof (tupleof addr string) acyclic))
+;; What is written of the modules `s`'s forms open (`#:relied …`), each
+;; form's place with its keyword and value, onto `out` (`shapes.rs`'s
+;; `relied_of`).
+(define-type relieds (listof (tupleof int int syn syn) acyclic))
 
 ;;; ============================================================ macros-tree.fx (whole)
 
@@ -744,13 +802,12 @@
 
 ;;; ============================================================ macros-shaper.fx (whole)
 
-;; Members by name, for as many as the top level has (`top-vals`): a tree
-;; by each name's hash (`symbol-name-hash`, FNV-1a, so as deep as a
-;; tree of random keys), a name of the same hash as a node's but another
-;; to its right; persistent, so that each form's reading state keeps the
-;; top level's as they were (`shapes-after!`) for nothing. Added and found
-;; in the tree's depth, where a list of them was copied whole for each name
-;; added (`with-member`) and walked for each found (`member-of`).
+;; Members by name, for as many as the top level has (`top-vals`): a tree by each name's hash
+;; (`symbol-name-hash`, FNV-1a, so as deep as a tree of random keys), a name of the same hash as a
+;; node's but another to its right; persistent, so that each form's reading state keeps the top
+;; level's as they were (`shapes-after!`) for nothing. Added and found in the tree's depth, where a
+;; list of them was copied whole for each name added (`with-member`) and walked for each found
+;; (`member-of`).
 (define-datatype name-tree (nm-leaf) (nm-node int symbol mx-parser-types-shapes name-tree name-tree))
 (define-type file-shape (tupleof string mx-parser-types-shapes mx-parser-types-shapes syns-a))
 ;; What a module was asked: each name, a description's or a value's, and
@@ -758,12 +815,24 @@
 (define-type asked (tupleof (listof (tupleof symbol bool bool) acyclic) bool))
 ;;; ------------------------------------------------------------ where a value comes from
 
-;; Where binder `b`'s value comes from (`macros/shapes.rs`'s `Source`): the
-;; expression bound (0), a type declared (1), a member of the module at a
-;; node (2, its name), the `k`th parameter of the procedure type a name
-;; names (3), parameter `i` of the function given as argument `k` to the
+;; Where binder `b`'s value comes from (`macros/shapes.rs`'s `Source`): the expression bound (0), a
+;; type declared (1), a member of the module at a node (2, its name), the `k`th parameter of the
+;; procedure type a name names (3), parameter `i` of the function given as argument `k` to the
 ;; operator at a node (4); none (-1).
 (define-type source (tupleof int int int int symbol))
+
+;;; ============================================================ macros-hygiene.fx (whole)
+
+(define-type mx-hygiene-ints (listof int acyclic))
+;; Each free alias `found` reaches, by its node's path, what it is written
+;; as, onto `out`'s; and onto its binders, each binder at a use that would
+;; capture a name a module file's own macro introduces (none of `top`, the
+;; form's own definitions, which are the file's items).
+(define-type mx-hygiene-parts (listof (tupleof addr syn) acyclic))
+(define-type mx-hygiene-written-of (tupleof mx-hygiene-parts mx-hygiene-ints))
+;; Each captor, `cs`, with its fresh name, `%x~K.N`: spelled apart from a
+;; template's fresh names, which another count makes (`captor-tag`).
+(define-type captors (listof (tupleof int symbol) acyclic))
 
 ;;; ============================================================ macros-shapes.fx (whole)
 
@@ -775,13 +844,3 @@
 ;; named (`named-shapes`).
 (define-type mx-shapes-named (listof (tupleof symbol syn) acyclic))
 (define-type shapes-state (tupleof int name-tree name-tree mx-shapes-named))
-(define-type mx-shapes-ints (listof int acyclic))
-;; Each free alias `found` reaches, by its node's path, what it is written
-;; as, onto `out`'s; and onto its binders, each binder at a use that would
-;; capture a name a module file's own macro introduces (none of `top`, the
-;; form's own definitions, which are the file's items).
-(define-type mx-shapes-parts (listof (tupleof addr syn) acyclic))
-(define-type mx-shapes-written-of (tupleof mx-shapes-parts mx-shapes-ints))
-;; Each captor, `cs`, with its fresh name, `%x~K.N`: spelled apart from a
-;; template's fresh names, which another count makes (`captor-tag`).
-(define-type captors (listof (tupleof int symbol) acyclic))

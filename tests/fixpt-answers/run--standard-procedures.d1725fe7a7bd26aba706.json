@@ -1,0 +1,31 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"standard-procedures.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define c : (icell int @o) ! (alloc @o)",
+"define put : (subr (init @o) ((icell int @o) int) unit) ! pure",
+"define m : (mapping int int @m) ! (alloc @m)",
+"define bump : (subr (maxeff (alloc @m) (read @m) (write @m)) ((mapping int int @m) int (subr pure (int) int) int) unit) ! pure",
+"unit ! (maxeff (init @o) (read (globals c put)))",
+"unit ! (maxeff (alloc @m) (read (globals bump m)) (read @m) (write @m))",
+"unit ! (maxeff (alloc @m) (read (globals m)) (read @m) (write @m))",
+"(listof int acyclic) ! (maxeff (await @o) (read (globals c m)) (read @m))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

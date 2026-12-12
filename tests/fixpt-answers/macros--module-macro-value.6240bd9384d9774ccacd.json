@@ -1,0 +1,26 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--machine",
+"fx-cells-rsinterp",
+"check",
+"--reps",
+"module-macro-value.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+""
+],
+"err": [
+"fixpt: <programs>/macros/module-macro-value.fx:4:40: `twice` is defined twice in this module, as a value and as a macro",
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

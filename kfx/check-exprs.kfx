@@ -4035,6 +4035,15 @@
                                           ;; A shared load's module, made once and never written (C288;
                                           ;; Fixpt's `%shared:` globals): reading it is no effect.
                                           (if (has-prefix? m "made--load--") nil (session-effs v (list (string-append "g:" m)))))))))
+                ;; An `(else e)` where a binder around binds `else` (Fixpt's
+                ;; c4c848de, `TODO.md` §341, 2): no `else` clause, which
+                ;; Fixpt refuses, as R6RS does; refused here as there (C817).
+                ((and (or (string=? h "cond") (string=? h "case")) (not (null? (scope-bind "else" v)))
+                      (any? (lambda ((c sexp)) (tagcase c (lst (ys f l p) (and (not (null? ys)) (sym-is? (car ys) "else"))) (else other #f)))
+                            (if (string=? h "case") (cdr xs) xs)))
+                 (refuse v (if (string=? h "cond")
+                               "a `cond` must end with an `else` clause"
+                               "`else` is bound here, so this is no clause the form reads by `else`: write `#%fx::else`")))
                 ((string=? h "cond") (cond-clauses v s xs expected))
                 ((string=? h "case")
                  "On a character, an integer, a string or a boolean, the data

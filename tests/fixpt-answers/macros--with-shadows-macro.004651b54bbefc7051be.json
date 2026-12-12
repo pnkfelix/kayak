@@ -1,0 +1,25 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"with-shadows-macro.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define m : (moduleof (val clamp (subr pure (int) int))) ! pure",
+"int ! (read (globals m))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

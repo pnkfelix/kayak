@@ -1,0 +1,30 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"module-gives-macros.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define k : int ! pure",
+"define m : (moduleof (val k int) (val f (subr pure (int) int)) (val g (subr pure (int) int)) (val top (subr pure (int) int))) ! pure",
+"define twice : int ! pure",
+"define n : (moduleof (val k int) (val f (subr pure (int) int)) (val g (subr pure (int) int)) (val top (subr pure (int) int)) (val h (subr (read (globals m)) (int) int))) ! (read (globals m))",
+"define e : (moduleof (val k int) (val f (subr pure (int) int)) (val g (subr pure (int) int)) (val top (subr pure (int) int)) (val j int)) ! (read (globals m))",
+"define p : (moduleof (val k int) (val f (subr pure (int) int)) (val g (subr pure (int) int)) (val top (subr pure (int) int))) ! (read (globals m))",
+"(listof int acyclic) ! (read (globals e m n p twice))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

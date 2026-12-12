@@ -519,7 +519,11 @@
           (if (null? xs)
               (i-lit (v-nil))
               (let ((h (tagcase (car xs) (sym (n f2 p2) n) (else other ""))))
-                (if (and (not (string=? h "")) (null? (find-local h sc 0)))
+                ;; A kernel's word heading a list is its form even where a
+                ;; binder binds it (Fixpt's c4c848de, C817): an application
+                ;; of what binds it comes written `((begin f) …)` (the
+                ;; driver's, of the expander's `(%app f …)`).
+                (if (and (not (string=? h "")) (or (null? (find-local h sc 0)) (form-keyword? h)))
                     (lower-form h (cdr xs) e sc gs)
                     (i-call (lower (car xs) sc gs) (lower-all (cdr xs) sc gs))))))
         (else other (error "the engine: a datum it cannot lower")))))

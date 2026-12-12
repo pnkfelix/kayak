@@ -27,8 +27,8 @@ use super::*;
 // fixpt-source: crates/fixpt-fx26/src/compile-state.fx@4372677
 // fixpt-source: crates/fixpt-fx26/src/compile-lift.fx@3d3fb59
 // fixpt-source: crates/fixpt-fx26/src/compile-programs.fx@b7396c3
-// fixpt-source: crates/fixpt-fx26/src/parser-exps.fx@81b5063
-// fixpt-source: crates/fixpt-fx26/src/parser.fx@5a102d2
+// fixpt-source: crates/fixpt-fx26/src/parser-exps.fx@c4c848d
+// fixpt-source: crates/fixpt-fx26/src/parser.fx@c4c848d
 
 // The generator's data lives at `@g`.
 
@@ -1023,6 +1023,9 @@ pub mod made__load__1__cg {
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("socket-read")) => {
                         str_lit!("%fx26-socket-read")
                     }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("%stage-wrap")) => {
+                        str_lit!("%fx26-stage-wrap")
+                    }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("%reify-type")) => {
                         str_lit!("%fx26-reify-type")
                     }
@@ -1140,9 +1143,6 @@ pub mod made__load__1__cg {
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("socket-close")) => {
                         str_lit!("%fx26-socket-close")
-                    }
-                    case_ if kayak_rt::string_eq_p(case_, str_lit!("%stage-check")) => {
-                        str_lit!("%fx26-stage-check")
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("effect-bound")) => {
                         str_lit!("%fx26-evidence-bound")
@@ -1349,6 +1349,9 @@ pub mod made__load__1__cg {
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("string-search")) => {
                         str_lit!("%fx26-string-search")
                     }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("blobref-owner")) => {
+                        str_lit!("%suffix-ref-owner")
+                    }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("mapping-count")) => {
                         str_lit!("%fx26-eqtable-count")
                     }
@@ -1415,6 +1418,9 @@ pub mod made__load__1__cg {
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("symbol->string")) => {
                         str_lit!("symbol->string")
+                    }
+                    case_ if kayak_rt::string_eq_p(case_, str_lit!("blobref-offset")) => {
+                        str_lit!("%suffix-ref-offset")
                     }
                     case_ if kayak_rt::string_eq_p(case_, str_lit!("%mapping->file")) => {
                         str_lit!("%fx26-mapping->file")

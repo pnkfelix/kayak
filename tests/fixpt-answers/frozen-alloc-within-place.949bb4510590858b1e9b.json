@@ -1,0 +1,24 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"frozen-alloc-within-place.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"push : (poly ((p place)) (subr (alloc p) ((listof int (acyclic p))) (listof int (acyclic p)))) ! pure",
+"1 : int ! (read (globals push))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

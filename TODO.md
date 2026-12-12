@@ -3175,6 +3175,35 @@ rest, counted so (`run-fixpt-programs`, 102), and kc has none of it:
     `../…` (§54), kc's failure a panic. Fixpt's `proj_args` and
     `d_as_kind` are its Rust checker's; kayak's checker is its own.
 
+- **Since the pin moved to Fixpt c4c848d (C817)**, Fixpt's `TODO.md`
+  §341: kernel words bindable, modules giving kernel words, macros and
+  trailmarks. Carried in the engine: the expander's new steps around a form
+  (the driver's port of `parser-top.fx`: `given-for!`, `kernel-heads-written`,
+  `%app` as `((begin f) …)`, the shaper given the loaded files), a kernel
+  word heading a list its form even where bound. Not yet:
+  - **KFX's checker and parser**: a local or global named as a kernel word
+    and called (`tests/kfx-stricter/keyword-call.kfx`,
+    `race-of-a-procedure.kfx`, `spawn-monitored-of-a-procedure.kfx`); `with`
+    of a module expression (`modules/with-expression.fx`); KFX refuses them,
+    and an `else` clause under a bound `else` as Fixpt does.
+  - **The engine**: a `with` of a module that gives a kernel word heading a
+    list (`with-gives-words`, `with-kernel-word`, `with-gives-param`), a
+    top-level module's macros (`module-gives-macros`, `module-gives-marks`,
+    `%module-syntax` dropped at the driver's output), a module file's
+    items' kernel words where the file has no macros of its own
+    (`parser-top.fx`'s `words-headed`, files the engine does not own-expand).
+  - **kc's expansion of a form alone**: it is given no loaded file, so a
+    `with` of a module of no shape known whose body may read a name it gives
+    is refused as not yet (`with-gives-marks`); a macro named as a kernel
+    word too (whether an earlier macro's template writes the word needs
+    every macro; `module-macro-writes-if`). Both want kc to give a form the
+    shapes of what it loads, and the macros whose templates write a word.
+  - **An `include`'s `#:relied`** dropped at the driver's output: held to
+    the module's type as a `with`'s is (`relied-wrong`), in each place a
+    module's `include` is read.
+  - Driver debt: `drive-written` shapes a module file's items always, where
+    Fixpt's `own-expanded` shapes them only where the file opens a module.
+
 ## 66. KFX's procedures with precise global reads, so checks may cross into processes again (the user, 2026-12-02)
 
 Since Fixpt's 89c267c0 (C650) a procedure crosses into a process only if

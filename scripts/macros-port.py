@@ -114,13 +114,15 @@ PATCHES = {
         ("(define parse-tag (prompt-tag presult presult (maxeff tree-builds (write rs) spin) rp)",
          "(define parse-tag (prompt-tag presult presult (maxeff tree-builds (write rs) spin mxe) rp)"),
     ],
-    "macros-shapes.fx": [
+    "macros-hygiene.fx": [
         # A free name's alias, `(with #%toplevel n)` or `#%toplevel:n`, made
         # of the expansion of the name it writes (C593): Fixpt's are of none,
         # and kayak's checker notes its facts by a part's position, its
         # expansion's number in it (C557), so that one use's `toplevel-plain`
         # were another's where something binds the name (a list of the use's
-        # lambda's: 520, not 511, `modules/own-macros-params.fx`).
+        # lambda's: 520, not 511, `modules/own-macros-params.fx`). Moved
+        # to `macros-hygiene.fx` upstream (d38ac680); `alias-x`, as its
+        # `(4)` case binds an `x` of its own.
         ("""  (lambda (fail base d free h s)
     (let* ((ab (syn-span s)) (a (extract ab 1)) (b (extract ab 2))
            (with-of (lambda ((m string))
@@ -130,13 +132,22 @@ PATCHES = {
          """  (lambda (fail base d free h s)
     (let* ((ab (syn-span s)) (a (extract ab 1)) (b (extract ab 2))
            ;; The number alone held, not the syntax (C102).
-           (x (syn-expansion s))
+           (alias-x (syn-expansion s))
            (with-of (lambda ((m string))
-                      (list-at a b x
+                      (list-at a b alias-x
                                (list (mk-symbol "with" a b) (module-named m a b) (mk-symbol base a b))
                                nil))))"""),
-        ("""                (else (mk-symbol (string-append "#%toplevel:" base) a b))))""",
-         """                (else (atom (string->symbol (string-append "#%toplevel:" base)) a b x))))"""),
+        ("""(else (mk-symbol (string-append "#%toplevel:" base) a b))))""",
+         """(else (atom (string->symbol (string-append "#%toplevel:" base)) a b alias-x))))""", 2),
+    ],
+    "macros-modules.fx": [
+        # A module among those around itself, told by its span where Fixpt
+        # tells it by identity (C75, KFX has no `eq?` of syntax): a form
+        # within another of the same span is that form here.
+        ("(and (not (eq? (car all) m)) (within-syn? m (car all)))",
+         "(and (not (and (= (syn-start (car all)) (syn-start m)) (= (syn-end (car all)) (syn-end m))))\n                (within-syn? m (car all)))"),
+    ],
+    "macros-shapes.fx": [
         # Syntax compared by identity, a shortcut that keeps a form as it
         # was where nothing in it changed: KFX has no `eq?` (C75), and the
         # form made again of the same parts is the same syntax.

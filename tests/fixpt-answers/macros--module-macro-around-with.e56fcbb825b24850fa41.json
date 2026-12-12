@@ -1,0 +1,24 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"module-macro-around-with.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+""
+],
+"err": [
+"fixpt: read error: <programs>/macros/module-macro-around-with.fx:7:86: `c`, which a macro of a `module` names, where a `with` or `include` around the module may give it: not yet where the macro is used outside it",
+"  in the expansion of `getc` at <programs>/macros/module-macro-around-with.fx:8:9",
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

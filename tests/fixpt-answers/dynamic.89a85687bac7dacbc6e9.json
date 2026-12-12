@@ -307,21 +307,8 @@
 ""
 ],
 "by": [
-"aarch64-macos@0c2e4dd5bea8657ccdaf63ef769597cf2f6b3df0"
-]
-},
-{
-"code": 1,
-"out": [
-"! <kayak>/../kayak-refs/fixpt/scheme-bench/dynamic.fx:150:43: `eqv?`: no table compares keys of type `val`: `(subr (maxeff (alloc @heap) (read (globals array boolean boolean-con convert-tvars counter dynamic fix forall forall2 forall3 forall4 gen-element gen-id gen-tvar gen-type info list-type null number number-con pair pair-con procedure procedure-con ptype-con set-def! tvar-def type-args type-con v-null vcar vcddr vcdr vcons vector-con vint vlist1 vlist2 vlist3 vnull? vpair vpair? vproc vset-cdr!)) (read @heap) (write @heap) spin) (val) val)` is a procedure",
-"; both checkers agree",
-""
-],
-"err": [
-""
-],
-"by": [
-"x86_64-linux@81b5063822f5a97b61ea215f5087344a80a948bd"
+"aarch64-macos@0c2e4dd5bea8657ccdaf63ef769597cf2f6b3df0",
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
 ]
 }
 ]

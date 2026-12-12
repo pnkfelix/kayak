@@ -25753,3 +25753,75 @@ the native frames, past the Rust frames, with the state still lent.
 
 `frames`, `generated`, `linked` alike, in process (also `--heap 64` under
 `KAYAK_GC_VERIFY=1`) and built.
+
+## C817. The pin moved to Fixpt c4c848d: kernel words bindable, modules giving words and macros (2026-12-12)
+
+The user: "Pull Fixpt from github". 81b50638 to c4c848de, 25 commits from
+the clone's GitHub `origin`, mostly Fixpt's `TODO.md` §341: a binder of a
+kernel word's name shadows the form (`#%fx::w` the form), a top level's
+definition binds it for the forms after, `else` a binding; standard names
+once forms (`send`, `receive`, `self`, `icell-*`, `mapping-update!`,
+`session-commit!`, `blobref-owner`/`-offset`) now procedures a built-in
+module gives; a `with` of known shape binds what its module gives, kernel
+words, macros' names and trailmarks; a module's (and a module file's)
+macros members of its shape; `with` of a module expression. And 89c501f9
+takes our barrier request (C815) as their `TODO.md` §347, high priority.
+The user chose to port before committing ("Port first, one commit"),
+so that the move lands with no answer of the engine's wrong.
+
+- **Ports**: `macros-port.py` (the hygiene moved upstream to
+  `macros-hygiene.fx`: the alias patches retargeted, their expansion number
+  `alias-x` as its new `(4)` case binds an `x`; `enclosing-names` compared
+  a module with itself by `eq?` of syntax, here by span, C75);
+  `built-in.py` (`%fx26-stage-check` is `%fx26-stage-wrap`, which no
+  runtime of kayak's has); `fx26-tests.py`; gen; `lang-items --update`.
+- **The driver** (`fx26/macros-driver.kfx`), which mirrors Fixpt's
+  `parser-top.fx` by hand: shapes' new fields carried across forms
+  (`sh-module`'s macro members, a member's kind as a datum at no place);
+  the expander's `(%app f …)` written `((begin f) …)`, an application no
+  front end takes for a form; `%module-syntax` items dropped, as Fixpt's
+  parsers pass over them; and `parser-top.fx`'s new steps ported (each
+  `drive-` and Fixpt's name): the kernel's words a form writes that the
+  program defines (`top-words`), what a `with` gives read before the form
+  is expanded (`given-for!`, `probe-given!`, `module-syntax-defined!`,
+  `module-expanded`), an `include` of a file that gives macros, the
+  kernel's heads written after (`kernel-heads-written`), a module file's
+  items in order (`file-given-begun!`, `own-words`). The shaper is given
+  the loaded files now (`shapes-files!`), as Fixpt's `parse-program` gives
+  them: before, every `load-module`'s shape was unknown to it, harmless
+  till a `with`'s module had to be known. An `import-with-syntax`'s
+  `include` is returned as it is, as Fixpt's `parse-made` takes it: through
+  `drive-form` again it defined the file's macros twice
+  (`import-with-syntax/*`, which regressed on the way).
+- **A kernel's word heading a list is its form even where bound**: the
+  engine's lowering (`fx26/lower.kfx`) and kc's (`kc/l0.kfx`) called a
+  local that heads a list; now only where the head is no `form-keyword?`
+  (a subset of Fixpt's `KEYWORDS`, for which the expander writes `%app`):
+  `run/kernel-words-bound.fx`'s template `if` gave 36, Fixpt 16. And kc
+  expands a program that binds a kernel word's name though it names no
+  macro (`kc/expand.kfx`'s `binds-form-word?`): it skipped the expander
+  for such a program, so `made-code-*/leaves.fx`'s local `read` came to
+  the lowering unwritten, now a form there. A local binder's only: a
+  definition's name is a global the checker refuses, or a module's item,
+  as before.
+- **A module's `(include M #:relied …)`**, which the expander has written
+  for a while, crashed every front end of kayak's ("a list is expected",
+  the engine at the old pin too; Fixpt answers): the driver drops an
+  `include`'s or `extend`'s `#:relied` at its output. A `with`'s the
+  checker holds to the module's type; an `include`'s not yet (TODO §65).
+- **K1**: KFX accepted `(let ((else 1)) (case 3 … (else 5)))` and the
+  `cond` alike, which Fixpt now refuses: the checker refuses an `else`
+  clause under a bound `else`, in Fixpt's words. Three of `tests/kfx-
+  refused` Fixpt now accepts (`keyword-call`, `race-of-a-procedure`,
+  `spawn-monitored-of-a-procedure`): moved to `kfx-stricter`, saying why.
+- **kc's expansion of a form alone** is given no loaded file and only the
+  macros the form names, so two of the new features it cannot follow:
+  refused as not yet, not guessed (it gave `(#t #t)` for
+  `with-gives-marks`' `(#f #t)`, and ran `module-macro-writes-if`, which
+  Fixpt refuses). TODO §65. So 32 of the new programs kc expands other
+  than the engine does, and runs none of them: `kc-expanded.py`'s KNOWN,
+  `SECTION_341`.
+
+Tests: run-fixpt-programs (KFX 246 agree; the engine 245, beyond KFX 526
+agree, 507 before, the one known difference); kc-parity blessed; corpus
+blessed.

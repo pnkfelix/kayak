@@ -1,0 +1,36 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"module-macros-paths.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define l1 : int ! pure",
+"define l2 : int ! pure",
+"define l3 : int ! pure",
+"define mk : (subr pure (int) (moduleof (val k int) (val s int) (val z int) (val w (subr pure (int) int)))) ! pure",
+"define i : (moduleof (val k int) (val s int) (val z int) (val w (subr pure (int) int))) ! (read (globals mk))",
+"define j : (moduleof (val k int) (val s int) (val z int) (val w (subr pure (int) int))) ! (read (globals mk))",
+"define m : (moduleof (val k int) (val s int) (val z int) (val w (subr pure (int) int))) ! (read (globals mk))",
+"define o : (moduleof (val k int) (val s int) (val z int) (val w (subr pure (int) int)) (val y int) (val g (subr (read (globals m)) (int) int))) ! (read (globals m))",
+"define p : (moduleof (val n (moduleof (val k int) (val s int) (val z int) (val w (subr pure (int) int))))) ! (read (globals m))",
+"define q : (moduleof (val r (moduleof (val k int))) (val y int)) ! pure",
+"define u : (moduleof (val v (moduleof (val z int))) (val y int)) ! pure",
+"define m0 : (moduleof (val k int)) ! pure",
+"(listof int acyclic) ! (read (globals i j l1 l2 l3 m m0 o p q u))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

@@ -1,0 +1,27 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"compile",
+"--full-literals",
+"include-module-frame.fx"
+],
+"answers": [
+{
+"code": 101,
+"out": [
+""
+],
+"err": [
+"",
+"thread 'fixpt' (2576145) panicked at crates/fixpt-fx26/src/syn.rs:726:72:",
+"range end index 1 out of range for slice of length 0",
+"note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace",
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

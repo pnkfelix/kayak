@@ -1,0 +1,28 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"module-macro-include.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"m : (moduleof (val k int)) ! pure",
+"k : int ! (read (globals m))",
+"a : int ! (read (globals m))",
+"; `m` redefined: every use sees the new one",
+"m : (moduleof (val k int)) ! pure",
+"(22 46) : (listof int acyclic) ! (read (globals a m))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

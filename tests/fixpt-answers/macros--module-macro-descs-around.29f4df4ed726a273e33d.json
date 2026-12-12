@@ -1,0 +1,26 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"module-macro-descs-around.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define mk : (poly ((t type) (e effect)) (subr pure (t) (moduleof (val %frame:m1225263036.0 (moduleof (desc %ft:e e) (desc %ft:t t) (val v t)))))) ! pure",
+"define outer : (moduleof (val inner (moduleof (val %frame:m1146073346.0 (moduleof (desc %ft:t int)))))) ! pure",
+"(listof int acyclic) ! (read (globals mk outer))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

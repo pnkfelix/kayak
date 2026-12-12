@@ -1,0 +1,24 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"kernel-template-binders.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"binders : (subr spin (int) (listof int acyclic)) ! pure",
+"(25 100 3 7) : (listof int acyclic) ! (maxeff spin (read (globals binders)))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

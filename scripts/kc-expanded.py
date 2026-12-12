@@ -37,6 +37,10 @@ PHASE1_DIR = ("a `begin-for-syntax`'s load read from its file's directory (Fixpt
               "kayak's phase-1 host reads it from the engine's, a gap (C525, TODO §54)")
 FLOAT = ("a float in a macro's use (Fixpt 12b50915's `real` literals): the macros bridge takes none yet, KFX having no "
          "`string->f64`; both refuse, the engine as a refusal, kc as its compiler's panic (C635, TODO §65)")
+SECTION_341 = ("Fixpt's `TODO.md` §341 (the pin c4c848d, C817): a module's macros, names a `with` gives, a "
+               "macro named as a kernel's word; kc expands a form alone, given no loaded file and only the "
+               "macros it names, so it writes other or refuses, and runs none of these (kc-parity: refused, "
+               "not yet or both refused; TODO §65)")
 KNOWN = {
     "macros/leaf-kinds.fx": FLOAT,
     "macros/match-quasi.fx": FLOAT,
@@ -44,6 +48,38 @@ KNOWN = {
     "modules/colons-macro.fx": PATHED,
     "procedural/for-syntax-load.fx": PHASE1_DIR,
     "procedural/for-syntax-load-macro.fx": PHASE1_DIR,
+    "macros/kernel-word-macro-template.fx": SECTION_341,
+    "macros/kernel-word-macro.fx": SECTION_341,
+    "macros/module-macro-around-macro.fx": SECTION_341,
+    "macros/module-macro-around-with.fx": SECTION_341,
+    "macros/module-macro-around.fx": SECTION_341,
+    "macros/module-macro-conversions.fx": SECTION_341,
+    "macros/module-macro-desc-escape.fx": SECTION_341,
+    "macros/module-macro-desc-place.fx": SECTION_341,
+    "macros/module-macro-desc-shadowed.fx": SECTION_341,
+    "macros/module-macro-descs-around.fx": SECTION_341,
+    "macros/module-macro-descs.fx": SECTION_341,
+    "macros/module-macro-frame-global.fx": SECTION_341,
+    "macros/module-macro-frame.fx": SECTION_341,
+    "macros/module-macro-hidden.fx": SECTION_341,
+    "macros/module-macro-nested.fx": SECTION_341,
+    "macros/module-macro-unnamed-nested.fx": SECTION_341,
+    "macros/module-macro-unnamed.fx": SECTION_341,
+    "macros/module-macro-with-desc-unknown.fx": SECTION_341,
+    "macros/module-macro-with-desc.fx": SECTION_341,
+    "macros/module-macro-with-known.fx": SECTION_341,
+    "macros/module-macro-writes-if.fx": SECTION_341,
+    "module-files/gives-macros.fx": SECTION_341,
+    "module-files/with-gives-items.fx": SECTION_341,
+    "modules/module-gives-macros.fx": SECTION_341,
+    "modules/module-gives-marks.fx": SECTION_341,
+    "modules/module-macros-paths.fx": SECTION_341,
+    "modules/with-expression.fx": SECTION_341,
+    "modules/with-gives-macros.fx": SECTION_341,
+    "modules/with-gives-marks.fx": SECTION_341,
+    "top-include/include-gives-marks.fx": SECTION_341,
+    "top-include/include-module-frame.fx": SECTION_341,
+    "top-include/module-macro-include.fx": SECTION_341,
 }
 
 

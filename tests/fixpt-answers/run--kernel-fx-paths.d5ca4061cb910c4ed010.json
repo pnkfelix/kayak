@@ -1,0 +1,27 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"kernel-fx-paths.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define if : (subr pure (int int int) int) ! pure",
+"define twice : (subr pure (int) int) ! pure",
+"define paths : (subr (maxeff (read (globals if twice)) spin) (int) (listof int acyclic)) ! pure",
+"(pairof int (listof int acyclic) acyclic) ! (maxeff (read (globals if paths twice)) spin)",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

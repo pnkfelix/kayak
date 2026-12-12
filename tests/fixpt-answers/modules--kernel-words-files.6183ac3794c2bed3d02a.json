@@ -1,0 +1,30 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"kernel-words-files.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"words : (moduleof (val send (subr pure (int int) int)) (val twice (subr pure (int) int))) ! (read (globals %shared:<programs>/modules/../module-files/kernel-words.fx))",
+"used : (moduleof (val pick (subr pure (bool) int))) ! (read (globals %shared:<programs>/modules/../module-files/kernel-if-used.fx))",
+"if : (subr pure (int int) int) ! pure",
+"(1 2 3 5) : (listof int acyclic) ! (read (globals if used words))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

@@ -1,0 +1,26 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"kernel-words-defined.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"before : int ! pure",
+"lib : (moduleof (val send (subr pure (int int) int)) (val twice (subr pure (int) int))) ! (read (globals %shared:<programs>/modules/../module-files/kernel-words.fx))",
+"extract : (subr pure (int) int) ! pure",
+"(41 7 3) : (listof int acyclic) ! (read (globals before extract lib))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

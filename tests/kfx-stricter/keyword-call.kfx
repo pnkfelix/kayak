@@ -1,0 +1,6 @@
+"A call of a local named by a keyword, `(sum 1 2)` with `sum` bound:
+ FX-26 since Fixpt's e0887e44 (the pin c4c848d, C817) reads it as a call
+ of the local, whose binder shadows the form; KFX still reads it as its
+ sum form, and refuses it, not yet following (TODO §65)."
+(define-effect kfx (maxeff (read @globals) spin))
+(define g (subr kfx ((subr kfx (i64 i64) i64)) i64) (lambda (sum) (sum 1 2)))

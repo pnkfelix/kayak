@@ -1,0 +1,7 @@
+"A call of a procedure a program names `spawn-monitored`: FX-26 since
+ Fixpt's 1a4ca449 (the pin c4c848d, C817) calls it, as `race`'s; KFX
+ still takes it for its form (C108), here ill-formed, and refuses it,
+ not yet following (TODO §65)."
+(define-effect kfx (maxeff (read @globals) spin))
+(define spawn-monitored (subr pure (int int) int) (lambda (a b) a))
+(define main (subr (read (globals spawn-monitored)) () int) (lambda () (spawn-monitored 1 2)))

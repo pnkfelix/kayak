@@ -1,0 +1,26 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"with-shadows-macro-nested.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define m : (moduleof (val clamp (subr pure (int) int))) ! pure",
+"define n : (moduleof (val other int)) ! pure",
+"int ! (read (globals m n))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

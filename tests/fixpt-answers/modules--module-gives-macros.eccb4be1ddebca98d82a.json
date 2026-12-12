@@ -1,0 +1,33 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"module-gives-macros.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"k : int ! pure",
+"m : (moduleof (val k int) (val f (subr pure (int) int)) (val g (subr pure (int) int)) (val top (subr pure (int) int))) ! pure",
+"twice : int ! pure",
+"n : (moduleof (val k int) (val f (subr pure (int) int)) (val g (subr pure (int) int)) (val top (subr pure (int) int)) (val h (subr (read (globals m)) (int) int))) ! (read (globals m))",
+"e : (moduleof (val k int) (val f (subr pure (int) int)) (val g (subr pure (int) int)) (val top (subr pure (int) int)) (val j int)) ! (read (globals m))",
+"p : (moduleof (val k int) (val f (subr pure (int) int)) (val g (subr pure (int) int)) (val top (subr pure (int) int))) ! (read (globals m))",
+"(22 22 60 40 5 22 26 20 11 21) : (listof int acyclic) ! (read (globals e m n p twice))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

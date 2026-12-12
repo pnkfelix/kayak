@@ -1,0 +1,25 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"with-shadows-macro-nested.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"m : (moduleof (val clamp (subr pure (int) int))) ! pure",
+"n : (moduleof (val other int)) ! pure",
+"400 : int ! (read (globals m n))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

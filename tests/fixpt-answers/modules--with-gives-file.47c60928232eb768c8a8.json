@@ -1,0 +1,24 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"with-gives-file.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"m : (moduleof (val lib (moduleof (val if (subr pure (int int int) int)) (val clamp (subr pure (int) int)) (val else bool) (val twice (subr pure (int) int)))) (val r int) (val s int) (val t int)) ! (read (globals %shared:<programs>/modules/../module-files/with-gives-items.fx %shared:<programs>/modules/../module-files/with-gives-lib.fx))",
+"(101 2 6) : (listof int acyclic) ! (read (globals m))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

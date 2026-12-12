@@ -1,0 +1,39 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"module-macros-paths.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"l1 : int ! pure",
+"l2 : int ! pure",
+"l3 : int ! pure",
+"mk : (subr pure (int) (moduleof (val k int) (val s int) (val z int) (val w (subr pure (int) int)))) ! pure",
+"i : (moduleof (val k int) (val s int) (val z int) (val w (subr pure (int) int))) ! (read (globals mk))",
+"j : (moduleof (val k int) (val s int) (val z int) (val w (subr pure (int) int))) ! (read (globals mk))",
+"m : (moduleof (val k int) (val s int) (val z int) (val w (subr pure (int) int))) ! (read (globals mk))",
+"o : (moduleof (val k int) (val s int) (val z int) (val w (subr pure (int) int)) (val y int) (val g (subr (read (globals m)) (int) int))) ! (read (globals m))",
+"p : (moduleof (val n (moduleof (val k int) (val s int) (val z int) (val w (subr pure (int) int))))) ! (read (globals m))",
+"q : (moduleof (val r (moduleof (val k int))) (val y int)) ! pure",
+"u : (moduleof (val v (moduleof (val z int))) (val y int)) ! pure",
+"m0 : (moduleof (val k int)) ! pure",
+"(22 24 30 10 64 122 1 4 6 9 10 12 16 22 24 7 12 10) : (listof int acyclic) ! (read (globals i j l1 l2 l3 m m0 o p q u))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

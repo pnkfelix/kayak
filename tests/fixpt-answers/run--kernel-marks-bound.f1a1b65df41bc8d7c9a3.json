@@ -1,0 +1,24 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"kernel-marks-bound.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"marks : (subr spin (int) (listof int acyclic)) ! pure",
+"(1 4 2 5 2 5 41 12 -4) : (listof int acyclic) ! (maxeff spin (read (globals marks)))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

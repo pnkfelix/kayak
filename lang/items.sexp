@@ -557,7 +557,7 @@
 (primitive "%fx26-session-committed!" 2 2 fixpt)
 (primitive "%fx26-session-lower" 3 3 fixpt)
 (primitive "%fx26-session-commit-lower" 3 3 fixpt)
-(primitive "%fx26-stage-check" 4 4 fixpt)
+(primitive "%fx26-stage-wrap" 4 4 fixpt)
 (primitive "%fx26-session-eval-check" 5 5 fixpt)
 (primitive "%fx26-session-eval-ready" 3 3 fixpt)
 (primitive "%fx26-reify-effect" 1 1 fixpt)

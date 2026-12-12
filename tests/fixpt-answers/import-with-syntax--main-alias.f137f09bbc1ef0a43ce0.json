@@ -1,0 +1,26 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"main-alias.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define lib : (moduleof (val pick (subr pure (int) int))) ! (read (globals %shared:<programs>/import-with-syntax/alias-lib.fx))",
+"define pick : (subr pure (int) int) ! (read (globals lib))",
+"(listof int acyclic) ! (read (globals pick))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

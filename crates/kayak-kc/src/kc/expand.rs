@@ -344,16 +344,18 @@ pub mod made__load__0__expander_kc {
         kayak_rt::data::data_heap::<Relied, 0>((f0, f1,))
     }
 
+    pub type MacroMembers = List<Product_11_12<Symbol, Symbol>>;
+
     #[derive(Clone, Copy)]
     pub enum MxParserTypesShape {
-        ShModule(List<Product_11_12<Symbol, List<kayak_rt::data::DataAt<'static, MxParserTypesShape>>>>, List<Product_11_12<Symbol, List<kayak_rt::data::DataAt<'static, MxParserTypesShape>>>>),
+        ShModule(List<Product_11_12_13<Symbol, List<kayak_rt::data::DataAt<'static, MxParserTypesShape>>, SynsA>>, List<Product_11_12_13<Symbol, List<kayak_rt::data::DataAt<'static, MxParserTypesShape>>, SynsA>>, MacroMembers),
         ShFun(List<List<kayak_rt::data::DataAt<'static, MxParserTypesShape>>>, List<kayak_rt::data::DataAt<'static, MxParserTypesShape>>),
         ShCell(List<kayak_rt::data::DataAt<'static, MxParserTypesShape>>),
-        ShProduct(List<Product_11_12<Symbol, List<kayak_rt::data::DataAt<'static, MxParserTypesShape>>>>),
+        ShProduct(List<Product_11_12_13<Symbol, List<kayak_rt::data::DataAt<'static, MxParserTypesShape>>, SynsA>>),
     }
 
     impl kayak_rt::data::Variant<3> for MxParserTypesShape {
-        type Fields = (List<Product_11_12<Symbol, List<kayak_rt::data::DataAt<'static, MxParserTypesShape>>>>, List<Product_11_12<Symbol, List<kayak_rt::data::DataAt<'static, MxParserTypesShape>>>>,);
+        type Fields = (List<Product_11_12_13<Symbol, List<kayak_rt::data::DataAt<'static, MxParserTypesShape>>, SynsA>>, List<Product_11_12_13<Symbol, List<kayak_rt::data::DataAt<'static, MxParserTypesShape>>, SynsA>>, MacroMembers,);
         #[inline(always)]
         fn tag() -> &'static kayak_rt::SymObj {
             kayak_rt::tag_lit!("sh-module")
@@ -413,7 +415,7 @@ pub mod made__load__0__expander_kc {
     }
 
     impl kayak_rt::data::Variant<0> for MxParserTypesShape {
-        type Fields = (List<Product_11_12<Symbol, List<kayak_rt::data::DataAt<'static, MxParserTypesShape>>>>,);
+        type Fields = (List<Product_11_12_13<Symbol, List<kayak_rt::data::DataAt<'static, MxParserTypesShape>>, SynsA>>,);
         #[inline(always)]
         fn tag() -> &'static kayak_rt::SymObj {
             kayak_rt::tag_lit!("sh-product")
@@ -436,8 +438,8 @@ pub mod made__load__0__expander_kc {
         #[inline]
         fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
             if w.is::<3>() {
-                let (f0, f1,) = w.fields::<3>();
-                Self::ShModule(f0, f1)
+                let (f0, f1, f2,) = w.fields::<3>();
+                Self::ShModule(f0, f1, f2)
             } else if w.is::<2>() {
                 let (f0, f1,) = w.fields::<2>();
                 Self::ShFun(f0, f1)
@@ -467,8 +469,8 @@ pub mod made__load__0__expander_kc {
         }
     }
 
-    pub fn sh_module(f0: List<Product_11_12<Symbol, List<kayak_rt::data::DataAt<'static, MxParserTypesShape>>>>, f1: List<Product_11_12<Symbol, List<kayak_rt::data::DataAt<'static, MxParserTypesShape>>>>) -> kayak_rt::data::DataAt<'static, MxParserTypesShape> {
-        kayak_rt::data::data_heap::<MxParserTypesShape, 3>((f0, f1,))
+    pub fn sh_module(f0: List<Product_11_12_13<Symbol, List<kayak_rt::data::DataAt<'static, MxParserTypesShape>>, SynsA>>, f1: List<Product_11_12_13<Symbol, List<kayak_rt::data::DataAt<'static, MxParserTypesShape>>, SynsA>>, f2: MacroMembers) -> kayak_rt::data::DataAt<'static, MxParserTypesShape> {
+        kayak_rt::data::data_heap::<MxParserTypesShape, 3>((f0, f1, f2,))
     }
 
     pub fn sh_fun(f0: List<List<kayak_rt::data::DataAt<'static, MxParserTypesShape>>>, f1: List<kayak_rt::data::DataAt<'static, MxParserTypesShape>>) -> kayak_rt::data::DataAt<'static, MxParserTypesShape> {
@@ -479,13 +481,13 @@ pub mod made__load__0__expander_kc {
         kayak_rt::data::data_heap::<MxParserTypesShape, 1>((f0,))
     }
 
-    pub fn sh_product(f0: List<Product_11_12<Symbol, List<kayak_rt::data::DataAt<'static, MxParserTypesShape>>>>) -> kayak_rt::data::DataAt<'static, MxParserTypesShape> {
+    pub fn sh_product(f0: List<Product_11_12_13<Symbol, List<kayak_rt::data::DataAt<'static, MxParserTypesShape>>, SynsA>>) -> kayak_rt::data::DataAt<'static, MxParserTypesShape> {
         kayak_rt::data::data_heap::<MxParserTypesShape, 0>((f0,))
     }
 
     pub type MxParserTypesShapes = List<kayak_rt::data::DataAt<'static, MxParserTypesShape>>;
 
-    pub type MxParserTypesMembers = List<Product_11_12<Symbol, MxParserTypesShapes>>;
+    pub type MxParserTypesMembers = List<Product_11_12_13<Symbol, MxParserTypesShapes, SynsA>>;
 
     #[derive(Clone, Copy)]
     pub enum KDatum {
@@ -3419,6 +3421,129 @@ pub mod made__load__0__expander_kc {
         kayak_rt::data::data_heap::<MxEnvIndexedEnv, 0>((f0,))
     }
 
+    pub type MxWordsGiven = List<Product_11_12_13_14_15_16<Int, Int, MxParserTypesNames, List<Product_11_12<Symbol, Symbol>>, MxParserTypesNames, SynsA>>;
+
+    pub type MxWordsOpened = Product_11_12_13<Int, Int, MxParserTypesNames>;
+
+    pub type Openeds = List<Product_11_12<Symbol, MxWordsOpened>>;
+
+    pub type DefMore = Product_11_12_13_14_15_16_17_18<MxParserTypesNames, MxParserTypesNames, bool, MxWordsOpened, Symbol, MxParserTypesNames, MxParserTypesNames, MxParserTypesNames>;
+
+    pub type DefEnvW = Product_11_12_13_14_15_16_17_18<Int, Symbol, MxParserTypesNames, List<Product_11_12<Symbol, Symbol>>, Symbol, MxParserTypesNames, MxParserTypesNames, DefMore>;
+
+    pub type Ixs = List<Int>;
+
+    #[derive(Clone, Copy)]
+    pub enum MxWordsPart {
+        PtUse(MxParserTypesNames, MxParserTypesNames, List<Product_11_12<Symbol, Symbol>>, Openeds),
+        PtPath(bool),
+        PtApp(),
+    }
+
+    impl kayak_rt::data::Variant<2> for MxWordsPart {
+        type Fields = (MxParserTypesNames, MxParserTypesNames, List<Product_11_12<Symbol, Symbol>>, Openeds,);
+        #[inline(always)]
+        fn tag() -> &'static kayak_rt::SymObj {
+            kayak_rt::tag_lit!("pt-use")
+        }
+    }
+
+    #[allow(non_snake_case)]
+    impl MxWordsPart {
+        #[inline(always)]
+        pub fn __is_PtUse(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+            w.is::<2>()
+        }
+        #[inline(always)]
+        pub fn __PtUse(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<2>>::Fields {
+            w.fields::<2>()
+        }
+    }
+
+    impl kayak_rt::data::Variant<1> for MxWordsPart {
+        type Fields = (bool,);
+        #[inline(always)]
+        fn tag() -> &'static kayak_rt::SymObj {
+            kayak_rt::tag_lit!("pt-path")
+        }
+    }
+
+    #[allow(non_snake_case)]
+    impl MxWordsPart {
+        #[inline(always)]
+        pub fn __is_PtPath(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+            w.is::<1>()
+        }
+        #[inline(always)]
+        pub fn __PtPath(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<1>>::Fields {
+            w.fields::<1>()
+        }
+    }
+
+    impl kayak_rt::data::Variant<0> for MxWordsPart {
+        type Fields = ();
+        #[inline(always)]
+        fn tag() -> &'static kayak_rt::SymObj {
+            kayak_rt::tag_lit!("pt-app")
+        }
+    }
+
+    #[allow(non_snake_case)]
+    impl MxWordsPart {
+        #[inline(always)]
+        pub fn __is_PtApp(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+            w.is::<0>()
+        }
+        #[inline(always)]
+        pub fn __PtApp(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
+            w.fields::<0>()
+        }
+    }
+
+    impl kayak_rt::data::Datatype for MxWordsPart {
+        #[inline]
+        fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
+            if w.is::<2>() {
+                let (f0, f1, f2, f3,) = w.fields::<2>();
+                Self::PtUse(f0, f1, f2, f3)
+            } else if w.is::<1>() {
+                let (f0,) = w.fields::<1>();
+                Self::PtPath(f0)
+            } else if w.is::<0>() {
+                let () = w.fields::<0>();
+                Self::PtApp()
+            } else {
+                kayak_rt::data::no_variant()
+            }
+        }
+        fn reach<'a>(w: kayak_rt::data::DataAt<'a, Self>, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
+            if w.is::<2>() { return t.reach(w.obj::<2>()); }
+            if w.is::<1>() { return t.reach(w.obj::<1>()); }
+            if w.is::<0>() { return t.reach(w.obj::<0>()); }
+        }
+        fn has(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
+            if w.is::<2>() { return true; }
+            if w.is::<1>() { return true; }
+            if w.is::<0>() { return true; }
+            let _ = w;
+            false
+        }
+    }
+
+    pub fn pt_use(f0: MxParserTypesNames, f1: MxParserTypesNames, f2: List<Product_11_12<Symbol, Symbol>>, f3: Openeds) -> kayak_rt::data::DataAt<'static, MxWordsPart> {
+        kayak_rt::data::data_heap::<MxWordsPart, 2>((f0, f1, f2, f3,))
+    }
+
+    pub fn pt_path(f0: bool) -> kayak_rt::data::DataAt<'static, MxWordsPart> {
+        kayak_rt::data::data_heap::<MxWordsPart, 1>((f0,))
+    }
+
+    pub fn pt_app() -> kayak_rt::data::DataAt<'static, MxWordsPart> {
+        kayak_rt::data::data_heap::<MxWordsPart, 0>(())
+    }
+
+    pub type MxWordsUses = List<Product_11_12<Ixs, kayak_rt::data::DataAt<'static, MxWordsPart>>>;
+
     #[derive(Clone, Copy)]
     pub enum Action {
         ActRename(Addr, Int),
@@ -3680,7 +3805,7 @@ pub mod made__load__0__expander_kc {
 
     pub type Actions = List<Product_11_12<Addr, kayak_rt::data::DataAt<'static, Action>>>;
 
-    pub type DefEnv = Product_11_12_13_14_15_16_17<Int, Symbol, MxParserTypesNames, List<Product_11_12<Symbol, Symbol>>, Symbol, MxParserTypesNames, MxParserTypesNames>;
+    pub type DefEnv = DefEnvW;
 
     pub type MxNodesDefEnvs = List<Product_11_12<Str, DefEnv>>;
 
@@ -4013,88 +4138,7 @@ pub mod made__load__0__expander_kc {
 
     pub type MxScopesHeadsRead = List<Product_11_12_13<Int, bool, kayak_rt::data::DataAt<'static, MxEnvIndexedEnv>>>;
 
-    pub type Ixs = List<Int>;
-
-    #[derive(Clone, Copy)]
-    pub enum MxScopesPart {
-        PtUse(MxParserTypesNames),
-        PtPath(bool),
-    }
-
-    impl kayak_rt::data::Variant<1> for MxScopesPart {
-        type Fields = (MxParserTypesNames,);
-        #[inline(always)]
-        fn tag() -> &'static kayak_rt::SymObj {
-            kayak_rt::tag_lit!("pt-use")
-        }
-    }
-
-    #[allow(non_snake_case)]
-    impl MxScopesPart {
-        #[inline(always)]
-        pub fn __is_PtUse(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
-            w.is::<1>()
-        }
-        #[inline(always)]
-        pub fn __PtUse(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<1>>::Fields {
-            w.fields::<1>()
-        }
-    }
-
-    impl kayak_rt::data::Variant<0> for MxScopesPart {
-        type Fields = (bool,);
-        #[inline(always)]
-        fn tag() -> &'static kayak_rt::SymObj {
-            kayak_rt::tag_lit!("pt-path")
-        }
-    }
-
-    #[allow(non_snake_case)]
-    impl MxScopesPart {
-        #[inline(always)]
-        pub fn __is_PtPath(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
-            w.is::<0>()
-        }
-        #[inline(always)]
-        pub fn __PtPath(w: kayak_rt::data::DataAt<'_, Self>) -> <Self as kayak_rt::data::Variant<0>>::Fields {
-            w.fields::<0>()
-        }
-    }
-
-    impl kayak_rt::data::Datatype for MxScopesPart {
-        #[inline]
-        fn read(w: kayak_rt::data::DataAt<'_, Self>) -> Self {
-            if w.is::<1>() {
-                let (f0,) = w.fields::<1>();
-                Self::PtUse(f0)
-            } else if w.is::<0>() {
-                let (f0,) = w.fields::<0>();
-                Self::PtPath(f0)
-            } else {
-                kayak_rt::data::no_variant()
-            }
-        }
-        fn reach<'a>(w: kayak_rt::data::DataAt<'a, Self>, t: &mut kayak_rt::Tracer<'a>) where Self: 'a {
-            if w.is::<1>() { return t.reach(w.obj::<1>()); }
-            if w.is::<0>() { return t.reach(w.obj::<0>()); }
-        }
-        fn has(w: kayak_rt::data::DataAt<'_, Self>) -> bool {
-            if w.is::<1>() { return true; }
-            if w.is::<0>() { return true; }
-            let _ = w;
-            false
-        }
-    }
-
-    pub fn pt_use(f0: MxParserTypesNames) -> kayak_rt::data::DataAt<'static, MxScopesPart> {
-        kayak_rt::data::data_heap::<MxScopesPart, 1>((f0,))
-    }
-
-    pub fn pt_path(f0: bool) -> kayak_rt::data::DataAt<'static, MxScopesPart> {
-        kayak_rt::data::data_heap::<MxScopesPart, 0>((f0,))
-    }
-
-    pub type MxScopesUses = List<Product_11_12<Ixs, kayak_rt::data::DataAt<'static, MxScopesPart>>>;
+    pub type MxScopesScope = Product_11_12_13<Int, Int, List<Product_11_12<Symbol, Symbol>>>;
 
     pub type MxMatchBinds = List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, Syn>>>;
 
@@ -4992,6 +5036,20 @@ pub mod made__load__0__expander_kc {
 
     pub type ScopeVars = List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, Syn>>>;
 
+    pub type MxModulesPairs = List<Product_11_12<Symbol, Symbol>>;
+
+    pub type ModuleSyntax = Product_11_12_13<kayak_rt::data::DataAt<'static, Syn>, MxModulesPairs, MxModulesPairs>;
+
+    pub type FoundSyntax = List<Product_11_12<kayak_rt::data::DataAt<'static, Syn>, bool>>;
+
+    pub type ModuleAt = Product_11_12_13_14<MxParserTypesNames, kayak_rt::data::DataAt<'static, Syn>, kayak_rt::data::DataAt<'static, Syn>, SynsA>;
+
+    pub type MxModulesItemNames = Product_11_12_13_14_15<MxParserTypesNames, MxParserTypesNames, MxParserTypesNames, MxParserTypesNames, SynsA>;
+
+    pub type MxModulesAliases = List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, Syn>>>;
+
+    pub type PlacedPairs = List<Product_11_12_13_14<Int, Int, MxModulesPairs, SynsA>>;
+
     pub type Raw = List<Product_11_12<Int, SynsA>>;
 
     pub type MxImportsGiven = List<Product_11_12<Symbol, Symbol>>;
@@ -5000,9 +5058,11 @@ pub mod made__load__0__expander_kc {
 
     pub type FileState = Product_11_12_13<List<Product_11_12<Symbol, Symbol>>, Mades, FileLoads>;
 
-    pub type Pairs = List<Product_11_12<Int, Int>>;
+    pub type MxWalkPairs = List<Product_11_12<Int, Int>>;
 
     pub type MxWalkRenames = List<Product_11_12<Addr, Str>>;
+
+    pub type Relieds = List<Product_11_12_13_14<Int, Int, kayak_rt::data::DataAt<'static, Syn>, kayak_rt::data::DataAt<'static, Syn>>>;
 
     pub type MxTreeInts = List<Int>;
 
@@ -5091,19 +5151,19 @@ pub mod made__load__0__expander_kc {
 
     pub type Source = Product_11_12_13_14_15<Int, Int, Int, Int, Symbol>;
 
+    pub type MxHygieneInts = List<Int>;
+
+    pub type MxHygieneParts = List<Product_11_12<Addr, kayak_rt::data::DataAt<'static, Syn>>>;
+
+    pub type MxHygieneWrittenOf = Product_11_12<MxHygieneParts, MxHygieneInts>;
+
+    pub type Captors = List<Product_11_12<Int, Symbol>>;
+
     pub type Writing = Product_11_12<Addr, List<kayak_rt::data::DataAt<'static, Syn>>>;
 
     pub type MxShapesNamed = List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, Syn>>>;
 
     pub type ShapesState = Product_11_12_13_14<Int, kayak_rt::data::DataAt<'static, NameTree>, kayak_rt::data::DataAt<'static, NameTree>, MxShapesNamed>;
-
-    pub type MxShapesInts = List<Int>;
-
-    pub type MxShapesParts = List<Product_11_12<Addr, kayak_rt::data::DataAt<'static, Syn>>>;
-
-    pub type MxShapesWrittenOf = Product_11_12<MxShapesParts, MxShapesInts>;
-
-    pub type Captors = List<Product_11_12<Int, Symbol>>;
 }
 
 pub struct MadeLoad1ExpandFace<'mxp, Place_Mxp>(pub &'mxp Place_Mxp, pub &'mxp kayak_rt::state::StateObj<made__load__1__expand::MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>);
@@ -5135,7 +5195,7 @@ impl<'mxp, Place_Mxp: kayak_rt::Visit> kayak_rt::Trace for MadeLoad1ExpandFace<'
 pub mod made__load__1__expand {
     use super::*;
 
-    pub use super::made__load__0__expander_kc::{atom, mx_eager_reader_types_lst, dotted, vec, rl_none, rl_unknown, rl_names, sh_module, sh_fun, sh_cell, sh_product, datum_field, datum_blobref_field, datum_layout, datum_array, datum_fits, datum_in_heap, e_var, e_int, e_bool, e_str, e_char, e_float, e_sym, e_quote, e_unit, e_lambda, e_app, e_plambda, e_proj, e_if, e_letrec, e_let, e_begin, e_prompt, e_letregion, e_rlambda, e_the, e_convention, e_bloblet, e_product, e_extract, e_sum, e_tagcase, e_module, e_with, mx_parser_types_t_define, mx_parser_types_t_define_rec, t_define_type, t_define_effect, t_define_convention, t_define_syscall, t_define_generative, mx_parser_types_t_exp, p_ok, p_err, ring_rib, ring_at, ring_shape, atm_var, atm_rib_of, atm_lit, bind_rib, bind_cage, bind_direct, bind_earlier, bind_shape, s_expr, s_bvar, s_id, s_data, s_type, s_label, s_nil, s_leaf, s_literal, s_pair, s_import, s_export, s_mark, s_mu, s_var, s_many, s_union, s_typed, s_lambda, s_defn, s_dvar, s_kind, s_item, s_rules, lv_rib, lv_cage, lv_earlier, lv_shape, ix_leaf, ix_node, gr_names, gr_shape, env_of, act_rename, act_alias, act_module_type, act_instance_type, act_frame_type, act_standard_type, act_macro_head, act_mark, k_pair, k_nil, k_pvar, k_binder, k_ref, k_form, k_desc, mx_nodes_k_seq, k_other, pt_use, pt_path, sh_nil, sh_pair, sh_seq, sh_lit, sh_leaf, sh_union, cl_seq, cl_wild, cl_lit, cl_var, cl_nil, cl_pair, kd_ty, kd_ref, iv_rib, iv_cage, rd_at, rd_rib, dm_rib, dm_cage, nm_leaf, nm_node, Syn, SynsA, MxParserTypesNames, Relied, MxParserTypesShape, MxParserTypesShapes, MxParserTypesMembers, KDatum, KDatums, Exp, MxParserTypesTop, Presult, LoadedFile, LoadedFiles, Addr, Entries, Ring, Rings, Atm, Atms, MxTypesBind, Hole, Sty, Stys, Marked, TypedMarks, MxTypesNamed, MuScope, Assumed, MxEnvTypesLevel, MxEnvTypesLevels, Looked, Index, Group, MxEnvIndexedGroups, MxEnvIndexedEnv, Action, Actions, DefEnv, MxNodesDefEnvs, MxNodesContracts, Holes, Pinfo, Pvars, Clause, Clauses, Macro, MacroEnv, MxNodesScope, Scopes, MxNodesStrings, Rooted, EarlierState, MxNodesKids, MxNodesNode, MxNodesFound, Dparts, HeadReading, HeadReadings, SyntaxBinder, MxScopesHeadsRead, Ixs, MxScopesPart, MxScopesUses, MxMatchBinds, MxExportsExported, Nested, MxExportsPlaces, MxExportsUses, Depths, MxFactsSteps, MxFactsLabel, MxFactsLabels, Adds, Eaches, LoadDefs, MxFilesPlaces, Files, Mades, MxFilesFilter, FileMacro, MxFilesWritten, Writtens, Signed, SignedOpt, MxInferShape, MxInferInts, MxInferPart, MxInferItem, MxInferItems, Class, Classes, Vars, LitsOf, Spans, Kd, Pkinds, MxInferCx, MxInferGroups, Took, Kds, Kinds, Unsigned, Unsigneds, Rule, Rules, MakesKnown, BindsAt, Sol, Placement, Placements, MxInferPlaced, Zone, Spot, Spots, MxShownLabel, MxShownLabels, MxShownImports, Givens, Nstate, MxShownBinds, Pents, Gents, Lv, Lvs, Rd, Rds, Demand, Site, Sites, Thru, SiteRings, ByClause, NamedKds, SiteList, GotDemands, MxSolveStrings, Tags, SeenKeys, FreshSaved, MxContractsRenames, MxContractsPlaces, MxContractsNumbered, Renamings, PartVar, PlacedRenames, Anode, Anodes, NamedNs, Procedural, MxProceduralReadOne, Phase1State, ScopeSaved, Link, MxTopSaid, ByStates, ExpansionsMade, Freshes, MxTopCounts, Params, ScopeVars, Raw, MxImportsGiven, FileLoads, FileState, Pairs, MxWalkRenames, MxTreeInts, NameTree, FileShape, Asked, Source, Writing, MxShapesNamed, ShapesState, MxShapesInts, MxShapesParts, MxShapesWrittenOf, Captors};
+    pub use super::made__load__0__expander_kc::{atom, mx_eager_reader_types_lst, dotted, vec, rl_none, rl_unknown, rl_names, sh_module, sh_fun, sh_cell, sh_product, datum_field, datum_blobref_field, datum_layout, datum_array, datum_fits, datum_in_heap, e_var, e_int, e_bool, e_str, e_char, e_float, e_sym, e_quote, e_unit, e_lambda, e_app, e_plambda, e_proj, e_if, e_letrec, e_let, e_begin, e_prompt, e_letregion, e_rlambda, e_the, e_convention, e_bloblet, e_product, e_extract, e_sum, e_tagcase, e_module, e_with, mx_parser_types_t_define, mx_parser_types_t_define_rec, t_define_type, t_define_effect, t_define_convention, t_define_syscall, t_define_generative, mx_parser_types_t_exp, p_ok, p_err, ring_rib, ring_at, ring_shape, atm_var, atm_rib_of, atm_lit, bind_rib, bind_cage, bind_direct, bind_earlier, bind_shape, s_expr, s_bvar, s_id, s_data, s_type, s_label, s_nil, s_leaf, s_literal, s_pair, s_import, s_export, s_mark, s_mu, s_var, s_many, s_union, s_typed, s_lambda, s_defn, s_dvar, s_kind, s_item, s_rules, lv_rib, lv_cage, lv_earlier, lv_shape, ix_leaf, ix_node, gr_names, gr_shape, env_of, pt_use, pt_path, pt_app, act_rename, act_alias, act_module_type, act_instance_type, act_frame_type, act_standard_type, act_macro_head, act_mark, k_pair, k_nil, k_pvar, k_binder, k_ref, k_form, k_desc, mx_nodes_k_seq, k_other, sh_nil, sh_pair, sh_seq, sh_lit, sh_leaf, sh_union, cl_seq, cl_wild, cl_lit, cl_var, cl_nil, cl_pair, kd_ty, kd_ref, iv_rib, iv_cage, rd_at, rd_rib, dm_rib, dm_cage, nm_leaf, nm_node, Syn, SynsA, MxParserTypesNames, Relied, MacroMembers, MxParserTypesShape, MxParserTypesShapes, MxParserTypesMembers, KDatum, KDatums, Exp, MxParserTypesTop, Presult, LoadedFile, LoadedFiles, Addr, Entries, Ring, Rings, Atm, Atms, MxTypesBind, Hole, Sty, Stys, Marked, TypedMarks, MxTypesNamed, MuScope, Assumed, MxEnvTypesLevel, MxEnvTypesLevels, Looked, Index, Group, MxEnvIndexedGroups, MxEnvIndexedEnv, MxWordsGiven, MxWordsOpened, Openeds, DefMore, DefEnvW, Ixs, MxWordsPart, MxWordsUses, Action, Actions, DefEnv, MxNodesDefEnvs, MxNodesContracts, Holes, Pinfo, Pvars, Clause, Clauses, Macro, MacroEnv, MxNodesScope, Scopes, MxNodesStrings, Rooted, EarlierState, MxNodesKids, MxNodesNode, MxNodesFound, Dparts, HeadReading, HeadReadings, SyntaxBinder, MxScopesHeadsRead, MxScopesScope, MxMatchBinds, MxExportsExported, Nested, MxExportsPlaces, MxExportsUses, Depths, MxFactsSteps, MxFactsLabel, MxFactsLabels, Adds, Eaches, LoadDefs, MxFilesPlaces, Files, Mades, MxFilesFilter, FileMacro, MxFilesWritten, Writtens, Signed, SignedOpt, MxInferShape, MxInferInts, MxInferPart, MxInferItem, MxInferItems, Class, Classes, Vars, LitsOf, Spans, Kd, Pkinds, MxInferCx, MxInferGroups, Took, Kds, Kinds, Unsigned, Unsigneds, Rule, Rules, MakesKnown, BindsAt, Sol, Placement, Placements, MxInferPlaced, Zone, Spot, Spots, MxShownLabel, MxShownLabels, MxShownImports, Givens, Nstate, MxShownBinds, Pents, Gents, Lv, Lvs, Rd, Rds, Demand, Site, Sites, Thru, SiteRings, ByClause, NamedKds, SiteList, GotDemands, MxSolveStrings, Tags, SeenKeys, FreshSaved, MxContractsRenames, MxContractsPlaces, MxContractsNumbered, Renamings, PartVar, PlacedRenames, Anode, Anodes, NamedNs, Procedural, MxProceduralReadOne, Phase1State, ScopeSaved, Link, MxTopSaid, ByStates, ExpansionsMade, Freshes, MxTopCounts, Params, ScopeVars, MxModulesPairs, ModuleSyntax, FoundSyntax, ModuleAt, MxModulesItemNames, MxModulesAliases, PlacedPairs, Raw, MxImportsGiven, FileLoads, FileState, MxWalkPairs, MxWalkRenames, Relieds, MxTreeInts, NameTree, FileShape, Asked, Source, MxHygieneInts, MxHygieneParts, MxHygieneWrittenOf, Captors, Writing, MxShapesNamed, ShapesState};
 
     /// What made--load--1--expand makes (C274): its module's items, the place given, and its
     /// values, made as it is made (C433).
@@ -5168,6 +5228,19 @@ pub mod made__load__1__expand {
         pub kernel_literals_found: kayak_rt::state::StateSlot<RefAt<'mxp, bool>>,
         pub scope_read: kayak_rt::state::StateSlot<RefAt<'mxp, Product_11_12_13<MxTypesNamed, MxTypesNamed, MxTypesNamed>>>,
         pub env_empty: kayak_rt::state::StateSlot<kayak_rt::data::DataAt<'static, MxEnvIndexedEnv>>,
+        pub strict_marks: kayak_rt::state::StateSlot<RefAt<'mxp, bool>>,
+        pub use_bound: kayak_rt::state::StateSlot<RefAt<'mxp, MxParserTypesNames>>,
+        pub given_places: kayak_rt::state::StateSlot<RefAt<'mxp, MxWordsGiven>>,
+        pub given_on: kayak_rt::state::StateSlot<RefAt<'mxp, bool>>,
+        pub given_around: kayak_rt::state::StateSlot<RefAt<'mxp, List<Product_11_12<Symbol, Symbol>>>>,
+        pub module_macro_names: kayak_rt::state::StateSlot<RefAt<'mxp, MxParserTypesNames>>,
+        pub scoped_given: kayak_rt::state::StateSlot<RefAt<'mxp, List<Product_11_12<Addr, Symbol>>>>,
+        pub use_given: kayak_rt::state::StateSlot<RefAt<'mxp, List<Product_11_12<Symbol, Symbol>>>>,
+        pub module_internal: kayak_rt::state::StateSlot<RefAt<'mxp, List<Product_11_12<Symbol, Symbol>>>>,
+        pub opened_around: kayak_rt::state::StateSlot<RefAt<'mxp, Openeds>>,
+        pub openings: kayak_rt::state::StateSlot<RefAt<'mxp, Openeds>>,
+        pub module_scopes: kayak_rt::state::StateSlot<RefAt<'mxp, List<Product_11_12_13<Int, Int, List<Product_11_12<Symbol, Symbol>>>>>>,
+        pub module_outside: kayak_rt::state::StateSlot<RefAt<'mxp, List<Product_11_12<Symbol, Symbol>>>>,
         pub defined: kayak_rt::state::StateSlot<RefAt<'mxp, MacroEnv>>,
         pub node_exports: kayak_rt::state::StateSlot<RefAt<'mxp, Array<Rooted>>>,
         pub earlier_sig: kayak_rt::state::StateSlot<RefAt<'mxp, Stys>>,
@@ -5188,17 +5261,23 @@ pub mod made__load__1__expand {
         pub scoped_on: kayak_rt::state::StateSlot<RefAt<'mxp, bool>>,
         pub scoped_apps: kayak_rt::state::StateSlot<RefAt<'mxp, List<Addr>>>,
         pub scoped_whole: kayak_rt::state::StateSlot<RefAt<'mxp, bool>>,
+        pub scoped_words: kayak_rt::state::StateSlot<RefAt<'mxp, MxParserTypesNames>>,
+        pub top_words: kayak_rt::state::StateSlot<RefAt<'mxp, MxParserTypesNames>>,
+        pub scoped_kernel: kayak_rt::state::StateSlot<RefAt<'mxp, List<Addr>>>,
+        pub scoped_words_at: kayak_rt::state::StateSlot<RefAt<'mxp, List<Product_11_12<Addr, Symbol>>>>,
+        pub scoped_clauses: kayak_rt::state::StateSlot<RefAt<'mxp, List<Product_11_12<Addr, kayak_rt::data::DataAt<'static, Syn>>>>>,
+        pub scoped_refused: kayak_rt::state::StateSlot<RefAt<'mxp, List<Product_11_12_13<Str, Int, Int>>>>,
+        pub fits_depth: kayak_rt::state::StateSlot<Int>,
+        pub pending: kayak_rt::state::StateSlot<RefAt<'mxp, List<Product_11_12<Int, bool>>>>,
+        pub percent_found: kayak_rt::state::StateSlot<RefAt<'mxp, bool>>,
+        pub percent_names: kayak_rt::state::StateSlot<RefAt<'mxp, MxParserTypesNames>>,
         pub mx_nodes_repeated: kayak_rt::state::StateSlot<RefAt<'mxp, List<Int>>>,
         pub seq_depths: kayak_rt::state::StateSlot<RefAt<'mxp, List<Product_11_12<Int, Int>>>>,
         pub cage_seqs: kayak_rt::state::StateSlot<RefAt<'mxp, List<Int>>>,
         pub desc_roots: kayak_rt::state::StateSlot<RefAt<'mxp, List<Int>>>,
-        pub pending: kayak_rt::state::StateSlot<RefAt<'mxp, List<Product_11_12<Int, bool>>>>,
-        pub fits_depth: kayak_rt::state::StateSlot<Int>,
         pub rules_dots: kayak_rt::state::StateSlot<Str>,
         pub rules_procedural: kayak_rt::state::StateSlot<Str>,
         pub rules_escape: kayak_rt::state::StateSlot<Str>,
-        pub percent_found: kayak_rt::state::StateSlot<RefAt<'mxp, bool>>,
-        pub percent_names: kayak_rt::state::StateSlot<RefAt<'mxp, MxParserTypesNames>>,
         pub heads_on: kayak_rt::state::StateSlot<RefAt<'mxp, bool>>,
         pub heads: kayak_rt::state::StateSlot<RefAt<'mxp, List<Product_11_12_13<Int, Int, Int>>>>,
         pub syntax_read: kayak_rt::state::StateSlot<RefAt<'mxp, List<Product_11_12_13<Int, kayak_rt::data::DataAt<'static, Sty>, Int>>>>,
@@ -5274,11 +5353,21 @@ pub mod made__load__1__expand {
         pub mx_top_counts: kayak_rt::state::StateSlot<RefAt<'mxp, MxTopCounts>>,
         pub iters: kayak_rt::state::StateSlot<RefAt<'mxp, List<Int>>>,
         pub checking: kayak_rt::state::StateSlot<RefAt<'mxp, bool>>,
+        pub module_made: kayak_rt::state::StateSlot<RefAt<'mxp, SynsA>>,
         pub instances: kayak_rt::state::StateSlot<RefAt<'mxp, MxParserTypesNames>>,
-        pub standard_names: kayak_rt::state::StateSlot<RefAt<'mxp, MxParserTypesNames>>,
         pub raw_files: kayak_rt::state::StateSlot<RefAt<'mxp, Raw>>,
         pub mx_imports_imported: kayak_rt::state::StateSlot<RefAt<'mxp, MxParserTypesNames>>,
+        pub standard_names: kayak_rt::state::StateSlot<RefAt<'mxp, MxParserTypesNames>>,
+        pub none: kayak_rt::state::StateSlot<List<MxFilesFilter>>,
+        pub walk_defined: kayak_rt::state::StateSlot<RefAt<'mxp, MxParserTypesNames>>,
         pub walked_out: kayak_rt::state::StateSlot<RefAt<'mxp, Str>>,
+        pub apps_out: kayak_rt::state::StateSlot<RefAt<'mxp, List<Addr>>>,
+        pub app_heads_out: kayak_rt::state::StateSlot<RefAt<'mxp, List<Product_11_12<Int, Int>>>>,
+        pub std_out: kayak_rt::state::StateSlot<RefAt<'mxp, List<Addr>>>,
+        pub kernel_out: kayak_rt::state::StateSlot<RefAt<'mxp, List<Addr>>>,
+        pub words_at_out: kayak_rt::state::StateSlot<RefAt<'mxp, List<Product_11_12<Addr, Symbol>>>>,
+        pub clauses_out: kayak_rt::state::StateSlot<RefAt<'mxp, List<Addr>>>,
+        pub refused_out: kayak_rt::state::StateSlot<RefAt<'mxp, List<Product_11_12_13<Str, Int, Int>>>>,
         pub parents: kayak_rt::state::StateSlot<RefAt<'mxp, Array<Int>>>,
         pub lists: kayak_rt::state::StateSlot<RefAt<'mxp, Array<Int>>>,
         pub mx_tree_places: kayak_rt::state::StateSlot<RefAt<'mxp, Array<Int>>>,
@@ -5310,11 +5399,11 @@ pub mod made__load__1__expand {
         pub no_source: kayak_rt::state::StateSlot<Source>,
         pub global_vals: kayak_rt::state::StateSlot<RefAt<'mxp, kayak_rt::data::DataAt<'static, NameTree>>>,
         pub global_descs: kayak_rt::state::StateSlot<RefAt<'mxp, kayak_rt::data::DataAt<'static, NameTree>>>,
+        pub aliases_defined: kayak_rt::state::StateSlot<RefAt<'mxp, List<Product_11_12<Symbol, bool>>>>,
         pub file_out: kayak_rt::state::StateSlot<RefAt<'mxp, Product_11_12<kayak_rt::data::DataAt<'static, Syn>, MxParserTypesShapes>>>,
         pub named_shapes: kayak_rt::state::StateSlot<RefAt<'mxp, MxShapesNamed>>,
         pub sealed_out: kayak_rt::state::StateSlot<RefAt<'mxp, SynsA>>,
         pub shapes_by_state: kayak_rt::state::StateSlot<RefAt<'mxp, List<ShapesState>>>,
-        pub aliases_defined: kayak_rt::state::StateSlot<RefAt<'mxp, List<Product_11_12<Symbol, bool>>>>,
         pub drive_files: kayak_rt::state::StateSlot<RefAt<'mxp, List<Str>>>,
         pub drive_loaded: kayak_rt::state::StateSlot<RefAt<'mxp, Files>>,
         pub drive_met: kayak_rt::state::StateSlot<RefAt<'mxp, List<Product_11_12<Int, Int>>>>,
@@ -5322,6 +5411,11 @@ pub mod made__load__1__expand {
         pub drive_line: kayak_rt::state::StateSlot<RefAt<'mxp, Array<i64>>>,
         pub drive_count: kayak_rt::state::StateSlot<RefAt<'mxp, i64>>,
         pub expansion_span: kayak_rt::state::StateSlot<Int>,
+        pub drive_alone: kayak_rt::state::StateSlot<RefAt<'mxp, bool>>,
+        pub drive_shape_unknown: kayak_rt::state::StateSlot<RefAt<'mxp, bool>>,
+        pub drive_file_opens: kayak_rt::state::StateSlot<RefAt<'mxp, bool>>,
+        pub drive_in_file: kayak_rt::state::StateSlot<RefAt<'mxp, bool>>,
+        pub drive_own_words: kayak_rt::state::StateSlot<RefAt<'mxp, MxParserTypesNames>>,
         pub drive_out: kayak_rt::state::StateSlot<RefAt<'mxp, SynsA>>,
         pub drive_put: kayak_rt::state::StateSlot<RefAt<'mxp, MxParserTypesNames>>,
         pub drive_macros_before: kayak_rt::state::StateSlot<RefAt<'mxp, Int>>,
@@ -5419,6 +5513,45 @@ pub mod made__load__1__expand {
             if let Some(v) = self.env_empty.made() {
                 kayak_rt::Trace::trace(v, t);
             }
+            if let Some(v) = self.strict_marks.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.use_bound.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.given_places.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.given_on.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.given_around.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.module_macro_names.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.scoped_given.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.use_given.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.module_internal.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.opened_around.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.openings.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.module_scopes.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.module_outside.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
             if let Some(v) = self.defined.made() {
                 kayak_rt::Trace::trace(v, t);
             }
@@ -5479,6 +5612,36 @@ pub mod made__load__1__expand {
             if let Some(v) = self.scoped_whole.made() {
                 kayak_rt::Trace::trace(v, t);
             }
+            if let Some(v) = self.scoped_words.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.top_words.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.scoped_kernel.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.scoped_words_at.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.scoped_clauses.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.scoped_refused.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.fits_depth.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.pending.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.percent_found.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.percent_names.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
             if let Some(v) = self.mx_nodes_repeated.made() {
                 kayak_rt::Trace::trace(v, t);
             }
@@ -5491,12 +5654,6 @@ pub mod made__load__1__expand {
             if let Some(v) = self.desc_roots.made() {
                 kayak_rt::Trace::trace(v, t);
             }
-            if let Some(v) = self.pending.made() {
-                kayak_rt::Trace::trace(v, t);
-            }
-            if let Some(v) = self.fits_depth.made() {
-                kayak_rt::Trace::trace(v, t);
-            }
             if let Some(v) = self.rules_dots.made() {
                 kayak_rt::Trace::trace(v, t);
             }
@@ -5504,12 +5661,6 @@ pub mod made__load__1__expand {
                 kayak_rt::Trace::trace(v, t);
             }
             if let Some(v) = self.rules_escape.made() {
-                kayak_rt::Trace::trace(v, t);
-            }
-            if let Some(v) = self.percent_found.made() {
-                kayak_rt::Trace::trace(v, t);
-            }
-            if let Some(v) = self.percent_names.made() {
                 kayak_rt::Trace::trace(v, t);
             }
             if let Some(v) = self.heads_on.made() {
@@ -5737,10 +5888,10 @@ pub mod made__load__1__expand {
             if let Some(v) = self.checking.made() {
                 kayak_rt::Trace::trace(v, t);
             }
-            if let Some(v) = self.instances.made() {
+            if let Some(v) = self.module_made.made() {
                 kayak_rt::Trace::trace(v, t);
             }
-            if let Some(v) = self.standard_names.made() {
+            if let Some(v) = self.instances.made() {
                 kayak_rt::Trace::trace(v, t);
             }
             if let Some(v) = self.raw_files.made() {
@@ -5749,7 +5900,37 @@ pub mod made__load__1__expand {
             if let Some(v) = self.mx_imports_imported.made() {
                 kayak_rt::Trace::trace(v, t);
             }
+            if let Some(v) = self.standard_names.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.none.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.walk_defined.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
             if let Some(v) = self.walked_out.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.apps_out.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.app_heads_out.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.std_out.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.kernel_out.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.words_at_out.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.clauses_out.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.refused_out.made() {
                 kayak_rt::Trace::trace(v, t);
             }
             if let Some(v) = self.parents.made() {
@@ -5845,6 +6026,9 @@ pub mod made__load__1__expand {
             if let Some(v) = self.global_descs.made() {
                 kayak_rt::Trace::trace(v, t);
             }
+            if let Some(v) = self.aliases_defined.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
             if let Some(v) = self.file_out.made() {
                 kayak_rt::Trace::trace(v, t);
             }
@@ -5855,9 +6039,6 @@ pub mod made__load__1__expand {
                 kayak_rt::Trace::trace(v, t);
             }
             if let Some(v) = self.shapes_by_state.made() {
-                kayak_rt::Trace::trace(v, t);
-            }
-            if let Some(v) = self.aliases_defined.made() {
                 kayak_rt::Trace::trace(v, t);
             }
             if let Some(v) = self.drive_files.made() {
@@ -5879,6 +6060,21 @@ pub mod made__load__1__expand {
                 kayak_rt::Trace::trace(v, t);
             }
             if let Some(v) = self.expansion_span.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.drive_alone.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.drive_shape_unknown.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.drive_file_opens.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.drive_in_file.made() {
+                kayak_rt::Trace::trace(v, t);
+            }
+            if let Some(v) = self.drive_own_words.made() {
                 kayak_rt::Trace::trace(v, t);
             }
             if let Some(v) = self.drive_out.made() {
@@ -9333,14 +9529,1504 @@ pub mod made__load__1__expand {
         looked_in(mx_env_indexed_dropped(down_env(e).1, from), n, symbol_name_hash(n), d, from)
     }
 
+    #[inline]
+    pub fn addr_plus(p: Addr, step: bool) -> Addr {
+        append(p, the::<Addr>(kayak_rt::heap_cons(step, kayak_rt::nil())))
+    }
+
+    pub fn addr_falses(mut a: Addr, mut k: Int) -> Addr {
+        loop {
+            if _eq(k, int_lit(0)) {
+                return a;
+            } else {
+                (a, k) = (addr_plus(a, false), _minus(k, int_lit(1)));
+                continue;
+            }
+        }
+    }
+
+    pub fn keyword_is_p(s: kayak_rt::data::DataAt<'static, Syn>, k: Symbol) -> bool {
+        let tagcase_ = s;
+        if made__load__0__expander_kc::Syn::__is_Atom(tagcase_) {
+            let (d, a, b, x,) = made__load__0__expander_kc::Syn::__Atom(tagcase_);
+            (mx_keyword_p(d) && symbol_eq_p(mx_keyword_to_symbol(d), k))
+        } else {
+            let y = tagcase_;
+            false
+        }
+    }
+
+    pub fn kind_form_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, k: kayak_rt::data::DataAt<'static, Syn>) -> Result<bool, Unwind> {
+        let parts = proper_items(k);
+        if not(null_p(parts)) {
+            Ok((syn_symbol_p(car(parts)) && string_eq_p(syn_name(car(parts)), str_lit!("=>"))))
+        } else {
+            Ok((syn_symbol_p(k) && mx_syntax_name_in_p(syn_symbol(mxp, maker_st, k)?, kayak_rt::cons(kayak_rt::sym_lit!("region"), kayak_rt::cons(kayak_rt::sym_lit!("place"), kayak_rt::cons(kayak_rt::sym_lit!("effect"), kayak_rt::cons(kayak_rt::sym_lit!("type"), kayak_rt::cons(kayak_rt::sym_lit!("data"), kayak_rt::cons(kayak_rt::sym_lit!("sendable"), kayak_rt::cons(kayak_rt::sym_lit!("flat"), kayak_rt::cons(kayak_rt::sym_lit!("size"), kayak_rt::cons(kayak_rt::sym_lit!("conv"), kayak_rt::nil()))))))))))))
+        }
+    }
+
+    pub fn binder_is_kind_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, b: kayak_rt::data::DataAt<'static, Syn>) -> Result<bool, Unwind> {
+        let parts = proper_items(b);
+        if _eq(len(parts), int_lit(2)) {
+            Ok(kind_form_p(mxp, maker_st, nth(parts, int_lit(1)))?)
+        } else if _eq(len(parts), int_lit(3)) {
+            Ok((kind_form_p(mxp, maker_st, nth(parts, int_lit(1)))? || not((keyword_is_p(nth(parts, int_lit(2)), kayak_rt::sym_lit!("qualified")) || keyword_is_p(nth(parts, int_lit(2)), kayak_rt::sym_lit!("unqualified")) || (syn_symbol_p(nth(parts, int_lit(2))) && string_eq_p(syn_name(nth(parts, int_lit(2))), str_lit!("qualified")))))))
+        } else {
+            Ok(true)
+        }
+    }
+
+    pub fn parameters_list<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, ps: SynsA) -> Result<kayak_rt::data::DataAt<'static, Sty>, Unwind> {
+        if null_p(ps) {
+            Ok(s_nil())
+        } else {
+            Ok(s_pair(s_union(kayak_rt::cons(if binder_is_kind_p(mxp, maker_st, car(ps))? {
+                s_export(s_pair(s_dvar(), s_data()), bind_rib(kayak_rt::cons(Product_11_12(kayak_rt::cons(true, kayak_rt::nil()), int_lit(4)), kayak_rt::nil())))
+            } else {
+                s_export(s_pair(s_bvar(), s_pair(s_type(), s_data())), bind_rib(kayak_rt::cons(Product_11_12(kayak_rt::cons(true, kayak_rt::nil()), int_lit(1)), kayak_rt::nil())))
+            }, kayak_rt::nil())), parameters_list(mxp, maker_st, cdr(ps))?))
+        }
+    }
+
+    pub fn parameter_entries(ps: SynsA, k: Int) -> Entries {
+        if null_p(ps) {
+            nil::<Product_11_12<List<bool>, Int>>()
+        } else {
+            kayak_rt::heap_cons(Product_11_12(kayak_rt::heap_cons(true, addr_plus(addr_falses(nil::<bool>(), k), true)), int_lit(2)), parameter_entries(cdr(ps), _plus(k, int_lit(1))))
+        }
+    }
+
+    pub fn binder_included_p(b: kayak_rt::data::DataAt<'static, Syn>) -> bool {
+        let parts = proper_items(b);
+        (_eq(len(parts), int_lit(2)) || (_eq(len(parts), int_lit(3)) && keyword_is_p(nth(parts, int_lit(2)), kayak_rt::sym_lit!("unqualified"))))
+    }
+
+    pub fn parameter_shapes<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut ps: SynsA, mut k: Int) -> Result<Rings, Unwind> {
+        loop {
+            if null_p(ps) {
+                return Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Ring>>());
+            } else if (binder_is_kind_p(mxp, maker_st, car(ps))? || not(binder_included_p(car(ps)))) {
+                (ps, k) = (cdr(ps), _plus(k, int_lit(1)));
+                continue;
+            } else {
+                return Ok(cons(ring_shape(cons(true, addr_plus(addr_plus(addr_falses(nil::<bool>(), k), true), true))), parameter_shapes(mxp, maker_st, cdr(ps), _plus(k, int_lit(1)))?));
+            }
+        }
+    }
+
+    pub fn parameters_sig<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, bs: kayak_rt::data::DataAt<'static, Syn>) -> Result<kayak_rt::data::DataAt<'static, Sty>, Unwind> {
+        let ps = proper_items(bs);
+        Ok(s_export(s_pair(parameters_list(mxp, maker_st, ps)?, s_nil()), bind_cage(cons(ring_rib(parameter_entries(ps, int_lit(0))), parameter_shapes(mxp, maker_st, ps, int_lit(0))?))))
+    }
+
+    pub fn fx_word<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, n: Str) -> Str {
+        let k = string_length(n);
+        if (_gt(k, int_lit(6)) && string_eq_p(substring(n, int_lit(0), int_lit(6)), str_lit!("#%fx::")) && reserved_sym_p(mxp, maker_st, string_to_symbol(substring(n, int_lit(6), k)))) {
+            substring(n, int_lit(6), k)
+        } else {
+            n
+        }
+    }
+
+    pub fn kernel_word<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, s: kayak_rt::data::DataAt<'static, Syn>) -> Str {
+        let hd = car(split(s));
+        let n = if syn_symbol_p(hd) {
+            syn_name(hd)
+        } else {
+            str_lit!("")
+        };
+        if string_eq_p(fx_word(mxp, maker_st, n), n) {
+            str_lit!("")
+        } else {
+            fx_word(mxp, maker_st, n)
+        }
+    }
+
+    #[inline]
+    pub fn fx_path_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, s: kayak_rt::data::DataAt<'static, Syn>) -> bool {
+        (syn_symbol_p(s) && not(string_eq_p(fx_word(mxp, maker_st, syn_name(s)), syn_name(s))))
+    }
+
+    pub fn clause_word<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, s: kayak_rt::data::DataAt<'static, Syn>) -> SynsA {
+        let parts = split(s);
+        if null_p(parts) {
+            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+        } else if syn_symbol_p(car(parts)) {
+            kayak_rt::cons(car(parts), kayak_rt::nil())
+        } else {
+            let inner = split(car(parts));
+            if (not(null_p(inner)) && syn_symbol_p(car(inner))) {
+                kayak_rt::cons(car(inner), kayak_rt::nil())
+            } else {
+                nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+            }
+        }
+    }
+
+    #[inline]
+    pub fn std_mark(x: Symbol) -> Int {
+        if symbol_eq_p(x, kayak_rt::sym_lit!("else")) {
+            int_lit(1)
+        } else if symbol_eq_p(x, kayak_rt::sym_lit!("=>")) {
+            int_lit(2)
+        } else {
+            int_lit(0)
+        }
+    }
+
+    #[inline]
+    pub fn lit_named_p(n: Symbol, m: Int, x: Symbol) -> bool {
+        (symbol_eq_p(n, x) || (_gt(m, int_lit(0)) && _eq(m, std_mark(x))))
+    }
+
+    pub fn reads_word_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut m: kayak_rt::data::DataAt<'static, Sty>, mut w: Symbol, mut wm: Int, mut at_head: bool) -> bool {
+        loop {
+            let tagcase_ = unfold(mxp, maker_st, m);
+            if made__load__0__expander_kc::Sty::__is_SUnion(tagcase_) {
+                let (ms,) = made__load__0__expander_kc::Sty::__SUnion(tagcase_);
+                return any_reads_word_p(mxp, maker_st, ms, w, wm, at_head);
+            } else if made__load__0__expander_kc::Sty::__is_SPair(tagcase_) {
+                let (a, d,) = made__load__0__expander_kc::Sty::__SPair(tagcase_);
+                if at_head {
+                    let tagcase_ = unfold(mxp, maker_st, a);
+                    if made__load__0__expander_kc::Sty::__is_SLiteral(tagcase_) {
+                        let (n,) = made__load__0__expander_kc::Sty::__SLiteral(tagcase_);
+                        return lit_named_p(w, wm, n);
+                    } else {
+                        let y = tagcase_;
+                        return false;
+                    }
+                } else {
+                    (m, at_head) = (a, true);
+                    continue;
+                }
+            } else {
+                let y = tagcase_;
+                return false;
+            }
+        }
+    }
+
+    pub fn any_reads_word_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut ms: Stys, mut w: Symbol, mut wm: Int, mut at_head: bool) -> bool {
+        loop {
+            if not(null_p(ms)) {
+                if reads_word_p(mxp, maker_st, car(ms), w, wm, at_head) {
+                    return true;
+                } else {
+                    ms = cdr(ms);
+                    continue;
+                }
+            } else {
+                return false;
+            }
+        }
+    }
+
+    #[inline]
+    pub fn alias_mark_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, n: Symbol, m: Int) -> bool {
+        (_gt(m, int_lit(0)) && _lt(m, int_lit(3)) && not(reserved_sym_p(mxp, maker_st, n)))
+    }
+
+    pub fn alias_word<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, poly: SynsA, k: Int) -> Str {
+        if (_eq(k, int_lit(0)) && _eq(len(poly), int_lit(1)) && syn_symbol_p(car(poly)) && fx_path_p(mxp, maker_st, car(poly))) {
+            fx_word(mxp, maker_st, syn_name(car(poly)))
+        } else {
+            str_lit!("")
+        }
+    }
+
+    #[inline]
+    pub fn mark_lenient_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mode: Int) -> bool {
+        ((_eq(mode, int_lit(1)) || _eq(mode, int_lit(2))) && not(get(maker_st.strict_marks.get())))
+    }
+
+    pub fn shadowed_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, s: kayak_rt::data::DataAt<'static, Syn>) -> Result<bool, Unwind> {
+        Ok((syn_symbol_p(s) && _eq(syn_expansion(s), int_lit(0)) && _lt(syn_start(s), int_lit(1125899906842624)) && mx_syntax_name_in_p(syn_symbol(mxp, maker_st, s)?, get(maker_st.use_bound.get()))))
+    }
+
+    pub fn shadow_said_p(u: kayak_rt::data::DataAt<'static, Sty>) -> bool {
+        let tagcase_ = u;
+        if made__load__0__expander_kc::Sty::__is_SUnion(tagcase_) {
+            let (ms,) = made__load__0__expander_kc::Sty::__SUnion(tagcase_);
+            true
+        } else if made__load__0__expander_kc::Sty::__is_SMark(tagcase_) {
+            let (n, i,) = made__load__0__expander_kc::Sty::__SMark(tagcase_);
+            true
+        } else if made__load__0__expander_kc::Sty::__is_SLiteral(tagcase_) {
+            let (n,) = made__load__0__expander_kc::Sty::__SLiteral(tagcase_);
+            true
+        } else if made__load__0__expander_kc::Sty::__is_SExpr(tagcase_) {
+            true
+        } else if made__load__0__expander_kc::Sty::__is_SBvar(tagcase_) {
+            true
+        } else if made__load__0__expander_kc::Sty::__is_SId(tagcase_) {
+            true
+        } else {
+            let y = tagcase_;
+            false
+        }
+    }
+
+    #[inline]
+    pub fn module_bound_p(n: Symbol) -> bool {
+        match n {
+            case_ if kayak_rt::symbol_eq_p(case_, kayak_rt::sym_lit!("send")) || kayak_rt::symbol_eq_p(case_, kayak_rt::sym_lit!("receive")) || kayak_rt::symbol_eq_p(case_, kayak_rt::sym_lit!("self")) || kayak_rt::symbol_eq_p(case_, kayak_rt::sym_lit!("icell-get")) || kayak_rt::symbol_eq_p(case_, kayak_rt::sym_lit!("icell-put!")) || kayak_rt::symbol_eq_p(case_, kayak_rt::sym_lit!("mapping-update!")) || kayak_rt::symbol_eq_p(case_, kayak_rt::sym_lit!("session-commit!")) => {
+                true
+            }
+            _ => {
+                false
+            }
+        }
+    }
+
+    #[inline]
+    pub fn mx_words_quoting_p(items: SynsA) -> bool {
+        (not(null_p(items)) && syn_symbol_p(car(items)) && string_eq_p(syn_name(car(items)), str_lit!("quote")))
+    }
+
+    pub fn standards_in<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut s: kayak_rt::data::DataAt<'static, Syn>, mut out: MxParserTypesNames) -> Result<MxParserTypesNames, Unwind> {
+        loop {
+            let tagcase_ = s;
+            if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+                let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+                if mx_words_quoting_p(items) {
+                    return Ok(out);
+                } else {
+                    return Ok(standards_each(mxp, maker_st, items, out)?);
+                }
+            } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
+                let (items, t, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
+                if mx_words_quoting_p(items) {
+                    return Ok(out);
+                } else {
+                    (s, out) = (t, standards_each(mxp, maker_st, items, out)?);
+                    continue;
+                }
+            } else if made__load__0__expander_kc::Syn::__is_Atom(tagcase_) {
+                let (d, a, b, x,) = made__load__0__expander_kc::Syn::__Atom(tagcase_);
+                if (syn_symbol_p(s) && module_bound_p(syn_symbol(mxp, maker_st, s)?)) {
+                    return Ok(cons(syn_symbol(mxp, maker_st, s)?, out));
+                } else {
+                    return Ok(out);
+                }
+            } else {
+                let y = tagcase_;
+                return Ok(out);
+            }
+        }
+    }
+
+    pub fn standards_each<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut xs: SynsA, mut out: MxParserTypesNames) -> Result<MxParserTypesNames, Unwind> {
+        loop {
+            if null_p(xs) {
+                return Ok(out);
+            } else {
+                (xs, out) = (cdr(xs), standards_in(mxp, maker_st, car(xs), out)?);
+                continue;
+            }
+        }
+    }
+
+    pub fn with_kernel_heads_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut s: kayak_rt::data::DataAt<'static, Syn>, mut inside: bool) -> Result<bool, Unwind> {
+        loop {
+            let tagcase_ = s;
+            if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+                let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+                return Ok(heads_in_p(mxp, maker_st, items, inside)?);
+            } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
+                let (items, t, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
+                if heads_in_p(mxp, maker_st, items, inside)? {
+                    return Ok(true);
+                } else {
+                    s = t;
+                    continue;
+                }
+            } else {
+                let y = tagcase_;
+                return Ok(false);
+            }
+        }
+    }
+
+    pub fn heads_in_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, items: SynsA, inside: bool) -> Result<bool, Unwind> {
+        Ok((not(null_p(items)) && not(mx_words_quoting_p(items)) && ((inside && syn_symbol_p(car(items)) && reserved_sym_p(mxp, maker_st, syn_symbol(mxp, maker_st, car(items))?)) || with_heads_each_p(mxp, maker_st, items, inside, (syn_symbol_p(car(items)) && string_eq_p(syn_name(car(items)), str_lit!("with"))), int_lit(0))?)))
+    }
+
+    pub fn with_heads_each_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut xs: SynsA, mut inside: bool, mut with: bool, mut k: Int) -> Result<bool, Unwind> {
+        loop {
+            if not(null_p(xs)) {
+                if with_kernel_heads_p(mxp, maker_st, car(xs), (inside || (with && _gt_eq(k, int_lit(2)))))? {
+                    return Ok(true);
+                } else {
+                    (xs, k) = (cdr(xs), _plus(k, int_lit(1)));
+                    continue;
+                }
+            } else {
+                return Ok(false);
+            }
+        }
+    }
+
+    pub fn macro_by(mut n: Symbol, mut ms: List<Product_11_12<Symbol, Symbol>>) -> MxParserTypesNames {
+        loop {
+            if null_p(ms) {
+                return nil::<Symbol>();
+            } else if symbol_eq_p(n, car(ms).0) {
+                return kayak_rt::heap_cons(car(ms).1, kayak_rt::nil());
+            } else {
+                ms = cdr(ms);
+                continue;
+            }
+        }
+    }
+
+    pub fn gives_macro_in(mut s: Int, mut e: Int, mut n: Symbol, mut gs: MxWordsGiven) -> MxParserTypesNames {
+        loop {
+            if null_p(gs) {
+                return nil::<Symbol>();
+            } else if (_eq(s, car(gs).0) && _eq(e, car(gs).1)) {
+                return macro_by(n, car(gs).3);
+            } else {
+                gs = cdr(gs);
+                continue;
+            }
+        }
+    }
+
+    #[inline]
+    pub fn gives_macro_at<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, m: kayak_rt::data::DataAt<'static, Syn>, n: Symbol) -> MxParserTypesNames {
+        gives_macro_in(syn_start(m), syn_end(m), n, get(maker_st.given_places.get()))
+    }
+
+    #[inline]
+    pub fn given_macros(gs: MxWordsGiven) -> List<Product_11_12<Symbol, Symbol>> {
+        if null_p(gs) {
+            nil::<Product_11_12<Symbol, Symbol>>()
+        } else {
+            append(car(gs).3, given_macros(cdr(gs)))
+        }
+    }
+
+    pub fn given_macro_each_p(mut n: Symbol, mut gs: MxWordsGiven) -> bool {
+        loop {
+            if not(null_p(gs)) {
+                if not(null_p(macro_by(n, car(gs).3))) {
+                    return true;
+                } else {
+                    gs = cdr(gs);
+                    continue;
+                }
+            } else {
+                return false;
+            }
+        }
+    }
+
+    #[inline]
+    pub fn given_macro_name_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, n: Symbol) -> bool {
+        (mx_syntax_name_in_p(n, get(maker_st.module_macro_names.get())) || not(null_p(macro_by(n, get(maker_st.given_around.get())))) || given_macro_each_p(n, get(maker_st.given_places.get())))
+    }
+
+    pub fn given_path(mut p: Addr, mut gs: List<Product_11_12<Addr, Symbol>>) -> MxParserTypesNames {
+        loop {
+            if null_p(gs) {
+                return nil::<Symbol>();
+            } else if mx_types_addr_eq_p(p, car(gs).0) {
+                return kayak_rt::heap_cons(car(gs).1, kayak_rt::nil());
+            } else {
+                gs = cdr(gs);
+                continue;
+            }
+        }
+    }
+
+    pub fn use_named<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, s: kayak_rt::data::DataAt<'static, Syn>) -> Result<Symbol, Unwind> {
+        let by = if (_eq(syn_expansion(s), int_lit(0)) && _lt(syn_start(s), int_lit(1125899906842624))) {
+            macro_by(syn_symbol(mxp, maker_st, s)?, get(maker_st.use_given.get()))
+        } else {
+            nil::<Symbol>()
+        };
+        if null_p(by) {
+            Ok(syn_symbol(mxp, maker_st, s)?)
+        } else {
+            Ok(car(by))
+        }
+    }
+
+    #[inline]
+    pub fn opened_none() -> MxWordsOpened {
+        Product_11_12_13(int_lit(-1), int_lit(-1), the::<MxParserTypesNames>(nil::<Symbol>()))
+    }
+
+    pub fn path_names<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, s: kayak_rt::data::DataAt<'static, Syn>) -> Result<MxParserTypesNames, Unwind> {
+        let tagcase_ = s;
+        if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+            let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+            if (_eq(len(items), int_lit(3)) && syn_symbol_p(car(items)) && symbol_eq_p(syn_symbol(mxp, maker_st, car(items))?, kayak_rt::sym_lit!("with")) && syn_symbol_p(nth(items, int_lit(2)))) {
+                let p = path_names(mxp, maker_st, nth(items, int_lit(1)))?;
+                if null_p(p) {
+                    Ok(nil::<Symbol>())
+                } else {
+                    Ok(append(p, kayak_rt::cons(syn_symbol(mxp, maker_st, nth(items, int_lit(2)))?, kayak_rt::nil())))
+                }
+            } else {
+                Ok(nil::<Symbol>())
+            }
+        } else {
+            let y = tagcase_;
+            if syn_symbol_p(s) {
+                Ok(kayak_rt::cons(syn_symbol(mxp, maker_st, s)?, kayak_rt::nil()))
+            } else {
+                Ok(the::<MxParserTypesNames>(nil::<Symbol>()))
+            }
+        }
+    }
+
+    #[inline]
+    pub fn opened_of<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, s: kayak_rt::data::DataAt<'static, Syn>) -> Result<MxWordsOpened, Unwind> {
+        Ok(Product_11_12_13(syn_start(s), syn_end(s), path_names(mxp, maker_st, s)?))
+    }
+
+    pub fn opened_by(mut n: Symbol, mut os: Openeds) -> List<MxWordsOpened> {
+        loop {
+            if null_p(os) {
+                return nil::<Product_11_12_13<Int, Int, List<Symbol>>>();
+            } else if symbol_eq_p(n, car(os).0) {
+                return kayak_rt::heap_cons(car(os).1, kayak_rt::nil());
+            } else {
+                os = cdr(os);
+                continue;
+            }
+        }
+    }
+
+    pub fn opening_pushed_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, tag: MxParserTypesNames, op: List<MxWordsOpened>) -> () {
+        if (null_p(tag) || null_p(op)) {
+            ()
+        } else {
+            set(maker_st.openings.get(), cons(Product_11_12(car(tag), car(op)), get(maker_st.openings.get())))
+        }
+    }
+
+    pub fn outside_of(i: Symbol) -> Symbol {
+        let n = symbol_to_string(i);
+        let k = if (_gt(string_length(n), int_lit(9)) && string_eq_p(substring(n, int_lit(0), int_lit(9)), str_lit!("%syntax:m"))) {
+            string_search(n, str_lit!(":"), int_lit(9))
+        } else {
+            int_lit(-1)
+        };
+        if (_gt(k, int_lit(12)) && string_eq_p(substring(n, _minus(k, int_lit(3)), k), str_lit!(".in"))) {
+            string_to_symbol(string_append(substring(n, int_lit(0), _minus(k, int_lit(3))), substring(n, k, string_length(n))))
+        } else {
+            i
+        }
+    }
+
+    pub fn def_more_none() -> DefMore {
+        Product_11_12_13_14_15_16_17_18(the::<MxParserTypesNames>(nil::<Symbol>()), the::<MxParserTypesNames>(nil::<Symbol>()), false, opened_none(), kayak_rt::sym_lit!("-"), the::<MxParserTypesNames>(nil::<Symbol>()), the::<MxParserTypesNames>(nil::<Symbol>()), the::<MxParserTypesNames>(nil::<Symbol>()))
+    }
+
+    pub fn opened_filled<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, h: DefEnvW) -> DefEnvW {
+        if not(_eq(h.0, int_lit(4))) {
+            h
+        } else {
+            let (m, o) = (h.7, opened_by(h.4, get(maker_st.openings.get())));
+            Product_11_12_13_14_15_16_17_18(int_lit(4), h.1, h.2, h.3, h.4, h.5, h.6, Product_11_12_13_14_15_16_17_18(m.0, m.1, m.2, if null_p(o) {
+                opened_none()
+            } else {
+                car(o)
+            }, m.4, m.5, m.6, m.7))
+        }
+    }
+
+    pub fn scopes_in(mut a: Int, mut b: Int, mut qs: List<Product_11_12_13<Int, Int, List<Product_11_12<Symbol, Symbol>>>>) -> List<Product_11_12_13<Int, Int, List<Product_11_12<Symbol, Symbol>>>> {
+        loop {
+            if null_p(qs) {
+                return nil::<Product_11_12_13<Int, Int, List<Product_11_12<Symbol, Symbol>>>>();
+            } else if {
+                let q = car(qs);
+                (_lt_eq(q.0, a) && _lt_eq(b, q.1) && not((_eq(a, q.0) && _eq(b, q.1))))
+            } {
+                return kayak_rt::heap_cons(car(qs), scopes_in(a, b, cdr(qs)));
+            } else {
+                qs = cdr(qs);
+                continue;
+            }
+        }
+    }
+
+    pub fn scope_placed(q: Product_11_12_13<Int, Int, List<Product_11_12<Symbol, Symbol>>>, out: List<Product_11_12_13<Int, Int, List<Product_11_12<Symbol, Symbol>>>>) -> List<Product_11_12_13<Int, Int, List<Product_11_12<Symbol, Symbol>>>> {
+        if (null_p(out) || _gt(q.0, car(out).0)) {
+            kayak_rt::heap_cons(q, out)
+        } else {
+            kayak_rt::heap_cons(car(out), scope_placed(q, cdr(out)))
+        }
+    }
+
+    pub fn scopes_sorted(mut qs: List<Product_11_12_13<Int, Int, List<Product_11_12<Symbol, Symbol>>>>, mut out: List<Product_11_12_13<Int, Int, List<Product_11_12<Symbol, Symbol>>>>) -> List<Product_11_12_13<Int, Int, List<Product_11_12<Symbol, Symbol>>>> {
+        loop {
+            if null_p(qs) {
+                return out;
+            } else {
+                (qs, out) = (cdr(qs), scope_placed(car(qs), out));
+                continue;
+            }
+        }
+    }
+
+    pub fn scopes_around<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, s: kayak_rt::data::DataAt<'static, Syn>) -> List<Product_11_12_13<Int, Int, List<Product_11_12<Symbol, Symbol>>>> {
+        if (_eq(syn_expansion(s), int_lit(0)) && _lt(syn_start(s), int_lit(1125899906842624))) {
+            scopes_sorted(scopes_in(syn_start(s), syn_end(s), get(maker_st.module_scopes.get())), nil::<Product_11_12_13<Int, Int, List<Product_11_12<Symbol, Symbol>>>>())
+        } else {
+            nil::<Product_11_12_13<Int, Int, List<Product_11_12<Symbol, Symbol>>>>()
+        }
+    }
+
+    pub fn named_has_p(mut n: Symbol, mut ts: MxTypesNamed) -> bool {
+        loop {
+            if not(null_p(ts)) {
+                if symbol_eq_p(n, car(ts).0) {
+                    return true;
+                } else {
+                    ts = cdr(ts);
+                    continue;
+                }
+            } else {
+                return false;
+            }
+        }
+    }
+
+    pub fn kernel_head_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, h: kayak_rt::data::DataAt<'static, Syn>, made: Int) -> Result<bool, Unwind> {
+        Ok((syn_symbol_p(h) && _eq(syn_expansion(h), made) && reserved_sym_p(mxp, maker_st, syn_symbol(mxp, maker_st, h)?) && (named_has_p(syn_symbol(mxp, maker_st, h)?, kernel_sigs(mxp, maker_st, mx_fail)?) || named_has_p(syn_symbol(mxp, maker_st, h)?, kernel_definitions(mxp, maker_st, mx_fail)?) || named_has_p(syn_symbol(mxp, maker_st, h)?, scope_sigs(mxp, maker_st, mx_fail)?) || named_has_p(syn_symbol(mxp, maker_st, h)?, scope_definitions(mxp, maker_st, mx_fail)?))))
+    }
+
+    pub fn kernel_heads_fixed<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, s: kayak_rt::data::DataAt<'static, Syn>, made: Int, mx_types_named: MxParserTypesNames) -> Result<kayak_rt::data::DataAt<'static, Syn>, Unwind> {
+        let tagcase_ = s;
+        if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+            let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+            if (not(null_p(items)) && syn_symbol_p(car(items)) && (symbol_eq_p(syn_symbol(mxp, maker_st, car(items))?, kayak_rt::sym_lit!("quote")) || symbol_eq_p(syn_symbol(mxp, maker_st, car(items))?, kayak_rt::sym_lit!("quasiquote")))) {
+                Ok(s)
+            } else {
+                let xs = heads_fixed_each(mxp, maker_st, mx_fail, items, made, mx_types_named)?;
+                Ok(mx_eager_reader_types_lst(if (kernel_head_p(mxp, maker_st, mx_fail, car(xs), made)? && mx_syntax_name_in_p(syn_symbol(mxp, maker_st, car(xs))?, mx_types_named)) {
+                    cons(atom(kayak_rt::value::ToValue::to_value(string_to_symbol(string_append(str_lit!("#%fx::"), syn_name(car(xs))))), syn_start(car(xs)), syn_end(car(xs)), made), cdr(xs))
+                } else {
+                    xs
+                }, kayak_rt::value::list(syn_datums(xs)), a, b, x))
+            }
+        } else {
+            let y = tagcase_;
+            Ok(s)
+        }
+    }
+
+    pub fn heads_fixed_each<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, xs: SynsA, made: Int, mx_types_named: MxParserTypesNames) -> Result<SynsA, Unwind> {
+        if null_p(xs) {
+            Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
+        } else {
+            Ok(cons(kernel_heads_fixed(mxp, maker_st, mx_fail, car(xs), made, mx_types_named)?, heads_fixed_each(mxp, maker_st, mx_fail, cdr(xs), made, mx_types_named)?))
+        }
+    }
+
+    pub fn given_of_in(mut s: Int, mut e: Int, mut gs: MxWordsGiven) -> MxWordsGiven {
+        loop {
+            if null_p(gs) {
+                return nil::<Product_11_12_13_14_15_16<Int, Int, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, List<Symbol>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>();
+            } else if (_eq(s, car(gs).0) && _eq(e, car(gs).1)) {
+                return kayak_rt::heap_cons(car(gs), kayak_rt::nil());
+            } else {
+                gs = cdr(gs);
+                continue;
+            }
+        }
+    }
+
+    #[inline]
+    pub fn given_of<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, m: kayak_rt::data::DataAt<'static, Syn>) -> MxWordsGiven {
+        given_of_in(syn_start(m), syn_end(m), get(maker_st.given_places.get()))
+    }
+
+    #[inline]
+    pub fn known_at_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, m: kayak_rt::data::DataAt<'static, Syn>) -> bool {
+        not(null_p(given_of(mxp, maker_st, m)))
+    }
+
+    pub fn gives_in_p(mut s: Int, mut e: Int, mut n: Symbol, mut gs: MxWordsGiven) -> bool {
+        loop {
+            if null_p(gs) {
+                return false;
+            } else if (_eq(s, car(gs).0) && _eq(e, car(gs).1)) {
+                return mx_syntax_name_in_p(n, car(gs).2);
+            } else {
+                gs = cdr(gs);
+                continue;
+            }
+        }
+    }
+
+    #[inline]
+    pub fn gives_at_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, m: kayak_rt::data::DataAt<'static, Syn>, n: Symbol) -> bool {
+        gives_in_p(syn_start(m), syn_end(m), n, get(maker_st.given_places.get()))
+    }
+
+    pub fn with_kernel_words<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, s: kayak_rt::data::DataAt<'static, Syn>, inside: bool, out: MxParserTypesNames) -> Result<MxParserTypesNames, Unwind> {
+        let tagcase_ = s;
+        if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+            let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+            Ok(kernel_words_in(mxp, maker_st, items, inside, out)?)
+        } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
+            let (items, t, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
+            Ok(kernel_words_in(mxp, maker_st, items, inside, with_kernel_words(mxp, maker_st, t, inside, out)?)?)
+        } else {
+            let y = tagcase_;
+            Ok(out)
+        }
+    }
+
+    pub fn kernel_words_in<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, items: SynsA, inside: bool, out: MxParserTypesNames) -> Result<MxParserTypesNames, Unwind> {
+        if (null_p(items) || mx_words_quoting_p(items)) {
+            Ok(out)
+        } else {
+            let h = car(items);
+            Ok(with_words_each(mxp, maker_st, items, inside, (syn_symbol_p(h) && (string_eq_p(syn_name(h), str_lit!("with")) || string_eq_p(syn_name(h), str_lit!("extend")) || string_eq_p(syn_name(h), str_lit!("include")))), int_lit(0), if (inside && syn_symbol_p(h) && reserved_sym_p(mxp, maker_st, syn_symbol(mxp, maker_st, h)?) && not(mx_syntax_name_in_p(syn_symbol(mxp, maker_st, h)?, out))) {
+                cons(syn_symbol(mxp, maker_st, h)?, out)
+            } else {
+                out
+            })?)
+        }
+    }
+
+    pub fn with_words_each<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut xs: SynsA, mut inside: bool, mut opens: bool, mut k: Int, mut out: MxParserTypesNames) -> Result<MxParserTypesNames, Unwind> {
+        loop {
+            if null_p(xs) {
+                return Ok(out);
+            } else {
+                (xs, k, out) = (cdr(xs), _plus(k, int_lit(1)), with_kernel_words(mxp, maker_st, car(xs), (inside || (opens && _gt_eq(k, int_lit(2)))), out)?);
+                continue;
+            }
+        }
+    }
+
+    #[inline]
+    pub fn with_words_on<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, s: kayak_rt::data::DataAt<'static, Syn>, out: MxParserTypesNames) -> Result<MxParserTypesNames, Unwind> {
+        if get(maker_st.given_on.get()) {
+            Ok(with_kernel_words(mxp, maker_st, s, false, out)?)
+        } else {
+            Ok(out)
+        }
+    }
+
+    pub fn opener_in_p(mut xs: SynsA) -> bool {
+        loop {
+            if not(null_p(xs)) {
+                if opener_p(car(xs)) {
+                    return true;
+                } else {
+                    xs = cdr(xs);
+                    continue;
+                }
+            } else {
+                return false;
+            }
+        }
+    }
+
+    pub fn opener_p(mut s: kayak_rt::data::DataAt<'static, Syn>) -> bool {
+        loop {
+            let tagcase_ = s;
+            if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+                let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+                return opener_in_p(items);
+            } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
+                let (items, t, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
+                if opener_in_p(items) {
+                    return true;
+                } else {
+                    s = t;
+                    continue;
+                }
+            } else {
+                let y = tagcase_;
+                return (syn_symbol_p(s) && {
+                    let n = syn_name(s);
+                    (string_eq_p(n, str_lit!("with")) || string_eq_p(n, str_lit!("extend")) || string_eq_p(n, str_lit!("include")))
+                });
+            }
+        }
+    }
+
+    pub fn opener_sym_p(h: kayak_rt::data::DataAt<'static, Syn>) -> bool {
+        (syn_symbol_p(h) && {
+            let n = syn_name(h);
+            (string_eq_p(n, str_lit!("with")) || string_eq_p(n, str_lit!("extend")) || string_eq_p(n, str_lit!("include")))
+        })
+    }
+
+    #[inline]
+    pub fn head_named<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, h: kayak_rt::data::DataAt<'static, Syn>, out: MxParserTypesNames) -> Result<MxParserTypesNames, Unwind> {
+        if syn_symbol_p(h) {
+            Ok(cons(syn_symbol(mxp, maker_st, h)?, out))
+        } else {
+            Ok(out)
+        }
+    }
+
+    pub fn heads_in<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut xs: SynsA, mut out: MxParserTypesNames) -> Result<MxParserTypesNames, Unwind> {
+        loop {
+            if null_p(xs) {
+                return Ok(out);
+            } else {
+                (xs, out) = (cdr(xs), {
+                    let tagcase_ = car(xs);
+                    if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+                        let (items, d, a, b, y,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+                        if (null_p(items) || mx_words_quoting_p(items)) {
+                            out
+                        } else {
+                            heads_in(mxp, maker_st, items, head_named(mxp, maker_st, car(items), out)?)?
+                        }
+                    } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
+                        let (items, t, d, a, b, y,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
+                        heads_in(mxp, maker_st, items, head_named(mxp, maker_st, car(items), out)?)?
+                    } else {
+                        let y = tagcase_;
+                        out
+                    }
+                });
+                continue;
+            }
+        }
+    }
+
+    pub fn written_count<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, n: Symbol, s: kayak_rt::data::DataAt<'static, Syn>) -> Result<Int, Unwind> {
+        let tagcase_ = s;
+        if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+            let (items, d, a, b, y,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+            Ok(mx_words_written_each(mxp, maker_st, n, items, int_lit(0))?)
+        } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
+            let (items, t, d, a, b, y,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
+            Ok(mx_words_written_each(mxp, maker_st, n, items, written_count(mxp, maker_st, n, t)?)?)
+        } else {
+            let y = tagcase_;
+            if (syn_symbol_p(s) && symbol_eq_p(syn_symbol(mxp, maker_st, s)?, n)) {
+                Ok(int_lit(1))
+            } else {
+                Ok(int_lit(0))
+            }
+        }
+    }
+
+    pub fn mx_words_written_each<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut n: Symbol, mut xs: SynsA, mut k: Int) -> Result<Int, Unwind> {
+        loop {
+            if null_p(xs) {
+                return Ok(k);
+            } else {
+                (xs, k) = (cdr(xs), _plus(k, written_count(mxp, maker_st, n, car(xs))?));
+                continue;
+            }
+        }
+    }
+
+    pub fn module_here<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, n: Symbol, items: SynsA) -> Result<Int, Unwind> {
+        if (_gt(len(items), int_lit(1)) && opener_sym_p(car(items)) && syn_symbol_p(nth(items, int_lit(1))) && symbol_eq_p(syn_symbol(mxp, maker_st, nth(items, int_lit(1)))?, n)) {
+            Ok(int_lit(1))
+        } else {
+            Ok(int_lit(0))
+        }
+    }
+
+    pub fn module_count<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, n: Symbol, s: kayak_rt::data::DataAt<'static, Syn>) -> Result<Int, Unwind> {
+        let tagcase_ = s;
+        if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+            let (items, d, a, b, y,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+            Ok(module_each(mxp, maker_st, n, items, module_here(mxp, maker_st, n, items)?)?)
+        } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
+            let (items, t, d, a, b, y,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
+            Ok(module_each(mxp, maker_st, n, items, _plus(module_here(mxp, maker_st, n, items)?, module_count(mxp, maker_st, n, t)?))?)
+        } else {
+            let y = tagcase_;
+            Ok(int_lit(0))
+        }
+    }
+
+    pub fn module_each<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut n: Symbol, mut xs: SynsA, mut k: Int) -> Result<Int, Unwind> {
+        loop {
+            if null_p(xs) {
+                return Ok(k);
+            } else {
+                (xs, k) = (cdr(xs), _plus(k, module_count(mxp, maker_st, n, car(xs))?));
+                continue;
+            }
+        }
+    }
+
+    pub fn symbols_in<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut xs: SynsA, mut out: MxParserTypesNames) -> Result<MxParserTypesNames, Unwind> {
+        loop {
+            if null_p(xs) {
+                return Ok(out);
+            } else {
+                (xs, out) = (cdr(xs), {
+                    let tagcase_ = car(xs);
+                    if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+                        let (items, d, a, b, y,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+                        symbols_in(mxp, maker_st, items, out)?
+                    } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
+                        let (items, t, d, a, b, y,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
+                        symbols_in(mxp, maker_st, items, symbols_in(mxp, maker_st, kayak_rt::cons(t, kayak_rt::nil()), out)?)?
+                    } else {
+                        let y = tagcase_;
+                        if syn_symbol_p(car(xs)) {
+                            cons(syn_symbol(mxp, maker_st, car(xs))?, out)
+                        } else {
+                            out
+                        }
+                    }
+                });
+                continue;
+            }
+        }
+    }
+
+    #[inline]
+    pub fn given_paths(gs: List<Product_11_12<Addr, MxParserTypesNames>>) -> List<Addr> {
+        if null_p(gs) {
+            nil::<List<bool>>()
+        } else {
+            kayak_rt::heap_cons(car(gs).0, given_paths(cdr(gs)))
+        }
+    }
+
+    pub fn given_without(p: Addr, gs: List<Product_11_12<Addr, Symbol>>) -> List<Product_11_12<Addr, Symbol>> {
+        if null_p(gs) {
+            nil::<Product_11_12<List<bool>, Symbol>>()
+        } else if mx_types_addr_eq_p(p, car(gs).0) {
+            cdr(gs)
+        } else {
+            kayak_rt::heap_cons(car(gs), given_without(p, cdr(gs)))
+        }
+    }
+
+    #[inline]
+    pub fn mx_words_addr_len(p: Addr) -> Int {
+        if null_p(p) {
+            int_lit(0)
+        } else {
+            _plus(int_lit(1), mx_words_addr_len(cdr(p)))
+        }
+    }
+
+    pub fn addr_drop(mut p: Addr, mut k: Int) -> Addr {
+        loop {
+            if _eq(k, int_lit(0)) {
+                return p;
+            } else {
+                (p, k) = (cdr(p), _minus(k, int_lit(1)));
+                continue;
+            }
+        }
+    }
+
+    pub fn addr_around_p(q: Addr, p: Addr) -> bool {
+        let d = _minus(mx_words_addr_len(p), mx_words_addr_len(q));
+        (_gt(d, int_lit(0)) && mx_types_addr_eq_p(q, addr_drop(p, d)))
+    }
+
+    pub fn around_any_p(mut p: Addr, mut qs: List<Addr>) -> bool {
+        loop {
+            if not(null_p(qs)) {
+                if addr_around_p(car(qs), p) {
+                    return true;
+                } else {
+                    qs = cdr(qs);
+                    continue;
+                }
+            } else {
+                return false;
+            }
+        }
+    }
+
+    pub fn given_toggled(mut gs: List<Product_11_12<Addr, MxParserTypesNames>>, mut all: List<Addr>, mut now: List<Product_11_12<Addr, Symbol>>) -> List<Product_11_12<Addr, Symbol>> {
+        loop {
+            if null_p(gs) {
+                return now;
+            } else if around_any_p(car(gs).0, all) {
+                gs = cdr(gs);
+                continue;
+            } else {
+                let (kept, g) = (given_without(car(gs).0, now), car(gs).1);
+                (gs, now) = (cdr(gs), if null_p(g) {
+                    kept
+                } else {
+                    kayak_rt::heap_cons(Product_11_12(car(gs).0, car(g)), kept)
+                });
+                continue;
+            }
+        }
+    }
+
+    pub fn addr_without(p: Addr, ps: List<Addr>) -> List<Addr> {
+        if null_p(ps) {
+            nil::<List<bool>>()
+        } else if mx_types_addr_eq_p(p, car(ps)) {
+            cdr(ps)
+        } else {
+            kayak_rt::heap_cons(car(ps), addr_without(p, cdr(ps)))
+        }
+    }
+
+    pub fn macro_names_onto(mut ms: List<Product_11_12<Symbol, Symbol>>, mut out: MxParserTypesNames) -> MxParserTypesNames {
+        loop {
+            if null_p(ms) {
+                return out;
+            } else if mx_syntax_name_in_p(car(ms).0, out) {
+                ms = cdr(ms);
+                continue;
+            } else {
+                (ms, out) = (cdr(ms), kayak_rt::heap_cons(car(ms).0, out));
+                continue;
+            }
+        }
+    }
+
+    pub fn all_given_macros(mut gs: MxWordsGiven, mut out: MxParserTypesNames) -> MxParserTypesNames {
+        loop {
+            if null_p(gs) {
+                return out;
+            } else {
+                (gs, out) = (cdr(gs), macro_names_onto(car(gs).3, out));
+                continue;
+            }
+        }
+    }
+
+    pub fn names_ungiven(mut ns: MxParserTypesNames, mut g: List<Product_11_12<Symbol, Symbol>>) -> MxParserTypesNames {
+        loop {
+            if null_p(ns) {
+                return nil::<Symbol>();
+            } else if null_p(macro_by(car(ns), g)) {
+                return kayak_rt::heap_cons(car(ns), names_ungiven(cdr(ns), g));
+            } else {
+                ns = cdr(ns);
+                continue;
+            }
+        }
+    }
+
+    pub fn at_place(s: kayak_rt::data::DataAt<'static, Syn>, a: Int, b: Int, x: Int) -> kayak_rt::data::DataAt<'static, Syn> {
+        let tagcase_ = s;
+        if made__load__0__expander_kc::Syn::__is_Atom(tagcase_) {
+            let (d, c, e, y,) = made__load__0__expander_kc::Syn::__Atom(tagcase_);
+            atom(d, a, b, x)
+        } else if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+            let (items, d, c, e, y,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+            mx_eager_reader_types_lst(items, d, a, b, x)
+        } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
+            let (items, tail, d, c, e, y,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
+            dotted(items, tail, d, a, b, x)
+        } else if made__load__0__expander_kc::Syn::__is_Vec(tagcase_) {
+            let (items, d, c, e, y,) = made__load__0__expander_kc::Syn::__Vec(tagcase_);
+            vec(items, d, a, b, x)
+        } else { kayak_rt::data::no_variant() }
+    }
+
+    #[inline]
+    pub fn at_places(xs: SynsA, a: Int, b: Int) -> SynsA {
+        if null_p(xs) {
+            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+        } else {
+            kayak_rt::heap_cons(at_place(car(xs), a, b, int_lit(0)), at_places(cdr(xs), a, b))
+        }
+    }
+
+    pub fn list_at(mut a: Int, mut b: Int, mut x: Int, mut xs: SynsA, mut t: SynsA) -> kayak_rt::data::DataAt<'static, Syn> {
+        loop {
+            if (null_p(t) && null_p(xs)) {
+                return mx_eager_reader_types_lst(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>(), kayak_rt::value::Value::Nil, a, b, x);
+            } else if null_p(t) {
+                return mx_eager_reader_types_lst(xs, kayak_rt::value::list(syn_datums(xs)), a, b, x);
+            } else if syn_nil_p(car(t)) {
+                t = nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>();
+                continue;
+            } else {
+                let tagcase_ = car(t);
+                if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+                    let (more, d, c, e, y,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+                    (xs, t) = (append(xs, more), nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>());
+                    continue;
+                } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
+                    let (more, tail, d, c, e, y,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
+                    (xs, t) = (append(xs, more), kayak_rt::heap_cons(tail, kayak_rt::nil()));
+                    continue;
+                } else {
+                    let z = tagcase_;
+                    if null_p(xs) {
+                        return car(t);
+                    } else {
+                        return dotted(xs, car(t), mx_datum_dotted(syn_datums(xs), syn_to_datum(car(t))), a, b, x);
+                    }
+                }
+            }
+        }
+    }
+
+    #[inline]
+    pub fn rebuilt(s: kayak_rt::data::DataAt<'static, Syn>, xs: SynsA, t: SynsA) -> kayak_rt::data::DataAt<'static, Syn> {
+        list_at(syn_start(s), syn_end(s), syn_expansion(s), xs, t)
+    }
+
+    pub fn path_named_p(n: Str) -> bool {
+        (_gt(string_length(n), int_lit(0)) && not(char_eq_p(string_ref(n, int_lit(0)), '%')) && _gt_eq(string_search(n, str_lit!("::"), int_lit(0)), int_lit(0)))
+    }
+
+    pub fn part_here(us: MxWordsUses) -> List<kayak_rt::data::DataAt<'static, MxWordsPart>> {
+        if (not(null_p(us)) && null_p(car(us).0)) {
+            kayak_rt::heap_cons(car(us).1, kayak_rt::nil())
+        } else {
+            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxWordsPart>>()
+        }
+    }
+
+    pub fn indices(mut steps: Addr, mut k: Int) -> Ixs {
+        loop {
+            if null_p(steps) {
+                if _eq(k, int_lit(0)) {
+                    return nil::<Int>();
+                } else {
+                    return kayak_rt::heap_cons(_minus(int_lit(-1), k), kayak_rt::nil());
+                }
+            } else if car(steps) {
+                return kayak_rt::heap_cons(k, indices(cdr(steps), int_lit(0)));
+            } else {
+                (steps, k) = (cdr(steps), _plus(k, int_lit(1)));
+                continue;
+            }
+        }
+    }
+
+    #[inline]
+    pub fn index_path(p: Addr) -> Ixs {
+        indices(reverse(p), int_lit(0))
+    }
+
+    pub fn mx_words_halves(mut us: MxWordsUses, mut a: MxWordsUses, mut b: MxWordsUses) -> Product_11_12<MxWordsUses, MxWordsUses> {
+        loop {
+            if null_p(us) {
+                return Product_11_12(a, b);
+            } else {
+                (us, a, b) = (cdr(us), b, kayak_rt::heap_cons(car(us), a));
+                continue;
+            }
+        }
+    }
+
+    #[inline]
+    pub fn ix_order(i: Int) -> Int {
+        if _lt(i, int_lit(0)) {
+            _plus(_star(int_lit(2), _minus(int_lit(-1), i)), int_lit(1))
+        } else {
+            _star(int_lit(2), i)
+        }
+    }
+
+    pub fn ixs_lt_p(mut p: Ixs, mut q: Ixs) -> bool {
+        loop {
+            if null_p(q) {
+                return false;
+            } else if null_p(p) {
+                return true;
+            } else if _eq(car(p), car(q)) {
+                (p, q) = (cdr(p), cdr(q));
+                continue;
+            } else {
+                return _lt(ix_order(car(p)), ix_order(car(q)));
+            }
+        }
+    }
+
+    pub fn uses_merged(a: MxWordsUses, b: MxWordsUses) -> MxWordsUses {
+        if null_p(a) {
+            b
+        } else if null_p(b) {
+            a
+        } else if ixs_lt_p(car(b).0, car(a).0) {
+            kayak_rt::heap_cons(car(b), uses_merged(a, cdr(b)))
+        } else {
+            kayak_rt::heap_cons(car(a), uses_merged(cdr(a), b))
+        }
+    }
+
+    pub fn uses_sorted(us: MxWordsUses) -> MxWordsUses {
+        if (null_p(us) || null_p(cdr(us))) {
+            us
+        } else {
+            let h = mx_words_halves(us, nil::<Product_11_12<List<Int>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxWordsPart>>>(), nil::<Product_11_12<List<Int>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxWordsPart>>>());
+            uses_merged(uses_sorted(h.0), uses_sorted(h.1))
+        }
+    }
+
+    pub fn uses_at_p(k: Int, us: MxWordsUses) -> bool {
+        (not(null_p(us)) && not(null_p(car(us).0)) && _eq(car(car(us).0), k))
+    }
+
+    pub fn uses_in(k: Int, us: MxWordsUses) -> MxWordsUses {
+        if uses_at_p(k, us) {
+            kayak_rt::heap_cons(Product_11_12(cdr(car(us).0), car(us).1), uses_in(k, cdr(us)))
+        } else {
+            nil::<Product_11_12<List<Int>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxWordsPart>>>()
+        }
+    }
+
+    pub fn uses_past(mut k: Int, mut us: MxWordsUses) -> MxWordsUses {
+        loop {
+            if uses_at_p(k, us) {
+                us = cdr(us);
+                continue;
+            } else {
+                return us;
+            }
+        }
+    }
+
+    pub fn reserved_only<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut ns: MxParserTypesNames) -> MxParserTypesNames {
+        loop {
+            if null_p(ns) {
+                return nil::<Symbol>();
+            } else if (reserved_sym_p(mxp, maker_st, car(ns)) || module_bound_p(car(ns))) {
+                return cons(car(ns), reserved_only(mxp, maker_st, cdr(ns)));
+            } else {
+                ns = cdr(ns);
+                continue;
+            }
+        }
+    }
+
+    pub fn names_among(mut ns: MxParserTypesNames, mut of: MxParserTypesNames) -> MxParserTypesNames {
+        loop {
+            if null_p(ns) {
+                return nil::<Symbol>();
+            } else if mx_syntax_name_in_p(car(ns), of) {
+                return kayak_rt::heap_cons(car(ns), names_among(cdr(ns), of));
+            } else {
+                ns = cdr(ns);
+                continue;
+            }
+        }
+    }
+
+    pub fn syn_rec_names<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut bs: SynsA) -> Result<MxParserTypesNames, Unwind> {
+        loop {
+            if null_p(bs) {
+                return Ok(nil::<Symbol>());
+            } else {
+                let b = {
+                    let tagcase_ = car(bs);
+                    if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+                        let (xs, d, a, c, y,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+                        xs
+                    } else {
+                        let y = tagcase_;
+                        nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+                    }
+                };
+                if (not(null_p(b)) && syn_symbol_p(car(b))) {
+                    return Ok(cons(syn_symbol(mxp, maker_st, car(b))?, syn_rec_names(mxp, maker_st, cdr(bs))?));
+                } else {
+                    bs = cdr(bs);
+                    continue;
+                }
+            }
+        }
+    }
+
+    pub fn syn_defined_names<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, x: kayak_rt::data::DataAt<'static, Syn>) -> Result<MxParserTypesNames, Unwind> {
+        let items = {
+            let tagcase_ = x;
+            if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+                let (xs, d, a, b, y,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+                xs
+            } else {
+                let y = tagcase_;
+                nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+            }
+        };
+        let h = if (not(null_p(items)) && syn_symbol_p(car(items))) {
+            fx_word(mxp, maker_st, syn_name(car(items)))
+        } else {
+            str_lit!("")
+        };
+        if (string_eq_p(h, str_lit!("define")) || string_eq_p(h, str_lit!("define*")) || string_eq_p(h, str_lit!("define-syscall")) || string_eq_p(h, str_lit!("define-optional-syscall"))) {
+            if (not(null_p(cdr(items))) && syn_symbol_p(car(cdr(items)))) {
+                Ok(kayak_rt::cons(syn_symbol(mxp, maker_st, car(cdr(items)))?, kayak_rt::nil()))
+            } else {
+                Ok(nil::<Symbol>())
+            }
+        } else if string_eq_p(h, str_lit!("define-rec")) {
+            Ok(syn_rec_names(mxp, maker_st, cdr(items))?)
+        } else {
+            Ok(nil::<Symbol>())
+        }
+    }
+
+    pub fn reserved_onto<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut ns: MxParserTypesNames, mut seen: MxParserTypesNames, mut out: MxParserTypesNames) -> MxParserTypesNames {
+        loop {
+            if null_p(ns) {
+                return out;
+            } else if (reserved_sym_p(mxp, maker_st, car(ns)) && mx_syntax_name_in_p(car(ns), seen) && not(mx_syntax_name_in_p(car(ns), out))) {
+                (ns, out) = (cdr(ns), cons(car(ns), out));
+                continue;
+            } else {
+                ns = cdr(ns);
+                continue;
+            }
+        }
+    }
+
+    #[inline]
+    pub fn listed(s: kayak_rt::data::DataAt<'static, Syn>) -> SynsA {
+        let tagcase_ = s;
+        if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+            let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+            items
+        } else {
+            let y = tagcase_;
+            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+        }
+    }
+
+    pub fn mx_words_head_word(s: kayak_rt::data::DataAt<'static, Syn>) -> Str {
+        let items = listed(s);
+        if (not(null_p(items)) && syn_symbol_p(car(items))) {
+            syn_name(car(items))
+        } else {
+            str_lit!("")
+        }
+    }
+
+    pub fn desc_def_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, d: kayak_rt::data::DataAt<'static, Syn>) -> bool {
+        let h = fx_word(mxp, maker_st, mx_words_head_word(d));
+        (string_eq_p(h, str_lit!("define-type")) || string_eq_p(h, str_lit!("define-generative")) || string_eq_p(h, str_lit!("define-datatype")) || string_eq_p(h, str_lit!("define-effect")))
+    }
+
+    pub fn def_name<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, d: kayak_rt::data::DataAt<'static, Syn>) -> Result<Symbol, Unwind> {
+        let l = listed(d);
+        if null_p(l) {
+            Ok(string_to_symbol(str_lit!("")))
+        } else if desc_def_p(mxp, maker_st, d) {
+            let t = if null_p(cdr(l)) {
+                car(l)
+            } else {
+                nth(l, int_lit(1))
+            };
+            if syn_symbol_p(t) {
+                Ok(syn_symbol(mxp, maker_st, t)?)
+            } else if (not(null_p(listed(t))) && syn_symbol_p(car(listed(t)))) {
+                Ok(syn_symbol(mxp, maker_st, car(listed(t)))?)
+            } else {
+                Ok(string_to_symbol(str_lit!("")))
+            }
+        } else if syn_symbol_p(car(l)) {
+            Ok(syn_symbol(mxp, maker_st, car(l))?)
+        } else {
+            Ok(string_to_symbol(str_lit!("")))
+        }
+    }
+
+    pub fn def_of<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut x: Symbol, mut defs: SynsA) -> Result<SynsA, Unwind> {
+        loop {
+            if null_p(defs) {
+                return Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>());
+            } else if symbol_eq_p(x, def_name(mxp, maker_st, car(defs))?) {
+                return Ok(kayak_rt::cons(car(defs), kayak_rt::nil()));
+            } else {
+                defs = cdr(defs);
+                continue;
+            }
+        }
+    }
+
+    pub fn dlambda_params<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, l: SynsA) -> SynsA {
+        if (_gt_eq(len(l), int_lit(3)) && string_eq_p(fx_word(mxp, maker_st, mx_words_head_word(nth(l, int_lit(2)))), str_lit!("dlambda")) && _gt_eq(len(listed(nth(l, int_lit(2)))), int_lit(2))) {
+            listed(nth(listed(nth(l, int_lit(2))), int_lit(1)))
+        } else {
+            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+        }
+    }
+
+    pub fn params_named_p(mut ps: SynsA) -> bool {
+        loop {
+            if null_p(ps) {
+                return true;
+            } else {
+                if not(null_p(listed(car(ps)))) {
+                    if syn_symbol_p(car(listed(car(ps)))) {
+                        ps = cdr(ps);
+                        continue;
+                    } else {
+                        return false;
+                    }
+                } else {
+                    return false;
+                }
+            }
+        }
+    }
+
+    pub fn param_names(ps: SynsA, a: Int, b: Int) -> SynsA {
+        if null_p(ps) {
+            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+        } else {
+            kayak_rt::heap_cons(mk_symbol(syn_name(car(listed(car(ps)))), a, b), param_names(cdr(ps), a, b))
+        }
+    }
+
+    pub fn desc_alias_item<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, d: kayak_rt::data::DataAt<'static, Syn>, a: Int, b: Int) -> SynsA {
+        let l = listed(d);
+        let param = not(desc_def_p(mxp, maker_st, d));
+        let kind = if not(param) {
+            if string_eq_p(fx_word(mxp, maker_st, mx_words_head_word(d)), str_lit!("define-effect")) {
+                str_lit!("effect")
+            } else {
+                str_lit!("type")
+            }
+        } else if (_eq(len(l), int_lit(2)) && syn_symbol_p(nth(l, int_lit(1)))) {
+            syn_name(nth(l, int_lit(1)))
+        } else {
+            str_lit!("")
+        };
+        let target = if (param || _lt(len(l), int_lit(2))) {
+            car(l)
+        } else {
+            nth(l, int_lit(1))
+        };
+        let params = if param {
+            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+        } else if syn_symbol_p(target) {
+            dlambda_params(mxp, maker_st, l)
+        } else {
+            cdr(listed(target))
+        };
+        let n = if syn_symbol_p(target) {
+            syn_name(target)
+        } else if (not(null_p(listed(target))) && syn_symbol_p(car(listed(target)))) {
+            syn_name(car(listed(target)))
+        } else {
+            str_lit!("")
+        };
+        let w = kayak_rt::closure1s((a, b,), |(a, b,), x: Str| {
+            mk_symbol(x, a, b)
+        });
+        let define = w.call(if string_eq_p(kind, str_lit!("effect")) {
+            str_lit!("#%fx::define-effect")
+        } else {
+            str_lit!("#%fx::define-type")
+        });
+        let alias = w.call(string_append(str_lit!("%ft:"), n));
+        if (string_eq_p(n, str_lit!("")) || not((string_eq_p(kind, str_lit!("type")) || string_eq_p(kind, str_lit!("effect"))))) {
+            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+        } else if null_p(params) {
+            kayak_rt::cons(mk_list(kayak_rt::cons(define, kayak_rt::cons(alias, kayak_rt::cons(w.call(n), kayak_rt::nil()))), a, b), kayak_rt::nil())
+        } else if not(params_named_p(params)) {
+            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+        } else {
+            kayak_rt::cons(mk_list(kayak_rt::cons(define, kayak_rt::cons(mk_list(cons(alias, params), a, b), kayak_rt::cons(mk_list(cons(w.call(n), param_names(params, a, b)), a, b), kayak_rt::nil()))), a, b), kayak_rt::nil())
+        }
+    }
+
+    pub fn binder_at_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut x: kayak_rt::data::DataAt<'static, Syn>, mut a: Int, mut n: Symbol) -> Result<bool, Unwind> {
+        loop {
+            if syn_symbol_p(x) {
+                return Ok((_eq(syn_start(x), a) && symbol_eq_p(syn_symbol(mxp, maker_st, x)?, n)));
+            } else {
+                if not(null_p(listed(x))) {
+                    if syn_symbol_p(car(listed(x))) {
+                        x = car(listed(x));
+                        continue;
+                    } else {
+                        return Ok(false);
+                    }
+                } else {
+                    return Ok(false);
+                }
+            }
+        }
+    }
+
+    pub fn param_at<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut ps: SynsA, mut a: Int, mut n: Symbol) -> Result<SynsA, Unwind> {
+        loop {
+            if null_p(ps) {
+                return Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>());
+            } else if {
+                let p = listed(car(ps));
+                (_eq(len(p), int_lit(2)) && binder_at_p(mxp, maker_st, car(p), a, n)? && syn_symbol_p(nth(p, int_lit(1))) && (string_eq_p(syn_name(nth(p, int_lit(1))), str_lit!("type")) || string_eq_p(syn_name(nth(p, int_lit(1))), str_lit!("effect"))))
+            } {
+                return Ok(kayak_rt::cons(car(ps), kayak_rt::nil()));
+            } else {
+                ps = cdr(ps);
+                continue;
+            }
+        }
+    }
+
+    pub fn desc_def_at<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut s: kayak_rt::data::DataAt<'static, Syn>, mut a: Int, mut n: Symbol) -> Result<SynsA, Unwind> {
+        loop {
+            let tagcase_ = s;
+            if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+                let (items, d, x0, x1, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+                return Ok(desc_def_in(mxp, maker_st, s, items, a, n)?);
+            } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
+                let (items, t, d, x0, x1, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
+                let r = desc_def_in(mxp, maker_st, s, items, a, n)?;
+                if null_p(r) {
+                    s = t;
+                    continue;
+                } else {
+                    return Ok(r);
+                }
+            } else {
+                let y = tagcase_;
+                return Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>());
+            }
+        }
+    }
+
+    pub fn desc_def_in<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, s: kayak_rt::data::DataAt<'static, Syn>, items: SynsA, a: Int, n: Symbol) -> Result<SynsA, Unwind> {
+        if mx_words_quoting_p(items) {
+            Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
+        } else if (desc_def_p(mxp, maker_st, s) && _gt_eq(len(items), int_lit(2)) && binder_at_p(mxp, maker_st, nth(items, int_lit(1)), a, n)?) {
+            Ok(kayak_rt::cons(s, kayak_rt::nil()))
+        } else if (string_eq_p(fx_word(mxp, maker_st, mx_words_head_word(s)), str_lit!("plambda")) && _gt_eq(len(items), int_lit(2)) && not(null_p(param_at(mxp, maker_st, listed(nth(items, int_lit(1))), a, n)?))) {
+            Ok(param_at(mxp, maker_st, listed(nth(items, int_lit(1))), a, n)?)
+        } else {
+            Ok(desc_def_each(mxp, maker_st, items, a, n)?)
+        }
+    }
+
+    pub fn desc_def_each<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut xs: SynsA, mut a: Int, mut n: Symbol) -> Result<SynsA, Unwind> {
+        loop {
+            if null_p(xs) {
+                return Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>());
+            } else {
+                let r = desc_def_at(mxp, maker_st, car(xs), a, n)?;
+                if null_p(r) {
+                    xs = cdr(xs);
+                    continue;
+                } else {
+                    return Ok(r);
+                }
+            }
+        }
+    }
+
     pub fn def_env_top() -> DefEnv {
-        Product_11_12_13_14_15_16_17(int_lit(0), kayak_rt::sym_lit!("top"), the::<MxParserTypesNames>(nil::<Symbol>()), the::<List<Product_11_12<Symbol, Symbol>>>(nil::<Product_11_12<Symbol, Symbol>>()), kayak_rt::sym_lit!("-"), the::<MxParserTypesNames>(nil::<Symbol>()), the::<MxParserTypesNames>(nil::<Symbol>()))
+        Product_11_12_13_14_15_16_17_18(int_lit(0), kayak_rt::sym_lit!("top"), the::<MxParserTypesNames>(nil::<Symbol>()), the::<List<Product_11_12<Symbol, Symbol>>>(nil::<Product_11_12<Symbol, Symbol>>()), kayak_rt::sym_lit!("-"), the::<MxParserTypesNames>(nil::<Symbol>()), the::<MxParserTypesNames>(nil::<Symbol>()), def_more_none())
     }
 
     pub fn macro_of(mut n: Symbol, mut mx_env_indexed_env: MacroEnv) -> List<Macro> {
         loop {
             if null_p(mx_env_indexed_env) {
-                return nil::<Product_11_12_13_14<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>>, List<Product_11_12<Symbol, Int>>, List<Int>>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Int>>();
+                return nil::<Product_11_12_13_14<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, List<Product_11_12<Symbol, Int>>, List<Int>>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Int>>();
             } else if symbol_eq_p(n, car(mx_env_indexed_env).0) {
                 return kayak_rt::heap_cons(car(mx_env_indexed_env).1, kayak_rt::nil());
             } else {
@@ -9860,6 +11546,16 @@ pub mod made__load__1__expand {
         i
     }
 
+    #[inline]
+    pub fn scoped_head_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, n: Symbol) -> bool {
+        (macro_p(mxp, maker_st, n) || mx_syntax_name_in_p(n, get(maker_st.scoped_words.get())))
+    }
+
+    #[inline]
+    pub fn scoped_named_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, n: Symbol) -> bool {
+        (scoped_head_p(mxp, maker_st, n) || given_macro_name_p(mxp, maker_st, n))
+    }
+
     pub fn addr_in_p(mut p: Addr, mut ps: List<Addr>) -> bool {
         loop {
             if not(null_p(ps)) {
@@ -9875,6 +11571,399 @@ pub mod made__load__1__expand {
         }
     }
 
+    #[inline]
+    pub fn scoped_at_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, n: Symbol, at: Int) -> bool {
+        (get(maker_st.scoped_on.get()) && scoped_named_p(mxp, maker_st, n) && not(addr_in_p(node_path(mxp, maker_st, at), get(maker_st.scoped_kernel.get()))))
+    }
+
+    pub fn headed_by(s: kayak_rt::data::DataAt<'static, Syn>, h: kayak_rt::data::DataAt<'static, Syn>) -> kayak_rt::data::DataAt<'static, Syn> {
+        let tagcase_ = s;
+        if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+            let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+            let xs = kayak_rt::heap_cons(h, cdr(items));
+            mx_eager_reader_types_lst(xs, kayak_rt::value::list(syn_datums(xs)), a, b, x)
+        } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
+            let (items, t, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
+            let xs = kayak_rt::heap_cons(h, cdr(items));
+            dotted(xs, t, mx_datum_dotted(syn_datums(xs), syn_to_datum(t)), a, b, x)
+        } else {
+            let y = tagcase_;
+            s
+        }
+    }
+
+    pub fn kernel_headed<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, at: Int, s: kayak_rt::data::DataAt<'static, Syn>) -> kayak_rt::data::DataAt<'static, Syn> {
+        let (w, hd) = (kernel_word(mxp, maker_st, s), car(split(s)));
+        if string_eq_p(w, str_lit!("")) {
+            s
+        } else {
+            if get(maker_st.scoped_on.get()) {
+                set(maker_st.scoped_kernel.get(), cons(node_path(mxp, maker_st, at), get(maker_st.scoped_kernel.get())))
+            } else {
+                ()
+            };
+            headed_by(s, atom(kayak_rt::value::ToValue::to_value(string_to_symbol(w)), syn_start(hd), syn_end(hd), syn_expansion(hd)))
+        }
+    }
+
+    pub fn literal_at_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, at: Int, s: kayak_rt::data::DataAt<'static, Syn>, n: Symbol) -> Result<bool, Unwind> {
+        Ok((syn_symbol_p(s) && ((fx_path_p(mxp, maker_st, s) && string_eq_p(fx_word(mxp, maker_st, syn_name(s)), symbol_to_string(n))) || lit_named_p(syn_symbol(mxp, maker_st, s)?, mark_now(mxp, maker_st, syn_symbol(mxp, maker_st, s)?), n)) && {
+            if (get(maker_st.scoped_on.get()) && not(symbol_eq_p(syn_symbol(mxp, maker_st, s)?, n))) {
+                set(maker_st.scoped_words_at.get(), cons(Product_11_12(node_path(mxp, maker_st, at), n), get(maker_st.scoped_words_at.get())))
+            } else {
+                ()
+            };
+            true
+        }))
+    }
+
+    pub fn pvar_of(mut n: Symbol, mut ps: Pvars) -> List<Pinfo> {
+        loop {
+            if null_p(ps) {
+                return nil::<Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>();
+            } else if symbol_eq_p(n, car(ps).0) {
+                return kayak_rt::heap_cons(car(ps).1, kayak_rt::nil());
+            } else {
+                ps = cdr(ps);
+                continue;
+            }
+        }
+    }
+
+    pub fn pvar_shape(n: Symbol, ps: Pvars) -> Int {
+        let p = pvar_of(n, ps);
+        if null_p(p) {
+            int_lit(0)
+        } else if _eq(mx_types_kind_of(car(p).0), int_lit(5)) {
+            int_lit(3)
+        } else if name_kind_p(mx_types_kind_of(car(p).0)) {
+            int_lit(1)
+        } else {
+            int_lit(2)
+        }
+    }
+
+    #[inline]
+    pub fn pvar_p(n: Symbol, ps: Pvars) -> bool {
+        not(null_p(pvar_of(n, ps)))
+    }
+
+    pub fn fits_within_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut t: kayak_rt::data::DataAt<'static, Sty>, mut s: kayak_rt::data::DataAt<'static, Syn>, mut mode: Int, mut pvar_p: kayak_rt::Proc1<'mxp, Symbol, Int>, mut depth: Int) -> Result<bool, Unwind> {
+        loop {
+            let (u, x, program_p) = (unfold(mxp, maker_st, t), if _gt_eq(mode, int_lit(2)) {
+                the::<SynsA>(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
+            } else {
+                ellipsis_of(s)
+            }, _eq(mode, int_lit(3)));
+            if not(null_p(x)) {
+                let e = seq_elem(mxp, maker_st, peel(t));
+                if not(null_p(e)) {
+                    (t, s) = (car(e), car(x));
+                    continue;
+                } else {
+                    return Ok(false);
+                }
+            } else {
+                if (_eq(mode, int_lit(2)) && shadowed_p(mxp, maker_st, s)? && shadow_said_p(u)) {
+                    let tagcase_ = u;
+                    if made__load__0__expander_kc::Sty::__is_SUnion(tagcase_) {
+                        let (ms,) = made__load__0__expander_kc::Sty::__SUnion(tagcase_);
+                        return Ok(any_fits_p(mxp, maker_st, ms, s, mode, pvar_p, depth)?);
+                    } else if made__load__0__expander_kc::Sty::__is_SMark(tagcase_) {
+                        let (n, i,) = made__load__0__expander_kc::Sty::__SMark(tagcase_);
+                        return Ok(false);
+                    } else if made__load__0__expander_kc::Sty::__is_SLiteral(tagcase_) {
+                        let (n,) = made__load__0__expander_kc::Sty::__SLiteral(tagcase_);
+                        return Ok(false);
+                    } else {
+                        let y = tagcase_;
+                        return Ok(true);
+                    }
+                } else {
+                    if (syn_symbol_p(s) && _lt(mode, int_lit(3)) && _lt(pvar_p.call(use_named(mxp, maker_st, s)?), int_lit(0))) {
+                        let tagcase_ = u;
+                        if made__load__0__expander_kc::Sty::__is_SUnion(tagcase_) {
+                            let (ms,) = made__load__0__expander_kc::Sty::__SUnion(tagcase_);
+                            return Ok(any_fits_p(mxp, maker_st, ms, s, mode, pvar_p, depth)?);
+                        } else if made__load__0__expander_kc::Sty::__is_SMark(tagcase_) {
+                            let (n, i,) = made__load__0__expander_kc::Sty::__SMark(tagcase_);
+                            return Ok(_eq(i, _minus(int_lit(0), pvar_p.call(use_named(mxp, maker_st, s)?))));
+                        } else if made__load__0__expander_kc::Sty::__is_SLiteral(tagcase_) {
+                            let (n,) = made__load__0__expander_kc::Sty::__SLiteral(tagcase_);
+                            return Ok(lit_named_p(syn_symbol(mxp, maker_st, s)?, _minus(int_lit(0), pvar_p.call(use_named(mxp, maker_st, s)?)), n));
+                        } else if made__load__0__expander_kc::Sty::__is_SId(tagcase_) {
+                            return Ok(true);
+                        } else if made__load__0__expander_kc::Sty::__is_SBvar(tagcase_) {
+                            return Ok(mark_lenient_p(mxp, maker_st, mode));
+                        } else if made__load__0__expander_kc::Sty::__is_SExpr(tagcase_) {
+                            return Ok(mark_lenient_p(mxp, maker_st, mode));
+                        } else {
+                            let y = tagcase_;
+                            return Ok(false);
+                        }
+                    } else {
+                        if (syn_symbol_p(s) && ((_eq(mode, int_lit(0)) && not(_eq(mx_types_kind_of(u), int_lit(7))) && not(_eq(mx_types_kind_of(u), int_lit(15))) && not(string_eq_p(syn_name(s), str_lit!("_"))) && not(string_eq_p(syn_name(s), str_lit!("...")))) || (_eq(mode, int_lit(1)) && _gt(pvar_p.call(use_named(mxp, maker_st, s)?), int_lit(0)) && not((not(_eq(pvar_p.call(use_named(mxp, maker_st, s)?), int_lit(2))) && (_eq(mx_types_kind_of(u), int_lit(8)) || _eq(mx_types_kind_of(u), int_lit(6)) || _eq(mx_types_kind_of(u), int_lit(10))))) && not((_eq(pvar_p.call(use_named(mxp, maker_st, s)?), int_lit(3)) && _eq(mx_types_kind_of(u), int_lit(7)) && reserved_sym_p(mxp, maker_st, literal_of(u))))))) {
+                            return Ok(true);
+                        } else {
+                            let tagcase_ = u;
+                            if made__load__0__expander_kc::Sty::__is_SUnion(tagcase_) {
+                                let (ms,) = made__load__0__expander_kc::Sty::__SUnion(tagcase_);
+                                return Ok(any_fits_p(mxp, maker_st, ms, s, mode, pvar_p, depth)?);
+                            } else if made__load__0__expander_kc::Sty::__is_SPair(tagcase_) {
+                                let (a, d,) = made__load__0__expander_kc::Sty::__SPair(tagcase_);
+                                let parts = split(s);
+                                if not(null_p(parts)) {
+                                    if _eq(depth, int_lit(0)) {
+                                        return Ok(true);
+                                    } else {
+                                        if fits_within_p(mxp, maker_st, a, car(parts), mode, pvar_p, _minus(depth, int_lit(1)))? {
+                                            (t, s, depth) = (d, nth(parts, int_lit(1)), _minus(depth, int_lit(1)));
+                                            continue;
+                                        } else {
+                                            return Ok(false);
+                                        }
+                                    }
+                                } else {
+                                    return Ok(false);
+                                }
+                            } else if made__load__0__expander_kc::Sty::__is_SNil(tagcase_) {
+                                return Ok(syn_nil_p(s));
+                            } else if made__load__0__expander_kc::Sty::__is_SLiteral(tagcase_) {
+                                let (n,) = made__load__0__expander_kc::Sty::__SLiteral(tagcase_);
+                                return Ok((syn_symbol_p(s) && ((fx_path_p(mxp, maker_st, s) && string_eq_p(fx_word(mxp, maker_st, syn_name(s)), symbol_to_string(n))) || lit_named_p(syn_symbol(mxp, maker_st, s)?, _minus(int_lit(0), pvar_p.call(use_named(mxp, maker_st, s)?)), n))));
+                            } else if made__load__0__expander_kc::Sty::__is_SMark(tagcase_) {
+                                let (n, i,) = made__load__0__expander_kc::Sty::__SMark(tagcase_);
+                                return Ok((syn_symbol_p(s) && _eq(i, _minus(int_lit(0), pvar_p.call(use_named(mxp, maker_st, s)?)))));
+                            } else if made__load__0__expander_kc::Sty::__is_SBvar(tagcase_) {
+                                return Ok((syn_symbol_p(s) && (program_p || _eq(mode, int_lit(1)) || not(reserved_syn_p(mxp, maker_st, s)?))));
+                            } else if made__load__0__expander_kc::Sty::__is_SDvar(tagcase_) {
+                                return Ok((syn_symbol_p(s) && (program_p || not(reserved_syn_p(mxp, maker_st, s)?))));
+                            } else if made__load__0__expander_kc::Sty::__is_SId(tagcase_) {
+                                return Ok(syn_symbol_p(s));
+                            } else if made__load__0__expander_kc::Sty::__is_SLabel(tagcase_) {
+                                return Ok((syn_keyword_p(s) || (_gt_eq(mode, int_lit(2)) && syn_symbol_p(s) && (program_p || not(literal_word_syn_p(mxp, maker_st, s)?))) || (program_p && syn_number_p(s))));
+                            } else if made__load__0__expander_kc::Sty::__is_SExpr(tagcase_) {
+                                return Ok(((program_p || _eq(mode, int_lit(1)) || not((reserved_syn_p(mxp, maker_st, s)? || fx_path_p(mxp, maker_st, s)))) && not(syn_nil_p(s))));
+                            } else if made__load__0__expander_kc::Sty::__is_SLambda(tagcase_) {
+                                return Ok(lambda_shaped_p(s));
+                            } else if made__load__0__expander_kc::Sty::__is_SDefn(tagcase_) {
+                                return Ok(not(null_p(split(s))));
+                            } else if made__load__0__expander_kc::Sty::__is_SLeaf(tagcase_) {
+                                let (c,) = made__load__0__expander_kc::Sty::__SLeaf(tagcase_);
+                                return Ok(_eq(syn_leaf(s), c));
+                            } else {
+                                let y = tagcase_;
+                                return Ok(true);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    pub fn any_fits_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut ms: Stys, mut s: kayak_rt::data::DataAt<'static, Syn>, mut mode: Int, mut pvar_p: kayak_rt::Proc1<'mxp, Symbol, Int>, mut depth: Int) -> Result<bool, Unwind> {
+        loop {
+            if not(null_p(ms)) {
+                if fits_within_p(mxp, maker_st, car(ms), s, mode, pvar_p, depth)? {
+                    return Ok(true);
+                } else {
+                    ms = cdr(ms);
+                    continue;
+                }
+            } else {
+                return Ok(false);
+            }
+        }
+    }
+
+    #[inline]
+    pub fn mx_nodes_fits_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, t: kayak_rt::data::DataAt<'static, Sty>, s: kayak_rt::data::DataAt<'static, Syn>, mode: Int, pvar_p: kayak_rt::Proc1<'mxp, Symbol, Int>) -> Result<bool, Unwind> {
+        Ok(fits_within_p(mxp, maker_st, t, s, mode, pvar_p, maker_st.fits_depth.get())?)
+    }
+
+    pub fn mx_nodes_fitting<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut ms: Stys, mut s: kayak_rt::data::DataAt<'static, Syn>, mut mode: Int, mut ps: Pvars) -> Result<Stys, Unwind> {
+        loop {
+            let (ds, ks, ts) = (get(maker_st.defined.get()), get(maker_st.marks.get()), get(maker_st.syntax_types.get()));
+            if null_p(ms) {
+                return Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>>());
+            } else if mx_nodes_fits_p(mxp, maker_st, car(ms), s, mode, kayak_rt::closure1((ps, ds, ks, ts,), |(ps, ds, ks, ts,), n: Symbol| {
+                let p = pvar_shape(n, ps);
+                if _gt(p, int_lit(0)) {
+                    p
+                } else {
+                    _minus(int_lit(0), mark_code(n, ds, ks, ts))
+                }
+            }))? {
+                return Ok(cons(car(ms), mx_nodes_fitting(mxp, maker_st, cdr(ms), s, mode, ps)?));
+            } else {
+                ms = cdr(ms);
+                continue;
+            }
+        }
+    }
+
+    pub fn strictly_fitting<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, ms: Stys, s: kayak_rt::data::DataAt<'static, Syn>, ps: Pvars) -> Result<Stys, Unwind> {
+        let was = get(maker_st.strict_marks.get());
+        let fit = {
+            set(maker_st.strict_marks.get(), true);
+            mx_nodes_fitting(mxp, maker_st, ms, s, int_lit(2), ps)?
+        };
+        set(maker_st.strict_marks.get(), was);
+        Ok(fit)
+    }
+
+    pub fn unfitting<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut ms: Stys, mut s: kayak_rt::data::DataAt<'static, Syn>, mut ps: Pvars) -> Result<Stys, Unwind> {
+        loop {
+            if null_p(ms) {
+                return Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>>());
+            } else if null_p(strictly_fitting(mxp, maker_st, kayak_rt::cons(car(ms), kayak_rt::nil()), s, ps)?) {
+                return Ok(cons(car(ms), unfitting(mxp, maker_st, cdr(ms), s, ps)?));
+            } else {
+                ms = cdr(ms);
+                continue;
+            }
+        }
+    }
+
+    pub fn clause_refused_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, w: kayak_rt::data::DataAt<'static, Syn>) -> () {
+        if null_p(get(maker_st.scoped_refused.get())) {
+            set(maker_st.scoped_refused.get(), kayak_rt::cons(Product_11_12_13(kayak_rt::strings_appended(&[str_lit!("`"), syn_name(w), str_lit!("` is bound here, so this is no clause "), str_lit!("the form reads by `"), syn_name(w), str_lit!("`: write `#%fx::"), syn_name(w), str_lit!("` for the form's")]), syn_start(w), syn_end(w)), kayak_rt::nil()))
+        } else {
+            ()
+        }
+    }
+
+    pub fn pending_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, at: Int, defn: bool) -> () {
+        array_set_x(get(maker_st.node_heads.get()), at, true);
+        set(maker_st.pending.get(), cons(Product_11_12(at, defn), get(maker_st.pending.get())))
+    }
+
+    pub fn union_fit<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, at: Int, s: kayak_rt::data::DataAt<'static, Syn>, mode: Int, ps: Pvars, all: Stys) -> Result<Stys, Unwind> {
+        let w = clause_word(mxp, maker_st, s);
+        let clause = (_eq(mode, int_lit(3)) && get(maker_st.scoped_on.get()) && not(null_p(w)) && mx_syntax_name_in_p(syn_symbol(mxp, maker_st, car(w))?, get(maker_st.scoped_words.get())) && any_reads_word_p(mxp, maker_st, all, syn_symbol(mxp, maker_st, car(w))?, mark_now(mxp, maker_st, syn_symbol(mxp, maker_st, car(w))?), syn_symbol_p(car(split(s)))));
+        let bound = (clause && addr_in_p(node_path(mxp, maker_st, at), get(maker_st.scoped_apps.get())));
+        let other = unfitting(mxp, maker_st, all, s, ps)?;
+        if clause {
+            pending_x(mxp, maker_st, at, false);
+            set(maker_st.scoped_clauses.get(), cons(Product_11_12(node_path(mxp, maker_st, at), car(w)), get(maker_st.scoped_clauses.get())))
+        } else {
+            ()
+        };
+        if (bound && null_p(other)) {
+            clause_refused_x(mxp, maker_st, car(w));
+            Ok(all)
+        } else if bound {
+            Ok(other)
+        } else if (not(null_p(all)) && not(null_p(cdr(all)))) {
+            let st = strictly_fitting(mxp, maker_st, all, s, ps)?;
+            if null_p(st) {
+                Ok(all)
+            } else {
+                Ok(st)
+            }
+        } else {
+            Ok(all)
+        }
+    }
+
+    pub fn clause_head_at(mut p: Addr, mut cs: List<Product_11_12<Addr, kayak_rt::data::DataAt<'static, Syn>>>, mut s: kayak_rt::data::DataAt<'static, Syn>) -> kayak_rt::data::DataAt<'static, Syn> {
+        loop {
+            if null_p(cs) {
+                return car(split(s));
+            } else if mx_types_addr_eq_p(p, car(cs).0) {
+                return car(cs).1;
+            } else {
+                cs = cdr(cs);
+                continue;
+            }
+        }
+    }
+
+    #[inline]
+    pub fn node_head<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, at: Int) -> kayak_rt::data::DataAt<'static, Syn> {
+        clause_head_at(node_path(mxp, maker_st, at), get(maker_st.scoped_clauses.get()), node_syn(mxp, maker_st, at))
+    }
+
+    pub fn sig_of(mut n: Symbol, mut mx_types_named: MxTypesNamed) -> Stys {
+        loop {
+            if null_p(mx_types_named) {
+                return nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>>();
+            } else if symbol_eq_p(n, car(mx_types_named).0) {
+                return kayak_rt::heap_cons(car(mx_types_named).1, kayak_rt::nil());
+            } else {
+                mx_types_named = cdr(mx_types_named);
+                continue;
+            }
+        }
+    }
+
+    pub fn percent_of(mut ns: MxTypesNamed) -> MxParserTypesNames {
+        loop {
+            if null_p(ns) {
+                return nil::<Symbol>();
+            } else if {
+                let h = symbol_to_string(car(ns).0);
+                (_gt(string_length(h), int_lit(0)) && string_eq_p(substring(h, int_lit(0), int_lit(1)), str_lit!("%")))
+            } {
+                return kayak_rt::heap_cons(car(ns).0, percent_of(cdr(ns)));
+            } else {
+                ns = cdr(ns);
+                continue;
+            }
+        }
+    }
+
+    #[inline]
+    pub fn percent_named<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, kernel: MxTypesNamed) -> MxParserTypesNames {
+        if get(maker_st.percent_found.get()) {
+            ()
+        } else {
+            set(maker_st.percent_names.get(), percent_of(kernel));
+            set(maker_st.percent_found.get(), true)
+        };
+        get(maker_st.percent_names.get())
+    }
+
+    pub fn misfit_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, s: kayak_rt::data::DataAt<'static, Syn>, defn: bool) -> Result<bool, Unwind> {
+        let parts = split(s);
+        let n = syn_symbol(mxp, maker_st, car(parts))?;
+        let k = kernel_sigs(mxp, maker_st, mx_fail)?;
+        let mac = macro_p(mxp, maker_st, n);
+        let scoped = sig_of(n, scope_sigs(mxp, maker_st, mx_fail)?);
+        let sig = if mac {
+            kayak_rt::cons(car(macro_of(n, get(maker_st.defined.get()))).0, kayak_rt::nil())
+        } else if (null_p(scoped) && not(mx_syntax_name_in_p(n, percent_named(mxp, maker_st, k)))) {
+            sig_of(n, k)
+        } else {
+            scoped
+        };
+        Ok((not(defn) && not(null_p(sig)) && not((mac && get(maker_st.scoped_whole.get()))) && not(mx_nodes_fits_p(mxp, maker_st, car(sig), nth(parts, int_lit(1)), if mac {
+            int_lit(2)
+        } else {
+            int_lit(3)
+        }, kayak_rt::closure1((), |(), x: Symbol| {
+            int_lit(0)
+        }))?)))
+    }
+
+    pub fn kernel_misfit_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, at: Int, s0: kayak_rt::data::DataAt<'static, Syn>, s: kayak_rt::data::DataAt<'static, Syn>, defn: bool) -> Result<bool, Unwind> {
+        Ok((get(maker_st.program_walk.get()) && not(string_eq_p(kernel_word(mxp, maker_st, s0), str_lit!(""))) && misfit_p(mxp, maker_st, mx_fail, s, defn)? && {
+            with_kids(mxp, maker_st, at, k_other());
+            true
+        }))
+    }
+
+    #[inline]
+    pub fn whole_use_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, s: kayak_rt::data::DataAt<'static, Syn>) -> Result<bool, Unwind> {
+        Ok((get(maker_st.scoped_whole.get()) && macro_p(mxp, maker_st, syn_symbol(mxp, maker_st, car(split(s)))?)))
+    }
+
+    #[inline]
+    pub fn program_sig_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, n: Symbol, k: MxTypesNamed) -> bool {
+        (symbol_eq_p(n, kayak_rt::sym_lit!("%app")) || not(mx_syntax_name_in_p(n, percent_named(mxp, maker_st, k))))
+    }
+
     pub fn nodes_reset_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>) -> () {
         set(maker_st.nnodes.get(), int_lit(0));
         set(maker_st.desc_roots.get(), nil::<Int>());
@@ -9883,7 +11972,11 @@ pub mod made__load__1__expand {
         set(maker_st.cage_seqs.get(), nil::<Int>());
         set(maker_st.pending.get(), nil::<Product_11_12<Int, bool>>());
         set(maker_st.scoped_on.get(), false);
-        set(maker_st.earlier_on.get(), false)
+        set(maker_st.earlier_on.get(), false);
+        set(maker_st.scoped_kernel.get(), nil::<List<bool>>());
+        set(maker_st.scoped_words_at.get(), nil::<Product_11_12<List<bool>, Symbol>>());
+        set(maker_st.scoped_clauses.get(), nil::<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>());
+        set(maker_st.scoped_refused.get(), nil::<Product_11_12_13<Str, Int, Int>>())
     }
 
     #[inline]
@@ -9897,7 +11990,7 @@ pub mod made__load__1__expand {
         array_ref(get(maker_st.repeated_marks.get()), i)
     }
 
-    pub fn int_member_p(mut i: Int, mut is: List<Int>) -> bool {
+    pub fn mx_nodes_int_member_p(mut i: Int, mut is: List<Int>) -> bool {
         loop {
             if not(null_p(is)) {
                 if _eq(i, car(is)) {
@@ -9914,7 +12007,7 @@ pub mod made__load__1__expand {
 
     #[inline]
     pub fn cage_seq_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, i: Int) -> bool {
-        int_member_p(i, get(maker_st.cage_seqs.get()))
+        mx_nodes_int_member_p(i, get(maker_st.cage_seqs.get()))
     }
 
     pub fn binds_nothing_p(mut t: kayak_rt::data::DataAt<'static, Sty>) -> bool {
@@ -9973,37 +12066,6 @@ pub mod made__load__1__expand {
         }
     }
 
-    pub fn pvar_of(mut n: Symbol, mut ps: Pvars) -> List<Pinfo> {
-        loop {
-            if null_p(ps) {
-                return nil::<Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>();
-            } else if symbol_eq_p(n, car(ps).0) {
-                return kayak_rt::heap_cons(car(ps).1, kayak_rt::nil());
-            } else {
-                ps = cdr(ps);
-                continue;
-            }
-        }
-    }
-
-    #[inline]
-    pub fn pvar_p(n: Symbol, ps: Pvars) -> bool {
-        not(null_p(pvar_of(n, ps)))
-    }
-
-    pub fn pvar_shape(n: Symbol, ps: Pvars) -> Int {
-        let p = pvar_of(n, ps);
-        if null_p(p) {
-            int_lit(0)
-        } else if _eq(mx_types_kind_of(car(p).0), int_lit(5)) {
-            int_lit(3)
-        } else if name_kind_p(mx_types_kind_of(car(p).0)) {
-            int_lit(1)
-        } else {
-            int_lit(2)
-        }
-    }
-
     #[inline]
     pub fn mx_nodes_union_p(t: kayak_rt::data::DataAt<'static, Sty>) -> bool {
         let tagcase_ = t;
@@ -10013,140 +12075,6 @@ pub mod made__load__1__expand {
         } else {
             let y = tagcase_;
             false
-        }
-    }
-
-    pub fn fits_within_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut t: kayak_rt::data::DataAt<'static, Sty>, mut s: kayak_rt::data::DataAt<'static, Syn>, mut mode: Int, mut pvar_p: kayak_rt::Proc1<'mxp, Symbol, Int>, mut depth: Int) -> Result<bool, Unwind> {
-        loop {
-            let (u, x, program_p) = (unfold(mxp, maker_st, t), if _gt_eq(mode, int_lit(2)) {
-                the::<SynsA>(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
-            } else {
-                ellipsis_of(s)
-            }, _eq(mode, int_lit(3)));
-            if not(null_p(x)) {
-                let e = seq_elem(mxp, maker_st, peel(t));
-                if not(null_p(e)) {
-                    (t, s) = (car(e), car(x));
-                    continue;
-                } else {
-                    return Ok(false);
-                }
-            } else {
-                if (syn_symbol_p(s) && _lt(mode, int_lit(3)) && _lt(pvar_p.call(syn_symbol(mxp, maker_st, s)?), int_lit(0))) {
-                    let tagcase_ = u;
-                    if made__load__0__expander_kc::Sty::__is_SUnion(tagcase_) {
-                        let (ms,) = made__load__0__expander_kc::Sty::__SUnion(tagcase_);
-                        return Ok(any_fits_p(mxp, maker_st, ms, s, mode, pvar_p, depth)?);
-                    } else if made__load__0__expander_kc::Sty::__is_SMark(tagcase_) {
-                        let (n, i,) = made__load__0__expander_kc::Sty::__SMark(tagcase_);
-                        return Ok(_eq(i, _minus(int_lit(0), pvar_p.call(syn_symbol(mxp, maker_st, s)?))));
-                    } else if made__load__0__expander_kc::Sty::__is_SLiteral(tagcase_) {
-                        let (n,) = made__load__0__expander_kc::Sty::__SLiteral(tagcase_);
-                        return Ok(symbol_eq_p(syn_symbol(mxp, maker_st, s)?, n));
-                    } else if made__load__0__expander_kc::Sty::__is_SId(tagcase_) {
-                        return Ok(true);
-                    } else {
-                        let y = tagcase_;
-                        return Ok(false);
-                    }
-                } else {
-                    if (syn_symbol_p(s) && ((_eq(mode, int_lit(0)) && not(_eq(mx_types_kind_of(u), int_lit(7))) && not(_eq(mx_types_kind_of(u), int_lit(15))) && not(string_eq_p(syn_name(s), str_lit!("_"))) && not(string_eq_p(syn_name(s), str_lit!("...")))) || (_eq(mode, int_lit(1)) && _gt(pvar_p.call(syn_symbol(mxp, maker_st, s)?), int_lit(0)) && not((not(_eq(pvar_p.call(syn_symbol(mxp, maker_st, s)?), int_lit(2))) && (_eq(mx_types_kind_of(u), int_lit(8)) || _eq(mx_types_kind_of(u), int_lit(6)) || _eq(mx_types_kind_of(u), int_lit(10))))) && not((_eq(pvar_p.call(syn_symbol(mxp, maker_st, s)?), int_lit(3)) && _eq(mx_types_kind_of(u), int_lit(7)) && reserved_sym_p(mxp, maker_st, literal_of(u))))))) {
-                        return Ok(true);
-                    } else {
-                        let tagcase_ = u;
-                        if made__load__0__expander_kc::Sty::__is_SUnion(tagcase_) {
-                            let (ms,) = made__load__0__expander_kc::Sty::__SUnion(tagcase_);
-                            return Ok(any_fits_p(mxp, maker_st, ms, s, mode, pvar_p, depth)?);
-                        } else if made__load__0__expander_kc::Sty::__is_SPair(tagcase_) {
-                            let (a, d,) = made__load__0__expander_kc::Sty::__SPair(tagcase_);
-                            let parts = split(s);
-                            if not(null_p(parts)) {
-                                if _eq(depth, int_lit(0)) {
-                                    return Ok(true);
-                                } else {
-                                    if fits_within_p(mxp, maker_st, a, car(parts), mode, pvar_p, _minus(depth, int_lit(1)))? {
-                                        (t, s, depth) = (d, nth(parts, int_lit(1)), _minus(depth, int_lit(1)));
-                                        continue;
-                                    } else {
-                                        return Ok(false);
-                                    }
-                                }
-                            } else {
-                                return Ok(false);
-                            }
-                        } else if made__load__0__expander_kc::Sty::__is_SNil(tagcase_) {
-                            return Ok(syn_nil_p(s));
-                        } else if made__load__0__expander_kc::Sty::__is_SLiteral(tagcase_) {
-                            let (n,) = made__load__0__expander_kc::Sty::__SLiteral(tagcase_);
-                            return Ok((syn_symbol_p(s) && symbol_eq_p(syn_symbol(mxp, maker_st, s)?, n)));
-                        } else if made__load__0__expander_kc::Sty::__is_SMark(tagcase_) {
-                            let (n, i,) = made__load__0__expander_kc::Sty::__SMark(tagcase_);
-                            return Ok((syn_symbol_p(s) && _eq(i, _minus(int_lit(0), pvar_p.call(syn_symbol(mxp, maker_st, s)?)))));
-                        } else if made__load__0__expander_kc::Sty::__is_SBvar(tagcase_) {
-                            return Ok((syn_symbol_p(s) && (program_p || not(reserved_syn_p(mxp, maker_st, s)?))));
-                        } else if made__load__0__expander_kc::Sty::__is_SDvar(tagcase_) {
-                            return Ok((syn_symbol_p(s) && (program_p || not(reserved_syn_p(mxp, maker_st, s)?))));
-                        } else if made__load__0__expander_kc::Sty::__is_SId(tagcase_) {
-                            return Ok(syn_symbol_p(s));
-                        } else if made__load__0__expander_kc::Sty::__is_SLabel(tagcase_) {
-                            return Ok((syn_keyword_p(s) || (_gt_eq(mode, int_lit(2)) && syn_symbol_p(s) && (program_p || not(literal_word_syn_p(mxp, maker_st, s)?))) || (program_p && syn_number_p(s))));
-                        } else if made__load__0__expander_kc::Sty::__is_SExpr(tagcase_) {
-                            return Ok(((program_p || not(reserved_syn_p(mxp, maker_st, s)?)) && not(syn_nil_p(s))));
-                        } else if made__load__0__expander_kc::Sty::__is_SLambda(tagcase_) {
-                            return Ok(lambda_shaped_p(s));
-                        } else if made__load__0__expander_kc::Sty::__is_SDefn(tagcase_) {
-                            return Ok(not(null_p(split(s))));
-                        } else if made__load__0__expander_kc::Sty::__is_SLeaf(tagcase_) {
-                            let (c,) = made__load__0__expander_kc::Sty::__SLeaf(tagcase_);
-                            return Ok(_eq(syn_leaf(s), c));
-                        } else {
-                            let y = tagcase_;
-                            return Ok(true);
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    pub fn any_fits_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut ms: Stys, mut s: kayak_rt::data::DataAt<'static, Syn>, mut mode: Int, mut pvar_p: kayak_rt::Proc1<'mxp, Symbol, Int>, mut depth: Int) -> Result<bool, Unwind> {
-        loop {
-            if not(null_p(ms)) {
-                if fits_within_p(mxp, maker_st, car(ms), s, mode, pvar_p, depth)? {
-                    return Ok(true);
-                } else {
-                    ms = cdr(ms);
-                    continue;
-                }
-            } else {
-                return Ok(false);
-            }
-        }
-    }
-
-    #[inline]
-    pub fn mx_nodes_fits_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, t: kayak_rt::data::DataAt<'static, Sty>, s: kayak_rt::data::DataAt<'static, Syn>, mode: Int, pvar_p: kayak_rt::Proc1<'mxp, Symbol, Int>) -> Result<bool, Unwind> {
-        Ok(fits_within_p(mxp, maker_st, t, s, mode, pvar_p, maker_st.fits_depth.get())?)
-    }
-
-    pub fn mx_nodes_fitting<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut ms: Stys, mut s: kayak_rt::data::DataAt<'static, Syn>, mut mode: Int, mut ps: Pvars) -> Result<Stys, Unwind> {
-        loop {
-            let (ds, ks, ts) = (get(maker_st.defined.get()), get(maker_st.marks.get()), get(maker_st.syntax_types.get()));
-            if null_p(ms) {
-                return Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>>());
-            } else if mx_nodes_fits_p(mxp, maker_st, car(ms), s, mode, kayak_rt::closure1((ps, ds, ks, ts,), |(ps, ds, ks, ts,), n: Symbol| {
-                let p = pvar_shape(n, ps);
-                if _gt(p, int_lit(0)) {
-                    p
-                } else {
-                    _minus(int_lit(0), mark_code(n, ds, ks, ts))
-                }
-            }))? {
-                return Ok(cons(car(ms), mx_nodes_fitting(mxp, maker_st, cdr(ms), s, mode, ps)?));
-            } else {
-                ms = cdr(ms);
-                continue;
-            }
         }
     }
 
@@ -10228,96 +12156,6 @@ pub mod made__load__1__expand {
         }
     }
 
-    #[inline]
-    pub fn addr_plus(p: Addr, step: bool) -> Addr {
-        append(p, the::<Addr>(kayak_rt::heap_cons(step, kayak_rt::nil())))
-    }
-
-    pub fn addr_falses(mut a: Addr, mut k: Int) -> Addr {
-        loop {
-            if _eq(k, int_lit(0)) {
-                return a;
-            } else {
-                (a, k) = (addr_plus(a, false), _minus(k, int_lit(1)));
-                continue;
-            }
-        }
-    }
-
-    pub fn keyword_is_p(s: kayak_rt::data::DataAt<'static, Syn>, k: Symbol) -> bool {
-        let tagcase_ = s;
-        if made__load__0__expander_kc::Syn::__is_Atom(tagcase_) {
-            let (d, a, b, x,) = made__load__0__expander_kc::Syn::__Atom(tagcase_);
-            (mx_keyword_p(d) && symbol_eq_p(mx_keyword_to_symbol(d), k))
-        } else {
-            let y = tagcase_;
-            false
-        }
-    }
-
-    pub fn kind_form_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, k: kayak_rt::data::DataAt<'static, Syn>) -> Result<bool, Unwind> {
-        let parts = proper_items(k);
-        if not(null_p(parts)) {
-            Ok((syn_symbol_p(car(parts)) && string_eq_p(syn_name(car(parts)), str_lit!("=>"))))
-        } else {
-            Ok((syn_symbol_p(k) && mx_syntax_name_in_p(syn_symbol(mxp, maker_st, k)?, kayak_rt::cons(kayak_rt::sym_lit!("region"), kayak_rt::cons(kayak_rt::sym_lit!("place"), kayak_rt::cons(kayak_rt::sym_lit!("effect"), kayak_rt::cons(kayak_rt::sym_lit!("type"), kayak_rt::cons(kayak_rt::sym_lit!("data"), kayak_rt::cons(kayak_rt::sym_lit!("sendable"), kayak_rt::cons(kayak_rt::sym_lit!("flat"), kayak_rt::cons(kayak_rt::sym_lit!("size"), kayak_rt::cons(kayak_rt::sym_lit!("conv"), kayak_rt::nil()))))))))))))
-        }
-    }
-
-    pub fn binder_is_kind_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, b: kayak_rt::data::DataAt<'static, Syn>) -> Result<bool, Unwind> {
-        let parts = proper_items(b);
-        if _eq(len(parts), int_lit(2)) {
-            Ok(kind_form_p(mxp, maker_st, nth(parts, int_lit(1)))?)
-        } else if _eq(len(parts), int_lit(3)) {
-            Ok((kind_form_p(mxp, maker_st, nth(parts, int_lit(1)))? || not((keyword_is_p(nth(parts, int_lit(2)), kayak_rt::sym_lit!("qualified")) || keyword_is_p(nth(parts, int_lit(2)), kayak_rt::sym_lit!("unqualified")) || (syn_symbol_p(nth(parts, int_lit(2))) && string_eq_p(syn_name(nth(parts, int_lit(2))), str_lit!("qualified")))))))
-        } else {
-            Ok(true)
-        }
-    }
-
-    pub fn parameters_list<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, ps: SynsA) -> Result<kayak_rt::data::DataAt<'static, Sty>, Unwind> {
-        if null_p(ps) {
-            Ok(s_nil())
-        } else {
-            Ok(s_pair(s_union(kayak_rt::cons(if binder_is_kind_p(mxp, maker_st, car(ps))? {
-                s_export(s_pair(s_dvar(), s_data()), bind_rib(kayak_rt::cons(Product_11_12(kayak_rt::cons(true, kayak_rt::nil()), int_lit(4)), kayak_rt::nil())))
-            } else {
-                s_export(s_pair(s_bvar(), s_pair(s_type(), s_data())), bind_rib(kayak_rt::cons(Product_11_12(kayak_rt::cons(true, kayak_rt::nil()), int_lit(1)), kayak_rt::nil())))
-            }, kayak_rt::nil())), parameters_list(mxp, maker_st, cdr(ps))?))
-        }
-    }
-
-    pub fn parameter_entries(ps: SynsA, k: Int) -> Entries {
-        if null_p(ps) {
-            nil::<Product_11_12<List<bool>, Int>>()
-        } else {
-            kayak_rt::heap_cons(Product_11_12(kayak_rt::heap_cons(true, addr_plus(addr_falses(nil::<bool>(), k), true)), int_lit(2)), parameter_entries(cdr(ps), _plus(k, int_lit(1))))
-        }
-    }
-
-    pub fn binder_included_p(b: kayak_rt::data::DataAt<'static, Syn>) -> bool {
-        let parts = proper_items(b);
-        (_eq(len(parts), int_lit(2)) || (_eq(len(parts), int_lit(3)) && keyword_is_p(nth(parts, int_lit(2)), kayak_rt::sym_lit!("unqualified"))))
-    }
-
-    pub fn parameter_shapes<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut ps: SynsA, mut k: Int) -> Result<Rings, Unwind> {
-        loop {
-            if null_p(ps) {
-                return Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Ring>>());
-            } else if (binder_is_kind_p(mxp, maker_st, car(ps))? || not(binder_included_p(car(ps)))) {
-                (ps, k) = (cdr(ps), _plus(k, int_lit(1)));
-                continue;
-            } else {
-                return Ok(cons(ring_shape(cons(true, addr_plus(addr_plus(addr_falses(nil::<bool>(), k), true), true))), parameter_shapes(mxp, maker_st, cdr(ps), _plus(k, int_lit(1)))?));
-            }
-        }
-    }
-
-    pub fn parameters_sig<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, bs: kayak_rt::data::DataAt<'static, Syn>) -> Result<kayak_rt::data::DataAt<'static, Sty>, Unwind> {
-        let ps = proper_items(bs);
-        Ok(s_export(s_pair(parameters_list(mxp, maker_st, ps)?, s_nil()), bind_cage(cons(ring_rib(parameter_entries(ps, int_lit(0))), parameter_shapes(mxp, maker_st, ps, int_lit(0))?))))
-    }
-
     pub fn sig_of_name(mut n: Symbol, mut ts: MxTypesNamed) -> List<kayak_rt::data::DataAt<'static, Sty>> {
         loop {
             if null_p(ts) {
@@ -10394,46 +12232,6 @@ pub mod made__load__1__expand {
         (_eq(len(items), int_lit(4)) && syn_symbol_p(car(items)) && string_eq_p(syn_name(car(items)), str_lit!("define-syntax")))
     }
 
-    pub fn sig_of(mut n: Symbol, mut mx_types_named: MxTypesNamed) -> Stys {
-        loop {
-            if null_p(mx_types_named) {
-                return nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>>();
-            } else if symbol_eq_p(n, car(mx_types_named).0) {
-                return kayak_rt::heap_cons(car(mx_types_named).1, kayak_rt::nil());
-            } else {
-                mx_types_named = cdr(mx_types_named);
-                continue;
-            }
-        }
-    }
-
-    pub fn percent_of(mut ns: MxTypesNamed) -> MxParserTypesNames {
-        loop {
-            if null_p(ns) {
-                return nil::<Symbol>();
-            } else if {
-                let h = symbol_to_string(car(ns).0);
-                (_gt(string_length(h), int_lit(0)) && string_eq_p(substring(h, int_lit(0), int_lit(1)), str_lit!("%")))
-            } {
-                return kayak_rt::heap_cons(car(ns).0, percent_of(cdr(ns)));
-            } else {
-                ns = cdr(ns);
-                continue;
-            }
-        }
-    }
-
-    #[inline]
-    pub fn percent_named<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, kernel: MxTypesNamed) -> MxParserTypesNames {
-        if get(maker_st.percent_found.get()) {
-            ()
-        } else {
-            set(maker_st.percent_names.get(), percent_of(kernel));
-            set(maker_st.percent_found.get(), true)
-        };
-        get(maker_st.percent_names.get())
-    }
-
     pub fn any_unquotes_p(mut xs: SynsA) -> bool {
         loop {
             if not(null_p(xs)) {
@@ -10480,7 +12278,7 @@ pub mod made__load__1__expand {
     pub fn defines_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, s: kayak_rt::data::DataAt<'static, Syn>) -> Result<bool, Unwind> {
         let items = proper_items(s);
         let head = if (not(null_p(items)) && syn_symbol_p(car(items))) {
-            syn_name(car(items))
+            fx_word(mxp, maker_st, syn_name(car(items)))
         } else {
             str_lit!("")
         };
@@ -10489,7 +12287,7 @@ pub mod made__load__1__expand {
         } else if string_eq_p(head, str_lit!("begin")) {
             Ok((not(null_p(cdr(items))) && all_define_p(mxp, maker_st, mx_fail, cdr(items))?))
         } else {
-            let n = syn_symbol(mxp, maker_st, car(items))?;
+            let n = string_to_symbol(head);
             Ok((not(null_p(sig_of(n, kernel_definitions(mxp, maker_st, mx_fail)?))) || not(null_p(sig_of(n, scope_definitions(mxp, maker_st, mx_fail)?)))))
         }
     }
@@ -10507,11 +12305,6 @@ pub mod made__load__1__expand {
                 }
             }
         }
-    }
-
-    pub fn pending_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, at: Int, defn: bool) -> () {
-        array_set_x(get(maker_st.node_heads.get()), at, true);
-        set(maker_st.pending.get(), cons(Product_11_12(at, defn), get(maker_st.pending.get())))
     }
 
     #[inline]
@@ -10735,15 +12528,15 @@ pub mod made__load__1__expand {
     }
 
     pub fn fill_binder<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, mode: Int, at: Int, s: kayak_rt::data::DataAt<'static, Syn>, d: bool) -> Result<(), Unwind> {
-        if (syn_symbol_p(s) && _eq(mode, int_lit(1)) && macro_p(mxp, maker_st, syn_symbol(mxp, maker_st, s)?)) {
-            Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), syn_name(s), str_lit!("` is a macro's name, which is not bound")]), s)? {})
+        if (syn_symbol_p(s) && _eq(mode, int_lit(1)) && d && macro_p(mxp, maker_st, syn_symbol(mxp, maker_st, s)?)) {
+            Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), syn_name(s), str_lit!("` is a macro's name, which no "), str_lit!("description's binder binds")]), s)? {})
         } else if (syn_symbol_p(s) && _eq(mode, int_lit(3))) {
             Ok(with_kids(mxp, maker_st, at, k_binder(syn_symbol(mxp, maker_st, s)?, d)))
-        } else if (syn_symbol_p(s) && _gt(mark_now(mxp, maker_st, syn_symbol(mxp, maker_st, s)?), int_lit(0))) {
-            Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), syn_name(s), str_lit!("` is a trailmark, which is not bound")]), s)? {})
+        } else if (syn_symbol_p(s) && _gt(mark_now(mxp, maker_st, syn_symbol(mxp, maker_st, s)?), int_lit(0)) && (d || _eq(mode, int_lit(0)))) {
+            Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), syn_name(s), str_lit!("` is a trailmark, which no description's "), str_lit!("binder binds")]), s)? {})
         } else if (syn_symbol_p(s) && _eq(mode, int_lit(2)) && not(d)) {
             Ok(())
-        } else if (syn_symbol_p(s) && not(reserved_syn_p(mxp, maker_st, s)?) && not((d && desc_word_p(mxp, maker_st, syn_name(s), false)))) {
+        } else if (syn_symbol_p(s) && (not(reserved_syn_p(mxp, maker_st, s)?) || (_eq(mode, int_lit(1)) && not(d))) && not((d && desc_word_p(mxp, maker_st, syn_name(s), false)))) {
             if _eq(mode, int_lit(1)) {
                 Ok(with_kids(mxp, maker_st, at, k_binder(syn_symbol(mxp, maker_st, s)?, d)))
             } else {
@@ -10781,7 +12574,7 @@ pub mod made__load__1__expand {
     }
 
     #[inline]
-    pub fn writes_p(mode: Int) -> bool {
+    pub fn mx_align_writes_p(mode: Int) -> bool {
         (_eq(mode, int_lit(1)) || _eq(mode, int_lit(3)))
     }
 
@@ -10964,7 +12757,10 @@ pub mod made__load__1__expand {
                 return Ok(desc_values(mxp, maker_st, mx_fail, ps, kayak_rt::cons(at, kayak_rt::nil()), int_lit(1))?);
             } else {
                 let items = proper_items(s);
-                if (_eq(len(items), int_lit(3)) && syn_symbol_p(car(items)) && string_eq_p(syn_name(car(items)), str_lit!("with")) && syn_symbol_p(nth(items, int_lit(2)))) {
+                if (_eq(len(items), int_lit(3)) && syn_symbol_p(car(items)) && syn_symbol_p(nth(items, int_lit(2))) && {
+                    let h = syn_name(car(items));
+                    (string_eq_p(h, str_lit!("with")) || string_eq_p(h, str_lit!("#%fx::with")))
+                }) {
                     (at, s) = (kid(desc_kids(mxp, maker_st, at, items), int_lit(1)), nth(items, int_lit(1)));
                     continue;
                 } else {
@@ -11176,11 +12972,7 @@ pub mod made__load__1__expand {
         } else if made__load__0__expander_kc::Sty::__is_SUnion(tagcase_) {
             let (ms,) = made__load__0__expander_kc::Sty::__SUnion(tagcase_);
             let all = mx_nodes_fitting(mxp, maker_st, ms, s, mode, ps)?;
-            let fit = if (_eq(mode, int_lit(3)) && not(null_p(all)) && not(null_p(cdr(all)))) {
-                mx_nodes_fitting(mxp, maker_st, all, s, int_lit(2), ps)?
-            } else {
-                all
-            };
+            let fit = union_fit(mxp, maker_st, at, s, mode, ps, all)?;
             if null_p(fit) {
                 Ok(match said.call(kayak_rt::strings_appended(&[shown.call(), str_lit!(" is of none of the shapes this part "), str_lit!("may have")]))? {})
             } else if null_p(cdr(fit)) {
@@ -11216,14 +13008,14 @@ pub mod made__load__1__expand {
             }
         } else if made__load__0__expander_kc::Sty::__is_SLiteral(tagcase_) {
             let (n,) = made__load__0__expander_kc::Sty::__SLiteral(tagcase_);
-            if (syn_symbol_p(s) && symbol_eq_p(syn_symbol(mxp, maker_st, s)?, n)) {
+            if literal_at_x(mxp, maker_st, at, s, n)? {
                 Ok(())
             } else {
                 Ok(match said.call(kayak_rt::strings_appended(&[shown.call(), str_lit!(" where `"), symbol_to_string(n), str_lit!("` is written")]))? {})
             }
         } else if made__load__0__expander_kc::Sty::__is_SMark(tagcase_) {
             let (n, i,) = made__load__0__expander_kc::Sty::__SMark(tagcase_);
-            if (syn_symbol_p(s) && _eq(mark_now(mxp, maker_st, syn_symbol(mxp, maker_st, s)?), i)) {
+            if (syn_symbol_p(s) && _eq(mark_now(mxp, maker_st, use_named(mxp, maker_st, s)?), i)) {
                 Ok(())
             } else {
                 Ok(match said.call(kayak_rt::strings_appended(&[shown.call(), str_lit!(" where the trailmark `"), symbol_to_string(n), str_lit!("` is written")]))? {})
@@ -11239,7 +13031,7 @@ pub mod made__load__1__expand {
             Ok(align_leaf(mxp, maker_st, mx_fail, s, c)?)
         } else if made__load__0__expander_kc::Sty::__is_SId(tagcase_) {
             if syn_symbol_p(s) {
-                if writes_p(mode) {
+                if mx_align_writes_p(mode) {
                     Ok(with_kids(mxp, maker_st, at, k_ref(syn_symbol(mxp, maker_st, s)?, false, int_lit(0))))
                 } else {
                     Ok(())
@@ -11274,7 +13066,7 @@ pub mod made__load__1__expand {
         } else if made__load__0__expander_kc::Sty::__is_SExpr(tagcase_) {
             if _eq(mode, int_lit(3)) {
                 Ok(program_expr(mxp, maker_st, mx_fail, ps, at, s)?)
-            } else if reserved_syn_p(mxp, maker_st, s)? {
+            } else if (reserved_syn_p(mxp, maker_st, s)? && not(_eq(mode, int_lit(1))) && not((_eq(mode, int_lit(2)) && shadowed_p(mxp, maker_st, s)?))) {
                 Ok(match said.call(kayak_rt::strings_appended(&[str_lit!("`"), syn_name(s), str_lit!("` is a form's name, not an expression")]))? {})
             } else if (syn_symbol_p(s) && string_eq_p(syn_name(s), str_lit!("#u"))) {
                 Ok(())
@@ -11288,13 +13080,13 @@ pub mod made__load__1__expand {
                 Ok(())
             }
         } else if made__load__0__expander_kc::Sty::__is_SDefn(tagcase_) {
-            if (writes_p(mode) && not(syn_nil_p(s)) && not(null_p(split(s)))) {
+            if (mx_align_writes_p(mode) && not(syn_nil_p(s)) && not(null_p(split(s)))) {
                 Ok(mx_align_form(mxp, maker_st, mx_fail, ps, at, s, true)?)
             } else {
                 Ok(match said.call(string_append(shown.call(), str_lit!(" is not a definition")))? {})
             }
         } else if made__load__0__expander_kc::Sty::__is_SType(tagcase_) {
-            if writes_p(mode) {
+            if mx_align_writes_p(mode) {
                 set(maker_st.desc_roots.get(), cons(at, get(maker_st.desc_roots.get())));
                 desc(mxp, maker_st, mx_fail, ps, at, s)?;
                 if null_p(node_export(mxp, maker_st, at)) {
@@ -11324,9 +13116,11 @@ pub mod made__load__1__expand {
         }
     }
 
-    #[inline]
-    pub fn mx_align_form<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, ps: Pvars, at: Int, s: kayak_rt::data::DataAt<'static, Syn>, defn: bool) -> Result<(), Unwind> {
-        if get(maker_st.program_walk.get()) {
+    pub fn mx_align_form<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, ps: Pvars, at: Int, s0: kayak_rt::data::DataAt<'static, Syn>, defn: bool) -> Result<(), Unwind> {
+        let s = kernel_headed(mxp, maker_st, at, s0);
+        if kernel_misfit_x(mxp, maker_st, mx_fail, at, s0, s, defn)? {
+            Ok(())
+        } else if get(maker_st.program_walk.get()) {
             Ok(program_form(mxp, maker_st, mx_fail, ps, at, s, defn)?)
         } else {
             Ok(template_form(mxp, maker_st, mx_fail, ps, at, s, defn)?)
@@ -11455,7 +13249,7 @@ pub mod made__load__1__expand {
         let sforms = scope_sigs(mxp, maker_st, mx_fail)?;
         let defs = kernel_definitions(mxp, maker_st, mx_fail)?;
         let sdefs = scope_definitions(mxp, maker_st, mx_fail)?;
-        if (get(maker_st.scoped_on.get()) && macro_p(mxp, maker_st, n) && scoped_read_x(mxp, maker_st, mx_fail, ps, at, s, defn)?) {
+        if (scoped_at_p(mxp, maker_st, n, at) && scoped_read_x(mxp, maker_st, mx_fail, ps, at, s, defn)?) {
             Ok(())
         } else if (macro_p(mxp, maker_st, n) && _eq(makes(mxp, maker_st, n), int_lit(3))) {
             Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(n), str_lit!("` is a procedural macro, whose "), str_lit!("binding structure no signature says: not in a template")]), s)? {})
@@ -11475,7 +13269,7 @@ pub mod made__load__1__expand {
             Ok(operands_as(mxp, maker_st, mx_fail, int_lit(3), ps, at, car(macro_of(n, get(maker_st.defined.get()))).0, nth(parts, int_lit(1)))?)
         } else if not(null_p(sig_of(n, sforms))) {
             Ok(operands_as(mxp, maker_st, mx_fail, int_lit(3), ps, at, car(sig_of(n, sforms)), nth(parts, int_lit(1)))?)
-        } else if (not(null_p(sig_of(n, kernel))) && not(mx_syntax_name_in_p(n, percent_named(mxp, maker_st, kernel)))) {
+        } else if (not(null_p(sig_of(n, kernel))) && program_sig_p(mxp, maker_st, n, kernel)) {
             Ok(operands_as(mxp, maker_st, mx_fail, int_lit(3), ps, at, car(sig_of(n, kernel)), nth(parts, int_lit(1)))?)
         } else {
             Ok(with_kids(mxp, maker_st, at, k_form(align(mxp, maker_st, mx_fail, int_lit(3), ps, car(sig_of(kayak_rt::sym_lit!("%app"), kernel)), s, int_lit(-1), node_path(mxp, maker_st, at))?)))
@@ -11487,14 +13281,19 @@ pub mod made__load__1__expand {
             pending_x(mxp, maker_st, at, defn);
             addr_in_p(node_path(mxp, maker_st, at), get(maker_st.scoped_apps.get()))
         };
-        if (app && defn) {
+        if not(null_p(given_path(node_path(mxp, maker_st, at), get(maker_st.scoped_given.get())))) {
+            use_whole_x(mxp, maker_st, at, defn);
+            Ok(true)
+        } else if not(scoped_head_p(mxp, maker_st, syn_symbol(mxp, maker_st, car(split(s)))?)) {
+            Ok(false)
+        } else if (app && defn) {
             not_definition(mxp, maker_st, mx_fail, s, maker_st.definitions_said.get())?;
             Ok(true)
-        } else if app {
+        } else if (app || misfit_p(mxp, maker_st, mx_fail, s, defn)?) {
             let app_sig = car(sig_of(kayak_rt::sym_lit!("%app"), kernel_sigs(mxp, maker_st, mx_fail)?));
             with_kids(mxp, maker_st, at, k_form(align(mxp, maker_st, mx_fail, int_lit(3), ps, app_sig, s, int_lit(-1), node_path(mxp, maker_st, at))?));
             Ok(true)
-        } else if get(maker_st.scoped_whole.get()) {
+        } else if whole_use_p(mxp, maker_st, s)? {
             use_whole_x(mxp, maker_st, at, defn);
             Ok(true)
         } else {
@@ -12976,6 +14775,92 @@ pub mod made__load__1__expand {
         }
     }
 
+    #[inline]
+    pub fn spelt_word_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, w: Symbol) -> bool {
+        (reserved_sym_p(mxp, maker_st, w) || macro_p(mxp, maker_st, w) || _gt(mark_now(mxp, maker_st, w), int_lit(0)))
+    }
+
+    pub fn bound_words<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut i: Int, mut n: Int, mut out: MxParserTypesNames) -> MxParserTypesNames {
+        loop {
+            if _gt_eq(i, n) {
+                return out;
+            } else {
+                (i, out) = (_plus(i, int_lit(1)), {
+                    let tagcase_ = node_kids(mxp, maker_st, i);
+                    if made__load__0__expander_kc::MxNodesKids::__is_KBinder(tagcase_) {
+                        let (w, d,) = made__load__0__expander_kc::MxNodesKids::__KBinder(tagcase_);
+                        if (d || not(spelt_word_p(mxp, maker_st, w))) {
+                            out
+                        } else {
+                            cons(w, out)
+                        }
+                    } else {
+                        let y = tagcase_;
+                        out
+                    }
+                });
+                continue;
+            }
+        }
+    }
+
+    pub fn mx_scopes_head_word<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, s: kayak_rt::data::DataAt<'static, Syn>, one: kayak_rt::Proc1s<'mxp, Symbol, MxParserTypesNames>) -> Result<MxParserTypesNames, Unwind> {
+        let p = split(s);
+        if (not(null_p(p)) && syn_symbol_p(car(p))) {
+            Ok(one.call(syn_symbol(mxp, maker_st, car(p))?))
+        } else {
+            Ok(nil::<Symbol>())
+        }
+    }
+
+    pub fn word_read_at<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, i: Int, ws: MxParserTypesNames) -> Result<MxParserTypesNames, Unwind> {
+        let one = kayak_rt::closure1s((ws,), |(ws,), n: Symbol| {
+            if mx_syntax_name_in_p(n, ws) {
+                kayak_rt::cons(n, kayak_rt::nil())
+            } else {
+                the::<MxParserTypesNames>(nil::<Symbol>())
+            }
+        });
+        let tagcase_ = node_core(mxp, maker_st, i);
+        if made__load__0__expander_kc::Sty::__is_SExpr(tagcase_) {
+            Ok(mx_scopes_head_word(mxp, maker_st, node_syn(mxp, maker_st, i), one)?)
+        } else if made__load__0__expander_kc::Sty::__is_SDefn(tagcase_) {
+            Ok(mx_scopes_head_word(mxp, maker_st, node_syn(mxp, maker_st, i), one)?)
+        } else if made__load__0__expander_kc::Sty::__is_SLiteral(tagcase_) {
+            let (n,) = made__load__0__expander_kc::Sty::__SLiteral(tagcase_);
+            Ok(one.call(n))
+        } else if made__load__0__expander_kc::Sty::__is_SMark(tagcase_) {
+            let (n, k,) = made__load__0__expander_kc::Sty::__SMark(tagcase_);
+            Ok(one.call(n))
+        } else {
+            let y = tagcase_;
+            Ok(nil::<Symbol>())
+        }
+    }
+
+    pub fn words_read_said<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, mut ws: MxParserTypesNames, mut i: Int, mut n: Int) -> Result<(), Unwind> {
+        loop {
+            if _gt_eq(i, n) {
+                return Ok(());
+            } else if null_p(word_read_at(mxp, maker_st, i, ws)?) {
+                i = _plus(i, int_lit(1));
+                continue;
+            } else {
+                let w = symbol_to_string(car(word_read_at(mxp, maker_st, i, ws)?));
+                return Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("this template binds `"), w, str_lit!("` and writes it where a "), str_lit!("form or a macro reads it by its name, which a "), str_lit!("template reads by its spelling, not as its "), str_lit!("binder: rename the binder")]), node_syn(mxp, maker_st, i))? {});
+            }
+        }
+    }
+
+    pub fn template_words_said<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>) -> Result<(), Unwind> {
+        let ws = bound_words(mxp, maker_st, int_lit(0), get(maker_st.nnodes.get()), nil::<Symbol>());
+        if null_p(ws) {
+            Ok(())
+        } else {
+            Ok(words_read_said(mxp, maker_st, mx_fail, ws, int_lit(0), get(maker_st.nnodes.get()))?)
+        }
+    }
+
     pub fn new_heads<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, rs: HeadReadings) -> Result<List<Product_11_12_13<Int, Int, Int>>, Unwind> {
         if null_p(rs) {
             Ok(nil::<Product_11_12_13<Int, Int, Int>>())
@@ -13195,9 +15080,189 @@ pub mod made__load__1__expand {
             };
             let new = new_heads(mxp, maker_st, mx_fail, read)?;
             if null_p(new) {
+                template_words_said(mxp, maker_st, mx_fail)?;
                 return Ok(Product_11_12_13(root, mx_nodes_found, read));
             } else {
                 set(maker_st.heads.get(), append(get(maker_st.heads.get()), new));
+                continue;
+            }
+        }
+    }
+
+    pub fn std_alias_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, n: Symbol) -> bool {
+        let m = mark_now(mxp, maker_st, n);
+        (_gt(m, int_lit(0)) && _lt(m, int_lit(3)) && not(reserved_sym_p(mxp, maker_st, n)))
+    }
+
+    pub fn written_twice<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut s: kayak_rt::data::DataAt<'static, Syn>, mut acc: Product_11_12<MxParserTypesNames, MxParserTypesNames>) -> Result<Product_11_12<MxParserTypesNames, MxParserTypesNames>, Unwind> {
+        loop {
+            let tagcase_ = s;
+            if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+                let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+                return Ok(twice_each(mxp, maker_st, items, acc)?);
+            } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
+                let (items, t, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
+                (s, acc) = (t, twice_each(mxp, maker_st, items, acc)?);
+                continue;
+            } else if made__load__0__expander_kc::Syn::__is_Vec(tagcase_) {
+                let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__Vec(tagcase_);
+                return Ok(acc);
+            } else if made__load__0__expander_kc::Syn::__is_Atom(tagcase_) {
+                let (d, a, b, x,) = made__load__0__expander_kc::Syn::__Atom(tagcase_);
+                if (syn_symbol_p(s) && (reserved_sym_p(mxp, maker_st, syn_symbol(mxp, maker_st, s)?) || std_alias_p(mxp, maker_st, syn_symbol(mxp, maker_st, s)?))) {
+                    let (n, seen, twice) = (syn_symbol(mxp, maker_st, s)?, acc.0, acc.1);
+                    if mx_syntax_name_in_p(n, twice) {
+                        return Ok(acc);
+                    } else if mx_syntax_name_in_p(n, seen) {
+                        return Ok(Product_11_12(seen, cons(n, twice)));
+                    } else {
+                        return Ok(Product_11_12(cons(n, seen), twice));
+                    }
+                } else {
+                    return Ok(acc);
+                }
+            } else { kayak_rt::data::no_variant() }
+        }
+    }
+
+    pub fn twice_each<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut xs: SynsA, mut acc: Product_11_12<MxParserTypesNames, MxParserTypesNames>) -> Result<Product_11_12<MxParserTypesNames, MxParserTypesNames>, Unwind> {
+        loop {
+            if null_p(xs) {
+                return Ok(acc);
+            } else {
+                (xs, acc) = (cdr(xs), written_twice(mxp, maker_st, car(xs), acc)?);
+                continue;
+            }
+        }
+    }
+
+    pub fn scoped_words_of<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, s: kayak_rt::data::DataAt<'static, Syn>, bound: MxParserTypesNames) -> Result<MxParserTypesNames, Unwind> {
+        let w = written_twice(mxp, maker_st, s, Product_11_12(nil::<Symbol>(), nil::<Symbol>()))?;
+        Ok(reserved_onto(mxp, maker_st, bound, w.0, with_words_on(mxp, maker_st, s, w.1)?))
+    }
+
+    pub fn scopes_defining(mut n: Symbol, mut qs: List<MxScopesScope>) -> List<MxScopesScope> {
+        loop {
+            if null_p(qs) {
+                return nil::<Product_11_12_13<Int, Int, List<Product_11_12<Symbol, Symbol>>>>();
+            } else if not(null_p(macro_by(n, car(qs).2))) {
+                return kayak_rt::heap_cons(car(qs), kayak_rt::nil());
+            } else {
+                qs = cdr(qs);
+                continue;
+            }
+        }
+    }
+
+    #[inline]
+    pub fn within_p(s: kayak_rt::data::DataAt<'static, Syn>, q: MxScopesScope) -> bool {
+        (_lt_eq(q.0, syn_start(s)) && _lt_eq(syn_end(s), q.1))
+    }
+
+    pub fn bound_within_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut n: Symbol, mut mx_env_indexed_env: kayak_rt::data::DataAt<'static, MxEnvIndexedEnv>, mut q: MxScopesScope, mut from: Int) -> bool {
+        loop {
+            let l = env_lookup(mxp, maker_st, mx_env_indexed_env, n, false, from, kayak_rt::closure1((mxp, maker_st,), |(mxp, maker_st,), a0| mx_nodes_binder_name(mxp, maker_st, a0)));
+            match l.0 {
+                case_ if kayak_rt::_eq(case_, int_lit(0)) => {
+                    if within_p(node_syn(mxp, maker_st, l.1), q) {
+                        return true;
+                    } else {
+                        from = l.2;
+                        continue;
+                    }
+                }
+                case_ if kayak_rt::_eq(case_, int_lit(1)) => {
+                    let m = node_syn(mxp, maker_st, l.1);
+                    if (within_p(m, q) && (gives_at_p(mxp, maker_st, m, n) || not(null_p(gives_macro_at(mxp, maker_st, m, n))))) {
+                        return true;
+                    } else {
+                        from = l.2;
+                        continue;
+                    }
+                }
+                _ => {
+                    return false;
+                }
+            }
+        }
+    }
+
+    pub fn scope_giving<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, n: Symbol, at: Int, mx_env_indexed_env: kayak_rt::data::DataAt<'static, MxEnvIndexedEnv>) -> MxParserTypesNames {
+        let qs = scopes_defining(n, scopes_around(mxp, maker_st, node_syn(mxp, maker_st, at)));
+        if (null_p(qs) || bound_within_p(mxp, maker_st, n, mx_env_indexed_env, car(qs), int_lit(0))) {
+            nil::<Symbol>()
+        } else {
+            macro_by(n, car(qs).2)
+        }
+    }
+
+    pub fn given_macro<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut n: Symbol, mut mx_env_indexed_env: kayak_rt::data::DataAt<'static, MxEnvIndexedEnv>, mut from: Int) -> MxParserTypesNames {
+        loop {
+            let l = env_lookup(mxp, maker_st, mx_env_indexed_env, n, false, from, kayak_rt::closure1((mxp, maker_st,), |(mxp, maker_st,), a0| mx_nodes_binder_name(mxp, maker_st, a0)));
+            match l.0 {
+                case_ if kayak_rt::_eq(case_, int_lit(0)) => {
+                    return nil::<Symbol>();
+                }
+                case_ if kayak_rt::_eq(case_, int_lit(1)) => {
+                    let m = gives_macro_at(mxp, maker_st, node_syn(mxp, maker_st, l.1), n);
+                    if not(null_p(m)) {
+                        return m;
+                    } else if gives_at_p(mxp, maker_st, node_syn(mxp, maker_st, l.1), n) {
+                        return nil::<Symbol>();
+                    } else {
+                        from = l.2;
+                        continue;
+                    }
+                }
+                _ => {
+                    return macro_by(n, get(maker_st.given_around.get()));
+                }
+            }
+        }
+    }
+
+    pub fn given_macro_at<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, n: Symbol, at: Int, mx_env_indexed_env: kayak_rt::data::DataAt<'static, MxEnvIndexedEnv>) -> MxParserTypesNames {
+        let q = scope_giving(mxp, maker_st, n, at, mx_env_indexed_env);
+        if null_p(q) {
+            given_macro(mxp, maker_st, n, mx_env_indexed_env, int_lit(0))
+        } else {
+            q
+        }
+    }
+
+    #[inline]
+    pub fn program_wrote_p(s: kayak_rt::data::DataAt<'static, Syn>) -> bool {
+        (_eq(syn_expansion(s), int_lit(0)) && _lt(syn_start(s), int_lit(1125899906842624)))
+    }
+
+    pub fn given_at<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, at: Int, mx_env_indexed_env: kayak_rt::data::DataAt<'static, MxEnvIndexedEnv>) -> Result<MxParserTypesNames, Unwind> {
+        let hd = node_head(mxp, maker_st, at);
+        if (syn_symbol_p(hd) && program_wrote_p(hd) && given_macro_name_p(mxp, maker_st, syn_symbol(mxp, maker_st, hd)?) && syn_symbol_p(car(split(node_syn(mxp, maker_st, at)))) && symbol_eq_p(syn_symbol(mxp, maker_st, hd)?, syn_symbol(mxp, maker_st, car(split(node_syn(mxp, maker_st, at))))?)) {
+            let g = given_macro_at(mxp, maker_st, syn_symbol(mxp, maker_st, hd)?, at, mx_env_indexed_env);
+            if (null_p(g) || macro_p(mxp, maker_st, car(g))) {
+                Ok(g)
+            } else {
+                Ok(nil::<Symbol>())
+            }
+        } else {
+            Ok(nil::<Symbol>())
+        }
+    }
+
+    pub fn given_changed<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut rs: MxScopesHeadsRead, mut out: List<Product_11_12<Addr, MxParserTypesNames>>) -> Result<List<Product_11_12<Addr, MxParserTypesNames>>, Unwind> {
+        loop {
+            if null_p(rs) {
+                return Ok(out);
+            } else {
+                let at = car(rs).0;
+                let p = node_path(mxp, maker_st, at);
+                let g = given_at(mxp, maker_st, at, car(rs).2)?;
+                let now = given_path(p, get(maker_st.scoped_given.get()));
+                (rs, out) = (cdr(rs), if ((null_p(g) && null_p(now)) || (not(null_p(g)) && not(null_p(now)) && symbol_eq_p(car(g), car(now)))) {
+                    out
+                } else {
+                    cons(Product_11_12(p, g), out)
+                });
                 continue;
             }
         }
@@ -13211,8 +15276,12 @@ pub mod made__load__1__expand {
                     return true;
                 }
                 case_ if kayak_rt::_eq(case_, int_lit(1)) => {
-                    from = l.2;
-                    continue;
+                    if gives_at_p(mxp, maker_st, node_syn(mxp, maker_st, l.1), n) {
+                        return true;
+                    } else {
+                        from = l.2;
+                        continue;
+                    }
                 }
                 _ => {
                     return false;
@@ -13222,9 +15291,9 @@ pub mod made__load__1__expand {
     }
 
     pub fn head_bound_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, at: Int, mx_env_indexed_env: kayak_rt::data::DataAt<'static, MxEnvIndexedEnv>, bound: MxParserTypesNames) -> Result<bool, Unwind> {
-        let hd = car(split(node_syn(mxp, maker_st, at)));
+        let hd = node_head(mxp, maker_st, at);
         let h = syn_symbol(mxp, maker_st, hd)?;
-        Ok((_eq(syn_expansion(hd), int_lit(0)) && not(makes_desc_p(mxp, maker_st, h)) && (mx_syntax_name_in_p(h, bound) || mx_scopes_bound_in_p(mxp, maker_st, h, mx_env_indexed_env, int_lit(0)))))
+        Ok((program_wrote_p(hd) && not(makes_desc_p(mxp, maker_st, h)) && (mx_syntax_name_in_p(h, bound) || mx_scopes_bound_in_p(mxp, maker_st, h, mx_env_indexed_env, int_lit(0)))))
     }
 
     pub fn heads_bound<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut fs: MxNodesFound, mut bound: MxParserTypesNames, mut out: MxScopesHeadsRead) -> Result<MxScopesHeadsRead, Unwind> {
@@ -13245,67 +15314,23 @@ pub mod made__load__1__expand {
         }
     }
 
-    pub fn heads_changed<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut rs: MxScopesHeadsRead, mut out: List<Addr>) -> List<Addr> {
+    pub fn heads_changed<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut rs: MxScopesHeadsRead, mut out: List<Addr>) -> Result<List<Addr>, Unwind> {
         loop {
             if null_p(rs) {
-                return out;
+                return Ok(out);
             } else if mx_eq_p(car(rs).1, addr_in_p(node_path(mxp, maker_st, car(rs).0), get(maker_st.scoped_apps.get()))) {
+                rs = cdr(rs);
+                continue;
+            } else if {
+                let at = car(rs).0;
+                (not(scoped_head_p(mxp, maker_st, syn_symbol(mxp, maker_st, node_head(mxp, maker_st, at))?)) || not(null_p(given_path(node_path(mxp, maker_st, at), get(maker_st.scoped_given.get())))))
+            } {
                 rs = cdr(rs);
                 continue;
             } else {
                 (rs, out) = (cdr(rs), cons(node_path(mxp, maker_st, car(rs).0), out));
                 continue;
             }
-        }
-    }
-
-    #[inline]
-    pub fn addr_len(p: Addr) -> Int {
-        if null_p(p) {
-            int_lit(0)
-        } else {
-            _plus(int_lit(1), addr_len(cdr(p)))
-        }
-    }
-
-    pub fn addr_drop(mut p: Addr, mut k: Int) -> Addr {
-        loop {
-            if _eq(k, int_lit(0)) {
-                return p;
-            } else {
-                (p, k) = (cdr(p), _minus(k, int_lit(1)));
-                continue;
-            }
-        }
-    }
-
-    pub fn addr_around_p(q: Addr, p: Addr) -> bool {
-        let d = _minus(addr_len(p), addr_len(q));
-        (_gt(d, int_lit(0)) && mx_types_addr_eq_p(q, addr_drop(p, d)))
-    }
-
-    pub fn around_any_p(mut p: Addr, mut qs: List<Addr>) -> bool {
-        loop {
-            if not(null_p(qs)) {
-                if addr_around_p(car(qs), p) {
-                    return true;
-                } else {
-                    qs = cdr(qs);
-                    continue;
-                }
-            } else {
-                return false;
-            }
-        }
-    }
-
-    pub fn addr_without(p: Addr, ps: List<Addr>) -> List<Addr> {
-        if null_p(ps) {
-            nil::<List<bool>>()
-        } else if mx_types_addr_eq_p(p, car(ps)) {
-            cdr(ps)
-        } else {
-            kayak_rt::heap_cons(car(ps), addr_without(p, cdr(ps)))
         }
     }
 
@@ -13341,50 +15366,81 @@ pub mod made__load__1__expand {
                 set(maker_st.scoped_on.get(), false);
                 heads_bound(mxp, maker_st, mx_nodes_found, bound, nil::<Product_11_12_13<Int, bool, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvIndexedEnv>>>())?
             };
-            let changed = heads_changed(mxp, maker_st, read, nil::<List<bool>>());
-            if null_p(changed) {
+            let changed = heads_changed(mxp, maker_st, read, nil::<List<bool>>())?;
+            let mx_words_given = given_changed(mxp, maker_st, read, nil::<Product_11_12<List<bool>, List<Symbol>>>())?;
+            let all = append(given_paths(mx_words_given), changed);
+            if null_p(all) {
                 return Ok(Product_11_12_13(root, mx_nodes_found, read));
             } else {
-                set(maker_st.scoped_apps.get(), apps_toggled(changed, changed, get(maker_st.scoped_apps.get())));
+                set(maker_st.scoped_apps.get(), apps_toggled(changed, all, get(maker_st.scoped_apps.get())));
+                set(maker_st.scoped_given.get(), given_toggled(mx_words_given, all, get(maker_st.scoped_given.get())));
                 continue;
             }
         }
     }
 
-    #[inline]
-    pub fn program_scoped<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, core: kayak_rt::data::DataAt<'static, Sty>, s: kayak_rt::data::DataAt<'static, Syn>, whole: bool, bound: MxParserTypesNames) -> Result<Product_11_12_13<Int, MxNodesFound, MxScopesHeadsRead>, Unwind> {
+    pub fn program_scoped<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, core: kayak_rt::data::DataAt<'static, Sty>, s: kayak_rt::data::DataAt<'static, Syn>, whole: bool, bound0: MxParserTypesNames) -> Result<Product_11_12_13<Int, MxNodesFound, MxScopesHeadsRead>, Unwind> {
+        let bound = append(get(maker_st.top_words.get()), bound0);
         set(maker_st.scoped_apps.get(), nil::<List<bool>>());
+        set(maker_st.scoped_given.get(), nil::<Product_11_12<List<bool>, Symbol>>());
         set(maker_st.scoped_whole.get(), whole);
+        set(maker_st.scoped_words.get(), scoped_words_of(mxp, maker_st, s, bound)?);
         Ok(program_scoped_from(mxp, maker_st, mx_fail, core, s, bound)?)
     }
 
-    pub fn path_named_p(n: Str) -> bool {
-        (_gt(string_length(n), int_lit(0)) && not(char_eq_p(string_ref(n, int_lit(0)), '%')) && _gt_eq(string_search(n, str_lit!("::"), int_lit(0)), int_lit(0)))
+    #[inline]
+    pub fn mx_scopes_words_in<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, s: kayak_rt::data::DataAt<'static, Syn>) -> Result<MxParserTypesNames, Unwind> {
+        Ok(append(written_twice(mxp, maker_st, s, Product_11_12(nil::<Symbol>(), nil::<Symbol>()))?.0, standards_in(mxp, maker_st, s, nil::<Symbol>())?))
     }
 
-    pub fn indices(mut steps: Addr, mut k: Int) -> Ixs {
+    pub fn given_opened<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut n: Symbol, mut mx_env_indexed_env: kayak_rt::data::DataAt<'static, MxEnvIndexedEnv>, mut from: Int) -> Result<List<MxWordsOpened>, Unwind> {
         loop {
-            if null_p(steps) {
-                if _eq(k, int_lit(0)) {
-                    return nil::<Int>();
-                } else {
-                    return kayak_rt::heap_cons(_minus(int_lit(-1), k), kayak_rt::nil());
+            let l = env_lookup(mxp, maker_st, mx_env_indexed_env, n, false, from, kayak_rt::closure1((mxp, maker_st,), |(mxp, maker_st,), a0| mx_nodes_binder_name(mxp, maker_st, a0)));
+            match l.0 {
+                case_ if kayak_rt::_eq(case_, int_lit(0)) => {
+                    return Ok(nil::<Product_11_12_13<Int, Int, List<Symbol>>>());
                 }
-            } else if car(steps) {
-                return kayak_rt::heap_cons(k, indices(cdr(steps), int_lit(0)));
-            } else {
-                (steps, k) = (cdr(steps), _plus(k, int_lit(1)));
-                continue;
+                case_ if kayak_rt::_eq(case_, int_lit(1)) => {
+                    let m = node_syn(mxp, maker_st, l.1);
+                    if not(null_p(gives_macro_at(mxp, maker_st, m, n))) {
+                        return Ok(kayak_rt::cons(opened_of(mxp, maker_st, m)?, kayak_rt::nil()));
+                    } else if gives_at_p(mxp, maker_st, m, n) {
+                        return Ok(nil::<Product_11_12_13<Int, Int, List<Symbol>>>());
+                    } else {
+                        from = l.2;
+                        continue;
+                    }
+                }
+                _ => {
+                    return Ok(opened_by(n, get(maker_st.opened_around.get())));
+                }
             }
         }
     }
 
-    #[inline]
-    pub fn index_path(p: Addr) -> Ixs {
-        indices(reverse(p), int_lit(0))
+    pub fn openeds_at<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut at: Int, mut mx_env_indexed_env: kayak_rt::data::DataAt<'static, MxEnvIndexedEnv>, mut g: List<Product_11_12<Symbol, Symbol>>) -> Result<Openeds, Unwind> {
+        loop {
+            if null_p(g) {
+                return Ok(nil::<Product_11_12<Symbol, Product_11_12_13<Int, Int, List<Symbol>>>>());
+            } else {
+                let n = car(g).0;
+                if null_p(scope_giving(mxp, maker_st, n, at, mx_env_indexed_env)) {
+                    let o = given_opened(mxp, maker_st, n, mx_env_indexed_env, int_lit(0))?;
+                    if null_p(o) {
+                        g = cdr(g);
+                        continue;
+                    } else {
+                        return Ok(cons(Product_11_12(n, car(o)), openeds_at(mxp, maker_st, at, mx_env_indexed_env, cdr(g))?));
+                    }
+                } else {
+                    g = cdr(g);
+                    continue;
+                }
+            }
+        }
     }
 
-    pub fn path_parts<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, mut i: Int, mut n: Int, mut out: MxScopesUses) -> Result<MxScopesUses, Unwind> {
+    pub fn path_parts<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, mut i: Int, mut n: Int, mut out: MxWordsUses) -> Result<MxWordsUses, Unwind> {
         loop {
             if _gt_eq(i, n) {
                 return Ok(out);
@@ -13416,6 +15472,27 @@ pub mod made__load__1__expand {
         }
     }
 
+    pub fn macros_given_at<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut at: Int, mut mx_env_indexed_env: kayak_rt::data::DataAt<'static, MxEnvIndexedEnv>, mut ns: MxParserTypesNames) -> List<Product_11_12<Symbol, Symbol>> {
+        loop {
+            if null_p(ns) {
+                return nil::<Product_11_12<Symbol, Symbol>>();
+            } else {
+                let m = given_macro_at(mxp, maker_st, car(ns), at, mx_env_indexed_env);
+                if null_p(m) {
+                    ns = cdr(ns);
+                    continue;
+                } else {
+                    return cons(Product_11_12(car(ns), car(m)), macros_given_at(mxp, maker_st, at, mx_env_indexed_env, cdr(ns)));
+                }
+            }
+        }
+    }
+
+    #[inline]
+    pub fn word_list_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, at: Int) -> Result<bool, Unwind> {
+        Ok(not(macro_p(mxp, maker_st, syn_symbol(mxp, maker_st, node_head(mxp, maker_st, at))?)))
+    }
+
     pub fn names_bound<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut ns: MxParserTypesNames, mut mx_env_indexed_env: kayak_rt::data::DataAt<'static, MxEnvIndexedEnv>, mut bound: MxParserTypesNames) -> MxParserTypesNames {
         loop {
             if null_p(ns) {
@@ -13442,7 +15519,7 @@ pub mod made__load__1__expand {
             Ok(out)
         } else if made__load__0__expander_kc::Syn::__is_Atom(tagcase_) {
             let (d, a, b, x,) = made__load__0__expander_kc::Syn::__Atom(tagcase_);
-            if (syn_symbol_p(s) && _eq(x, int_lit(0)) && macro_p(mxp, maker_st, syn_symbol(mxp, maker_st, s)?) && not(mx_syntax_name_in_p(syn_symbol(mxp, maker_st, s)?, out))) {
+            if (syn_symbol_p(s) && _eq(x, int_lit(0)) && (scoped_head_p(mxp, maker_st, syn_symbol(mxp, maker_st, s)?) || _gt(mark_now(mxp, maker_st, syn_symbol(mxp, maker_st, s)?), int_lit(0))) && not(mx_syntax_name_in_p(syn_symbol(mxp, maker_st, s)?, out))) {
                 Ok(cons(syn_symbol(mxp, maker_st, s)?, out))
             } else {
                 Ok(out)
@@ -13461,94 +15538,53 @@ pub mod made__load__1__expand {
         }
     }
 
-    pub fn uses_of<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut rs: MxScopesHeadsRead, mut bound: MxParserTypesNames, mut out: MxScopesUses) -> Result<MxScopesUses, Unwind> {
+    pub fn uses_of<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut rs: MxScopesHeadsRead, mut bound: MxParserTypesNames, mut out: MxWordsUses) -> Result<MxWordsUses, Unwind> {
         loop {
             if null_p(rs) {
                 return Ok(out);
             } else {
-                (rs, out) = (cdr(rs), if car(rs).1 {
-                    out
-                } else {
+                (rs, out) = (cdr(rs), {
                     let at = car(rs).0;
-                    cons(Product_11_12(index_path(node_path(mxp, maker_st, at)), pt_use(names_bound(mxp, maker_st, macro_names_in(mxp, maker_st, node_syn(mxp, maker_st, at), nil::<Symbol>())?, car(rs).2, bound))), out)
+                    let mx_env_indexed_env = car(rs).2;
+                    let by = given_path(node_path(mxp, maker_st, at), get(maker_st.scoped_given.get()));
+                    let g = macros_given_at(mxp, maker_st, at, mx_env_indexed_env, all_given_macros(get(maker_st.given_places.get()), macro_names_onto(get(maker_st.given_around.get()), nil::<Symbol>())));
+                    let ops = openeds_at(mxp, maker_st, at, mx_env_indexed_env, g)?;
+                    if not(null_p(by)) {
+                        cons(Product_11_12(index_path(node_path(mxp, maker_st, at)), pt_use(names_ungiven(names_bound(mxp, maker_st, macro_names_in(mxp, maker_st, node_syn(mxp, maker_st, at), nil::<Symbol>())?, mx_env_indexed_env, bound), g), by, g, ops)), out)
+                    } else if word_list_p(mxp, maker_st, at)? {
+                        out
+                    } else if car(rs).1 {
+                        if program_wrote_p(node_head(mxp, maker_st, at)) {
+                            cons(Product_11_12(index_path(node_path(mxp, maker_st, at)), pt_app()), out)
+                        } else {
+                            out
+                        }
+                    } else {
+                        cons(Product_11_12(index_path(node_path(mxp, maker_st, at)), pt_use(names_ungiven(names_bound(mxp, maker_st, macro_names_in(mxp, maker_st, node_syn(mxp, maker_st, at), nil::<Symbol>())?, mx_env_indexed_env, bound), g), nil::<Symbol>(), g, ops)), out)
+                    }
                 });
                 continue;
             }
         }
     }
 
-    pub fn mx_scopes_halves(mut us: MxScopesUses, mut a: MxScopesUses, mut b: MxScopesUses) -> Product_11_12<MxScopesUses, MxScopesUses> {
-        loop {
-            if null_p(us) {
-                return Product_11_12(a, b);
-            } else {
-                (us, a, b) = (cdr(us), b, kayak_rt::heap_cons(car(us), a));
-                continue;
-            }
-        }
-    }
-
-    #[inline]
-    pub fn ix_order(i: Int) -> Int {
-        if _lt(i, int_lit(0)) {
-            _plus(_star(int_lit(2), _minus(int_lit(-1), i)), int_lit(1))
-        } else {
-            _star(int_lit(2), i)
-        }
-    }
-
-    pub fn ixs_lt_p(mut p: Ixs, mut q: Ixs) -> bool {
-        loop {
-            if null_p(q) {
-                return false;
-            } else if null_p(p) {
-                return true;
-            } else if _eq(car(p), car(q)) {
-                (p, q) = (cdr(p), cdr(q));
-                continue;
-            } else {
-                return _lt(ix_order(car(p)), ix_order(car(q)));
-            }
-        }
-    }
-
-    pub fn uses_merged(a: MxScopesUses, b: MxScopesUses) -> MxScopesUses {
-        if null_p(a) {
-            b
-        } else if null_p(b) {
-            a
-        } else if ixs_lt_p(car(b).0, car(a).0) {
-            kayak_rt::heap_cons(car(b), uses_merged(a, cdr(b)))
-        } else {
-            kayak_rt::heap_cons(car(a), uses_merged(cdr(a), b))
-        }
-    }
-
-    pub fn uses_sorted(us: MxScopesUses) -> MxScopesUses {
-        if (null_p(us) || null_p(cdr(us))) {
-            us
-        } else {
-            let h = mx_scopes_halves(us, nil::<Product_11_12<List<Int>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxScopesPart>>>(), nil::<Product_11_12<List<Int>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxScopesPart>>>());
-            uses_merged(uses_sorted(h.0), uses_sorted(h.1))
-        }
-    }
-
-    pub fn uses_found<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, core: kayak_rt::data::DataAt<'static, Sty>, s: kayak_rt::data::DataAt<'static, Syn>, bound: MxParserTypesNames) -> Result<MxScopesUses, Unwind> {
+    pub fn uses_found<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, core: kayak_rt::data::DataAt<'static, Sty>, s: kayak_rt::data::DataAt<'static, Syn>, bound: MxParserTypesNames) -> Result<MxWordsUses, Unwind> {
         let read = program_scoped(mxp, maker_st, mx_fail, core, s, true, bound)?.2;
-        Ok(uses_sorted(path_parts(mxp, maker_st, mx_fail, int_lit(0), get(maker_st.nnodes.get()), uses_of(mxp, maker_st, read, bound, nil::<Product_11_12<List<Int>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxScopesPart>>>())?)?))
+        Ok(uses_sorted(path_parts(mxp, maker_st, mx_fail, int_lit(0), get(maker_st.nnodes.get()), uses_of(mxp, maker_st, read, bound, nil::<Product_11_12<List<Int>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxWordsPart>>>())?)?))
     }
 
-    pub fn part_here(us: MxScopesUses) -> List<kayak_rt::data::DataAt<'static, MxScopesPart>> {
-        if (not(null_p(us)) && null_p(car(us).0)) {
-            kayak_rt::heap_cons(car(us).1, kayak_rt::nil())
+    pub fn macro_tag<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, h: Symbol) -> MxParserTypesNames {
+        let m = macro_of(h, get(maker_st.defined.get()));
+        if (null_p(m) || null_p(car(m).1)) {
+            nil::<Symbol>()
         } else {
-            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxScopesPart>>()
+            let e = car(car(m).1).5;
+            if _eq(e.0, int_lit(4)) {
+                kayak_rt::cons(e.4, kayak_rt::nil())
+            } else {
+                nil::<Symbol>()
+            }
         }
-    }
-
-    #[inline]
-    pub fn quote_headed_p(xs: SynsA) -> bool {
-        (not(null_p(xs)) && syn_symbol_p(car(xs)) && string_eq_p(syn_name(car(xs)), str_lit!("quote")))
     }
 
     pub fn names_macro_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut s: kayak_rt::data::DataAt<'static, Syn>) -> Result<bool, Unwind> {
@@ -13556,10 +15592,10 @@ pub mod made__load__1__expand {
             let tagcase_ = s;
             if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
                 let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
-                return Ok((not(quote_headed_p(items)) && any_names_macro_p(mxp, maker_st, items)?));
+                return Ok((not(mx_words_quoting_p(items)) && any_names_macro_p(mxp, maker_st, items)?));
             } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
                 let (items, t, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
-                if not(quote_headed_p(items)) {
+                if not(mx_words_quoting_p(items)) {
                     if any_names_macro_p(mxp, maker_st, items)? {
                         return Ok(true);
                     } else {
@@ -13574,7 +15610,7 @@ pub mod made__load__1__expand {
                 return Ok(false);
             } else if made__load__0__expander_kc::Syn::__is_Atom(tagcase_) {
                 let (d, a, b, x,) = made__load__0__expander_kc::Syn::__Atom(tagcase_);
-                return Ok((syn_symbol_p(s) && (macro_p(mxp, maker_st, syn_symbol(mxp, maker_st, s)?) || path_named_p(symbol_to_string(syn_symbol(mxp, maker_st, s)?)))));
+                return Ok((syn_symbol_p(s) && (macro_p(mxp, maker_st, syn_symbol(mxp, maker_st, s)?) || std_alias_p(mxp, maker_st, syn_symbol(mxp, maker_st, s)?) || given_macro_name_p(mxp, maker_st, syn_symbol(mxp, maker_st, s)?) || path_named_p(symbol_to_string(syn_symbol(mxp, maker_st, s)?)))));
             } else { kayak_rt::data::no_variant() }
         }
     }
@@ -13592,91 +15628,6 @@ pub mod made__load__1__expand {
                 return Ok(false);
             }
         }
-    }
-
-    pub fn uses_at_p(k: Int, us: MxScopesUses) -> bool {
-        (not(null_p(us)) && not(null_p(car(us).0)) && _eq(car(car(us).0), k))
-    }
-
-    pub fn uses_in(k: Int, us: MxScopesUses) -> MxScopesUses {
-        if uses_at_p(k, us) {
-            kayak_rt::heap_cons(Product_11_12(cdr(car(us).0), car(us).1), uses_in(k, cdr(us)))
-        } else {
-            nil::<Product_11_12<List<Int>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxScopesPart>>>()
-        }
-    }
-
-    pub fn uses_past(mut k: Int, mut us: MxScopesUses) -> MxScopesUses {
-        loop {
-            if uses_at_p(k, us) {
-                us = cdr(us);
-                continue;
-            } else {
-                return us;
-            }
-        }
-    }
-
-    pub fn at_place(s: kayak_rt::data::DataAt<'static, Syn>, a: Int, b: Int, x: Int) -> kayak_rt::data::DataAt<'static, Syn> {
-        let tagcase_ = s;
-        if made__load__0__expander_kc::Syn::__is_Atom(tagcase_) {
-            let (d, c, e, y,) = made__load__0__expander_kc::Syn::__Atom(tagcase_);
-            atom(d, a, b, x)
-        } else if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
-            let (items, d, c, e, y,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
-            mx_eager_reader_types_lst(items, d, a, b, x)
-        } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
-            let (items, tail, d, c, e, y,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
-            dotted(items, tail, d, a, b, x)
-        } else if made__load__0__expander_kc::Syn::__is_Vec(tagcase_) {
-            let (items, d, c, e, y,) = made__load__0__expander_kc::Syn::__Vec(tagcase_);
-            vec(items, d, a, b, x)
-        } else { kayak_rt::data::no_variant() }
-    }
-
-    #[inline]
-    pub fn at_places(xs: SynsA, a: Int, b: Int) -> SynsA {
-        if null_p(xs) {
-            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
-        } else {
-            kayak_rt::heap_cons(at_place(car(xs), a, b, int_lit(0)), at_places(cdr(xs), a, b))
-        }
-    }
-
-    pub fn list_at(mut a: Int, mut b: Int, mut x: Int, mut xs: SynsA, mut t: SynsA) -> kayak_rt::data::DataAt<'static, Syn> {
-        loop {
-            if (null_p(t) && null_p(xs)) {
-                return mx_eager_reader_types_lst(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>(), kayak_rt::value::Value::Nil, a, b, x);
-            } else if null_p(t) {
-                return mx_eager_reader_types_lst(xs, kayak_rt::value::list(syn_datums(xs)), a, b, x);
-            } else if syn_nil_p(car(t)) {
-                t = nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>();
-                continue;
-            } else {
-                let tagcase_ = car(t);
-                if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
-                    let (more, d, c, e, y,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
-                    (xs, t) = (append(xs, more), nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>());
-                    continue;
-                } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
-                    let (more, tail, d, c, e, y,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
-                    (xs, t) = (append(xs, more), kayak_rt::heap_cons(tail, kayak_rt::nil()));
-                    continue;
-                } else {
-                    let z = tagcase_;
-                    if null_p(xs) {
-                        return car(t);
-                    } else {
-                        return dotted(xs, car(t), mx_datum_dotted(syn_datums(xs), syn_to_datum(car(t))), a, b, x);
-                    }
-                }
-            }
-        }
-    }
-
-    #[inline]
-    pub fn rebuilt(s: kayak_rt::data::DataAt<'static, Syn>, xs: SynsA, t: SynsA) -> kayak_rt::data::DataAt<'static, Syn> {
-        list_at(syn_start(s), syn_end(s), syn_expansion(s), xs, t)
     }
 
     pub fn bound_of(mut n: Symbol, mut bs: MxMatchBinds) -> List<kayak_rt::data::DataAt<'static, Syn>> {
@@ -13807,14 +15758,14 @@ pub mod made__load__1__expand {
             } else if syn_symbol_p(p) {
                 if string_eq_p(syn_name(p), str_lit!("_")) {
                     return Ok(kayak_rt::cons(bs, kayak_rt::nil()));
-                } else if reserved_syn_p(mxp, maker_st, p)? {
-                    if (syn_symbol_p(s) && symbol_eq_p(syn_symbol(mxp, maker_st, s)?, syn_symbol(mxp, maker_st, p)?)) {
+                } else if _gt(marked_id(syn_symbol(mxp, maker_st, p)?, ks), int_lit(0)) {
+                    if (syn_symbol_p(s) && not(shadowed_p(mxp, maker_st, s)?) && _eq(mark_now(mxp, maker_st, use_named(mxp, maker_st, s)?), marked_id(syn_symbol(mxp, maker_st, p)?, ks))) {
                         return Ok(kayak_rt::cons(bs, kayak_rt::nil()));
                     } else {
                         return Ok(nil::<List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>());
                     }
-                } else if _gt(marked_id(syn_symbol(mxp, maker_st, p)?, ks), int_lit(0)) {
-                    if (syn_symbol_p(s) && _eq(mark_now(mxp, maker_st, syn_symbol(mxp, maker_st, s)?), marked_id(syn_symbol(mxp, maker_st, p)?, ks))) {
+                } else if reserved_syn_p(mxp, maker_st, p)? {
+                    if (syn_symbol_p(s) && symbol_eq_p(syn_symbol(mxp, maker_st, s)?, syn_symbol(mxp, maker_st, p)?) && not(shadowed_p(mxp, maker_st, s)?)) {
                         return Ok(kayak_rt::cons(bs, kayak_rt::nil()));
                     } else {
                         return Ok(nil::<List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>());
@@ -13977,6 +15928,37 @@ pub mod made__load__1__expand {
             nil::<Int>()
         } else {
             kayak_rt::heap_cons(car(is), ints_prefix(cdr(is), _minus(d, int_lit(1))))
+        }
+    }
+
+    pub fn name_pvars(mut ps: Pvars) -> MxParserTypesNames {
+        loop {
+            if null_p(ps) {
+                return nil::<Symbol>();
+            } else if {
+                let k = mx_types_kind_of(car(ps).1.0);
+                (name_kind_p(k) && not(_eq(k, int_lit(5))))
+            } {
+                return kayak_rt::heap_cons(car(ps).0, name_pvars(cdr(ps)));
+            } else {
+                ps = cdr(ps);
+                continue;
+            }
+        }
+    }
+
+    pub fn holed_p(mut ps: Pvars) -> bool {
+        loop {
+            if not(null_p(ps)) {
+                if not(null_p(car(ps).1.3)) {
+                    return true;
+                } else {
+                    ps = cdr(ps);
+                    continue;
+                }
+            } else {
+                return false;
+            }
         }
     }
 
@@ -14258,6 +16240,43 @@ pub mod made__load__1__expand {
         }
     }
 
+    pub fn mx_exports_place_in_p(mut a: Int, mut b: Int, mut hs: List<Product_11_12<Int, Int>>) -> bool {
+        loop {
+            if not(null_p(hs)) {
+                if (_eq(a, car(hs).0) && _eq(b, car(hs).1)) {
+                    return true;
+                } else {
+                    hs = cdr(hs);
+                    continue;
+                }
+            } else {
+                return false;
+            }
+        }
+    }
+
+    pub fn uses_without(mut us: MxExportsUses, mut hs: List<Product_11_12<Int, Int>>) -> MxExportsUses {
+        loop {
+            if null_p(us) {
+                return nil::<Product_11_12_13_14_15_16<Int, Int, Symbol, Int, Int, Int>>();
+            } else if (_eq(car(us).5, int_lit(0)) && mx_exports_place_in_p(car(us).3, car(us).4, hs)) {
+                us = cdr(us);
+                continue;
+            } else {
+                return kayak_rt::heap_cons(car(us), uses_without(cdr(us), hs));
+            }
+        }
+    }
+
+    #[inline]
+    pub fn uses_unnoted_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, hs: List<Product_11_12<Int, Int>>) -> () {
+        if null_p(hs) {
+            ()
+        } else {
+            set(maker_st.with_uses.get(), uses_without(get(maker_st.with_uses.get()), hs))
+        }
+    }
+
     #[inline]
     pub fn path_refused<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, s: kayak_rt::data::DataAt<'static, Syn>) -> Result<kayak_rt::data::DataAt<'static, Syn>, Unwind> {
         match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), syn_name(s), str_lit!("` is not a path: a path is names joined "), str_lit!("by `::`, `module::name`")]), s)? {};
@@ -14274,7 +16293,7 @@ pub mod made__load__1__expand {
         mx_eager_reader_types_lst(xs, kayak_rt::value::list(syn_datums(xs)), syn_start(s), _plus(syn_start(s), b), syn_expansion(s))
     }
 
-    pub fn path_from<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, mut s: kayak_rt::data::DataAt<'static, Syn>, mut d: bool, mut out: kayak_rt::data::DataAt<'static, Syn>, mut len: Int) -> Result<kayak_rt::data::DataAt<'static, Syn>, Unwind> {
+    pub fn mx_exports_path_from<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, mut s: kayak_rt::data::DataAt<'static, Syn>, mut d: bool, mut out: kayak_rt::data::DataAt<'static, Syn>, mut len: Int) -> Result<kayak_rt::data::DataAt<'static, Syn>, Unwind> {
         loop {
             let n = syn_name(s);
             let start = _plus(len, int_lit(2));
@@ -14307,7 +16326,7 @@ pub mod made__load__1__expand {
         if _eq(k, int_lit(0)) {
             Ok(path_refused(mxp, maker_st, mx_fail, s)?)
         } else {
-            Ok(path_from(mxp, maker_st, mx_fail, s, d, named_at(substring(syn_name(s), int_lit(0), k), int_lit(0), k, s), k)?)
+            Ok(mx_exports_path_from(mxp, maker_st, mx_fail, s, d, named_at(substring(syn_name(s), int_lit(0), k), int_lit(0), k, s), k)?)
         }
     }
 
@@ -15453,12 +17472,12 @@ pub mod made__load__1__expand {
         (not(null_p(items)) && syn_symbol_p(car(items)) && string_eq_p(syn_name(car(items)), str_lit!("begin-for-syntax")))
     }
 
-    pub fn member_names<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut ms: SynsA) -> Result<MxParserTypesNames, Unwind> {
+    pub fn mx_files_member_names<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut ms: SynsA) -> Result<MxParserTypesNames, Unwind> {
         loop {
             if null_p(ms) {
                 return Ok(nil::<Symbol>());
             } else if (not(null_p(proper(car(ms)))) && syn_symbol_p(car(proper(car(ms))))) {
-                return Ok(cons(syn_symbol(mxp, maker_st, car(proper(car(ms))))?, member_names(mxp, maker_st, cdr(ms))?));
+                return Ok(cons(syn_symbol(mxp, maker_st, car(proper(car(ms))))?, mx_files_member_names(mxp, maker_st, cdr(ms))?));
             } else {
                 ms = cdr(ms);
                 continue;
@@ -15477,7 +17496,7 @@ pub mod made__load__1__expand {
                 Ok(nil::<Symbol>())
             }
         } else {
-            Ok(member_names(mxp, maker_st, cdr(items))?)
+            Ok(mx_files_member_names(mxp, maker_st, cdr(items))?)
         }
     }
 
@@ -15811,7 +17830,7 @@ pub mod made__load__1__expand {
         }
     }
 
-    pub fn frame_held<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut xs: SynsA, mut head: Str) -> Result<MxParserTypesNames, Unwind> {
+    pub fn mx_files_frame_held<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut xs: SynsA, mut head: Str) -> Result<MxParserTypesNames, Unwind> {
         loop {
             if null_p(xs) {
                 return Ok(nil::<Symbol>());
@@ -15821,7 +17840,7 @@ pub mod made__load__1__expand {
                     nil::<Symbol>()
                 } else {
                     defined_name(mxp, maker_st, nth(items, int_lit(1)))?
-                }, frame_held(mxp, maker_st, cdr(xs), head)?));
+                }, mx_files_frame_held(mxp, maker_st, cdr(xs), head)?));
             } else {
                 xs = cdr(xs);
                 continue;
@@ -15847,7 +17866,7 @@ pub mod made__load__1__expand {
 
     #[inline]
     pub fn frame_descs<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, xs: SynsA) -> Result<MxParserTypesNames, Unwind> {
-        Ok(mx_files_unaliased(append(frame_held(mxp, maker_st, xs, str_lit!("define-type"))?, frame_held(mxp, maker_st, xs, str_lit!("define-effect"))?)))
+        Ok(mx_files_unaliased(append(mx_files_frame_held(mxp, maker_st, xs, str_lit!("define-type"))?, mx_files_frame_held(mxp, maker_st, xs, str_lit!("define-effect"))?)))
     }
 
     pub fn frame_of<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut forms: SynsA) -> Result<Product_11_12_13<Symbol, MxParserTypesNames, MxParserTypesNames>, Unwind> {
@@ -15874,7 +17893,7 @@ pub mod made__load__1__expand {
                     if _lt(len(inner), int_lit(3)) {
                         return Ok(Product_11_12_13(car(named), the::<MxParserTypesNames>(nil::<Symbol>()), the::<MxParserTypesNames>(nil::<Symbol>())));
                     } else {
-                        return Ok(Product_11_12_13(car(named), frame_held(mxp, maker_st, proper(nth(inner, int_lit(2))), str_lit!("define"))?, frame_descs(mxp, maker_st, proper(nth(inner, int_lit(2))))?));
+                        return Ok(Product_11_12_13(car(named), mx_files_frame_held(mxp, maker_st, proper(nth(inner, int_lit(2))), str_lit!("define"))?, frame_descs(mxp, maker_st, proper(nth(inner, int_lit(2))))?));
                     }
                 } else {
                     return Ok(Product_11_12_13(kayak_rt::sym_lit!("-"), the::<MxParserTypesNames>(nil::<Symbol>()), the::<MxParserTypesNames>(nil::<Symbol>())));
@@ -16209,6 +18228,129 @@ pub mod made__load__1__expand {
         string_eq_p(mx_files_head_name(s), str_lit!("syntax-rules"))
     }
 
+    pub fn mx_files_after_colon(mut x: Str, mut k: Int) -> Str {
+        loop {
+            if _lt(k, int_lit(0)) {
+                return x;
+            } else if char_eq_p(string_ref(x, k), ':') {
+                return substring(x, _plus(k, int_lit(1)), string_length(x));
+            } else {
+                k = _minus(k, int_lit(1));
+                continue;
+            }
+        }
+    }
+
+    #[inline]
+    pub fn mx_files_internal_name_p(x: Str) -> bool {
+        (_gt(string_length(x), int_lit(8)) && string_eq_p(substring(x, int_lit(0), int_lit(8)), str_lit!("%syntax:")))
+    }
+
+    #[inline]
+    pub fn own_name(x: Str) -> Str {
+        if mx_files_internal_name_p(x) {
+            mx_files_after_colon(x, _minus(string_length(x), int_lit(1)))
+        } else {
+            x
+        }
+    }
+
+    pub fn mx_files_writes_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut s: kayak_rt::data::DataAt<'static, Syn>, mut n: Symbol) -> Result<bool, Unwind> {
+        loop {
+            let tagcase_ = s;
+            if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+                let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+                return Ok(any_writes_p(mxp, maker_st, items, n)?);
+            } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
+                let (items, t, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
+                if any_writes_p(mxp, maker_st, items, n)? {
+                    return Ok(true);
+                } else {
+                    s = t;
+                    continue;
+                }
+            } else if made__load__0__expander_kc::Syn::__is_Vec(tagcase_) {
+                let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__Vec(tagcase_);
+                return Ok(any_writes_p(mxp, maker_st, items, n)?);
+            } else if made__load__0__expander_kc::Syn::__is_Atom(tagcase_) {
+                let (d, a, b, x,) = made__load__0__expander_kc::Syn::__Atom(tagcase_);
+                return Ok((syn_symbol_p(s) && symbol_eq_p(syn_symbol(mxp, maker_st, s)?, n)));
+            } else { kayak_rt::data::no_variant() }
+        }
+    }
+
+    pub fn any_writes_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut xs: SynsA, mut n: Symbol) -> Result<bool, Unwind> {
+        loop {
+            if not(null_p(xs)) {
+                if mx_files_writes_p(mxp, maker_st, car(xs), n)? {
+                    return Ok(true);
+                } else {
+                    xs = cdr(xs);
+                    continue;
+                }
+            } else {
+                return Ok(false);
+            }
+        }
+    }
+
+    pub fn clauses_write_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut cs: Clauses, mut n: Symbol) -> Result<bool, Unwind> {
+        loop {
+            if not(null_p(cs)) {
+                if mx_files_writes_p(mxp, maker_st, car(cs).1, n)? {
+                    return Ok(true);
+                } else {
+                    cs = cdr(cs);
+                    continue;
+                }
+            } else {
+                return Ok(false);
+            }
+        }
+    }
+
+    pub fn writer_of<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut ms: MacroEnv, mut n: Symbol) -> Result<MxParserTypesNames, Unwind> {
+        loop {
+            if null_p(ms) {
+                return Ok(nil::<Symbol>());
+            } else if (mx_files_internal_name_p(symbol_to_string(car(ms).0)) && {
+                let cs = car(ms).1.1;
+                (null_p(cs) || _lt(car(cs).5.0, int_lit(4)))
+            }) {
+                ms = cdr(ms);
+                continue;
+            } else if clauses_write_p(mxp, maker_st, car(ms).1.1, n)? {
+                return Ok(kayak_rt::cons(car(ms).0, kayak_rt::nil()));
+            } else {
+                ms = cdr(ms);
+                continue;
+            }
+        }
+    }
+
+    pub fn macro_name_said<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, name: kayak_rt::data::DataAt<'static, Syn>, usage: Str) -> Result<Str, Unwind> {
+        if (not(syn_symbol_p(name)) || match syn_name(name) {
+            case_ if kayak_rt::string_eq_p(case_, str_lit!("define-syntax")) || kayak_rt::string_eq_p(case_, str_lit!("define-syntax-rec")) || kayak_rt::string_eq_p(case_, str_lit!("#%fx")) || kayak_rt::string_eq_p(case_, str_lit!("#%toplevel")) => {
+                true
+            }
+            _ => {
+                false
+            }
+        }) {
+            Ok(string_append(usage, str_lit!(": a macro's name, not a form's")))
+        } else if not(reserved_syn_p(mxp, maker_st, name)?) {
+            Ok(str_lit!(""))
+        } else {
+            let (w, by) = (syn_name(name), writer_of(mxp, maker_st, get(maker_st.defined.get()), syn_symbol(mxp, maker_st, name)?)?);
+            if null_p(by) {
+                Ok(str_lit!(""))
+            } else {
+                let m = own_name(symbol_to_string(car(by)));
+                Ok(kayak_rt::strings_appended(&[str_lit!("`"), w, str_lit!("` is written by `"), m, str_lit!("`'s template, where it is the "), str_lit!("kernel's `"), w, str_lit!("`: a macro of that name would change what `"), m, str_lit!("` makes")]))
+            }
+        }
+    }
+
     pub fn names_only_unmarked<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut ns: MxParserTypesNames) -> MxParserTypesNames {
         loop {
             if null_p(ns) {
@@ -16297,11 +18439,14 @@ pub mod made__load__1__expand {
 
     pub fn written_one<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, name: kayak_rt::data::DataAt<'static, Syn>, rest: SynsA, at: kayak_rt::data::DataAt<'static, Syn>, usage: Str) -> Result<MxFilesWritten, Unwind> {
         let none = Product_11_12_13_14_15(string_to_symbol(str_lit!("")), the::<SynsA>(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()), the::<MxParserTypesNames>(nil::<Symbol>()), the::<SynsA>(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()), at);
-        if (not(syn_symbol_p(name)) || reserved_syn_p(mxp, maker_st, name)?) {
-            match fail_at(mxp, maker_st, mx_fail, string_append(usage, str_lit!(": a macro's name, not a form's")), name)? {};
+        if not(string_eq_p(macro_name_said(mxp, maker_st, name, usage)?, str_lit!(""))) {
+            match fail_at(mxp, maker_st, mx_fail, macro_name_said(mxp, maker_st, name, usage)?, name)? {};
             Ok(none)
         } else if (_eq(len(rest), int_lit(1)) && trailmark_p(car(rest))) {
             match fail_at(mxp, maker_st, mx_fail, str_lit!("a trailmark is defined alone, by `define-syntax`"), at)? {};
+            Ok(none)
+        } else if (_eq(len(rest), int_lit(1)) && syn_symbol_p(car(rest))) {
+            match fail_at(mxp, maker_st, mx_fail, str_lit!("an alias is defined alone, by `define-syntax`"), at)? {};
             Ok(none)
         } else if (_eq(len(rest), int_lit(1)) && syntax_type_p(car(rest)) && not(_eq(len(proper(car(rest))), int_lit(2)))) {
             match fail_at(mxp, maker_st, mx_fail, str_lit!("`(syntax-type σ)`"), car(rest))? {};
@@ -16361,6 +18506,15 @@ pub mod made__load__1__expand {
         }
     }
 
+    #[inline]
+    pub fn env_names(ms: MacroEnv) -> MxParserTypesNames {
+        if null_p(ms) {
+            nil::<Symbol>()
+        } else {
+            kayak_rt::heap_cons(car(ms).0, env_names(cdr(ms)))
+        }
+    }
+
     pub fn trailmark_form(form: kayak_rt::data::DataAt<'static, Syn>) -> SynsA {
         let items = proper(form);
         if (_eq(len(items), int_lit(3)) && string_eq_p(mx_files_head_name(form), str_lit!("define-syntax")) && trailmark_p(nth(items, int_lit(2)))) {
@@ -16373,7 +18527,7 @@ pub mod made__load__1__expand {
     pub fn macros_but(mut n: Symbol, mut ms: MacroEnv) -> MacroEnv {
         loop {
             if null_p(ms) {
-                return nil::<Product_11_12<Symbol, Product_11_12_13_14<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>>, List<Product_11_12<Symbol, Int>>, List<Int>>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Int>>>();
+                return nil::<Product_11_12<Symbol, Product_11_12_13_14<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, List<Product_11_12<Symbol, Int>>, List<Int>>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Int>>>();
             } else if symbol_eq_p(n, car(ms).0) {
                 ms = cdr(ms);
                 continue;
@@ -16387,8 +18541,8 @@ pub mod made__load__1__expand {
         let name = nth(proper(form), int_lit(1));
         let t = nth(proper(form), int_lit(2));
         let said = cdr(proper(t));
-        if (not(syn_symbol_p(name)) || reserved_syn_p(mxp, maker_st, name)?) {
-            match fail_at(mxp, maker_st, mx_fail, string_append(maker_st.define_usage.get(), str_lit!(": a macro's name, not a form's")), name)? {};
+        if not(string_eq_p(macro_name_said(mxp, maker_st, name, maker_st.define_usage.get())?, str_lit!(""))) {
+            match fail_at(mxp, maker_st, mx_fail, macro_name_said(mxp, maker_st, name, maker_st.define_usage.get())?, name)? {};
             Ok(nil::<Symbol>())
         } else if not((null_p(said) || (null_p(cdr(said)) && syn_string_p(car(said))))) {
             match fail_at(mxp, maker_st, mx_fail, str_lit!("`(trailmark)`, or `(trailmark \"where it belongs\")`"), t)? {};
@@ -16398,6 +18552,115 @@ pub mod made__load__1__expand {
             set(maker_st.mark_count.get(), _plus(get(maker_st.mark_count.get()), int_lit(1)));
             set(maker_st.marks.get(), cons(Product_11_12(syn_symbol(mxp, maker_st, name)?, get(maker_st.mark_count.get())), get(maker_st.marks.get())));
             Ok(kayak_rt::cons(syn_symbol(mxp, maker_st, name)?, kayak_rt::nil()))
+        }
+    }
+
+    pub fn alias_form_p(form: kayak_rt::data::DataAt<'static, Syn>) -> bool {
+        let xs = proper(form);
+        (_eq(len(xs), int_lit(3)) && string_eq_p(mx_files_head_name(form), str_lit!("define-syntax")) && syn_symbol_p(nth(xs, int_lit(2))))
+    }
+
+    pub fn hide_marks_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut ns: MxParserTypesNames) -> () {
+        loop {
+            if null_p(ns) {
+                return ();
+            } else {
+                set(maker_st.marks.get(), cons(Product_11_12(car(ns), int_lit(0)), get(maker_st.marks.get())));
+                ns = cdr(ns);
+                continue;
+            }
+        }
+    }
+
+    pub fn aliased_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, n: Symbol, m: Macro) -> MxParserTypesNames {
+        set(maker_st.defined.get(), cons(Product_11_12(n, m), get(maker_st.defined.get())));
+        hide_marks_x(mxp, maker_st, kayak_rt::cons(n, kayak_rt::nil()));
+        kayak_rt::cons(n, kayak_rt::nil())
+    }
+
+    pub fn macro_of_env(mut n: Symbol, mut ms: MacroEnv) -> List<Macro> {
+        loop {
+            if null_p(ms) {
+                return nil::<Product_11_12_13_14<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, List<Product_11_12<Symbol, Int>>, List<Int>>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Int>>();
+            } else if symbol_eq_p(n, car(ms).0) {
+                return kayak_rt::heap_cons(car(ms).1, kayak_rt::nil());
+            } else {
+                ms = cdr(ms);
+                continue;
+            }
+        }
+    }
+
+    pub fn define_alias<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, form: kayak_rt::data::DataAt<'static, Syn>) -> Result<MxParserTypesNames, Unwind> {
+        let name = nth(proper(form), int_lit(1));
+        let old = nth(proper(form), int_lit(2));
+        let n = syn_symbol(mxp, maker_st, name)?;
+        let o = syn_symbol(mxp, maker_st, old)?;
+        let w = fx_word(mxp, maker_st, syn_name(old));
+        let ws = string_to_symbol(w);
+        let path = not(string_eq_p(w, syn_name(old)));
+        let m = macro_of_env(o, get(maker_st.defined.get()));
+        let k = max(if (path || not(null_p(m))) {
+            int_lit(0)
+        } else {
+            mark_in(o, get(maker_st.marks.get()))
+        }, if reserved_p(mxp, maker_st, w) {
+            std_mark(ws)
+        } else {
+            int_lit(0)
+        });
+        let f = sig_of(ws, kernel_sigs(mxp, maker_st, mx_fail)?);
+        let d = sig_of(ws, kernel_definitions(mxp, maker_st, mx_fail)?);
+        let said = kayak_rt::closure1((mxp, maker_st, mx_fail, old,), |(mxp, maker_st, mx_fail, old,), x: Str| {
+            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), syn_name(old), str_lit!("` "), x]), old)? {};
+            Ok(the::<MxParserTypesNames>(nil::<Symbol>()))
+        });
+        let entry = kayak_rt::closure2((mxp, maker_st, old, n, w,), |(mxp, maker_st, old, n, w,), t: kayak_rt::data::DataAt<'static, Sty>, made: Int| {
+            aliased_x(mxp, maker_st, n, Product_11_12_13_14(t, the::<Clauses>(nil::<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, List<Product_11_12<Symbol, Int>>, List<Int>>>()), kayak_rt::cons(mk_symbol(string_append(str_lit!("#%fx::"), w), syn_start(old), syn_end(old)), kayak_rt::nil()), made))
+        });
+        if not(string_eq_p(macro_name_said(mxp, maker_st, name, maker_st.define_usage.get())?, str_lit!(""))) {
+            match fail_at(mxp, maker_st, mx_fail, macro_name_said(mxp, maker_st, name, maker_st.define_usage.get())?, name)? {};
+            Ok(nil::<Symbol>())
+        } else if (not(path) && mx_files_name_in_p(o, get(maker_st.top_words.get()))) {
+            Ok(said.call(str_lit!("is a value here, defined before, which no macro's name stands for"))?)
+        } else if not(null_p(m)) {
+            Ok(aliased_x(mxp, maker_st, n, car(m)))
+        } else if _gt(k, int_lit(0)) {
+            set(maker_st.defined.get(), macros_but(n, get(maker_st.defined.get())));
+            set(maker_st.marks.get(), cons(Product_11_12(n, k), get(maker_st.marks.get())));
+            Ok(kayak_rt::cons(n, kayak_rt::nil()))
+        } else if not(reserved_p(mxp, maker_st, w)) {
+            Ok(said.call(string_append(str_lit!("is no macro, trailmark nor kernel's form here, which a "), str_lit!("macro's name may stand for")))?)
+        } else if not(null_p(f)) {
+            Ok(entry.call(car(f), int_lit(0)))
+        } else if not(null_p(d)) {
+            Ok(entry.call(car(d), int_lit(1)))
+        } else {
+            Ok(said.call(string_append(str_lit!("is a kernel's word no use of a macro is read as, which "), str_lit!("no macro's name stands for")))?)
+        }
+    }
+
+    #[inline]
+    pub fn aliased_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, m: Macro) -> bool {
+        not(string_eq_p(alias_word(mxp, maker_st, m.2, if null_p(m.1) {
+            int_lit(0)
+        } else {
+            int_lit(1)
+        }), str_lit!("")))
+    }
+
+    pub fn alias_use(s: kayak_rt::data::DataAt<'static, Syn>, m: Macro) -> kayak_rt::data::DataAt<'static, Syn> {
+        let h = mk_symbol(syn_name(car(m.2)), syn_start(s), syn_end(s));
+        let tagcase_ = s;
+        if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+            let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+            rebuilt(s, kayak_rt::heap_cons(h, cdr(items)), nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
+        } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
+            let (items, t, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
+            rebuilt(s, kayak_rt::heap_cons(h, cdr(items)), kayak_rt::heap_cons(t, kayak_rt::nil()))
+        } else {
+            let y = tagcase_;
+            s
         }
     }
 
@@ -16434,8 +18697,8 @@ pub mod made__load__1__expand {
         let name = nth(proper(form), int_lit(1));
         let t = nth(proper(form), int_lit(2));
         let parts = cdr(proper(t));
-        if (not(syn_symbol_p(name)) || reserved_syn_p(mxp, maker_st, name)?) {
-            match fail_at(mxp, maker_st, mx_fail, string_append(maker_st.define_usage.get(), str_lit!(": a macro's name, not a form's")), name)? {};
+        if not(string_eq_p(macro_name_said(mxp, maker_st, name, maker_st.define_usage.get())?, str_lit!(""))) {
+            match fail_at(mxp, maker_st, mx_fail, macro_name_said(mxp, maker_st, name, maker_st.define_usage.get())?, name)? {};
             Ok(nil::<Symbol>())
         } else if (null_p(parts) || not(null_p(cdr(parts)))) {
             match fail_at(mxp, maker_st, mx_fail, str_lit!("`(syntax-type σ)`"), t)? {};
@@ -16450,18 +18713,6 @@ pub mod made__load__1__expand {
             set(maker_st.marks.get(), cons(Product_11_12(syn_symbol(mxp, maker_st, name)?, get(maker_st.mark_count.get())), get(maker_st.marks.get())));
             set(maker_st.syntax_types.get(), cons(Product_11_12(get(maker_st.mark_count.get()), ty), get(maker_st.syntax_types.get())));
             Ok(kayak_rt::cons(syn_symbol(mxp, maker_st, name)?, kayak_rt::nil()))
-        }
-    }
-
-    pub fn hide_marks_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut ns: MxParserTypesNames) -> () {
-        loop {
-            if null_p(ns) {
-                return ();
-            } else {
-                set(maker_st.marks.get(), cons(Product_11_12(car(ns), int_lit(0)), get(maker_st.marks.get())));
-                ns = cdr(ns);
-                continue;
-            }
         }
     }
 
@@ -16723,7 +18974,7 @@ pub mod made__load__1__expand {
                 Ok(cons(the::<SignedOpt>(nil::<Product_11_12_13<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, Int>>()), signed_each(mxp, maker_st, mx_fail, cdr(ws))?))
             } else {
                 let s = signature_of(mxp, maker_st, mx_fail, car(w.1))?;
-                set(maker_st.defined.get(), cons(Product_11_12(w.0, Product_11_12_13_14(s.1, the::<Clauses>(nil::<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>>, List<Product_11_12<Symbol, Int>>, List<Int>>>()), s.0, s.2)), get(maker_st.defined.get())));
+                set(maker_st.defined.get(), cons(Product_11_12(w.0, Product_11_12_13_14(s.1, the::<Clauses>(nil::<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, List<Product_11_12<Symbol, Int>>, List<Int>>>()), s.0, s.2)), get(maker_st.defined.get())));
                 Ok(cons(the::<SignedOpt>(kayak_rt::cons(s, kayak_rt::nil())), signed_each(mxp, maker_st, mx_fail, cdr(ws))?))
             }
         }
@@ -18447,7 +20698,7 @@ pub mod made__load__1__expand {
         }
     }
 
-    pub fn listed_of(nil_m: kayak_rt::data::DataAt<'static, Sty>, pair_m: kayak_rt::data::DataAt<'static, Sty>) -> Stys {
+    pub fn listed_of<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, nil_m: kayak_rt::data::DataAt<'static, Sty>, pair_m: kayak_rt::data::DataAt<'static, Sty>) -> Stys {
         let tagcase_ = nil_m;
         if made__load__0__expander_kc::Sty::__is_SNil(tagcase_) {
             let tagcase_ = pair_m;
@@ -18467,7 +20718,7 @@ pub mod made__load__1__expand {
                         true
                     }
                 }) {
-                    kayak_rt::heap_cons(e, kayak_rt::nil())
+                    kayak_rt::cons(e, kayak_rt::nil())
                 } else {
                     nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>>()
                 }
@@ -18489,7 +20740,7 @@ pub mod made__load__1__expand {
                             if made__load__0__expander_kc::Sty::__is_SExport(tagcase_) {
                                 let (x, bd,) = made__load__0__expander_kc::Sty::__SExport(tagcase_);
                                 if both_ribs_p(both) {
-                                    kayak_rt::heap_cons(e, kayak_rt::nil())
+                                    kayak_rt::cons(e, kayak_rt::nil())
                                 } else {
                                     nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>>()
                                 }
@@ -18526,7 +20777,7 @@ pub mod made__load__1__expand {
                 if made__load__0__expander_kc::Sty::__is_SUnion(tagcase_) {
                     let (ms,) = made__load__0__expander_kc::Sty::__SUnion(tagcase_);
                     if (not(null_p(ms)) && not(null_p(cdr(ms))) && null_p(cdr(cdr(ms)))) {
-                        listed_of(car(ms), car(cdr(ms)))
+                        listed_of(mxp, maker_st, car(ms), car(cdr(ms)))
                     } else {
                         nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>>()
                     }
@@ -19592,10 +21843,10 @@ pub mod made__load__1__expand {
                 Ok(s)
             }
         } else if (mx_facts_head_is_p(s, str_lit!("oneof")) || mx_facts_head_is_p(s, str_lit!("union"))) {
-            Ok(mk_list(cons(mk_symbol(str_lit!("oneof"), a, b), plain_each(mxp, maker_st, cdr(items))?), a, b))
+            Ok(mk_list(cons(mk_symbol(str_lit!("oneof"), a, b), mx_shown_plain_each(mxp, maker_st, cdr(items))?), a, b))
         } else if mx_facts_head_is_p(s, str_lit!("many")) {
             if _eq(len(items), int_lit(2)) {
-                Ok(mk_list(kayak_rt::cons(car(items), kayak_rt::cons(plain(mxp, maker_st, nth(items, int_lit(1)))?, kayak_rt::nil())), a, b))
+                Ok(mk_list(kayak_rt::cons(car(items), kayak_rt::cons(mx_shown_plain(mxp, maker_st, nth(items, int_lit(1)))?, kayak_rt::nil())), a, b))
             } else {
                 match cannot(mxp, maker_st, s)? {};
                 Ok(s)
@@ -19654,16 +21905,16 @@ pub mod made__load__1__expand {
         }
     }
 
-    pub fn plain_each<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, ms: SynsA) -> Result<SynsA, Unwind> {
+    pub fn mx_shown_plain_each<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, ms: SynsA) -> Result<SynsA, Unwind> {
         if null_p(ms) {
             Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
         } else {
-            let m = plain(mxp, maker_st, car(ms))?;
-            Ok(cons(m, plain_each(mxp, maker_st, cdr(ms))?))
+            let m = mx_shown_plain(mxp, maker_st, car(ms))?;
+            Ok(cons(m, mx_shown_plain_each(mxp, maker_st, cdr(ms))?))
         }
     }
 
-    pub fn plain<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, s: kayak_rt::data::DataAt<'static, Syn>) -> Result<kayak_rt::data::DataAt<'static, Syn>, Unwind> {
+    pub fn mx_shown_plain<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, s: kayak_rt::data::DataAt<'static, Syn>) -> Result<kayak_rt::data::DataAt<'static, Syn>, Unwind> {
         let saved = node_state(mxp, maker_st);
         let reset = node_reset_x(mxp, maker_st, nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>());
         let bare = strip(mxp, maker_st, s, int_lit(0), nil::<bool>())?;
@@ -21359,9 +23610,9 @@ pub mod made__load__1__expand {
 
     pub fn provisional<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, us: Unsigneds, tys: Stys, makes: MxInferInts) -> MacroEnv {
         if null_p(us) {
-            nil::<Product_11_12<Symbol, Product_11_12_13_14<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>>, List<Product_11_12<Symbol, Int>>, List<Int>>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Int>>>()
+            nil::<Product_11_12<Symbol, Product_11_12_13_14<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, List<Product_11_12<Symbol, Int>>, List<Int>>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Int>>>()
         } else {
-            cons(Product_11_12(car(us).0, Product_11_12_13_14(car(tys), nil::<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>>, List<Product_11_12<Symbol, Int>>, List<Int>>>(), nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>(), car(makes))), provisional(mxp, maker_st, cdr(us), cdr(tys), cdr(makes)))
+            cons(Product_11_12(car(us).0, Product_11_12_13_14(car(tys), nil::<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, List<Product_11_12<Symbol, Int>>, List<Int>>>(), nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>(), car(makes))), provisional(mxp, maker_st, cdr(us), cdr(tys), cdr(makes)))
         }
     }
 
@@ -21920,7 +24171,7 @@ pub mod made__load__1__expand {
         }
     }
 
-    pub fn place_in_p(mut a: Int, mut b: Int, mut ps: MxContractsPlaces) -> bool {
+    pub fn mx_contracts_place_in_p(mut a: Int, mut b: Int, mut ps: MxContractsPlaces) -> bool {
         loop {
             if not(null_p(ps)) {
                 if (_eq(a, car(ps).0) && _eq(b, car(ps).1)) {
@@ -21936,7 +24187,7 @@ pub mod made__load__1__expand {
     }
 
     pub fn pseudo_pattern<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, s: kayak_rt::data::DataAt<'static, Syn>, leaves: MxContractsPlaces) -> kayak_rt::data::DataAt<'static, Syn> {
-        if place_in_p(syn_start(s), syn_end(s), leaves) {
+        if mx_contracts_place_in_p(syn_start(s), syn_end(s), leaves) {
             let k = len(get(maker_st.pseudo_parts.get()));
             set(maker_st.pseudo_parts.get(), cons(s, get(maker_st.pseudo_parts.get())));
             atom(kayak_rt::value::ToValue::to_value(string_to_symbol(string_append(str_lit!("%part:"), int_to_string(k)))), syn_start(s), syn_end(s), syn_expansion(s))
@@ -23324,7 +25575,7 @@ pub mod made__load__1__expand {
     pub fn macro_of_defined(mut n: Symbol, mut ms: MacroEnv) -> List<Macro> {
         loop {
             if null_p(ms) {
-                return nil::<Product_11_12_13_14<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>>, List<Product_11_12<Symbol, Int>>, List<Int>>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Int>>();
+                return nil::<Product_11_12_13_14<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, List<Product_11_12<Symbol, Int>>, List<Int>>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Int>>();
             } else if symbol_eq_p(n, car(ms).0) {
                 return kayak_rt::heap_cons(car(ms).1, kayak_rt::nil());
             } else {
@@ -23337,7 +25588,7 @@ pub mod made__load__1__expand {
     pub fn procedural_in(mut n: Symbol, mut ps: List<Procedural>) -> List<Product_11_12_13_14_15<Int, Str, DefEnv, bool, List<Str>>> {
         loop {
             if null_p(ps) {
-                return nil::<Product_11_12_13_14_15<Int, Str, Product_11_12_13_14_15_16_17<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>>, bool, List<Str>>>();
+                return nil::<Product_11_12_13_14_15<Int, Str, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, bool, List<Str>>>();
             } else if symbol_eq_p(n, car(ps).0) {
                 return kayak_rt::heap_cons(Product_11_12_13_14_15(car(ps).1, car(ps).2, car(ps).3, car(ps).4, car(ps).5), kayak_rt::nil());
             } else {
@@ -23349,10 +25600,10 @@ pub mod made__load__1__expand {
 
     pub fn procedural_of<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, n: Symbol) -> List<Product_11_12_13_14_15<Int, Str, DefEnv, bool, List<Str>>> {
         let m = macro_of_defined(n, get(maker_st.defined.get()));
-        if (not(null_p(m)) && (_eq(car(m).3, int_lit(3)) || null_p(car(m).1))) {
+        if (not(null_p(m)) && (_eq(car(m).3, int_lit(3)) || null_p(car(m).1)) && not(aliased_p(mxp, maker_st, car(m)))) {
             procedural_in(n, get(maker_st.procedurals.get()))
         } else {
-            nil::<Product_11_12_13_14_15<Int, Str, Product_11_12_13_14_15_16_17<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>>, bool, List<Str>>>()
+            nil::<Product_11_12_13_14_15<Int, Str, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, bool, List<Str>>>()
         }
     }
 
@@ -23625,12 +25876,12 @@ pub mod made__load__1__expand {
                 match mx_fail.call(str_lit!("a syntactic closure's environment is one a transformer was given"), syn_start(env), syn_end(env))? {};
                 Ok(s)
             } else {
-                Ok(opened(mxp, maker_st, mx_fail, form, string_eq_p(e, str_lit!("%env:macro")), outer, free_names(mxp, maker_st, free)?, made)?)
+                Ok(mx_procedural_opened(mxp, maker_st, mx_fail, form, string_eq_p(e, str_lit!("%env:macro")), outer, free_names(mxp, maker_st, free)?, made)?)
             }
         }
     }
 
-    pub fn opened<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, s: kayak_rt::data::DataAt<'static, Syn>, inner: bool, outer: bool, free: List<Symbol>, made: Int) -> Result<kayak_rt::data::DataAt<'static, Syn>, Unwind> {
+    pub fn mx_procedural_opened<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, s: kayak_rt::data::DataAt<'static, Syn>, inner: bool, outer: bool, free: List<Symbol>, made: Int) -> Result<kayak_rt::data::DataAt<'static, Syn>, Unwind> {
         let tagcase_ = s;
         if made__load__0__expander_kc::Syn::__is_Atom(tagcase_) {
             let (d, a, b, x,) = made__load__0__expander_kc::Syn::__Atom(tagcase_);
@@ -23650,7 +25901,7 @@ pub mod made__load__1__expand {
             }
         } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
             let (items, tail, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
-            let (xs, t) = (opened_each(mxp, maker_st, mx_fail, items, inner, outer, free, made)?, opened(mxp, maker_st, mx_fail, tail, inner, outer, free, made)?);
+            let (xs, t) = (opened_each(mxp, maker_st, mx_fail, items, inner, outer, free, made)?, mx_procedural_opened(mxp, maker_st, mx_fail, tail, inner, outer, free, made)?);
             Ok(dotted(xs, t, mx_datum_dotted(syn_datums(xs), syn_to_datum(t)), a, b, x))
         } else if made__load__0__expander_kc::Syn::__is_Vec(tagcase_) {
             let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__Vec(tagcase_);
@@ -23662,7 +25913,7 @@ pub mod made__load__1__expand {
         if null_p(xs) {
             Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
         } else {
-            Ok(cons(opened(mxp, maker_st, mx_fail, car(xs), inner, outer, free, made)?, opened_each(mxp, maker_st, mx_fail, cdr(xs), inner, outer, free, made)?))
+            Ok(cons(mx_procedural_opened(mxp, maker_st, mx_fail, car(xs), inner, outer, free, made)?, opened_each(mxp, maker_st, mx_fail, cdr(xs), inner, outer, free, made)?))
         }
     }
 
@@ -23857,7 +26108,7 @@ pub mod made__load__1__expand {
         let in_use = kayak_rt::closure1((mx_fail, name, a, b,), |(mx_fail, name, a, b,), m: Str| {
             Ok(match mx_fail.call(kayak_rt::strings_appended(&[str_lit!("a use of `"), symbol_to_string(name), str_lit!("`: "), m]), a, b)? {})
         });
-        let opened = kayak_rt::closure1((mxp, maker_st, mx_fail, made, p, style,), |(mxp, maker_st, mx_fail, made, p, style,), at: kayak_rt::data::DataAt<'static, Syn>| {
+        let mx_procedural_opened = kayak_rt::closure1((mxp, maker_st, mx_fail, made, p, style,), |(mxp, maker_st, mx_fail, made, p, style,), at: kayak_rt::data::DataAt<'static, Syn>| {
             Ok(keywords(mxp, maker_st, mx_fail, file_macros(mxp, maker_st, if _eq(style, int_lit(1)) {
                 closed(mxp, maker_st, mx_fail, at, true, made)?
             } else if _eq(style, int_lit(2)) {
@@ -23870,7 +26121,7 @@ pub mod made__load__1__expand {
         let tag_ = kayak_rt::sum_tag(tagcase_);
         if tag_ == const { kayak_rt::tag_hash("ok") } {
             let d: kayak_rt::value::Value = kayak_rt::sum_payload::<kayak_rt::value::Value>(tagcase_);
-            Ok(opened.call(syn_of_datum(d, new_source_key(mxp, maker_st, a, made), new_source_key(mxp, maker_st, b, made), made))?)
+            Ok(mx_procedural_opened.call(syn_of_datum(d, new_source_key(mxp, maker_st, a, made), new_source_key(mxp, maker_st, b, made), made))?)
         } else if tag_ == const { kayak_rt::tag_hash("failed") } {
             let why: Str = kayak_rt::sum_payload::<Str>(tagcase_);
             match in_use.call(string_append(str_lit!("its transformer: "), why))? {};
@@ -23890,7 +26141,7 @@ pub mod made__load__1__expand {
                     match in_use.call(kayak_rt::strings_appended(&[str_lit!("its transformer gave `"), out, str_lit!("`, not one form")]))? {};
                     Ok(s)
                 } else {
-                    Ok(opened.call(car(read))?)
+                    Ok(mx_procedural_opened.call(car(read))?)
                 }
             } else { unreachable!() }
         } else { unreachable!() }
@@ -23940,6 +26191,25 @@ pub mod made__load__1__expand {
                 }
             }
         }
+    }
+
+    pub fn procedural_as(mut n: Symbol, mut o: Symbol, mut ps: List<Procedural>) -> List<Procedural> {
+        loop {
+            if null_p(ps) {
+                return nil::<Product_11_12_13_14_15_16<Symbol, Int, Str, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, bool, List<Str>>>();
+            } else if symbol_eq_p(o, car(ps).0) {
+                return kayak_rt::heap_cons(Product_11_12_13_14_15_16(n, car(ps).1, car(ps).2, car(ps).3, car(ps).4, car(ps).5), kayak_rt::nil());
+            } else {
+                ps = cdr(ps);
+                continue;
+            }
+        }
+    }
+
+    pub fn alias_defined_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, form: kayak_rt::data::DataAt<'static, Syn>) -> Result<MxParserTypesNames, Unwind> {
+        let xs = proper_items(form);
+        set(maker_st.procedurals.get(), append(procedural_as(syn_symbol(mxp, maker_st, nth(xs, int_lit(1)))?, syn_symbol(mxp, maker_st, nth(xs, int_lit(2)))?, get(maker_st.procedurals.get())), get(maker_st.procedurals.get())));
+        Ok(define_alias(mxp, maker_st, mx_fail, form)?)
     }
 
     #[inline]
@@ -24191,8 +26461,15 @@ pub mod made__load__1__expand {
         } else {
             car(signed).1
         };
-        if (not(syn_symbol_p(name)) || reserved_p(mxp, maker_st, syn_name(name))) {
-            match mx_fail.call(str_lit!("a macro's name, not a form's"), syn_start(name), syn_end(name))? {};
+        if not(string_eq_p(macro_name_said(mxp, maker_st, name, str_lit!(""))?, str_lit!(""))) {
+            match mx_fail.call({
+                let m = macro_name_said(mxp, maker_st, name, str_lit!(""))?;
+                if string_eq_p(substring(m, int_lit(0), int_lit(2)), str_lit!(": ")) {
+                    substring(m, int_lit(2), string_length(m))
+                } else {
+                    m
+                }
+            }, syn_start(name), syn_end(name))? {};
             Ok(nil::<Symbol>())
         } else if (not(null_p(signed)) && (not(null_p(car(signed).0)) || _eq(car(signed).2, int_lit(2)))) {
             match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), syn_name(name), str_lit!("`'s contract: a procedural "), str_lit!("macro's is an expression's or definitions', of "), str_lit!("untyped parts, not yet another")]), car(p.3))? {};
@@ -24203,7 +26480,7 @@ pub mod made__load__1__expand {
             if tag_ == const { kayak_rt::tag_hash("ok") } {
                 let v: Str = kayak_rt::sum_payload::<Str>(tagcase_);
                 set(maker_st.procedurals.get(), cons(Product_11_12_13_14_15_16(syn_symbol(mxp, maker_st, name)?, p.1, text, e, not(null_p(signed)), get(maker_st.phase1_forms.get())), get(maker_st.procedurals.get())));
-                set(maker_st.defined.get(), cons(Product_11_12(syn_symbol(mxp, maker_st, name)?, the::<Macro>(Product_11_12_13_14(sig, the::<Clauses>(nil::<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>>, List<Product_11_12<Symbol, Int>>, List<Int>>>()), the::<SynsA>(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()), if null_p(signed) {
+                set(maker_st.defined.get(), cons(Product_11_12(syn_symbol(mxp, maker_st, name)?, the::<Macro>(Product_11_12_13_14(sig, the::<Clauses>(nil::<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, List<Product_11_12<Symbol, Int>>, List<Int>>>()), the::<SynsA>(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()), if null_p(signed) {
                     int_lit(3)
                 } else {
                     car(signed).2
@@ -24221,11 +26498,11 @@ pub mod made__load__1__expand {
         if null_p(file) {
             get(maker_st.def_env_now.get())
         } else {
-            Product_11_12_13_14_15_16_17(if _eq(get(maker_st.def_env_now.get()).0, int_lit(3)) {
+            Product_11_12_13_14_15_16_17_18(if _eq(get(maker_st.def_env_now.get()).0, int_lit(3)) {
                 int_lit(3)
             } else {
                 int_lit(1)
-            }, car(file).0, car(file).1, car(file).3, car(file).5, car(file).6, car(file).7)
+            }, car(file).0, car(file).1, car(file).3, car(file).5, car(file).6, car(file).7, def_env_top().7)
         }
     }
 
@@ -24239,18 +26516,48 @@ pub mod made__load__1__expand {
         set(maker_st.def_env_now.get(), h)
     }
 
+    pub fn internal_entries(mut ms: MacroEnv) -> MacroEnv {
+        loop {
+            if null_p(ms) {
+                return nil::<Product_11_12<Symbol, Product_11_12_13_14<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, List<Product_11_12<Symbol, Int>>, List<Int>>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Int>>>();
+            } else if {
+                let n = symbol_to_string(car(ms).0);
+                (_gt(string_length(n), int_lit(8)) && string_eq_p(substring(n, int_lit(0), int_lit(8)), str_lit!("%syntax:")))
+            } {
+                return kayak_rt::heap_cons(car(ms), internal_entries(cdr(ms)));
+            } else {
+                ms = cdr(ms);
+                continue;
+            }
+        }
+    }
+
     pub fn file_scope_begin_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>) -> ScopeSaved {
         let saved = Product_11_12_13_14_15(get(maker_st.defined.get()), get(maker_st.procedurals.get()), get(maker_st.def_env_now.get()), get(maker_st.marks.get()), get(maker_st.phase1_forms.get()));
-        set(maker_st.defined.get(), nil::<Product_11_12<Symbol, Product_11_12_13_14<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>>, List<Product_11_12<Symbol, Int>>, List<Int>>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Int>>>());
-        set(maker_st.procedurals.get(), nil::<Product_11_12_13_14_15_16<Symbol, Int, Str, Product_11_12_13_14_15_16_17<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>>, bool, List<Str>>>());
-        set(maker_st.def_env_now.get(), Product_11_12_13_14_15_16_17(int_lit(2), kayak_rt::sym_lit!("within"), nil::<Symbol>(), nil::<Product_11_12<Symbol, Symbol>>(), kayak_rt::sym_lit!("-"), nil::<Symbol>(), nil::<Symbol>()));
+        set(maker_st.defined.get(), internal_entries(get(maker_st.defined.get())));
+        set(maker_st.procedurals.get(), nil::<Product_11_12_13_14_15_16<Symbol, Int, Str, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, bool, List<Str>>>());
+        set(maker_st.def_env_now.get(), Product_11_12_13_14_15_16_17_18(int_lit(2), kayak_rt::sym_lit!("within"), nil::<Symbol>(), nil::<Product_11_12<Symbol, Symbol>>(), kayak_rt::sym_lit!("-"), nil::<Symbol>(), nil::<Symbol>(), def_env_top().7));
         set(maker_st.phase1_forms.get(), nil::<Str>());
         set(maker_st.marks.get(), nil::<Product_11_12<Symbol, Int>>());
         saved
     }
 
+    pub fn internal_new(mut ms: MacroEnv, mut outer: MacroEnv) -> MacroEnv {
+        loop {
+            if null_p(ms) {
+                return outer;
+            } else if (null_p(internal_entries(kayak_rt::heap_cons(car(ms), kayak_rt::nil()))) || not(null_p(macro_of_defined(car(ms).0, outer)))) {
+                ms = cdr(ms);
+                continue;
+            } else {
+                (ms, outer) = (cdr(ms), kayak_rt::heap_cons(car(ms), outer));
+                continue;
+            }
+        }
+    }
+
     pub fn file_scope_end_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, s: ScopeSaved) -> () {
-        set(maker_st.defined.get(), s.0);
+        set(maker_st.defined.get(), internal_new(get(maker_st.defined.get()), s.0));
         set(maker_st.procedurals.get(), s.1);
         set(maker_st.def_env_now.get(), s.2);
         set(maker_st.marks.get(), s.3);
@@ -24737,7 +27044,7 @@ pub mod made__load__1__expand {
         }
     }
 
-    pub fn name_actions<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, mut ps: Pvars, mut fs: MxNodesFound, mut file: Scopes, mut out: Actions, mut mx_scopes_uses: MxParserTypesNames, mut nested: Nested, mut bd: Depths) -> Result<Actions, Unwind> {
+    pub fn name_actions<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, mut ps: Pvars, mut fs: MxNodesFound, mut file: Scopes, mut out: Actions, mut mx_words_uses: MxParserTypesNames, mut nested: Nested, mut bd: Depths) -> Result<Actions, Unwind> {
         loop {
             if null_p(fs) {
                 return Ok(out);
@@ -24770,15 +27077,15 @@ pub mod made__load__1__expand {
                     } else {
                         ()
                     };
-                    if (affine && mx_files_name_in_p(n, mx_scopes_uses)) {
+                    if (affine && mx_files_name_in_p(n, mx_words_uses)) {
                         match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), name, str_lit!("` is placed twice, and an expression "), str_lit!("in it may do something each time it runs: its "), str_lit!("signature says `(many …)` if it may")]), s)? {}
                     } else {
                         ()
                     };
-                    (fs, mx_scopes_uses) = (cdr(fs), if affine {
-                        the::<MxParserTypesNames>(cons(n, mx_scopes_uses))
+                    (fs, mx_words_uses) = (cdr(fs), if affine {
+                        the::<MxParserTypesNames>(cons(n, mx_words_uses))
                     } else {
-                        mx_scopes_uses
+                        mx_words_uses
                     });
                     continue;
                 } else if made__load__0__expander_kc::MxNodesKids::__is_KBinder(tagcase_) {
@@ -24828,12 +27135,17 @@ pub mod made__load__1__expand {
                 let mx_nodes_kids = node_kids(mxp, maker_st, i);
                 let head = form_head_of(mxp, maker_st, i)?;
                 let s = node_syn(mxp, maker_st, i);
-                let out2 = if (not(null_p(file)) && syn_symbol_p(s) && (_eq(mx_types_kind_of(node_core(mxp, maker_st, i)), int_lit(15)) || _eq(mx_types_kind_of(node_core(mxp, maker_st, i)), int_lit(16))) && not(null_p(internal_of(syn_symbol(mxp, maker_st, s)?, car(file).3)))) {
-                    cons(Product_11_12(path, act_mark(car(internal_of(syn_symbol(mxp, maker_st, s)?, car(file).3)))), out)
+                let ins = if null_p(file) {
+                    get(maker_st.module_internal.get())
+                } else {
+                    car(file).3
+                };
+                let out2 = if (syn_symbol_p(s) && (_eq(mx_types_kind_of(node_core(mxp, maker_st, i)), int_lit(15)) || _eq(mx_types_kind_of(node_core(mxp, maker_st, i)), int_lit(16))) && not(null_p(internal_of(syn_symbol(mxp, maker_st, s)?, ins)))) {
+                    cons(Product_11_12(path, act_mark(car(internal_of(syn_symbol(mxp, maker_st, s)?, ins)))), out)
                 } else {
                     out
                 };
-                (i, out) = (_plus(i, int_lit(1)), if (not(null_p(file)) && {
+                let h = if (null_p(head) || not({
                     let tagcase_ = mx_nodes_kids;
                     if made__load__0__expander_kc::MxNodesKids::__is_KForm(tagcase_) {
                         let (x,) = made__load__0__expander_kc::MxNodesKids::__KForm(tagcase_);
@@ -24842,12 +27154,17 @@ pub mod made__load__1__expand {
                         let y = tagcase_;
                         false
                     }
-                } && not(null_p(head)) && not(null_p(internal_of(car(head), car(file).3)))) {
-                    let h = car(internal_of(car(head), car(file).3));
-                    cons(Product_11_12(path, act_macro_head(h)), out2)
+                })) {
+                    nil::<Symbol>()
                 } else {
+                    internal_of(car(head), ins)
+                };
+                let made = if null_p(h) {
                     out2
-                });
+                } else {
+                    cons(Product_11_12(path, act_macro_head(car(h))), out2)
+                };
+                (i, out) = (_plus(i, int_lit(1)), made);
                 continue;
             }
         }
@@ -24973,14 +27290,14 @@ pub mod made__load__1__expand {
             };
             let shown = sig_shown(mxp, maker_st, cs, sig)?;
             let s = signature_of(mxp, maker_st, said_fail(mxp, maker_st, mx_fail, n, sig_shown(mxp, maker_st, cs, car(inferred))?), sig)?;
-            set(maker_st.defined.get(), cons(Product_11_12(car(ws).0, Product_11_12_13_14(s.1, the::<Clauses>(nil::<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>>, List<Product_11_12<Symbol, Int>>, List<Int>>>()), the::<SynsA>(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()), s.2)), get(maker_st.defined.get())));
+            set(maker_st.defined.get(), cons(Product_11_12(car(ws).0, Product_11_12_13_14(s.1, the::<Clauses>(nil::<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, List<Product_11_12<Symbol, Int>>, List<Int>>>()), the::<SynsA>(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()), s.2)), get(maker_st.defined.get())));
             Ok(cons(Product_11_12(the::<SignedOpt>(kayak_rt::cons(s, kayak_rt::nil())), the::<List<Str>>(kayak_rt::cons(shown, kayak_rt::nil()))), inferred_each(mxp, maker_st, mx_fail, cdr(ws), cdr(mx_files_written), cdr(inferred))?))
         }
     }
 
     pub fn check_from<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, cs: SynsA, sig: kayak_rt::data::DataAt<'static, Sty>, defn: Int, poly: SynsA, lits: MxParserTypesNames, file: Scopes, name: Symbol) -> Result<Clauses, Unwind> {
         if null_p(cs) {
-            Ok(nil::<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>>, List<Product_11_12<Symbol, Int>>, List<Int>>>())
+            Ok(nil::<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, List<Product_11_12<Symbol, Int>>, List<Int>>>())
         } else {
             let c = check_clause(mxp, maker_st, mx_fail, car(cs), sig, defn, poly, lits, file, name)?;
             Ok(cons(c, check_from(mxp, maker_st, mx_fail, cdr(cs), sig, defn, poly, lits, file, name)?))
@@ -25012,7 +27329,7 @@ pub mod made__load__1__expand {
         let tagcase_ = r;
         if made__load__0__expander_kc::Presult::__is_PErr(tagcase_) {
             let (m, x, y,) = made__load__0__expander_kc::Presult::__PErr(tagcase_);
-            Ok(the::<List<Clauses>>(nil::<List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>>, List<Product_11_12<Symbol, Int>>, List<Int>>>>()))
+            Ok(the::<List<Clauses>>(nil::<List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, List<Product_11_12<Symbol, Int>>, List<Int>>>>()))
         } else if made__load__0__expander_kc::Presult::__is_POk(tagcase_) {
             let (ts,) = made__load__0__expander_kc::Presult::__POk(tagcase_);
             Ok(get(maker_st.tried_checks.get()))
@@ -25030,7 +27347,7 @@ pub mod made__load__1__expand {
         if null_p(s) {
             Ok(nil::<Product_11_12_13<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, Int>>())
         } else {
-            set(maker_st.defined.get(), cons(Product_11_12(w.0, Product_11_12_13_14(car(s).1, the::<Clauses>(nil::<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>>, List<Product_11_12<Symbol, Int>>, List<Int>>>()), the::<SynsA>(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()), car(s).2)), get(maker_st.defined.get())));
+            set(maker_st.defined.get(), cons(Product_11_12(w.0, Product_11_12_13_14(car(s).1, the::<Clauses>(nil::<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, List<Product_11_12<Symbol, Int>>, List<Int>>>()), the::<SynsA>(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()), car(s).2)), get(maker_st.defined.get())));
             if null_p(tried_check(mxp, maker_st, w, car(s), file)?) {
                 set(maker_st.defined.get(), was);
                 Ok(nil::<Product_11_12_13<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, Int>>())
@@ -25042,7 +27359,7 @@ pub mod made__load__1__expand {
 
     pub fn checked_each<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, ws: Writtens, sigs: List<MxTopSaid>, file: Scopes) -> Result<MacroEnv, Unwind> {
         if null_p(ws) {
-            Ok(nil::<Product_11_12<Symbol, Product_11_12_13_14<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>>, List<Product_11_12<Symbol, Int>>, List<Int>>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Int>>>())
+            Ok(nil::<Product_11_12<Symbol, Product_11_12_13_14<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, List<Product_11_12<Symbol, Int>>, List<Int>>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Int>>>())
         } else {
             let w = car(ws);
             let s0 = car(car(sigs).0);
@@ -25093,7 +27410,9 @@ pub mod made__load__1__expand {
             set(maker_st.defined.get(), before);
             Ok(match mx_fail.call(m, a, b)? {})
         });
-        if not(null_p(trailmark_form(form))) {
+        if alias_form_p(form) {
+            Ok(alias_defined_x(mxp, maker_st, mx_fail, form)?)
+        } else if not(null_p(trailmark_form(form))) {
             Ok(define_trailmark(mxp, maker_st, mx_fail, form)?)
         } else if not(null_p(syntax_type_form(form))) {
             Ok(define_syntax_type(mxp, maker_st, mx_fail, form)?)
@@ -25109,7 +27428,7 @@ pub mod made__load__1__expand {
     pub fn state_at(mut s: Int, mut xs: ByStates) -> ByStates {
         loop {
             if null_p(xs) {
-                return nil::<Product_11_12_13_14_15_16_17<Int, List<Product_11_12<Symbol, Product_11_12_13_14<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>>, List<Product_11_12<Symbol, Int>>, List<Int>>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Int>>>, List<Product_11_12<Symbol, Str>>, List<Symbol>, List<Product_11_12<Int, Int>>, List<Product_11_12<Symbol, Int>>, Product_11_12<List<Str>, List<Product_11_12_13_14_15_16<Symbol, Int, Str, Product_11_12_13_14_15_16_17<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>>, bool, List<Str>>>>>>();
+                return nil::<Product_11_12_13_14_15_16_17<Int, List<Product_11_12<Symbol, Product_11_12_13_14<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, List<Product_11_12<Symbol, Int>>, List<Int>>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Int>>>, List<Product_11_12<Symbol, Str>>, List<Symbol>, List<Product_11_12<Int, Int>>, List<Product_11_12<Symbol, Int>>, Product_11_12<List<Str>, List<Product_11_12_13_14_15_16<Symbol, Int, Str, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, bool, List<Str>>>>>>();
             } else if _eq(s, car(xs).0) {
                 return the::<ByStates>(kayak_rt::heap_cons(car(xs), kayak_rt::nil()));
             } else {
@@ -25123,12 +27442,12 @@ pub mod made__load__1__expand {
         let at = state_at(s, get(maker_st.by_state.get()));
         set(maker_st.with_uses.get(), nil::<Product_11_12_13_14_15_16<Int, Int, Symbol, Int, Int, Int>>());
         if null_p(at) {
-            set(maker_st.defined.get(), nil::<Product_11_12<Symbol, Product_11_12_13_14<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>>, List<Product_11_12<Symbol, Int>>, List<Int>>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Int>>>());
+            set(maker_st.defined.get(), nil::<Product_11_12<Symbol, Product_11_12_13_14<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, List<Product_11_12<Symbol, Int>>, List<Int>>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Int>>>());
             set(maker_st.loads.get(), nil::<Product_11_12<Symbol, Str>>());
             set(maker_st.mx_top_globals.get(), nil::<Symbol>());
             seen_x(mxp, maker_st, nil::<Product_11_12<Int, Int>>());
             set(maker_st.marks.get(), nil::<Product_11_12<Symbol, Int>>());
-            phase1_state_x(mxp, maker_st, Product_11_12(nil::<Str>(), nil::<Product_11_12_13_14_15_16<Symbol, Int, Str, Product_11_12_13_14_15_16_17<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>>, bool, List<Str>>>()))
+            phase1_state_x(mxp, maker_st, Product_11_12(nil::<Str>(), nil::<Product_11_12_13_14_15_16<Symbol, Int, Str, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, bool, List<Str>>>()))
         } else {
             set(maker_st.defined.get(), car(at).1);
             set(maker_st.loads.get(), car(at).2);
@@ -25163,6 +27482,12 @@ pub mod made__load__1__expand {
         (global_before_p(mxp, maker_st, n) || mx_files_name_in_p(n, get(maker_st.mx_top_globals.get())))
     }
 
+    #[inline]
+    pub fn given_taken_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, g: MxWordsGiven, on: bool) -> () {
+        set(maker_st.given_places.get(), g);
+        set(maker_st.given_on.get(), on)
+    }
+
     pub fn record_expansion<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, name: Symbol, s: kayak_rt::data::DataAt<'static, Syn>, typed: bool) -> Int {
         let n = _plus(get(maker_st.nexpansions.get()), int_lit(1));
         set(maker_st.nexpansions.get(), n);
@@ -25171,40 +27496,9 @@ pub mod made__load__1__expand {
         n
     }
 
-    pub fn holed_p(mut ps: Pvars) -> bool {
-        loop {
-            if not(null_p(ps)) {
-                if not(null_p(car(ps).1.3)) {
-                    return true;
-                } else {
-                    ps = cdr(ps);
-                    continue;
-                }
-            } else {
-                return false;
-            }
-        }
-    }
-
     #[inline]
     pub fn expansions_given<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>) -> ExpansionsMade {
         get(maker_st.expansions.get())
-    }
-
-    pub fn name_pvars(mut ps: Pvars) -> MxParserTypesNames {
-        loop {
-            if null_p(ps) {
-                return nil::<Symbol>();
-            } else if {
-                let k = mx_types_kind_of(car(ps).1.0);
-                (name_kind_p(k) && not(_eq(k, int_lit(5))))
-            } {
-                return kayak_rt::heap_cons(car(ps).0, name_pvars(cdr(ps)));
-            } else {
-                ps = cdr(ps);
-                continue;
-            }
-        }
     }
 
     pub fn selected<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, m: Symbol, t: kayak_rt::data::DataAt<'static, Syn>, made: Int) -> kayak_rt::data::DataAt<'static, Syn> {
@@ -25352,14 +27646,14 @@ pub mod made__load__1__expand {
     }
 
     pub fn transcribe_name<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, c: Clause, t: kayak_rt::data::DataAt<'static, Syn>, n: Symbol, a: Int, b: Int, act: List<kayak_rt::data::DataAt<'static, Action>>, bs: MxMatchBinds, made: Int) -> kayak_rt::data::DataAt<'static, Syn> {
-        let (given, contract) = (bound_of(n, bs), contract_of(n, c.4));
-        if not(null_p(given)) {
+        let (mx_words_given, contract) = (bound_of(n, bs), contract_of(n, c.4));
+        if not(null_p(mx_words_given)) {
             if get(maker_st.checking.get()) {
-                respanned(car(given), a, b, made)
+                respanned(car(mx_words_given), a, b, made)
             } else if null_p(contract) {
-                car(given)
+                car(mx_words_given)
             } else {
-                let g = car(given);
+                let g = car(mx_words_given);
                 let ga = syn_start(g);
                 let gb = syn_end(g);
                 let gx = syn_expansion(g);
@@ -25548,11 +27842,16 @@ pub mod made__load__1__expand {
                 } else {
                     let made = record_expansion(mxp, maker_st, name, s, holed_p(car(cs).3));
                     let shown = symbol_to_string(name);
-                    let noted = def_env_x(mxp, maker_st, made, car(cs).5);
+                    let noted = def_env_x(mxp, maker_st, made, opened_filled(mxp, maker_st, car(cs).5));
                     let in_use = kayak_rt::closure3((mx_fail, s, shown,), |(mx_fail, s, shown,), msg: Str, a: Int, b: Int| {
                         Ok(match mx_fail.call(kayak_rt::strings_appended(&[str_lit!("a use of `"), shown, str_lit!("`: "), msg]), syn_start(s), syn_end(s))? {})
                     });
-                    return Ok(transcribe(mxp, maker_st, in_use, car(cs), car(cs).1, nil::<bool>(), car(mx_match_binds), made)?);
+                    let (out, k, ns) = (transcribe(mxp, maker_st, in_use, car(cs), car(cs).1, nil::<bool>(), car(mx_match_binds), made)?, car(cs).5.0, env_names(get(maker_st.defined.get())));
+                    if (_eq(k, int_lit(1)) || _eq(k, int_lit(3))) {
+                        return Ok(kernel_heads_fixed(mxp, maker_st, mx_fail, out, made, ns)?);
+                    } else {
+                        return Ok(out);
+                    }
                 }
             }
         }
@@ -25565,7 +27864,9 @@ pub mod made__load__1__expand {
         let in_use = kayak_rt::closure3((mx_fail, shown,), |(mx_fail, shown,), msg: Str, a: Int, b: Int| {
             Ok(match mx_fail.call(kayak_rt::strings_appended(&[str_lit!("a use of `"), shown, str_lit!("`: "), msg]), a, b)? {})
         });
-        if not(null_p(procedural_of(mxp, maker_st, name))) {
+        if aliased_p(mxp, maker_st, m) {
+            Ok(alias_use(s, m))
+        } else if not(null_p(procedural_of(mxp, maker_st, name))) {
             let made = record_expansion(mxp, maker_st, name, s, false);
             def_env_x(mxp, maker_st, made, car(procedural_of(mxp, maker_st, name)).2);
             Ok(procedural_expanded(mxp, maker_st, mx_fail, name, s, made)?)
@@ -25581,11 +27882,11 @@ pub mod made__load__1__expand {
         Ok(expand_at(mxp, maker_st, mx_fail, s, if names_macro_p(mxp, maker_st, s)? {
             uses_found(mxp, maker_st, mx_fail, core, s, bound)?
         } else {
-            nil::<Product_11_12<List<Int>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxScopesPart>>>()
+            nil::<Product_11_12<List<Int>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxWordsPart>>>()
         }, withs)?)
     }
 
-    pub fn expand_at<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, s: kayak_rt::data::DataAt<'static, Syn>, us: MxScopesUses, withs: MxFilesPlaces) -> Result<kayak_rt::data::DataAt<'static, Syn>, Unwind> {
+    pub fn expand_at<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, s: kayak_rt::data::DataAt<'static, Syn>, us: MxWordsUses, withs: MxFilesPlaces) -> Result<kayak_rt::data::DataAt<'static, Syn>, Unwind> {
         let items = list_items(s);
         let hd = if null_p(items) {
             s
@@ -25604,12 +27905,18 @@ pub mod made__load__1__expand {
         };
         if not(null_p(part_here(us))) {
             let tagcase_ = car(part_here(us));
-            if made__load__0__expander_kc::MxScopesPart::__is_PtUse(tagcase_) {
-                let (bound,) = made__load__0__expander_kc::MxScopesPart::__PtUse(tagcase_);
-                Ok(expand_one(mxp, maker_st, mx_fail, s, syn_symbol(mxp, maker_st, hd)?, bound, withs)?)
-            } else if made__load__0__expander_kc::MxScopesPart::__is_PtPath(tagcase_) {
-                let (d,) = made__load__0__expander_kc::MxScopesPart::__PtPath(tagcase_);
+            if made__load__0__expander_kc::MxWordsPart::__is_PtUse(tagcase_) {
+                let (bound, by, g, ops,) = made__load__0__expander_kc::MxWordsPart::__PtUse(tagcase_);
+                Ok(expand_one(mxp, maker_st, mx_fail, s, if null_p(by) {
+                    syn_symbol(mxp, maker_st, hd)?
+                } else {
+                    car(by)
+                }, bound, withs, by, g, ops)?)
+            } else if made__load__0__expander_kc::MxWordsPart::__is_PtPath(tagcase_) {
+                let (d,) = made__load__0__expander_kc::MxWordsPart::__PtPath(tagcase_);
                 Ok(path_written(mxp, maker_st, mx_fail, s, d)?)
+            } else if made__load__0__expander_kc::MxWordsPart::__is_PtApp(tagcase_) {
+                Ok(rebuilt(s, cons(mk_symbol(str_lit!("%app"), syn_start(hd), syn_end(hd)), expand_items(mxp, maker_st, mx_fail, items, int_lit(0), us, false, s, withs)?), expand_tail(mxp, maker_st, mx_fail, s, len(items), us, withs)?))
             } else { kayak_rt::data::no_variant() }
         } else if null_p(items) {
             Ok(s)
@@ -25619,27 +27926,56 @@ pub mod made__load__1__expand {
             match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), syn_name(nth(items, int_lit(1))), str_lit!("` is a macro's name, "), str_lit!("which is not defined again")]), nth(items, int_lit(1)))? {};
             Ok(s)
         } else {
+            if (syn_symbol_p(hd) && reserved_syn_p(mxp, maker_st, hd)? && _eq(syn_expansion(hd), int_lit(0)) && _lt(syn_start(hd), int_lit(1125899906842624))) {
+                note_uses(mxp, maker_st, syn_symbol(mxp, maker_st, hd)?, hd, withs)
+            } else {
+                ()
+            };
             Ok(rebuilt(s, expand_items(mxp, maker_st, mx_fail, items, int_lit(0), us, string_eq_p(head, str_lit!("with")), s, withs)?, expand_tail(mxp, maker_st, mx_fail, s, len(items), us, withs)?))
         }
     }
 
-    pub fn expand_one<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, s: kayak_rt::data::DataAt<'static, Syn>, h: Symbol, bound: MxParserTypesNames, withs: MxFilesPlaces) -> Result<kayak_rt::data::DataAt<'static, Syn>, Unwind> {
+    pub fn expand_one<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, s: kayak_rt::data::DataAt<'static, Syn>, h: Symbol, bound: MxParserTypesNames, withs: MxFilesPlaces, by: MxParserTypesNames, g: List<Product_11_12<Symbol, Symbol>>, ops: Openeds) -> Result<kayak_rt::data::DataAt<'static, Syn>, Unwind> {
         let hd = car(list_items(s));
         if makes_defns_p(mxp, maker_st, h) {
             match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), syn_name(hd), str_lit!("` makes definitions, which are "), str_lit!("made at the top level, not where an expression is")]), s)? {};
             Ok(s)
         } else if use_entered_p(mxp, maker_st, mx_fail, h, s, get(maker_st.budget.get()))? {
             set(maker_st.budget.get(), _minus(get(maker_st.budget.get()), int_lit(1)));
-            if _eq(syn_expansion(hd), int_lit(0)) {
+            if (_eq(syn_expansion(hd), int_lit(0)) && null_p(by)) {
                 note_uses(mxp, maker_st, h, hd, withs)
             } else {
                 ()
             };
-            let made = expand_region(mxp, maker_st, mx_fail, expand_use(mxp, maker_st, mx_fail, h, s)?, if makes_desc_p(mxp, maker_st, h) {
-                s_type()
-            } else {
-                s_expr()
-            }, bound, withs)?;
+            let was = get(maker_st.use_bound.get());
+            let was_g = get(maker_st.use_given.get());
+            let was_o = get(maker_st.openings.get());
+            let was_oa = get(maker_st.opened_around.get());
+            let used = {
+                set(maker_st.use_bound.get(), bound);
+                set(maker_st.use_given.get(), g);
+                opening_pushed_x(mxp, maker_st, macro_tag(mxp, maker_st, h), if null_p(by) {
+                    nil::<Product_11_12_13<Int, Int, List<Symbol>>>()
+                } else {
+                    opened_by(syn_symbol(mxp, maker_st, hd)?, ops)
+                });
+                expand_use(mxp, maker_st, mx_fail, h, s)?
+            };
+            let around = get(maker_st.given_around.get());
+            let made = {
+                set(maker_st.use_bound.get(), was);
+                set(maker_st.use_given.get(), was_g);
+                set(maker_st.given_around.get(), g);
+                set(maker_st.opened_around.get(), ops);
+                expand_region(mxp, maker_st, mx_fail, used, if makes_desc_p(mxp, maker_st, h) {
+                    s_type()
+                } else {
+                    s_expr()
+                }, bound, withs)?
+            };
+            set(maker_st.given_around.get(), around);
+            set(maker_st.opened_around.get(), was_oa);
+            set(maker_st.openings.get(), was_o);
             use_left_x(mxp, maker_st);
             Ok(made)
         } else {
@@ -25647,7 +27983,7 @@ pub mod made__load__1__expand {
         }
     }
 
-    pub fn expand_items<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, xs: SynsA, k: Int, us: MxScopesUses, with: bool, s: kayak_rt::data::DataAt<'static, Syn>, withs: MxFilesPlaces) -> Result<SynsA, Unwind> {
+    pub fn expand_items<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, xs: SynsA, k: Int, us: MxWordsUses, with: bool, s: kayak_rt::data::DataAt<'static, Syn>, withs: MxFilesPlaces) -> Result<SynsA, Unwind> {
         if null_p(xs) {
             Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
         } else {
@@ -25660,7 +27996,7 @@ pub mod made__load__1__expand {
         }
     }
 
-    pub fn expand_tail<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, s: kayak_rt::data::DataAt<'static, Syn>, k: Int, us: MxScopesUses, withs: MxFilesPlaces) -> Result<SynsA, Unwind> {
+    pub fn expand_tail<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, s: kayak_rt::data::DataAt<'static, Syn>, k: Int, us: MxWordsUses, withs: MxFilesPlaces) -> Result<SynsA, Unwind> {
         let tagcase_ = s;
         if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
             let (items, t, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
@@ -25677,7 +28013,7 @@ pub mod made__load__1__expand {
     }
 
     pub fn expand<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, form: kayak_rt::data::DataAt<'static, Syn>) -> Result<kayak_rt::data::DataAt<'static, Syn>, Unwind> {
-        if (null_p(get(maker_st.defined.get())) && not(names_macro_p(mxp, maker_st, form)?)) {
+        if (null_p(get(maker_st.defined.get())) && not(names_macro_p(mxp, maker_st, form)?) && not(with_kernel_heads_p(mxp, maker_st, form, false)?)) {
             Ok(form)
         } else {
             let n = chain_begun_x(mxp, maker_st, mx_fail, form)?;
@@ -26048,50 +28384,1477 @@ pub mod made__load__1__expand {
         }
     }
 
-    pub fn without_name(mut n: Symbol, mut ns: MxParserTypesNames) -> MxParserTypesNames {
+    pub fn own_mark(mut n: Symbol, mut ms: Marked) -> Int {
         loop {
-            if null_p(ns) {
-                return nil::<Symbol>();
-            } else if symbol_eq_p(n, car(ns)) {
-                ns = cdr(ns);
-                continue;
+            if null_p(ms) {
+                return int_lit(0);
+            } else if symbol_eq_p(n, car(ms).0) {
+                return car(ms).1;
             } else {
-                return kayak_rt::heap_cons(car(ns), without_name(n, cdr(ns)));
+                ms = cdr(ms);
+                continue;
             }
         }
     }
 
-    pub fn note_load_def_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, form: kayak_rt::data::DataAt<'static, Syn>) -> Result<(), Unwind> {
-        let items = proper(form);
-        if (_gt_eq(len(items), int_lit(3)) && string_eq_p(mx_files_head_name(form), str_lit!("define")) && syn_symbol_p(nth(items, int_lit(1)))) {
-            let n = syn_symbol(mxp, maker_st, nth(items, int_lit(1)))?;
-            let init = nth(items, _minus(len(items), int_lit(1)));
-            let path = def_path(init);
-            let kept = without_load(n, get(maker_st.loads.get()));
-            let ok = (not(null_p(path)) && _lt_eq(len(items), int_lit(4)));
-            set(maker_st.loads.get(), if ok {
-                cons(Product_11_12(n, car(path)), kept)
+    pub fn procedural_entry(mut n: Symbol, mut ps: List<Procedural>) -> List<Procedural> {
+        loop {
+            if null_p(ps) {
+                return nil::<Product_11_12_13_14_15_16<Symbol, Int, Str, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, bool, List<Str>>>();
+            } else if symbol_eq_p(n, car(ps).0) {
+                return kayak_rt::heap_cons(car(ps), kayak_rt::nil());
             } else {
-                kept
-            });
-            Ok(set(maker_st.instances.get(), if (ok && not(null_p(instance_path(init)))) {
-                cons(n, without_name(n, get(maker_st.instances.get())))
+                ps = cdr(ps);
+                continue;
+            }
+        }
+    }
+
+    pub fn procedural_as_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, n: Symbol, i: Symbol) -> () {
+        let p = procedural_entry(n, get(maker_st.procedurals.get()));
+        if null_p(p) {
+            ()
+        } else {
+            let e = car(p);
+            set(maker_st.procedurals.get(), cons(Product_11_12_13_14_15_16(i, e.1, e.2, e.3, e.4, e.5), get(maker_st.procedurals.get())))
+        }
+    }
+
+    pub fn all_hidden_p(mut fs: FoundSyntax) -> bool {
+        loop {
+            if null_p(fs) {
+                return true;
             } else {
-                without_name(n, get(maker_st.instances.get()))
-            }))
+                if car(fs).1 {
+                    fs = cdr(fs);
+                    continue;
+                } else {
+                    return false;
+                }
+            }
+        }
+    }
+
+    pub fn found_symbols<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut fs: FoundSyntax, mut out: MxParserTypesNames) -> Result<MxParserTypesNames, Unwind> {
+        loop {
+            if null_p(fs) {
+                return Ok(out);
+            } else {
+                (fs, out) = (cdr(fs), symbols_onto(mxp, maker_st, kayak_rt::cons(car(fs).0, kayak_rt::nil()), out)?);
+                continue;
+            }
+        }
+    }
+
+    pub fn name_inserted(x: Symbol, ys: MxParserTypesNames) -> MxParserTypesNames {
+        if null_p(ys) {
+            kayak_rt::heap_cons(x, kayak_rt::nil())
+        } else if symbol_eq_p(x, car(ys)) {
+            ys
+        } else if string_lt_p(symbol_to_string(x), symbol_to_string(car(ys))) {
+            kayak_rt::heap_cons(x, ys)
+        } else {
+            kayak_rt::heap_cons(car(ys), name_inserted(x, cdr(ys)))
+        }
+    }
+
+    pub fn held_sorted(mut xs: MxParserTypesNames, mut ns: MxModulesItemNames, mut around: MxParserTypesNames, mut macros: MxParserTypesNames, mut out: MxParserTypesNames) -> MxParserTypesNames {
+        loop {
+            if null_p(xs) {
+                return out;
+            } else {
+                (xs, out) = (cdr(xs), {
+                    let x = car(xs);
+                    if if mx_files_name_in_p(x, ns.0) {
+                        not(mx_files_name_in_p(x, ns.1))
+                    } else {
+                        (mx_files_name_in_p(x, around) && not(mx_files_name_in_p(x, macros)))
+                    } {
+                        name_inserted(x, out)
+                    } else {
+                        out
+                    }
+                });
+                continue;
+            }
+        }
+    }
+
+    #[inline]
+    pub fn mx_modules_frame_held<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_nodes_found: FoundSyntax, ns: MxModulesItemNames, around: MxParserTypesNames, macros: MxParserTypesNames) -> Result<MxParserTypesNames, Unwind> {
+        if all_hidden_p(mx_nodes_found) {
+            Ok(nil::<Symbol>())
+        } else {
+            Ok(held_sorted(found_symbols(mxp, maker_st, mx_nodes_found, nil::<Symbol>())?, ns, around, macros, nil::<Symbol>()))
+        }
+    }
+
+    pub fn alias_inserted(x: Symbol, i: kayak_rt::data::DataAt<'static, Syn>, ys: MxModulesAliases) -> MxModulesAliases {
+        if null_p(ys) {
+            kayak_rt::heap_cons(Product_11_12(x, i), kayak_rt::nil())
+        } else if symbol_eq_p(x, car(ys).0) {
+            ys
+        } else if string_lt_p(symbol_to_string(x), symbol_to_string(car(ys).0)) {
+            kayak_rt::heap_cons(Product_11_12(x, i), ys)
+        } else {
+            kayak_rt::heap_cons(car(ys), alias_inserted(x, i, cdr(ys)))
+        }
+    }
+
+    pub fn aliases_sorted<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut xs: MxParserTypesNames, mut ns: MxModulesItemNames, mut more: DefMore, mut defs: SynsA, mut f: kayak_rt::data::DataAt<'static, Syn>, mut out: MxModulesAliases) -> Result<MxModulesAliases, Unwind> {
+        loop {
+            if null_p(xs) {
+                return Ok(out);
+            } else {
+                (xs, out) = (cdr(xs), {
+                    let x = car(xs);
+                    let def = if mx_files_name_in_p(x, ns.3) {
+                        nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+                    } else if mx_files_name_in_p(x, ns.2) {
+                        def_of(mxp, maker_st, x, ns.4)?
+                    } else if mx_files_name_in_p(x, more.1) {
+                        def_of(mxp, maker_st, x, defs)?
+                    } else {
+                        nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+                    };
+                    let item = if null_p(def) {
+                        nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+                    } else {
+                        desc_alias_item(mxp, maker_st, car(def), syn_start(f), syn_end(f))
+                    };
+                    if null_p(item) {
+                        out
+                    } else {
+                        alias_inserted(x, car(item), out)
+                    }
+                });
+                continue;
+            }
+        }
+    }
+
+    #[inline]
+    pub fn mx_modules_frame_aliases<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_nodes_found: FoundSyntax, ns: MxModulesItemNames, more: DefMore, defs: SynsA, f: kayak_rt::data::DataAt<'static, Syn>) -> Result<MxModulesAliases, Unwind> {
+        if all_hidden_p(mx_nodes_found) {
+            Ok(nil::<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>())
+        } else {
+            Ok(aliases_sorted(mxp, maker_st, found_symbols(mxp, maker_st, mx_nodes_found, nil::<Symbol>())?, ns, more, defs, f, nil::<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>())?)
+        }
+    }
+
+    #[inline]
+    pub fn alias_names(xs: MxModulesAliases) -> MxParserTypesNames {
+        if null_p(xs) {
+            nil::<Symbol>()
+        } else {
+            kayak_rt::heap_cons(car(xs).0, alias_names(cdr(xs)))
+        }
+    }
+
+    #[inline]
+    pub fn alias_items(xs: MxModulesAliases) -> SynsA {
+        if null_p(xs) {
+            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+        } else {
+            kayak_rt::heap_cons(car(xs).1, alias_items(cdr(xs)))
+        }
+    }
+
+    pub fn frame_binds(xs: MxParserTypesNames, a: Int, b: Int) -> SynsA {
+        if null_p(xs) {
+            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+        } else {
+            let x = symbol_to_string(car(xs));
+            kayak_rt::heap_cons(mk_list(kayak_rt::heap_cons(mk_symbol(string_append(str_lit!("%fr:"), x), a, b), kayak_rt::heap_cons(mk_symbol(x, a, b), kayak_rt::nil())), a, b), frame_binds(cdr(xs), a, b))
+        }
+    }
+
+    pub fn frame_defs(xs: MxParserTypesNames, a: Int, b: Int) -> SynsA {
+        if null_p(xs) {
+            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+        } else {
+            let x = symbol_to_string(car(xs));
+            kayak_rt::heap_cons(mk_list(kayak_rt::heap_cons(mk_symbol(str_lit!("#%fx::define"), a, b), kayak_rt::heap_cons(mk_symbol(x, a, b), kayak_rt::heap_cons(mk_symbol(string_append(str_lit!("%fr:"), x), a, b), kayak_rt::nil()))), a, b), frame_defs(cdr(xs), a, b))
+        }
+    }
+
+    pub fn frame_item(frame: Symbol, held: MxParserTypesNames, mx_modules_aliases: MxModulesAliases, f: kayak_rt::data::DataAt<'static, Syn>) -> kayak_rt::data::DataAt<'static, Syn> {
+        let a = syn_start(f);
+        let b = syn_end(f);
+        let w = kayak_rt::closure1s((a, b,), |(a, b,), n: Str| {
+            mk_symbol(n, a, b)
+        });
+        mk_list(kayak_rt::heap_cons(w.call(str_lit!("#%fx::define")), kayak_rt::heap_cons(w.call(symbol_to_string(frame)), kayak_rt::heap_cons(mk_list(kayak_rt::heap_cons(w.call(str_lit!("#%fx::let")), kayak_rt::heap_cons(mk_list(frame_binds(held, a, b), a, b), kayak_rt::heap_cons(mk_list(kayak_rt::heap_cons(w.call(str_lit!("#%fx::module")), append(frame_defs(held, a, b), alias_items(mx_modules_aliases))), a, b), kayak_rt::nil()))), a, b), kayak_rt::nil()))), a, b)
+    }
+
+    pub fn pairs_but(mut ps: MxModulesPairs, mut qs: MxModulesPairs) -> MxModulesPairs {
+        loop {
+            if null_p(ps) {
+                return nil::<Product_11_12<Symbol, Symbol>>();
+            } else if null_p(internal_of(car(ps).0, qs)) {
+                return kayak_rt::heap_cons(car(ps), pairs_but(cdr(ps), qs));
+            } else {
+                ps = cdr(ps);
+                continue;
+            }
+        }
+    }
+
+    pub fn outside_pairs<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, ins: MxModulesPairs, shown: MxModulesPairs) -> MxModulesPairs {
+        if null_p(ins) {
+            nil::<Product_11_12<Symbol, Symbol>>()
+        } else {
+            let o = internal_of(car(ins).0, shown);
+            cons(Product_11_12(car(ins).1, if null_p(o) {
+                kayak_rt::sym_lit!("-")
+            } else {
+                car(o)
+            }), outside_pairs(mxp, maker_st, cdr(ins), shown))
+        }
+    }
+
+    #[inline]
+    pub fn macros_named<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, ns: MxParserTypesNames) -> List<Macro> {
+        if null_p(ns) {
+            nil::<Product_11_12_13_14<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, List<Product_11_12<Symbol, Int>>, List<Int>>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Int>>()
+        } else {
+            append(macro_of(car(ns), get(maker_st.defined.get())), macros_named(mxp, maker_st, cdr(ns)))
+        }
+    }
+
+    pub fn internal_defined(mut ns: MxParserTypesNames, mut ps: MxModulesPairs, mut ms: List<Macro>) -> MacroEnv {
+        loop {
+            if (null_p(ns) || null_p(ms)) {
+                return nil::<Product_11_12<Symbol, Product_11_12_13_14<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, List<Product_11_12<Symbol, Int>>, List<Int>>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Int>>>();
+            } else {
+                let i = internal_of(car(ns), ps);
+                if null_p(i) {
+                    (ns, ms) = (cdr(ns), cdr(ms));
+                    continue;
+                } else {
+                    return kayak_rt::heap_cons(Product_11_12(car(i), car(ms)), internal_defined(cdr(ns), ps, cdr(ms)));
+                }
+            }
+        }
+    }
+
+    pub fn pvars_typed_p(mut ps: Pvars) -> bool {
+        loop {
+            if not(null_p(ps)) {
+                if not(null_p(car(ps).1.3)) {
+                    return true;
+                } else {
+                    ps = cdr(ps);
+                    continue;
+                }
+            } else {
+                return false;
+            }
+        }
+    }
+
+    pub fn clauses_typed_p(mut cs: Clauses) -> bool {
+        loop {
+            if not(null_p(cs)) {
+                if pvars_typed_p(car(cs).3) {
+                    return true;
+                } else {
+                    cs = cdr(cs);
+                    continue;
+                }
+            } else {
+                return false;
+            }
+        }
+    }
+
+    pub fn typed_holes_p(mut ms: List<Macro>) -> bool {
+        loop {
+            if not(null_p(ms)) {
+                if clauses_typed_p(car(ms).1) {
+                    return true;
+                } else {
+                    ms = cdr(ms);
+                    continue;
+                }
+            } else {
+                return false;
+            }
+        }
+    }
+
+    pub fn module_rules_defined_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, x: kayak_rt::data::DataAt<'static, Syn>, ns: MxParserTypesNames, ins: MxModulesPairs, outs: MxModulesPairs, h_in: DefEnv, h_out: DefEnv, around: MxModulesPairs) -> Result<(), Unwind> {
+        def_env_now_x(mxp, maker_st, h_out);
+        set(maker_st.module_internal.get(), outs);
+        let out = {
+            define_macro(mxp, maker_st, mx_fail, x, nil::<Product_11_12_13_14_15_16_17_18<Symbol, List<Symbol>, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, List<Symbol>, Symbol, List<Symbol>, List<Symbol>>>())?;
+            macros_named(mxp, maker_st, ns)
+        };
+        def_env_now_x(mxp, maker_st, h_in);
+        set(maker_st.module_internal.get(), around);
+        define_macro(mxp, maker_st, mx_fail, x, nil::<Product_11_12_13_14_15_16_17_18<Symbol, List<Symbol>, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, List<Symbol>, Symbol, List<Symbol>, List<Symbol>>>())?;
+        if typed_holes_p(macros_named(mxp, maker_st, ns)) {
+            match fail_at(mxp, maker_st, mx_fail, str_lit!("a `module`'s macro whose parts are typed, not yet"), x)? {}
+        } else {
+            ()
+        };
+        Ok(set(maker_st.defined.get(), append(internal_defined(ns, ins, macros_named(mxp, maker_st, ns)), append(internal_defined(ns, outs, out), get(maker_st.defined.get())))))
+    }
+
+    #[inline]
+    pub fn alias_target<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, x: kayak_rt::data::DataAt<'static, Syn>) -> Result<Symbol, Unwind> {
+        Ok(syn_symbol(mxp, maker_st, nth(proper(x), int_lit(2)))?)
+    }
+
+    #[inline]
+    pub fn alias_opened<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, t: Symbol, outs: MxModulesPairs) -> List<Macro> {
+        let o = internal_of(t, outs);
+        if null_p(o) {
+            nil::<Product_11_12_13_14<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, List<Product_11_12<Symbol, Int>>, List<Int>>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Int>>()
+        } else {
+            macro_of(car(o), get(maker_st.defined.get()))
+        }
+    }
+
+    pub fn module_one_defined_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, x: kayak_rt::data::DataAt<'static, Syn>, n: Symbol, ins: MxModulesPairs, outs: MxModulesPairs, h_in: DefEnv) -> Result<(), Unwind> {
+        def_env_now_x(mxp, maker_st, h_in);
+        set(maker_st.module_internal.get(), ins);
+        define_macro(mxp, maker_st, mx_fail, x, nil::<Product_11_12_13_14_15_16_17_18<Symbol, List<Symbol>, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, List<Symbol>, Symbol, List<Symbol>, List<Symbol>>>())?;
+        let (i, o, m) = (car(internal_of(n, ins)), car(internal_of(n, outs)), macro_of(n, get(maker_st.defined.get())));
+        if null_p(m) {
+            let k = own_mark(n, get(maker_st.marks.get()));
+            Ok(set(maker_st.marks.get(), cons(Product_11_12(i, k), cons(Product_11_12(o, k), get(maker_st.marks.get())))))
+        } else {
+            let opened = if alias_form_p(x) {
+                alias_opened(mxp, maker_st, alias_target(mxp, maker_st, x)?, outs)
+            } else {
+                nil::<Product_11_12_13_14<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, List<Product_11_12<Symbol, Int>>, List<Int>>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Int>>()
+            };
+            procedural_as_x(mxp, maker_st, n, i);
+            procedural_as_x(mxp, maker_st, n, o);
+            Ok(set(maker_st.defined.get(), cons(Product_11_12(i, car(m)), cons(Product_11_12(o, if null_p(opened) {
+                car(m)
+            } else {
+                car(opened)
+            }), get(maker_st.defined.get())))))
+        }
+    }
+
+    pub fn module_alias_checked<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, x: kayak_rt::data::DataAt<'static, Syn>, n: Symbol, ins: MxModulesPairs, values: MxParserTypesNames) -> Result<(), Unwind> {
+        let o = alias_target(mxp, maker_st, x)?;
+        let old = symbol_to_string(o);
+        let i = internal_of(o, ins);
+        if mx_files_name_in_p(o, values) {
+            Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), old, str_lit!("` is a value of this module, which no macro's "), str_lit!("name stands for")]), x)? {})
+        } else if (not(null_p(i)) && null_p(macro_of(car(i), get(maker_st.defined.get()))) && _eq(own_mark(car(i), get(maker_st.marks.get())), int_lit(0))) {
+            Ok(match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(n), str_lit!("`: `"), old, str_lit!("` is a macro of this "), str_lit!("module defined after it, and an alias stands for what "), str_lit!("its name is bound to where it is defined")]), x)? {})
         } else {
             Ok(())
         }
     }
 
-    #[inline]
-    pub fn standard_names_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, ns: MxParserTypesNames) -> () {
-        set(maker_st.standard_names.get(), ns)
+    pub fn mx_modules_names_in(mut ns: MxParserTypesNames, mut xs: MxParserTypesNames) -> MxParserTypesNames {
+        loop {
+            if null_p(ns) {
+                return nil::<Symbol>();
+            } else if mx_files_name_in_p(car(ns), xs) {
+                return kayak_rt::heap_cons(car(ns), mx_modules_names_in(cdr(ns), xs));
+            } else {
+                ns = cdr(ns);
+                continue;
+            }
+        }
+    }
+
+    pub fn module_macros_each_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, mut mx_nodes_found: FoundSyntax, mut ins: MxModulesPairs, mut outs: MxModulesPairs, mut h_in: DefEnv, mut h_out: DefEnv, mut values: MxParserTypesNames, mut around: MxModulesPairs) -> Result<(), Unwind> {
+        loop {
+            if null_p(mx_nodes_found) {
+                return Ok(());
+            } else {
+                let x = car(mx_nodes_found).0;
+                let ns = syntax_names(mxp, maker_st, x)?;
+                if not(null_p(procedural_form(x))) {
+                    match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(car(ns)), str_lit!("`: a `module`'s "), str_lit!("procedural macro, not yet")]), x)? {}
+                } else if not(null_p(mx_modules_names_in(ns, values))) {
+                    match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), symbol_to_string(car(mx_modules_names_in(ns, values))), str_lit!("` is defined twice in this module, as a value "), str_lit!("and as a macro")]), x)? {}
+                } else if alias_form_p(x) {
+                    module_alias_checked(mxp, maker_st, mx_fail, x, car(ns), ins, values)?
+                } else {
+                    ()
+                };
+                if (alias_form_p(x) || not(null_p(trailmark_form(x))) || not(null_p(syntax_type_form(x)))) {
+                    module_one_defined_x(mxp, maker_st, mx_fail, x, car(ns), ins, outs, h_in)?
+                } else {
+                    module_rules_defined_x(mxp, maker_st, mx_fail, x, ns, ins, outs, h_in, h_out, around)?
+                };
+                mx_nodes_found = cdr(mx_nodes_found);
+                continue;
+            }
+        }
+    }
+
+    pub fn pairs_marked(mut ps: MxModulesPairs, mut ms: Marked) -> Marked {
+        loop {
+            if null_p(ps) {
+                return nil::<Product_11_12<Symbol, Int>>();
+            } else {
+                let k = own_mark(car(ps).1, ms);
+                if _eq(k, int_lit(0)) {
+                    ps = cdr(ps);
+                    continue;
+                } else {
+                    return kayak_rt::heap_cons(Product_11_12(car(ps).1, k), pairs_marked(cdr(ps), ms));
+                }
+            }
+        }
+    }
+
+    pub fn pairs_defined(mut ps: MxModulesPairs, mut ms: MacroEnv) -> MacroEnv {
+        loop {
+            if null_p(ps) {
+                return nil::<Product_11_12<Symbol, Product_11_12_13_14<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, List<Product_11_12<Symbol, Int>>, List<Int>>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Int>>>();
+            } else {
+                let m = macro_of(car(ps).1, ms);
+                if null_p(m) {
+                    ps = cdr(ps);
+                    continue;
+                } else {
+                    return kayak_rt::heap_cons(Product_11_12(car(ps).1, car(m)), pairs_defined(cdr(ps), ms));
+                }
+            }
+        }
+    }
+
+    pub fn prefixed(ns: MxParserTypesNames, prefix: Str) -> MxModulesPairs {
+        if null_p(ns) {
+            nil::<Product_11_12<Symbol, Symbol>>()
+        } else {
+            kayak_rt::heap_cons(Product_11_12(car(ns), string_to_symbol(string_append(prefix, symbol_to_string(car(ns))))), prefixed(cdr(ns), prefix))
+        }
+    }
+
+    pub fn internal_pairs<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_nodes_found: FoundSyntax, prefix: Str) -> Result<MxModulesPairs, Unwind> {
+        if null_p(mx_nodes_found) {
+            Ok(nil::<Product_11_12<Symbol, Symbol>>())
+        } else {
+            Ok(append(prefixed(syntax_names(mxp, maker_st, car(mx_nodes_found).0)?, prefix), internal_pairs(mxp, maker_st, cdr(mx_nodes_found), prefix)?))
+        }
     }
 
     #[inline]
-    pub fn raw_files_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, r: Raw) -> () {
-        set(maker_st.raw_files.get(), r)
+    pub fn pair_names(ps: MxModulesPairs) -> MxParserTypesNames {
+        if null_p(ps) {
+            nil::<Symbol>()
+        } else {
+            kayak_rt::heap_cons(car(ps).0, pair_names(cdr(ps)))
+        }
+    }
+
+    pub fn prefixed_of(mut ns: MxParserTypesNames, mut ps: MxModulesPairs) -> MxModulesPairs {
+        loop {
+            if null_p(ns) {
+                return nil::<Product_11_12<Symbol, Symbol>>();
+            } else {
+                let i = internal_of(car(ns), ps);
+                if null_p(i) {
+                    ns = cdr(ns);
+                    continue;
+                } else {
+                    return kayak_rt::heap_cons(Product_11_12(car(ns), car(i)), prefixed_of(cdr(ns), ps));
+                }
+            }
+        }
+    }
+
+    pub fn shown_pairs<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_nodes_found: FoundSyntax, outs: MxModulesPairs) -> Result<MxModulesPairs, Unwind> {
+        if null_p(mx_nodes_found) {
+            Ok(nil::<Product_11_12<Symbol, Symbol>>())
+        } else {
+            Ok(append(if car(mx_nodes_found).1 {
+                nil::<Product_11_12<Symbol, Symbol>>()
+            } else {
+                prefixed_of(syntax_names(mxp, maker_st, car(mx_nodes_found).0)?, outs)
+            }, shown_pairs(mxp, maker_st, cdr(mx_nodes_found), outs)?))
+        }
+    }
+
+    pub fn names_but(mut ns: MxParserTypesNames, mut xs: MxParserTypesNames) -> MxParserTypesNames {
+        loop {
+            if null_p(ns) {
+                return nil::<Symbol>();
+            } else if mx_files_name_in_p(car(ns), xs) {
+                ns = cdr(ns);
+                continue;
+            } else {
+                return kayak_rt::heap_cons(car(ns), names_but(cdr(ns), xs));
+            }
+        }
+    }
+
+    pub fn conversion_word_p(s: kayak_rt::data::DataAt<'static, Syn>) -> bool {
+        let tagcase_ = s;
+        if made__load__0__expander_kc::Syn::__is_Atom(tagcase_) {
+            let (d, a, b, x,) = made__load__0__expander_kc::Syn::__Atom(tagcase_);
+            (mx_keyword_p(d) && (symbol_eq_p(mx_keyword_to_symbol(d), kayak_rt::sym_lit!("seal")) || symbol_eq_p(mx_keyword_to_symbol(d), kayak_rt::sym_lit!("unseal"))))
+        } else {
+            let y = tagcase_;
+            false
+        }
+    }
+
+    pub fn mx_modules_conversions<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut xs: SynsA) -> Result<MxParserTypesNames, Unwind> {
+        loop {
+            if (null_p(xs) || null_p(cdr(xs))) {
+                return Ok(nil::<Symbol>());
+            } else if (conversion_word_p(car(xs)) && syn_symbol_p(car(cdr(xs)))) {
+                return Ok(cons(syn_symbol(mxp, maker_st, car(cdr(xs)))?, mx_modules_conversions(mxp, maker_st, cdr(cdr(xs)))?));
+            } else {
+                xs = cdr(xs);
+                continue;
+            }
+        }
+    }
+
+    pub fn plain_word(h: Str) -> Str {
+        if (_gt(string_length(h), int_lit(6)) && string_eq_p(substring(h, int_lit(0), int_lit(6)), str_lit!("#%fx::"))) {
+            substring(h, int_lit(6), string_length(h))
+        } else {
+            h
+        }
+    }
+
+    pub fn named_each<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut xs: SynsA) -> Result<MxParserTypesNames, Unwind> {
+        loop {
+            if null_p(xs) {
+                return Ok(nil::<Symbol>());
+            } else if syn_symbol_p(car(xs)) {
+                return Ok(cons(syn_symbol(mxp, maker_st, car(xs))?, named_each(mxp, maker_st, cdr(xs))?));
+            } else if (not(null_p(proper(car(xs)))) && syn_symbol_p(car(proper(car(xs))))) {
+                return Ok(cons(syn_symbol(mxp, maker_st, car(proper(car(xs))))?, named_each(mxp, maker_st, cdr(xs))?));
+            } else {
+                xs = cdr(xs);
+                continue;
+            }
+        }
+    }
+
+    pub fn item_names_of<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut xs: SynsA, mut hidden: bool, mut out: MxModulesItemNames) -> Result<MxModulesItemNames, Unwind> {
+        loop {
+            if null_p(xs) {
+                return Ok(out);
+            } else {
+                (xs, out) = (cdr(xs), item_names_one(mxp, maker_st, car(xs), hidden, out)?);
+                continue;
+            }
+        }
+    }
+
+    pub fn item_names_one<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, x: kayak_rt::data::DataAt<'static, Syn>, hidden: bool, out: MxModulesItemNames) -> Result<MxModulesItemNames, Unwind> {
+        let l = proper(x);
+        let rest = if null_p(l) {
+            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+        } else {
+            cdr(l)
+        };
+        let h = plain_word(mx_files_head_name(x));
+        let vals = if (string_eq_p(h, str_lit!("define")) || string_eq_p(h, str_lit!("define*")) || string_eq_p(h, str_lit!("define-syscall")) || string_eq_p(h, str_lit!("define-optional-syscall"))) {
+            if (not(null_p(rest)) && syn_symbol_p(car(rest))) {
+                kayak_rt::cons(syn_symbol(mxp, maker_st, car(rest))?, kayak_rt::nil())
+            } else {
+                nil::<Symbol>()
+            }
+        } else if string_eq_p(h, str_lit!("define-rec")) {
+            named_each(mxp, maker_st, rest)?
+        } else if string_eq_p(h, str_lit!("define-generative")) {
+            mx_modules_conversions(mxp, maker_st, rest)?
+        } else if string_eq_p(h, str_lit!("define-datatype")) {
+            if null_p(rest) {
+                nil::<Symbol>()
+            } else {
+                named_each(mxp, maker_st, cdr(rest))?
+            }
+        } else {
+            nil::<Symbol>()
+        };
+        let descs = if (not(null_p(rest)) && (string_eq_p(h, str_lit!("define-type")) || string_eq_p(h, str_lit!("define-effect")) || string_eq_p(h, str_lit!("define-generative")) || string_eq_p(h, str_lit!("define-convention")) || string_eq_p(h, str_lit!("define-datatype")))) {
+            named_each(mxp, maker_st, kayak_rt::cons(car(rest), kayak_rt::nil()))?
+        } else {
+            nil::<Symbol>()
+        };
+        if string_eq_p(h, str_lit!("hide")) {
+            Ok(item_names_of(mxp, maker_st, rest, true, out)?)
+        } else {
+            Ok(Product_11_12_13_14_15(append(vals, out.0), if (hidden || string_eq_p(h, str_lit!("define-generative"))) {
+                out.1
+            } else {
+                append(vals, out.1)
+            }, append(descs, out.2), if hidden {
+                out.3
+            } else {
+                append(descs, out.3)
+            }, if null_p(descs) {
+                out.4
+            } else {
+                cons(x, out.4)
+            }))
+        }
+    }
+
+    pub fn module_defined_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, mitems: SynsA, mx_nodes_found: FoundSyntax, key: Str, name: Symbol, more: DefMore, enclosing: MxModulesPairs, at: ModuleAt) -> Result<Product_11_12_13<MxModulesPairs, MxModulesPairs, SynsA>, Unwind> {
+        let ns = item_names_of(mxp, maker_st, mitems, false, Product_11_12_13_14_15(the::<MxParserTypesNames>(nil::<Symbol>()), the::<MxParserTypesNames>(nil::<Symbol>()), the::<MxParserTypesNames>(nil::<Symbol>()), the::<MxParserTypesNames>(nil::<Symbol>()), the::<SynsA>(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())))?;
+        let ins = internal_pairs(mxp, maker_st, mx_nodes_found, string_append(key, str_lit!(".in:")))?;
+        let outs = internal_pairs(mxp, maker_st, mx_nodes_found, string_append(key, str_lit!(":")))?;
+        let m = at.1;
+        let held = mx_modules_frame_held(mxp, maker_st, mx_nodes_found, ns, more.0, at.0)?;
+        let mx_modules_aliases = mx_modules_frame_aliases(mxp, maker_st, mx_nodes_found, ns, more, at.3, at.2)?;
+        let frame = if (null_p(held) && null_p(mx_modules_aliases)) {
+            kayak_rt::sym_lit!("-")
+        } else {
+            string_to_symbol(string_append(str_lit!("%frame:"), substring(key, int_lit(8), string_length(key))))
+        };
+        let h_in = Product_11_12_13_14_15_16_17_18(int_lit(5), kayak_rt::sym_lit!("module"), ns.0, the::<MxModulesPairs>(nil::<Product_11_12<Symbol, Symbol>>()), kayak_rt::sym_lit!("-"), the::<MxParserTypesNames>(nil::<Symbol>()), the::<MxParserTypesNames>(nil::<Symbol>()), Product_11_12_13_14_15_16_17_18(the::<MxParserTypesNames>(nil::<Symbol>()), the::<MxParserTypesNames>(nil::<Symbol>()), false, Product_11_12_13(syn_start(m), syn_end(m), the::<MxParserTypesNames>(nil::<Symbol>())), kayak_rt::sym_lit!("-"), the::<MxParserTypesNames>(nil::<Symbol>()), the::<MxParserTypesNames>(nil::<Symbol>()), the::<MxParserTypesNames>(nil::<Symbol>())));
+        let h_out = Product_11_12_13_14_15_16_17_18(int_lit(4), name, ns.1, the::<MxModulesPairs>(nil::<Product_11_12<Symbol, Symbol>>()), string_to_symbol(key), names_but(ns.0, ns.1), ns.2, Product_11_12_13_14_15_16_17_18(more.0, more.1, more.2, more.3, frame, held, ns.3, alias_names(mx_modules_aliases)));
+        let before = get(maker_st.defined.get());
+        let marks_before = get(maker_st.marks.get());
+        let mx_env_indexed_env = def_env_is(mxp, maker_st);
+        let made = {
+            let prompt_tag__ = maker_st.parse_tag.get();
+            match (move || -> Result<_, Unwind> {
+                module_macros_each_x(mxp, maker_st, mx_fail, mx_nodes_found, ins, outs, h_in, h_out, ns.0, append(ins, pairs_but(enclosing, ins)))?;
+                Ok(p_ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesTop>>()))
+            })() {
+                Ok(v_) => v_,
+                Err(u_) if u_.is(prompt_tag__) => (kayak_rt::closure1((), |(), r: kayak_rt::data::DataAt<'static, Presult>| {
+                    r
+                })).call(prompt_tag__.payload(u_)),
+                Err(u_) => return Err(u_),
+            }
+        };
+        def_env_now_x(mxp, maker_st, mx_env_indexed_env);
+        set(maker_st.module_internal.get(), nil::<Product_11_12<Symbol, Symbol>>());
+        set(maker_st.defined.get(), append(pairs_defined(ins, get(maker_st.defined.get())), append(pairs_defined(outs, get(maker_st.defined.get())), before)));
+        set(maker_st.marks.get(), append(pairs_marked(ins, get(maker_st.marks.get())), append(pairs_marked(outs, get(maker_st.marks.get())), marks_before)));
+        {
+            let tagcase_ = made;
+            if made__load__0__expander_kc::Presult::__is_PErr(tagcase_) {
+                let (msg, a, b,) = made__load__0__expander_kc::Presult::__PErr(tagcase_);
+                match mx_fail.call(msg, a, b)? {}
+            } else {
+                let y = tagcase_;
+                ()
+            }
+        };
+        set(maker_st.module_macro_names.get(), append(pair_names(ins), get(maker_st.module_macro_names.get())));
+        set(maker_st.module_outside.get(), append(outside_pairs(mxp, maker_st, ins, shown_pairs(mxp, maker_st, mx_nodes_found, outs)?), get(maker_st.module_outside.get())));
+        Ok(Product_11_12_13(ins, shown_pairs(mxp, maker_st, mx_nodes_found, outs)?, if symbol_eq_p(frame, kayak_rt::sym_lit!("-")) {
+            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+        } else {
+            kayak_rt::cons(frame_item(frame, held, mx_modules_aliases, at.2), kayak_rt::nil())
+        }))
+    }
+
+    pub fn marks_made(ns: MxParserTypesNames, ps: MxModulesPairs, a: Int, b: Int) -> SynsA {
+        if null_p(ns) {
+            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+        } else {
+            kayak_rt::heap_cons(mk_list(kayak_rt::heap_cons(mk_symbol(str_lit!("%module-syntax"), a, b), kayak_rt::heap_cons(mk_symbol(symbol_to_string(car(ns)), a, b), kayak_rt::heap_cons(mk_symbol(symbol_to_string(car(internal_of(car(ns), ps))), a, b), kayak_rt::nil()))), a, b), marks_made(cdr(ns), ps, a, b))
+        }
+    }
+
+    pub fn items_marked<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, xs: SynsA, ps: MxModulesPairs) -> Result<SynsA, Unwind> {
+        if null_p(xs) {
+            Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
+        } else {
+            let x = car(xs);
+            let h = mx_files_head_name(x);
+            let rest = items_marked(mxp, maker_st, cdr(xs), ps)?;
+            if (string_eq_p(h, str_lit!("define-syntax")) || string_eq_p(h, str_lit!("define-syntax-rec"))) {
+                Ok(append(marks_made(syntax_names(mxp, maker_st, x)?, ps, syn_start(x), syn_end(x)), rest))
+            } else if string_eq_p(h, str_lit!("hide")) {
+                Ok(cons(mk_list(cons(car(proper(x)), items_marked(mxp, maker_st, cdr(proper(x)), ps)?), syn_start(x), syn_end(x)), rest))
+            } else {
+                Ok(cons(x, rest))
+            }
+        }
+    }
+
+    pub fn module_macros_defined_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, form: kayak_rt::data::DataAt<'static, Syn>, mx_nodes_found: FoundSyntax) -> Result<ModuleSyntax, Unwind> {
+        let items = proper(form);
+        let m = nth(items, int_lit(2));
+        let mitems = cdr(proper(m));
+        let made = module_defined_x(mxp, maker_st, mx_fail, mitems, mx_nodes_found, string_append(str_lit!("%syntax:m"), get(maker_st.form_key.get())), syn_symbol(mxp, maker_st, nth(items, int_lit(1)))?, def_more_none(), nil::<Product_11_12<Symbol, Symbol>>(), Product_11_12_13_14(nil::<Symbol>(), m, form, the::<SynsA>(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())))?;
+        let ins = made.0;
+        Ok(Product_11_12_13(mk_list(kayak_rt::cons(car(items), kayak_rt::cons(nth(items, int_lit(1)), kayak_rt::cons(mk_list(cons(car(proper(m)), append(items_marked(mxp, maker_st, mitems, ins)?, made.2)), syn_start(m), syn_end(m)), kayak_rt::nil()))), syn_start(form), syn_end(form)), ins, made.1))
+    }
+
+    pub fn syntax_items(xs: SynsA, hidden: bool) -> FoundSyntax {
+        if null_p(xs) {
+            nil::<Product_11_12<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, bool>>()
+        } else {
+            let (h, rest) = (mx_files_head_name(car(xs)), syntax_items(cdr(xs), hidden));
+            if (string_eq_p(h, str_lit!("define-syntax")) || string_eq_p(h, str_lit!("define-syntax-rec"))) {
+                kayak_rt::heap_cons(Product_11_12(car(xs), hidden), rest)
+            } else if string_eq_p(h, str_lit!("hide")) {
+                append(syntax_items(cdr(proper(car(xs))), true), rest)
+            } else {
+                rest
+            }
+        }
+    }
+
+    pub fn top_syntax_defined_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, form: kayak_rt::data::DataAt<'static, Syn>) -> Result<List<ModuleSyntax>, Unwind> {
+        let items = proper(form);
+        if not((_eq(len(items), int_lit(3)) && string_eq_p(mx_files_head_name(form), str_lit!("define")) && syn_symbol_p(nth(items, int_lit(1))) && string_eq_p(mx_files_head_name(nth(items, int_lit(2))), str_lit!("module")))) {
+            Ok(nil::<Product_11_12_13<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<Symbol, Symbol>>, List<Product_11_12<Symbol, Symbol>>>>())
+        } else {
+            let mx_nodes_found = syntax_items(cdr(proper(nth(items, int_lit(2)))), false);
+            if null_p(mx_nodes_found) {
+                Ok(nil::<Product_11_12_13<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<Symbol, Symbol>>, List<Product_11_12<Symbol, Symbol>>>>())
+            } else if not(_eq(def_env_is(mxp, maker_st).0, int_lit(0))) {
+                match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("a `module`'s `define-syntax` in a module "), str_lit!("file's item: not yet, only in a program")), car(mx_nodes_found).0)? {};
+                Ok(nil::<Product_11_12_13<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<Symbol, Symbol>>, List<Product_11_12<Symbol, Symbol>>>>())
+            } else {
+                Ok(kayak_rt::cons(module_macros_defined_x(mxp, maker_st, mx_fail, form, mx_nodes_found)?, kayak_rt::nil()))
+            }
+        }
+    }
+
+    pub fn top_place(form: kayak_rt::data::DataAt<'static, Syn>, top: MxModulesPairs) -> Product_11_12<Int, Int> {
+        if null_p(top) {
+            Product_11_12(int_lit(-1), int_lit(-1))
+        } else {
+            let m = nth(proper(form), int_lit(2));
+            Product_11_12(syn_start(m), syn_end(m))
+        }
+    }
+
+    pub fn unread_head_p(h: Str) -> bool {
+        (string_eq_p(h, str_lit!("quote")) || string_eq_p(h, str_lit!("quasiquote")) || string_eq_p(h, str_lit!("%datum")) || string_eq_p(h, str_lit!("define-syntax")) || string_eq_p(h, str_lit!("define-syntax-rec")) || string_eq_p(h, str_lit!("begin-for-syntax")))
+    }
+
+    pub fn mx_modules_nested_modules(mut s: kayak_rt::data::DataAt<'static, Syn>, mut skip: Product_11_12<Int, Int>, mut out: SynsA) -> SynsA {
+        loop {
+            let tagcase_ = s;
+            if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+                let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+                return nested_in(s, items, skip, out);
+            } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
+                let (items, t, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
+                if unread_head_p(mx_files_head_name(s)) {
+                    return out;
+                } else {
+                    (s, out) = (t, nested_in(s, items, skip, out));
+                    continue;
+                }
+            } else {
+                let y = tagcase_;
+                return out;
+            }
+        }
+    }
+
+    pub fn nested_in(s: kayak_rt::data::DataAt<'static, Syn>, items: SynsA, skip: Product_11_12<Int, Int>, out: SynsA) -> SynsA {
+        let h = mx_files_head_name(s);
+        if unread_head_p(h) {
+            out
+        } else {
+            nested_each_syn(items, skip, if (string_eq_p(h, str_lit!("module")) && not((_eq(syn_start(s), skip.0) && _eq(syn_end(s), skip.1))) && not(null_p(syntax_items(cdr(items), false)))) {
+                kayak_rt::heap_cons(s, out)
+            } else {
+                out
+            })
+        }
+    }
+
+    pub fn nested_each_syn(mut xs: SynsA, mut skip: Product_11_12<Int, Int>, mut out: SynsA) -> SynsA {
+        loop {
+            if null_p(xs) {
+                return out;
+            } else {
+                (xs, out) = (cdr(xs), mx_modules_nested_modules(car(xs), skip, out));
+                continue;
+            }
+        }
+    }
+
+    pub fn placed_none(ms: SynsA) -> PlacedPairs {
+        if null_p(ms) {
+            nil::<Product_11_12_13_14<Int, Int, List<Product_11_12<Symbol, Symbol>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>()
+        } else {
+            kayak_rt::heap_cons(Product_11_12_13_14(syn_start(car(ms)), syn_end(car(ms)), the::<MxModulesPairs>(nil::<Product_11_12<Symbol, Symbol>>()), the::<SynsA>(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())), placed_none(cdr(ms)))
+        }
+    }
+
+    pub fn placed_of(mut a: Int, mut b: Int, mut made: PlacedPairs) -> PlacedPairs {
+        loop {
+            if null_p(made) {
+                return nil::<Product_11_12_13_14<Int, Int, List<Product_11_12<Symbol, Symbol>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>();
+            } else if (_eq(a, car(made).0) && _eq(b, car(made).1)) {
+                return kayak_rt::heap_cons(car(made), kayak_rt::nil());
+            } else {
+                made = cdr(made);
+                continue;
+            }
+        }
+    }
+
+    pub fn self_each(ns: MxParserTypesNames) -> MxModulesPairs {
+        if null_p(ns) {
+            nil::<Product_11_12<Symbol, Symbol>>()
+        } else {
+            kayak_rt::heap_cons(Product_11_12(car(ns), car(ns)), self_each(cdr(ns)))
+        }
+    }
+
+    pub fn selves<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, fs: FoundSyntax) -> Result<MxModulesPairs, Unwind> {
+        if null_p(fs) {
+            Ok(nil::<Product_11_12<Symbol, Symbol>>())
+        } else {
+            Ok(append(self_each(syntax_names(mxp, maker_st, car(fs).0)?), selves(mxp, maker_st, cdr(fs))?))
+        }
+    }
+
+    #[inline]
+    pub fn self_pairs<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, xs: SynsA) -> Result<MxModulesPairs, Unwind> {
+        Ok(selves(mxp, maker_st, syntax_items(xs, false))?)
+    }
+
+    pub fn probe_item(h: kayak_rt::data::DataAt<'static, Syn>) -> kayak_rt::data::DataAt<'static, Syn> {
+        let (a, b) = (syn_start(h), syn_end(h));
+        mk_list(kayak_rt::heap_cons(mk_symbol(str_lit!("define"), a, b), kayak_rt::heap_cons(mk_symbol(str_lit!("%module-probe"), a, b), kayak_rt::heap_cons(mk_symbol(str_lit!("%module-around"), a, b), kayak_rt::nil()))), a, b)
+    }
+
+    pub fn modules_made<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, s: kayak_rt::data::DataAt<'static, Syn>, made: PlacedPairs, probe: bool) -> Result<kayak_rt::data::DataAt<'static, Syn>, Unwind> {
+        let tagcase_ = s;
+        if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+            let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+            if mx_words_quoting_p(items) {
+                Ok(s)
+            } else {
+                let (xs, ins) = (made_each(mxp, maker_st, items, made, probe)?, placed_of(a, b, made));
+                if (not(null_p(ins)) && string_eq_p(mx_files_head_name(s), str_lit!("module"))) {
+                    let ys = cons(car(xs), if probe {
+                        append(items_marked(mxp, maker_st, cdr(xs), self_pairs(mxp, maker_st, cdr(xs))?)?, kayak_rt::cons(probe_item(car(xs)), kayak_rt::nil()))
+                    } else {
+                        append(items_marked(mxp, maker_st, cdr(xs), car(ins).2)?, car(ins).3)
+                    });
+                    Ok(mx_eager_reader_types_lst(ys, kayak_rt::value::list(syn_datums(ys)), a, b, x))
+                } else {
+                    Ok(mx_eager_reader_types_lst(xs, kayak_rt::value::list(syn_datums(xs)), a, b, x))
+                }
+            }
+        } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
+            let (items, t, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
+            if mx_words_quoting_p(items) {
+                Ok(s)
+            } else {
+                let xs = made_each(mxp, maker_st, items, made, probe)?;
+                Ok(dotted(xs, modules_made(mxp, maker_st, t, made, probe)?, kayak_rt::value::list(syn_datums(xs)), a, b, x))
+            }
+        } else {
+            let y = tagcase_;
+            Ok(s)
+        }
+    }
+
+    pub fn made_each<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, xs: SynsA, made: PlacedPairs, probe: bool) -> Result<SynsA, Unwind> {
+        if null_p(xs) {
+            Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
+        } else {
+            Ok(cons(modules_made(mxp, maker_st, car(xs), made, probe)?, made_each(mxp, maker_st, cdr(xs), made, probe)?))
+        }
+    }
+
+    pub fn mx_modules_atms_binders(r#as: Atms) -> List<Int> {
+        if null_p(r#as) {
+            nil::<Int>()
+        } else {
+            append({
+                let tagcase_ = car(r#as);
+                if made__load__0__expander_kc::Atm::__is_AtmLit(tagcase_) {
+                    let (b, d,) = made__load__0__expander_kc::Atm::__AtmLit(tagcase_);
+                    kayak_rt::heap_cons(b, kayak_rt::nil())
+                } else {
+                    let y = tagcase_;
+                    nil::<Int>()
+                }
+            }, mx_modules_atms_binders(cdr(r#as)))
+        }
+    }
+
+    pub fn mx_modules_levels_binders(ls: MxEnvTypesLevels) -> List<Int> {
+        if null_p(ls) {
+            nil::<Int>()
+        } else {
+            append({
+                let tagcase_ = car(ls);
+                if made__load__0__expander_kc::MxEnvTypesLevel::__is_LvRib(tagcase_) {
+                    let (r#as,) = made__load__0__expander_kc::MxEnvTypesLevel::__LvRib(tagcase_);
+                    mx_modules_atms_binders(r#as)
+                } else {
+                    let y = tagcase_;
+                    nil::<Int>()
+                }
+            }, mx_modules_levels_binders(cdr(ls)))
+        }
+    }
+
+    pub fn form_binders<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, root: Int, x: kayak_rt::data::DataAt<'static, Syn>) -> Result<List<Int>, Unwind> {
+        let tagcase_ = node_kids(mxp, maker_st, root);
+        if made__load__0__expander_kc::MxNodesKids::__is_KForm(tagcase_) {
+            let (f,) = made__load__0__expander_kc::MxNodesKids::__KForm(tagcase_);
+            let e = node_export(mxp, maker_st, f);
+            if null_p(e) {
+                Ok(nil::<Int>())
+            } else {
+                Ok(mx_modules_levels_binders(evaluate(mxp, maker_st, mx_fail, car(e).0, car(e).1, x)?))
+            }
+        } else {
+            let y = tagcase_;
+            Ok(nil::<Int>())
+        }
+    }
+
+    pub fn probe_env<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut a: Int, mut fs: MxNodesFound) -> List<kayak_rt::data::DataAt<'static, MxEnvIndexedEnv>> {
+        loop {
+            if null_p(fs) {
+                return nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvIndexedEnv>>();
+            } else if {
+                let at = car(fs).0;
+                (_eq(syn_start(node_syn(mxp, maker_st, at)), a) && {
+                    let tagcase_ = node_kids(mxp, maker_st, at);
+                    if made__load__0__expander_kc::MxNodesKids::__is_KRef(tagcase_) {
+                        let (n, d, free,) = made__load__0__expander_kc::MxNodesKids::__KRef(tagcase_);
+                        symbol_eq_p(n, kayak_rt::sym_lit!("%module-around"))
+                    } else {
+                        let y = tagcase_;
+                        false
+                    }
+                })
+            } {
+                return kayak_rt::cons(car(fs).1, kayak_rt::nil());
+            } else {
+                fs = cdr(fs);
+                continue;
+            }
+        }
+    }
+
+    #[inline]
+    pub fn within_syn_p(s: kayak_rt::data::DataAt<'static, Syn>, m: kayak_rt::data::DataAt<'static, Syn>) -> bool {
+        (_lt_eq(syn_start(m), syn_start(s)) && _lt_eq(syn_end(s), syn_end(m)))
+    }
+
+    pub fn mx_modules_int_member_p(mut k: Int, mut ks: List<Int>) -> bool {
+        loop {
+            if not(null_p(ks)) {
+                if _eq(k, car(ks)) {
+                    return true;
+                } else {
+                    ks = cdr(ks);
+                    continue;
+                }
+            } else {
+                return false;
+            }
+        }
+    }
+
+    pub fn around_atms<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut r#as: Atms, mut m: kayak_rt::data::DataAt<'static, Syn>, mut tops: List<Int>, mut out: DefMore) -> DefMore {
+        loop {
+            if null_p(r#as) {
+                return out;
+            } else {
+                (r#as, out) = (cdr(r#as), {
+                    let tagcase_ = car(r#as);
+                    if made__load__0__expander_kc::Atm::__is_AtmLit(tagcase_) {
+                        let (b, d,) = made__load__0__expander_kc::Atm::__AtmLit(tagcase_);
+                        let tagcase_ = node_kids(mxp, maker_st, b);
+                        if made__load__0__expander_kc::MxNodesKids::__is_KBinder(tagcase_) {
+                            let (n, e,) = made__load__0__expander_kc::MxNodesKids::__KBinder(tagcase_);
+                            if (within_syn_p(node_syn(mxp, maker_st, b), m) || mx_modules_int_member_p(b, tops)) {
+                                out
+                            } else if d {
+                                Product_11_12_13_14_15_16_17_18(out.0, cons(n, out.1), out.2, out.3, out.4, out.5, out.6, out.7)
+                            } else {
+                                Product_11_12_13_14_15_16_17_18(cons(n, out.0), out.1, out.2, out.3, out.4, out.5, out.6, out.7)
+                            }
+                        } else {
+                            let y = tagcase_;
+                            out
+                        }
+                    } else {
+                        let y = tagcase_;
+                        out
+                    }
+                });
+                continue;
+            }
+        }
+    }
+
+    pub fn around_levels<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut ls: MxEnvTypesLevels, mut m: kayak_rt::data::DataAt<'static, Syn>, mut tops: List<Int>, mut out: DefMore) -> DefMore {
+        loop {
+            if null_p(ls) {
+                return out;
+            } else {
+                (ls, out) = (cdr(ls), {
+                    let tagcase_ = car(ls);
+                    if made__load__0__expander_kc::MxEnvTypesLevel::__is_LvRib(tagcase_) {
+                        let (r#as,) = made__load__0__expander_kc::MxEnvTypesLevel::__LvRib(tagcase_);
+                        around_atms(mxp, maker_st, r#as, m, tops, out)
+                    } else if made__load__0__expander_kc::MxEnvTypesLevel::__is_LvEarlier(tagcase_) {
+                        let (r#as,) = made__load__0__expander_kc::MxEnvTypesLevel::__LvEarlier(tagcase_);
+                        around_atms(mxp, maker_st, r#as, m, tops, out)
+                    } else if made__load__0__expander_kc::MxEnvTypesLevel::__is_LvShape(tagcase_) {
+                        let (n,) = made__load__0__expander_kc::MxEnvTypesLevel::__LvShape(tagcase_);
+                        let g = given_of(mxp, maker_st, node_syn(mxp, maker_st, n));
+                        if within_syn_p(node_syn(mxp, maker_st, n), m) {
+                            out
+                        } else if not(null_p(g)) {
+                            Product_11_12_13_14_15_16_17_18(append(car(g).2, out.0), append(car(g).4, out.1), out.2, out.3, out.4, out.5, out.6, out.7)
+                        } else {
+                            Product_11_12_13_14_15_16_17_18(out.0, out.1, true, out.3, out.4, out.5, out.6, out.7)
+                        }
+                    } else {
+                        let y = tagcase_;
+                        out
+                    }
+                });
+                continue;
+            }
+        }
+    }
+
+    pub fn around_given_macros<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, ls: MxEnvTypesLevels, m: kayak_rt::data::DataAt<'static, Syn>) -> MxParserTypesNames {
+        if null_p(ls) {
+            nil::<Symbol>()
+        } else {
+            append({
+                let tagcase_ = car(ls);
+                if made__load__0__expander_kc::MxEnvTypesLevel::__is_LvShape(tagcase_) {
+                    let (n,) = made__load__0__expander_kc::MxEnvTypesLevel::__LvShape(tagcase_);
+                    let g = given_of(mxp, maker_st, node_syn(mxp, maker_st, n));
+                    if (null_p(g) || within_syn_p(node_syn(mxp, maker_st, n), m)) {
+                        nil::<Symbol>()
+                    } else {
+                        pair_names(car(g).3)
+                    }
+                } else {
+                    let y = tagcase_;
+                    nil::<Symbol>()
+                }
+            }, around_given_macros(mxp, maker_st, cdr(ls), m))
+        }
+    }
+
+    pub fn desc_defs_given<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut ns: MxParserTypesNames, mut kinds: SynsA, mut out: SynsA) -> Result<SynsA, Unwind> {
+        loop {
+            if null_p(ns) {
+                return Ok(out);
+            } else if not(null_p(def_of(mxp, maker_st, car(ns), out)?)) {
+                ns = cdr(ns);
+                continue;
+            } else {
+                (ns, out) = (cdr(ns), cons({
+                    let k = def_of(mxp, maker_st, car(ns), kinds)?;
+                    if null_p(k) {
+                        mk_list(kayak_rt::cons(mk_symbol(symbol_to_string(car(ns)), int_lit(0), int_lit(0)), kayak_rt::nil()), int_lit(0), int_lit(0))
+                    } else {
+                        car(k)
+                    }
+                }, out));
+                continue;
+            }
+        }
+    }
+
+    pub fn desc_defs_atms<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut r#as: Atms, mut m: kayak_rt::data::DataAt<'static, Syn>, mut tops: List<Int>, mut form: kayak_rt::data::DataAt<'static, Syn>, mut out: SynsA) -> Result<SynsA, Unwind> {
+        loop {
+            if null_p(r#as) {
+                return Ok(out);
+            } else {
+                (r#as, out) = (cdr(r#as), {
+                    let tagcase_ = car(r#as);
+                    if made__load__0__expander_kc::Atm::__is_AtmLit(tagcase_) {
+                        let (b, d,) = made__load__0__expander_kc::Atm::__AtmLit(tagcase_);
+                        let tagcase_ = node_kids(mxp, maker_st, b);
+                        if made__load__0__expander_kc::MxNodesKids::__is_KBinder(tagcase_) {
+                            let (n, e,) = made__load__0__expander_kc::MxNodesKids::__KBinder(tagcase_);
+                            if (not(d) || within_syn_p(node_syn(mxp, maker_st, b), m) || mx_modules_int_member_p(b, tops) || not(null_p(def_of(mxp, maker_st, n, out)?))) {
+                                out
+                            } else {
+                                let f = desc_def_at(mxp, maker_st, form, syn_start(node_syn(mxp, maker_st, b)), n)?;
+                                cons(if null_p(f) {
+                                    mk_list(kayak_rt::cons(node_syn(mxp, maker_st, b), kayak_rt::nil()), int_lit(0), int_lit(0))
+                                } else {
+                                    car(f)
+                                }, out)
+                            }
+                        } else {
+                            let y = tagcase_;
+                            out
+                        }
+                    } else {
+                        let y = tagcase_;
+                        out
+                    }
+                });
+                continue;
+            }
+        }
+    }
+
+    pub fn around_desc_defs<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut ls: MxEnvTypesLevels, mut m: kayak_rt::data::DataAt<'static, Syn>, mut tops: List<Int>, mut form: kayak_rt::data::DataAt<'static, Syn>, mut out: SynsA) -> Result<SynsA, Unwind> {
+        loop {
+            if null_p(ls) {
+                return Ok(out);
+            } else {
+                (ls, out) = (cdr(ls), {
+                    let tagcase_ = car(ls);
+                    if made__load__0__expander_kc::MxEnvTypesLevel::__is_LvRib(tagcase_) {
+                        let (r#as,) = made__load__0__expander_kc::MxEnvTypesLevel::__LvRib(tagcase_);
+                        desc_defs_atms(mxp, maker_st, r#as, m, tops, form, out)?
+                    } else if made__load__0__expander_kc::MxEnvTypesLevel::__is_LvEarlier(tagcase_) {
+                        let (r#as,) = made__load__0__expander_kc::MxEnvTypesLevel::__LvEarlier(tagcase_);
+                        desc_defs_atms(mxp, maker_st, r#as, m, tops, form, out)?
+                    } else if made__load__0__expander_kc::MxEnvTypesLevel::__is_LvShape(tagcase_) {
+                        let (k,) = made__load__0__expander_kc::MxEnvTypesLevel::__LvShape(tagcase_);
+                        let g = given_of(mxp, maker_st, node_syn(mxp, maker_st, k));
+                        if (null_p(g) || within_syn_p(node_syn(mxp, maker_st, k), m)) {
+                            out
+                        } else {
+                            desc_defs_given(mxp, maker_st, car(g).4, car(g).5, out)?
+                        }
+                    } else {
+                        let y = tagcase_;
+                        out
+                    }
+                });
+                continue;
+            }
+        }
+    }
+
+    pub fn enclosing_names<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut m: kayak_rt::data::DataAt<'static, Syn>, mut all: SynsA) -> Result<MxParserTypesNames, Unwind> {
+        loop {
+            if null_p(all) {
+                return Ok(nil::<Symbol>());
+            } else if (not((_eq(syn_start(car(all)), syn_start(m)) && _eq(syn_end(car(all)), syn_end(m)))) && within_syn_p(m, car(all))) {
+                return Ok(append(pair_names(self_pairs(mxp, maker_st, cdr(proper(car(all))))?), enclosing_names(mxp, maker_st, m, cdr(all))?));
+            } else {
+                all = cdr(all);
+                continue;
+            }
+        }
+    }
+
+    pub fn enclosing_pairs(mut a: Int, mut b: Int, mut made: PlacedPairs) -> MxModulesPairs {
+        loop {
+            if null_p(made) {
+                return nil::<Product_11_12<Symbol, Symbol>>();
+            } else if (_lt_eq(car(made).0, a) && _lt_eq(b, car(made).1)) {
+                return append(car(made).2, enclosing_pairs(a, b, cdr(made)));
+            } else {
+                made = cdr(made);
+                continue;
+            }
+        }
+    }
+
+    pub fn nested_each<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, mut cs: SynsA, mut all: SynsA, mut mx_nodes_found: MxNodesFound, mut tops: List<Int>, mut top: MxModulesPairs, mut form: kayak_rt::data::DataAt<'static, Syn>, mut k: Int, mut made: PlacedPairs) -> Result<PlacedPairs, Unwind> {
+        loop {
+            if null_p(cs) {
+                return Ok(made);
+            } else {
+                let m = car(cs);
+                let a = syn_start(m);
+                let b = syn_end(m);
+                let mx_env_indexed_env = probe_env(mxp, maker_st, syn_start(car(proper(m))), mx_nodes_found);
+                let more = if null_p(mx_env_indexed_env) {
+                    Product_11_12_13_14_15_16_17_18(the::<MxParserTypesNames>(nil::<Symbol>()), the::<MxParserTypesNames>(nil::<Symbol>()), true, def_more_none().3, kayak_rt::sym_lit!("-"), the::<MxParserTypesNames>(nil::<Symbol>()), the::<MxParserTypesNames>(nil::<Symbol>()), the::<MxParserTypesNames>(nil::<Symbol>()))
+                } else {
+                    around_levels(mxp, maker_st, env_levels(car(mx_env_indexed_env)), m, tops, def_more_none())
+                };
+                let gms = if null_p(mx_env_indexed_env) {
+                    nil::<Symbol>()
+                } else {
+                    around_given_macros(mxp, maker_st, env_levels(car(mx_env_indexed_env)), m)
+                };
+                let macros = append(pair_names(top), append(enclosing_names(mxp, maker_st, m, all)?, gms));
+                let more = Product_11_12_13_14_15_16_17_18(append(macros, more.0), more.1, more.2, more.3, more.4, more.5, more.6, more.7);
+                let defs = if null_p(mx_env_indexed_env) {
+                    nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+                } else {
+                    around_desc_defs(mxp, maker_st, env_levels(car(mx_env_indexed_env)), m, tops, form, nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())?
+                };
+                let items = cdr(proper(m));
+                let r = module_defined_x(mxp, maker_st, mx_fail, items, syntax_items(items, false), kayak_rt::strings_appended(&[str_lit!("%syntax:m"), get(maker_st.form_key.get()), str_lit!("."), int_to_string(k)]), kayak_rt::sym_lit!("-"), more, append(enclosing_pairs(a, b, made), top), Product_11_12_13_14(macros, m, form, defs))?;
+                set(maker_st.module_scopes.get(), cons(Product_11_12_13(a, b, r.0), get(maker_st.module_scopes.get())));
+                (cs, k, made) = (cdr(cs), _plus(k, int_lit(1)), cons(Product_11_12_13_14(a, b, r.0, r.2), made));
+                continue;
+            }
+        }
+    }
+
+    pub fn nested_syntax_defined_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, form: kayak_rt::data::DataAt<'static, Syn>, top: MxModulesPairs) -> Result<SynsA, Unwind> {
+        let cands = reverse(mx_modules_nested_modules(form, top_place(form, top), nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()));
+        if null_p(cands) {
+            Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
+        } else if not(_eq(def_env_is(mxp, maker_st).0, int_lit(0))) {
+            match fail_at(mxp, maker_st, mx_fail, string_append(str_lit!("a `module`'s `define-syntax` in a module file's "), str_lit!("item: not yet, only in a program")), car(cands))? {};
+            Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
+        } else {
+            let w = program_scoped(mxp, maker_st, mx_fail, s_item(), modules_made(mxp, maker_st, form, placed_none(cands), true)?, true, nil::<Symbol>())?;
+            let tops = form_binders(mxp, maker_st, mx_fail, w.0, form)?;
+            let made = nested_each(mxp, maker_st, mx_fail, cands, cands, w.1, tops, top, form, int_lit(0), nil::<Product_11_12_13_14<Int, Int, List<Product_11_12<Symbol, Symbol>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>())?;
+            Ok(kayak_rt::cons(modules_made(mxp, maker_st, form, made, false)?, kayak_rt::nil()))
+        }
+    }
+
+    pub fn module_syntax_defined_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, form: kayak_rt::data::DataAt<'static, Syn>) -> Result<List<ModuleSyntax>, Unwind> {
+        let top = {
+            set(maker_st.module_scopes.get(), nil::<Product_11_12_13<Int, Int, List<Product_11_12<Symbol, Symbol>>>>());
+            top_syntax_defined_x(mxp, maker_st, mx_fail, form)?
+        };
+        let w = if null_p(top) {
+            form
+        } else {
+            car(top).0
+        };
+        let nested = nested_syntax_defined_x(mxp, maker_st, mx_fail, w, if null_p(top) {
+            nil::<Product_11_12<Symbol, Symbol>>()
+        } else {
+            car(top).1
+        })?;
+        if null_p(nested) {
+            Ok(top)
+        } else if null_p(top) {
+            Ok(kayak_rt::cons(Product_11_12_13(car(nested), the::<MxModulesPairs>(nil::<Product_11_12<Symbol, Symbol>>()), the::<MxModulesPairs>(nil::<Product_11_12<Symbol, Symbol>>())), kayak_rt::nil()))
+        } else {
+            Ok(kayak_rt::cons(Product_11_12_13(car(nested), car(top).1, car(top).2), kayak_rt::nil()))
+        }
+    }
+
+    pub fn items_remarked<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, xs: SynsA, outs: MxModulesPairs) -> Result<SynsA, Unwind> {
+        if null_p(xs) {
+            Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
+        } else {
+            let x = car(xs);
+            let h = mx_files_head_name(x);
+            let rest = items_remarked(mxp, maker_st, cdr(xs), outs)?;
+            if string_eq_p(h, str_lit!("%module-syntax")) {
+                let l = proper(x);
+                let o = internal_of(syn_symbol(mxp, maker_st, nth(l, int_lit(1)))?, outs);
+                if null_p(o) {
+                    Ok(rest)
+                } else {
+                    Ok(cons(mk_list(kayak_rt::cons(car(l), kayak_rt::cons(nth(l, int_lit(1)), kayak_rt::cons(mk_symbol(symbol_to_string(car(o)), syn_start(x), syn_end(x)), kayak_rt::nil()))), syn_start(x), syn_end(x)), rest))
+                }
+            } else if string_eq_p(h, str_lit!("hide")) {
+                let inner = items_remarked(mxp, maker_st, cdr(proper(x)), outs)?;
+                if null_p(inner) {
+                    Ok(rest)
+                } else {
+                    Ok(cons(mk_list(cons(car(proper(x)), inner), syn_start(x), syn_end(x)), rest))
+                }
+            } else {
+                Ok(cons(x, rest))
+            }
+        }
+    }
+
+    pub fn module_syntax_written<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, out: kayak_rt::data::DataAt<'static, Syn>, outs: MxModulesPairs) -> Result<kayak_rt::data::DataAt<'static, Syn>, Unwind> {
+        let items = proper(out);
+        if not(_eq(len(items), int_lit(3))) {
+            Ok(out)
+        } else {
+            let m = nth(items, int_lit(2));
+            Ok(mk_list(kayak_rt::cons(car(items), kayak_rt::cons(nth(items, int_lit(1)), kayak_rt::cons(mk_list(cons(car(proper(m)), items_remarked(mxp, maker_st, cdr(proper(m)), outs)?), syn_start(m), syn_end(m)), kayak_rt::nil()))), syn_start(out), syn_end(out)))
+        }
+    }
+
+    #[inline]
+    pub fn mx_modules_written_each<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, xs: SynsA, outs: MxModulesPairs) -> Result<SynsA, Unwind> {
+        if null_p(xs) {
+            Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
+        } else {
+            Ok(cons(module_syntax_written(mxp, maker_st, car(xs), outs)?, mx_modules_written_each(mxp, maker_st, cdr(xs), outs)?))
+        }
+    }
+
+    pub fn outside_remarked<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, xs: SynsA) -> Result<SynsA, Unwind> {
+        if null_p(xs) {
+            Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
+        } else {
+            let x = car(xs);
+            let h = mx_files_head_name(x);
+            let rest = outside_remarked(mxp, maker_st, cdr(xs))?;
+            if string_eq_p(h, str_lit!("%module-syntax")) {
+                let l = proper(x);
+                let o = if (_eq(len(l), int_lit(3)) && syn_symbol_p(nth(l, int_lit(2)))) {
+                    internal_of(syn_symbol(mxp, maker_st, nth(l, int_lit(2)))?, get(maker_st.module_outside.get()))
+                } else {
+                    nil::<Symbol>()
+                };
+                if null_p(o) {
+                    Ok(cons(x, rest))
+                } else if symbol_eq_p(car(o), kayak_rt::sym_lit!("-")) {
+                    Ok(rest)
+                } else {
+                    Ok(cons(mk_list(kayak_rt::cons(car(l), kayak_rt::cons(nth(l, int_lit(1)), kayak_rt::cons(mk_symbol(symbol_to_string(car(o)), syn_start(x), syn_end(x)), kayak_rt::nil()))), syn_start(x), syn_end(x)), rest))
+                }
+            } else if string_eq_p(h, str_lit!("hide")) {
+                let inner = outside_remarked(mxp, maker_st, cdr(proper(x)))?;
+                if null_p(inner) {
+                    Ok(rest)
+                } else {
+                    Ok(cons(mk_list(cons(car(proper(x)), inner), syn_start(x), syn_end(x)), rest))
+                }
+            } else {
+                Ok(cons(x, rest))
+            }
+        }
+    }
+
+    #[inline]
+    pub fn remarked_each<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, xs: SynsA) -> Result<SynsA, Unwind> {
+        if null_p(xs) {
+            Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
+        } else {
+            Ok(cons(nested_remarked(mxp, maker_st, car(xs))?, remarked_each(mxp, maker_st, cdr(xs))?))
+        }
+    }
+
+    pub fn nested_remarked<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, s: kayak_rt::data::DataAt<'static, Syn>) -> Result<kayak_rt::data::DataAt<'static, Syn>, Unwind> {
+        let tagcase_ = s;
+        if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+            let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+            if mx_words_quoting_p(items) {
+                Ok(s)
+            } else {
+                let xs = remarked_each(mxp, maker_st, items)?;
+                if string_eq_p(mx_files_head_name(s), str_lit!("module")) {
+                    let ys = cons(car(xs), outside_remarked(mxp, maker_st, cdr(xs))?);
+                    Ok(mx_eager_reader_types_lst(ys, kayak_rt::value::list(syn_datums(ys)), a, b, x))
+                } else {
+                    Ok(mx_eager_reader_types_lst(xs, kayak_rt::value::list(syn_datums(xs)), a, b, x))
+                }
+            }
+        } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
+            let (items, t, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
+            if mx_words_quoting_p(items) {
+                Ok(s)
+            } else {
+                let xs = remarked_each(mxp, maker_st, items)?;
+                Ok(dotted(xs, nested_remarked(mxp, maker_st, t)?, kayak_rt::value::list(syn_datums(xs)), a, b, x))
+            }
+        } else {
+            let y = tagcase_;
+            Ok(s)
+        }
+    }
+
+    #[inline]
+    pub fn nested_remarked_each<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, xs: SynsA) -> Result<SynsA, Unwind> {
+        if null_p(get(maker_st.module_scopes.get())) {
+            Ok(xs)
+        } else {
+            Ok(remarked_each(mxp, maker_st, xs)?)
+        }
+    }
+
+    pub fn module_expanded<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, x: kayak_rt::data::DataAt<'static, Syn>, ms: List<ModuleSyntax>) -> Result<SynsA, Unwind> {
+        if null_p(ms) {
+            Ok(expand_top(mxp, maker_st, mx_fail, x)?)
+        } else {
+            let around = get(maker_st.given_around.get());
+            let r = {
+                let prompt_tag__ = maker_st.parse_tag.get();
+                match (move || -> Result<_, Unwind> {
+                    set(maker_st.given_around.get(), car(ms).1);
+                    set(maker_st.module_made.get(), expand_top(mxp, maker_st, kayak_rt::closure3((mxp, maker_st,), |(mxp, maker_st,), a0, a1, a2| pfail_at(mxp, maker_st, a0, a1, a2)), x)?);
+                    Ok(p_ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesTop>>()))
+                })() {
+                    Ok(v_) => v_,
+                    Err(u_) if u_.is(prompt_tag__) => (kayak_rt::closure1((), |(), r: kayak_rt::data::DataAt<'static, Presult>| {
+                        r
+                    })).call(prompt_tag__.payload(u_)),
+                    Err(u_) => return Err(u_),
+                }
+            };
+            set(maker_st.given_around.get(), around);
+            {
+                let tagcase_ = r;
+                if made__load__0__expander_kc::Presult::__is_PErr(tagcase_) {
+                    let (msg, a, b,) = made__load__0__expander_kc::Presult::__PErr(tagcase_);
+                    match mx_fail.call(msg, a, b)? {}
+                } else {
+                    let y = tagcase_;
+                    ()
+                }
+            };
+            Ok(nested_remarked_each(mxp, maker_st, if null_p(car(ms).1) {
+                get(maker_st.module_made.get())
+            } else {
+                mx_modules_written_each(mxp, maker_st, get(maker_st.module_made.get()), car(ms).2)?
+            })?)
+        }
+    }
+
+    #[inline]
+    pub fn module_macros_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>) -> bool {
+        not(null_p(get(maker_st.module_macro_names.get())))
+    }
+
+    pub fn modules_probed<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, form: kayak_rt::data::DataAt<'static, Syn>) -> Result<SynsA, Unwind> {
+        let cs = mx_modules_nested_modules(form, Product_11_12(int_lit(-1), int_lit(-1)), nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>());
+        if null_p(cs) {
+            Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
+        } else {
+            Ok(kayak_rt::cons(modules_made(mxp, maker_st, form, placed_none(cs), true)?, kayak_rt::nil()))
+        }
+    }
+
+    pub fn macros_included_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut form: kayak_rt::data::DataAt<'static, Syn>, mut ms: MxModulesPairs) -> SynsA {
+        loop {
+            if null_p(ms) {
+                return kayak_rt::cons(form, kayak_rt::nil());
+            } else {
+                let (m, k) = (macro_of(car(ms).1, get(maker_st.defined.get())), own_mark(car(ms).1, get(maker_st.marks.get())));
+                if not(null_p(m)) {
+                    set(maker_st.defined.get(), cons(Product_11_12(car(ms).0, car(m)), get(maker_st.defined.get())))
+                } else if _gt(k, int_lit(0)) {
+                    set(maker_st.defined.get(), macros_but(car(ms).0, get(maker_st.defined.get())));
+                    set(maker_st.marks.get(), cons(Product_11_12(car(ms).0, k), get(maker_st.marks.get())))
+                } else {
+                    ()
+                };
+                ms = cdr(ms);
+                continue;
+            }
+        }
+    }
+
+    pub fn shown_macro_p(mut ms: List<FileMacro>) -> bool {
+        loop {
+            if not(null_p(ms)) {
+                if {
+                    let x = car(ms).0;
+                    (not(car(ms).1) && defines_syntax_p(x) && {
+                        let items = proper(x);
+                        not((_eq(len(items), int_lit(3)) && string_eq_p(mx_files_head_name(nth(items, int_lit(2))), str_lit!("modnames"))))
+                    })
+                } {
+                    return true;
+                } else {
+                    ms = cdr(ms);
+                    continue;
+                }
+            } else {
+                return false;
+            }
+        }
     }
 
     pub fn raw_at(mut base: Int, mut r: Raw, mut forms: SynsA) -> SynsA {
@@ -26110,15 +29873,6 @@ pub mod made__load__1__expand {
     #[inline]
     pub fn raw_forms<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, f: LoadedFile) -> SynsA {
         raw_at(f.1, get(maker_st.raw_files.get()), f.4)
-    }
-
-    pub fn raw_loaded<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, fs: Files) -> Files {
-        if null_p(fs) {
-            nil::<Product_11_12_13_14_15_16_17_18<Int, Int, Str, Str, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Str, Str, bool>>()
-        } else {
-            let f = car(fs);
-            cons(Product_11_12_13_14_15_16_17_18(f.0, f.1, f.2, f.3, raw_forms(mxp, maker_st, f), f.5, f.6, f.7), raw_loaded(mxp, maker_st, cdr(fs)))
-        }
     }
 
     #[inline]
@@ -26313,42 +30067,6 @@ pub mod made__load__1__expand {
         }
     }
 
-    pub fn own_mark(mut n: Symbol, mut ms: Marked) -> Int {
-        loop {
-            if null_p(ms) {
-                return int_lit(0);
-            } else if symbol_eq_p(n, car(ms).0) {
-                return car(ms).1;
-            } else {
-                ms = cdr(ms);
-                continue;
-            }
-        }
-    }
-
-    pub fn procedural_entry(mut n: Symbol, mut ps: List<Procedural>) -> List<Procedural> {
-        loop {
-            if null_p(ps) {
-                return nil::<Product_11_12_13_14_15_16<Symbol, Int, Str, Product_11_12_13_14_15_16_17<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>>, bool, List<Str>>>();
-            } else if symbol_eq_p(n, car(ps).0) {
-                return kayak_rt::heap_cons(car(ps), kayak_rt::nil());
-            } else {
-                ps = cdr(ps);
-                continue;
-            }
-        }
-    }
-
-    pub fn procedural_as_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, n: Symbol, i: Symbol) -> () {
-        let p = procedural_entry(n, get(maker_st.procedurals.get()));
-        if null_p(p) {
-            ()
-        } else {
-            let e = car(p);
-            set(maker_st.procedurals.get(), cons(Product_11_12_13_14_15_16(i, e.1, e.2, e.3, e.4, e.5), get(maker_st.procedurals.get())))
-        }
-    }
-
     pub fn by_internal_each<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut ns: MxParserTypesNames, mut internal: List<Product_11_12<Symbol, Symbol>>) -> () {
         loop {
             if null_p(ns) {
@@ -26383,7 +30101,7 @@ pub mod made__load__1__expand {
     }
 
     #[inline]
-    pub fn internal_name_p(n: Symbol) -> bool {
+    pub fn mx_imports_internal_name_p(n: Symbol) -> bool {
         let s = symbol_to_string(n);
         (_gt(string_length(s), int_lit(8)) && string_eq_p(substring(s, int_lit(0), int_lit(8)), str_lit!("%syntax:")))
     }
@@ -26391,8 +30109,8 @@ pub mod made__load__1__expand {
     pub fn internal_macros(mut own: MacroEnv) -> MacroEnv {
         loop {
             if null_p(own) {
-                return nil::<Product_11_12<Symbol, Product_11_12_13_14<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>>, List<Product_11_12<Symbol, Int>>, List<Int>>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Int>>>();
-            } else if internal_name_p(car(own).0) {
+                return nil::<Product_11_12<Symbol, Product_11_12_13_14<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, List<Product_11_12<Symbol, Int>>, List<Int>>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Int>>>();
+            } else if mx_imports_internal_name_p(car(own).0) {
                 return kayak_rt::heap_cons(car(own), internal_macros(cdr(own)));
             } else {
                 own = cdr(own);
@@ -26405,7 +30123,7 @@ pub mod made__load__1__expand {
         loop {
             if null_p(ms) {
                 return nil::<Product_11_12<Symbol, Int>>();
-            } else if internal_name_p(car(ms).0) {
+            } else if mx_imports_internal_name_p(car(ms).0) {
                 return kayak_rt::heap_cons(car(ms), internal_marks(cdr(ms)));
             } else {
                 ms = cdr(ms);
@@ -26505,10 +30223,10 @@ pub mod made__load__1__expand {
 
     pub fn define_file<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, forms: SynsA, mx_nodes_scope: MxNodesScope, mx_files_filter: List<MxFilesFilter>, fs: Files, key: Str, prefix: Str, kind: Int, first: kayak_rt::data::DataAt<'static, Syn>) -> Result<MxImportsGiven, Unwind> {
         let (program, program_marks, program_phase1, program_env, keys) = (get(maker_st.defined.get()), get(maker_st.marks.get()), phase1_forms_now(mxp, maker_st), def_env_is(mxp, maker_st), file_keys_begin_x(mxp, maker_st, prefix));
-        set(maker_st.defined.get(), nil::<Product_11_12<Symbol, Product_11_12_13_14<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>>, List<Product_11_12<Symbol, Int>>, List<Int>>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Int>>>());
+        set(maker_st.defined.get(), nil::<Product_11_12<Symbol, Product_11_12_13_14<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, List<Product_11_12<Symbol, Int>>, List<Int>>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Int>>>());
         set(maker_st.marks.get(), nil::<Product_11_12<Symbol, Int>>());
         phase1_forms_x(mxp, maker_st, nil::<Str>());
-        def_env_now_x(mxp, maker_st, Product_11_12_13_14_15_16_17(kind, mx_nodes_scope.0, mx_nodes_scope.1, mx_nodes_scope.3, mx_nodes_scope.5, mx_nodes_scope.6, mx_nodes_scope.7));
+        def_env_now_x(mxp, maker_st, Product_11_12_13_14_15_16_17_18(kind, mx_nodes_scope.0, mx_nodes_scope.1, mx_nodes_scope.3, mx_nodes_scope.5, mx_nodes_scope.6, mx_nodes_scope.7, program_env.7));
         let st = define_forms(mxp, maker_st, mx_fail, forms, false, mx_nodes_scope, fs, key, Product_11_12_13(mx_nodes_scope.3, nil::<Product_11_12<Symbol, bool>>(), nil::<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>()))?;
         let own = get(maker_st.defined.get());
         let own_marks = get(maker_st.marks.get());
@@ -26637,6 +30355,144 @@ pub mod made__load__1__expand {
                     Ok(include_of(mxp, maker_st, module_named(named, a, b), mx_files_filter, g, a, b)?)
                 }
             }
+        }
+    }
+
+    pub fn include_file_macros_of<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, form: kayak_rt::data::DataAt<'static, Syn>, fs: Files) -> Result<SynsA, Unwind> {
+        let items = proper(form);
+        let lib = if (_eq(len(items), int_lit(2)) && syn_symbol_p(nth(items, int_lit(1)))) {
+            kayak_rt::cons(syn_symbol(mxp, maker_st, nth(items, int_lit(1)))?, kayak_rt::nil())
+        } else {
+            nil::<Symbol>()
+        };
+        let path = if (null_p(lib) || mx_files_name_in_p(car(lib), get(maker_st.instances.get()))) {
+            nil::<Str>()
+        } else {
+            mx_files_load_of(car(lib), get(maker_st.loads.get()))
+        };
+        let f = if null_p(path) {
+            nil::<Product_11_12_13_14_15_16_17_18<Int, Int, Str, Str, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Str, Str, bool>>()
+        } else {
+            loaded_path(car(path), fs)
+        };
+        if (not(null_p(f)) && shown_macro_p(file_syntax(raw_forms(mxp, maker_st, car(f))))) {
+            Ok(import_file_macros(mxp, maker_st, mx_fail, form, fs)?)
+        } else {
+            Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
+        }
+    }
+
+    pub fn include_file_macros<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, form: kayak_rt::data::DataAt<'static, Syn>, fs: Files, ms: MxModulesPairs) -> Result<SynsA, Unwind> {
+        let f = include_file_macros_of(mxp, maker_st, mx_fail, form, fs)?;
+        if (null_p(f) && not(null_p(ms))) {
+            Ok(macros_included_x(mxp, maker_st, form, ms))
+        } else {
+            Ok(f)
+        }
+    }
+
+    pub fn keyed_file(mut key: Str, mut fs: Files) -> Files {
+        loop {
+            if null_p(fs) {
+                return nil::<Product_11_12_13_14_15_16_17_18<Int, Int, Str, Str, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Str, Str, bool>>();
+            } else if (string_eq_p(car(fs).6, key) && _gt(car(fs).1, int_lit(0))) {
+                return kayak_rt::heap_cons(car(fs), kayak_rt::nil());
+            } else {
+                fs = cdr(fs);
+                continue;
+            }
+        }
+    }
+
+    pub fn given_macros_defined_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, mut form: kayak_rt::data::DataAt<'static, Syn>, mut ms: List<Product_11_12<Symbol, Symbol>>, mut fs: Files) -> Result<(), Unwind> {
+        loop {
+            if null_p(ms) {
+                return Ok(());
+            } else {
+                let n = symbol_to_string(car(ms).0);
+                let i = symbol_to_string(car(ms).1);
+                let key = substring(i, int_lit(8), _minus(string_length(i), _plus(string_length(n), int_lit(1))));
+                let f = if (macro_p(mxp, maker_st, car(ms).1) || _gt(own_mark(car(ms).1, get(maker_st.marks.get())), int_lit(0))) {
+                    nil::<Product_11_12_13_14_15_16_17_18<Int, Int, Str, Str, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Str, Str, bool>>()
+                } else {
+                    keyed_file(key, fs)
+                };
+                if null_p(f) {
+                    ()
+                } else {
+                    let r = {
+                        let prompt_tag__ = maker_st.parse_tag.get();
+                        match (move || -> Result<_, Unwind> {
+                            file_macros_of(mxp, maker_st, kayak_rt::closure3((mxp, maker_st,), |(mxp, maker_st,), a0, a1, a2| pfail_at(mxp, maker_st, a0, a1, a2)), form, car(f), maker_st.none.get(), fs, nil::<Symbol>())?;
+                            Ok(p_ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesTop>>()))
+                        })() {
+                            Ok(v_) => v_,
+                            Err(u_) if u_.is(prompt_tag__) => (kayak_rt::closure1((), |(), r: kayak_rt::data::DataAt<'static, Presult>| {
+                                r
+                            })).call(prompt_tag__.payload(u_)),
+                            Err(u_) => return Err(u_),
+                        }
+                    };
+                    ()
+                };
+                ms = cdr(ms);
+                continue;
+            }
+        }
+    }
+
+    pub fn without_name(mut n: Symbol, mut ns: MxParserTypesNames) -> MxParserTypesNames {
+        loop {
+            if null_p(ns) {
+                return nil::<Symbol>();
+            } else if symbol_eq_p(n, car(ns)) {
+                ns = cdr(ns);
+                continue;
+            } else {
+                return kayak_rt::heap_cons(car(ns), without_name(n, cdr(ns)));
+            }
+        }
+    }
+
+    pub fn note_load_def_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, form: kayak_rt::data::DataAt<'static, Syn>) -> Result<(), Unwind> {
+        let items = proper(form);
+        if (_gt_eq(len(items), int_lit(3)) && string_eq_p(mx_files_head_name(form), str_lit!("define")) && syn_symbol_p(nth(items, int_lit(1)))) {
+            let n = syn_symbol(mxp, maker_st, nth(items, int_lit(1)))?;
+            let init = nth(items, _minus(len(items), int_lit(1)));
+            let path = def_path(init);
+            let kept = without_load(n, get(maker_st.loads.get()));
+            let ok = (not(null_p(path)) && _lt_eq(len(items), int_lit(4)));
+            set(maker_st.loads.get(), if ok {
+                cons(Product_11_12(n, car(path)), kept)
+            } else {
+                kept
+            });
+            Ok(set(maker_st.instances.get(), if (ok && not(null_p(instance_path(init)))) {
+                cons(n, without_name(n, get(maker_st.instances.get())))
+            } else {
+                without_name(n, get(maker_st.instances.get()))
+            }))
+        } else {
+            Ok(())
+        }
+    }
+
+    #[inline]
+    pub fn standard_names_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, ns: MxParserTypesNames) -> () {
+        set(maker_st.standard_names.get(), ns)
+    }
+
+    #[inline]
+    pub fn raw_files_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, r: Raw) -> () {
+        set(maker_st.raw_files.get(), r)
+    }
+
+    pub fn raw_loaded<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, fs: Files) -> Files {
+        if null_p(fs) {
+            nil::<Product_11_12_13_14_15_16_17_18<Int, Int, Str, Str, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Str, Str, bool>>()
+        } else {
+            let f = car(fs);
+            cons(Product_11_12_13_14_15_16_17_18(f.0, f.1, f.2, f.3, raw_forms(mxp, maker_st, f), f.5, f.6, f.7), raw_loaded(mxp, maker_st, cdr(fs)))
         }
     }
 
@@ -26872,7 +30728,7 @@ pub mod made__load__1__expand {
         }
     }
 
-    pub fn targets<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut mx_nodes_found: MxNodesFound, mut kept: MxParserTypesNames, mut out: Pairs) -> Product_11_12<MxParserTypesNames, Pairs> {
+    pub fn targets<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut mx_nodes_found: MxNodesFound, mut kept: MxParserTypesNames, mut out: MxWalkPairs) -> Product_11_12<MxParserTypesNames, MxWalkPairs> {
         loop {
             if null_p(mx_nodes_found) {
                 return Product_11_12(kept, out);
@@ -27048,7 +30904,7 @@ pub mod made__load__1__expand {
         }
     }
 
-    pub fn referred<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut ps: Pairs, mut mx_parser_types_names: MxWalkRenames, mut out: MxWalkRenames) -> MxWalkRenames {
+    pub fn referred<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut ps: MxWalkPairs, mut mx_parser_types_names: MxWalkRenames, mut out: MxWalkRenames) -> MxWalkRenames {
         loop {
             if null_p(ps) {
                 return out;
@@ -27154,12 +31010,481 @@ pub mod made__load__1__expand {
         }
     }
 
-    #[inline]
-    pub fn walked_forms<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, forms: SynsA) -> Result<List<Str>, Unwind> {
+    pub fn walked_each<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, forms: SynsA) -> Result<List<Str>, Unwind> {
         if null_p(forms) {
             Ok(nil::<Str>())
         } else {
-            Ok(cons(walked_one(mxp, maker_st, car(forms))?, walked_forms(mxp, maker_st, cdr(forms))?))
+            let x = car(forms);
+            set(maker_st.top_words.get(), names_among(mx_scopes_words_in(mxp, maker_st, x)?, get(maker_st.walk_defined.get())));
+            set(maker_st.walk_defined.get(), append(reserved_only(mxp, maker_st, syn_defined_names(mxp, maker_st, x)?), get(maker_st.walk_defined.get())));
+            let one = walked_one(mxp, maker_st, x)?;
+            Ok(cons(one, walked_each(mxp, maker_st, cdr(forms))?))
+        }
+    }
+
+    #[inline]
+    pub fn walked_forms<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, forms: SynsA) -> Result<List<Str>, Unwind> {
+        set(maker_st.walk_defined.get(), nil::<Symbol>());
+        Ok(walked_each(mxp, maker_st, forms)?)
+    }
+
+    pub fn relied_at_2_p(xs: SynsA) -> bool {
+        (_gt(len(xs), int_lit(2)) && {
+            let tagcase_ = nth(xs, int_lit(2));
+            if made__load__0__expander_kc::Syn::__is_Atom(tagcase_) {
+                let (d, a, b, x,) = made__load__0__expander_kc::Syn::__Atom(tagcase_);
+                (mx_keyword_p(d) && symbol_eq_p(mx_keyword_to_symbol(d), kayak_rt::sym_lit!("relied")))
+            } else {
+                let y = tagcase_;
+                false
+            }
+        })
+    }
+
+    pub fn relied_in_p(mut s: kayak_rt::data::DataAt<'static, Syn>) -> bool {
+        loop {
+            let tagcase_ = s;
+            if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+                let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+                return (relied_at_2_p(items) || any_relied_p(items));
+            } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
+                let (items, t, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
+                if relied_at_2_p(items) {
+                    return true;
+                } else {
+                    if any_relied_p(items) {
+                        return true;
+                    } else {
+                        s = t;
+                        continue;
+                    }
+                }
+            } else {
+                let y = tagcase_;
+                return false;
+            }
+        }
+    }
+
+    pub fn any_relied_p(mut xs: SynsA) -> bool {
+        loop {
+            if not(null_p(xs)) {
+                if relied_in_p(car(xs)) {
+                    return true;
+                } else {
+                    xs = cdr(xs);
+                    continue;
+                }
+            } else {
+                return false;
+            }
+        }
+    }
+
+    pub fn cut_record(xs: SynsA) -> SynsA {
+        kayak_rt::heap_cons(car(xs), kayak_rt::heap_cons(nth(xs, int_lit(1)), if _gt(len(xs), int_lit(3)) {
+            cdr(cdr(cdr(cdr(xs))))
+        } else {
+            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+        }))
+    }
+
+    #[inline]
+    pub fn unshaped(s: kayak_rt::data::DataAt<'static, Syn>) -> kayak_rt::data::DataAt<'static, Syn> {
+        if relied_in_p(s) {
+            unshaped_in(s)
+        } else {
+            s
+        }
+    }
+
+    pub fn unshaped_in(s: kayak_rt::data::DataAt<'static, Syn>) -> kayak_rt::data::DataAt<'static, Syn> {
+        let tagcase_ = s;
+        if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+            let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+            let xs = unshaped_items(if relied_at_2_p(items) {
+                cut_record(items)
+            } else {
+                items
+            });
+            mx_eager_reader_types_lst(xs, kayak_rt::value::list(syn_datums(xs)), a, b, x)
+        } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
+            let (items, t, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
+            let xs = unshaped_items(if relied_at_2_p(items) {
+                cut_record(items)
+            } else {
+                items
+            });
+            dotted(xs, unshaped(t), kayak_rt::value::list(syn_datums(xs)), a, b, x)
+        } else {
+            let y = tagcase_;
+            s
+        }
+    }
+
+    #[inline]
+    pub fn unshaped_items(xs: SynsA) -> SynsA {
+        if null_p(xs) {
+            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+        } else {
+            kayak_rt::heap_cons(unshaped(car(xs)), unshaped_items(cdr(xs)))
+        }
+    }
+
+    pub fn relied_here(s: kayak_rt::data::DataAt<'static, Syn>, items: SynsA, out: Relieds) -> Relieds {
+        if relied_at_2_p(items) {
+            kayak_rt::heap_cons(Product_11_12_13_14(syn_start(s), syn_end(s), nth(items, int_lit(2)), nth(items, int_lit(3))), out)
+        } else {
+            out
+        }
+    }
+
+    pub fn relied_of(mut s: kayak_rt::data::DataAt<'static, Syn>, mut out: Relieds) -> Relieds {
+        loop {
+            let tagcase_ = s;
+            if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+                let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+                return relied_each(items, relied_here(s, items, out));
+            } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
+                let (items, t, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
+                (s, out) = (t, relied_each(items, relied_here(s, items, out)));
+                continue;
+            } else {
+                let y = tagcase_;
+                return out;
+            }
+        }
+    }
+
+    pub fn relied_each(mut xs: SynsA, mut out: Relieds) -> Relieds {
+        loop {
+            if null_p(xs) {
+                return out;
+            } else {
+                (xs, out) = (cdr(xs), relied_of(car(xs), out));
+                continue;
+            }
+        }
+    }
+
+    pub fn relied_at(mut s: kayak_rt::data::DataAt<'static, Syn>, mut xs: SynsA, mut rs: Relieds) -> SynsA {
+        loop {
+            if null_p(rs) {
+                return xs;
+            } else if (_eq(syn_start(s), car(rs).0) && _eq(syn_end(s), car(rs).1) && _gt(len(xs), int_lit(1))) {
+                return kayak_rt::heap_cons(car(xs), kayak_rt::heap_cons(nth(xs, int_lit(1)), kayak_rt::heap_cons(car(rs).2, kayak_rt::heap_cons(car(rs).3, cdr(cdr(xs))))));
+            } else {
+                rs = cdr(rs);
+                continue;
+            }
+        }
+    }
+
+    pub fn relied_put(s: kayak_rt::data::DataAt<'static, Syn>, rs: Relieds) -> kayak_rt::data::DataAt<'static, Syn> {
+        let tagcase_ = s;
+        if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+            let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+            rebuilt(s, relied_at(s, relied_items(items, rs), rs), nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
+        } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
+            let (items, t, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
+            rebuilt(s, relied_at(s, relied_items(items, rs), rs), kayak_rt::heap_cons(relied_put(t, rs), kayak_rt::nil()))
+        } else {
+            let y = tagcase_;
+            s
+        }
+    }
+
+    #[inline]
+    pub fn relied_items(xs: SynsA, rs: Relieds) -> SynsA {
+        if null_p(xs) {
+            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+        } else {
+            kayak_rt::heap_cons(relied_put(car(xs), rs), relied_items(cdr(xs), rs))
+        }
+    }
+
+    pub fn app_heads<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut rs: List<Product_11_12_13<Int, bool, kayak_rt::data::DataAt<'static, MxEnvIndexedEnv>>>) -> Result<List<Product_11_12<Int, Int>>, Unwind> {
+        loop {
+            if null_p(rs) {
+                return Ok(nil::<Product_11_12<Int, Int>>());
+            } else if (car(rs).1 && {
+                let h = syn_symbol(mxp, maker_st, node_head(mxp, maker_st, car(rs).0))?;
+                (not(macro_p(mxp, maker_st, h)) || reserved_sym_p(mxp, maker_st, h))
+            }) {
+                let hd = node_head(mxp, maker_st, car(rs).0);
+                return Ok(cons(Product_11_12(syn_start(hd), syn_end(hd)), app_heads(mxp, maker_st, cdr(rs))?));
+            } else {
+                rs = cdr(rs);
+                continue;
+            }
+        }
+    }
+
+    pub fn free_standards<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut fs: MxNodesFound, mut out: List<Addr>) -> List<Addr> {
+        loop {
+            if null_p(fs) {
+                return out;
+            } else {
+                (fs, out) = (cdr(fs), {
+                    let (at, mx_env_indexed_env) = (car(fs).0, car(fs).1);
+                    let tagcase_ = node_kids(mxp, maker_st, at);
+                    if made__load__0__expander_kc::MxNodesKids::__is_KRef(tagcase_) {
+                        let (n, d, k,) = made__load__0__expander_kc::MxNodesKids::__KRef(tagcase_);
+                        if (module_bound_p(n) && not(d) && not(mx_syntax_name_in_p(n, get(maker_st.top_words.get()))) && not(mx_scopes_bound_in_p(mxp, maker_st, n, mx_env_indexed_env, int_lit(0))) && not(env_any_shape_p(mx_env_indexed_env))) {
+                            cons(node_path(mxp, maker_st, at), out)
+                        } else {
+                            out
+                        }
+                    } else {
+                        let y = tagcase_;
+                        out
+                    }
+                });
+                continue;
+            }
+        }
+    }
+
+    pub fn clause_at_p(mut p: Addr, mut cs: List<Product_11_12<Addr, kayak_rt::data::DataAt<'static, Syn>>>) -> bool {
+        loop {
+            if not(null_p(cs)) {
+                if mx_walk_addr_eq_p(p, car(cs).0) {
+                    return true;
+                } else {
+                    cs = cdr(cs);
+                    continue;
+                }
+            } else {
+                return false;
+            }
+        }
+    }
+
+    pub fn clauses_of(mut ps: List<Addr>, mut cs: List<Product_11_12<Addr, kayak_rt::data::DataAt<'static, Syn>>>) -> List<Addr> {
+        loop {
+            if null_p(ps) {
+                return nil::<List<bool>>();
+            } else if clause_at_p(car(ps), cs) {
+                return kayak_rt::heap_cons(car(ps), clauses_of(cdr(ps), cs));
+            } else {
+                ps = cdr(ps);
+                continue;
+            }
+        }
+    }
+
+    pub fn mx_walk_quoting_p(items: SynsA) -> bool {
+        (syn_symbol_p(car(items)) && (string_eq_p(syn_name(car(items)), str_lit!("quote")) || string_eq_p(syn_name(car(items)), str_lit!("quasiquote"))))
+    }
+
+    pub fn kernel_plain<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, h: kayak_rt::data::DataAt<'static, Syn>) -> kayak_rt::data::DataAt<'static, Syn> {
+        let n = if syn_symbol_p(h) {
+            syn_name(h)
+        } else {
+            str_lit!("")
+        };
+        let k = string_length(n);
+        let w = if _gt(k, int_lit(6)) {
+            substring(n, int_lit(6), k)
+        } else {
+            str_lit!("")
+        };
+        if (_gt(k, int_lit(6)) && string_eq_p(substring(n, int_lit(0), int_lit(6)), str_lit!("#%fx::")) && reserved_sym_p(mxp, maker_st, string_to_symbol(w))) {
+            atom(kayak_rt::value::ToValue::to_value(string_to_symbol(w)), syn_start(h), syn_end(h), syn_expansion(h))
+        } else {
+            h
+        }
+    }
+
+    pub fn kernel_paths_plain<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, s: kayak_rt::data::DataAt<'static, Syn>) -> kayak_rt::data::DataAt<'static, Syn> {
+        let tagcase_ = s;
+        if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+            let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+            if mx_walk_quoting_p(items) {
+                s
+            } else {
+                rebuilt(s, mx_walk_plain_each(mxp, maker_st, items, true), nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
+            }
+        } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
+            let (items, t, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
+            if mx_walk_quoting_p(items) {
+                s
+            } else {
+                rebuilt(s, mx_walk_plain_each(mxp, maker_st, items, true), kayak_rt::cons(kernel_paths_plain(mxp, maker_st, t), kayak_rt::nil()))
+            }
+        } else {
+            let y = tagcase_;
+            s
+        }
+    }
+
+    pub fn mx_walk_plain_each<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, xs: SynsA, first: bool) -> SynsA {
+        if null_p(xs) {
+            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+        } else {
+            cons(kernel_paths_plain(mxp, maker_st, if first {
+                kernel_plain(mxp, maker_st, car(xs))
+            } else {
+                car(xs)
+            }), mx_walk_plain_each(mxp, maker_st, cdr(xs), false))
+        }
+    }
+
+    pub fn app_paths<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut rs: List<Product_11_12_13<Int, bool, kayak_rt::data::DataAt<'static, MxEnvIndexedEnv>>>) -> Result<List<Addr>, Unwind> {
+        loop {
+            if null_p(rs) {
+                return Ok(nil::<List<bool>>());
+            } else if (car(rs).1 && {
+                let h = syn_symbol(mxp, maker_st, node_head(mxp, maker_st, car(rs).0))?;
+                (not(macro_p(mxp, maker_st, h)) || reserved_sym_p(mxp, maker_st, h))
+            }) {
+                return Ok(cons(node_path(mxp, maker_st, car(rs).0), app_paths(mxp, maker_st, cdr(rs))?));
+            } else {
+                rs = cdr(rs);
+                continue;
+            }
+        }
+    }
+
+    pub fn mx_walk_word_at(mut p: Addr, mut ws: List<Product_11_12<Addr, Symbol>>) -> MxParserTypesNames {
+        loop {
+            if null_p(ws) {
+                return nil::<Symbol>();
+            } else if mx_walk_addr_eq_p(p, car(ws).0) {
+                return kayak_rt::heap_cons(car(ws).1, kayak_rt::nil());
+            } else {
+                ws = cdr(ws);
+                continue;
+            }
+        }
+    }
+
+    pub fn word_begun(s: kayak_rt::data::DataAt<'static, Syn>) -> kayak_rt::data::DataAt<'static, Syn> {
+        let tagcase_ = s;
+        if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+            let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+            rebuilt(s, kayak_rt::heap_cons(word_begun(car(items)), cdr(items)), nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
+        } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
+            let (items, t, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
+            rebuilt(s, kayak_rt::heap_cons(word_begun(car(items)), cdr(items)), kayak_rt::heap_cons(t, kayak_rt::nil()))
+        } else {
+            let y = tagcase_;
+            mk_list(kayak_rt::heap_cons(mk_symbol(str_lit!("begin"), syn_start(s), syn_end(s)), kayak_rt::heap_cons(s, kayak_rt::nil())), syn_start(s), syn_end(s))
+        }
+    }
+
+    pub fn steps_past(mut xs: SynsA, mut p: Addr) -> Addr {
+        loop {
+            if null_p(xs) {
+                return p;
+            } else {
+                (xs, p) = (cdr(xs), kayak_rt::heap_cons(false, p));
+                continue;
+            }
+        }
+    }
+
+    pub fn apps_written<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, s: kayak_rt::data::DataAt<'static, Syn>, ps: List<Addr>, p: Addr) -> kayak_rt::data::DataAt<'static, Syn> {
+        let tagcase_ = s;
+        if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+            let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+            rebuilt(s, app_headed(mxp, maker_st, items, ps, p), nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
+        } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
+            let (items, t, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
+            rebuilt(s, app_headed(mxp, maker_st, items, ps, p), kayak_rt::cons(apps_written(mxp, maker_st, t, ps, steps_past(items, p)), kayak_rt::nil()))
+        } else {
+            let y = tagcase_;
+            if not(null_p(mx_walk_word_at(p, get(maker_st.words_at_out.get())))) {
+                atom(car(kayak_rt::value::boxed_list(mx_walk_word_at(p, get(maker_st.words_at_out.get())))), syn_start(s), syn_end(s), syn_expansion(s))
+            } else if addr_in_p(p, get(maker_st.std_out.get())) {
+                mk_list(kayak_rt::cons(mk_symbol(str_lit!("with"), syn_start(s), syn_end(s)), kayak_rt::cons(mk_symbol(str_lit!("#%fx"), syn_start(s), syn_end(s)), kayak_rt::cons(s, kayak_rt::nil()))), syn_start(s), syn_end(s))
+            } else {
+                s
+            }
+        }
+    }
+
+    pub fn app_headed<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, items: SynsA, ps: List<Addr>, p: Addr) -> SynsA {
+        let ys = apps_each(mxp, maker_st, items, ps, p);
+        let xs = if addr_in_p(p, get(maker_st.kernel_out.get())) {
+            cons(kernel_plain(mxp, maker_st, car(ys)), cdr(ys))
+        } else {
+            ys
+        };
+        if (addr_in_p(p, ps) && not(addr_in_p(p, get(maker_st.clauses_out.get())))) {
+            cons(mk_symbol(str_lit!("%app"), syn_start(car(items)), syn_end(car(items))), xs)
+        } else {
+            xs
+        }
+    }
+
+    pub fn apps_each<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, xs: SynsA, ps: List<Addr>, p: Addr) -> SynsA {
+        if null_p(xs) {
+            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+        } else {
+            let x = apps_written(mxp, maker_st, car(xs), ps, cons(true, p));
+            cons(if addr_in_p(p, get(maker_st.clauses_out.get())) {
+                word_begun(x)
+            } else {
+                x
+            }, apps_each(mxp, maker_st, cdr(xs), ps, cons(false, p)))
+        }
+    }
+
+    pub fn kernel_heads_bare<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, s: kayak_rt::data::DataAt<'static, Syn>) -> Result<kayak_rt::data::DataAt<'static, Syn>, Unwind> {
+        set(maker_st.app_heads_out.get(), nil::<Product_11_12<Int, Int>>());
+        if (null_p(scoped_words_of(mxp, maker_st, s, get(maker_st.top_words.get()))?) && not(names_macro_p(mxp, maker_st, s)?) && null_p(standards_in(mxp, maker_st, s, nil::<Symbol>())?)) {
+            Ok(s)
+        } else {
+            let r = {
+                let prompt_tag__ = maker_st.parse_tag.get();
+                match (move || -> Result<_, Unwind> {
+                    let w = program_scoped(mxp, maker_st, kayak_rt::closure3((mxp, maker_st,), |(mxp, maker_st,), a0, a1, a2| pfail_walk(mxp, maker_st, a0, a1, a2)), s_item(), s, false, nil::<Symbol>())?;
+                    set(maker_st.apps_out.get(), app_paths(mxp, maker_st, w.2)?);
+                    set(maker_st.app_heads_out.get(), if get(maker_st.given_on.get()) {
+                        app_heads(mxp, maker_st, w.2)?
+                    } else {
+                        nil::<Product_11_12<Int, Int>>()
+                    });
+                    set(maker_st.std_out.get(), free_standards(mxp, maker_st, w.1, nil::<List<bool>>()));
+                    set(maker_st.kernel_out.get(), get(maker_st.scoped_kernel.get()));
+                    set(maker_st.words_at_out.get(), get(maker_st.scoped_words_at.get()));
+                    set(maker_st.clauses_out.get(), clauses_of(get(maker_st.apps_out.get()), get(maker_st.scoped_clauses.get())));
+                    set(maker_st.refused_out.get(), get(maker_st.scoped_refused.get()));
+                    Ok(p_ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesTop>>()))
+                })() {
+                    Ok(v_) => v_,
+                    Err(u_) if u_.is(prompt_tag__) => (kayak_rt::closure1((), |(), r: kayak_rt::data::DataAt<'static, Presult>| {
+                        r
+                    })).call(prompt_tag__.payload(u_)),
+                    Err(u_) => return Err(u_),
+                }
+            };
+            set(maker_st.program_walk.get(), false);
+            let tagcase_ = r;
+            if made__load__0__expander_kc::Presult::__is_PErr(tagcase_) {
+                let (why, a, b,) = made__load__0__expander_kc::Presult::__PErr(tagcase_);
+                Ok(kernel_paths_plain(mxp, maker_st, s))
+            } else {
+                let y = tagcase_;
+                if not(null_p(get(maker_st.refused_out.get()))) {
+                    let e = car(get(maker_st.refused_out.get()));
+                    match mx_fail.call(e.0, e.1, e.2)? {};
+                    Ok(s)
+                } else if (null_p(get(maker_st.apps_out.get())) && null_p(get(maker_st.kernel_out.get())) && null_p(get(maker_st.words_at_out.get())) && null_p(get(maker_st.std_out.get()))) {
+                    Ok(s)
+                } else {
+                    Ok(apps_written(mxp, maker_st, s, get(maker_st.apps_out.get()), nil::<bool>()))
+                }
+            }
+        }
+    }
+
+    pub fn kernel_heads_written<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, s: kayak_rt::data::DataAt<'static, Syn>) -> Result<kayak_rt::data::DataAt<'static, Syn>, Unwind> {
+        if relied_in_p(s) {
+            Ok(relied_put(kernel_heads_bare(mxp, maker_st, mx_fail, unshaped(s))?, relied_of(s, nil::<Product_11_12_13_14<Int, Int, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>())))
+        } else {
+            Ok(kernel_heads_bare(mxp, maker_st, mx_fail, s)?)
         }
     }
 
@@ -27460,7 +31785,7 @@ pub mod made__load__1__expand {
         }
     }
 
-    pub fn mx_tree_int_at(mut xs: List<Int>, mut k: Int) -> Int {
+    pub fn int_at(mut xs: List<Int>, mut k: Int) -> Int {
         loop {
             if null_p(xs) {
                 return int_lit(-1);
@@ -27475,7 +31800,7 @@ pub mod made__load__1__expand {
 
     #[inline]
     pub fn elem<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, at: Int, k: Int) -> Int {
-        mx_tree_int_at(elems(mxp, maker_st, at), k)
+        int_at(elems(mxp, maker_st, at), k)
     }
 
     pub fn path_top<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, m: Int) -> Int {
@@ -27497,6 +31822,380 @@ pub mod made__load__1__expand {
     pub fn under_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, at: Int, m: Int) -> bool {
         let t = path_top(mxp, maker_st, m);
         (_lt_eq(array_ref(get(maker_st.pres.get()), t), array_ref(get(maker_st.pres.get()), at)) && _lt_eq(array_ref(get(maker_st.posts.get()), at), array_ref(get(maker_st.posts.get()), t)))
+    }
+
+    pub fn with_headed_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, s: kayak_rt::data::DataAt<'static, Syn>) -> Result<bool, Unwind> {
+        let xs = proper_items(s);
+        Ok((not(null_p(xs)) && syn_symbol_p(car(xs)) && (symbol_eq_p(syn_symbol(mxp, maker_st, car(xs))?, kayak_rt::sym_lit!("with")) || symbol_eq_p(syn_symbol(mxp, maker_st, car(xs))?, string_to_symbol(str_lit!("#%fx::with"))))))
+    }
+
+    pub fn path_syn_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut s: kayak_rt::data::DataAt<'static, Syn>) -> Result<bool, Unwind> {
+        loop {
+            let xs = proper_items(s);
+            if _eq(len(xs), int_lit(3)) {
+                if with_headed_p(mxp, maker_st, s)? {
+                    if syn_symbol_p(nth(xs, int_lit(2))) {
+                        if syn_symbol_p(nth(xs, int_lit(1))) {
+                            return Ok(true);
+                        } else {
+                            s = nth(xs, int_lit(1));
+                            continue;
+                        }
+                    } else {
+                        return Ok(false);
+                    }
+                } else {
+                    return Ok(false);
+                }
+            } else {
+                return Ok(false);
+            }
+        }
+    }
+
+    #[inline]
+    pub fn expression_opened_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, s: kayak_rt::data::DataAt<'static, Syn>) -> Result<bool, Unwind> {
+        Ok(not((syn_symbol_p(s) || path_syn_p(mxp, maker_st, s)?)))
+    }
+
+    pub fn with_opened_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, m: Int) -> Result<bool, Unwind> {
+        let fi = position(mxp, maker_st, m);
+        Ok((_eq(fi.1, int_lit(1)) && _gt_eq(fi.0, int_lit(0)) && with_headed_p(mxp, maker_st, node_syn(mxp, maker_st, fi.0))? && expression_opened_p(mxp, maker_st, node_syn(mxp, maker_st, m))?))
+    }
+
+    pub fn word_of<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, s: kayak_rt::data::DataAt<'static, Syn>) -> Str {
+        let xs = proper_items(s);
+        let n = if (not(null_p(xs)) && syn_symbol_p(car(xs))) {
+            syn_name(car(xs))
+        } else {
+            str_lit!("")
+        };
+        let k = string_length(n);
+        if (_gt(k, int_lit(6)) && string_eq_p(substring(n, int_lit(0), int_lit(6)), str_lit!("#%fx::")) && reserved_sym_p(mxp, maker_st, string_to_symbol(substring(n, int_lit(6), k)))) {
+            substring(n, int_lit(6), k)
+        } else {
+            n
+        }
+    }
+
+    pub fn defining_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, s: kayak_rt::data::DataAt<'static, Syn>) -> bool {
+        let w = word_of(mxp, maker_st, s);
+        (string_eq_p(w, str_lit!("define-type")) || string_eq_p(w, str_lit!("define-effect")) || string_eq_p(w, str_lit!("define-generative")) || string_eq_p(w, str_lit!("define-datatype")))
+    }
+
+    #[inline]
+    pub fn plain_p(s: kayak_rt::data::DataAt<'static, Syn>) -> bool {
+        let tagcase_ = s;
+        if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+            let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+            all_plain_p(items)
+        } else {
+            let y = tagcase_;
+            syn_symbol_p(s)
+        }
+    }
+
+    pub fn all_plain_p(mut xs: SynsA) -> bool {
+        loop {
+            if null_p(xs) {
+                return true;
+            } else {
+                if plain_p(car(xs)) {
+                    xs = cdr(xs);
+                    continue;
+                } else {
+                    return false;
+                }
+            }
+        }
+    }
+
+    pub fn all_params_p(mut ps: SynsA) -> bool {
+        loop {
+            if null_p(ps) {
+                return true;
+            } else {
+                let l = proper_items(car(ps));
+                if _eq(len(l), int_lit(2)) {
+                    if syn_symbol_p(car(l)) {
+                        if plain_p(nth(l, int_lit(1))) {
+                            ps = cdr(ps);
+                            continue;
+                        } else {
+                            return false;
+                        }
+                    } else {
+                        return false;
+                    }
+                } else {
+                    return false;
+                }
+            }
+        }
+    }
+
+    #[inline]
+    pub fn mx_tree_plain(s: kayak_rt::data::DataAt<'static, Syn>) -> kayak_rt::data::DataAt<'static, Syn> {
+        if syn_symbol_p(s) {
+            mk_symbol(syn_name(s), int_lit(0), int_lit(0))
+        } else {
+            mk_list(all_plain(proper_items(s)), int_lit(0), int_lit(0))
+        }
+    }
+
+    #[inline]
+    pub fn all_plain(xs: SynsA) -> SynsA {
+        if null_p(xs) {
+            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+        } else {
+            kayak_rt::heap_cons(mx_tree_plain(car(xs)), all_plain(cdr(xs)))
+        }
+    }
+
+    pub fn kind_written(effect: bool, n: Str, ps: SynsA) -> SynsA {
+        let (w, x) = (mk_symbol(if effect {
+            str_lit!("define-effect")
+        } else {
+            str_lit!("define-type")
+        }, int_lit(0), int_lit(0)), mk_symbol(n, int_lit(0), int_lit(0)));
+        if null_p(ps) {
+            kayak_rt::heap_cons(mk_list(kayak_rt::heap_cons(w, kayak_rt::heap_cons(x, kayak_rt::nil())), int_lit(0), int_lit(0)), kayak_rt::nil())
+        } else if not(all_params_p(ps)) {
+            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+        } else {
+            kayak_rt::heap_cons(mk_list(kayak_rt::heap_cons(w, kayak_rt::heap_cons(mk_list(kayak_rt::heap_cons(x, all_plain(ps)), int_lit(0), int_lit(0)), kayak_rt::nil())), int_lit(0), int_lit(0)), kayak_rt::nil())
+        }
+    }
+
+    pub fn def_kind<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, d: kayak_rt::data::DataAt<'static, Syn>) -> SynsA {
+        let l = proper_items(d);
+        let t = if _lt(len(l), int_lit(2)) {
+            d
+        } else {
+            nth(l, int_lit(1))
+        };
+        let ts = proper_items(t);
+        let n = if syn_symbol_p(t) {
+            t
+        } else if (not(null_p(ts)) && syn_symbol_p(car(ts))) {
+            car(ts)
+        } else {
+            d
+        };
+        let ps = if not(syn_symbol_p(t)) {
+            if null_p(ts) {
+                nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+            } else {
+                cdr(ts)
+            }
+        } else if (_gt_eq(len(l), int_lit(3)) && string_eq_p(word_of(mxp, maker_st, nth(l, int_lit(2))), str_lit!("dlambda")) && _gt_eq(len(proper_items(nth(l, int_lit(2)))), int_lit(2))) {
+            proper_items(nth(proper_items(nth(l, int_lit(2))), int_lit(1)))
+        } else {
+            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+        };
+        if syn_symbol_p(n) {
+            kind_written(string_eq_p(word_of(mxp, maker_st, d), str_lit!("define-effect")), syn_name(n), ps)
+        } else {
+            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+        }
+    }
+
+    pub fn param_kind(p: kayak_rt::data::DataAt<'static, Syn>) -> SynsA {
+        let l = proper_items(p);
+        if (_eq(len(l), int_lit(2)) && syn_symbol_p(car(l)) && syn_symbol_p(nth(l, int_lit(1))) && (string_eq_p(syn_name(nth(l, int_lit(1))), str_lit!("type")) || string_eq_p(syn_name(nth(l, int_lit(1))), str_lit!("effect")))) {
+            kind_written(string_eq_p(syn_name(nth(l, int_lit(1))), str_lit!("effect")), syn_name(car(l)), nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
+        } else {
+            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+        }
+    }
+
+    pub fn mx_tree_binder_kind<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, b: Int) -> SynsA {
+        let pq = position(mxp, maker_st, b);
+        let q = pq.0;
+        let i = pq.1;
+        let fq = position(mxp, maker_st, q);
+        let d = fq.0;
+        let l = position(mxp, maker_st, d);
+        if _lt(q, int_lit(0)) {
+            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+        } else if (_eq(i, int_lit(1)) && defining_p(mxp, maker_st, node_syn(mxp, maker_st, q))) {
+            def_kind(mxp, maker_st, node_syn(mxp, maker_st, q))
+        } else if (_eq(i, int_lit(0)) && _gt_eq(d, int_lit(0)) && _eq(fq.1, int_lit(1)) && defining_p(mxp, maker_st, node_syn(mxp, maker_st, d))) {
+            def_kind(mxp, maker_st, node_syn(mxp, maker_st, d))
+        } else if (_eq(i, int_lit(0)) && _gt_eq(d, int_lit(0)) && _gt_eq(l.0, int_lit(0)) && _eq(l.1, int_lit(1)) && string_eq_p(word_of(mxp, maker_st, node_syn(mxp, maker_st, l.0)), str_lit!("plambda"))) {
+            param_kind(node_syn(mxp, maker_st, q))
+        } else {
+            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+        }
+    }
+
+    pub fn abs_kind(n: Str, ps: SynsA, k: kayak_rt::data::DataAt<'static, Syn>) -> SynsA {
+        if not(syn_symbol_p(k)) {
+            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+        } else if (string_eq_p(syn_name(k), str_lit!("region")) || string_eq_p(syn_name(k), str_lit!("place"))) {
+            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+        } else {
+            kind_written(string_eq_p(syn_name(k), str_lit!("effect")), n, ps)
+        }
+    }
+
+    pub fn alike_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, a: kayak_rt::data::DataAt<'static, Syn>, b: kayak_rt::data::DataAt<'static, Syn>) -> Result<bool, Unwind> {
+        if syn_symbol_p(a) {
+            Ok((syn_symbol_p(b) && symbol_eq_p(syn_symbol(mxp, maker_st, a)?, syn_symbol(mxp, maker_st, b)?)))
+        } else if syn_symbol_p(b) {
+            Ok(false)
+        } else {
+            Ok(all_alike_p(mxp, maker_st, proper_items(a), proper_items(b))?)
+        }
+    }
+
+    pub fn all_alike_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut xs: SynsA, mut ys: SynsA) -> Result<bool, Unwind> {
+        loop {
+            if null_p(xs) {
+                return Ok(null_p(ys));
+            } else {
+                if not(null_p(ys)) {
+                    if alike_p(mxp, maker_st, car(xs), car(ys))? {
+                        (xs, ys) = (cdr(xs), cdr(ys));
+                        continue;
+                    } else {
+                        return Ok(false);
+                    }
+                } else {
+                    return Ok(false);
+                }
+            }
+        }
+    }
+
+    pub fn kinds_same_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, a: SynsA, b: SynsA) -> Result<bool, Unwind> {
+        if null_p(a) {
+            Ok(null_p(b))
+        } else {
+            Ok((not(null_p(b)) && alike_p(mxp, maker_st, car(a), car(b))?))
+        }
+    }
+
+    pub fn macros_eq_p(mut a: MacroMembers, mut b: MacroMembers) -> bool {
+        loop {
+            if null_p(a) {
+                return null_p(b);
+            } else if null_p(b) {
+                return false;
+            } else {
+                if symbol_eq_p(car(a).0, car(b).0) {
+                    if symbol_eq_p(car(a).1, car(b).1) {
+                        (a, b) = (cdr(a), cdr(b));
+                        continue;
+                    } else {
+                        return false;
+                    }
+                } else {
+                    return false;
+                }
+            }
+        }
+    }
+
+    pub fn shapes_eq_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut a: MxParserTypesShapes, mut b: MxParserTypesShapes) -> Result<bool, Unwind> {
+        loop {
+            if null_p(a) {
+                return Ok(null_p(b));
+            } else if null_p(b) {
+                return Ok(false);
+            } else {
+                let tagcase_ = car(a);
+                if made__load__0__expander_kc::MxParserTypesShape::__is_ShModule(tagcase_) {
+                    let (v0, d0, m0,) = made__load__0__expander_kc::MxParserTypesShape::__ShModule(tagcase_);
+                    let tagcase_ = car(b);
+                    if made__load__0__expander_kc::MxParserTypesShape::__is_ShModule(tagcase_) {
+                        let (v1, d1, m1,) = made__load__0__expander_kc::MxParserTypesShape::__ShModule(tagcase_);
+                        return Ok((members_eq_p(mxp, maker_st, v0, v1)? && members_eq_p(mxp, maker_st, d0, d1)? && macros_eq_p(m0, m1)));
+                    } else {
+                        let y = tagcase_;
+                        return Ok(false);
+                    }
+                } else if made__load__0__expander_kc::MxParserTypesShape::__is_ShFun(tagcase_) {
+                    let (p0, r0,) = made__load__0__expander_kc::MxParserTypesShape::__ShFun(tagcase_);
+                    let tagcase_ = car(b);
+                    if made__load__0__expander_kc::MxParserTypesShape::__is_ShFun(tagcase_) {
+                        let (p1, r1,) = made__load__0__expander_kc::MxParserTypesShape::__ShFun(tagcase_);
+                        if shape_lists_eq_p(mxp, maker_st, p0, p1)? {
+                            (a, b) = (r0, r1);
+                            continue;
+                        } else {
+                            return Ok(false);
+                        }
+                    } else {
+                        let y = tagcase_;
+                        return Ok(false);
+                    }
+                } else if made__load__0__expander_kc::MxParserTypesShape::__is_ShCell(tagcase_) {
+                    let (x0,) = made__load__0__expander_kc::MxParserTypesShape::__ShCell(tagcase_);
+                    let tagcase_ = car(b);
+                    if made__load__0__expander_kc::MxParserTypesShape::__is_ShCell(tagcase_) {
+                        let (x1,) = made__load__0__expander_kc::MxParserTypesShape::__ShCell(tagcase_);
+                        (a, b) = (x0, x1);
+                        continue;
+                    } else {
+                        let y = tagcase_;
+                        return Ok(false);
+                    }
+                } else if made__load__0__expander_kc::MxParserTypesShape::__is_ShProduct(tagcase_) {
+                    let (f0,) = made__load__0__expander_kc::MxParserTypesShape::__ShProduct(tagcase_);
+                    let tagcase_ = car(b);
+                    if made__load__0__expander_kc::MxParserTypesShape::__is_ShProduct(tagcase_) {
+                        let (f1,) = made__load__0__expander_kc::MxParserTypesShape::__ShProduct(tagcase_);
+                        return Ok(members_eq_p(mxp, maker_st, f0, f1)?);
+                    } else {
+                        let y = tagcase_;
+                        return Ok(false);
+                    }
+                } else { kayak_rt::data::no_variant() }
+            }
+        }
+    }
+
+    pub fn members_eq_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut a: MxParserTypesMembers, mut b: MxParserTypesMembers) -> Result<bool, Unwind> {
+        loop {
+            if null_p(a) {
+                return Ok(null_p(b));
+            } else if null_p(b) {
+                return Ok(false);
+            } else {
+                if symbol_eq_p(car(a).0, car(b).0) {
+                    if shapes_eq_p(mxp, maker_st, car(a).1, car(b).1)? {
+                        if kinds_same_p(mxp, maker_st, car(a).2, car(b).2)? {
+                            (a, b) = (cdr(a), cdr(b));
+                            continue;
+                        } else {
+                            return Ok(false);
+                        }
+                    } else {
+                        return Ok(false);
+                    }
+                } else {
+                    return Ok(false);
+                }
+            }
+        }
+    }
+
+    pub fn shape_lists_eq_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut a: List<MxParserTypesShapes>, mut b: List<MxParserTypesShapes>) -> Result<bool, Unwind> {
+        loop {
+            if null_p(a) {
+                return Ok(null_p(b));
+            } else if null_p(b) {
+                return Ok(false);
+            } else {
+                if shapes_eq_p(mxp, maker_st, car(a), car(b))? {
+                    (a, b) = (cdr(a), cdr(b));
+                    continue;
+                } else {
+                    return Ok(false);
+                }
+            }
+        }
     }
 
     #[inline]
@@ -27528,10 +32227,10 @@ pub mod made__load__1__expand {
         }
     }
 
-    pub fn mx_shaper_member_of(mut n: Symbol, mut ms: MxParserTypesMembers) -> List<Product_11_12<Symbol, MxParserTypesShapes>> {
+    pub fn mx_shaper_member_of(mut n: Symbol, mut ms: MxParserTypesMembers) -> MxParserTypesMembers {
         loop {
             if null_p(ms) {
-                return nil::<Product_11_12<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>>>();
+                return nil::<Product_11_12_13<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>();
             } else if symbol_eq_p(n, car(ms).0) {
                 return kayak_rt::heap_cons(car(ms), kayak_rt::nil());
             } else {
@@ -27615,7 +32314,7 @@ pub mod made__load__1__expand {
         (not(null_p(s)) && {
             let tagcase_ = car(s);
             if made__load__0__expander_kc::MxParserTypesShape::__is_ShModule(tagcase_) {
-                let (vs, ds,) = made__load__0__expander_kc::MxParserTypesShape::__ShModule(tagcase_);
+                let (vs, ds, ms,) = made__load__0__expander_kc::MxParserTypesShape::__ShModule(tagcase_);
                 not(null_p(mx_shaper_member_of(n, if d {
                     ds
                 } else {
@@ -27634,7 +32333,7 @@ pub mod made__load__1__expand {
         } else {
             let tagcase_ = car(s);
             if made__load__0__expander_kc::MxParserTypesShape::__is_ShModule(tagcase_) {
-                let (vs, ds,) = made__load__0__expander_kc::MxParserTypesShape::__ShModule(tagcase_);
+                let (vs, ds, ms,) = made__load__0__expander_kc::MxParserTypesShape::__ShModule(tagcase_);
                 let m = mx_shaper_member_of(n, if d {
                     ds
                 } else {
@@ -27710,23 +32409,10 @@ pub mod made__load__1__expand {
         }
     }
 
-    pub fn mx_shaper_int_at(mut xs: List<Int>, mut k: Int) -> Int {
-        loop {
-            if null_p(xs) {
-                return int_lit(-1);
-            } else if _eq(k, int_lit(0)) {
-                return car(xs);
-            } else {
-                (xs, k) = (cdr(xs), _minus(k, int_lit(1)));
-                continue;
-            }
-        }
-    }
-
     pub fn without_member(mut ms: MxParserTypesMembers, mut n: Symbol) -> MxParserTypesMembers {
         loop {
             if null_p(ms) {
-                return nil::<Product_11_12<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>>>();
+                return nil::<Product_11_12_13<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>();
             } else if symbol_eq_p(n, car(ms).0) {
                 ms = cdr(ms);
                 continue;
@@ -27737,8 +32423,8 @@ pub mod made__load__1__expand {
     }
 
     #[inline]
-    pub fn with_member(ms: MxParserTypesMembers, n: Symbol, s: MxParserTypesShapes) -> MxParserTypesMembers {
-        append(without_member(ms, n), the::<MxParserTypesMembers>(kayak_rt::heap_cons(Product_11_12(n, s), kayak_rt::nil())))
+    pub fn with_member(ms: MxParserTypesMembers, m: Product_11_12_13<Symbol, MxParserTypesShapes, SynsA>) -> MxParserTypesMembers {
+        append(without_member(ms, m.0), the::<MxParserTypesMembers>(kayak_rt::heap_cons(m, kayak_rt::nil())))
     }
 
     pub fn members_onto(mut xs: MxParserTypesMembers, mut ms: MxParserTypesMembers) -> MxParserTypesMembers {
@@ -27746,7 +32432,7 @@ pub mod made__load__1__expand {
             if null_p(xs) {
                 return ms;
             } else {
-                (xs, ms) = (cdr(xs), with_member(ms, car(xs).0, car(xs).1));
+                (xs, ms) = (cdr(xs), with_member(ms, car(xs)));
                 continue;
             }
         }
@@ -27780,7 +32466,7 @@ pub mod made__load__1__expand {
     pub fn members_hidden(mut ms: MxParserTypesMembers, mut hidden: kayak_rt::data::DataAt<'static, NameTree>) -> MxParserTypesMembers {
         loop {
             if null_p(ms) {
-                return nil::<Product_11_12<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>>>();
+                return nil::<Product_11_12_13<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>();
             } else if not(null_p(names_find(car(ms).0, hidden))) {
                 ms = cdr(ms);
                 continue;
@@ -27801,6 +32487,38 @@ pub mod made__load__1__expand {
                 continue;
             }
         }
+    }
+
+    pub fn macro_shape_in_p(mut fs: List<FileShape>) -> bool {
+        loop {
+            if not(null_p(fs)) {
+                if {
+                    let m = car(fs).1;
+                    (not(null_p(m)) && {
+                        let tagcase_ = car(m);
+                        if made__load__0__expander_kc::MxParserTypesShape::__is_ShModule(tagcase_) {
+                            let (vs, ds, ms,) = made__load__0__expander_kc::MxParserTypesShape::__ShModule(tagcase_);
+                            not(null_p(ms))
+                        } else {
+                            let y = tagcase_;
+                            false
+                        }
+                    })
+                } {
+                    return true;
+                } else {
+                    fs = cdr(fs);
+                    continue;
+                }
+            } else {
+                return false;
+            }
+        }
+    }
+
+    #[inline]
+    pub fn files_give_macros_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>) -> bool {
+        macro_shape_in_p(get(maker_st.file_shapes.get()))
     }
 
     pub fn file_given_at(mut a: Int, mut fs: LoadedFiles) -> LoadedFiles {
@@ -28275,7 +32993,7 @@ pub mod made__load__1__expand {
 
     #[inline]
     pub fn names_first(ms: MxParserTypesMembers) -> kayak_rt::data::DataAt<'static, NameTree> {
-        names_onto(members_reversed(ms, nil::<Product_11_12<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>>>()), nm_leaf())
+        names_onto(members_reversed(ms, nil::<Product_11_12_13<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>()), nm_leaf())
     }
 
     pub fn given_by<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, m: Int, s: MxParserTypesShapes, d: bool) -> kayak_rt::data::DataAt<'static, NameTree> {
@@ -28284,12 +33002,12 @@ pub mod made__load__1__expand {
         } else {
             let both = {
                 let tagcase_ = if null_p(s) {
-                    sh_module(nil::<Product_11_12<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>>>(), nil::<Product_11_12<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>>>())
+                    sh_module(nil::<Product_11_12_13<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>(), nil::<Product_11_12_13<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>(), nil::<Product_11_12<Symbol, Symbol>>())
                 } else {
                     car(s)
                 };
                 if made__load__0__expander_kc::MxParserTypesShape::__is_ShModule(tagcase_) {
-                    let (vs, ds,) = made__load__0__expander_kc::MxParserTypesShape::__ShModule(tagcase_);
+                    let (vs, ds, ms,) = made__load__0__expander_kc::MxParserTypesShape::__ShModule(tagcase_);
                     Product_11_12(names_first(vs), names_first(ds))
                 } else {
                     let y = tagcase_;
@@ -28392,13 +33110,13 @@ pub mod made__load__1__expand {
 
     #[inline]
     pub fn modnames_shape<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, ms: SynsA) -> Result<MxParserTypesShapes, Unwind> {
-        Ok(modnames_from(mxp, maker_st, ms, nil::<Product_11_12<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>>>(), nil::<Product_11_12<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>>>())?)
+        Ok(modnames_from(mxp, maker_st, ms, nil::<Product_11_12_13<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>(), nil::<Product_11_12_13<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>())?)
     }
 
     pub fn modnames_from<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut ms: SynsA, mut vs: MxParserTypesMembers, mut ds: MxParserTypesMembers) -> Result<MxParserTypesShapes, Unwind> {
         loop {
             if null_p(ms) {
-                return Ok(one(sh_module(reverse(vs), reverse(ds))));
+                return Ok(one(sh_module(reverse(vs), reverse(ds), nil::<Product_11_12<Symbol, Symbol>>())));
             } else {
                 let m = car(ms);
                 let parts = proper_items(m);
@@ -28413,18 +33131,22 @@ pub mod made__load__1__expand {
                     m
                 };
                 if syn_symbol_p(m) {
-                    (ms, vs) = (cdr(ms), cons(Product_11_12(syn_symbol(mxp, maker_st, m)?, the::<MxParserTypesShapes>(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>())), vs));
+                    (ms, vs) = (cdr(ms), cons(Product_11_12_13(syn_symbol(mxp, maker_st, m)?, the::<MxParserTypesShapes>(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>()), nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()), vs));
                     continue;
                 } else if not(syn_symbol_p(n)) {
                     return Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>());
                 } else if string_eq_p(w, str_lit!("val")) {
-                    (ms, vs) = (cdr(ms), cons(Product_11_12(syn_symbol(mxp, maker_st, n)?, the::<MxParserTypesShapes>(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>())), vs));
+                    (ms, vs) = (cdr(ms), cons(Product_11_12_13(syn_symbol(mxp, maker_st, n)?, the::<MxParserTypesShapes>(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>()), nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()), vs));
                     continue;
                 } else if string_eq_p(w, str_lit!("modnames")) {
-                    (ms, vs) = (cdr(ms), cons(Product_11_12(syn_symbol(mxp, maker_st, n)?, modnames_shape(mxp, maker_st, cdr(cdr(parts)))?), vs));
+                    (ms, vs) = (cdr(ms), cons(Product_11_12_13(syn_symbol(mxp, maker_st, n)?, modnames_shape(mxp, maker_st, cdr(cdr(parts)))?, nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()), vs));
                     continue;
                 } else if (string_eq_p(w, str_lit!("abs")) || string_eq_p(w, str_lit!("desc")) || string_eq_p(w, str_lit!("eff"))) {
-                    (ms, ds) = (cdr(ms), cons(Product_11_12(syn_symbol(mxp, maker_st, n)?, the::<MxParserTypesShapes>(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>())), ds));
+                    (ms, ds) = (cdr(ms), cons(Product_11_12_13(syn_symbol(mxp, maker_st, n)?, the::<MxParserTypesShapes>(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>()), if string_eq_p(w, str_lit!("eff")) {
+                        kind_written(true, syn_name(n), nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
+                    } else {
+                        nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+                    }), ds));
                     continue;
                 } else {
                     return Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>());
@@ -28464,7 +33186,7 @@ pub mod made__load__1__expand {
     pub fn members_kept(mut ms: MxParserTypesMembers, mut kept: List<Symbol>) -> MxParserTypesMembers {
         loop {
             if null_p(ms) {
-                return nil::<Product_11_12<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>>>();
+                return nil::<Product_11_12_13<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>();
             } else if symbol_in_p(car(ms).0, kept) {
                 return kayak_rt::heap_cons(car(ms), members_kept(cdr(ms), kept));
             } else {
@@ -28489,12 +33211,16 @@ pub mod made__load__1__expand {
         }
     }
 
-    pub fn abs_onto(mut ns: List<Symbol>, mut ds: MxParserTypesMembers) -> MxParserTypesMembers {
+    pub fn abs_onto(mut ns: List<Symbol>, mut ps: SynsA, mut k: SynsA, mut ds: MxParserTypesMembers) -> MxParserTypesMembers {
         loop {
             if null_p(ns) {
                 return ds;
             } else {
-                (ns, ds) = (cdr(ns), kayak_rt::heap_cons(Product_11_12(car(ns), the::<MxParserTypesShapes>(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>())), ds));
+                (ns, ds) = (cdr(ns), kayak_rt::heap_cons(Product_11_12_13(car(ns), the::<MxParserTypesShapes>(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>()), if null_p(k) {
+                    nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+                } else {
+                    abs_kind(symbol_to_string(car(ns)), ps, car(k))
+                }), ds));
                 continue;
             }
         }
@@ -28547,17 +33273,42 @@ pub mod made__load__1__expand {
         }
     }
 
+    pub fn macros_without(mut ms: MacroMembers, mut n: Symbol, mut out: MacroMembers) -> MacroMembers {
+        loop {
+            if null_p(ms) {
+                return reverse(out);
+            } else if symbol_eq_p(car(ms).0, n) {
+                ms = cdr(ms);
+                continue;
+            } else {
+                (ms, out) = (cdr(ms), kayak_rt::heap_cons(car(ms), out));
+                continue;
+            }
+        }
+    }
+
+    pub fn macros_onto(mut xs: MacroMembers, mut ms: MacroMembers) -> MacroMembers {
+        loop {
+            if null_p(xs) {
+                return ms;
+            } else {
+                (xs, ms) = (cdr(xs), kayak_rt::heap_cons(car(xs), macros_without(ms, car(xs).0, nil::<Product_11_12<Symbol, Symbol>>())));
+                continue;
+            }
+        }
+    }
+
     pub fn extended(a: MxParserTypesShapes, b: MxParserTypesShapes) -> MxParserTypesShapes {
         if (null_p(a) || null_p(b)) {
             nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>()
         } else {
             let tagcase_ = car(a);
             if made__load__0__expander_kc::MxParserTypesShape::__is_ShModule(tagcase_) {
-                let (v0, d0,) = made__load__0__expander_kc::MxParserTypesShape::__ShModule(tagcase_);
+                let (v0, d0, m0,) = made__load__0__expander_kc::MxParserTypesShape::__ShModule(tagcase_);
                 let tagcase_ = car(b);
                 if made__load__0__expander_kc::MxParserTypesShape::__is_ShModule(tagcase_) {
-                    let (v1, d1,) = made__load__0__expander_kc::MxParserTypesShape::__ShModule(tagcase_);
-                    one(sh_module(members_onto(v1, v0), members_onto(d1, d0)))
+                    let (v1, d1, m1,) = made__load__0__expander_kc::MxParserTypesShape::__ShModule(tagcase_);
+                    one(sh_module(members_onto(v1, v0), members_onto(d1, d0), macros_onto(m1, m0)))
                 } else {
                     let y = tagcase_;
                     nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>()
@@ -28569,108 +33320,29 @@ pub mod made__load__1__expand {
         }
     }
 
+    pub fn syntax_members<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, items: List<Int>) -> Result<MacroMembers, Unwind> {
+        if null_p(items) {
+            Ok(nil::<Product_11_12<Symbol, Symbol>>())
+        } else {
+            let (x, rest) = (car(items), syntax_members(mxp, maker_st, cdr(items))?);
+            if (_gt_eq(x, int_lit(0)) && string_eq_p(mx_shaper_head_of(node_syn(mxp, maker_st, x)), str_lit!("%module-syntax"))) {
+                let l = proper_items(node_syn(mxp, maker_st, x));
+                if (_eq(len(l), int_lit(3)) && syn_symbol_p(nth(l, int_lit(1))) && syn_symbol_p(nth(l, int_lit(2)))) {
+                    Ok(cons(Product_11_12(syn_symbol(mxp, maker_st, nth(l, int_lit(1)))?, outside_of(syn_symbol(mxp, maker_st, nth(l, int_lit(2)))?)), rest))
+                } else {
+                    Ok(rest)
+                }
+            } else {
+                Ok(rest)
+            }
+        }
+    }
+
     pub fn mx_shaper_exported<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, ex: Rooted, s: kayak_rt::data::DataAt<'static, Syn>) -> Result<MxEnvTypesLevels, Unwind> {
         if null_p(ex) {
             Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>())
         } else {
             Ok(append(evaluate(mxp, maker_st, mx_fail, car(ex).0, car(ex).1, s)?, mx_shaper_exported(mxp, maker_st, mx_fail, cdr(ex), s)?))
-        }
-    }
-
-    pub fn shapes_eq_p(mut a: MxParserTypesShapes, mut b: MxParserTypesShapes) -> bool {
-        loop {
-            if null_p(a) {
-                return null_p(b);
-            } else if null_p(b) {
-                return false;
-            } else {
-                let tagcase_ = car(a);
-                if made__load__0__expander_kc::MxParserTypesShape::__is_ShModule(tagcase_) {
-                    let (v0, d0,) = made__load__0__expander_kc::MxParserTypesShape::__ShModule(tagcase_);
-                    let tagcase_ = car(b);
-                    if made__load__0__expander_kc::MxParserTypesShape::__is_ShModule(tagcase_) {
-                        let (v1, d1,) = made__load__0__expander_kc::MxParserTypesShape::__ShModule(tagcase_);
-                        return (members_eq_p(v0, v1) && members_eq_p(d0, d1));
-                    } else {
-                        let y = tagcase_;
-                        return false;
-                    }
-                } else if made__load__0__expander_kc::MxParserTypesShape::__is_ShFun(tagcase_) {
-                    let (p0, r0,) = made__load__0__expander_kc::MxParserTypesShape::__ShFun(tagcase_);
-                    let tagcase_ = car(b);
-                    if made__load__0__expander_kc::MxParserTypesShape::__is_ShFun(tagcase_) {
-                        let (p1, r1,) = made__load__0__expander_kc::MxParserTypesShape::__ShFun(tagcase_);
-                        if shape_lists_eq_p(p0, p1) {
-                            (a, b) = (r0, r1);
-                            continue;
-                        } else {
-                            return false;
-                        }
-                    } else {
-                        let y = tagcase_;
-                        return false;
-                    }
-                } else if made__load__0__expander_kc::MxParserTypesShape::__is_ShCell(tagcase_) {
-                    let (x0,) = made__load__0__expander_kc::MxParserTypesShape::__ShCell(tagcase_);
-                    let tagcase_ = car(b);
-                    if made__load__0__expander_kc::MxParserTypesShape::__is_ShCell(tagcase_) {
-                        let (x1,) = made__load__0__expander_kc::MxParserTypesShape::__ShCell(tagcase_);
-                        (a, b) = (x0, x1);
-                        continue;
-                    } else {
-                        let y = tagcase_;
-                        return false;
-                    }
-                } else if made__load__0__expander_kc::MxParserTypesShape::__is_ShProduct(tagcase_) {
-                    let (f0,) = made__load__0__expander_kc::MxParserTypesShape::__ShProduct(tagcase_);
-                    let tagcase_ = car(b);
-                    if made__load__0__expander_kc::MxParserTypesShape::__is_ShProduct(tagcase_) {
-                        let (f1,) = made__load__0__expander_kc::MxParserTypesShape::__ShProduct(tagcase_);
-                        return members_eq_p(f0, f1);
-                    } else {
-                        let y = tagcase_;
-                        return false;
-                    }
-                } else { kayak_rt::data::no_variant() }
-            }
-        }
-    }
-
-    pub fn members_eq_p(mut a: MxParserTypesMembers, mut b: MxParserTypesMembers) -> bool {
-        loop {
-            if null_p(a) {
-                return null_p(b);
-            } else if null_p(b) {
-                return false;
-            } else {
-                if symbol_eq_p(car(a).0, car(b).0) {
-                    if shapes_eq_p(car(a).1, car(b).1) {
-                        (a, b) = (cdr(a), cdr(b));
-                        continue;
-                    } else {
-                        return false;
-                    }
-                } else {
-                    return false;
-                }
-            }
-        }
-    }
-
-    pub fn shape_lists_eq_p(mut a: List<MxParserTypesShapes>, mut b: List<MxParserTypesShapes>) -> bool {
-        loop {
-            if null_p(a) {
-                return null_p(b);
-            } else if null_p(b) {
-                return false;
-            } else {
-                if shapes_eq_p(car(a), car(b)) {
-                    (a, b) = (cdr(a), cdr(b));
-                    continue;
-                } else {
-                    return false;
-                }
-            }
         }
     }
 
@@ -28713,7 +33385,9 @@ pub mod made__load__1__expand {
                     return Ok(Product_11_12(m, int_lit(0)));
                 }
                 case_ if kayak_rt::_eq(case_, int_lit(1)) => {
-                    if (under_p(mxp, maker_st, at, m) || (array_ref(get(maker_st.in_included.get()), at) && included_p(mxp, maker_st, m)?)) {
+                    if (not(d) && symbol_eq_p(n, string_to_symbol(str_lit!("#%opened"))) && not(under_p(mxp, maker_st, at, m)) && with_opened_p(mxp, maker_st, m)?) {
+                        return Ok(Product_11_12(int_lit(-4), m));
+                    } else if (under_p(mxp, maker_st, at, m) || (array_ref(get(maker_st.in_included.get()), at) && included_p(mxp, maker_st, m)?)) {
                         from = next;
                         continue;
                     } else {
@@ -28747,6 +33421,8 @@ pub mod made__load__1__expand {
             Ok(binder_shape(mxp, maker_st, mx_fail, b)?)
         } else if _eq(b, int_lit(-3)) {
             Ok(node_member_shape(mxp, maker_st, r.1, exp_shape(mxp, maker_st, mx_fail, r.1)?, n, d))
+        } else if _eq(b, int_lit(-4)) {
+            Ok(exp_shape(mxp, maker_st, mx_fail, r.1)?)
         } else if _eq(b, int_lit(-1)) {
             Ok(top_shape(mxp, maker_st, n, d))
         } else {
@@ -28815,7 +33491,7 @@ pub mod made__load__1__expand {
                 int_lit(-1)
             };
             let at_e = kayak_rt::closure1s((e,), |(e,), i: Int| {
-                mx_shaper_int_at(e, i)
+                int_at(e, i)
             });
             if _eq(k, int_lit(0)) {
                 Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>())
@@ -28852,7 +33528,7 @@ pub mod made__load__1__expand {
                 }
             } else if (string_eq_p(h, str_lit!("if")) && _eq(k, int_lit(4))) {
                 let (a, b) = (exp_shape(mxp, maker_st, mx_fail, at_e.call(int_lit(2)))?, exp_shape(mxp, maker_st, mx_fail, at_e.call(int_lit(3)))?);
-                if (not(null_p(a)) && shapes_eq_p(a, b)) {
+                if (not(null_p(a)) && shapes_eq_p(mxp, maker_st, a, b)?) {
                     Ok(a)
                 } else {
                     Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>())
@@ -28885,7 +33561,7 @@ pub mod made__load__1__expand {
 
     pub fn fields_shapes<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, fs: SynsA, es: List<Int>, ty: bool) -> Result<MxParserTypesMembers, Unwind> {
         if (null_p(fs) || null_p(es)) {
-            Ok(nil::<Product_11_12<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>>>())
+            Ok(nil::<Product_11_12_13<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>())
         } else {
             let parts = proper_items(car(fs));
             let rest = fields_shapes(mxp, maker_st, mx_fail, cdr(fs), cdr(es), ty)?;
@@ -28909,14 +33585,14 @@ pub mod made__load__1__expand {
                 if null_p(s) {
                     Ok(rest)
                 } else {
-                    Ok(cons(Product_11_12(mx_shaper_label_of(mxp, maker_st, car(parts))?, s), rest))
+                    Ok(cons(Product_11_12_13(mx_shaper_label_of(mxp, maker_st, car(parts))?, s, the::<SynsA>(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())), rest))
                 }
             }
         }
     }
 
     pub fn primitive_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, at: Int) -> Result<bool, Unwind> {
-        let op = mx_shaper_int_at(elems(mxp, maker_st, at), int_lit(0));
+        let op = int_at(elems(mxp, maker_st, at), int_lit(0));
         Ok((_gt_eq(op, int_lit(0)) && {
             let tagcase_ = node_kids(mxp, maker_st, op);
             if made__load__0__expander_kc::MxNodesKids::__is_KRef(tagcase_) {
@@ -28956,15 +33632,26 @@ pub mod made__load__1__expand {
         }
     }
 
-    #[inline]
     pub fn module_shape<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, items: List<Int>) -> Result<MxParserTypesShapes, Unwind> {
-        Ok(module_from(mxp, maker_st, mx_fail, items, nil::<Product_11_12<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>>>(), nil::<Product_11_12<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>>>(), nil::<Product_11_12<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>>>(), nil::<Product_11_12<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>>>())?)
+        let (s, ms) = (module_from(mxp, maker_st, mx_fail, items, nil::<Product_11_12_13<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>(), nil::<Product_11_12_13<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>(), nil::<Product_11_12_13<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>(), nil::<Product_11_12_13<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>())?, syntax_members(mxp, maker_st, items)?);
+        if (null_p(s) || null_p(ms)) {
+            Ok(s)
+        } else {
+            let tagcase_ = car(s);
+            if made__load__0__expander_kc::MxParserTypesShape::__is_ShModule(tagcase_) {
+                let (vs, ds, n,) = made__load__0__expander_kc::MxParserTypesShape::__ShModule(tagcase_);
+                Ok(one(sh_module(vs, ds, ms)))
+            } else {
+                let y = tagcase_;
+                Ok(s)
+            }
+        }
     }
 
     pub fn module_from<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, mut items: List<Int>, mut vs: MxParserTypesMembers, mut ds: MxParserTypesMembers, mut hvs: MxParserTypesMembers, mut hds: MxParserTypesMembers) -> Result<MxParserTypesShapes, Unwind> {
         loop {
             if null_p(items) {
-                return Ok(one(sh_module(members_hidden(members_latest(vs, nm_leaf(), nil::<Product_11_12<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>>>()), names_onto(hvs, nm_leaf())), members_hidden(members_latest(ds, nm_leaf(), nil::<Product_11_12<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>>>()), names_onto(hds, nm_leaf())))));
+                return Ok(one(sh_module(members_hidden(members_latest(vs, nm_leaf(), nil::<Product_11_12_13<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>()), names_onto(hvs, nm_leaf())), members_hidden(members_latest(ds, nm_leaf(), nil::<Product_11_12_13<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>()), names_onto(hds, nm_leaf())), nil::<Product_11_12<Symbol, Symbol>>())));
             } else {
                 let x = car(items);
                 let h = if _lt(x, int_lit(0)) {
@@ -28974,7 +33661,7 @@ pub mod made__load__1__expand {
                 };
                 if _lt(x, int_lit(0)) {
                     return Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>());
-                } else if string_eq_p(h, str_lit!("module-parameters")) {
+                } else if (string_eq_p(h, str_lit!("module-parameters")) || string_eq_p(h, str_lit!("define-syntax")) || string_eq_p(h, str_lit!("define-syntax-rec"))) {
                     items = cdr(items);
                     continue;
                 } else {
@@ -28986,7 +33673,7 @@ pub mod made__load__1__expand {
                             items = cdr(items);
                             continue;
                         } else {
-                            let got = levels_members(mxp, maker_st, mx_fail, mx_shaper_exported(mxp, maker_st, mx_fail, ex, node_syn(mxp, maker_st, x))?, Product_11_12_13(the::<MxParserTypesMembers>(nil::<Product_11_12<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>>>()), the::<MxParserTypesMembers>(nil::<Product_11_12<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>>>()), true))?;
+                            let got = levels_members(mxp, maker_st, mx_fail, mx_shaper_exported(mxp, maker_st, mx_fail, ex, node_syn(mxp, maker_st, x))?, Product_11_12_13(the::<MxParserTypesMembers>(nil::<Product_11_12_13<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>()), the::<MxParserTypesMembers>(nil::<Product_11_12_13<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>()), true))?;
                             if not(got.2) {
                                 return Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>());
                             } else if string_eq_p(h, str_lit!("hide")) {
@@ -29028,7 +33715,7 @@ pub mod made__load__1__expand {
                         } else {
                             let tagcase_ = car(s);
                             if made__load__0__expander_kc::MxParserTypesShape::__is_ShModule(tagcase_) {
-                                let (v, d,) = made__load__0__expander_kc::MxParserTypesShape::__ShModule(tagcase_);
+                                let (v, d, ms,) = made__load__0__expander_kc::MxParserTypesShape::__ShModule(tagcase_);
                                 Product_11_12_13(members_reversed(v, got.0), members_reversed(d, got.1), true)
                             } else {
                                 let y = tagcase_;
@@ -29059,9 +33746,9 @@ pub mod made__load__1__expand {
                             let (n, e,) = made__load__0__expander_kc::MxNodesKids::__KBinder(tagcase_);
                             let s = binder_shape(mxp, maker_st, mx_fail, b)?;
                             if d {
-                                Product_11_12_13(got.0, cons(Product_11_12(n, s), got.1), true)
+                                Product_11_12_13(got.0, cons(Product_11_12_13(n, s, mx_tree_binder_kind(mxp, maker_st, b)), got.1), true)
                             } else {
-                                Product_11_12_13(cons(Product_11_12(n, s), got.0), got.1, true)
+                                Product_11_12_13(cons(Product_11_12_13(n, s, the::<SynsA>(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())), got.0), got.1, true)
                             }
                         } else {
                             let y = tagcase_;
@@ -29094,7 +33781,7 @@ pub mod made__load__1__expand {
             let e = elems(mxp, maker_st, at);
             let k = len(items);
             let at_e = kayak_rt::closure1s((e,), |(e,), i: Int| {
-                mx_shaper_int_at(e, i)
+                int_at(e, i)
             });
             if (syn_symbol_p(s) && _gt(string_length(syn_name(s)), int_lit(11)) && string_eq_p(substring(syn_name(s), int_lit(0), int_lit(11)), str_lit!("#%toplevel:"))) {
                 let m = names_find(string_to_symbol(substring(syn_name(s), int_lit(11), string_length(syn_name(s)))), get(maker_st.top_descs.get()));
@@ -29106,7 +33793,7 @@ pub mod made__load__1__expand {
             } else if _eq(k, int_lit(0)) {
                 Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>())
             } else if string_eq_p(h, str_lit!("moduleof")) {
-                Ok(moduleof_shape(mxp, maker_st, mx_fail, cdr(items), cdr(e), nil::<Product_11_12<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>>>(), nil::<Product_11_12<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>>>())?)
+                Ok(moduleof_shape(mxp, maker_st, mx_fail, cdr(items), cdr(e), nil::<Product_11_12_13<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>(), nil::<Product_11_12_13<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>())?)
             } else if string_eq_p(h, str_lit!("modnames")) {
                 Ok(modnames_shape(mxp, maker_st, cdr(items))?)
             } else if (string_eq_p(h, str_lit!("load-moduleof")) || string_eq_p(h, str_lit!("load-input-moduleof"))) {
@@ -29118,8 +33805,8 @@ pub mod made__load__1__expand {
                 } else {
                     let tagcase_ = car(m);
                     if made__load__0__expander_kc::MxParserTypesShape::__is_ShModule(tagcase_) {
-                        let (vs, ds,) = made__load__0__expander_kc::MxParserTypesShape::__ShModule(tagcase_);
-                        Ok(one(sh_module(members_kept(vs, kept), members_kept(ds, kept))))
+                        let (vs, ds, ms,) = made__load__0__expander_kc::MxParserTypesShape::__ShModule(tagcase_);
+                        Ok(one(sh_module(members_kept(vs, kept), members_kept(ds, kept), nil::<Product_11_12<Symbol, Symbol>>())))
                     } else {
                         let y = tagcase_;
                         Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>())
@@ -29198,7 +33885,7 @@ pub mod made__load__1__expand {
     pub fn moduleof_shape<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, mut ms: List<kayak_rt::data::DataAt<'static, Syn>>, mut es: List<Int>, mut vs: MxParserTypesMembers, mut ds: MxParserTypesMembers) -> Result<MxParserTypesShapes, Unwind> {
         loop {
             if null_p(ms) {
-                return Ok(one(sh_module(reverse(vs), reverse(ds))));
+                return Ok(one(sh_module(reverse(vs), reverse(ds), nil::<Product_11_12<Symbol, Symbol>>())));
             } else {
                 let parts = proper_items(car(ms));
                 let x = if null_p(es) {
@@ -29266,21 +33953,29 @@ pub mod made__load__1__expand {
                         nil::<Int>()
                     } else {
                         cdr(es)
-                    }, cons(Product_11_12(car(mx_parser_types_names), t.call()?), vs));
+                    }, cons(Product_11_12_13(car(mx_parser_types_names), t.call()?, the::<SynsA>(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())), vs));
                     continue;
                 } else if string_eq_p(word, str_lit!("abs")) {
                     (ms, es, ds) = (cdr(ms), if null_p(es) {
                         nil::<Int>()
                     } else {
                         cdr(es)
-                    }, abs_onto(mx_parser_types_names, ds));
+                    }, abs_onto(mx_parser_types_names, if all_symbols_p(proper_items(second)) {
+                        nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+                    } else {
+                        cdr(proper_items(second))
+                    }, if _gt(len(parts), at) {
+                        kayak_rt::cons(nth(parts, at), kayak_rt::nil())
+                    } else {
+                        nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+                    }, ds));
                     continue;
                 } else if string_eq_p(word, str_lit!("desc")) {
                     (ms, es, ds) = (cdr(ms), if null_p(es) {
                         nil::<Int>()
                     } else {
                         cdr(es)
-                    }, cons(Product_11_12(car(mx_parser_types_names), t.call()?), ds));
+                    }, cons(Product_11_12_13(car(mx_parser_types_names), t.call()?, the::<SynsA>(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())), ds));
                     continue;
                 } else {
                     return Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>());
@@ -29333,6 +34028,1111 @@ pub mod made__load__1__expand {
     pub fn globals_given_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, vs: MxParserTypesMembers, ds: MxParserTypesMembers) -> () {
         set(maker_st.global_vals.get(), names_onto(vs, nm_leaf()));
         set(maker_st.global_descs.get(), names_onto(ds, nm_leaf()))
+    }
+
+    pub fn syn_span(s: kayak_rt::data::DataAt<'static, Syn>) -> Product_11_12<Int, Int> {
+        let tagcase_ = s;
+        if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+            let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+            Product_11_12(a, b)
+        } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
+            let (items, t, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
+            Product_11_12(a, b)
+        } else if made__load__0__expander_kc::Syn::__is_Atom(tagcase_) {
+            let (d, a, b, x,) = made__load__0__expander_kc::Syn::__Atom(tagcase_);
+            Product_11_12(a, b)
+        } else {
+            let y = tagcase_;
+            Product_11_12(int_lit(0), int_lit(0))
+        }
+    }
+
+    pub fn mx_hygiene_digits_end(mut s: Str, mut i: Int) -> Int {
+        loop {
+            if (_lt(i, string_length(s)) && tag_char_p(string_ref(s, i))) {
+                i = _plus(i, int_lit(1));
+                continue;
+            } else {
+                return i;
+            }
+        }
+    }
+
+    pub fn mx_hygiene_alias_base_from(mut n: Str, mut any: bool) -> Str {
+        loop {
+            let c = if (_gt(string_length(n), int_lit(2)) && string_eq_p(substring(n, int_lit(0), int_lit(2)), str_lit!("%~"))) {
+                mx_hygiene_digits_end(n, int_lit(2))
+            } else {
+                int_lit(-1)
+            };
+            if (_gt(c, int_lit(2)) && _lt(c, string_length(n)) && char_eq_p(string_ref(n, c), ':')) {
+                (n, any) = (substring(n, _plus(c, int_lit(1)), string_length(n)), true);
+                continue;
+            } else {
+                if any {
+                    return n;
+                } else {
+                    return str_lit!("");
+                }
+            }
+        }
+    }
+
+    #[inline]
+    pub fn mx_hygiene_alias_base(n: Str) -> Str {
+        mx_hygiene_alias_base_from(n, false)
+    }
+
+    pub fn alias_in_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut s: kayak_rt::data::DataAt<'static, Syn>) -> Result<bool, Unwind> {
+        loop {
+            let tagcase_ = s;
+            if made__load__0__expander_kc::Syn::__is_Atom(tagcase_) {
+                let (d, a, b, x,) = made__load__0__expander_kc::Syn::__Atom(tagcase_);
+                return Ok((syn_symbol_p(s) && not(string_eq_p(mx_hygiene_alias_base(syn_name(s)), str_lit!("")))));
+            } else if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+                let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+                let h = head_sym(mxp, maker_st, s)?;
+                return Ok((not((symbol_eq_p(h, kayak_rt::sym_lit!("quote")) || symbol_eq_p(h, kayak_rt::sym_lit!("quasiquote")) || symbol_eq_p(h, kayak_rt::sym_lit!("%datum")))) && aliases_in_p(mxp, maker_st, items)?));
+            } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
+                let (items, t, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
+                if aliases_in_p(mxp, maker_st, items)? {
+                    return Ok(true);
+                } else {
+                    s = t;
+                    continue;
+                }
+            } else {
+                let y = tagcase_;
+                return Ok(false);
+            }
+        }
+    }
+
+    pub fn aliases_in_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut xs: SynsA) -> Result<bool, Unwind> {
+        loop {
+            if not(null_p(xs)) {
+                if alias_in_p(mxp, maker_st, car(xs))? {
+                    return Ok(true);
+                } else {
+                    xs = cdr(xs);
+                    continue;
+                }
+            } else {
+                return Ok(false);
+            }
+        }
+    }
+
+    #[inline]
+    pub fn opened_p(h: DefEnv) -> bool {
+        (_eq(h.0, int_lit(4)) && _gt_eq(h.7.3.0, int_lit(0)))
+    }
+
+    #[inline]
+    pub fn opened_names(h: DefEnv) -> MxParserTypesNames {
+        h.7.3.2
+    }
+
+    pub fn with_opened_in_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, s: kayak_rt::data::DataAt<'static, Syn>, m: kayak_rt::data::DataAt<'static, Syn>) -> Result<bool, Unwind> {
+        let tagcase_ = s;
+        if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+            let (items, d, a, b, y,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+            Ok(((_gt(len(items), int_lit(2)) && with_headed_p(mxp, maker_st, s)? && _eq(syn_start(nth(items, int_lit(1))), syn_start(m)) && _eq(syn_end(nth(items, int_lit(1))), syn_end(m)) && expression_opened_p(mxp, maker_st, m)?) || with_opened_each_p(mxp, maker_st, items, m)?))
+        } else {
+            let y = tagcase_;
+            Ok(false)
+        }
+    }
+
+    pub fn with_opened_each_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut xs: SynsA, mut m: kayak_rt::data::DataAt<'static, Syn>) -> Result<bool, Unwind> {
+        loop {
+            if not(null_p(xs)) {
+                if with_opened_in_p(mxp, maker_st, car(xs), m)? {
+                    return Ok(true);
+                } else {
+                    xs = cdr(xs);
+                    continue;
+                }
+            } else {
+                return Ok(false);
+            }
+        }
+    }
+
+    pub fn opened_reached_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, mut ls: MxEnvTypesLevels, mut a: Int, mut b: Int, mut x: kayak_rt::data::DataAt<'static, Syn>, mut base: Str, mut s: kayak_rt::data::DataAt<'static, Syn>) -> Result<bool, Unwind> {
+        loop {
+            if not(null_p(ls)) {
+                let tagcase_ = car(ls);
+                if made__load__0__expander_kc::MxEnvTypesLevel::__is_LvShape(tagcase_) {
+                    let (n,) = made__load__0__expander_kc::MxEnvTypesLevel::__LvShape(tagcase_);
+                    let (m, why) = (node_syn(mxp, maker_st, n), kayak_rt::strings_appended(&[str_lit!("`"), base, str_lit!("`, which a macro of a `module` "), str_lit!("names, where the module ")]));
+                    if (_eq(syn_start(m), a) && _eq(syn_end(m), b)) {
+                        return Ok((with_opened_in_p(mxp, maker_st, x, m)? || {
+                            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[why, str_lit!("is opened by an expression no "), str_lit!("name holds, not a `with`'s: not "), str_lit!("yet, bind the module to a name "), str_lit!("and open that")]), s)? {};
+                            false
+                        }));
+                    } else if with_opened_in_p(mxp, maker_st, x, m)? {
+                        match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[why, str_lit!("an expression makes is opened, "), str_lit!("within a `with` of another "), str_lit!("expression: not yet, bind the inner "), str_lit!("module to a name and open that")]), s)? {};
+                        return Ok(false);
+                    } else {
+                        ls = cdr(ls);
+                        continue;
+                    }
+                } else {
+                    let y = tagcase_;
+                    ls = cdr(ls);
+                    continue;
+                }
+            } else {
+                return Ok(false);
+            }
+        }
+    }
+
+    pub fn captors_to<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut n: Symbol, mut mx_env_indexed_env: kayak_rt::data::DataAt<'static, MxEnvIndexedEnv>, mut a: Int, mut b: Int, mut from: Int, mut out: MxHygieneInts) -> MxHygieneInts {
+        loop {
+            let l = env_lookup(mxp, maker_st, mx_env_indexed_env, n, false, from, kayak_rt::closure1((mxp, maker_st,), |(mxp, maker_st,), a0| mx_nodes_binder_name(mxp, maker_st, a0)));
+            match l.0 {
+                case_ if kayak_rt::_eq(case_, int_lit(0)) => {
+                    (from, out) = (l.2, cons(l.1, out));
+                    continue;
+                }
+                case_ if kayak_rt::_eq(case_, int_lit(1)) => {
+                    let m = node_syn(mxp, maker_st, l.1);
+                    if (_eq(syn_start(m), a) && _eq(syn_end(m), b)) {
+                        return out;
+                    } else if (known_at_p(mxp, maker_st, m) && not(gives_at_p(mxp, maker_st, m, n))) {
+                        from = l.2;
+                        continue;
+                    } else {
+                        return cons(int_lit(-2), out);
+                    }
+                }
+                _ => {
+                    return cons(int_lit(-3), out);
+                }
+            }
+        }
+    }
+
+    pub fn opened_captors<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, h: DefEnv, mx_env_indexed_env: kayak_rt::data::DataAt<'static, MxEnvIndexedEnv>) -> MxHygieneInts {
+        let o = h.7.3;
+        captors_to(mxp, maker_st, module_root(car(o.2)), mx_env_indexed_env, o.0, o.1, int_lit(0), nil::<Int>())
+    }
+
+    pub fn mx_hygiene_int_in_p(mut k: Int, mut ks: MxHygieneInts) -> bool {
+        loop {
+            if not(null_p(ks)) {
+                if _eq(k, car(ks)) {
+                    return true;
+                } else {
+                    ks = cdr(ks);
+                    continue;
+                }
+            } else {
+                return false;
+            }
+        }
+    }
+
+    pub fn opened_checked<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, cs: MxHygieneInts, root: Str, base: Str, s: kayak_rt::data::DataAt<'static, Syn>) -> Result<MxHygieneInts, Unwind> {
+        if mx_hygiene_int_in_p(int_lit(-2), cs) {
+            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), root, str_lit!("`, the module a macro's use came by, "), str_lit!("where a `with` or `include` around the use may "), str_lit!("give it: not yet")]), s)? {};
+            Ok(nil::<Int>())
+        } else if mx_hygiene_int_in_p(int_lit(-3), cs) {
+            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), base, str_lit!("`, which a macro of a `module` names, "), str_lit!("where the module its use came by is not opened "), str_lit!("around it: not yet")]), s)? {};
+            Ok(nil::<Int>())
+        } else {
+            Ok(cs)
+        }
+    }
+
+    pub fn member_named_p(base: Str, free: Int, d: bool, h: DefEnv) -> bool {
+        (_eq(h.0, int_lit(4)) && not(d) && (_eq(free, int_lit(0)) || _eq(free, int_lit(3))) && (mx_syntax_name_in_p(string_to_symbol(base), h.2) || mx_syntax_name_in_p(string_to_symbol(base), h.7.5)))
+    }
+
+    pub fn desc_member_p(base: Str, free: Int, d: bool, h: DefEnv) -> bool {
+        (_eq(h.0, int_lit(4)) && d && _eq(free, int_lit(1)) && (mx_syntax_name_in_p(string_to_symbol(base), h.7.6) || mx_syntax_name_in_p(string_to_symbol(base), h.7.7)))
+    }
+
+    pub fn addr_prefix_p(mut p: Addr, mut q: Addr) -> bool {
+        loop {
+            if null_p(p) {
+                return true;
+            } else {
+                if not(null_p(q)) {
+                    if mx_eq_p(car(p), car(q)) {
+                        (p, q) = (cdr(p), cdr(q));
+                        continue;
+                    } else {
+                        return false;
+                    }
+                } else {
+                    return false;
+                }
+            }
+        }
+    }
+
+    pub fn mx_hygiene_addr_len(mut p: Addr, mut k: Int) -> Int {
+        loop {
+            if null_p(p) {
+                return k;
+            } else {
+                (p, k) = (cdr(p), _plus(k, int_lit(1)));
+                continue;
+            }
+        }
+    }
+
+    pub fn head_name_of(s: kayak_rt::data::DataAt<'static, Syn>) -> Str {
+        let items = {
+            let tagcase_ = s;
+            if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+                let (xs, d, a, b, y,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+                xs
+            } else {
+                let y = tagcase_;
+                nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+            }
+        };
+        if (not(null_p(items)) && syn_symbol_p(car(items))) {
+            syn_name(car(items))
+        } else {
+            str_lit!("")
+        }
+    }
+
+    pub fn cdrs_of(mut p: Addr, mut k: Int) -> Int {
+        loop {
+            if (null_p(p) || car(p)) {
+                return k;
+            } else {
+                (p, k) = (cdr(p), _plus(k, int_lit(1)));
+                continue;
+            }
+        }
+    }
+
+    pub fn list_tail_of(mut p: Addr, mut k: Int) -> Addr {
+        loop {
+            if _eq(k, int_lit(0)) {
+                return p;
+            } else {
+                (p, k) = (cdr(p), _minus(k, int_lit(1)));
+                continue;
+            }
+        }
+    }
+
+    pub fn own_item_p(mut s: kayak_rt::data::DataAt<'static, Syn>, mut p: Addr) -> bool {
+        loop {
+            let (items, k) = ({
+                let tagcase_ = s;
+                if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+                    let (xs, d, a, b, y,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+                    xs
+                } else {
+                    let y = tagcase_;
+                    nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+                }
+            }, cdrs_of(p, int_lit(0)));
+            if (_eq(k, int_lit(0)) || null_p(list_tail_of(p, k)) || _gt_eq(k, len(items))) {
+                return false;
+            } else {
+                let next = nth(items, k);
+                let rest = list_tail_of(p, _plus(k, int_lit(1)));
+                let j = cdrs_of(rest, int_lit(0));
+                let h0 = head_name_of(next);
+                let h = if (_gt(string_length(h0), int_lit(6)) && string_eq_p(substring(h0, int_lit(0), int_lit(6)), str_lit!("#%fx::"))) {
+                    substring(h0, int_lit(6), string_length(h0))
+                } else {
+                    h0
+                };
+                if string_eq_p(h, str_lit!("hide")) {
+                    (s, p) = (next, rest);
+                    continue;
+                } else if (string_eq_p(h, str_lit!("define")) || string_eq_p(h, str_lit!("define*"))) {
+                    return (_eq(j, int_lit(1)) && _eq(mx_hygiene_addr_len(rest, int_lit(0)), int_lit(2)));
+                } else if string_eq_p(h, str_lit!("define-rec")) {
+                    return (_gt_eq(j, int_lit(1)) && _eq(mx_hygiene_addr_len(rest, int_lit(0)), _plus(j, int_lit(2))) && car(list_tail_of(rest, _plus(j, int_lit(1)))));
+                } else {
+                    return true;
+                }
+            }
+        }
+    }
+
+    pub fn meant_from<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut n: Symbol, mut d: bool, mut mx_env_indexed_env: kayak_rt::data::DataAt<'static, MxEnvIndexedEnv>, mut mp: Addr, mut m: kayak_rt::data::DataAt<'static, Syn>, mut from: Int) -> Int {
+        loop {
+            let l = env_lookup(mxp, maker_st, mx_env_indexed_env, n, d, from, kayak_rt::closure1((mxp, maker_st,), |(mxp, maker_st,), a0| mx_nodes_binder_name(mxp, maker_st, a0)));
+            match l.0 {
+                case_ if kayak_rt::_eq(case_, int_lit(0)) => {
+                    let p = reverse(node_path(mxp, maker_st, l.1));
+                    if (not(addr_prefix_p(mp, p)) || own_item_p(m, list_tail_of(p, mx_hygiene_addr_len(mp, int_lit(0))))) {
+                        return l.1;
+                    } else {
+                        from = l.2;
+                        continue;
+                    }
+                }
+                case_ if kayak_rt::_eq(case_, int_lit(1)) => {
+                    from = l.2;
+                    continue;
+                }
+                _ => {
+                    return int_lit(-1);
+                }
+            }
+        }
+    }
+
+    pub fn module_addr(s: kayak_rt::data::DataAt<'static, Syn>, a: Int, b: Int, rev: Addr) -> List<Product_11_12<Addr, kayak_rt::data::DataAt<'static, Syn>>> {
+        let tagcase_ = s;
+        if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+            let (items, d, a2, b2, y,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+            if (_eq(a2, a) && _eq(b2, b) && string_eq_p(head_name_of(s), str_lit!("module"))) {
+                kayak_rt::heap_cons(Product_11_12(reverse(rev), s), kayak_rt::nil())
+            } else {
+                module_addr_each(items, a, b, rev)
+            }
+        } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
+            let (items, t, d, a2, b2, y,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
+            module_addr_each(items, a, b, rev)
+        } else {
+            let y = tagcase_;
+            nil::<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>()
+        }
+    }
+
+    pub fn module_addr_each(mut xs: SynsA, mut a: Int, mut b: Int, mut rev: Addr) -> List<Product_11_12<Addr, kayak_rt::data::DataAt<'static, Syn>>> {
+        loop {
+            if null_p(xs) {
+                return nil::<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>();
+            } else {
+                let r = module_addr(car(xs), a, b, kayak_rt::heap_cons(true, rev));
+                if null_p(r) {
+                    (xs, rev) = (cdr(xs), kayak_rt::heap_cons(false, rev));
+                    continue;
+                } else {
+                    return r;
+                }
+            }
+        }
+    }
+
+    pub fn ints_but(k: Int, ks: MxHygieneInts) -> MxHygieneInts {
+        if null_p(ks) {
+            nil::<Int>()
+        } else if _eq(k, car(ks)) {
+            cdr(ks)
+        } else {
+            kayak_rt::heap_cons(car(ks), ints_but(k, cdr(ks)))
+        }
+    }
+
+    pub fn captors_from<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut n: Symbol, mut d: bool, mut mx_env_indexed_env: kayak_rt::data::DataAt<'static, MxEnvIndexedEnv>, mut from: Int, mut keep: Int, mut out: MxHygieneInts) -> MxHygieneInts {
+        loop {
+            let l = env_lookup(mxp, maker_st, mx_env_indexed_env, n, d, from, kayak_rt::closure1((mxp, maker_st,), |(mxp, maker_st,), a0| mx_nodes_binder_name(mxp, maker_st, a0)));
+            match l.0 {
+                case_ if kayak_rt::_eq(case_, int_lit(0)) => {
+                    if _eq(l.1, keep) {
+                        return cons(keep, out);
+                    } else {
+                        (from, out) = (l.2, cons(l.1, out));
+                        continue;
+                    }
+                }
+                case_ if kayak_rt::_eq(case_, int_lit(1)) => {
+                    let m = node_syn(mxp, maker_st, l.1);
+                    if (not(d) && known_at_p(mxp, maker_st, m) && not(gives_at_p(mxp, maker_st, m, n))) {
+                        from = l.2;
+                        continue;
+                    } else {
+                        return cons(int_lit(-2), out);
+                    }
+                }
+                _ => {
+                    return out;
+                }
+            }
+        }
+    }
+
+    pub fn captors_but<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, n: Symbol, d: bool, h: DefEnv, mx_env_indexed_env: kayak_rt::data::DataAt<'static, MxEnvIndexedEnv>, top: MxHygieneInts, x: kayak_rt::data::DataAt<'static, Syn>) -> MxHygieneInts {
+        let ms = if _eq(h.0, int_lit(5)) {
+            let o = h.7.3;
+            module_addr(x, o.0, o.1, nil::<bool>())
+        } else {
+            nil::<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>()
+        };
+        if null_p(ms) {
+            captors_from(mxp, maker_st, n, d, mx_env_indexed_env, int_lit(0), int_lit(-1), nil::<Int>())
+        } else {
+            let k = meant_from(mxp, maker_st, n, d, mx_env_indexed_env, car(ms).0, car(ms).1, int_lit(0));
+            ints_but(k, captors_from(mxp, maker_st, n, d, mx_env_indexed_env, int_lit(0), k, nil::<Int>()))
+        }
+    }
+
+    pub fn module_item_named_p(mut s: kayak_rt::data::DataAt<'static, Syn>, mut p: Addr) -> bool {
+        loop {
+            let (items, k) = ({
+                let tagcase_ = s;
+                if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+                    let (xs, d, a, b, y,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+                    xs
+                } else {
+                    let y = tagcase_;
+                    nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+                }
+            }, cdrs_of(p, int_lit(0)));
+            if (null_p(items) || null_p(list_tail_of(p, k)) || _gt_eq(k, len(items))) {
+                return false;
+            } else if (_eq(k, int_lit(0)) || not((string_eq_p(head_name_of(s), str_lit!("module")) || string_eq_p(head_name_of(s), str_lit!("hide"))))) {
+                (s, p) = (nth(items, k), list_tail_of(p, _plus(k, int_lit(1))));
+                continue;
+            } else {
+                return item_named_p(nth(items, k), list_tail_of(p, _plus(k, int_lit(1))));
+            }
+        }
+    }
+
+    pub fn item_named_p(s: kayak_rt::data::DataAt<'static, Syn>, p: Addr) -> bool {
+        let h = head_name_of(s);
+        let items = {
+            let tagcase_ = s;
+            if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+                let (xs, d, a, b, y,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+                xs
+            } else {
+                let y = tagcase_;
+                nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+            }
+        };
+        let j = cdrs_of(p, int_lit(0));
+        if string_eq_p(h, str_lit!("hide")) {
+            module_item_named_p(s, p)
+        } else if ((string_eq_p(h, str_lit!("define")) || string_eq_p(h, str_lit!("define*"))) && _gt_eq(j, int_lit(2)) && not(null_p(list_tail_of(p, j))) && _lt(j, len(items))) {
+            module_item_named_p(nth(items, j), list_tail_of(p, _plus(j, int_lit(1))))
+        } else {
+            true
+        }
+    }
+
+    pub fn captor_noted<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, c: Int, top: MxHygieneInts, base: Str, inst: bool, s: kayak_rt::data::DataAt<'static, Syn>, x: kayak_rt::data::DataAt<'static, Syn>, cs: MxHygieneInts) -> Result<MxHygieneInts, Unwind> {
+        if _eq(c, int_lit(-1)) {
+            Ok(cs)
+        } else if (_gt_eq(c, int_lit(0)) && not(mx_hygiene_int_in_p(c, top)) && module_item_named_p(x, reverse(node_path(mxp, maker_st, c)))) {
+            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), base, str_lit!("`, which an expansion here names as its "), str_lit!("macro has it, is an item of a `module` around the "), str_lit!("use, whose name is what the module gives, which "), str_lit!("renaming would change: not yet")]), s)? {};
+            Ok(cs)
+        } else if _eq(c, int_lit(-2)) {
+            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), base, if inst {
+                str_lit!("`, the instance an imported macro names, ")
+            } else {
+                str_lit!("`, which a macro of this file names, ")
+            }, str_lit!("where a `with` or `include` around its use may "), str_lit!("give it: not yet")]), s)? {};
+            Ok(cs)
+        } else if (mx_hygiene_int_in_p(c, top) || mx_hygiene_int_in_p(c, cs)) {
+            Ok(cs)
+        } else {
+            Ok(cons(c, cs))
+        }
+    }
+
+    pub fn captors_noted<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, mut cs: MxHygieneInts, mut top: MxHygieneInts, mut base: Str, mut inst: bool, mut s: kayak_rt::data::DataAt<'static, Syn>, mut x: kayak_rt::data::DataAt<'static, Syn>, mut out: MxHygieneInts) -> Result<MxHygieneInts, Unwind> {
+        loop {
+            if null_p(cs) {
+                return Ok(out);
+            } else {
+                (cs, out) = (cdr(cs), captor_noted(mxp, maker_st, mx_fail, car(cs), top, base, inst, s, x, out)?);
+                continue;
+            }
+        }
+    }
+
+    #[inline]
+    pub fn inst_captors<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, h: DefEnv, mx_env_indexed_env: kayak_rt::data::DataAt<'static, MxEnvIndexedEnv>) -> MxHygieneInts {
+        captors_from(mxp, maker_st, module_root(h.1), false, mx_env_indexed_env, int_lit(0), int_lit(-1), nil::<Int>())
+    }
+
+    pub fn instance_named_p(base: Str, free: Int, h: DefEnv) -> bool {
+        (_eq(h.0, int_lit(3)) && ((_eq(free, int_lit(0)) && mx_syntax_name_in_p(string_to_symbol(base), h.2)) || (_eq(free, int_lit(0)) && mx_syntax_name_in_p(string_to_symbol(base), h.5)) || (_eq(free, int_lit(1)) && string_eq_p(base, symbol_to_string(h.1)))))
+    }
+
+    pub fn desc_framed_by(base: Str, h: DefEnv) -> MxParserTypesNames {
+        if (not(mx_syntax_name_in_p(string_to_symbol(base), h.7.6)) && mx_syntax_name_in_p(string_to_symbol(base), h.7.7)) {
+            kayak_rt::heap_cons(h.7.4, kayak_rt::nil())
+        } else {
+            nil::<Symbol>()
+        }
+    }
+
+    #[inline]
+    pub fn framed_by(base: Str, h: DefEnv) -> MxParserTypesNames {
+        if mx_syntax_name_in_p(string_to_symbol(base), h.7.5) {
+            kayak_rt::heap_cons(h.7.4, kayak_rt::nil())
+        } else {
+            nil::<Symbol>()
+        }
+    }
+
+    pub fn mx_hygiene_path_from(mut m: kayak_rt::data::DataAt<'static, Syn>, mut ns: MxParserTypesNames, mut a: Int, mut b: Int) -> kayak_rt::data::DataAt<'static, Syn> {
+        loop {
+            if null_p(ns) {
+                return m;
+            } else {
+                (m, ns) = (mk_list(kayak_rt::heap_cons(mk_symbol(str_lit!("with"), a, b), kayak_rt::heap_cons(m, kayak_rt::heap_cons(mk_symbol(symbol_to_string(car(ns)), a, b), kayak_rt::nil()))), a, b), cdr(ns));
+                continue;
+            }
+        }
+    }
+
+    #[inline]
+    pub fn opened_path(ns: MxParserTypesNames, a: Int, b: Int) -> kayak_rt::data::DataAt<'static, Syn> {
+        mx_hygiene_path_from(module_named(symbol_to_string(car(ns)), a, b), cdr(ns), a, b)
+    }
+
+    pub fn alias_written<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, base: Str, d: bool, free: Int, h: DefEnv, s: kayak_rt::data::DataAt<'static, Syn>) -> Result<kayak_rt::data::DataAt<'static, Syn>, Unwind> {
+        let ab = syn_span(s);
+        let a = ab.0;
+        let b = ab.1;
+        let alias_x = syn_expansion(s);
+        let with_of = kayak_rt::closure1s((base, a, b, alias_x,), |(base, a, b, alias_x,), m: Str| {
+            list_at(a, b, alias_x, kayak_rt::cons(mk_symbol(str_lit!("with"), a, b), kayak_rt::cons(module_named(m, a, b), kayak_rt::cons(mk_symbol(base, a, b), kayak_rt::nil()))), nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
+        });
+        match h.0 {
+            case_ if kayak_rt::_eq(case_, int_lit(0)) => {
+                if (_eq(free, int_lit(0)) || (_eq(free, int_lit(3)) && not(d))) {
+                    Ok(with_of.call(str_lit!("#%toplevel")))
+                } else if _eq(free, int_lit(2)) {
+                    Ok(mk_symbol(base, a, b))
+                } else {
+                    Ok(atom(kayak_rt::value::ToValue::to_value(string_to_symbol(string_append(str_lit!("#%toplevel:"), base))), a, b, alias_x))
+                }
+            }
+            case_ if kayak_rt::_eq(case_, int_lit(2)) || kayak_rt::_eq(case_, int_lit(5)) => {
+                Ok(mk_symbol(base, a, b))
+            }
+            case_ if kayak_rt::_eq(case_, int_lit(4)) => {
+                let x = string_to_symbol(base);
+                let m = symbol_to_string(h.1);
+                let more = h.7;
+                let dm = desc_member_p(base, free, d, h);
+                let vm = member_named_p(base, free, d, h);
+                let fr = if dm {
+                    desc_framed_by(base, h)
+                } else {
+                    framed_by(base, h)
+                };
+                let made = kayak_rt::closure1s((base, a, b, dm, fr,), |(base, a, b, dm, fr,), p: kayak_rt::data::DataAt<'static, Syn>| {
+                    mk_list(kayak_rt::cons(mk_symbol(if dm {
+                        str_lit!("select")
+                    } else {
+                        str_lit!("with")
+                    }, a, b), kayak_rt::cons(p, kayak_rt::cons(mk_symbol(if (dm && not(null_p(fr))) {
+                        string_append(str_lit!("%ft:"), base)
+                    } else {
+                        base
+                    }, a, b), kayak_rt::nil()))), a, b)
+                });
+                let refused = kayak_rt::closure1((mxp, maker_st, mx_fail, base, s,), |(mxp, maker_st, mx_fail, base, s,), why: Str| {
+                    match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), base, str_lit!("`, which a macro of a "), str_lit!("`module` names, "), why]), s)? {};
+                    Ok(s)
+                });
+                if ((vm || dm) && opened_p(h)) {
+                    Ok(made.call(if null_p(opened_names(h)) {
+                        mx_hygiene_path_from(module_named(str_lit!("#%opened"), a, b), fr, a, b)
+                    } else {
+                        opened_path(append(opened_names(h), fr), a, b)
+                    }))
+                } else if (vm || dm) {
+                    if symbol_eq_p(h.1, kayak_rt::sym_lit!("-")) {
+                        Ok(refused.call(str_lit!("where its use came by no module opened: not yet"))?)
+                    } else {
+                        Ok(made.call(mx_hygiene_path_from(module_named(m, a, b), fr, a, b)))
+                    }
+                } else if _eq(free, int_lit(2)) {
+                    Ok(mk_symbol(base, a, b))
+                } else if (not(d) && mx_syntax_name_in_p(x, h.5)) {
+                    match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), base, str_lit!("`, which a macro of a `module` "), str_lit!("names, is hidden in that module: not "), str_lit!("where the macro is used outside it")]), s)? {};
+                    Ok(s)
+                } else if (d && mx_syntax_name_in_p(x, h.6)) {
+                    match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), base, str_lit!("`, a description of a `module`'s,"), str_lit!(" which a macro of it names: not yet where "), str_lit!("the macro is used outside it")]), s)? {};
+                    Ok(s)
+                } else if mx_syntax_name_in_p(x, if d {
+                    more.1
+                } else {
+                    more.0
+                }) {
+                    Ok(refused.call(string_append(str_lit!("is bound around the module: not yet where the macro "), str_lit!("is used outside it")))?)
+                } else if more.2 {
+                    Ok(refused.call(string_append(str_lit!("where a `with` or `include` around the module may "), str_lit!("give it: not yet where the macro is used outside it")))?)
+                } else if (_eq(free, int_lit(0)) || (_eq(free, int_lit(3)) && not(d))) {
+                    Ok(with_of.call(str_lit!("#%toplevel")))
+                } else {
+                    Ok(atom(kayak_rt::value::ToValue::to_value(string_to_symbol(string_append(str_lit!("#%toplevel:"), base))), a, b, alias_x))
+                }
+            }
+            _ => {
+                if (_eq(free, int_lit(0)) && mx_syntax_name_in_p(string_to_symbol(base), h.2)) {
+                    Ok(with_of.call(symbol_to_string(h.1)))
+                } else if (_eq(free, int_lit(0)) && mx_syntax_name_in_p(string_to_symbol(base), h.5)) {
+                    Ok(mk_list(kayak_rt::cons(mk_symbol(str_lit!("with"), a, b), kayak_rt::cons(mk_list(kayak_rt::cons(mk_symbol(str_lit!("with"), a, b), kayak_rt::cons(module_named(symbol_to_string(h.1), a, b), kayak_rt::cons(mk_symbol(symbol_to_string(h.4), a, b), kayak_rt::nil()))), a, b), kayak_rt::cons(mk_symbol(base, a, b), kayak_rt::nil()))), a, b))
+                } else if instance_named_p(base, free, h) {
+                    Ok(module_named(base, a, b))
+                } else if _eq(free, int_lit(0)) {
+                    Ok(with_of.call(str_lit!("#%fx")))
+                } else if _eq(free, int_lit(2)) {
+                    Ok(mk_symbol(base, a, b))
+                } else {
+                    match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), base, str_lit!("`: a file's macro's description "), str_lit!("named apart from its module, not yet")]), s)? {};
+                    Ok(s)
+                }
+            }
+        }
+    }
+
+    pub fn def_env_of(mut k: Str, mut hs: MxNodesDefEnvs) -> DefEnv {
+        loop {
+            if null_p(hs) {
+                return def_env_top();
+            } else if string_eq_p(k, car(hs).0) {
+                return car(hs).1;
+            } else {
+                hs = cdr(hs);
+                continue;
+            }
+        }
+    }
+
+    pub fn alias_made(x: Str) -> Str {
+        let c = if (_gt(string_length(x), int_lit(2)) && string_eq_p(substring(x, int_lit(0), int_lit(2)), str_lit!("%~"))) {
+            mx_hygiene_digits_end(x, int_lit(2))
+        } else {
+            int_lit(-1)
+        };
+        if (_gt(c, int_lit(2)) && _lt(c, string_length(x)) && char_eq_p(string_ref(x, c), ':')) {
+            substring(x, int_lit(2), c)
+        } else {
+            str_lit!("")
+        }
+    }
+
+    pub fn bound_from_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut n: Symbol, mut d: bool, mut mx_env_indexed_env: kayak_rt::data::DataAt<'static, MxEnvIndexedEnv>, mut from: Int) -> bool {
+        loop {
+            let l = env_lookup(mxp, maker_st, mx_env_indexed_env, n, d, from, kayak_rt::closure1((mxp, maker_st,), |(mxp, maker_st,), a0| mx_nodes_binder_name(mxp, maker_st, a0)));
+            match l.0 {
+                case_ if kayak_rt::_eq(case_, int_lit(0)) => {
+                    return true;
+                }
+                case_ if kayak_rt::_eq(case_, int_lit(1)) => {
+                    from = l.2;
+                    continue;
+                }
+                _ => {
+                    return false;
+                }
+            }
+        }
+    }
+
+    #[inline]
+    pub fn mx_hygiene_bound_in_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, n: Symbol, d: bool, mx_env_indexed_env: kayak_rt::data::DataAt<'static, MxEnvIndexedEnv>) -> bool {
+        bound_from_p(mxp, maker_st, n, d, mx_env_indexed_env, int_lit(0))
+    }
+
+    pub fn alias_defined_in_p(mut n: Symbol, mut d: bool, mut xs: List<Product_11_12<Symbol, bool>>) -> bool {
+        loop {
+            if not(null_p(xs)) {
+                if (symbol_eq_p(n, car(xs).0) && mx_eq_p(d, car(xs).1)) {
+                    return true;
+                } else {
+                    xs = cdr(xs);
+                    continue;
+                }
+            } else {
+                return false;
+            }
+        }
+    }
+
+    #[inline]
+    pub fn alias_defined_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, n: Symbol, d: bool) -> bool {
+        alias_defined_in_p(n, d, get(maker_st.aliases_defined.get()))
+    }
+
+    pub fn aliases_written<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, mut fs: MxNodesFound, mut hs: MxNodesDefEnvs, mut top: MxHygieneInts, mut x: kayak_rt::data::DataAt<'static, Syn>, mut out: MxHygieneWrittenOf) -> Result<MxHygieneWrittenOf, Unwind> {
+        loop {
+            if null_p(fs) {
+                return Ok(out);
+            } else {
+                (fs, out) = (cdr(fs), {
+                    let (at, mx_env_indexed_env) = (car(fs).0, car(fs).1);
+                    let tagcase_ = node_kids(mxp, maker_st, at);
+                    if made__load__0__expander_kc::MxNodesKids::__is_KRef(tagcase_) {
+                        let (n, d, free,) = made__load__0__expander_kc::MxNodesKids::__KRef(tagcase_);
+                        let base = mx_hygiene_alias_base(symbol_to_string(n));
+                        let h = def_env_of(alias_made(symbol_to_string(n)), hs);
+                        let within = (_eq(h.0, int_lit(2)) || _eq(h.0, int_lit(5)));
+                        let inst = (instance_named_p(base, free, h) || member_named_p(base, free, d, h) || desc_member_p(base, free, d, h));
+                        if (string_eq_p(base, str_lit!("")) || mx_hygiene_bound_in_p(mxp, maker_st, n, d, mx_env_indexed_env) || (not(within) && alias_defined_p(mxp, maker_st, n, d))) {
+                            out
+                        } else {
+                            let mx_hygiene_parts = cons(Product_11_12(node_path(mxp, maker_st, at), alias_written(mxp, maker_st, mx_fail, base, d, free, h, node_syn(mxp, maker_st, at))?), out.0);
+                            if within {
+                                let cs = captors_but(mxp, maker_st, string_to_symbol(base), d, h, mx_env_indexed_env, top, x);
+                                Product_11_12(mx_hygiene_parts, captors_noted(mxp, maker_st, mx_fail, cs, top, base, false, node_syn(mxp, maker_st, at), x, out.1)?)
+                            } else if (inst && opened_p(h) && null_p(opened_names(h))) {
+                                let o = h.7.3;
+                                let r#in = opened_reached_p(mxp, maker_st, mx_fail, env_levels(mx_env_indexed_env), o.0, o.1, x, base, node_syn(mxp, maker_st, at))?;
+                                opened_checked(mxp, maker_st, mx_fail, if r#in {
+                                    nil::<Int>()
+                                } else {
+                                    kayak_rt::cons(int_lit(-3), kayak_rt::nil())
+                                }, str_lit!(""), base, node_syn(mxp, maker_st, at))?;
+                                Product_11_12(mx_hygiene_parts, out.1)
+                            } else if (inst && opened_p(h)) {
+                                let root = symbol_to_string(module_root(car(opened_names(h))));
+                                Product_11_12(mx_hygiene_parts, captors_noted(mxp, maker_st, mx_fail, opened_checked(mxp, maker_st, mx_fail, opened_captors(mxp, maker_st, h, mx_env_indexed_env), root, base, node_syn(mxp, maker_st, at))?, top, root, true, node_syn(mxp, maker_st, at), x, out.1)?)
+                            } else if inst {
+                                Product_11_12(mx_hygiene_parts, captors_noted(mxp, maker_st, mx_fail, inst_captors(mxp, maker_st, h, mx_env_indexed_env), top, symbol_to_string(h.1), true, x, x, out.1)?)
+                            } else {
+                                Product_11_12(mx_hygiene_parts, out.1)
+                            }
+                        }
+                    } else {
+                        let y = tagcase_;
+                        out
+                    }
+                });
+                continue;
+            }
+        }
+    }
+
+    pub fn mx_hygiene_atms_binders(r#as: Atms) -> MxHygieneInts {
+        if null_p(r#as) {
+            nil::<Int>()
+        } else {
+            append({
+                let tagcase_ = car(r#as);
+                if made__load__0__expander_kc::Atm::__is_AtmLit(tagcase_) {
+                    let (b, d,) = made__load__0__expander_kc::Atm::__AtmLit(tagcase_);
+                    kayak_rt::heap_cons(b, kayak_rt::nil())
+                } else {
+                    let y = tagcase_;
+                    nil::<Int>()
+                }
+            }, mx_hygiene_atms_binders(cdr(r#as)))
+        }
+    }
+
+    pub fn mx_hygiene_levels_binders(ls: MxEnvTypesLevels) -> MxHygieneInts {
+        if null_p(ls) {
+            nil::<Int>()
+        } else {
+            append({
+                let tagcase_ = car(ls);
+                if made__load__0__expander_kc::MxEnvTypesLevel::__is_LvRib(tagcase_) {
+                    let (r#as,) = made__load__0__expander_kc::MxEnvTypesLevel::__LvRib(tagcase_);
+                    mx_hygiene_atms_binders(r#as)
+                } else {
+                    let y = tagcase_;
+                    nil::<Int>()
+                }
+            }, mx_hygiene_levels_binders(cdr(ls)))
+        }
+    }
+
+    pub fn root_binders<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, root: Int, x: kayak_rt::data::DataAt<'static, Syn>) -> Result<MxHygieneInts, Unwind> {
+        let tagcase_ = node_kids(mxp, maker_st, root);
+        if made__load__0__expander_kc::MxNodesKids::__is_KForm(tagcase_) {
+            let (f,) = made__load__0__expander_kc::MxNodesKids::__KForm(tagcase_);
+            let ex = node_export(mxp, maker_st, f);
+            if null_p(ex) {
+                Ok(nil::<Int>())
+            } else {
+                Ok(mx_hygiene_levels_binders(mx_shaper_exported(mxp, maker_st, mx_fail, ex, x)?))
+            }
+        } else {
+            let y = tagcase_;
+            Ok(nil::<Int>())
+        }
+    }
+
+    pub fn captors_named<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut cs: MxHygieneInts, mut out: Captors, mut tag: kayak_rt::Proc0<'mxp, Result<Str, Unwind>>) -> Result<Captors, Unwind> {
+        loop {
+            if null_p(cs) {
+                return Ok(out);
+            } else {
+                let tagcase_ = node_kids(mxp, maker_st, car(cs));
+                if made__load__0__expander_kc::MxNodesKids::__is_KBinder(tagcase_) {
+                    let (n, e,) = made__load__0__expander_kc::MxNodesKids::__KBinder(tagcase_);
+                    (cs, out) = (cdr(cs), cons(Product_11_12(car(cs), string_to_symbol(kayak_rt::strings_appended(&[str_lit!("%"), symbol_to_string(n), str_lit!("~"), tag.call()?]))), out));
+                    continue;
+                } else {
+                    let y = tagcase_;
+                    cs = cdr(cs);
+                    continue;
+                }
+            }
+        }
+    }
+
+    #[inline]
+    pub fn renamed_at(n: Symbol, s: kayak_rt::data::DataAt<'static, Syn>) -> kayak_rt::data::DataAt<'static, Syn> {
+        let ab = syn_span(s);
+        mk_symbol(symbol_to_string(n), ab.0, ab.1)
+    }
+
+    pub fn binders_renamed<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut fresh: Captors, mut out: MxHygieneParts) -> MxHygieneParts {
+        loop {
+            if null_p(fresh) {
+                return out;
+            } else {
+                (fresh, out) = (cdr(fresh), cons(Product_11_12(node_path(mxp, maker_st, car(fresh).0), renamed_at(car(fresh).1, node_syn(mxp, maker_st, car(fresh).0))), out));
+                continue;
+            }
+        }
+    }
+
+    pub fn captor_from<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut n: Symbol, mut d: bool, mut mx_env_indexed_env: kayak_rt::data::DataAt<'static, MxEnvIndexedEnv>, mut from: Int) -> Int {
+        loop {
+            let l = env_lookup(mxp, maker_st, mx_env_indexed_env, n, d, from, kayak_rt::closure1((mxp, maker_st,), |(mxp, maker_st,), a0| mx_nodes_binder_name(mxp, maker_st, a0)));
+            match l.0 {
+                case_ if kayak_rt::_eq(case_, int_lit(0)) => {
+                    return l.1;
+                }
+                case_ if kayak_rt::_eq(case_, int_lit(1)) => {
+                    let m = node_syn(mxp, maker_st, l.1);
+                    if (not(d) && known_at_p(mxp, maker_st, m) && not(gives_at_p(mxp, maker_st, m, n))) {
+                        from = l.2;
+                        continue;
+                    } else {
+                        return int_lit(-2);
+                    }
+                }
+                _ => {
+                    return int_lit(-1);
+                }
+            }
+        }
+    }
+
+    #[inline]
+    pub fn captor_of<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, n: Symbol, d: bool, mx_env_indexed_env: kayak_rt::data::DataAt<'static, MxEnvIndexedEnv>) -> Int {
+        captor_from(mxp, maker_st, n, d, mx_env_indexed_env, int_lit(0))
+    }
+
+    pub fn captor_name(mut b: Int, mut fresh: Captors) -> List<Symbol> {
+        loop {
+            if null_p(fresh) {
+                return nil::<Symbol>();
+            } else if _eq(b, car(fresh).0) {
+                return kayak_rt::heap_cons(car(fresh).1, kayak_rt::nil());
+            } else {
+                fresh = cdr(fresh);
+                continue;
+            }
+        }
+    }
+
+    pub fn captors_renamed<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut fs: MxNodesFound, mut fresh: Captors, mut out: MxHygieneParts) -> MxHygieneParts {
+        loop {
+            if (null_p(fs) || null_p(fresh)) {
+                return out;
+            } else {
+                (fs, out) = (cdr(fs), {
+                    let at = car(fs).0;
+                    let tagcase_ = node_kids(mxp, maker_st, at);
+                    if made__load__0__expander_kc::MxNodesKids::__is_KRef(tagcase_) {
+                        let (n, d, free,) = made__load__0__expander_kc::MxNodesKids::__KRef(tagcase_);
+                        let f = if string_eq_p(mx_hygiene_alias_base(symbol_to_string(n)), str_lit!("")) {
+                            captor_name(captor_of(mxp, maker_st, n, d, car(fs).1), fresh)
+                        } else {
+                            nil::<Symbol>()
+                        };
+                        if null_p(f) {
+                            out
+                        } else {
+                            cons(Product_11_12(node_path(mxp, maker_st, at), renamed_at(car(f), node_syn(mxp, maker_st, at))), out)
+                        }
+                    } else {
+                        let y = tagcase_;
+                        out
+                    }
+                });
+                continue;
+            }
+        }
+    }
+
+    pub fn atms_aliases_noted<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut r#as: Atms) -> () {
+        loop {
+            if null_p(r#as) {
+                return ();
+            } else {
+                {
+                    let tagcase_ = car(r#as);
+                    if made__load__0__expander_kc::Atm::__is_AtmLit(tagcase_) {
+                        let (b, d,) = made__load__0__expander_kc::Atm::__AtmLit(tagcase_);
+                        let tagcase_ = node_kids(mxp, maker_st, b);
+                        if made__load__0__expander_kc::MxNodesKids::__is_KBinder(tagcase_) {
+                            let (n, e,) = made__load__0__expander_kc::MxNodesKids::__KBinder(tagcase_);
+                            if string_eq_p(mx_hygiene_alias_base(symbol_to_string(n)), str_lit!("")) {
+                                ()
+                            } else {
+                                set(maker_st.aliases_defined.get(), cons(Product_11_12(n, d), get(maker_st.aliases_defined.get())))
+                            }
+                        } else {
+                            let y = tagcase_;
+                            ()
+                        }
+                    } else {
+                        let y = tagcase_;
+                        ()
+                    }
+                };
+                r#as = cdr(r#as);
+                continue;
+            }
+        }
+    }
+
+    pub fn mx_hygiene_aliases_noted<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut ls: MxEnvTypesLevels) -> () {
+        loop {
+            if null_p(ls) {
+                return ();
+            } else {
+                {
+                    let tagcase_ = car(ls);
+                    if made__load__0__expander_kc::MxEnvTypesLevel::__is_LvRib(tagcase_) {
+                        let (r#as,) = made__load__0__expander_kc::MxEnvTypesLevel::__LvRib(tagcase_);
+                        atms_aliases_noted(mxp, maker_st, r#as)
+                    } else {
+                        let y = tagcase_;
+                        ()
+                    }
+                };
+                ls = cdr(ls);
+                continue;
+            }
+        }
+    }
+
+    pub fn aliases_defined_in<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, root: Int, x: kayak_rt::data::DataAt<'static, Syn>) -> Result<(), Unwind> {
+        let tagcase_ = node_kids(mxp, maker_st, root);
+        if made__load__0__expander_kc::MxNodesKids::__is_KForm(tagcase_) {
+            let (f,) = made__load__0__expander_kc::MxNodesKids::__KForm(tagcase_);
+            let ex = node_export(mxp, maker_st, f);
+            if null_p(ex) {
+                Ok(())
+            } else {
+                Ok(mx_hygiene_aliases_noted(mxp, maker_st, mx_shaper_exported(mxp, maker_st, mx_fail, ex, x)?))
+            }
+        } else {
+            let y = tagcase_;
+            Ok(())
+        }
+    }
+
+    pub fn parts_from_top(ws: MxHygieneParts) -> MxHygieneParts {
+        if null_p(ws) {
+            nil::<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>()
+        } else {
+            kayak_rt::heap_cons(Product_11_12(the::<Addr>(reverse(car(ws).0)), car(ws).1), parts_from_top(cdr(ws)))
+        }
+    }
+
+    pub fn part_step(mut ws: MxHygieneParts, mut step: bool) -> MxHygieneParts {
+        loop {
+            if null_p(ws) {
+                return nil::<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>();
+            } else if {
+                let p = car(ws).0;
+                (not(null_p(p)) && mx_eq_p(car(p), step))
+            } {
+                return kayak_rt::heap_cons(Product_11_12(cdr(car(ws).0), car(ws).1), part_step(cdr(ws), step));
+            } else {
+                ws = cdr(ws);
+                continue;
+            }
+        }
+    }
+
+    pub fn parts_past(mut ws: MxHygieneParts, mut k: Int) -> MxHygieneParts {
+        loop {
+            if _eq(k, int_lit(0)) {
+                return ws;
+            } else {
+                (ws, k) = (part_step(ws, false), _minus(k, int_lit(1)));
+                continue;
+            }
+        }
+    }
+
+    pub fn mx_hygiene_part_at(mut p: Addr, mut ws: MxHygieneParts) -> List<kayak_rt::data::DataAt<'static, Syn>> {
+        loop {
+            if null_p(ws) {
+                return nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>();
+            } else if mx_walk_addr_eq_p(p, car(ws).0) {
+                return kayak_rt::heap_cons(car(ws).1, kayak_rt::nil());
+            } else {
+                ws = cdr(ws);
+                continue;
+            }
+        }
+    }
+
+    pub fn parts_under(s: kayak_rt::data::DataAt<'static, Syn>, ws: MxHygieneParts) -> kayak_rt::data::DataAt<'static, Syn> {
+        let w = mx_hygiene_part_at(nil::<bool>(), ws);
+        if not(null_p(w)) {
+            car(w)
+        } else if null_p(ws) {
+            s
+        } else {
+            let tagcase_ = s;
+            if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+                let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+                let xs = parts_items(items, ws);
+                mx_eager_reader_types_lst(xs, kayak_rt::value::list(syn_datums(xs)), a, b, x)
+            } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
+                let (items, t, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
+                let xs = parts_items(items, ws);
+                dotted(xs, parts_under(t, parts_past(ws, len(items))), kayak_rt::value::list(syn_datums(xs)), a, b, x)
+            } else {
+                let y = tagcase_;
+                s
+            }
+        }
+    }
+
+    pub fn parts_items(xs: SynsA, ws: MxHygieneParts) -> SynsA {
+        if null_p(xs) {
+            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+        } else {
+            kayak_rt::heap_cons(parts_under(car(xs), part_step(ws, true)), parts_items(cdr(xs), part_step(ws, false)))
+        }
+    }
+
+    #[inline]
+    pub fn with_parts(s: kayak_rt::data::DataAt<'static, Syn>, path: Addr, ws: List<Product_11_12<Addr, kayak_rt::data::DataAt<'static, Syn>>>) -> kayak_rt::data::DataAt<'static, Syn> {
+        parts_under(s, parts_from_top(ws))
+    }
+
+    pub fn aliases_resolved<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, x: kayak_rt::data::DataAt<'static, Syn>, hs: MxNodesDefEnvs, tag: kayak_rt::Proc0<'mxp, Result<Str, Unwind>>) -> Result<kayak_rt::data::DataAt<'static, Syn>, Unwind> {
+        if not(alias_in_p(mxp, maker_st, x)?) {
+            Ok(x)
+        } else {
+            let w = mx_walk_walked(mxp, maker_st, mx_fail, x, true)?;
+            let root = w.0;
+            let mx_nodes_found = w.1;
+            let made = aliases_written(mxp, maker_st, mx_fail, mx_nodes_found, hs, root_binders(mxp, maker_st, mx_fail, root, x)?, x, Product_11_12(the::<MxHygieneParts>(nil::<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>()), the::<MxHygieneInts>(nil::<Int>())))?;
+            let fresh = captors_named(mxp, maker_st, made.1, nil::<Product_11_12<Int, Symbol>>(), tag)?;
+            let written = append(captors_renamed(mxp, maker_st, mx_nodes_found, fresh, binders_renamed(mxp, maker_st, fresh, nil::<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>())), made.0);
+            aliases_defined_in(mxp, maker_st, mx_fail, root, x)?;
+            Ok(with_parts(x, nil::<bool>(), written))
+        }
     }
 
     pub fn asked_all<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, mut fs: MxNodesFound) -> Result<(), Unwind> {
@@ -29394,23 +35194,6 @@ pub mod made__load__1__expand {
                 xs = cdr(xs);
                 continue;
             }
-        }
-    }
-
-    pub fn syn_span(s: kayak_rt::data::DataAt<'static, Syn>) -> Product_11_12<Int, Int> {
-        let tagcase_ = s;
-        if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
-            let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
-            Product_11_12(a, b)
-        } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
-            let (items, t, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
-            Product_11_12(a, b)
-        } else if made__load__0__expander_kc::Syn::__is_Atom(tagcase_) {
-            let (d, a, b, x,) = made__load__0__expander_kc::Syn::__Atom(tagcase_);
-            Product_11_12(a, b)
-        } else {
-            let y = tagcase_;
-            Product_11_12(int_lit(0), int_lit(0))
         }
     }
 
@@ -29589,7 +35372,7 @@ pub mod made__load__1__expand {
                         } else {
                             let tagcase_ = car(s);
                             if made__load__0__expander_kc::MxParserTypesShape::__is_ShModule(tagcase_) {
-                                let (vs, ds,) = made__load__0__expander_kc::MxParserTypesShape::__ShModule(tagcase_);
+                                let (vs, ds, ms,) = made__load__0__expander_kc::MxParserTypesShape::__ShModule(tagcase_);
                                 set(maker_st.top_vals.get(), names_onto(vs, get(maker_st.top_vals.get())));
                                 set(maker_st.top_descs.get(), names_onto(ds, get(maker_st.top_descs.get())))
                             } else {
@@ -29637,6 +35420,54 @@ pub mod made__load__1__expand {
             Ok(Product_11_12(with_written(mxp, maker_st, form, written)?, nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>()))
         } else {
             Ok(Product_11_12(with_written(mxp, maker_st, form, written)?, exp_shape(mxp, maker_st, mx_fail, root)?))
+        }
+    }
+
+    #[inline]
+    pub fn mx_shapes_member_names(ms: MxParserTypesMembers) -> MxParserTypesNames {
+        if null_p(ms) {
+            nil::<Symbol>()
+        } else {
+            kayak_rt::heap_cons(car(ms).0, mx_shapes_member_names(cdr(ms)))
+        }
+    }
+
+    #[inline]
+    pub fn member_kinds(ms: MxParserTypesMembers) -> SynsA {
+        if null_p(ms) {
+            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
+        } else {
+            append(car(ms).2, member_kinds(cdr(ms)))
+        }
+    }
+
+    pub fn given_each<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, mut k: Int, mut n: Int, mut out: MxWordsGiven) -> Result<MxWordsGiven, Unwind> {
+        loop {
+            if _eq(k, n) {
+                return Ok(out);
+            } else {
+                (k, out) = (_plus(k, int_lit(1)), {
+                    let (s, m) = (node_syn(mxp, maker_st, k), elem(mxp, maker_st, k, int_lit(1)));
+                    if (mx_shaper_form_node_p(mxp, maker_st, k) && opens_p(mxp, maker_st, s)? && not(toplevel_or_fx_p(s)) && _gt_eq(m, int_lit(0)) && _eq(syn_expansion(node_syn(mxp, maker_st, m)), int_lit(0))) {
+                        let sh = exp_shape(mxp, maker_st, mx_fail, m)?;
+                        if null_p(sh) {
+                            out
+                        } else {
+                            let tagcase_ = car(sh);
+                            if made__load__0__expander_kc::MxParserTypesShape::__is_ShModule(tagcase_) {
+                                let (vs, ds, ms,) = made__load__0__expander_kc::MxParserTypesShape::__ShModule(tagcase_);
+                                cons(Product_11_12_13_14_15_16(syn_start(node_syn(mxp, maker_st, m)), syn_end(node_syn(mxp, maker_st, m)), mx_shapes_member_names(vs), ms, mx_shapes_member_names(ds), member_kinds(ds)), out)
+                            } else {
+                                let y = tagcase_;
+                                out
+                            }
+                        }
+                    } else {
+                        out
+                    }
+                });
+                continue;
+            }
         }
     }
 
@@ -29705,109 +35536,6 @@ pub mod made__load__1__expand {
         }
     }
 
-    pub fn relied_at_2_p(xs: SynsA) -> bool {
-        (_gt(len(xs), int_lit(2)) && {
-            let tagcase_ = nth(xs, int_lit(2));
-            if made__load__0__expander_kc::Syn::__is_Atom(tagcase_) {
-                let (d, a, b, x,) = made__load__0__expander_kc::Syn::__Atom(tagcase_);
-                (mx_keyword_p(d) && symbol_eq_p(mx_keyword_to_symbol(d), kayak_rt::sym_lit!("relied")))
-            } else {
-                let y = tagcase_;
-                false
-            }
-        })
-    }
-
-    pub fn relied_in_p(mut s: kayak_rt::data::DataAt<'static, Syn>) -> bool {
-        loop {
-            let tagcase_ = s;
-            if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
-                let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
-                return (relied_at_2_p(items) || any_relied_p(items));
-            } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
-                let (items, t, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
-                if relied_at_2_p(items) {
-                    return true;
-                } else {
-                    if any_relied_p(items) {
-                        return true;
-                    } else {
-                        s = t;
-                        continue;
-                    }
-                }
-            } else {
-                let y = tagcase_;
-                return false;
-            }
-        }
-    }
-
-    pub fn any_relied_p(mut xs: SynsA) -> bool {
-        loop {
-            if not(null_p(xs)) {
-                if relied_in_p(car(xs)) {
-                    return true;
-                } else {
-                    xs = cdr(xs);
-                    continue;
-                }
-            } else {
-                return false;
-            }
-        }
-    }
-
-    pub fn cut_record(xs: SynsA) -> SynsA {
-        kayak_rt::heap_cons(car(xs), kayak_rt::heap_cons(nth(xs, int_lit(1)), if _gt(len(xs), int_lit(3)) {
-            cdr(cdr(cdr(cdr(xs))))
-        } else {
-            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
-        }))
-    }
-
-    #[inline]
-    pub fn unshaped(s: kayak_rt::data::DataAt<'static, Syn>) -> kayak_rt::data::DataAt<'static, Syn> {
-        if relied_in_p(s) {
-            unshaped_in(s)
-        } else {
-            s
-        }
-    }
-
-    pub fn unshaped_in(s: kayak_rt::data::DataAt<'static, Syn>) -> kayak_rt::data::DataAt<'static, Syn> {
-        let tagcase_ = s;
-        if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
-            let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
-            let xs = unshaped_items(if relied_at_2_p(items) {
-                cut_record(items)
-            } else {
-                items
-            });
-            mx_eager_reader_types_lst(xs, kayak_rt::value::list(syn_datums(xs)), a, b, x)
-        } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
-            let (items, t, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
-            let xs = unshaped_items(if relied_at_2_p(items) {
-                cut_record(items)
-            } else {
-                items
-            });
-            dotted(xs, unshaped(t), kayak_rt::value::list(syn_datums(xs)), a, b, x)
-        } else {
-            let y = tagcase_;
-            s
-        }
-    }
-
-    #[inline]
-    pub fn unshaped_items(xs: SynsA) -> SynsA {
-        if null_p(xs) {
-            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
-        } else {
-            kayak_rt::heap_cons(unshaped(car(xs)), unshaped_items(cdr(xs)))
-        }
-    }
-
     pub fn fasl_kept_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, key: Str, forms: SynsA, input_p: bool) -> Result<(), Unwind> {
         if (null_p(forms) || not(null_p(cdr(forms)))) {
             Ok(())
@@ -29862,6 +35590,63 @@ pub mod made__load__1__expand {
             } else {
                 m
             }, forms), get(maker_st.file_shapes.get()))))
+        }
+    }
+
+    pub fn with_macros(m: MxParserTypesShapes, ms: MacroMembers) -> MxParserTypesShapes {
+        if (null_p(m) || null_p(ms)) {
+            m
+        } else {
+            let tagcase_ = car(m);
+            if made__load__0__expander_kc::MxParserTypesShape::__is_ShModule(tagcase_) {
+                let (vs, ds, x,) = made__load__0__expander_kc::MxParserTypesShape::__ShModule(tagcase_);
+                kayak_rt::heap_cons(sh_module(vs, ds, ms), kayak_rt::nil())
+            } else {
+                let y = tagcase_;
+                m
+            }
+        }
+    }
+
+    pub fn rec_heads<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut ms: SynsA) -> Result<MxParserTypesNames, Unwind> {
+        loop {
+            if null_p(ms) {
+                return Ok(nil::<Symbol>());
+            } else if {
+                let p = proper_items(car(ms));
+                (not(null_p(p)) && syn_symbol_p(car(p)))
+            } {
+                return Ok(cons(syn_symbol(mxp, maker_st, car(proper_items(car(ms))))?, rec_heads(mxp, maker_st, cdr(ms))?));
+            } else {
+                ms = cdr(ms);
+                continue;
+            }
+        }
+    }
+
+    pub fn internal_members(key: Str, ns: MxParserTypesNames) -> MacroMembers {
+        if null_p(ns) {
+            nil::<Product_11_12<Symbol, Symbol>>()
+        } else {
+            kayak_rt::heap_cons(Product_11_12(car(ns), string_to_symbol(kayak_rt::strings_appended(&[str_lit!("%syntax:"), key, str_lit!(":"), symbol_to_string(car(ns))]))), internal_members(key, cdr(ns)))
+        }
+    }
+
+    pub fn file_macro_members<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, key: Str, xs: SynsA) -> Result<MacroMembers, Unwind> {
+        if null_p(xs) {
+            Ok(nil::<Product_11_12<Symbol, Symbol>>())
+        } else {
+            let x = car(xs);
+            let h = mx_shaper_head_of(x);
+            let items = proper_items(x);
+            let ns = if (string_eq_p(h, str_lit!("define-syntax")) && _gt_eq(len(items), int_lit(3)) && syn_symbol_p(nth(items, int_lit(1))) && not(string_eq_p(mx_shaper_head_of(nth(items, _minus(len(items), int_lit(1)))), str_lit!("modnames")))) {
+                kayak_rt::cons(syn_symbol(mxp, maker_st, nth(items, int_lit(1)))?, kayak_rt::nil())
+            } else if string_eq_p(h, str_lit!("define-syntax-rec")) {
+                rec_heads(mxp, maker_st, cdr(items))?
+            } else {
+                nil::<Symbol>()
+            };
+            Ok(append(internal_members(key, ns), file_macro_members(mxp, maker_st, key, cdr(xs))?))
         }
     }
 
@@ -30049,8 +35834,10 @@ pub mod made__load__1__expand {
                 }
             }) {
                 Product_11_12(m, result_of(m))
-            } else {
+            } else if input_p {
                 Product_11_12(m, m)
+            } else {
+                Product_11_12(with_macros(m, file_macro_members(mxp, maker_st, key, forms)?), m)
             };
             Ok(set(maker_st.file_shapes.get(), file_shape_replaced(key, Product_11_12_13_14(key, vm.0, vm.1, if wrapped {
                 cdr(proper_items(written))
@@ -30105,6 +35892,41 @@ pub mod made__load__1__expand {
     #[inline]
     pub fn files_shaped_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, s: kayak_rt::data::DataAt<'static, Syn>) -> Result<(), Unwind> {
         Ok(loads_shaped_x(mxp, maker_st, loads_in(mxp, maker_st, s, nil::<Product_11_12<Int, bool>>())?)?)
+    }
+
+    pub fn modules_given_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, x: kayak_rt::data::DataAt<'static, Syn>) -> Result<(), Unwind> {
+        set(maker_st.given_on.get(), false);
+        set(maker_st.given_places.get(), nil::<Product_11_12_13_14_15_16<Int, Int, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, List<Symbol>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>());
+        files_shaped_x(mxp, maker_st, x)?;
+        {
+            let prompt_tag__ = maker_st.parse_tag.get();
+            match (move || -> Result<_, Unwind> {
+                let w = mx_walk_walked(mxp, maker_st, kayak_rt::closure3((mxp, maker_st,), |(mxp, maker_st,), a0, a1, a2| pfail_walk(mxp, maker_st, a0, a1, a2)), unshaped(x), true)?;
+                set(maker_st.shaping_top.get(), true);
+                shaper_begin_x(mxp, maker_st, w.0, w.1)?;
+                set(maker_st.given_places.get(), given_each(mxp, maker_st, kayak_rt::closure3((mxp, maker_st,), |(mxp, maker_st,), a0, a1, a2| pfail_walk(mxp, maker_st, a0, a1, a2)), int_lit(0), get(maker_st.nnodes.get()), nil::<Product_11_12_13_14_15_16<Int, Int, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, List<Symbol>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>())?);
+                Ok(p_ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesTop>>()))
+            })() {
+                Ok(v_) => v_,
+                Err(u_) if u_.is(prompt_tag__) => (kayak_rt::closure1((), |(), r: kayak_rt::data::DataAt<'static, Presult>| {
+                    r
+                })).call(prompt_tag__.payload(u_)),
+                Err(u_) => return Err(u_),
+            }
+        };
+        set(maker_st.program_walk.get(), false);
+        Ok(set(maker_st.given_on.get(), true))
+    }
+
+    #[inline]
+    pub fn probe_given_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, ps: SynsA) -> Result<MxWordsGiven, Unwind> {
+        if null_p(ps) {
+            Ok(nil::<Product_11_12_13_14_15_16<Int, Int, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, List<Symbol>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>())
+        } else {
+            modules_given_x(mxp, maker_st, car(ps))?;
+            set(maker_st.given_on.get(), false);
+            Ok(get(maker_st.given_places.get()))
+        }
     }
 
     pub fn top_shaped<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, x0: kayak_rt::data::DataAt<'static, Syn>) -> Result<kayak_rt::data::DataAt<'static, Syn>, Unwind> {
@@ -30250,6 +36072,30 @@ pub mod made__load__1__expand {
         shapes_count(get(maker_st.file_shapes.get()), int_lit(0))
     }
 
+    #[inline]
+    pub fn shared_name_p(n: Symbol) -> bool {
+        let s = symbol_to_string(n);
+        (_gt(string_length(s), int_lit(8)) && string_eq_p(substring(s, int_lit(0), int_lit(8)), str_lit!("%shared:")))
+    }
+
+    pub fn shared_only(mut t: kayak_rt::data::DataAt<'static, NameTree>, mut out: kayak_rt::data::DataAt<'static, NameTree>) -> kayak_rt::data::DataAt<'static, NameTree> {
+        loop {
+            let tagcase_ = t;
+            if made__load__0__expander_kc::NameTree::__is_NmNode(tagcase_) {
+                let (h, n, s, l, r,) = made__load__0__expander_kc::NameTree::__NmNode(tagcase_);
+                (t, out) = (r, shared_only(l, if shared_name_p(n) {
+                    names_with(out, n, s)
+                } else {
+                    out
+                }));
+                continue;
+            } else {
+                let y = tagcase_;
+                return out;
+            }
+        }
+    }
+
     pub fn shared_shaped_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, n: Symbol) -> () {
         let name = symbol_to_string(n);
         let f = if _gt(string_length(name), int_lit(8)) {
@@ -30264,627 +36110,24 @@ pub mod made__load__1__expand {
         }
     }
 
-    pub fn mx_shapes_digits_end(mut s: Str, mut i: Int) -> Int {
-        loop {
-            if (_lt(i, string_length(s)) && tag_char_p(string_ref(s, i))) {
-                i = _plus(i, int_lit(1));
-                continue;
-            } else {
-                return i;
-            }
-        }
-    }
-
-    pub fn mx_shapes_alias_base_from(mut n: Str, mut any: bool) -> Str {
-        loop {
-            let c = if (_gt(string_length(n), int_lit(2)) && string_eq_p(substring(n, int_lit(0), int_lit(2)), str_lit!("%~"))) {
-                mx_shapes_digits_end(n, int_lit(2))
-            } else {
-                int_lit(-1)
-            };
-            if (_gt(c, int_lit(2)) && _lt(c, string_length(n)) && char_eq_p(string_ref(n, c), ':')) {
-                (n, any) = (substring(n, _plus(c, int_lit(1)), string_length(n)), true);
-                continue;
-            } else {
-                if any {
-                    return n;
-                } else {
-                    return str_lit!("");
-                }
-            }
-        }
-    }
-
-    #[inline]
-    pub fn mx_shapes_alias_base(n: Str) -> Str {
-        mx_shapes_alias_base_from(n, false)
-    }
-
-    pub fn alias_in_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut s: kayak_rt::data::DataAt<'static, Syn>) -> Result<bool, Unwind> {
-        loop {
-            let tagcase_ = s;
-            if made__load__0__expander_kc::Syn::__is_Atom(tagcase_) {
-                let (d, a, b, x,) = made__load__0__expander_kc::Syn::__Atom(tagcase_);
-                return Ok((syn_symbol_p(s) && not(string_eq_p(mx_shapes_alias_base(syn_name(s)), str_lit!("")))));
-            } else if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
-                let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
-                let h = head_sym(mxp, maker_st, s)?;
-                return Ok((not((symbol_eq_p(h, kayak_rt::sym_lit!("quote")) || symbol_eq_p(h, kayak_rt::sym_lit!("quasiquote")) || symbol_eq_p(h, kayak_rt::sym_lit!("%datum")))) && aliases_in_p(mxp, maker_st, items)?));
-            } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
-                let (items, t, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
-                if aliases_in_p(mxp, maker_st, items)? {
-                    return Ok(true);
-                } else {
-                    s = t;
-                    continue;
-                }
-            } else {
-                let y = tagcase_;
-                return Ok(false);
-            }
-        }
-    }
-
-    pub fn aliases_in_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut xs: SynsA) -> Result<bool, Unwind> {
-        loop {
-            if not(null_p(xs)) {
-                if alias_in_p(mxp, maker_st, car(xs))? {
-                    return Ok(true);
-                } else {
-                    xs = cdr(xs);
-                    continue;
-                }
-            } else {
-                return Ok(false);
-            }
-        }
-    }
-
-    pub fn captor_of<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, n: Symbol, d: bool, mx_env_indexed_env: kayak_rt::data::DataAt<'static, MxEnvIndexedEnv>) -> Int {
-        let l = env_lookup(mxp, maker_st, mx_env_indexed_env, n, d, int_lit(0), kayak_rt::closure1((mxp, maker_st,), |(mxp, maker_st,), a0| mx_nodes_binder_name(mxp, maker_st, a0)));
-        match l.0 {
-            case_ if kayak_rt::_eq(case_, int_lit(0)) => {
-                l.1
-            }
-            case_ if kayak_rt::_eq(case_, int_lit(1)) => {
-                int_lit(-2)
-            }
-            _ => {
-                int_lit(-1)
-            }
-        }
-    }
-
-    #[inline]
-    pub fn inst_captor<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, h: DefEnv, mx_env_indexed_env: kayak_rt::data::DataAt<'static, MxEnvIndexedEnv>) -> Int {
-        captor_of(mxp, maker_st, module_root(h.1), false, mx_env_indexed_env)
-    }
-
-    pub fn instance_named_p(base: Str, free: Int, h: DefEnv) -> bool {
-        (_eq(h.0, int_lit(3)) && ((_eq(free, int_lit(0)) && mx_syntax_name_in_p(string_to_symbol(base), h.2)) || (_eq(free, int_lit(0)) && mx_syntax_name_in_p(string_to_symbol(base), h.5)) || (_eq(free, int_lit(1)) && string_eq_p(base, symbol_to_string(h.1)))))
-    }
-
-    pub fn cdrs_of(mut p: Addr, mut k: Int) -> Int {
-        loop {
-            if (null_p(p) || car(p)) {
-                return k;
-            } else {
-                (p, k) = (cdr(p), _plus(k, int_lit(1)));
-                continue;
-            }
-        }
-    }
-
-    pub fn list_tail_of(mut p: Addr, mut k: Int) -> Addr {
-        loop {
-            if _eq(k, int_lit(0)) {
-                return p;
-            } else {
-                (p, k) = (cdr(p), _minus(k, int_lit(1)));
-                continue;
-            }
-        }
-    }
-
-    pub fn within_module_p(mut s: kayak_rt::data::DataAt<'static, Syn>, mut p: Addr) -> bool {
-        loop {
-            let (items, k) = ({
-                let tagcase_ = s;
-                if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
-                    let (xs, d, a, b, y,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
-                    xs
-                } else {
-                    let y = tagcase_;
-                    nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
-                }
-            }, cdrs_of(p, int_lit(0)));
-            if null_p(items) {
-                return false;
-            } else if (not(null_p(p)) && syn_symbol_p(car(items)) && string_eq_p(syn_name(car(items)), str_lit!("module"))) {
-                return true;
-            } else if (null_p(list_tail_of(p, k)) || _gt_eq(k, len(items))) {
-                return false;
-            } else {
-                (s, p) = (nth(items, k), list_tail_of(p, _plus(k, int_lit(1))));
-                continue;
-            }
-        }
-    }
-
-    pub fn mx_shapes_int_in_p(mut k: Int, mut ks: MxShapesInts) -> bool {
-        loop {
-            if not(null_p(ks)) {
-                if _eq(k, car(ks)) {
-                    return true;
-                } else {
-                    ks = cdr(ks);
-                    continue;
-                }
-            } else {
-                return false;
-            }
-        }
-    }
-
-    pub fn captor_noted<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, c: Int, top: MxShapesInts, base: Str, inst: bool, s: kayak_rt::data::DataAt<'static, Syn>, x: kayak_rt::data::DataAt<'static, Syn>, cs: MxShapesInts) -> Result<MxShapesInts, Unwind> {
-        if _eq(c, int_lit(-1)) {
-            Ok(cs)
-        } else if (_gt_eq(c, int_lit(0)) && not(mx_shapes_int_in_p(c, top)) && within_module_p(x, reverse(node_path(mxp, maker_st, c)))) {
-            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), base, str_lit!("`, which an expansion here names as its "), str_lit!("macro has it, is bound inside a `module` around "), str_lit!("the use, where renaming it may change what the "), str_lit!("module gives: not yet")]), s)? {};
-            Ok(cs)
-        } else if _eq(c, int_lit(-2)) {
-            match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), base, if inst {
-                str_lit!("`, the instance an imported macro names, ")
-            } else {
-                str_lit!("`, which a macro of this file names, ")
-            }, str_lit!("where a `with` or `include` around its use may "), str_lit!("give it: not yet")]), s)? {};
-            Ok(cs)
-        } else if (mx_shapes_int_in_p(c, top) || mx_shapes_int_in_p(c, cs)) {
-            Ok(cs)
+    pub fn include_macros<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, x: kayak_rt::data::DataAt<'static, Syn>) -> Result<MacroMembers, Unwind> {
+        let l = proper_items(x);
+        let t = if (_eq(len(l), int_lit(2)) && syn_symbol_p(nth(l, int_lit(1)))) {
+            names_find(syn_symbol(mxp, maker_st, nth(l, int_lit(1)))?, get(maker_st.top_vals.get()))
         } else {
-            Ok(cons(c, cs))
-        }
-    }
-
-    pub fn alias_written<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, base: Str, d: bool, free: Int, h: DefEnv, s: kayak_rt::data::DataAt<'static, Syn>) -> Result<kayak_rt::data::DataAt<'static, Syn>, Unwind> {
-        let ab = syn_span(s);
-        let a = ab.0;
-        let b = ab.1;
-        let x = syn_expansion(s);
-        let with_of = kayak_rt::closure1s((base, a, b, x,), |(base, a, b, x,), m: Str| {
-            list_at(a, b, x, kayak_rt::cons(mk_symbol(str_lit!("with"), a, b), kayak_rt::cons(module_named(m, a, b), kayak_rt::cons(mk_symbol(base, a, b), kayak_rt::nil()))), nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
-        });
-        match h.0 {
-            case_ if kayak_rt::_eq(case_, int_lit(0)) => {
-                if (_eq(free, int_lit(0)) || (_eq(free, int_lit(3)) && not(d))) {
-                    Ok(with_of.call(str_lit!("#%toplevel")))
-                } else if _eq(free, int_lit(2)) {
-                    Ok(mk_symbol(base, a, b))
-                } else {
-                    Ok(atom(kayak_rt::value::ToValue::to_value(string_to_symbol(string_append(str_lit!("#%toplevel:"), base))), a, b, x))
-                }
-            }
-            case_ if kayak_rt::_eq(case_, int_lit(2)) => {
-                Ok(mk_symbol(base, a, b))
-            }
-            _ => {
-                if (_eq(free, int_lit(0)) && mx_syntax_name_in_p(string_to_symbol(base), h.2)) {
-                    Ok(with_of.call(symbol_to_string(h.1)))
-                } else if (_eq(free, int_lit(0)) && mx_syntax_name_in_p(string_to_symbol(base), h.5)) {
-                    Ok(mk_list(kayak_rt::cons(mk_symbol(str_lit!("with"), a, b), kayak_rt::cons(mk_list(kayak_rt::cons(mk_symbol(str_lit!("with"), a, b), kayak_rt::cons(module_named(symbol_to_string(h.1), a, b), kayak_rt::cons(mk_symbol(symbol_to_string(h.4), a, b), kayak_rt::nil()))), a, b), kayak_rt::cons(mk_symbol(base, a, b), kayak_rt::nil()))), a, b))
-                } else if instance_named_p(base, free, h) {
-                    Ok(module_named(base, a, b))
-                } else if _eq(free, int_lit(0)) {
-                    Ok(with_of.call(str_lit!("#%fx")))
-                } else if _eq(free, int_lit(2)) {
-                    Ok(mk_symbol(base, a, b))
-                } else {
-                    match fail_at(mxp, maker_st, mx_fail, kayak_rt::strings_appended(&[str_lit!("`"), base, str_lit!("`: a file's macro's description "), str_lit!("named apart from its module, not yet")]), s)? {};
-                    Ok(s)
-                }
-            }
-        }
-    }
-
-    pub fn def_env_of(mut k: Str, mut hs: MxNodesDefEnvs) -> DefEnv {
-        loop {
-            if null_p(hs) {
-                return def_env_top();
-            } else if string_eq_p(k, car(hs).0) {
-                return car(hs).1;
-            } else {
-                hs = cdr(hs);
-                continue;
-            }
-        }
-    }
-
-    pub fn alias_made(x: Str) -> Str {
-        let c = if (_gt(string_length(x), int_lit(2)) && string_eq_p(substring(x, int_lit(0), int_lit(2)), str_lit!("%~"))) {
-            mx_shapes_digits_end(x, int_lit(2))
-        } else {
-            int_lit(-1)
+            nil::<Product_11_12<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>>>()
         };
-        if (_gt(c, int_lit(2)) && _lt(c, string_length(x)) && char_eq_p(string_ref(x, c), ':')) {
-            substring(x, int_lit(2), c)
+        if (null_p(t) || null_p(car(t).1)) {
+            Ok(nil::<Product_11_12<Symbol, Symbol>>())
         } else {
-            str_lit!("")
-        }
-    }
-
-    pub fn bound_from_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut n: Symbol, mut d: bool, mut mx_env_indexed_env: kayak_rt::data::DataAt<'static, MxEnvIndexedEnv>, mut from: Int) -> bool {
-        loop {
-            let l = env_lookup(mxp, maker_st, mx_env_indexed_env, n, d, from, kayak_rt::closure1((mxp, maker_st,), |(mxp, maker_st,), a0| mx_nodes_binder_name(mxp, maker_st, a0)));
-            match l.0 {
-                case_ if kayak_rt::_eq(case_, int_lit(0)) => {
-                    return true;
-                }
-                case_ if kayak_rt::_eq(case_, int_lit(1)) => {
-                    from = l.2;
-                    continue;
-                }
-                _ => {
-                    return false;
-                }
-            }
-        }
-    }
-
-    #[inline]
-    pub fn mx_shapes_bound_in_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, n: Symbol, d: bool, mx_env_indexed_env: kayak_rt::data::DataAt<'static, MxEnvIndexedEnv>) -> bool {
-        bound_from_p(mxp, maker_st, n, d, mx_env_indexed_env, int_lit(0))
-    }
-
-    pub fn alias_defined_in_p(mut n: Symbol, mut d: bool, mut xs: List<Product_11_12<Symbol, bool>>) -> bool {
-        loop {
-            if not(null_p(xs)) {
-                if (symbol_eq_p(n, car(xs).0) && mx_eq_p(d, car(xs).1)) {
-                    return true;
-                } else {
-                    xs = cdr(xs);
-                    continue;
-                }
-            } else {
-                return false;
-            }
-        }
-    }
-
-    #[inline]
-    pub fn alias_defined_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, n: Symbol, d: bool) -> bool {
-        alias_defined_in_p(n, d, get(maker_st.aliases_defined.get()))
-    }
-
-    pub fn aliases_written<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, mut fs: MxNodesFound, mut hs: MxNodesDefEnvs, mut top: MxShapesInts, mut x: kayak_rt::data::DataAt<'static, Syn>, mut out: MxShapesWrittenOf) -> Result<MxShapesWrittenOf, Unwind> {
-        loop {
-            if null_p(fs) {
-                return Ok(out);
-            } else {
-                (fs, out) = (cdr(fs), {
-                    let (at, mx_env_indexed_env) = (car(fs).0, car(fs).1);
-                    let tagcase_ = node_kids(mxp, maker_st, at);
-                    if made__load__0__expander_kc::MxNodesKids::__is_KRef(tagcase_) {
-                        let (n, d, free,) = made__load__0__expander_kc::MxNodesKids::__KRef(tagcase_);
-                        let base = mx_shapes_alias_base(symbol_to_string(n));
-                        let h = def_env_of(alias_made(symbol_to_string(n)), hs);
-                        let within = _eq(h.0, int_lit(2));
-                        let inst = instance_named_p(base, free, h);
-                        if (string_eq_p(base, str_lit!("")) || mx_shapes_bound_in_p(mxp, maker_st, n, d, mx_env_indexed_env) || (not(within) && alias_defined_p(mxp, maker_st, n, d))) {
-                            out
-                        } else {
-                            let mx_shapes_parts = cons(Product_11_12(node_path(mxp, maker_st, at), alias_written(mxp, maker_st, mx_fail, base, d, free, h, node_syn(mxp, maker_st, at))?), out.0);
-                            if within {
-                                Product_11_12(mx_shapes_parts, captor_noted(mxp, maker_st, mx_fail, captor_of(mxp, maker_st, string_to_symbol(base), d, mx_env_indexed_env), top, base, false, node_syn(mxp, maker_st, at), x, out.1)?)
-                            } else if inst {
-                                Product_11_12(mx_shapes_parts, captor_noted(mxp, maker_st, mx_fail, inst_captor(mxp, maker_st, h, mx_env_indexed_env), top, symbol_to_string(h.1), true, x, x, out.1)?)
-                            } else {
-                                Product_11_12(mx_shapes_parts, out.1)
-                            }
-                        }
-                    } else {
-                        let y = tagcase_;
-                        out
-                    }
-                });
-                continue;
-            }
-        }
-    }
-
-    pub fn atms_binders(r#as: Atms) -> MxShapesInts {
-        if null_p(r#as) {
-            nil::<Int>()
-        } else {
-            append({
-                let tagcase_ = car(r#as);
-                if made__load__0__expander_kc::Atm::__is_AtmLit(tagcase_) {
-                    let (b, d,) = made__load__0__expander_kc::Atm::__AtmLit(tagcase_);
-                    kayak_rt::heap_cons(b, kayak_rt::nil())
-                } else {
-                    let y = tagcase_;
-                    nil::<Int>()
-                }
-            }, atms_binders(cdr(r#as)))
-        }
-    }
-
-    pub fn levels_binders(ls: MxEnvTypesLevels) -> MxShapesInts {
-        if null_p(ls) {
-            nil::<Int>()
-        } else {
-            append({
-                let tagcase_ = car(ls);
-                if made__load__0__expander_kc::MxEnvTypesLevel::__is_LvRib(tagcase_) {
-                    let (r#as,) = made__load__0__expander_kc::MxEnvTypesLevel::__LvRib(tagcase_);
-                    atms_binders(r#as)
-                } else {
-                    let y = tagcase_;
-                    nil::<Int>()
-                }
-            }, levels_binders(cdr(ls)))
-        }
-    }
-
-    pub fn root_binders<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, root: Int, x: kayak_rt::data::DataAt<'static, Syn>) -> Result<MxShapesInts, Unwind> {
-        let tagcase_ = node_kids(mxp, maker_st, root);
-        if made__load__0__expander_kc::MxNodesKids::__is_KForm(tagcase_) {
-            let (f,) = made__load__0__expander_kc::MxNodesKids::__KForm(tagcase_);
-            let ex = node_export(mxp, maker_st, f);
-            if null_p(ex) {
-                Ok(nil::<Int>())
-            } else {
-                Ok(levels_binders(mx_shaper_exported(mxp, maker_st, mx_fail, ex, x)?))
-            }
-        } else {
-            let y = tagcase_;
-            Ok(nil::<Int>())
-        }
-    }
-
-    pub fn captors_named<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut cs: MxShapesInts, mut out: Captors, mut tag: kayak_rt::Proc0<'mxp, Result<Str, Unwind>>) -> Result<Captors, Unwind> {
-        loop {
-            if null_p(cs) {
-                return Ok(out);
-            } else {
-                let tagcase_ = node_kids(mxp, maker_st, car(cs));
-                if made__load__0__expander_kc::MxNodesKids::__is_KBinder(tagcase_) {
-                    let (n, e,) = made__load__0__expander_kc::MxNodesKids::__KBinder(tagcase_);
-                    (cs, out) = (cdr(cs), cons(Product_11_12(car(cs), string_to_symbol(kayak_rt::strings_appended(&[str_lit!("%"), symbol_to_string(n), str_lit!("~"), tag.call()?]))), out));
-                    continue;
-                } else {
-                    let y = tagcase_;
-                    cs = cdr(cs);
-                    continue;
-                }
-            }
-        }
-    }
-
-    #[inline]
-    pub fn renamed_at(n: Symbol, s: kayak_rt::data::DataAt<'static, Syn>) -> kayak_rt::data::DataAt<'static, Syn> {
-        let ab = syn_span(s);
-        mk_symbol(symbol_to_string(n), ab.0, ab.1)
-    }
-
-    pub fn binders_renamed<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut fresh: Captors, mut out: MxShapesParts) -> MxShapesParts {
-        loop {
-            if null_p(fresh) {
-                return out;
-            } else {
-                (fresh, out) = (cdr(fresh), cons(Product_11_12(node_path(mxp, maker_st, car(fresh).0), renamed_at(car(fresh).1, node_syn(mxp, maker_st, car(fresh).0))), out));
-                continue;
-            }
-        }
-    }
-
-    pub fn captor_name(mut b: Int, mut fresh: Captors) -> List<Symbol> {
-        loop {
-            if null_p(fresh) {
-                return nil::<Symbol>();
-            } else if _eq(b, car(fresh).0) {
-                return kayak_rt::heap_cons(car(fresh).1, kayak_rt::nil());
-            } else {
-                fresh = cdr(fresh);
-                continue;
-            }
-        }
-    }
-
-    pub fn captors_renamed<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut fs: MxNodesFound, mut fresh: Captors, mut out: MxShapesParts) -> MxShapesParts {
-        loop {
-            if (null_p(fs) || null_p(fresh)) {
-                return out;
-            } else {
-                (fs, out) = (cdr(fs), {
-                    let at = car(fs).0;
-                    let tagcase_ = node_kids(mxp, maker_st, at);
-                    if made__load__0__expander_kc::MxNodesKids::__is_KRef(tagcase_) {
-                        let (n, d, free,) = made__load__0__expander_kc::MxNodesKids::__KRef(tagcase_);
-                        let f = if string_eq_p(mx_shapes_alias_base(symbol_to_string(n)), str_lit!("")) {
-                            captor_name(captor_of(mxp, maker_st, n, d, car(fs).1), fresh)
-                        } else {
-                            nil::<Symbol>()
-                        };
-                        if null_p(f) {
-                            out
-                        } else {
-                            cons(Product_11_12(node_path(mxp, maker_st, at), renamed_at(car(f), node_syn(mxp, maker_st, at))), out)
-                        }
-                    } else {
-                        let y = tagcase_;
-                        out
-                    }
-                });
-                continue;
-            }
-        }
-    }
-
-    pub fn atms_aliases_noted<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut r#as: Atms) -> () {
-        loop {
-            if null_p(r#as) {
-                return ();
-            } else {
-                {
-                    let tagcase_ = car(r#as);
-                    if made__load__0__expander_kc::Atm::__is_AtmLit(tagcase_) {
-                        let (b, d,) = made__load__0__expander_kc::Atm::__AtmLit(tagcase_);
-                        let tagcase_ = node_kids(mxp, maker_st, b);
-                        if made__load__0__expander_kc::MxNodesKids::__is_KBinder(tagcase_) {
-                            let (n, e,) = made__load__0__expander_kc::MxNodesKids::__KBinder(tagcase_);
-                            if string_eq_p(mx_shapes_alias_base(symbol_to_string(n)), str_lit!("")) {
-                                ()
-                            } else {
-                                set(maker_st.aliases_defined.get(), cons(Product_11_12(n, d), get(maker_st.aliases_defined.get())))
-                            }
-                        } else {
-                            let y = tagcase_;
-                            ()
-                        }
-                    } else {
-                        let y = tagcase_;
-                        ()
-                    }
-                };
-                r#as = cdr(r#as);
-                continue;
-            }
-        }
-    }
-
-    pub fn mx_shapes_aliases_noted<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut ls: MxEnvTypesLevels) -> () {
-        loop {
-            if null_p(ls) {
-                return ();
-            } else {
-                {
-                    let tagcase_ = car(ls);
-                    if made__load__0__expander_kc::MxEnvTypesLevel::__is_LvRib(tagcase_) {
-                        let (r#as,) = made__load__0__expander_kc::MxEnvTypesLevel::__LvRib(tagcase_);
-                        atms_aliases_noted(mxp, maker_st, r#as)
-                    } else {
-                        let y = tagcase_;
-                        ()
-                    }
-                };
-                ls = cdr(ls);
-                continue;
-            }
-        }
-    }
-
-    pub fn aliases_defined_in<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, root: Int, x: kayak_rt::data::DataAt<'static, Syn>) -> Result<(), Unwind> {
-        let tagcase_ = node_kids(mxp, maker_st, root);
-        if made__load__0__expander_kc::MxNodesKids::__is_KForm(tagcase_) {
-            let (f,) = made__load__0__expander_kc::MxNodesKids::__KForm(tagcase_);
-            let ex = node_export(mxp, maker_st, f);
-            if null_p(ex) {
-                Ok(())
-            } else {
-                Ok(mx_shapes_aliases_noted(mxp, maker_st, mx_shaper_exported(mxp, maker_st, mx_fail, ex, x)?))
-            }
-        } else {
-            let y = tagcase_;
-            Ok(())
-        }
-    }
-
-    pub fn parts_from_top(ws: MxShapesParts) -> MxShapesParts {
-        if null_p(ws) {
-            nil::<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>()
-        } else {
-            kayak_rt::heap_cons(Product_11_12(the::<Addr>(reverse(car(ws).0)), car(ws).1), parts_from_top(cdr(ws)))
-        }
-    }
-
-    pub fn part_step(mut ws: MxShapesParts, mut step: bool) -> MxShapesParts {
-        loop {
-            if null_p(ws) {
-                return nil::<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>();
-            } else if {
-                let p = car(ws).0;
-                (not(null_p(p)) && mx_eq_p(car(p), step))
-            } {
-                return kayak_rt::heap_cons(Product_11_12(cdr(car(ws).0), car(ws).1), part_step(cdr(ws), step));
-            } else {
-                ws = cdr(ws);
-                continue;
-            }
-        }
-    }
-
-    pub fn parts_past(mut ws: MxShapesParts, mut k: Int) -> MxShapesParts {
-        loop {
-            if _eq(k, int_lit(0)) {
-                return ws;
-            } else {
-                (ws, k) = (part_step(ws, false), _minus(k, int_lit(1)));
-                continue;
-            }
-        }
-    }
-
-    pub fn mx_shapes_part_at(mut p: Addr, mut ws: MxShapesParts) -> List<kayak_rt::data::DataAt<'static, Syn>> {
-        loop {
-            if null_p(ws) {
-                return nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>();
-            } else if mx_walk_addr_eq_p(p, car(ws).0) {
-                return kayak_rt::heap_cons(car(ws).1, kayak_rt::nil());
-            } else {
-                ws = cdr(ws);
-                continue;
-            }
-        }
-    }
-
-    pub fn parts_under(s: kayak_rt::data::DataAt<'static, Syn>, ws: MxShapesParts) -> kayak_rt::data::DataAt<'static, Syn> {
-        let w = mx_shapes_part_at(nil::<bool>(), ws);
-        if not(null_p(w)) {
-            car(w)
-        } else if null_p(ws) {
-            s
-        } else {
-            let tagcase_ = s;
-            if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
-                let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
-                let xs = parts_items(items, ws);
-                mx_eager_reader_types_lst(xs, kayak_rt::value::list(syn_datums(xs)), a, b, x)
-            } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
-                let (items, t, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
-                let xs = parts_items(items, ws);
-                dotted(xs, parts_under(t, parts_past(ws, len(items))), kayak_rt::value::list(syn_datums(xs)), a, b, x)
+            let tagcase_ = car(car(t).1);
+            if made__load__0__expander_kc::MxParserTypesShape::__is_ShModule(tagcase_) {
+                let (vs, ds, ms,) = made__load__0__expander_kc::MxParserTypesShape::__ShModule(tagcase_);
+                Ok(ms)
             } else {
                 let y = tagcase_;
-                s
+                Ok(nil::<Product_11_12<Symbol, Symbol>>())
             }
-        }
-    }
-
-    pub fn parts_items(xs: SynsA, ws: MxShapesParts) -> SynsA {
-        if null_p(xs) {
-            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
-        } else {
-            kayak_rt::heap_cons(parts_under(car(xs), part_step(ws, true)), parts_items(cdr(xs), part_step(ws, false)))
-        }
-    }
-
-    #[inline]
-    pub fn with_parts(s: kayak_rt::data::DataAt<'static, Syn>, path: Addr, ws: List<Product_11_12<Addr, kayak_rt::data::DataAt<'static, Syn>>>) -> kayak_rt::data::DataAt<'static, Syn> {
-        parts_under(s, parts_from_top(ws))
-    }
-
-    pub fn aliases_resolved<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mx_fail: kayak_rt::Proc3<'mxp, Str, Int, Int, Result<Void, Unwind>>, x: kayak_rt::data::DataAt<'static, Syn>, hs: MxNodesDefEnvs, tag: kayak_rt::Proc0<'mxp, Result<Str, Unwind>>) -> Result<kayak_rt::data::DataAt<'static, Syn>, Unwind> {
-        if not(alias_in_p(mxp, maker_st, x)?) {
-            Ok(x)
-        } else {
-            let w = mx_walk_walked(mxp, maker_st, mx_fail, x, true)?;
-            let root = w.0;
-            let mx_nodes_found = w.1;
-            let made = aliases_written(mxp, maker_st, mx_fail, mx_nodes_found, hs, root_binders(mxp, maker_st, mx_fail, root, x)?, x, Product_11_12(the::<MxShapesParts>(nil::<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>()), the::<MxShapesInts>(nil::<Int>())))?;
-            let fresh = captors_named(mxp, maker_st, made.1, nil::<Product_11_12<Int, Symbol>>(), tag)?;
-            let written = append(captors_renamed(mxp, maker_st, mx_nodes_found, fresh, binders_renamed(mxp, maker_st, fresh, nil::<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>())), made.0);
-            aliases_defined_in(mxp, maker_st, mx_fail, root, x)?;
-            Ok(with_parts(x, nil::<bool>(), written))
         }
     }
 
@@ -31225,21 +36468,30 @@ pub mod made__load__1__expand {
             loc_node(int_lit(0), f, l, p, d)
         } else if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
             let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
-            let xs = drive_locs(mxp, maker_st, items);
-            let us = if (_gt_eq(len(items), int_lit(3)) && syn_symbol_p(car(items)) && string_eq_p(syn_name(car(items)), str_lit!("with"))) {
-                drive_uses_in(with_uses_given(mxp, maker_st), a, if _eq(a, b) {
-                    drive_widest(with_uses_given(mxp, maker_st), a, b)
+            if (_gt_eq(len(items), int_lit(2)) && syn_symbol_p(car(items)) && string_eq_p(syn_name(car(items)), str_lit!("%app"))) {
+                let xs = drive_locs(mxp, maker_st, cdr(items));
+                loc_node(int_lit(1), f, l, p, mx_datum_list(cons(loc_node(int_lit(1), f, l, p, mx_datum_list(kayak_rt::cons(loc_node(int_lit(0), f, l, p, the::<kayak_rt::value::Value>(kayak_rt::value::ToValue::to_value(string_to_symbol(str_lit!("begin"))))), kayak_rt::cons(car(xs), kayak_rt::nil())))), cdr(xs))))
+            } else {
+                let xs = drive_locs(mxp, maker_st, if (_gt_eq(len(items), int_lit(4)) && syn_symbol_p(car(items)) && (string_eq_p(syn_name(car(items)), str_lit!("include")) || string_eq_p(syn_name(car(items)), str_lit!("extend"))) && relied_at_2_p(items)) {
+                    cons(car(items), cons(nth(items, int_lit(1)), cdr(cdr(cdr(cdr(items))))))
                 } else {
-                    b
-                }, f, l, p)
-            } else {
-                nil::<kayak_rt::value::Value>()
-            };
-            loc_node(int_lit(1), f, l, p, mx_datum_list(if null_p(us) {
-                xs
-            } else {
-                cons(car(xs), cons(car(cdr(xs)), cons(loc_node(int_lit(0), f, l, p, the::<kayak_rt::value::Value>(kayak_rt::value::ToValue::to_value(string_to_symbol(str_lit!("#:uses"))))), cons(loc_node(int_lit(1), f, l, p, mx_datum_list(us)), cdr(cdr(xs))))))
-            }))
+                    items
+                });
+                let us = if (_gt_eq(len(items), int_lit(3)) && syn_symbol_p(car(items)) && string_eq_p(syn_name(car(items)), str_lit!("with"))) {
+                    drive_uses_in(with_uses_given(mxp, maker_st), a, if _eq(a, b) {
+                        drive_widest(with_uses_given(mxp, maker_st), a, b)
+                    } else {
+                        b
+                    }, f, l, p)
+                } else {
+                    nil::<kayak_rt::value::Value>()
+                };
+                loc_node(int_lit(1), f, l, p, mx_datum_list(if null_p(us) {
+                    xs
+                } else {
+                    cons(car(xs), cons(car(cdr(xs)), cons(loc_node(int_lit(0), f, l, p, the::<kayak_rt::value::Value>(kayak_rt::value::ToValue::to_value(string_to_symbol(str_lit!("#:uses"))))), cons(loc_node(int_lit(1), f, l, p, mx_datum_list(us)), cdr(cdr(xs))))))
+                }))
+            }
         } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
             let (items, tail, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
             loc_node(int_lit(1), f, l, p, mx_datum_list(append(drive_locs(mxp, maker_st, items), kayak_rt::cons(loc_node(int_lit(0), f, l, p, the::<kayak_rt::value::Value>(kayak_rt::value::ToValue::to_value(string_to_symbol(str_lit!("."))))), kayak_rt::cons(drive_loc(mxp, maker_st, tail), kayak_rt::nil())))))
@@ -31249,12 +36501,25 @@ pub mod made__load__1__expand {
         } else { kayak_rt::data::no_variant() }
     }
 
-    #[inline]
-    pub fn drive_locs<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, xs: SynsA) -> List<kayak_rt::value::Value> {
-        if null_p(xs) {
-            nil::<kayak_rt::value::Value>()
-        } else {
-            cons(drive_loc(mxp, maker_st, car(xs)), drive_locs(mxp, maker_st, cdr(xs)))
+    pub fn drive_locs<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut xs: SynsA) -> List<kayak_rt::value::Value> {
+        loop {
+            if null_p(xs) {
+                return nil::<kayak_rt::value::Value>();
+            } else if {
+                let tagcase_ = car(xs);
+                if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+                    let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+                    (not(null_p(items)) && syn_symbol_p(car(items)) && string_eq_p(syn_name(car(items)), str_lit!("%module-syntax")))
+                } else {
+                    let y = tagcase_;
+                    false
+                }
+            } {
+                xs = cdr(xs);
+                continue;
+            } else {
+                return cons(drive_loc(mxp, maker_st, car(xs)), drive_locs(mxp, maker_st, cdr(xs)));
+            }
         }
     }
 
@@ -31364,12 +36629,259 @@ pub mod made__load__1__expand {
         }
     }
 
+    pub fn drive_any_reserved_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut ns: MxParserTypesNames) -> bool {
+        loop {
+            if not(null_p(ns)) {
+                if reserved_sym_p(mxp, maker_st, car(ns)) {
+                    return true;
+                } else {
+                    ns = cdr(ns);
+                    continue;
+                }
+            } else {
+                return false;
+            }
+        }
+    }
+
+    pub fn drive_words_defined<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut ns: MxParserTypesNames) -> MxParserTypesNames {
+        loop {
+            if null_p(ns) {
+                return nil::<Symbol>();
+            } else if global_now_p(mxp, maker_st, car(ns)) {
+                return cons(car(ns), drive_words_defined(mxp, maker_st, cdr(ns)));
+            } else {
+                ns = cdr(ns);
+                continue;
+            }
+        }
+    }
+
+    pub fn drive_gives_any_p(mut sh: MxParserTypesShapes, mut hs: MxParserTypesNames) -> bool {
+        loop {
+            if not(null_p(hs)) {
+                if gives_p(sh, car(hs), false) {
+                    return true;
+                } else {
+                    hs = cdr(hs);
+                    continue;
+                }
+            } else {
+                return false;
+            }
+        }
+    }
+
+    pub fn drive_module_may_give_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, x: kayak_rt::data::DataAt<'static, Syn>, m: kayak_rt::data::DataAt<'static, Syn>, hs: MxParserTypesNames) -> Result<bool, Unwind> {
+        Ok((not(syn_symbol_p(m)) || not(_eq(written_count(mxp, maker_st, syn_symbol(mxp, maker_st, m)?, x)?, module_count(mxp, maker_st, syn_symbol(mxp, maker_st, m)?, x)?)) || {
+            let top = names_find(syn_symbol(mxp, maker_st, m)?, get(maker_st.top_vals.get()));
+            let sh = if null_p(top) {
+                let g = names_find(syn_symbol(mxp, maker_st, m)?, get(maker_st.global_vals.get()));
+                if null_p(g) {
+                    nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>()
+                } else {
+                    car(g).1
+                }
+            } else {
+                car(top).1
+            };
+            if null_p(sh) {
+                set(maker_st.drive_shape_unknown.get(), true);
+                true
+            } else {
+                drive_gives_any_p(sh, hs)
+            }
+        }))
+    }
+
+    pub fn drive_any_macro_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut ns: MxParserTypesNames) -> bool {
+        loop {
+            if not(null_p(ns)) {
+                if macro_p(mxp, maker_st, car(ns)) {
+                    return true;
+                } else {
+                    ns = cdr(ns);
+                    continue;
+                }
+            } else {
+                return false;
+            }
+        }
+    }
+
+    pub fn drive_kernel_or_macro<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut ns: MxParserTypesNames) -> MxParserTypesNames {
+        loop {
+            if null_p(ns) {
+                return nil::<Symbol>();
+            } else if (reserved_sym_p(mxp, maker_st, car(ns)) || macro_p(mxp, maker_st, car(ns))) {
+                return cons(car(ns), drive_kernel_or_macro(mxp, maker_st, cdr(ns)));
+            } else {
+                ns = cdr(ns);
+                continue;
+            }
+        }
+    }
+
+    pub fn drive_names_read<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, xs: SynsA) -> Result<MxParserTypesNames, Unwind> {
+        let hs = drive_kernel_or_macro(mxp, maker_st, heads_in(mxp, maker_st, xs, nil::<Symbol>())?);
+        if drive_any_macro_p(mxp, maker_st, hs) {
+            Ok(symbols_in(mxp, maker_st, xs, nil::<Symbol>())?)
+        } else {
+            Ok(hs)
+        }
+    }
+
+    pub fn drive_opens_macro_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut s: kayak_rt::data::DataAt<'static, Syn>, mut inside: bool) -> Result<bool, Unwind> {
+        loop {
+            let tagcase_ = s;
+            if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+                let (items, d, a, b, x,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+                return Ok(drive_opens_macro_in_p(mxp, maker_st, items, inside)?);
+            } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
+                let (items, t, d, a, b, x,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
+                if drive_opens_macro_in_p(mxp, maker_st, items, inside)? {
+                    return Ok(true);
+                } else {
+                    s = t;
+                    continue;
+                }
+            } else {
+                let y = tagcase_;
+                return Ok(false);
+            }
+        }
+    }
+
+    pub fn drive_opens_macro_in_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, items: SynsA, inside: bool) -> Result<bool, Unwind> {
+        Ok((not(null_p(items)) && {
+            let h = car(items);
+            (not((syn_symbol_p(h) && string_eq_p(syn_name(h), str_lit!("quote")))) && ((inside && syn_symbol_p(h) && macro_p(mxp, maker_st, syn_symbol(mxp, maker_st, h)?)) || drive_opens_each_p(mxp, maker_st, items, inside, (syn_symbol_p(h) && (string_eq_p(syn_name(h), str_lit!("with")) || string_eq_p(syn_name(h), str_lit!("extend")) || string_eq_p(syn_name(h), str_lit!("include")))), int_lit(0))?))
+        }))
+    }
+
+    pub fn drive_opens_each_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut xs: SynsA, mut inside: bool, mut opens: bool, mut k: Int) -> Result<bool, Unwind> {
+        loop {
+            if not(null_p(xs)) {
+                if drive_opens_macro_p(mxp, maker_st, car(xs), (inside || (opens && _gt_eq(k, int_lit(2)))))? {
+                    return Ok(true);
+                } else {
+                    (xs, k) = (cdr(xs), _plus(k, int_lit(1)));
+                    continue;
+                }
+            } else {
+                return Ok(false);
+            }
+        }
+    }
+
+    pub fn drive_given_needed_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut x: kayak_rt::data::DataAt<'static, Syn>, mut s: kayak_rt::data::DataAt<'static, Syn>) -> Result<bool, Unwind> {
+        loop {
+            let tagcase_ = s;
+            if made__load__0__expander_kc::Syn::__is_MxEagerReaderTypesLst(tagcase_) {
+                let (items, d, a, b, y,) = made__load__0__expander_kc::Syn::__MxEagerReaderTypesLst(tagcase_);
+                return Ok(drive_needed_items_p(mxp, maker_st, x, items)?);
+            } else if made__load__0__expander_kc::Syn::__is_Dotted(tagcase_) {
+                let (items, t, d, a, b, y,) = made__load__0__expander_kc::Syn::__Dotted(tagcase_);
+                if drive_needed_items_p(mxp, maker_st, x, items)? {
+                    return Ok(true);
+                } else {
+                    s = t;
+                    continue;
+                }
+            } else {
+                let y = tagcase_;
+                return Ok(false);
+            }
+        }
+    }
+
+    pub fn drive_needed_items_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, x: kayak_rt::data::DataAt<'static, Syn>, items: SynsA) -> Result<bool, Unwind> {
+        Ok((not(null_p(items)) && {
+            let h = car(items);
+            ((opener_sym_p(h) && module_macros_p(mxp, maker_st)) || (opener_sym_p(h) && _gt(len(items), int_lit(2)) && (files_give_macros_p(mxp, maker_st) || {
+                let hs = drive_names_read(mxp, maker_st, cdr(cdr(items)))?;
+                (not(null_p(hs)) && drive_module_may_give_p(mxp, maker_st, x, nth(items, int_lit(1)), hs)?)
+            })) || drive_needed_each_p(mxp, maker_st, x, items)?)
+        }))
+    }
+
+    pub fn drive_needed_each_p<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut x: kayak_rt::data::DataAt<'static, Syn>, mut xs: SynsA) -> Result<bool, Unwind> {
+        loop {
+            if not(null_p(xs)) {
+                if drive_given_needed_p(mxp, maker_st, x, car(xs))? {
+                    return Ok(true);
+                } else {
+                    xs = cdr(xs);
+                    continue;
+                }
+            } else {
+                return Ok(false);
+            }
+        }
+    }
+
+    pub fn drive_given_for_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, x: kayak_rt::data::DataAt<'static, Syn>) -> Result<(), Unwind> {
+        if ((with_kernel_heads_p(mxp, maker_st, x, false)? || drive_opens_macro_p(mxp, maker_st, x, false)? || files_give_macros_p(mxp, maker_st) || module_macros_p(mxp, maker_st)) && {
+            set(maker_st.drive_shape_unknown.get(), false);
+            drive_given_needed_p(mxp, maker_st, x, x)?
+        } && (not((get(maker_st.drive_alone.get()) && get(maker_st.drive_shape_unknown.get()))) || {
+            match pfail_at(mxp, maker_st, str_lit!("a module opened whose shape kc's expansion of a form alone does not know, which may give a name the body reads: not yet in kayak's expander"), syn_start(x), syn_end(x))? {};
+            false
+        })) {
+            modules_given_x(mxp, maker_st, x)?;
+            given_macros_defined_x(mxp, maker_st, kayak_rt::closure3((mxp, maker_st,), |(mxp, maker_st,), a0, a1, a2| pfail_at(mxp, maker_st, a0, a1, a2)), x, given_macros(get(maker_st.given_places.get())), get(maker_st.drive_loaded.get()))?;
+            Ok(given_taken_x(mxp, maker_st, get(maker_st.given_places.get()), true))
+        } else {
+            set(maker_st.given_on.get(), false);
+            Ok(given_taken_x(mxp, maker_st, nil::<Product_11_12_13_14_15_16<Int, Int, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, List<Symbol>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>(), false))
+        }
+    }
+
+    pub fn drive_file_given_begun_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, xs: SynsA) -> Product_11_12_13<kayak_rt::data::DataAt<'static, NameTree>, kayak_rt::data::DataAt<'static, NameTree>, bool> {
+        let was = Product_11_12_13(get(maker_st.top_vals.get()), get(maker_st.top_descs.get()), get(maker_st.drive_file_opens.get()));
+        set(maker_st.drive_file_opens.get(), opener_in_p(xs));
+        if get(maker_st.drive_file_opens.get()) {
+            set(maker_st.top_vals.get(), shared_only(get(maker_st.top_vals.get()), nm_leaf()));
+            set(maker_st.top_descs.get(), nm_leaf())
+        } else {
+            ()
+        };
+        was
+    }
+
+    #[inline]
+    pub fn drive_file_given_ended_x<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, was: Product_11_12_13<kayak_rt::data::DataAt<'static, NameTree>, kayak_rt::data::DataAt<'static, NameTree>, bool>) -> () {
+        set(maker_st.top_vals.get(), was.0);
+        set(maker_st.top_descs.get(), was.1);
+        set(maker_st.drive_file_opens.get(), was.2)
+    }
+
     pub fn drive_written<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, x: kayak_rt::data::DataAt<'static, Syn>) -> Result<kayak_rt::data::DataAt<'static, Syn>, Unwind> {
         let h = drive_head(x);
         if (string_eq_p(h, str_lit!("include")) || string_eq_p(h, str_lit!("import")) || string_eq_p(h, str_lit!("define-datatype"))) {
             Ok(x)
         } else {
-            Ok(top_shaped(mxp, maker_st, aliases_resolved(mxp, maker_st, kayak_rt::closure3((mxp, maker_st,), |(mxp, maker_st,), a0, a1, a2| pfail_at(mxp, maker_st, a0, a1, a2)), sealed_written(mxp, maker_st, kayak_rt::closure3((mxp, maker_st,), |(mxp, maker_st,), a0, a1, a2| pfail_at(mxp, maker_st, a0, a1, a2)), x)?, def_envs_given(mxp, maker_st), kayak_rt::closure0((mxp, maker_st,), |(mxp, maker_st,)| Ok((kayak_rt::closure0((mxp, maker_st,), |(mxp, maker_st,)| captor_tag(mxp, maker_st))).call())))?)?)
+            let y = aliases_resolved(mxp, maker_st, kayak_rt::closure3((mxp, maker_st,), |(mxp, maker_st,), a0, a1, a2| pfail_at(mxp, maker_st, a0, a1, a2)), sealed_written(mxp, maker_st, kayak_rt::closure3((mxp, maker_st,), |(mxp, maker_st,), a0, a1, a2| pfail_at(mxp, maker_st, a0, a1, a2)), x)?, def_envs_given(mxp, maker_st), kayak_rt::closure0((mxp, maker_st,), |(mxp, maker_st,)| Ok((kayak_rt::closure0((mxp, maker_st,), |(mxp, maker_st,)| captor_tag(mxp, maker_st))).call())))?;
+            let k = {
+                if (not(get(maker_st.drive_in_file.get())) || get(maker_st.drive_file_opens.get())) {
+                    drive_given_for_x(mxp, maker_st, y)?
+                } else {
+                    ()
+                };
+                kernel_heads_written(mxp, maker_st, kayak_rt::closure3((mxp, maker_st,), |(mxp, maker_st,), a0, a1, a2| pfail_at(mxp, maker_st, a0, a1, a2)), y)?
+            };
+            let shaped = {
+                uses_unnoted_x(mxp, maker_st, get(maker_st.app_heads_out.get()));
+                top_shaped(mxp, maker_st, k)?
+            };
+            if get(maker_st.drive_in_file.get()) {
+                set(maker_st.drive_own_words.get(), append(reserved_only(mxp, maker_st, syn_defined_names(mxp, maker_st, k)?), get(maker_st.drive_own_words.get())))
+            } else {
+                ()
+            };
+            set(maker_st.given_on.get(), false);
+            given_taken_x(mxp, maker_st, nil::<Product_11_12_13_14_15_16<Int, Int, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, List<Symbol>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>(), false);
+            Ok(shaped)
         }
     }
 
@@ -31413,39 +36925,60 @@ pub mod made__load__1__expand {
         set(maker_st.checking.get(), false)
     }
 
-    pub fn drive_form<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mut mxp: &'mxp Place_Mxp, mut maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, mut s: kayak_rt::data::DataAt<'static, Syn>) -> Result<SynsA, Unwind> {
-        loop {
-            drive_begun_x(mxp, maker_st, s);
-            if shape_definition_p(s) {
-                drive_taken(mxp, maker_st, syntax_names(mxp, maker_st, s)?, s)?;
-                shape_defined_x(mxp, maker_st, s)?;
-                return Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>());
-            } else if defines_syntax_p(s) {
-                drive_taken(mxp, maker_st, syntax_names(mxp, maker_st, s)?, s)?;
-                return Ok(drive_checks(mxp, maker_st, define_macro(mxp, maker_st, kayak_rt::closure3((mxp, maker_st,), |(mxp, maker_st,), a0, a1, a2| pfail_at(mxp, maker_st, a0, a1, a2)), s, nil::<Product_11_12_13_14_15_16_17_18<Symbol, List<Symbol>, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, List<Symbol>, Symbol, List<Symbol>, List<Symbol>>>())?)?);
-            } else if for_syntax_p(s) {
-                for_syntax_x(mxp, maker_st, kayak_rt::closure3((mxp, maker_st,), |(mxp, maker_st,), a0, a1, a2| pfail_at(mxp, maker_st, a0, a1, a2)), s, str_lit!(""))?;
-                return Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>());
-            } else if imports_syntax_p(s) {
-                let inc = import_file_macros(mxp, maker_st, kayak_rt::closure3((mxp, maker_st,), |(mxp, maker_st,), a0, a1, a2| pfail_at(mxp, maker_st, a0, a1, a2)), s, get(maker_st.drive_loaded.get()))?;
-                drive_taken(mxp, maker_st, imported_names(mxp, maker_st), s)?;
-                if null_p(inc) {
-                    return Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>());
-                } else {
-                    s = car(inc);
-                    continue;
-                }
-            } else if string_eq_p(drive_head(s), str_lit!("hide")) {
-                return Ok(drive_forms(mxp, maker_st, cdr(proper_items(s)))?);
+    pub fn drive_form<'mxp, Place_Mxp: kayak_rt::Visit + kayak_rt::HasPlace>(mxp: &'mxp Place_Mxp, maker_st: &'mxp kayak_rt::state::StateObj<MadeLoad1ExpandFaceState<'mxp, Place_Mxp>>, s: kayak_rt::data::DataAt<'static, Syn>) -> Result<SynsA, Unwind> {
+        drive_begun_x(mxp, maker_st, s);
+        set(maker_st.top_words.get(), if get(maker_st.drive_in_file.get()) {
+            names_among(mx_scopes_words_in(mxp, maker_st, s)?, get(maker_st.drive_own_words.get()))
+        } else {
+            drive_words_defined(mxp, maker_st, mx_scopes_words_in(mxp, maker_st, s)?)
+        });
+        if shape_definition_p(s) {
+            drive_taken(mxp, maker_st, syntax_names(mxp, maker_st, s)?, s)?;
+            shape_defined_x(mxp, maker_st, s)?;
+            Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
+        } else if (get(maker_st.drive_alone.get()) && defines_syntax_p(s) && drive_any_reserved_p(mxp, maker_st, syntax_names(mxp, maker_st, s)?)) {
+            Ok(drive_not_yet(mxp, maker_st, s, str_lit!("a macro named as a kernel's word, in kc's expansion of a form alone"))?)
+        } else if defines_syntax_p(s) {
+            drive_taken(mxp, maker_st, syntax_names(mxp, maker_st, s)?, s)?;
+            Ok(drive_checks(mxp, maker_st, define_macro(mxp, maker_st, kayak_rt::closure3((mxp, maker_st,), |(mxp, maker_st,), a0, a1, a2| pfail_at(mxp, maker_st, a0, a1, a2)), s, nil::<Product_11_12_13_14_15_16_17_18<Symbol, List<Symbol>, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, List<Symbol>, Symbol, List<Symbol>, List<Symbol>>>())?)?)
+        } else if for_syntax_p(s) {
+            for_syntax_x(mxp, maker_st, kayak_rt::closure3((mxp, maker_st,), |(mxp, maker_st,), a0, a1, a2| pfail_at(mxp, maker_st, a0, a1, a2)), s, str_lit!(""))?;
+            Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
+        } else if imports_syntax_p(s) {
+            let inc = import_file_macros(mxp, maker_st, kayak_rt::closure3((mxp, maker_st,), |(mxp, maker_st,), a0, a1, a2| pfail_at(mxp, maker_st, a0, a1, a2)), s, get(maker_st.drive_loaded.get()))?;
+            drive_taken(mxp, maker_st, imported_names(mxp, maker_st), s)?;
+            if null_p(inc) {
+                Ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())
             } else {
-                let xs = expand_top(mxp, maker_st, kayak_rt::closure3((mxp, maker_st,), |(mxp, maker_st,), a0, a1, a2| pfail_at(mxp, maker_st, a0, a1, a2)), s)?;
-                let ms = made_syntax_taken_x(mxp, maker_st);
-                let ws = drive_written_each(mxp, maker_st, xs)?;
-                drive_loads_noted(mxp, maker_st, xs)?;
-                drive_taken(mxp, maker_st, ms, s)?;
-                drive_guard(mxp, maker_st, ws)?;
-                return Ok(append(ws, drive_checks(mxp, maker_st, ms)?));
+                Ok(kayak_rt::cons(car(inc), kayak_rt::nil()))
             }
+        } else if string_eq_p(drive_head(s), str_lit!("hide")) {
+            Ok(drive_forms(mxp, maker_st, cdr(proper_items(s)))?)
+        } else if (not(get(maker_st.drive_in_file.get())) && string_eq_p(drive_head(s), str_lit!("include")) && not(null_p(include_file_macros(mxp, maker_st, kayak_rt::closure3((mxp, maker_st,), |(mxp, maker_st,), a0, a1, a2| pfail_at(mxp, maker_st, a0, a1, a2)), s, get(maker_st.drive_loaded.get()), include_macros(mxp, maker_st, s)?)?))) {
+            drive_taken(mxp, maker_st, imported_names(mxp, maker_st), s)?;
+            Ok(kayak_rt::cons(s, kayak_rt::nil()))
+        } else {
+            let p = given_taken_x(mxp, maker_st, probe_given_x(mxp, maker_st, modules_probed(mxp, maker_st, s)?)?, false);
+            let ms0 = module_syntax_defined_x(mxp, maker_st, kayak_rt::closure3((mxp, maker_st,), |(mxp, maker_st,), a0, a1, a2| pfail_at(mxp, maker_st, a0, a1, a2)), s)?;
+            let w = if null_p(ms0) {
+                s
+            } else {
+                car(ms0).0
+            };
+            let xs = {
+                if (not(get(maker_st.drive_in_file.get())) || get(maker_st.drive_file_opens.get())) {
+                    drive_given_for_x(mxp, maker_st, w)?
+                } else {
+                    ()
+                };
+                module_expanded(mxp, maker_st, kayak_rt::closure3((mxp, maker_st,), |(mxp, maker_st,), a0, a1, a2| pfail_at(mxp, maker_st, a0, a1, a2)), w, ms0)?
+            };
+            let ms = made_syntax_taken_x(mxp, maker_st);
+            let ws = drive_written_each(mxp, maker_st, xs)?;
+            drive_loads_noted(mxp, maker_st, xs)?;
+            drive_taken(mxp, maker_st, ms, s)?;
+            drive_guard(mxp, maker_st, ws)?;
+            Ok(append(ws, drive_checks(mxp, maker_st, ms)?))
         }
     }
 
@@ -31748,7 +37281,13 @@ pub mod made__load__1__expand {
         let xs = drive_syns(mxp, maker_st, forms);
         let given = {
             let fs = drive_loaded_of(mxp, maker_st, ls);
-            set(maker_st.drive_loaded.get(), drive_loads_placed(fs, fs, xs))
+            set(maker_st.drive_loaded.get(), drive_loads_placed(fs, fs, xs));
+            shapes_files_x(mxp, maker_st, get(maker_st.drive_loaded.get()))
+        };
+        let fgiven = {
+            set(maker_st.drive_in_file.get(), true);
+            set(maker_st.drive_own_words.get(), nil::<Symbol>());
+            drive_file_given_begun_x(mxp, maker_st, xs)
         };
         let r = {
             let prompt_tag__ = maker_st.parse_tag.get();
@@ -31766,7 +37305,10 @@ pub mod made__load__1__expand {
         };
         let ended = {
             fresh_scope_end_x(mxp, maker_st, named);
-            file_scope_end_x(mxp, maker_st, saved)
+            file_scope_end_x(mxp, maker_st, saved);
+            drive_file_given_ended_x(mxp, maker_st, fgiven);
+            set(maker_st.drive_in_file.get(), false);
+            set(maker_st.drive_own_words.get(), nil::<Symbol>())
         };
         let tagcase_ = r;
         if made__load__0__expander_kc::Presult::__is_PErr(tagcase_) {
@@ -31791,6 +37333,7 @@ pub mod made__load__1__expand {
             let fs = drive_loaded_of(mxp, maker_st, ls);
             set(maker_st.drive_loaded.get(), drive_loads_placed(fs, fs, xs))
         };
+        shapes_files_x(mxp, maker_st, get(maker_st.drive_loaded.get()));
         drive_lines_x(mxp, maker_st);
         Ok(drive_each_said(mxp, maker_st, xs, nil::<kayak_rt::value::Value>())?)
     }
@@ -31895,8 +37438,8 @@ pub mod made__load__1__expand {
     pub fn drive_shape_datum(x: kayak_rt::data::DataAt<'static, MxParserTypesShape>) -> kayak_rt::value::Value {
         let tagcase_ = x;
         if made__load__0__expander_kc::MxParserTypesShape::__is_ShModule(tagcase_) {
-            let (vs, ds,) = made__load__0__expander_kc::MxParserTypesShape::__ShModule(tagcase_);
-            mx_datum_list(kayak_rt::heap_cons(drive_sym(str_lit!("m")), kayak_rt::heap_cons(drive_members_datum(vs), kayak_rt::heap_cons(drive_members_datum(ds), kayak_rt::nil()))))
+            let (vs, ds, ms,) = made__load__0__expander_kc::MxParserTypesShape::__ShModule(tagcase_);
+            mx_datum_list(kayak_rt::heap_cons(drive_sym(str_lit!("m")), kayak_rt::heap_cons(drive_members_datum(vs), kayak_rt::heap_cons(drive_members_datum(ds), kayak_rt::heap_cons(drive_macro_members_datum(ms), kayak_rt::nil())))))
         } else if made__load__0__expander_kc::MxParserTypesShape::__is_ShFun(tagcase_) {
             let (ps, r,) = made__load__0__expander_kc::MxParserTypesShape::__ShFun(tagcase_);
             mx_datum_list(kayak_rt::heap_cons(drive_sym(str_lit!("f")), kayak_rt::heap_cons(mx_datum_list(drive_shapes_each(ps)), kayak_rt::heap_cons(drive_shapes_datum(r), kayak_rt::nil()))))
@@ -31932,6 +37475,14 @@ pub mod made__load__1__expand {
         }
     }
 
+    pub fn drive_macro_members_datum(ms: MacroMembers) -> kayak_rt::value::Value {
+        if null_p(ms) {
+            the::<kayak_rt::value::Value>(kayak_rt::value::Value::Nil)
+        } else {
+            the::<kayak_rt::value::Value>(kayak_rt::value::cons(mx_datum_list(kayak_rt::heap_cons(the::<kayak_rt::value::Value>(kayak_rt::value::ToValue::to_value(car(ms).0)), kayak_rt::heap_cons(the::<kayak_rt::value::Value>(kayak_rt::value::ToValue::to_value(car(ms).1)), kayak_rt::nil()))), drive_macro_members_datum(cdr(ms))))
+        }
+    }
+
     #[inline]
     pub fn drive_members_datum(ms: MxParserTypesMembers) -> kayak_rt::value::Value {
         mx_datum_list(drive_member_items(ms))
@@ -31941,7 +37492,7 @@ pub mod made__load__1__expand {
         if null_p(ms) {
             nil::<kayak_rt::value::Value>()
         } else {
-            kayak_rt::heap_cons(mx_datum_list(kayak_rt::heap_cons(the::<kayak_rt::value::Value>(kayak_rt::value::ToValue::to_value(car(ms).0)), kayak_rt::heap_cons(drive_shapes_datum(car(ms).1), kayak_rt::nil()))), drive_member_items(cdr(ms)))
+            kayak_rt::heap_cons(mx_datum_list(kayak_rt::heap_cons(the::<kayak_rt::value::Value>(kayak_rt::value::ToValue::to_value(car(ms).0)), kayak_rt::heap_cons(drive_shapes_datum(car(ms).1), kayak_rt::heap_cons(mx_datum_list(syn_datums(car(ms).2)), kayak_rt::nil())))), drive_member_items(cdr(ms)))
         }
     }
 
@@ -31952,7 +37503,7 @@ pub mod made__load__1__expand {
 
     pub fn drive_datum_shape(d: kayak_rt::value::Value) -> kayak_rt::data::DataAt<'static, MxParserTypesShape> {
         if loc_is_sym_p(loc_nth(d, int_lit(0)), str_lit!("m")) {
-            sh_module(drive_datum_members(loc_nth(d, int_lit(1))), drive_datum_members(loc_nth(d, int_lit(2))))
+            sh_module(drive_datum_members(loc_nth(d, int_lit(1))), drive_datum_members(loc_nth(d, int_lit(2))), drive_datum_macro_members(loc_nth(d, int_lit(3))))
         } else if loc_is_sym_p(loc_nth(d, int_lit(0)), str_lit!("c")) {
             sh_cell(drive_datum_shapes(loc_nth(d, int_lit(1))))
         } else if loc_is_sym_p(loc_nth(d, int_lit(0)), str_lit!("p")) {
@@ -31982,12 +37533,40 @@ pub mod made__load__1__expand {
         }
     }
 
+    pub fn drive_datum_macro_members(d: kayak_rt::value::Value) -> MacroMembers {
+        if kayak_rt::value::pair_p(d) {
+            let m = kayak_rt::value::car(d);
+            kayak_rt::heap_cons(Product_11_12(loc_sym(loc_nth(m, int_lit(0))), loc_sym(loc_nth(m, int_lit(1)))), drive_datum_macro_members(kayak_rt::value::cdr(d)))
+        } else {
+            nil::<Product_11_12<Symbol, Symbol>>()
+        }
+    }
+
     pub fn drive_datum_members(d: kayak_rt::value::Value) -> MxParserTypesMembers {
         if kayak_rt::value::pair_p(d) {
             let m = kayak_rt::value::car(d);
-            kayak_rt::heap_cons(Product_11_12(loc_sym(loc_nth(m, int_lit(0))), drive_datum_shapes(loc_nth(m, int_lit(1)))), drive_datum_members(kayak_rt::value::cdr(d)))
+            kayak_rt::heap_cons(Product_11_12_13(loc_sym(loc_nth(m, int_lit(0))), drive_datum_shapes(loc_nth(m, int_lit(1))), drive_plain_syns(loc_nth(m, int_lit(2)))), drive_datum_members(kayak_rt::value::cdr(d)))
         } else {
-            nil::<Product_11_12<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>>>()
+            nil::<Product_11_12_13<Symbol, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>()
+        }
+    }
+
+    #[inline]
+    pub fn drive_plain_syn(d: kayak_rt::value::Value) -> kayak_rt::data::DataAt<'static, Syn> {
+        if kayak_rt::value::pair_p(d) {
+            mk_list(drive_plain_syns(d), int_lit(0), int_lit(0))
+        } else {
+            atom(d, int_lit(0), int_lit(0), int_lit(0))
+        }
+    }
+
+    #[inline]
+    pub fn drive_plain_syns(d: kayak_rt::value::Value) -> SynsA {
+        if kayak_rt::value::pair_p(d) {
+            let x = kayak_rt::value::car(d);
+            kayak_rt::heap_cons(drive_plain_syn(x), drive_plain_syns(kayak_rt::value::cdr(d)))
+        } else {
+            nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()
         }
     }
 
@@ -32091,7 +37670,9 @@ pub mod made__load__1__expand {
                 set(maker_st.drive_macros_before.get(), drive_env_count(get(maker_st.defined.get()), int_lit(0)));
                 set(maker_st.drive_globals_before.get(), drive_names_count(get(maker_st.mx_top_globals.get()), int_lit(0)));
                 seen_x(mxp, maker_st, ks);
+                set(maker_st.drive_alone.get(), true);
                 set(maker_st.drive_out.get(), drive_form(mxp, maker_st, s)?);
+                set(maker_st.drive_alone.get(), false);
                 Ok(p_ok(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesTop>>()))
             })() {
                 Ok(v_) => v_,
@@ -32101,6 +37682,7 @@ pub mod made__load__1__expand {
                 Err(u_) => return Err(u_),
             }
         };
+        let alone = set(maker_st.drive_alone.get(), false);
         let tagcase_ = r;
         if made__load__0__expander_kc::Presult::__is_PErr(tagcase_) {
             let (m, a, b,) = made__load__0__expander_kc::Presult::__PErr(tagcase_);
@@ -32304,6 +37886,19 @@ pub mod made__load__1__expand {
             kernel_literals_found: kayak_rt::state::StateSlot::unset(),
             scope_read: kayak_rt::state::StateSlot::unset(),
             env_empty: kayak_rt::state::StateSlot::unset(),
+            strict_marks: kayak_rt::state::StateSlot::unset(),
+            use_bound: kayak_rt::state::StateSlot::unset(),
+            given_places: kayak_rt::state::StateSlot::unset(),
+            given_on: kayak_rt::state::StateSlot::unset(),
+            given_around: kayak_rt::state::StateSlot::unset(),
+            module_macro_names: kayak_rt::state::StateSlot::unset(),
+            scoped_given: kayak_rt::state::StateSlot::unset(),
+            use_given: kayak_rt::state::StateSlot::unset(),
+            module_internal: kayak_rt::state::StateSlot::unset(),
+            opened_around: kayak_rt::state::StateSlot::unset(),
+            openings: kayak_rt::state::StateSlot::unset(),
+            module_scopes: kayak_rt::state::StateSlot::unset(),
+            module_outside: kayak_rt::state::StateSlot::unset(),
             defined: kayak_rt::state::StateSlot::unset(),
             node_exports: kayak_rt::state::StateSlot::unset(),
             earlier_sig: kayak_rt::state::StateSlot::unset(),
@@ -32324,17 +37919,23 @@ pub mod made__load__1__expand {
             scoped_on: kayak_rt::state::StateSlot::unset(),
             scoped_apps: kayak_rt::state::StateSlot::unset(),
             scoped_whole: kayak_rt::state::StateSlot::unset(),
+            scoped_words: kayak_rt::state::StateSlot::unset(),
+            top_words: kayak_rt::state::StateSlot::unset(),
+            scoped_kernel: kayak_rt::state::StateSlot::unset(),
+            scoped_words_at: kayak_rt::state::StateSlot::unset(),
+            scoped_clauses: kayak_rt::state::StateSlot::unset(),
+            scoped_refused: kayak_rt::state::StateSlot::unset(),
+            fits_depth: kayak_rt::state::StateSlot::unset(),
+            pending: kayak_rt::state::StateSlot::unset(),
+            percent_found: kayak_rt::state::StateSlot::unset(),
+            percent_names: kayak_rt::state::StateSlot::unset(),
             mx_nodes_repeated: kayak_rt::state::StateSlot::unset(),
             seq_depths: kayak_rt::state::StateSlot::unset(),
             cage_seqs: kayak_rt::state::StateSlot::unset(),
             desc_roots: kayak_rt::state::StateSlot::unset(),
-            pending: kayak_rt::state::StateSlot::unset(),
-            fits_depth: kayak_rt::state::StateSlot::unset(),
             rules_dots: kayak_rt::state::StateSlot::unset(),
             rules_procedural: kayak_rt::state::StateSlot::unset(),
             rules_escape: kayak_rt::state::StateSlot::unset(),
-            percent_found: kayak_rt::state::StateSlot::unset(),
-            percent_names: kayak_rt::state::StateSlot::unset(),
             heads_on: kayak_rt::state::StateSlot::unset(),
             heads: kayak_rt::state::StateSlot::unset(),
             syntax_read: kayak_rt::state::StateSlot::unset(),
@@ -32410,11 +38011,21 @@ pub mod made__load__1__expand {
             mx_top_counts: kayak_rt::state::StateSlot::unset(),
             iters: kayak_rt::state::StateSlot::unset(),
             checking: kayak_rt::state::StateSlot::unset(),
+            module_made: kayak_rt::state::StateSlot::unset(),
             instances: kayak_rt::state::StateSlot::unset(),
-            standard_names: kayak_rt::state::StateSlot::unset(),
             raw_files: kayak_rt::state::StateSlot::unset(),
             mx_imports_imported: kayak_rt::state::StateSlot::unset(),
+            standard_names: kayak_rt::state::StateSlot::unset(),
+            none: kayak_rt::state::StateSlot::unset(),
+            walk_defined: kayak_rt::state::StateSlot::unset(),
             walked_out: kayak_rt::state::StateSlot::unset(),
+            apps_out: kayak_rt::state::StateSlot::unset(),
+            app_heads_out: kayak_rt::state::StateSlot::unset(),
+            std_out: kayak_rt::state::StateSlot::unset(),
+            kernel_out: kayak_rt::state::StateSlot::unset(),
+            words_at_out: kayak_rt::state::StateSlot::unset(),
+            clauses_out: kayak_rt::state::StateSlot::unset(),
+            refused_out: kayak_rt::state::StateSlot::unset(),
             parents: kayak_rt::state::StateSlot::unset(),
             lists: kayak_rt::state::StateSlot::unset(),
             mx_tree_places: kayak_rt::state::StateSlot::unset(),
@@ -32446,11 +38057,11 @@ pub mod made__load__1__expand {
             no_source: kayak_rt::state::StateSlot::unset(),
             global_vals: kayak_rt::state::StateSlot::unset(),
             global_descs: kayak_rt::state::StateSlot::unset(),
+            aliases_defined: kayak_rt::state::StateSlot::unset(),
             file_out: kayak_rt::state::StateSlot::unset(),
             named_shapes: kayak_rt::state::StateSlot::unset(),
             sealed_out: kayak_rt::state::StateSlot::unset(),
             shapes_by_state: kayak_rt::state::StateSlot::unset(),
-            aliases_defined: kayak_rt::state::StateSlot::unset(),
             drive_files: kayak_rt::state::StateSlot::unset(),
             drive_loaded: kayak_rt::state::StateSlot::unset(),
             drive_met: kayak_rt::state::StateSlot::unset(),
@@ -32458,6 +38069,11 @@ pub mod made__load__1__expand {
             drive_line: kayak_rt::state::StateSlot::unset(),
             drive_count: kayak_rt::state::StateSlot::unset(),
             expansion_span: kayak_rt::state::StateSlot::unset(),
+            drive_alone: kayak_rt::state::StateSlot::unset(),
+            drive_shape_unknown: kayak_rt::state::StateSlot::unset(),
+            drive_file_opens: kayak_rt::state::StateSlot::unset(),
+            drive_in_file: kayak_rt::state::StateSlot::unset(),
+            drive_own_words: kayak_rt::state::StateSlot::unset(),
             drive_out: kayak_rt::state::StateSlot::unset(),
             drive_put: kayak_rt::state::StateSlot::unset(),
             drive_macros_before: kayak_rt::state::StateSlot::unset(),
@@ -32476,8 +38092,8 @@ pub mod made__load__1__expand {
         maker_st.parse_tag.set(make_continuation_prompt_tag());
         maker_st.dt_type_forms.set(kayak_rt::cons(kayak_rt::sym_lit!("arrayof"), kayak_rt::cons(kayak_rt::sym_lit!("narrayof"), kayak_rt::cons(kayak_rt::sym_lit!("bloblet"), kayak_rt::cons(kayak_rt::sym_lit!("composable"), kayak_rt::cons(kayak_rt::sym_lit!("dletrec"), kayak_rt::cons(kayak_rt::sym_lit!("icell"), kayak_rt::cons(kayak_rt::sym_lit!("listof"), kayak_rt::cons(kayak_rt::sym_lit!("mark-key"), kayak_rt::cons(kayak_rt::sym_lit!("moduleof"), kayak_rt::cons(kayak_rt::sym_lit!("mu"), kayak_rt::cons(kayak_rt::sym_lit!("nat"), kayak_rt::cons(kayak_rt::sym_lit!("nlist"), kayak_rt::cons(kayak_rt::sym_lit!("oneshot"), kayak_rt::cons(kayak_rt::sym_lit!("pairof"), kayak_rt::cons(kayak_rt::sym_lit!("place"), kayak_rt::cons(kayak_rt::sym_lit!("poly"), kayak_rt::cons(kayak_rt::sym_lit!("productof"), kayak_rt::cons(kayak_rt::sym_lit!("prompt-tag"), kayak_rt::cons(kayak_rt::sym_lit!("proves"), kayak_rt::cons(kayak_rt::sym_lit!("ref"), kayak_rt::cons(kayak_rt::sym_lit!("select"), kayak_rt::cons(kayak_rt::sym_lit!("subr"), kayak_rt::cons(kayak_rt::sym_lit!("sumof"), kayak_rt::cons(kayak_rt::sym_lit!("tupleof"), kayak_rt::cons(kayak_rt::sym_lit!("bool"), kayak_rt::cons(kayak_rt::sym_lit!("oneof"), kayak_rt::cons(kayak_rt::sym_lit!("union"), kayak_rt::cons(kayak_rt::sym_lit!("anyof"), kayak_rt::cons(kayak_rt::sym_lit!("allof"), kayak_rt::cons(kayak_rt::sym_lit!("->"), kayak_rt::cons(kayak_rt::sym_lit!("->*"), kayak_rt::cons(kayak_rt::sym_lit!("restrict"), kayak_rt::cons(kayak_rt::sym_lit!("modnames"), kayak_rt::nil()))))))))))))))))))))))))))))))))));
         maker_st.kernel_forms.set(kayak_rt::quoted!(r##"((define exprs (mu es (union () (expr . es)))) (define formals (mu f (union (export () (rho)) (export (bvar . (import f (rho (A var)))) (rho (A var) (D rib))) (export ((bvar desc) . (import f (rho (AA var)))) (rho (AA var) (D rib)))))) (define let-bindings (mu b (union (export () (rho)) (export ((bvar expr) . b) (rho (AA var) (D rib)))))) (define let*-clauses (mu c (union (export () (cage)) (export ((bvar expr) . (import c (rho (AA var)))) (cage (at D) (rho (AA var))))))) (define letrec-bindings (mu b (union (export () (rho)) (export ((bvar desc lambda) . b) (rho (AA var) (D rib)))))) (define defrec-bindings (mu b (union (export () (rho)) (export ((bvar desc (import lambda (rho (ADA rib)))) . b) (rho (AA var) (D rib)))))) (define dbinders (mu b (union (export () (rho)) (export ((dvar kind) . b) (rho (AA dvar) (D rib))) (export ((dvar kind desc) . b) (rho (AA dvar) (D rib)))))) (define descs (mu ds (union () (desc . ds)))) (define arms (mu a (union () ((label bvar . (import exprs (rho (ADA var)))) . a) (((literal else) bvar . (import exprs (rho (ADA var)))) . a)))) (define cond-clauses (mu c (union () ((expr . exprs) . c) (((literal else) . exprs) . c)))) (define fields (mu p (union () ((label expr) . p)))) (form lambda (formals . (import exprs (rho (A rib))))) (form let (let-bindings . (import exprs (rho (A rib))))) (form let* (let*-clauses . (import exprs (cage (at A))))) (form letrec ((import letrec-bindings (rho (A rib))) . (import exprs (rho (A rib))))) (form if (expr expr expr)) (form begin exprs) (form and exprs) (form or exprs) (form quote (data)) (form the (desc expr)) (form sum (label expr)) (form extract (expr label)) (form product fields) (form tuple exprs) (form tagcase (expr . arms)) (form cond cond-clauses) (form plambda (dbinders . (import exprs (rho (A rib))))) (form proj (expr . descs)) (form letregion (dvar . (import exprs (rho (A dvar))))) (form letfreeze (union (dvar . (import exprs (rho (A dvar)))) ((dvar desc) . (import exprs (rho (AA dvar)))))) (form letrena (dvar . (import exprs (rho (A place))))) (form letreap (dvar . (import exprs (rho (A place))))) (form rlambda (expr formals . (import exprs (rho (AD rib))))) (form %app (expr . exprs)) (form %construct (label . exprs)) (define defns (mu d (union (export () (cage)) (export (defn . (import d (cage (at A)))) (cage (at D) (at A)))))) (definition define (union (export (bvar expr) (rho (A var))) (export (bvar desc (import expr (rho (A var) (AD rib)))) (rho (A var))))) (definition define* (union (export (bvar expr) (rho (A var))) (export (bvar desc (import lambda (rho (A var) (AD rib)))) (rho (A var))))) (definition define-rec (import defrec-bindings (rho (() rib)))) (definition define-type (union (export (dvar (import desc (rho (A dvar)))) (rho (A dvar))) (export ((dvar . dbinders) (import desc (rho (AA dvar) (DA rib)))) (rho (AA dvar))))) (definition define-effect (export (dvar desc) (rho (A dvar)))) (definition define-generative (union (export (dvar (import desc (rho (A dvar))) label bvar label bvar) (rho (A dvar) (ADDD var) (ADDDDD var))) (export ((dvar . dbinders) (import desc (rho (AA dvar) (DA rib))) label bvar label bvar) (rho (AA dvar) (ADDD var) (ADDDDD var))) (export (dvar (import desc (rho (A dvar))) label bvar label bvar label) (rho (A dvar) (ADDD var) (ADDDDD var))) (export ((dvar . dbinders) (import desc (rho (AA dvar) (DA rib))) label bvar label bvar label) (rho (AA dvar) (ADDD var) (ADDDDD var))))) (definition begin defns))"##));
-        maker_st.scope_forms.set(kayak_rt::quoted!(r##"((define items (mu d (union (export () (cage)) (export (item . d) (cage (at A) (at D)))))) (define clause (union (bvar . (import exprs (rho (A var)))))) (define arm1 (union (bvar (import expr (rho (A var)))))) (define ids (mu i (union () (id . i)))) (define given-opt (union () (((literal given) . ids)))) (define dvars (mu d (union (export () (rho)) (export (dvar . d) (rho (A dvar) (D rib)))))) (define import-names (mu n (union (export () (rho)) (export (bvar . n) (rho (A var) (D rib))) (export (((literal type) . dvars) . n) (rho (DA rib) (D rib))) (export (((literal effect) . dvars) . n) (rho (DA rib) (D rib)))))) (define variants (mu v (union (export () (rho)) (export ((bvar . descs) . v) (rho (AA var) (D rib)))))) (define case-clauses (mu c (union () (((data . data) . exprs) . c) (((literal else) . exprs) . c)))) (define typecase-arm (union (kind bvar (import expr (rho (AD var)))) (kind expr))) (define bvars (mu n (union (export () (rho)) (export (bvar . n) (rho (A var) (D rib)))))) (define tag-arm (union (label bvar . (import exprs (rho (AD var)))) (label bvars . (import exprs (rho (AD rib)))))) (define tag-arms (mu a (union () (tag-arm . a)))) (define typecase-arms (mu a (union () (typecase-arm . a)))) (define select-arm (union ((data . exprs) bvar . (import exprs (rho (AD var)))))) (define select-arms (mu a (union () (select-arm . a)))) (form vlambda (union (bvar . (import exprs (rho (A var)))) ((bvar desc) . (import exprs (rho (AA var)))))) (form stage (expr desc desc expr clause clause . given-opt)) (form session-check (expr desc desc expr clause clause . given-opt)) (form reify-effect (desc . given-opt)) (form reify-region (desc . given-opt)) (form reify-type (desc . given-opt)) (form identity-of (desc)) (form eqv? (expr expr)) (form data->bytes (desc expr)) (form bytes->data (desc expr)) (form mapping->file (desc desc expr expr)) (form mmap-mapping-file (desc desc expr)) (form mmap-mapping-store (desc desc expr)) (form mapping-store-add! (desc desc expr expr expr)) (form mapping-store-merge! (desc desc expr)) (form mapping-store-commit! (desc desc expr expr expr)) (form mapping-update! (expr expr expr expr)) (form placing-in (expr expr)) (form place-of (desc)) (form session-commit! (expr expr expr)) (form syscall-available? (data)) (form send (expr expr)) (form receive (expr)) (form self (expr)) (form icell-get (expr)) (form icell-put! (expr expr)) (form spawn (union ((bvar (import desc (rho (ADDA place))) dvar) . (import exprs (rho (AA var) (ADDA place)))))) (form spawn-monitored (union (expr expr (bvar (import desc (rho (ADDADD place))) dvar) . (import exprs (rho (AADD var) (ADDADD place)))))) (form par (let-bindings . (import exprs (rho (A rib))))) (form race exprs) (form attempt (expr expr)) (form attempt-within (expr expr expr expr)) (form pselect select-arms) (form tagcase (expr . tag-arms)) (form case (expr . case-clauses)) (form typecase (expr . typecase-arms)) (form confirm-length (expr expr arm1 expr)) (form acyclic (expr arm1 expr)) (form confirm-nat (expr arm1 expr)) (form convention (desc expr)) (form make-bloblet exprs) (form rmake-bloblet exprs) (form bloblet-ref exprs) (form bloblet-set! exprs) (form bloblet-freeze exprs) (form bloblet-byte exprs) (form bloblet-set-byte! exprs) (form bloblet-bytes exprs) (form blobref-at exprs) (form blobref+ exprs) (form blobref-owner exprs) (form blobref-offset exprs) (form blobref-get exprs) (form blobref-set! exprs) (form blobref-index exprs) (form blobref-length exprs) (form blobref-variant! exprs) (form module (import items (cage (at ())))) (form extend (expr (import expr (shape A)))) (form load-module (data)) (form load-input (data)) (form %loaded (data data)) (form with (expr . (import exprs (shape A)))) (form %datum (data)) (form prompt (expr expr expr)) (definition define-datatype (union (export (dvar . (import variants (rho (A dvar)))) (rho (A dvar) (D rib))) (export ((dvar . dbinders) . (import variants (rho (AA dvar) (DA rib)))) (rho (AA dvar) (D rib))))) (definition define-convention (export (dvar . data) (rho (A dvar)))) (definition define-syscall (export (bvar data desc) (rho (A var)))) (definition define-optional-syscall (export (bvar data desc) (rho (A var)))) (definition include (union (export (expr) (shape A)) (export (expr data) (shape A)))) (definition import (export (id . import-names) (rho (D rib)))) (definition hide items) (definition module-parameters (data)) (definition import-with-syntax (union (export (expr) (shape A)) (export (expr data) (shape A)))) (definition define-syntax data) (definition define-syntax-rec data))"##));
-        maker_st.reserved_words.set(kayak_rt::quoted!(r##"(lambda plambda proj if letrec let begin define define* define-type define-generative subr -> ->* poly ref pairof dletrec void pure maxeff read write alloc goto comefrom region effect type prompt prompt-tag composable oneshot mark-key listof cond case else and or let* define-effect define-convention define-syscall define-optional-syscall syscall-available? module-parameters the bloblet fields frozen arrayof icell await define-rec letrena letreap rlambda quote productof sumof product tupleof tuple extract sum tagcase module moduleof with select load-module import define-datatype make-bloblet bloblet-ref bloblet-set! bloblet-freeze bloblet-byte bloblet-set-byte! bloblet-bytes rmake-bloblet dlambda => blobref-at blobref+ blobref-owner blobref-offset blobref-get blobref-set! blobref-index blobref-length blobref-variant! placing-in place-of vlambda stage session-check session-commit! typecase reify-type reify-effect reify-region confirm-length confirm-nat convention extend load-input quasiquote letregion letfreeze spawn spawn-monitored send receive self par race attempt attempt-within pselect icell-get icell-put! acyclic identity-of eqv? mapping-update! data->bytes bytes->data mapping->file mmap-mapping-file mmap-mapping-store mapping-store-add! mapping-store-merge! mapping-store-commit!)"##));
+        maker_st.scope_forms.set(kayak_rt::quoted!(r##"((define items (mu d (union (export () (cage)) (export (item . d) (cage (at A) (at D)))))) (define clause (union (bvar . (import exprs (rho (A var)))))) (define arm1 (union (bvar (import expr (rho (A var)))))) (define ids (mu i (union () (id . i)))) (define given-opt (union () (((literal given) . ids)))) (define dvars (mu d (union (export () (rho)) (export (dvar . d) (rho (A dvar) (D rib)))))) (define import-names (mu n (union (export () (rho)) (export (bvar . n) (rho (A var) (D rib))) (export (((literal type) . dvars) . n) (rho (DA rib) (D rib))) (export (((literal effect) . dvars) . n) (rho (DA rib) (D rib)))))) (define variants (mu v (union (export () (rho)) (export ((bvar . descs) . v) (rho (AA var) (D rib)))))) (define case-clauses (mu c (union () (((data . data) . exprs) . c) (((literal else) . exprs) . c)))) (define typecase-arm (union (kind bvar (import expr (rho (AD var)))) (kind expr))) (define bvars (mu n (union (export () (rho)) (export (bvar . n) (rho (A var) (D rib)))))) (define tag-arm (union (label bvar . (import exprs (rho (AD var)))) (label bvars . (import exprs (rho (AD rib)))))) (define tag-arms (mu a (union () (tag-arm . a)))) (define typecase-arms (mu a (union () (typecase-arm . a)))) (define select-arm (union ((data . exprs) bvar . (import exprs (rho (AD var)))))) (define select-arms (mu a (union () (select-arm . a)))) (form vlambda (union (bvar . (import exprs (rho (A var)))) ((bvar desc) . (import exprs (rho (AA var)))))) (form stage (expr desc desc expr clause clause . given-opt)) (form session-check (expr desc desc expr clause clause . given-opt)) (form reify-effect (desc . given-opt)) (form reify-region (desc . given-opt)) (form reify-type (desc . given-opt)) (form identity-of (desc)) (form eqv? (expr expr)) (form data->bytes (desc expr)) (form bytes->data (desc expr)) (form mapping->file (desc desc expr expr)) (form mmap-mapping-file (desc desc expr)) (form mmap-mapping-store (desc desc expr)) (form mapping-store-add! (desc desc expr expr expr)) (form mapping-store-merge! (desc desc expr)) (form mapping-store-commit! (desc desc expr expr expr)) (form placing-in (expr expr)) (form place-of (desc)) (form syscall-available? (data)) (form spawn (union ((bvar (import desc (rho (ADDA place))) dvar) . (import exprs (rho (AA var) (ADDA place)))))) (form spawn-monitored (union (expr expr (bvar (import desc (rho (ADDADD place))) dvar) . (import exprs (rho (AADD var) (ADDADD place)))))) (form par (let-bindings . (import exprs (rho (A rib))))) (form race exprs) (form attempt (expr expr)) (form attempt-within (expr expr expr expr)) (form pselect select-arms) (form tagcase (expr . tag-arms)) (form case (expr . case-clauses)) (form typecase (expr . typecase-arms)) (form confirm-length (expr expr arm1 expr)) (form acyclic (expr arm1 expr)) (form confirm-nat (expr arm1 expr)) (form convention (desc expr)) (form make-bloblet exprs) (form rmake-bloblet exprs) (form bloblet-ref exprs) (form bloblet-set! exprs) (form bloblet-freeze exprs) (form bloblet-byte exprs) (form bloblet-set-byte! exprs) (form bloblet-bytes exprs) (form blobref-at exprs) (form blobref+ exprs) (form blobref-get exprs) (form blobref-set! exprs) (form blobref-index exprs) (form blobref-length exprs) (form blobref-variant! exprs) (form module (import items (cage (at ())))) (form extend (expr (import expr (shape A)))) (form load-module (data)) (form load-input (data)) (form %loaded (data data)) (form with (expr . (import exprs (shape A)))) (form %datum (data)) (form prompt (expr expr expr)) (definition define-datatype (union (export (dvar . (import variants (rho (A dvar)))) (rho (A dvar) (D rib))) (export ((dvar . dbinders) . (import variants (rho (AA dvar) (DA rib)))) (rho (AA dvar) (D rib))))) (definition define-convention (export (dvar . data) (rho (A dvar)))) (definition define-syscall (export (bvar data desc) (rho (A var)))) (definition define-optional-syscall (export (bvar data desc) (rho (A var)))) (definition include (union (export (expr) (shape A)) (export (expr data) (shape A)))) (definition import (export (id . import-names) (rho (D rib)))) (definition hide items) (definition module-parameters (data)) (definition import-with-syntax (union (export (expr) (shape A)) (export (expr data) (shape A)))) (definition define-syntax data) (definition define-syntax-rec data) (definition %module-syntax data))"##));
+        maker_st.reserved_words.set(kayak_rt::quoted!(r##"(lambda plambda proj if letrec let begin define define* define-type define-generative subr -> ->* poly ref pairof dletrec void pure maxeff read write alloc goto comefrom region effect type prompt prompt-tag composable oneshot mark-key listof cond case else and or let* define-effect define-convention define-syscall define-optional-syscall syscall-available? module-parameters the bloblet fields frozen arrayof icell await define-rec letrena letreap rlambda quote productof sumof product tupleof tuple extract sum tagcase module moduleof with select load-module import define-datatype make-bloblet bloblet-ref bloblet-set! bloblet-freeze bloblet-byte bloblet-set-byte! bloblet-bytes rmake-bloblet dlambda => blobref-at blobref+ blobref-get blobref-set! blobref-index blobref-length blobref-variant! placing-in place-of vlambda stage session-check typecase reify-type reify-effect reify-region confirm-length confirm-nat convention extend load-input quasiquote letregion letfreeze spawn spawn-monitored par race attempt attempt-within pselect acyclic identity-of eqv? data->bytes bytes->data mapping->file mmap-mapping-file mmap-mapping-store mapping-store-add! mapping-store-merge! mapping-store-commit!)"##));
         maker_st.mx_kernel_description_heads.set(kayak_rt::quoted!(r##"(arrayof narrayof bloblet composable dletrec icell listof mark-key moduleof mu nat nlist oneshot pairof place poly productof prompt-tag proves ref select subr sumof tupleof bool oneof union anyof allof -> ->* restrict modnames read write alloc goto comefrom await init send receive io maxeff globals conv fields frozen requires ensures <= + |-| dlambda acyclic const)"##));
         maker_st.mx_kernel_type_forms.set(kayak_rt::quoted!(r##"(arrayof narrayof bloblet composable dletrec icell listof mark-key moduleof mu nat nlist oneshot pairof place poly productof prompt-tag proves ref select subr sumof tupleof bool oneof union anyof allof -> ->* restrict modnames)"##));
         maker_st.mx_kernel_description_words.set(kayak_rt::quoted!(r##"(void pure spin nondet stage gensym flush heap const acyclic finite cellular native fx distinct)"##));
@@ -32498,7 +38114,20 @@ pub mod made__load__1__expand {
         maker_st.kernel_literals_found.set(new(false));
         maker_st.scope_read.set(new(Product_11_12_13(the::<MxTypesNamed>(nil::<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>>>()), the::<MxTypesNamed>(nil::<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>>>()), the::<MxTypesNamed>(nil::<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>>>()))));
         maker_st.env_empty.set(env_of(Product_11_12(the::<MxEnvTypesLevels>(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>()), the::<MxEnvIndexedGroups>(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Group>>()))));
-        maker_st.defined.set(new(nil::<Product_11_12<Symbol, Product_11_12_13_14<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>>, List<Product_11_12<Symbol, Int>>, List<Int>>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Int>>>()));
+        maker_st.strict_marks.set(new(false));
+        maker_st.use_bound.set(new(nil::<Symbol>()));
+        maker_st.given_places.set(new(nil::<Product_11_12_13_14_15_16<Int, Int, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, List<Symbol>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>()));
+        maker_st.given_on.set(new(false));
+        maker_st.given_around.set(new(nil::<Product_11_12<Symbol, Symbol>>()));
+        maker_st.module_macro_names.set(new(nil::<Symbol>()));
+        maker_st.scoped_given.set(new(nil::<Product_11_12<List<bool>, Symbol>>()));
+        maker_st.use_given.set(new(nil::<Product_11_12<Symbol, Symbol>>()));
+        maker_st.module_internal.set(new(nil::<Product_11_12<Symbol, Symbol>>()));
+        maker_st.opened_around.set(new(nil::<Product_11_12<Symbol, Product_11_12_13<Int, Int, List<Symbol>>>>()));
+        maker_st.openings.set(new(nil::<Product_11_12<Symbol, Product_11_12_13<Int, Int, List<Symbol>>>>()));
+        maker_st.module_scopes.set(new(nil::<Product_11_12_13<Int, Int, List<Product_11_12<Symbol, Symbol>>>>()));
+        maker_st.module_outside.set(new(nil::<Product_11_12<Symbol, Symbol>>()));
+        maker_st.defined.set(new(nil::<Product_11_12<Symbol, Product_11_12_13_14<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, List<Product_11_12<Symbol, Int>>, List<Int>>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Int>>>()));
         maker_st.node_exports.set(new(make_array(int_lit(256), the::<Rooted>(nil::<Product_11_12<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxTypesBind>, Int>>()))));
         maker_st.earlier_sig.set(new(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>>()));
         maker_st.earlier_pats.set(new(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()));
@@ -32518,17 +38147,23 @@ pub mod made__load__1__expand {
         maker_st.scoped_on.set(new(false));
         maker_st.scoped_apps.set(new(nil::<List<bool>>()));
         maker_st.scoped_whole.set(new(false));
+        maker_st.scoped_words.set(new(nil::<Symbol>()));
+        maker_st.top_words.set(new(nil::<Symbol>()));
+        maker_st.scoped_kernel.set(new(nil::<List<bool>>()));
+        maker_st.scoped_words_at.set(new(nil::<Product_11_12<List<bool>, Symbol>>()));
+        maker_st.scoped_clauses.set(new(nil::<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>()));
+        maker_st.scoped_refused.set(new(nil::<Product_11_12_13<Str, Int, Int>>()));
+        maker_st.fits_depth.set(int_lit(8));
+        maker_st.pending.set(new(nil::<Product_11_12<Int, bool>>()));
+        maker_st.percent_found.set(new(false));
+        maker_st.percent_names.set(new(nil::<Symbol>()));
         maker_st.mx_nodes_repeated.set(new(nil::<Int>()));
         maker_st.seq_depths.set(new(nil::<Product_11_12<Int, Int>>()));
         maker_st.cage_seqs.set(new(nil::<Int>()));
         maker_st.desc_roots.set(new(nil::<Int>()));
-        maker_st.pending.set(new(nil::<Product_11_12<Int, bool>>()));
-        maker_st.fits_depth.set(int_lit(8));
         maker_st.rules_dots.set(string_append(str_lit!("`...` in a macro a template defines is the template's (R7RS), and repeats "), str_lit!("nothing here: the defined macro's is written `(... ...)`")));
         maker_st.rules_procedural.set(string_append(str_lit!("a template's `define-syntax` defines a `syntax-rules` macro: a procedural "), str_lit!("one's transformer is phase 1's code, not yet in a template")));
         maker_st.rules_escape.set(str_lit!("`(... template)` other than `(... ...)`: not yet"));
-        maker_st.percent_found.set(new(false));
-        maker_st.percent_names.set(new(nil::<Symbol>()));
         maker_st.heads_on.set(new(false));
         maker_st.heads.set(new(nil::<Product_11_12_13<Int, Int, Int>>()));
         maker_st.syntax_read.set(new(nil::<Product_11_12_13<Int, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, Int>>()));
@@ -32579,22 +38214,22 @@ pub mod made__load__1__expand {
         maker_st.source_base.set(int_lit(1125899906842624));
         maker_st.sources.set(new(make_array(int_lit(1024), Product_11_12(int_lit(0), int_lit(0)))));
         maker_st.nsources.set(new(int_lit(0)));
-        maker_st.procedurals.set(new(nil::<Product_11_12_13_14_15_16<Symbol, Int, Str, Product_11_12_13_14_15_16_17<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>>, bool, List<Str>>>()));
+        maker_st.procedurals.set(new(nil::<Product_11_12_13_14_15_16<Symbol, Int, Str, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, bool, List<Str>>>()));
         maker_st.mx_procedural_contracts.set(new(int_lit(1)));
         maker_st.trusts.set(new(make_array(int_lit(1024), false)));
         maker_st.recheck.set(new(int_lit(0)));
         maker_st.phase1_forms.set(new(nil::<Str>()));
         maker_st.def_env_now.set(new(def_env_top()));
-        maker_st.mx_procedural_def_envs.set(new(nil::<Product_11_12<Str, Product_11_12_13_14_15_16_17<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>>>>()));
+        maker_st.mx_procedural_def_envs.set(new(nil::<Product_11_12<Str, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>>>()));
         maker_st.chain.set(new(nil::<Product_11_12_13<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, Int>>()));
         maker_st.chain_depth.set(new(int_lit(0)));
         maker_st.max_uses.set(new(int_lit(10000)));
         maker_st.max_depth.set(new(int_lit(1000)));
         maker_st.mx_top_clause_usage.set(str_lit!("a clause is `((_ . pattern) template)`"));
         maker_st.tried_sigs.set(new(nil::<Product_11_12_13<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, Int>>()));
-        maker_st.tried_checks.set(new(nil::<List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>>, List<Product_11_12<Symbol, Int>>, List<Int>>>>()));
+        maker_st.tried_checks.set(new(nil::<List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, List<Product_11_12<Symbol, Int>>, List<Int>>>>()));
         maker_st.loads.set(new(nil::<Product_11_12<Symbol, Str>>()));
-        maker_st.by_state.set(new(nil::<Product_11_12_13_14_15_16_17<Int, List<Product_11_12<Symbol, Product_11_12_13_14<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>>, List<Product_11_12<Symbol, Int>>, List<Int>>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Int>>>, List<Product_11_12<Symbol, Str>>, List<Symbol>, List<Product_11_12<Int, Int>>, List<Product_11_12<Symbol, Int>>, Product_11_12<List<Str>, List<Product_11_12_13_14_15_16<Symbol, Int, Str, Product_11_12_13_14_15_16_17<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>>, bool, List<Str>>>>>>()));
+        maker_st.by_state.set(new(nil::<Product_11_12_13_14_15_16_17<Int, List<Product_11_12<Symbol, Product_11_12_13_14<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<Product_11_12_13_14_15_16_17_18<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>, List<Product_11_12<List<bool>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Action>>>, List<Product_11_12<Symbol, Product_11_12_13_14_15<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Sty>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxEnvTypesLevel>>, bool, List<Product_11_12<List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>, Int>>>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, List<Product_11_12<Symbol, Int>>, List<Int>>>, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Int>>>, List<Product_11_12<Symbol, Str>>, List<Symbol>, List<Product_11_12<Int, Int>>, List<Product_11_12<Symbol, Int>>, Product_11_12<List<Str>, List<Product_11_12_13_14_15_16<Symbol, Int, Str, Product_11_12_13_14_15_16_17_18<Int, Symbol, List<Symbol>, List<Product_11_12<Symbol, Symbol>>, Symbol, List<Symbol>, List<Symbol>, Product_11_12_13_14_15_16_17_18<List<Symbol>, List<Symbol>, bool, Product_11_12_13<Int, Int, List<Symbol>>, Symbol, List<Symbol>, List<Symbol>, List<Symbol>>>, bool, List<Str>>>>>>()));
         maker_st.mx_top_globals.set(new(nil::<Symbol>()));
         maker_st.globals_before.set(new(nil::<Symbol>()));
         maker_st.expansions.set(new(nil::<Product_11_12_13_14_15<Int, Symbol, Int, Int, bool>>()));
@@ -32604,11 +38239,21 @@ pub mod made__load__1__expand {
         maker_st.mx_top_counts.set(new(nil::<Product_11_12_13<List<bool>, List<Int>, Int>>()));
         maker_st.iters.set(new(nil::<Int>()));
         maker_st.checking.set(new(false));
+        maker_st.module_made.set(new(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()));
         maker_st.instances.set(new(nil::<Symbol>()));
-        maker_st.standard_names.set(new(nil::<Symbol>()));
         maker_st.raw_files.set(new(nil::<Product_11_12<Int, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>()));
         maker_st.mx_imports_imported.set(new(nil::<Symbol>()));
+        maker_st.standard_names.set(new(nil::<Symbol>()));
+        maker_st.none.set(kayak_rt::cons(Product_11_12(true, the::<SynsA>(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>())), kayak_rt::nil()));
+        maker_st.walk_defined.set(new(nil::<Symbol>()));
         maker_st.walked_out.set(new(str_lit!("")));
+        maker_st.apps_out.set(new(nil::<List<bool>>()));
+        maker_st.app_heads_out.set(new(nil::<Product_11_12<Int, Int>>()));
+        maker_st.std_out.set(new(nil::<List<bool>>()));
+        maker_st.kernel_out.set(new(nil::<List<bool>>()));
+        maker_st.words_at_out.set(new(nil::<Product_11_12<List<bool>, Symbol>>()));
+        maker_st.clauses_out.set(new(nil::<List<bool>>()));
+        maker_st.refused_out.set(new(nil::<Product_11_12_13<Str, Int, Int>>()));
         maker_st.parents.set(new(make_array(int_lit(1), int_lit(-1))));
         maker_st.lists.set(new(make_array(int_lit(1), int_lit(-1))));
         maker_st.mx_tree_places.set(new(make_array(int_lit(1), int_lit(0))));
@@ -32640,11 +38285,11 @@ pub mod made__load__1__expand {
         maker_st.no_source.set(Product_11_12_13_14_15(int_lit(-1), int_lit(0), int_lit(0), int_lit(0), kayak_rt::sym_lit!("-")));
         maker_st.global_vals.set(new(nm_leaf()));
         maker_st.global_descs.set(new(nm_leaf()));
+        maker_st.aliases_defined.set(new(nil::<Product_11_12<Symbol, bool>>()));
         maker_st.file_out.set(new(Product_11_12(mk_symbol(str_lit!("-"), int_lit(0), int_lit(0)), the::<MxParserTypesShapes>(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::MxParserTypesShape>>()))));
         maker_st.named_shapes.set(new(nil::<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>()));
         maker_st.sealed_out.set(new(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()));
         maker_st.shapes_by_state.set(new(nil::<Product_11_12_13_14<Int, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::NameTree>, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::NameTree>, List<Product_11_12<Symbol, kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>>>>()));
-        maker_st.aliases_defined.set(new(nil::<Product_11_12<Symbol, bool>>()));
         maker_st.drive_files.set(new(nil::<Str>()));
         maker_st.drive_loaded.set(new(nil::<Product_11_12_13_14_15_16_17_18<Int, Int, Str, Str, List<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>, Str, Str, bool>>()));
         maker_st.drive_met.set(new(nil::<Product_11_12<Int, Int>>()));
@@ -32652,6 +38297,11 @@ pub mod made__load__1__expand {
         maker_st.drive_line.set(new(make_array(int_lit(1), the::<i64>(0i64))));
         maker_st.drive_count.set(new(0i64));
         maker_st.expansion_span.set(int_lit(4294967296));
+        maker_st.drive_alone.set(new(false));
+        maker_st.drive_shape_unknown.set(new(false));
+        maker_st.drive_file_opens.set(new(false));
+        maker_st.drive_in_file.set(new(false));
+        maker_st.drive_own_words.set(new(nil::<Symbol>()));
         maker_st.drive_out.set(new(nil::<kayak_rt::data::DataAt<'static, made__load__0__expander_kc::Syn>>()));
         maker_st.drive_put.set(new(nil::<Symbol>()));
         maker_st.drive_macros_before.set(new(int_lit(0)));
@@ -32933,6 +38583,105 @@ pub mod kc_expand {
                     continue;
                 }
             }
+        }
+    }
+
+    /// Whether any of `es` binds a name of a kernel's form (Fixpt's
+    /// c4c848de, C817): a `let`'s, `let*`'s, `letrec`'s, `lambda`'s or
+    /// `tagcase` arm's binder. Fixpt's expander writes a list such a
+    /// name heads where it is bound as an application, so kc expands
+    /// the program, though it names no macro. Not a definition's: a
+    /// global so named the checker refuses, and a module's item so
+    /// named keeps what it was (TODO §65).
+    pub fn binds_form_word_p(mut es: Sexps) -> bool {
+        loop {
+            if null_p(es) {
+                return false;
+            } else {
+                if {
+                    let tagcase_ = car(es);
+                    if Sexp::__is_Lst(tagcase_) {
+                        let (xs, f, l, p,) = Sexp::__Lst(tagcase_);
+                        (binder_form_word_p(xs) || binds_form_word_p(xs))
+                    } else {
+                        let other = tagcase_;
+                        false
+                    }
+                } {
+                    return true;
+                } else {
+                    es = cdr(es);
+                    continue;
+                }
+            }
+        }
+    }
+
+    pub fn binder_form_word_p(xs: Sexps) -> bool {
+        if (null_p(xs) || null_p(cdr(xs))) {
+            false
+        } else {
+            let (h, named) = ({
+                let tagcase_ = car(xs);
+                if Sexp::__is_Sym(tagcase_) {
+                    let (n, f, p,) = Sexp::__Sym(tagcase_);
+                    n
+                } else {
+                    let other = tagcase_;
+                    str_lit!("")
+                }
+            }, kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
+                form_keyword_p(sexp_first_name(x))
+            }));
+            if (string_eq_p(h, str_lit!("let")) || string_eq_p(h, str_lit!("let*")) || string_eq_p(h, str_lit!("letrec")) || string_eq_p(h, str_lit!("lambda"))) {
+                let tagcase_ = second(xs);
+                if Sexp::__is_Lst(tagcase_) {
+                    let (bs, f, l, p,) = Sexp::__Lst(tagcase_);
+                    any_p(named, bs)
+                } else {
+                    let other = tagcase_;
+                    false
+                }
+            } else if string_eq_p(h, str_lit!("tagcase")) {
+                any_p(kayak_rt::as_proc(kayak_rt::closure1s((named,), |(named,), a: kayak_rt::data::DataAt<'static, Sexp>| {
+                    let tagcase_ = a;
+                    if Sexp::__is_Lst(tagcase_) {
+                        let (ys, f, l, p,) = Sexp::__Lst(tagcase_);
+                        (not(null_p(ys)) && not(null_p(cdr(ys))) && named.call(second(ys)))
+                    } else {
+                        let other = tagcase_;
+                        false
+                    }
+                })), cdr(cdr(xs)))
+            } else {
+                false
+            }
+        }
+    }
+
+    /// A binder's name: itself, or a list's head.
+    pub fn sexp_first_name(x: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
+        let tagcase_ = x;
+        if Sexp::__is_Sym(tagcase_) {
+            let (n, f, p,) = Sexp::__Sym(tagcase_);
+            n
+        } else if Sexp::__is_Lst(tagcase_) {
+            let (ys, f, l, p,) = Sexp::__Lst(tagcase_);
+            if null_p(ys) {
+                str_lit!("")
+            } else {
+                let tagcase_ = car(ys);
+                if Sexp::__is_Sym(tagcase_) {
+                    let (n, f2, p2,) = Sexp::__Sym(tagcase_);
+                    n
+                } else {
+                    let other = tagcase_;
+                    str_lit!("")
+                }
+            }
+        } else {
+            let other = tagcase_;
+            str_lit!("")
         }
     }
 
@@ -35510,7 +41259,7 @@ pub mod kc_expand {
     }
 
     pub fn kc_forms_spliced_x(d: Db, run: Runner, path: Str, text: Str, forms: Sexps, loaded: Fileds) -> () {
-        if not((mentions_p(forms, program_heads()) || forms_pathed_p(forms))) {
+        if not((mentions_p(forms, program_heads()) || forms_pathed_p(forms) || binds_form_word_p(forms))) {
             kc_set_spliced_x(d, run, path, text, forms, forms, loaded, str_lit!(""))
         } else {
             let fs = facts_of(forms);

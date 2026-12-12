@@ -1,0 +1,24 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"with-gives-file-mark.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"lib : (moduleof (val v int)) ! (read (globals %shared:<programs>/modules/../module-files/gives-marks.fx))",
+"(1 7 1 6) : (listof int acyclic) ! (read (globals lib))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

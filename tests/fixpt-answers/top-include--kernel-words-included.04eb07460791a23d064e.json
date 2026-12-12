@@ -1,0 +1,26 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"kernel-words-included.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"words : (moduleof (val send (subr pure (int int) int)) (val twice (subr pure (int) int))) ! (read (globals %shared:<programs>/top-include/../module-files/kernel-words.fx))",
+"send : (subr pure (int int) int) ! (read (globals words))",
+"twice : (subr pure (int) int) ! (read (globals words))",
+"(3 15) : (listof int acyclic) ! (read (globals send twice))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

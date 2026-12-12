@@ -1,0 +1,29 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"module-macro-around.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"mk : (subr pure (int) (moduleof (val z int) (val %frame:m1821664752.0 (moduleof (val a int))))) ! pure",
+"i : (moduleof (val z int) (val %frame:m1821664752.0 (moduleof (val a int)))) ! (read (globals mk))",
+"(3 3) : (listof int acyclic) ! (read (globals i))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

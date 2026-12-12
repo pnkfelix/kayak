@@ -1,0 +1,25 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"with-gives-marks.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define lib : (moduleof (val if (subr pure (int int int) int)) (val clamp (subr pure (int) int)) (val else bool) (val twice (subr pure (int) int))) ! (read (globals %shared:<programs>/modules/../module-files/with-gives-lib.fx))",
+"(listof bool acyclic) ! (read (globals lib))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

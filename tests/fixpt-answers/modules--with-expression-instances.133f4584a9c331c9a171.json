@@ -1,0 +1,24 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"with-expression-instances.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"! <programs>/modules/with-expression-instances.fx:7:20: argument 1 is a opened:459.465..t, where a opened:440.446..t is expected",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

@@ -1,0 +1,24 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"module-macro-hidden.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"m : (moduleof (val f (subr pure (int) int)) (val %frame:m2139154754 (moduleof (val k int)))) ! pure",
+"(22 22) : (listof int acyclic) ! (read (globals m))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

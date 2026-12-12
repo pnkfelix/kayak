@@ -1,0 +1,24 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"module-gives-marks.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"m : (moduleof (val k int) (val inner int) (val v int) (val g (subr pure (int) int)) (val q int)) ! pure",
+"(1 7 1 1 5 1 2 9 2 3 22 24 24) : (listof int acyclic) ! (read (globals m))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

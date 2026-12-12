@@ -1,0 +1,34 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"standard-procedures.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"c : (icell int @o) ! (alloc @o)",
+"put : (subr (init @o) ((icell int @o) int) unit) ! pure",
+"m : (mapping int int @m) ! (alloc @m)",
+"bump : (subr (maxeff (read @m) (write @m) (alloc @m)) ((mapping int int @m) int (subr pure (int) int) int) unit) ! pure",
+"#u : unit ! (maxeff (init @o) (read (globals c put)))",
+"#u : unit ! (maxeff (read @m) (write @m) (alloc @m) (read (globals bump m)))",
+"#u : unit ! (maxeff (read @m) (write @m) (alloc @m) (read (globals m)))",
+"(6 30 2 42) : (listof int acyclic) ! (maxeff (read @m) (await @o) (read (globals c m)))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

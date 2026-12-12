@@ -1,0 +1,31 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"module-macro-frame.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define mk : (subr pure (int) (moduleof (val k int) (val %frame:m1471493946.0 (moduleof (val a int) (val h int))))) ! pure",
+"define i : (moduleof (val k int) (val %frame:m1471493946.0 (moduleof (val a int) (val h int)))) ! (read (globals mk))",
+"define j : (moduleof (val k int) (val %frame:m1471493946.0 (moduleof (val a int) (val h int)))) ! (read (globals mk))",
+"define mk2 : (subr pure (int) (moduleof (val k int) (val z int))) ! pure",
+"define mk3 : (subr pure (int) (moduleof (val z int) (val %frame:m1318646079.0 (moduleof (val a int))))) ! pure",
+"define o : (moduleof (val c int) (val n (moduleof (val %frame:m375249444.0 (moduleof (val c int)))))) ! pure",
+"define m : (moduleof (abs %hidden:t type) (val %frame:m344903077 (moduleof (val bump (subr pure (%hidden:t) %hidden:t)) (val peek (subr pure (%hidden:t) int)) (val z %hidden:t)))) ! pure",
+"(listof int acyclic) ! (read (globals i j m mk2 mk3 o))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

@@ -1048,7 +1048,7 @@ pub mod kc_l0 {
                 } else if (string_eq_p(h, str_lit!("")) && head_is_p(car(xs), str_lit!("proj"))) {
                     e = lst(kayak_rt::heap_cons(second(items(car(xs))), cdr(xs)), f, l, p);
                     continue;
-                } else if (string_eq_p(h, str_lit!("")) || (i64_gt_eq(l0_number_of(h, env), 0i64) && not(string_eq_p(h, str_lit!("")))) || (not(string_member_p(h, l0_keywords())) && string_eq_p(l0_global_kind(h, scope), str_lit!("value")))) {
+                } else if (string_eq_p(h, str_lit!("")) || (i64_gt_eq(l0_number_of(h, env), 0i64) && not(string_eq_p(h, str_lit!(""))) && not(form_keyword_p(h))) || (not(string_member_p(h, l0_keywords())) && string_eq_p(l0_global_kind(h, scope), str_lit!("value")))) {
                     let tagcase_ = l0_terms(path, scope, env, next, xs, nil::<Str>());
                     if L0Made::__is_L0Made(tagcase_) {
                         let (ts, n1,) = L0Made::__L0Made(tagcase_);

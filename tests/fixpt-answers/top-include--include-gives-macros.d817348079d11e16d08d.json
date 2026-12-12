@@ -1,0 +1,64 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"compile",
+"include-gives-macros.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"; the FX-26 compiler:",
+"! a `with` the checker did not see",
+"; the Rust compiler:",
+"",
+"word program (69 cells, cellular):",
+"     0: lit 5",
+"     2: lit 37",
+"     4: slot 0",
+"     6: prim %make-frozen 2",
+"     9: slot! 0",
+"    11: global! %shared:<programs>/top-include/../module-files/gives-macros.fx",
+"    13: global %shared:<programs>/top-include/../module-files/gives-macros.fx",
+"    15: global! lib",
+"    17: global lib",
+"    19: field 2",
+"    21: slot 0",
+"    23: slot! 0",
+"    25: global! base",
+"    27: lit 6",
+"    29: slot 0",
+"    31: slot 0",
+"    33: int-add",
+"    34: slot! 0",
+"    36: lit 30",
+"    38: slot 1",
+"    40: lit 9",
+"    42: swap",
+"    43: int-less",
+"    44: 0branch → 50",
+"    46: lit 9",
+"    48: branch → 52",
+"    50: slot 1",
+"    52: slot! 1",
+"    54: lit 1001",
+"    56: global %shared:<programs>/top-include/../module-files/gives-macros.fx",
+"    58: field 2",
+"    60: slot 3",
+"    62: slot! 3",
+"    64: int-add",
+"    65: prim list 3",
+"    68: exit",
+"; the compilers disagree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

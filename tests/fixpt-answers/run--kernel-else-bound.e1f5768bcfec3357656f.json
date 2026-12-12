@@ -1,0 +1,24 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"kernel-else-bound.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"elses : (subr spin (bool) (listof int acyclic)) ! pure",
+"(1 3 6 9 2 4 6 8) : (listof int acyclic) ! (maxeff spin (read (globals elses)))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

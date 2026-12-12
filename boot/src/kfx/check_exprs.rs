@@ -8567,6 +8567,25 @@ pub mod expressions {
                         session_effs(v, kayak_rt::heap_cons(string_append(str_lit!("g:"), m), kayak_rt::nil()))
                     });
                 }
+            } else if ((string_eq_p(h, str_lit!("cond")) || string_eq_p(h, str_lit!("case"))) && not(null_p(scope_bind(str_lit!("else"), v))) && any_p(kayak_rt::as_proc(kayak_rt::closure1s((), |(), c: kayak_rt::data::DataAt<'static, Sexp>| {
+                let tagcase_ = c;
+                if Sexp::__is_Lst(tagcase_) {
+                    let (ys, f, l, p,) = Sexp::__Lst(tagcase_);
+                    (not(null_p(ys)) && sym_is_p(car(ys), str_lit!("else")))
+                } else {
+                    let other = tagcase_;
+                    false
+                }
+            })), if string_eq_p(h, str_lit!("case")) {
+                cdr(xs)
+            } else {
+                xs
+            })) {
+                return match refuse(v, if string_eq_p(h, str_lit!("cond")) {
+                    str_lit!("a `cond` must end with an `else` clause")
+                } else {
+                    str_lit!("`else` is bound here, so this is no clause the form reads by `else`: write `#%fx::else`")
+                }) {};
             } else if string_eq_p(h, str_lit!("cond")) {
                 return cond_clauses(v, s, xs, expected);
             } else if string_eq_p(h, str_lit!("case")) {

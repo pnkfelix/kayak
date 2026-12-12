@@ -552,7 +552,10 @@
                          ;; `((proj F T ...) ARG ...)`: `(F ARG ...)`, its types the
                          ;; checker's (C426).
                          (l0-of path scope env next (lst (cons (second (items (car xs))) (cdr xs)) f l p)))
-                        ((or (string=? h "") (and (i64>= (l0-number-of h env) 0) (not (string=? h "")))
+                        ;; A local's call, but a kernel's word heading a list is
+                        ;; its form even where bound (Fixpt's c4c848de, C817; an
+                        ;; application of the binding comes `((begin f) …)`).
+                        ((or (string=? h "") (and (i64>= (l0-number-of h env) 0) (not (string=? h "")) (not (form-keyword? h)))
                              (and (not (string-member? h l0-keywords)) (string=? (l0-global-kind h scope) "value")))
                          ;; A call of a procedure as a value: a local's, a global
                          ;; value's, any expression's (C412).

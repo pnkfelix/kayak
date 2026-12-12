@@ -1,0 +1,26 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"include-gives-macros.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define lib : (moduleof (val base int)) ! (read (globals %shared:<programs>/top-include/../module-files/gives-macros.fx))",
+"define base : int ! (read (globals lib))",
+"(listof int acyclic) ! (read (globals %shared:<programs>/top-include/../module-files/gives-macros.fx))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

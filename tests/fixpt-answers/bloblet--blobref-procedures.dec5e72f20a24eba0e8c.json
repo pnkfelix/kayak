@@ -1,0 +1,29 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"blobref-procedures.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define b : pt ! (alloc @b)",
+"define m : (blobref pt i32) ! (read (globals b))",
+"define u : (blobref pt i32) ! (read (globals b))",
+"define both : (subr pure ((subr pure ((blobref pt i32)) int) (blobref pt i32) (blobref pt i32)) (listof int acyclic)) ! pure",
+"define owner : (subr pure ((blobref pt i32)) pt) ! pure",
+"(listof int acyclic) ! (maxeff (read (globals both m owner u)) (read @b))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

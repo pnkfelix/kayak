@@ -141,7 +141,41 @@
                         (or (and (not (null? xs)) (tagcase (car xs) (sym (n f2 p2) (string-member? n heads)) (else other #f)))
                             (mentions? xs heads)))
                       (else other #f))
-                    (mentions? (cdr es) heads))))))
+                    (mentions? (cdr es) heads)))))
+        (binds-form-word? (subr kfx (sexps) bool)
+          (lambda (es)
+            "Whether any of `es` binds a name of a kernel's form (Fixpt's
+             c4c848de, C817): a `let`'s, `let*`'s, `letrec`'s, `lambda`'s or
+             `tagcase` arm's binder. Fixpt's expander writes a list such a
+             name heads where it is bound as an application, so kc expands
+             the program, though it names no macro. Not a definition's: a
+             global so named the checker refuses, and a module's item so
+             named keeps what it was (TODO §65)."
+            (if (null? es)
+                #f
+                (or (tagcase (car es)
+                      (lst (xs f l p) (or (binder-form-word? xs) (binds-form-word? xs)))
+                      (else other #f))
+                    (binds-form-word? (cdr es))))))
+        (binder-form-word? (subr kfx (sexps) bool)
+          (lambda (xs)
+            (if (or (null? xs) (null? (cdr xs)))
+                #f
+                (let ((h (tagcase (car xs) (sym (n f p) n) (else other "")))
+                      (named (lambda ((x sexp)) (form-keyword? (sexp-first-name x)))))
+                  (cond ((or (string=? h "let") (string=? h "let*") (string=? h "letrec") (string=? h "lambda"))
+                         (tagcase (second xs) (lst (bs f l p) (any? named bs)) (else other #f)))
+                        ((string=? h "tagcase")
+                         (any? (lambda ((a sexp)) (tagcase a (lst (ys f l p) (and (not (null? ys)) (not (null? (cdr ys))) (named (second ys)))) (else other #f)))
+                               (cdr (cdr xs))))
+                        (else #f))))))
+        (sexp-first-name (subr kfx (sexp) string)
+          (lambda (x)
+            "A binder's name: itself, or a list's head."
+            (tagcase x
+              (sym (n f p) n)
+              (lst (ys f l p) (if (null? ys) "" (tagcase (car ys) (sym (n f2 p2) n) (else other ""))))
+              (else other "")))))
 
       "A datum as the reader's, read back: names, numbers, strings, lists."
       (define-rec
@@ -1118,7 +1152,7 @@
               ;; A path, `a::b`, is the expander's to write as `with`s (C617,
               ;; as the engine's `forms-pathed?`): a program of one expanded
               ;; though it names no macro.
-              (if (not (or (mentions? forms program-heads) (forms-pathed? forms)))
+              (if (not (or (mentions? forms program-heads) (forms-pathed? forms) (binds-form-word? forms)))
                   (kc-set-spliced! d run path text forms forms loaded "")
                   (let* ((fs (facts-of forms))
                          (ks (keys-of fs 0 nil))

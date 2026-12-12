@@ -7192,7 +7192,7 @@ pub fn run_items(its: Sexps) -> Sexps {
 // `with`, `m::name` or `import`; `(m T #:unqualified)`, or for now `(m T)`,
 // included, hidden. The mark's spelling before keywords, the symbol
 // `qualified`, refused in Fixpt's words; any other mark refused too.
-// fixpt-source: crates/fixpt-fx26/src/parser-forms.fx@81b5063
+// fixpt-source: crates/fixpt-fx26/src/parser-forms.fx@c4c848d
 #[inline]
 pub fn old_qualified_said() -> Str {
     str_lit!("a module parameter's mark is a keyword now: `#:qualified`, its names reached by `m::name`, `with` or `import`; or `#:unqualified`, its names the file's own, as a parameter with no mark's are for now")

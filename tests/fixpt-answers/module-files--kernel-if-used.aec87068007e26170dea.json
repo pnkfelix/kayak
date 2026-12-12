@@ -1,0 +1,25 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"kernel-if-used.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"; <programs>/module-files/kernel-if-used.fx, checked as a module file",
+"(subr pure () (moduleof (val pick (subr pure (bool) int)))) ! (read (globals %shared:<programs>/module-files/kernel-if-used.fx))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

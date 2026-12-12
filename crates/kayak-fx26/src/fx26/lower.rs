@@ -967,7 +967,7 @@ pub fn lower_plain(e: kayak_rt::data::DataAt<'static, Sexp>, sc: Scope, gs: Stri
                     str_lit!("")
                 }
             };
-            if (not(string_eq_p(h, str_lit!(""))) && null_p(find_local(h, sc, 0i64))) {
+            if (not(string_eq_p(h, str_lit!(""))) && (null_p(find_local(h, sc, 0i64)) || form_keyword_p(h))) {
                 lower_form(h, cdr(xs), e, sc, gs)
             } else {
                 i_call(lower(car(xs), sc, gs), lower_all(cdr(xs), sc, gs))

@@ -1,0 +1,28 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"blobref-procedures.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"b : pt ! (alloc @b)",
+"m : (blobref pt i32) ! (read (globals b))",
+"u : (blobref pt i32) ! (read (globals b))",
+"both : (subr pure ((subr pure ((blobref pt i32)) int) (blobref pt i32) (blobref pt i32)) (listof int acyclic)) ! pure",
+"owner : (subr pure ((blobref pt i32)) pt) ! pure",
+"(12 16 7 7) : (listof int acyclic) ! (maxeff (read @b) (read (globals both m owner u)))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

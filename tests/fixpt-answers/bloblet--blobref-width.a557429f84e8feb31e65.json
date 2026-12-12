@@ -49,8 +49,49 @@
 ""
 ],
 "by": [
-"aarch64-macos@0c2e4dd5bea8657ccdaf63ef769597cf2f6b3df0",
-"x86_64-linux@81b5063822f5a97b61ea215f5087344a80a948bd"
+"aarch64-macos@0c2e4dd5bea8657ccdaf63ef769597cf2f6b3df0"
+]
+},
+{
+"code": 0,
+"out": [
+"",
+"word program (33 cells, cellular):",
+"     0: closure word first over 0",
+"     3: global! first",
+"     5: lit 8",
+"     7: lit 9",
+"     9: lit #t",
+"    11: prim %make-bloblet 3",
+"    14: global! b",
+"    16: global b",
+"    18: lit 0",
+"    20: prim %suffix-ref 2",
+"    23: lit 8",
+"    25: prim %fx26-suffix-fits 2",
+"    28: global first",
+"    30: tcall 1",
+"    32: exit",
+"",
+"word first (8 cells, cellular):",
+"     0: slot 0",
+"     2: prim %suffix-ref-owner 1",
+"     5: field 2",
+"     7: return",
+"  its register code (9 cells, not compiled):",
+"       0: args 1",
+"       2: reg 1",
+"       4: prim1 %suffix-ref-owner",
+"       6: field 2",
+"       8: return",
+"; both compilers made this",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
 ]
 }
 ]

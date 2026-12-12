@@ -1,0 +1,29 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"with-macros-items.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"lib : (moduleof (val base int)) ! (read (globals %shared:<programs>/module-files/gives-macros.fx))",
+"a : (nat 6) ! (read (globals lib))",
+"b : int ! (read (globals lib))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

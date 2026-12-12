@@ -1,0 +1,27 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"module-macro-conversions.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define up-g : (subr pure (int) int) ! pure",
+"define down-g : (subr pure (int) int) ! pure",
+"define m : (moduleof (abs g type) (val %frame:m1420056088 (moduleof (val down-g (subr pure (g) int)) (val up-g (subr pure (int) g))))) ! pure",
+"int ! (read (globals m))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

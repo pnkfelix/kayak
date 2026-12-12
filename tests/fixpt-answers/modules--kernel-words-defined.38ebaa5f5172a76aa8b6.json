@@ -1,0 +1,27 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"kernel-words-defined.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define before : int ! pure",
+"define lib : (moduleof (val send (subr pure (int int) int)) (val twice (subr pure (int) int))) ! (read (globals %shared:<programs>/modules/../module-files/kernel-words.fx))",
+"define extract : (subr pure (int) int) ! pure",
+"(listof int acyclic) ! (read (globals before extract lib))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

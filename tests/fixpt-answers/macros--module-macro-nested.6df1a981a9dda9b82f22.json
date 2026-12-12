@@ -1,0 +1,48 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"compile",
+"--full-literals",
+"module-macro-nested.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"",
+"word program (45 cells, cellular):",
+"     0: lit 10",
+"     2: lit 37",
+"     4: slot 0",
+"     6: prim %make-frozen 2",
+"     9: slot! 0",
+"    11: lit 37",
+"    13: slot 0",
+"    15: prim %make-frozen 2",
+"    18: slot! 0",
+"    20: global! o",
+"    22: global o",
+"    24: field 2",
+"    26: lit 2",
+"    28: lit 3",
+"    30: slot 0",
+"    32: field 2",
+"    34: slot 3",
+"    36: slot! 3",
+"    38: int-add",
+"    39: prim %fx26-mul 2",
+"    42: slot! 0",
+"    44: exit",
+"; both compilers made this",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

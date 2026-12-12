@@ -1,0 +1,28 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"module-macro-include.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define m : (moduleof (val k int)) ! pure",
+"define k : int ! (read (globals m))",
+"define a : int ! (read (globals m))",
+"define m : (moduleof (val k int)) ! pure",
+"(listof int acyclic) ! (read (globals a m))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

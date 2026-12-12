@@ -1,0 +1,29 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"module-macro-descs-around.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"mk : (poly ((t type) (e effect)) (subr pure (t) (moduleof (val %frame:m1225263036.0 (moduleof (desc %ft:e e) (desc %ft:t t) (val v t)))))) ! pure",
+"outer : (moduleof (val inner (moduleof (val %frame:m1146073346.0 (moduleof (desc %ft:t int)))))) ! pure",
+"(4 9 6 6) : (listof int acyclic) ! (read (globals mk outer))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

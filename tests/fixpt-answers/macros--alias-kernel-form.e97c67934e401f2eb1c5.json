@@ -1,0 +1,25 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"alias-kernel-form.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define answer : int ! pure",
+"(listof int acyclic) ! (read (globals answer))",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

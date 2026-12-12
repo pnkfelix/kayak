@@ -1,0 +1,36 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"check",
+"module-macro-kinds.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"define open : (moduleof (desc t int) (desc f (dlambda ((a type)) (listof a acyclic))) (desc e pure) (val x int)) ! pure",
+"define sealed : (moduleof (abs u type) (abs g (=> (type) type)) (desc e pure) (val v u) (val w (subr pure (u) int)) (val gv (g int))) ! pure",
+"define failure : (subr pure (stage-failure) string) ! pure",
+"define in-open : (subr (maxeff (read (globals failure open)) spin stage) (datum) string) ! pure",
+"define in-sealed : (subr (maxeff (read (globals failure sealed)) spin stage) (datum) string) ! pure",
+"define line : (subr (io stdout) (string) unit) ! pure",
+"unit ! (maxeff (io stdout) (read (globals failure in-open line open)) spin stage)",
+"unit ! (maxeff (io stdout) (read (globals failure in-open line open)) spin stage)",
+"unit ! (maxeff (io stdout) (read (globals failure in-open line open)) spin stage)",
+"unit ! (maxeff (io stdout) (read (globals failure in-open line open)) spin stage)",
+"unit ! (maxeff (io stdout) (read (globals failure in-sealed line sealed)) spin stage)",
+"unit ! (maxeff (io stdout) (read (globals failure in-sealed line sealed)) spin stage)",
+"unit ! (maxeff (io stdout) (read (globals failure in-sealed line sealed)) spin stage)",
+"; both checkers agree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

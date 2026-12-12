@@ -1,0 +1,44 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"compile",
+"--full-literals",
+"kernel-type-words.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"",
+"word program (39 cells, cellular):",
+"     0: lit 37",
+"     2: prim %make-frozen 1",
+"     5: lit 37",
+"     7: slot 0",
+"     9: prim %make-frozen 2",
+"    12: slot! 0",
+"    14: global! o",
+"    16: lit 7",
+"    18: lit 1",
+"    20: lit 2",
+"    22: prim list 2",
+"    25: pair-car",
+"    26: lit 37",
+"    28: lit 3",
+"    30: prim %make-frozen 2",
+"    33: field 2",
+"    35: prim list 3",
+"    38: exit",
+"; both compilers made this",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

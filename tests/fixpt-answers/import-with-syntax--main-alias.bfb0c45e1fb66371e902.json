@@ -1,0 +1,29 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"main-alias.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"lib : (moduleof (val pick (subr pure (int) int))) ! (read (globals %shared:<programs>/import-with-syntax/alias-lib.fx))",
+"pick : (subr pure (int) int) ! (read (globals lib))",
+"(1 3 0 1 2) : (listof int acyclic) ! (read (globals pick))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

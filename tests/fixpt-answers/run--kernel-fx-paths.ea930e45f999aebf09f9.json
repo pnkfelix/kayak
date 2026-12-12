@@ -1,0 +1,26 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"kernel-fx-paths.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"if : (subr pure (int int int) int) ! pure",
+"twice : (subr pure (int) int) ! pure",
+"paths : (subr (maxeff spin (read (globals if twice))) (int) (listof int acyclic)) ! pure",
+"(1 6 10 8 8 6) : (pairof int (listof int acyclic) acyclic) ! (maxeff spin (read (globals if paths twice)))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

@@ -1,0 +1,24 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"module-macro-with-desc-unknown.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+""
+],
+"err": [
+"fixpt: read error: <programs>/macros/module-macro-with-desc-unknown.fx:6:60: `t`, which a macro of a `module` names, is bound around the module: not yet where the macro is used outside it",
+"  in the expansion of `g` at <programs>/macros/module-macro-with-desc-unknown.fx:7:78",
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

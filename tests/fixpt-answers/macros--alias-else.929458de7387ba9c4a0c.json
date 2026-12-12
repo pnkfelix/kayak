@@ -1,0 +1,56 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"compile",
+"--full-literals",
+"alias-else.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"",
+"word program (59 cells, cellular):",
+"     0: lit #f",
+"     2: 0branch → 8",
+"     4: lit 1",
+"     6: branch → 10",
+"     8: lit 2",
+"    10: lit 3",
+"    12: slot 1",
+"    14: lit 1",
+"    16: int-eq",
+"    17: 0branch → 23",
+"    19: lit 0",
+"    21: branch → 25",
+"    23: lit 4",
+"    25: slot! 1",
+"    27: lit #f",
+"    29: 0branch → 35",
+"    31: lit 1",
+"    33: branch → 37",
+"    35: lit 6",
+"    37: lit 5",
+"    39: lit 0",
+"    41: lit #f",
+"    43: slot 5",
+"    45: 0branch → 51",
+"    47: lit 1",
+"    49: branch → 53",
+"    51: lit 3",
+"    53: slot! 5",
+"    55: prim list 6",
+"    58: exit",
+"; both compilers made this",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

@@ -1,0 +1,29 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"with-expression.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"mk : (subr pure (int) (moduleof (abs t type) (val z t) (val peek (subr pure (t) int)) (val k int))) ! pure",
+"mk2 : (subr pure (int) (moduleof (val k int) (val %frame:m972411213.0 (moduleof (val a int) (val h int))))) ! pure",
+"(3 3 3 116 7) : (listof int acyclic) ! (read (globals mk mk2))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

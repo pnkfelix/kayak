@@ -1,0 +1,66 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"compile",
+"--full-literals",
+"module-macro-include.fx"
+],
+"answers": [
+{
+"code": 1,
+"out": [
+"; the FX-26 compiler:",
+"! a `with` the checker did not see",
+"; the Rust compiler:",
+"",
+"word program (76 cells, cellular):",
+"     0: lit 10",
+"     2: lit 37",
+"     4: slot 0",
+"     6: prim %make-frozen 2",
+"     9: slot! 0",
+"    11: global! m",
+"    13: global m",
+"    15: field 2",
+"    17: slot 0",
+"    19: slot! 0",
+"    21: global! k",
+"    23: lit 2",
+"    25: lit 1",
+"    27: global m",
+"    29: field 2",
+"    31: slot 2",
+"    33: slot! 2",
+"    35: int-add",
+"    36: prim %fx26-mul 2",
+"    39: global! a",
+"    41: lit 20",
+"    43: lit 37",
+"    45: slot 0",
+"    47: prim %make-frozen 2",
+"    50: slot! 0",
+"    52: global! m",
+"    54: global a",
+"    56: lit 2",
+"    58: lit 3",
+"    60: global m",
+"    62: field 2",
+"    64: slot 3",
+"    66: slot! 3",
+"    68: int-add",
+"    69: prim %fx26-mul 2",
+"    72: prim list 2",
+"    75: exit",
+"; the compilers disagree",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

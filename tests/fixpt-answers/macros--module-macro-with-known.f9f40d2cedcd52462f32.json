@@ -1,0 +1,36 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"module-macro-with-known.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"c : int ! pure",
+"d : int ! pure",
+"lib : (moduleof (val c int)) ! pure",
+"o : (moduleof (val %frame:m758835932.0 (moduleof (val c int)))) ! (read (globals lib))",
+"o2 : (moduleof (val %frame:m74406058.0 (moduleof (val c int)))) ! (read (globals lib))",
+"mk : (subr (read (globals lib)) (int) (moduleof (val %frame:m1419342867.0 (moduleof (val c int) (val n int))))) ! pure",
+"mk2 : (subr pure ((moduleof (val c int))) (moduleof (val %frame:m349066738.0 (moduleof (val c int))))) ! pure",
+"o4 : (moduleof (val c int) (val n (moduleof (val %frame:m1551666924.0 (moduleof (val c int)))))) ! (read (globals lib))",
+"o5 : (moduleof (val c int) (val z int)) ! (read (globals lib))",
+"(7 9 13 7 3 6 5 5) : (listof int acyclic) ! (read (globals d lib mk mk2 o o2 o4 o5))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

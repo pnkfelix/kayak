@@ -1,0 +1,32 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"compile",
+"--full-literals",
+"template-binds-macro-name.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"",
+"word program (10 cells, cellular):",
+"     0: lit 3",
+"     2: slot 0",
+"     4: slot 0",
+"     6: int-add",
+"     7: slot! 0",
+"     9: exit",
+"; both compilers made this",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

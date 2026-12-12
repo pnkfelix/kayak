@@ -1,0 +1,25 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"module-macro-descs.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"m : (moduleof (abs %hidden:g type) (desc s int) (val %frame:m654376734 (moduleof (desc %ft:e (read @h)) (desc %ft:f (dlambda ((a type)) (listof a acyclic))) (desc %ft:g %hidden:g) (desc %ft:t int) (val down-g (subr pure (%hidden:g) int)) (val up-g (subr pure (int) %hidden:g))))) ! pure",
+"mk : (subr pure (int) (moduleof (abs %hidden:g type) (desc s int) (val %frame:m1840433868.0 (moduleof (desc %ft:g %hidden:g) (val down-g (subr pure (%hidden:g) int)) (val k %hidden:g))))) ! pure",
+"(1 2 3 4 5 8 7 14 9) : (listof int acyclic) ! (read (globals m mk))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

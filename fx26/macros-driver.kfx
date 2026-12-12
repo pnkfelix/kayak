@@ -200,8 +200,30 @@
       (let* ((w (drive-placed (syn-start s))) (f (extract w 1)) (l (extract w 2)) (p (drive-position s (extract w 3))))
         (tagcase s
           (atom (d a b x) (loc-node 0 f l p d))
+          ;; `(%app f e …)`, an application where a binder around it binds
+          ;; `f`, a kernel word's or a macro's name (Fixpt's c4c848de,
+          ;; `kernel-heads-written`), written `((begin f) e …)` (C817): an
+          ;; application every front end of kayak's reads as one, its head
+          ;; no word to take for a form.
           (mx-eager-reader-types-lst (items d a b x)
-            (let* ((xs (drive-locs items))
+            (if (and (>= (len items) 2) (syn-symbol? (car items)) (string=? (syn-name (car items)) "%app"))
+                (let ((xs (drive-locs (cdr items))))
+                  (loc-node 1 f l p
+                            (mx-datum-list
+                              (cons (loc-node 1 f l p (mx-datum-list (list (loc-node 0 f l p (the datum (string->symbol "begin")))
+                                                                           (car xs))))
+                                    (cdr xs)))))
+            (let* ((xs (drive-locs
+                         ;; An `include`'s or `extend`'s `#:relied …`, what the
+                         ;; expander read its module to give: dropped, as no
+                         ;; front end of kayak's reads it there (C817; a
+                         ;; `with`'s the checker holds to the module's type,
+                         ;; TODO §65).
+                         (if (and (>= (len items) 4) (syn-symbol? (car items))
+                                  (or (string=? (syn-name (car items)) "include") (string=? (syn-name (car items)) "extend"))
+                                  (relied-at-2? items))
+                             (cons (car items) (cons (nth items 1) (cdr (cdr (cdr (cdr items))))))
+                             items)))
                    ;; A `with`'s uses noted, written after its module (C440).
                    (us (if (and (>= (len items) 3) (syn-symbol? (car items)) (string=? (syn-name (car items)) "with"))
                            ;; A `with` of no width, at its start (C617): a path
@@ -212,12 +234,22 @@
                            ;; `y` to nothing (`modules/colons-outer`).
                            (drive-uses-in (with-uses-given) a (if (= a b) (drive-widest (with-uses-given) a b) b) f l p)
                            nil)))
-              (loc-node 1 f l p (mx-datum-list (if (null? us) xs (cons (car xs) (cons (car (cdr xs)) (cons (loc-node 0 f l p (the datum (string->symbol "#:uses"))) (cons (loc-node 1 f l p (mx-datum-list us)) (cdr (cdr xs)))))))))))
+              (loc-node 1 f l p (mx-datum-list (if (null? us) xs (cons (car xs) (cons (car (cdr xs)) (cons (loc-node 0 f l p (the datum (string->symbol "#:uses"))) (cons (loc-node 1 f l p (mx-datum-list us)) (cdr (cdr xs))))))))))))
           (dotted (items tail d a b x)
             (loc-node 1 f l p (mx-datum-list (append (drive-locs items) (list (loc-node 0 f l p (the datum (string->symbol "."))) (drive-loc tail))))))
           (vec (items d a b x) (loc-node 1 f l p (mx-datum-list (cons (loc-node 0 f l p (the datum (string->symbol "#vector"))) (drive-locs items)))))))))
+  ;; A module's `(%module-syntax x made)`, a macro its items defined, which
+  ;; the shapes read and Fixpt's parsers pass over (C817,
+  ;; `module-syntax-defined!`): none of the checker's.
   (drive-locs (->* (syns-a) (listof datum acyclic))
-    (lambda (xs) (if (null? xs) nil (cons (drive-loc (car xs)) (drive-locs (cdr xs)))))))
+    (lambda (xs)
+      (cond ((null? xs) nil)
+            ((tagcase (car xs)
+               (mx-eager-reader-types-lst (items d a b x)
+                 (and (not (null? items)) (syn-symbol? (car items)) (string=? (syn-name (car items)) "%module-syntax")))
+               (else y #f))
+             (drive-locs (cdr xs)))
+            (else (cons (drive-loc (car xs)) (drive-locs (cdr xs))))))))
 
 ;;; ------------------------------------------------------------ forms
 
@@ -280,13 +312,164 @@
            (pfail-at (string-append "`" (string-append (symbol->string (car ns)) "` is defined already: a macro may not take its name"))
                      (syn-start s) (syn-end s)))
           (else (drive-taken (cdr ns) s)))))
-"A form an expansion made, as the parser is given it (`written-top`)."
+;;; ------------------------------------------------------------ what modules give (Fixpt's §341)
+
+"Whether the form is expanded alone, as kc expands each (`drive-alone-said`),
+ given no file it loads; and whether a module a form opens was of no shape
+ known (`drive-module-may-give?`)."
+(define drive-alone (ref bool @ms) (new #f))
+(define drive-shape-unknown (ref bool @ms) (new #f))
+
+"What Fixpt's parser (`parser-top.fx`, at c4c848de) does around each
+ form's expansion since its `TODO.md` §341 (C817): a module a form opens
+ (`with`, `extend`, `include`) may give a kernel's word, a macro's name or
+ a trailmark, which a list it heads there then reads as the module's
+ value; and a kernel's word a binder around binds, or the top level
+ defines, heads an application, `(%app w …)` (`kernel-heads-written`).
+ Each procedure here is Fixpt's of the name after `drive-`, carried as
+ written but for the driver's state (`drive-loaded`, Fixpt's `loaded`).
+
+ Of the kernel's words `ns`, those the program defines, globals so far."
+(define drive-any-reserved? (->* (mx-parser-types-names) bool)
+  (lambda (ns) (and (not (null? ns)) (or (reserved-sym? (car ns)) (drive-any-reserved? (cdr ns))))))
+(define drive-words-defined (->* (mx-parser-types-names) mx-parser-types-names)
+  (lambda (ns)
+    (cond ((null? ns) nil)
+          ((global-now? (car ns)) (cons (car ns) (drive-words-defined (cdr ns))))
+          (else (drive-words-defined (cdr ns))))))
+(define drive-gives-any? (->* (mx-parser-types-shapes mx-parser-types-names) bool)
+  (lambda (sh hs) (and (not (null? hs)) (or (gives? sh (car hs) #f) (drive-gives-any? sh (cdr hs))))))
+(define drive-module-may-give? (->* (syn syn mx-parser-types-names) bool)
+  (lambda (x m hs)
+    (or (not (syn-symbol? m))
+        (not (= (written-count (syn-symbol m) x) (module-count (syn-symbol m) x)))
+        (let* ((top (names-find (syn-symbol m) (get top-vals)))
+               (sh (if (null? top)
+                       (let ((g (names-find (syn-symbol m) (get global-vals))))
+                         (if (null? g) nil (extract (car g) 2)))
+                       (extract (car top) 2))))
+          (if (null? sh)
+              (begin (set drive-shape-unknown #t) #t)
+              (drive-gives-any? sh hs))))))
+(define drive-any-macro? (->* (mx-parser-types-names) bool)
+  (lambda (ns) (and (not (null? ns)) (or (macro? (car ns)) (drive-any-macro? (cdr ns))))))
+(define drive-kernel-or-macro (->* (mx-parser-types-names) mx-parser-types-names)
+  (lambda (ns)
+    (cond ((null? ns) nil)
+          ((or (reserved-sym? (car ns)) (macro? (car ns)))
+           (cons (car ns) (drive-kernel-or-macro (cdr ns))))
+          (else (drive-kernel-or-macro (cdr ns))))))
+"The names a body `xs` may read by name: the kernel's words and macros'
+ names heading its lists; and, if a macro's use is in it, every name
+ written in it, any of which the use may read as a trailmark."
+(define drive-names-read (->* (syns-a) mx-parser-types-names)
+  (lambda (xs)
+    (let ((hs (drive-kernel-or-macro (heads-in xs nil))))
+      (if (drive-any-macro? hs) (symbols-in xs nil) hs))))
+"Whether a macro's name heads a list in what a `with`, an `extend` or an
+ `include` in `s` opens (`inside`: in one), outside a quoted datum."
+(define-rec
+  (drive-opens-macro? (->* (syn bool) bool)
+    (lambda (s inside)
+      (tagcase s
+        (mx-eager-reader-types-lst (items d a b x) (drive-opens-macro-in? items inside))
+        (dotted (items t d a b x) (or (drive-opens-macro-in? items inside) (drive-opens-macro? t inside)))
+        (else y #f))))
+  (drive-opens-macro-in? (->* (syns-a bool) bool)
+    (lambda (items inside)
+      (and (not (null? items))
+       (let ((h (car items)))
+        (and (not (and (syn-symbol? h) (string=? (syn-name h) "quote")))
+             (or (and inside (syn-symbol? h) (macro? (syn-symbol h)))
+                 (drive-opens-each? items inside
+                                    (and (syn-symbol? h)
+                                         (or (string=? (syn-name h) "with") (string=? (syn-name h) "extend")
+                                             (string=? (syn-name h) "include")))
+                                    0)))))))
+  (drive-opens-each? (->* (syns-a bool bool int) bool)
+    (lambda (xs inside opens k)
+      (and (not (null? xs))
+           (or (drive-opens-macro? (car xs) (or inside (and opens (>= k 2))))
+               (drive-opens-each? (cdr xs) inside opens (+ k 1)))))))
+"Whether what a module form `x` opens gives may bind a kernel's word or a
+ macro's name heading a list in what it opens, at `s` in `x`."
+(define-rec
+  (drive-given-needed? (->* (syn syn) bool)
+    (lambda (x s)
+      (tagcase s
+        (mx-eager-reader-types-lst (items d a b y) (drive-needed-items? x items))
+        (dotted (items t d a b y) (or (drive-needed-items? x items) (drive-given-needed? x t)))
+        (else y #f))))
+  (drive-needed-items? (->* (syn syns-a) bool)
+    (lambda (x items)
+      (and (not (null? items))
+           (let ((h (car items)))
+             (or (and (opener-sym? h) (module-macros?))
+                 (and (opener-sym? h) (> (len items) 2)
+                      (or (files-give-macros?)
+                          (let ((hs (drive-names-read (cdr (cdr items)))))
+                            (and (not (null? hs)) (drive-module-may-give? x (nth items 1) hs)))))
+                 (drive-needed-each? x items))))))
+  (drive-needed-each? (->* (syn syns-a) bool)
+    (lambda (x xs) (and (not (null? xs)) (or (drive-given-needed? x (car xs)) (drive-needed-each? x (cdr xs)))))))
+"What the modules form `x` opens give read where a list's head is
+ (`modules-given!`), if a macro's name or a kernel's word heads one in what
+ one opens; else not. And the macros they give defined, a file's."
+(define drive-given-for! (->* (syn) unit)
+  (lambda (x)
+    (if (and (or (with-kernel-heads? x #f) (drive-opens-macro? x #f) (files-give-macros?)
+                 (module-macros?))
+             (begin (set drive-shape-unknown #f) (drive-given-needed? x x))
+             ;; A form alone, kc's, is given no file it loads, so what such a
+             ;; module gives is not known: not yet, not guessed (C817).
+             (or (not (and (get drive-alone) (get drive-shape-unknown)))
+                 (begin (pfail-at "a module opened whose shape kc's expansion of a form alone does not know, which may give a name the body reads: not yet in kayak's expander"
+                                  (syn-start x) (syn-end x))
+                        #f)))
+        (begin (modules-given! x)
+               (given-macros-defined! pfail-at x (given-macros (get given-places)) (get drive-loaded))
+               (given-taken! (get given-places) #t))
+        (begin (set given-on #f) (given-taken! nil #f)))))
+"A module file's items read in order (Fixpt's `file-opens`,
+ `file-given-begun!`, `own-words`): whether one opens a module, what each
+ module opened gives then read from the shapes of the items before it, the
+ program's put back after; the kernel's words its items so far define."
+(define drive-file-opens (ref bool @ms) (new #f))
+(define drive-in-file (ref bool @ms) (new #f))
+(define drive-own-words (ref mx-parser-types-names @ms) (new nil))
+(define drive-file-given-begun! (->* (syns-a) (tupleof name-tree name-tree bool))
+  (lambda (xs)
+    (let ((was (tuple (get top-vals) (get top-descs) (get drive-file-opens))))
+      (begin (set drive-file-opens (opener-in? xs))
+             (if (get drive-file-opens)
+                 (begin (set top-vals (shared-only (get top-vals) (nm-leaf)))
+                        (set top-descs (nm-leaf)))
+                 #u)
+             was))))
+(define drive-file-given-ended! (->* ((tupleof name-tree name-tree bool)) unit)
+  (lambda (was)
+    (begin (set top-vals (extract was 1)) (set top-descs (extract was 2))
+           (set drive-file-opens (extract was 3)))))
+
+"A form an expansion made, as the parser is given it (`written-top`): each
+ list a kernel's word heads that a binder around it binds, or the top
+ level defines, an application (`kernel-heads-written`, C817), a list a
+ module opened around it gives the head of one too, and no form's
+ refusal there; then shaped. A module file's item likewise (`own-headed`),
+ what it defines of the kernel's words noted for the items after."
 (define drive-written (->* (syn) syn)
   (lambda (x)
     (let ((h (drive-head x)))
       (if (or (string=? h "include") (string=? h "import") (string=? h "define-datatype"))
           x
-          (top-shaped (aliases-resolved pfail-at (sealed-written pfail-at x) (def-envs-given) captor-tag))))))
+          (let* ((y (aliases-resolved pfail-at (sealed-written pfail-at x) (def-envs-given) captor-tag))
+                 (k (begin (if (or (not (get drive-in-file)) (get drive-file-opens)) (drive-given-for! y) #u)
+                           (kernel-heads-written pfail-at y)))
+                 (shaped (begin (uses-unnoted! (get app-heads-out)) (top-shaped k))))
+            (begin (if (get drive-in-file)
+                       (set drive-own-words (append (reserved-only (syn-defined-names k)) (get drive-own-words)))
+                       #u)
+                   (set given-on #f) (given-taken! nil #f) shaped))))))
 (define drive-written-each (->* (syns-a) syns-a)
   (lambda (xs) (if (null? xs) nil (cons (drive-written (car xs)) (drive-written-each (cdr xs))))))
 "Each check of macros `ns`' templates, expanded (`parse-checks`)."
@@ -316,9 +499,19 @@
     (lambda (s)
      (begin
       (drive-begun! s)
+      ;; The kernel's words it writes that the program defines (a module
+      ;; file's: its items before), bound for every walk of it (C817).
+      (set top-words (if (get drive-in-file)
+                         (names-among (mx-scopes-words-in s) (get drive-own-words))
+                         (drive-words-defined (mx-scopes-words-in s))))
       (cond ;; A shape named (`binding-shapes.md`): held to the globals, as a
             ;; macro is, and defined; it makes nothing (C440).
             ((shape-definition? s) (begin (drive-taken (syntax-names s) s) (shape-defined! s) nil))
+            ;; A macro named as a kernel's word, in a form alone (kc's): whether
+            ;; an earlier macro's template writes that word is not known, as
+            ;; kc gives a form only the macros it names (C817): not yet.
+            ((and (get drive-alone) (defines-syntax? s) (drive-any-reserved? (syntax-names s)))
+             (drive-not-yet s "a macro named as a kernel's word, in kc's expansion of a form alone"))
             ((defines-syntax? s)
              (begin (drive-taken (syntax-names s) s)
                     (drive-checks (define-macro pfail-at s nil))))
@@ -333,12 +526,29 @@
             ((imports-syntax? s)
              (let ((inc (import-file-macros pfail-at s (get drive-loaded))))
                (begin (drive-taken (imported-names) s)
-                      (if (null? inc) nil (drive-form (car inc))))))
+                      ;; The `include` of the rest as it is, parsed, as Fixpt's
+                      ;; `top-made` makes it (`parse-made`): not again a top
+                      ;; form, whose `include` of a file's macros would define
+                      ;; them twice (C817).
+                      (if (null? inc) nil (list (car inc))))))
             ;; A `hide`: its forms', as if written there, a program exporting
             ;; nothing to hide them from (`tops-made`).
             ((string=? (drive-head s) "hide") (drive-forms (cdr (proper-items s))))
+            ;; An `include` of a load of a file that gives macros: they too,
+            ;; as `import-with-syntax` brings them; the `include` itself as
+            ;; any is (C817, Fixpt's `top-made`).
+            ((and (not (get drive-in-file)) (string=? (drive-head s) "include")
+                  (not (null? (include-file-macros pfail-at s (get drive-loaded) (include-macros s)))))
+             (begin (drive-taken (imported-names) s) (list s)))
+            ;; A top-level module's macros defined, its items expanded with
+            ;; them; what the modules it opens give read first (C817).
             (else
-             (let* ((xs (expand-top pfail-at s)) (ms (made-syntax-taken!)) (ws (drive-written-each xs)))
+             (let* ((p (given-taken! (probe-given! (modules-probed s)) #f))
+                    (ms0 (module-syntax-defined! pfail-at s))
+                    (w (if (null? ms0) s (extract (car ms0) 1)))
+                    (xs (begin (if (or (not (get drive-in-file)) (get drive-file-opens)) (drive-given-for! w) #u)
+                               (module-expanded pfail-at w ms0)))
+                    (ms (made-syntax-taken!)) (ws (drive-written-each xs)))
                (begin (drive-loads-noted xs) (drive-taken ms s) (drive-guard ws) (append ws (drive-checks ms)))))))))
   (drive-loads-noted (->* (syns-a) unit)
     (lambda (xs)
@@ -539,9 +749,15 @@
       (let* ((saved (file-scope-begin!))
              (named (fresh-scope-begin! (file-prefix key #f)))
              (xs (drive-syns forms))
-             (given (let ((fs (drive-loaded-of ls))) (set drive-loaded (drive-loads-placed fs fs xs))))
+             (given (let ((fs (drive-loaded-of ls)))
+                      (begin (set drive-loaded (drive-loads-placed fs fs xs))
+                             ;; The shaper given them too (C817), as Fixpt's
+                             ;; `parse-program` gives them (`shapes-at!`).
+                             (shapes-files! (get drive-loaded)))))
+             (fgiven (begin (set drive-in-file #t) (set drive-own-words nil) (drive-file-given-begun! xs)))
              (r (prompt parse-tag (begin (drive-lines!) (set drive-out (drive-own-forms xs)) (p-ok nil)) (lambda (r) r)))
-             (ended (begin (fresh-scope-end! named) (file-scope-end! saved))))
+             (ended (begin (fresh-scope-end! named) (file-scope-end! saved)
+                           (drive-file-given-ended! fgiven) (set drive-in-file #f) (set drive-own-words nil))))
         (tagcase r
           (p-err (m a b)
             (let ((w (drive-placed a)))
@@ -563,6 +779,9 @@
       (standard-names! (drive-syms std))
       (let ((xs (drive-syns forms)))
         (begin (let ((fs (drive-loaded-of ls))) (set drive-loaded (drive-loads-placed fs fs xs)))
+               ;; The shaper given them too (C817): what a module a form
+               ;; opens gives is read from its file's shape.
+               (shapes-files! (get drive-loaded))
                (drive-lines!)
                (drive-each-said xs nil))))))
 
@@ -618,15 +837,21 @@
  a form alone is given those of the globals it names, which the forms that
  define them found, and gives those of the globals it defines: an entry
  `(name kind shapes)`, `kind` 0 a value's, 1 a description's; a shape
- `(m members members)` or `(f (shapes ...) shapes)`, a member `(name
- shapes)`, `shapes` a list of none or one."
+ `(m members members macro-members)` or `(f (shapes ...) shapes)`, a
+ member `(name shapes kinds)`, `shapes` a list of none or one, `kinds`
+ a description's kind, a definition of no body at no place, as a datum,
+ in a list of none or one (Fixpt's c4c848de), a macro member
+ `(name name)` (Fixpt's c4c848de: a module's macros in its shape; none
+ read where an entry stored before has no fourth)."
 (define drive-sym (->* (string) datum) (lambda (n) (the datum (string->symbol n))))
 (define loc-sym (->* (datum) symbol) (lambda (d) (if (symbol? d) d (string->symbol "?"))))
 (define-rec
   (drive-shape-datum (->* (mx-parser-types-shape) datum)
     (lambda (x)
       (tagcase x
-        (sh-module (vs ds) (mx-datum-list (list (drive-sym "m") (drive-members-datum vs) (drive-members-datum ds))))
+        (sh-module (vs ds ms)
+          (mx-datum-list (list (drive-sym "m") (drive-members-datum vs) (drive-members-datum ds)
+                               (drive-macro-members-datum ms))))
         (sh-fun (ps r) (mx-datum-list (list (drive-sym "f") (mx-datum-list (drive-shapes-each ps)) (drive-shapes-datum r))))
         ;; A cell's and a product's (Fixpt's bb5487ba): what it holds, its fields.
         (sh-cell (h) (mx-datum-list (list (drive-sym "c") (drive-shapes-datum h))))
@@ -637,13 +862,21 @@
     (lambda (ss) (if (null? ss) nil (cons (drive-shape-datum (car ss)) (drive-shape-items (cdr ss))))))
   (drive-shapes-each (->* ((listof mx-parser-types-shapes acyclic)) (listof datum acyclic))
     (lambda (xs) (if (null? xs) nil (cons (drive-shapes-datum (car xs)) (drive-shapes-each (cdr xs))))))
+  (drive-macro-members-datum (->* (macro-members) datum)
+    (lambda (ms)
+      (if (null? ms)
+          (the datum nil)
+          (the datum
+               (cons (mx-datum-list (list (the datum (extract (car ms) 1)) (the datum (extract (car ms) 2))))
+                     (drive-macro-members-datum (cdr ms)))))))
   (drive-members-datum (->* (mx-parser-types-members) datum)
     (lambda (ms) (mx-datum-list (drive-member-items ms))))
   (drive-member-items (->* (mx-parser-types-members) (listof datum acyclic))
     (lambda (ms)
       (if (null? ms)
           nil
-          (cons (mx-datum-list (list (the datum (extract (car ms) 1)) (drive-shapes-datum (extract (car ms) 2))))
+          (cons (mx-datum-list (list (the datum (extract (car ms) 1)) (drive-shapes-datum (extract (car ms) 2))
+                                     (mx-datum-list (syn-datums (extract (car ms) 3)))))
                 (drive-member-items (cdr ms)))))))
 (define loc-is-sym? (->* (datum string) bool)
   (lambda (d n) (and (symbol? d) (string=? (symbol->string d) n))))
@@ -651,7 +884,8 @@
   (drive-datum-shape (->* (datum) mx-parser-types-shape)
     (lambda (d)
       (cond ((loc-is-sym? (loc-nth d 0) "m")
-             (sh-module (drive-datum-members (loc-nth d 1)) (drive-datum-members (loc-nth d 2))))
+             (sh-module (drive-datum-members (loc-nth d 1)) (drive-datum-members (loc-nth d 2))
+                        (drive-datum-macro-members (loc-nth d 3))))
             ((loc-is-sym? (loc-nth d 0) "c") (sh-cell (drive-datum-shapes (loc-nth d 1))))
             ((loc-is-sym? (loc-nth d 0) "p") (sh-product (drive-datum-members (loc-nth d 1))))
             (else (sh-fun (drive-datum-shapes-each (loc-nth d 1)) (drive-datum-shapes (loc-nth d 2)))))))
@@ -659,11 +893,24 @@
     (lambda (d) (if (pair? d) (let ((x (car d))) (cons (drive-datum-shape x) (drive-datum-shapes (cdr d)))) nil)))
   (drive-datum-shapes-each (->* (datum) (listof mx-parser-types-shapes acyclic))
     (lambda (d) (if (pair? d) (let ((x (car d))) (cons (drive-datum-shapes x) (drive-datum-shapes-each (cdr d)))) nil)))
+  (drive-datum-macro-members (->* (datum) macro-members)
+    (lambda (d)
+      (if (pair? d)
+          (let ((m (car d)))
+            (cons (tuple (loc-sym (loc-nth m 0)) (loc-sym (loc-nth m 1))) (drive-datum-macro-members (cdr d))))
+          nil)))
   (drive-datum-members (->* (datum) mx-parser-types-members)
     (lambda (d)
       (if (pair? d)
-          (let ((m (car d))) (cons (tuple (loc-sym (loc-nth m 0)) (drive-datum-shapes (loc-nth m 1))) (drive-datum-members (cdr d))))
-          nil))))
+          (let ((m (car d)))
+            (cons (tuple (loc-sym (loc-nth m 0)) (drive-datum-shapes (loc-nth m 1)) (drive-plain-syns (loc-nth m 2)))
+                  (drive-datum-members (cdr d))))
+          nil)))
+  ;; A kind's syntax again, at no place, as Fixpt writes it.
+  (drive-plain-syn (->* (datum) syn)
+    (lambda (d) (if (pair? d) (mk-list (drive-plain-syns d) 0 0) (atom d 0 0 0))))
+  (drive-plain-syns (->* (datum) syns-a)
+    (lambda (d) (if (pair? d) (let ((x (car d))) (cons (drive-plain-syn x) (drive-plain-syns (cdr d)))) nil))))
 "Of entries `es`, the oldest first, those of names `ns` put in the state:
  a shape in the top level's, a later one of a name in an earlier's place;
  a global (kind 3) one from now on, so that a macro may not take its name
@@ -727,9 +974,12 @@
                                (set drive-macros-before (drive-env-count (get defined) 0))
                                (set drive-globals-before (drive-names-count (get mx-top-globals) 0))
                                (seen! ks)
+                               (set drive-alone #t)
                                (set drive-out (drive-form s))
+                               (set drive-alone #f)
                                (p-ok nil))
-                        (lambda (r) r))))
+                        (lambda (r) r)))
+             (alone (set drive-alone #f)))
         (tagcase r
           (p-err (m a b)
             (let ((w (drive-placed a)))

@@ -1,0 +1,54 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"compile",
+"--full-literals",
+"frozen-alloc-within-place.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"",
+"word program (26 cells, cellular):",
+"     0: closure word push over 0",
+"     3: global! push",
+"     5: prim %region-enter 0",
+"     8: slot 0",
+"    10: lit 2",
+"    12: lit ()",
+"    14: prim %region-cons 3",
+"    17: global push",
+"    19: tcall 1",
+"    21: pair-car",
+"    22: prim %region-exit 2",
+"    25: exit",
+"",
+"word push (6 cells, cellular):",
+"     0: lit 1",
+"     2: slot 0",
+"     4: cons",
+"     5: return",
+"  its register code (20 cells, not compiled):",
+"       0: args 1",
+"       2: save 1",
+"       4: store 1 0",
+"       7: const 1",
+"       9: setreg 1",
+"      11: load 2 0",
+"      14: cellular cons 2",
+"      17: pop 1",
+"      19: return",
+"; both compilers made this",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

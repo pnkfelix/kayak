@@ -1,0 +1,24 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"eval",
+"module-macro-unnamed.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"mk : (subr pure (int) (moduleof (val k int))) ! pure",
+"8 : int ! (read (globals mk))",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

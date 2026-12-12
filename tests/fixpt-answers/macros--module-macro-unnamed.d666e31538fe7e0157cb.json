@@ -1,0 +1,60 @@
+{
+"args": [
+"--fx26-machine",
+"fx-cells-rsinterp",
+"compile",
+"--full-literals",
+"module-macro-unnamed.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"",
+"word program (30 cells, cellular):",
+"     0: closure word lambda@279 over 0",
+"     3: global! mk",
+"     5: lit 3",
+"     7: global mk",
+"     9: tcall 1",
+"    11: lit 2",
+"    13: lit 1",
+"    15: slot 0",
+"    17: field 2",
+"    19: slot 3",
+"    21: slot! 3",
+"    23: int-add",
+"    24: prim %fx26-mul 2",
+"    27: slot! 0",
+"    29: exit",
+"",
+"word lambda@279 (10 cells, cellular):",
+"     0: slot 0",
+"     2: lit 37",
+"     4: slot 1",
+"     6: prim %make-frozen 2",
+"     9: return",
+"  its register code (24 cells, not compiled):",
+"       0: args 1",
+"       2: save 2",
+"       4: store 1 0",
+"       7: stack 0",
+"       9: setstk 1",
+"      11: const 37",
+"      13: setreg 1",
+"      15: load 2 1",
+"      18: prim %make-frozen 2",
+"      21: pop 2",
+"      23: return",
+"; both compilers made this",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

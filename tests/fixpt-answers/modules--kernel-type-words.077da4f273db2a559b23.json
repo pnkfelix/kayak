@@ -1,0 +1,28 @@
+{
+"args": [
+"--dialect",
+"fx26",
+"--fx26-machine",
+"fx-regs-rsjit-nativecc",
+"--step-limit",
+"none",
+"eval",
+"kernel-type-words.fx"
+],
+"answers": [
+{
+"code": 0,
+"out": [
+"o : (moduleof (val inner (moduleof (desc t int) (desc f (dlambda ((a type)) (listof a acyclic)))))) ! pure",
+"(7 1 3) : (listof int acyclic) ! pure",
+""
+],
+"err": [
+""
+],
+"by": [
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
+]
+}
+]
+}

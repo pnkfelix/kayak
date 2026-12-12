@@ -9,14 +9,15 @@
 {
 "code": 1,
 "out": [
+"! <programs>/datum/mapping-update-arity.fx:4:1: expected 4 argument(s), got 3",
+"; both checkers agree",
 ""
 ],
 "err": [
-"fixpt: the FX-26 front end: <programs>/datum/mapping-update-arity.fx:4:1: `(mapping-update! mapping key procedure default)`",
 ""
 ],
 "by": [
-"x86_64-linux@81b5063822f5a97b61ea215f5087344a80a948bd"
+"x86_64-linux@c4c848de23056a915e89672c68d404d3b4bf3273"
 ]
 }
 ]
