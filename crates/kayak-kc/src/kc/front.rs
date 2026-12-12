@@ -3763,6 +3763,10 @@ pub mod kc_front {
                 } else {
                     r
                 }
+            } else if (sym_is_p(car(xs), str_lit!("native-procedure")) && i64_eq(size(xs), 2i64) && not(string_eq_p(mfact_at(fs, f, p, str_lit!("native-types ")), str_lit!("")))) {
+                let ts = items(car(read_all(mfact_at(fs, f, p, str_lit!("native-types ")), str_lit!("native-types"), 1i64)));
+                let ps = native_params(i64_minus(size(ts), 1i64), 0i64, f, p);
+                lst(kayak_rt::heap_cons(sym(str_lit!("let"), f, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("%native-code"), f, p), kayak_rt::heap_cons(lowered(second(xs), fs), kayak_rt::nil())), f, 0i64, p), kayak_rt::nil()), f, 0i64, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("letrec"), f, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("%native-self"), f, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("lambda"), f, p), kayak_rt::heap_cons(lst(ps, f, 0i64, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("%native-call"), f, p), kayak_rt::heap_cons(sym(str_lit!("%native-self"), f, p), ps)), f, 0i64, p), kayak_rt::nil()))), f, 0i64, p), kayak_rt::nil())), f, 0i64, p), kayak_rt::nil()), f, 0i64, p), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("%native-entry"), f, p), kayak_rt::heap_cons(sym(str_lit!("%native-self"), f, p), kayak_rt::heap_cons(sym(str_lit!("%native-code"), f, p), kayak_rt::nil()))), f, 0i64, p), kayak_rt::nil()))), f, 0i64, p), kayak_rt::nil()))), f, l, p)
             } else if (mfact_has_p(fs, f, p, str_lit!("vcall")) && not(standard_variadic_p(car(xs))) && not(sym_is_p(car(xs), str_lit!("with")))) {
                 let ys = lowered_all(xs, fs);
                 reshaped(lst(kayak_rt::heap_cons(car(ys), kayak_rt::heap_cons(lst(kayak_rt::heap_cons(sym(str_lit!("list"), f, p), cdr(ys)), f, l, p), kayak_rt::nil())), f, l, p), fs, f, p)
@@ -3772,6 +3776,15 @@ pub mod kc_front {
         } else {
             let other = tagcase_;
             reshaped(e, fs, kc_atom_file(e), datum_pos(e))
+        }
+    }
+
+    /// A native procedure's parameters' names, `%native-arg0` on (C814).
+    pub fn native_params(n: i64, k: i64, f: Str, p: i64) -> Sexps {
+        if i64_gt_eq(k, n) {
+            nil::<kayak_rt::data::DataAt<'static, Sexp>>()
+        } else {
+            kayak_rt::heap_cons(sym(string_append(str_lit!("%native-arg"), i64_to_string(k)), f, p), native_params(n, i64_plus(k, 1i64), f, p))
         }
     }
 
@@ -6792,7 +6805,7 @@ pub mod kc_front {
         let tagcase_ = f;
         if Fact::__is_Fact(tagcase_) {
             let (file, pos, what,) = Fact::__Fact(tagcase_);
-            (has_prefix_p(what, str_lit!("shared ")) || has_prefix_p(what, str_lit!("extract-index ")) || string_eq_p(what, str_lit!("vcall")) || has_prefix_p(what, str_lit!("with-spec ")) || has_prefix_p(what, str_lit!("with-names ")) || has_prefix_p(what, str_lit!("module-arg ")) || has_prefix_p(what, str_lit!("module-had ")) || has_prefix_p(what, str_lit!("module-made ")) || has_prefix_p(what, str_lit!("blob-scalar ")) || has_prefix_p(what, str_lit!("blob-size ")) || has_prefix_p(what, str_lit!("blob-tagcase ")) || has_prefix_p(what, str_lit!("blob-offset ")) || has_prefix_p(what, str_lit!("blob-element ")) || has_prefix_p(what, str_lit!("blob-variant ")))
+            (has_prefix_p(what, str_lit!("shared ")) || has_prefix_p(what, str_lit!("extract-index ")) || string_eq_p(what, str_lit!("vcall")) || has_prefix_p(what, str_lit!("with-spec ")) || has_prefix_p(what, str_lit!("with-names ")) || has_prefix_p(what, str_lit!("module-arg ")) || has_prefix_p(what, str_lit!("module-had ")) || has_prefix_p(what, str_lit!("module-made ")) || has_prefix_p(what, str_lit!("blob-scalar ")) || has_prefix_p(what, str_lit!("blob-size ")) || has_prefix_p(what, str_lit!("blob-tagcase ")) || has_prefix_p(what, str_lit!("blob-offset ")) || has_prefix_p(what, str_lit!("blob-element ")) || has_prefix_p(what, str_lit!("blob-variant ")) || has_prefix_p(what, str_lit!("native-types ")))
         } else { kayak_rt::data::no_variant() }
     }
 
@@ -6843,7 +6856,7 @@ pub mod kc_front {
                             kayak_rt::heap_cons(string_list_append(kayak_rt::heap_cons(str_lit!("(%index "), kayak_rt::heap_cons(kc_datum(str(string_append(str_lit!("%shared "), after_prefix(what, str_lit!("shared "))), str_lit!(""), 0i64)), kayak_rt::heap_cons(str_lit!(" 1)"), kayak_rt::nil())))), acc)
                         } else if has_prefix_p(what, str_lit!("extract-index ")) {
                             kayak_rt::heap_cons(string_list_append(kayak_rt::heap_cons(str_lit!("(%index "), kayak_rt::heap_cons(kc_datum(str(kayak_rt::strings_appended(&[file, str_lit!(":"), i64_to_string(pos)]), str_lit!(""), 0i64)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(after_prefix(what, str_lit!("extract-index ")), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))))), acc)
-                        } else if (string_eq_p(what, str_lit!("vcall")) || has_prefix_p(what, str_lit!("with-spec ")) || has_prefix_p(what, str_lit!("with-names ")) || has_prefix_p(what, str_lit!("module-arg ")) || has_prefix_p(what, str_lit!("module-had ")) || has_prefix_p(what, str_lit!("module-made ")) || has_prefix_p(what, str_lit!("blob-scalar ")) || has_prefix_p(what, str_lit!("blob-size ")) || has_prefix_p(what, str_lit!("blob-tagcase ")) || has_prefix_p(what, str_lit!("blob-offset ")) || has_prefix_p(what, str_lit!("blob-element ")) || has_prefix_p(what, str_lit!("blob-variant "))) {
+                        } else if (string_eq_p(what, str_lit!("vcall")) || has_prefix_p(what, str_lit!("with-spec ")) || has_prefix_p(what, str_lit!("with-names ")) || has_prefix_p(what, str_lit!("module-arg ")) || has_prefix_p(what, str_lit!("module-had ")) || has_prefix_p(what, str_lit!("module-made ")) || has_prefix_p(what, str_lit!("blob-scalar ")) || has_prefix_p(what, str_lit!("blob-size ")) || has_prefix_p(what, str_lit!("blob-tagcase ")) || has_prefix_p(what, str_lit!("blob-offset ")) || has_prefix_p(what, str_lit!("blob-element ")) || has_prefix_p(what, str_lit!("blob-variant ")) || has_prefix_p(what, str_lit!("native-types "))) {
                             kayak_rt::heap_cons(string_list_append(kayak_rt::heap_cons(str_lit!("(%mfact "), kayak_rt::heap_cons(kc_datum(str(file, str_lit!(""), 0i64)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(i64_to_string(pos), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(kc_datum(str(what, str_lit!(""), 0i64)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil())))))))), acc)
                         } else {
                             acc

@@ -95,7 +95,9 @@
               ;; A flat sum's tag no arm takes (§63 step 6a.3).
               "%flat-no-arm"
               ;; A flat array's length (§63 step 6a.3).
-              "%flatarray-length"))
+              "%flatarray-length"
+              ;; Code a program makes (C814): a bloblet sealed, kcrt's.
+              "seal-code"))
 
       (define binary-primitives (listof string acyclic)
         (list "cons" "+" "-" "*" "quotient" "remainder" "modulo" "max" "min" "=" "<" "<=" ">" ">="
@@ -110,6 +112,8 @@
               ;; Delimited control (C458): an abort to a tag's prompt, with a
               ;; value; an escape-only tag's the same at run time.
               "abort-current-continuation" "escape"
+              ;; A native procedure's closure given its code (C814).
+              "%native-entry"
               ;; A capture up to the tag's prompt (C459), given to the
               ;; procedure: composable, or resumed once at most.
               "call-with-composable-continuation" "call-with-oneshot-continuation"
@@ -562,12 +566,15 @@
                         ;; convention, as the engine's (`lower.kfx`).
                         ((and (string=? h "convention") (i64= (size xs) 3) (i64< (l0-number-of h env) 0) (string=? (l0-global-kind h scope) ""))
                          (l0-of path scope env next (third xs)))
-                        ;; `(native-code?)` (C624): `#f`, as the engine answers (its
-                        ;; `standard-written`): kc makes no code at run time yet
-                        ;; (`seal-code`, `native-procedure`), which a program that
-                        ;; asks this would then run.
+                        ;; `(native-code?)` (C814; `#f` at C624): whether this machine
+                        ;; runs code a program makes, kcrt's.
                         ((and (string=? h "native-code?") (i64= (size xs) 1) (i64< (l0-number-of h env) 0) (string=? (l0-global-kind h scope) ""))
-                         (l0-made "(bool 0)" next))
+                         (l0-made "(prim %native-code? (unit))" next))
+                        ;; A native procedure's call (C814): its code, then its
+                        ;; arguments, kcrt's `made.rs`.
+                        ((and (string=? h "%native-call") (i64>= (size xs) 2))
+                         (tagcase (l0-terms path scope env next (cdr xs) nil)
+                           (l0-made (ts n1) (l0-made (string-list-append (list "(prim %native-call " ts ")")) n1))))
                         ;; `(flush)` (Fixpt's 3d3fb596; C634): the scheduler's operation
                         ;; 107 (K8), each I-cell this worker claimed made full.
                         ((and (string=? h "flush") (i64= (size xs) 1) (i64< (l0-number-of h env) 0) (string=? (l0-global-kind h scope) ""))

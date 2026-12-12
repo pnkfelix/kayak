@@ -1744,6 +1744,26 @@
                               (r (lst (list (sym (if (sym-is? (car xs) "blobref-at") "%suffix-ref" "%suffix-ref+") f p) (car ys) (second ys)) f l p))
                               (n (string->i64 (mfact-at fs f p "blob-size "))))
                          (if (i64> n 1) (lst (list (sym "%suffix-fits" f p) r (num n f p)) f l p) r)))
+                      ;; `(native-procedure c)` (C814), of `n` parameters as the
+                      ;; checker noted its type (`native-types`): a closure of kc's,
+                      ;; its kc code a native call of itself, its field 2 code `c`,
+                      ;; which made code calling it runs (`made.rs`); itself, so that
+                      ;; the code finds its closure in `rbx`, as the convention says.
+                      ((and (sym-is? (car xs) "native-procedure") (i64= (size xs) 2) (not (string=? (mfact-at fs f p "native-types ") "")))
+                       (let* ((ts (items (car (read-all (mfact-at fs f p "native-types ") "native-types" 1))))
+                              (ps (native-params (i64- (size ts) 1) 0 f p)))
+                         (lst (list (sym "let" f p)
+                                    (lst (list (lst (list (sym "%native-code" f p) (lowered (second xs) fs)) f 0 p)) f 0 p)
+                                    (lst (list (sym "letrec" f p)
+                                               (lst (list (lst (list (sym "%native-self" f p)
+                                                                     (lst (list (sym "lambda" f p) (lst ps f 0 p)
+                                                                                (lst (cons (sym "%native-call" f p) (cons (sym "%native-self" f p) ps)) f 0 p))
+                                                                          f 0 p))
+                                                               f 0 p))
+                                                    f 0 p)
+                                               (lst (list (sym "%native-entry" f p) (sym "%native-self" f p) (sym "%native-code" f p)) f 0 p))
+                                         f 0 p))
+                              f l p)))
                       ;; A variadic procedure's call (C621, the checker's
                       ;; `vcall`): given its arguments' list.
                       ;; Not the standard ones l0 makes as they are (`list`,
@@ -1755,6 +1775,10 @@
                          (reshaped (lst (list (car ys) (lst (cons (sym "list" f p) (cdr ys)) f l p)) f l p) fs f p)))
                       (else (reshaped (lst (lowered-all xs fs) f l p) fs f p))))
               (else other (reshaped e fs (kc-atom-file e) (datum-pos e))))))
+        (native-params (subr kfx (i64 i64 string i64) sexps)
+          (lambda (n k f p)
+            "A native procedure's parameters' names, `%native-arg0` on (C814)."
+            (if (i64>= k n) nil (cons (sym (string-append "%native-arg" (i64->string k)) f p) (native-params n (i64+ k 1) f p)))))
         (lowered-all (subr kfx (sexps sexps) sexps)
           (lambda (es fs) (map (lambda ((e sexp)) (lowered e fs)) es)))
         (flat-arms-lowered (subr kfx (sexps sexps string string i64 bool string i64) sexp)
@@ -3199,7 +3223,9 @@
                   (has-prefix? what "with-names ") (has-prefix? what "module-arg ") (has-prefix? what "module-had ") (has-prefix? what "module-made ")
                   ;; A blobref's scalar and flat's size, a flat sum's `tagcase` (C747).
                   (has-prefix? what "blob-scalar ") (has-prefix? what "blob-size ") (has-prefix? what "blob-tagcase ")
-                                              (has-prefix? what "blob-offset ") (has-prefix? what "blob-element ") (has-prefix? what "blob-variant "))))))
+                                              (has-prefix? what "blob-offset ") (has-prefix? what "blob-element ") (has-prefix? what "blob-variant ")
+                  ;; A native procedure's types (C814).
+                  (has-prefix? what "native-types "))))))
 
       (define typed-shown (subr kfx (typed) string)
         (lambda (t) (tagcase t (typed (n ty) (string-list-append (list "(" n " " (kc-datum ty) ")"))))))
@@ -3250,7 +3276,9 @@
                                          ((or (string=? what "vcall") (has-prefix? what "with-spec ") (has-prefix? what "with-names ") (has-prefix? what "module-arg ")
                                               (has-prefix? what "module-had ") (has-prefix? what "module-made ")
                                               (has-prefix? what "blob-scalar ") (has-prefix? what "blob-size ") (has-prefix? what "blob-tagcase ")
-                                              (has-prefix? what "blob-offset ") (has-prefix? what "blob-element ") (has-prefix? what "blob-variant "))
+                                              (has-prefix? what "blob-offset ") (has-prefix? what "blob-element ") (has-prefix? what "blob-variant ")
+                                              ;; A native procedure's types (C814), its arity.
+                                              (has-prefix? what "native-types "))
                                           (cons (string-list-append (list "(%mfact " (kc-datum (str file "" 0)) " " (i64->string pos) " " (kc-datum (str what "" 0)) ")"))
                                                 acc))
                                          (else acc))))))))))

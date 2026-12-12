@@ -802,7 +802,12 @@ thread_local! {
 /// says it: the routine's number above bit 8, a trap's kind below.
 const BY_TRAP: u64 = 1;
 const BY_UNWINDING: u64 = 8;
-const NOT_KAYAKS: [(&str, u64); 1] = [("closure", 7)];
+const NOT_KAYAKS: [(&str, u64); 4] = [
+    ("closure", 7),
+    ("cons", 9),
+    ("bloblet", 10),
+    ("foreign", 11),
+];
 
 /// What made code ended in, when not by returning: one of the
 /// convention's traps (by the `trap` routine, or `overflow`'s, a stack
@@ -1167,15 +1172,25 @@ pub fn apart<R: Send + 'static>(f: impl FnOnce() -> R + Send + 'static) -> R {
 /// answer, one too, or the trap it ended in. A panic of a foreign procedure
 /// it called goes on here.
 pub fn call(closure: u64, entry: usize, args: &[u64]) -> Result<u64, Trap> {
+    STATE.with(|s| call_on(s.as_ptr() as usize, closure, entry, args))
+}
+
+/// [`call`] on another runtime's state, `state` (kcrt's, kc's code's
+/// `%r15`, C814): a block of [`state::WORDS_IN_STATE`] words laid out as
+/// this crate's, its routines' fields and the code area's as
+/// [`lend_state`] set them. The trampoline keeps what a trampoline outside
+/// it left in the state, so calls on one state nest.
+pub fn call_on(state: usize, closure: u64, entry: usize, args: &[u64]) -> Result<u64, Trap> {
     assert!(
         args.len() <= 8,
         "a native procedure called with more than eight arguments"
     );
     let mut a = [0u64; 8];
     a[..args.len()].copy_from_slice(args);
-    STATE.with(|s| {
-        let answer = sys::enter(s.as_ptr() as usize, entry, closure, &a, args.len());
-        let trap = s[state::TRAP / 8].replace(0);
+    {
+        let answer = sys::enter(state, entry, closure, &a, args.len());
+        let trap = sys::get(state + state::TRAP);
+        sys::put(state + state::TRAP, 0);
         match trap >> 8 {
             0 => Ok(answer),
             BY_TRAP => Err(match REFUSAL.with(|r| r.take()) {
@@ -1191,7 +1206,50 @@ pub fn call(closure: u64, entry: usize, args: &[u64]) -> Result<u64, Trap> {
                 None => panic!("native code: ended by {trap:#x}, which nothing of kayak's says"),
             },
         }
+    }
+}
+
+/// A state's fields as they were before [`lend_state`], for
+/// [`restore_state`].
+pub struct Lent(Vec<(usize, u64)>);
+
+/// The fields of another runtime's state (kcrt's, C814) that code in this
+/// crate's area reads, set as this thread's own state has them: the code
+/// distance, the area's lowest reference, the card table, and each
+/// routine's entry; what they were given back, for [`restore_state`].
+/// The routines of this crate's heap and host (`cons`, `bloblet`,
+/// `foreign`), which are not the other runtime's, end the call instead,
+/// naming themselves ([`Trap::Routine`]), on x86_64 Linux, kc's machine.
+/// None where this machine runs no native code.
+pub fn lend_state(state: usize) -> Option<Lent> {
+    native_code().then(|| {
+        STATE.with(|s| {
+            let mut fields = vec![state::DELTA, state::CODE_LO, state::CARDS];
+            fields.extend(sys::routines().iter().map(|&(f, _)| f));
+            let unlent = sys::unlent();
+            Lent(
+                fields
+                    .into_iter()
+                    .map(|f| {
+                        let was = sys::get(state + f);
+                        let w = unlent
+                            .iter()
+                            .find(|&&(g, _)| g == f)
+                            .map_or(s[f / 8].get(), |&(_, at)| at as u64);
+                        sys::put(state + f, w);
+                        (f, was)
+                    })
+                    .collect(),
+            )
+        })
     })
+}
+
+/// A state's fields put back as [`lend_state`] found them.
+pub fn restore_state(state: usize, lent: Lent) {
+    for (f, w) in lent.0 {
+        sys::put(state + f, w);
+    }
 }
 
 /// The `foreign` routine's Rust: the procedure closure `closure` is over,
@@ -1593,6 +1651,12 @@ mod sys {
         ]
     }
 
+    /// The routines lent as this crate's own here (`lend_state`): none
+    /// apart, kc running on x86_64 Linux alone.
+    pub(super) fn unlent() -> [(usize, usize); 0] {
+        []
+    }
+
     pub(super) fn enter(
         state: usize,
         entry: usize,
@@ -1772,6 +1836,9 @@ mod sys {
         fn kayak_jit_foreign();
         fn kayak_jit_bloblet();
         fn kayak_jit_closure();
+        fn kayak_jit_unlent_cons();
+        fn kayak_jit_unlent_bloblet();
+        fn kayak_jit_unlent_foreign();
     }
     const PROT_READ: i32 = 1;
     const PROT_WRITE: i32 = 2;
@@ -1899,6 +1966,18 @@ mod sys {
         ]
     }
 
+    /// The routines of this crate's heap and host as another runtime's
+    /// state has them (`lend_state`, C814): each ends the call, naming
+    /// itself.
+    pub(super) fn unlent() -> [(usize, usize); 3] {
+        let at = |f: unsafe extern "C" fn()| f as *const () as usize;
+        [
+            (state::CONS, at(kayak_jit_unlent_cons)),
+            (state::BLOBLET, at(kayak_jit_unlent_bloblet)),
+            (state::FOREIGN, at(kayak_jit_unlent_foreign)),
+        ]
+    }
+
     pub(super) fn enter(
         state: usize,
         entry: usize,
@@ -1986,6 +2065,21 @@ mod sys {
         ".p2align 4",
         "kayak_jit_closure:",
         "mov r11d, 1792",
+        "jmp kayak_jit_leave",
+        ".globl kayak_jit_unlent_cons",
+        ".p2align 4",
+        "kayak_jit_unlent_cons:",
+        "mov r11d, 2304",
+        "jmp kayak_jit_leave",
+        ".globl kayak_jit_unlent_bloblet",
+        ".p2align 4",
+        "kayak_jit_unlent_bloblet:",
+        "mov r11d, 2560",
+        "jmp kayak_jit_leave",
+        ".globl kayak_jit_unlent_foreign",
+        ".p2align 4",
+        "kayak_jit_unlent_foreign:",
+        "mov r11d, 2816",
         "jmp kayak_jit_leave",
         ".globl kayak_jit_poll",
         ".p2align 4",
@@ -2088,6 +2182,9 @@ mod sys {
         0
     }
     pub(super) fn routines() -> [(usize, usize); 0] {
+        []
+    }
+    pub(super) fn unlent() -> [(usize, usize); 0] {
         []
     }
     pub(super) fn enter(_: usize, _: usize, _: u64, _: &[u64; 8], _: usize) -> u64 {

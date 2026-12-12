@@ -34,6 +34,7 @@
 #![allow(unsafe_code)]
 
 mod heap;
+mod made;
 mod sched;
 mod stdio;
 pub use heap::{B_CELLS_HI, B_CELLS_LO, B_HI, B_NEXT, Heap, collections, done};
@@ -1946,6 +1947,41 @@ fn native_convention_list(block: *mut u64) -> Result<u64, String> {
     Ok(head)
 }
 
+// ------------------------------------------------------------ made code (C814)
+
+/// `(native-code?)`: whether this machine runs code a program makes.
+#[unsafe(no_mangle)]
+pub extern "C" fn kc_native_code() -> u64 {
+    boolean(made::native_code())
+}
+
+/// `(seal-code b)` (`made.rs`): its code bloblet's reference.
+#[unsafe(no_mangle)]
+pub extern "C" fn kcrt_seal_code(args: *const u64, _block: *mut u64) -> u64 {
+    made::seal(arg(args, 0)).unwrap_or_else(|m| failed(&m))
+}
+
+extern "C" fn here_seal_code(args: *const u64, _block: *mut u64) -> u64 {
+    made::seal(arg(args, 0)).unwrap_or_else(failed_here)
+}
+
+/// A native procedure's call (`made.rs`), its closure and arguments in
+/// the state's words, their count the stack word.
+#[unsafe(no_mangle)]
+pub extern "C" fn kcrt_native_call(args: *const u64, block: *mut u64) -> u64 {
+    made::call(arg(args, 0), block).unwrap_or_else(|m| failed(&m))
+}
+
+extern "C" fn here_native_call(args: *const u64, block: *mut u64) -> Answered {
+    match made::call(arg(args, 0), block) {
+        Ok(value) => Answered { value, failed: 0 },
+        Err(m) => Answered {
+            value: failed_here(m),
+            failed: 1,
+        },
+    }
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn kcrt_native_convention(_args: *const u64, block: *mut u64) -> u64 {
     native_convention_list(block).unwrap_or_else(|m| failed(&m))
@@ -2533,6 +2569,9 @@ pub fn routine(name: &str) -> u64 {
         "kcrt_int_op" => here_int_op as *const (),
         "kcrt_float_op" => here_float_op as *const (),
         "kcrt_native_convention" => here_native_convention as *const (),
+        "kc_native_code" => kc_native_code as *const (),
+        "kcrt_seal_code" => here_seal_code as *const (),
+        "kcrt_native_call" => here_native_call as *const (),
         "kcrt_datum_made" => here_datum_made as *const (),
         "kcrt_char_to_string" => here_char_to_string as *const (),
         "kc_char_whitespace" => kc_char_whitespace as *const (),

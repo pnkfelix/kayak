@@ -25612,3 +25612,65 @@ a kind of garbage, but here it was not what cost.
 
 Light checks: gen, corpus re-bless (116), nextest kfx-corpus, clippy -D
 warnings, kc-steps --edits --marks-check 0 wrong.
+
+## C814. Code a program makes, run by kc's code: the leaves (2026-12-11)
+
+TODO §63 step 6a.4, stage A. The user, on the scope: "Didn't we take the
+time to make the convention have its own representation? ... each runtime
+supply the convention it expects, and the code lowering systems then
+become parametric", then "Go ahead". The convention is data already
+(`define-convention`, `(native-convention)`, C116, C135), and kcrt gave
+kayak-jit's declaration since C624 without running code in it. Now kcrt
+honours what it declares, at the boundary only: kc's own calls keep
+C451's convention.
+
+- **`seal-code`** (kcrt-core's new `made.rs`): a copy of the bloblet in
+  kayak-jit's code area, its reference the value, as Fixpt keeps code
+  bloblets in its area (`bloblet-ref` reads the fields there). Its fields
+  are exact roots of every collection (with the scheduler's slots,
+  `made::roots`), so what made code reads RIP-relatively moves with the
+  heap: `leaves.fx`'s `holder` under `kc run --heap 64` and
+  `KAYAK_GC_VERIFY`. Never freed yet, so what the fields reach lives as
+  long as the run: a debt, since Fixpt's area is marked and swept.
+- **`native-procedure`**: kc's front end rewrites it by the checker's
+  `native-types` fact (an `%mfact`, as `blob-size`'s) into a closure of
+  kc's (kind 8, C412) whose code calls itself natively (`%native-call`,
+  the closure and the arguments in the state's words from 752, as
+  arguments past the sixth go). Its field 2, the "heap's stub" C412 left
+  0, which the convention's `closures` clause names the code
+  (`code-field 2`, `[rbx-20]`), is the code's reference, so made code
+  calling it runs the code itself (`code-always-runs`).
+- **The call** (`made::call`): kc's own state (`%r15`, kayak-jit's layout
+  since C451) entered by kayak-jit's trampoline (`call_on`, new), with the
+  code area's fields and routines lent for the call (`lend_state`) and put
+  back after (`restore_state`): a built program's distance is `-4`, the
+  area's another. The routines of kayak-jit's heap and host (`cons`,
+  `bloblet`, `foreign`) are not kc's, so a lent state has stubs that end
+  the call naming the routine (`native code called the `cons` routine,
+  which kc's runtime does not have yet`). Before those stubs,
+  `allocated.fx` ran to Fixpt's answers with its bloblets in kayak-jit's
+  never-freed memory, outside kc's heap; `frames.fx` panicked in
+  kayak-jit's `foreign`.
+- **`(native-code?)`**: kcrt's `kc_native_code`, `#t` on x86_64 Linux.
+- **kc-parity**: a program that asks `native-code?` is held, on x86_64
+  Linux, to Fixpt's native machine's answers (`fixptcache.ANSWERING`, as
+  run-fixpt-programs reads them; it now runs its `main` only as a script),
+  not the engine's, which as Fixpt's evaluator runs no code (C222).
+  582 alike (577): `made-code-x86_64/` `leaves`, `typed-calls`,
+  `declared`; `made-code-arm64/` `leaves`, `typed-calls` (their
+  fallbacks, the target another). `frames`, `generated`, `linked`
+  refused (the routines); `allocated` both-refused (kc stops at `bloblet`;
+  Fixpt's run ends in its refused size, a failure); `stubs` not yet at
+  `stay-cellular`. Built executables give the same answers.
+- On the way: my first test loop's `mktemp -d -p ../` gave a relative
+  path, which the `cd` into a program's directory put inside the pinned
+  clone: four kc databases there, removed (the clone clean again).
+
+Next (stages B to D, TODO): kcrt's own `cons`, `bloblet`, `poll` and
+`overflow`, in kc's heap, and the collector reading made code's frames by
+their maps; `foreign` calling kc's closures, nested; then
+`code-always-runs` for kc's own closures (field 2 a stub into their kc
+code).
+
+Gate: pre-check (all passed, 2 min 36 s); kc-parity re-blessed; nextest
+kfx-corpus 4 passed.

@@ -66,6 +66,7 @@ name = "kayak-kcrt-core"
 version = "0.1.0"
 dependencies = [
  "kayak-heap",
+ "kayak-jit",
  "kayak-layout",
  "libc",
 ]

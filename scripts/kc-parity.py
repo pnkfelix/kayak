@@ -17,6 +17,11 @@ At C611 two are `accepted` where kc is right and the engine is not:
 native answers) and `preempt/spinner.fx` (the engine runs past the
 timeout; kc writes Fixpt's answer).
 
+A program that asks `native-code?` is held, on x86_64 Linux, to Fixpt's
+native machine's answers instead (C814): there kc's code runs the code a
+program makes, as Fixpt's native machines do, where the engine, as Fixpt's
+evaluator, runs none (C222).
+
 `tests/kc/parity.txt` holds each program's status as last blessed. Any
 program whose status is otherwise fails the check, with both statuses
 said; `--bless` writes the file anew, after a step that moves programs
@@ -33,6 +38,15 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import importlib.util
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import fixptcache  # noqa: E402
+
+_spec = importlib.util.spec_from_file_location(
+    "run_fixpt_programs", os.path.join(os.path.dirname(os.path.abspath(__file__)), "run-fixpt-programs.py"))
+RUN_FIXPT = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(RUN_FIXPT)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ENGINE = os.path.join(ROOT, "target", "release", "kayak-fx26")
@@ -59,11 +73,39 @@ def run(argv, cwd):
         return "timeout", "", ""
 
 
+# Where kc's code runs code a program makes (C814: kcrt's `made.rs`, on
+# kayak-jit's code area), as Fixpt's native machines do: x86_64 Linux.
+NATIVE_HERE = fixptcache.PLATFORM == "x86_64-linux"
+_FIXPT = []
+
+
+def fixpt_binary():
+    """The pinned Fixpt, asked once; None with no clone (its kept answers)."""
+    if not _FIXPT:
+        _FIXPT.append(fixptcache.binary())
+    return _FIXPT[0]
+
+
+def native_expected(path, text):
+    """What kc's run of a program that asks `native-code?` is held to where
+    kc's code runs code a program makes (C814): Fixpt's native machine's
+    values (`fixptcache.ANSWERING`, run-fixpt-programs' reading of them),
+    a line each, as kc and the engine write them; None if Fixpt refused it.
+    The engine, as Fixpt's evaluator, runs none (C222), and answers otherwise."""
+    values, _ = RUN_FIXPT.fixpt_values_run(fixpt_binary(), path, text)
+    return None if values is None else "".join(v + "\n" for v in values)
+
+
 def status(rel, scratch):
     path = os.path.join(PROGRAMS, rel)
     cwd = os.path.dirname(path)
     db = tempfile.mkdtemp(dir=scratch)
     e = run([ENGINE, path], cwd)
+    with open(path, encoding="utf-8", errors="replace") as g:
+        text = g.read()
+    if NATIVE_HERE and "(native-code?)" in text:
+        want = native_expected(path, text)
+        e = (1, "", "") if want is None else (0, want, "")
     k = run([KC] + KC_FLAGS + ["--db", os.path.join(db, "db"), "run", path], cwd)
     shutil.rmtree(db, ignore_errors=True)
     if k[0] == 0:

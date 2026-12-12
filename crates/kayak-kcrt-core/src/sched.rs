@@ -107,7 +107,7 @@ impl Host for Kc {
 /// `%sched`'s operation, its operands the stack words `args` (`n`, `a`,
 /// `b`), in kc's heap where it makes something.
 pub(crate) fn op(args: *const u64, block: *mut u64) -> Result<u64, String> {
-    kayak_heap::roots::runtime_slots(Some(sched::roots));
+    kayak_heap::roots::runtime_slots(Some(crate::made::roots));
     sched::op(&mut Kc { args, block })
 }
 
@@ -117,7 +117,7 @@ pub(crate) use sched::{clock_ns, preempt_done, unit};
 /// values exact roots of this thread's heap.
 pub(crate) fn reset() {
     sched::reset();
-    kayak_heap::roots::runtime_slots(Some(sched::roots));
+    kayak_heap::roots::runtime_slots(Some(crate::made::roots));
 }
 
 /// The state block's words (x64.kfx's layout, kcrt's `STATE_WORDS`) and

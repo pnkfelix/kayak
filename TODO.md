@@ -2904,7 +2904,29 @@ times are. In order:
      `tagcase` (`blob-tagcase`, Fixpt's `flat_arms`); flat arrays
      (`flatarrayof`, kind 42). No bloblet or flat program is `not yet`.
    - 6a.4 **Code bloblets**: `seal-code`, `native-procedure`,
-     `native-code?` (the `made-code-*` programs).
+     `native-code?` (the `made-code-*` programs). kcrt honours the
+     convention it declares, at the boundary (C814):
+     - ~~A. Leaves~~ (C814): sealed into kayak-jit's area, fields roots;
+       a native procedure a kc closure, field 2 its code; called on kc's
+       state, the area lent. 5 programs alike.
+     - B. kcrt's `cons`, `bloblet`, `poll`, `overflow`, `trap` in kc's
+       heap, cards kc's barrier's; collections under made code's frames,
+       read by their maps (kayak-jit's `traced_slots`): `frames`,
+       `generated`, `allocated`.
+     - C. `foreign` into kc's closures (`kc_call2`'s way), kc's frames
+       above native frames above kc's, each segment's roots: `linked`,
+       `native/adapters`.
+     - D. `code-always-runs` for kc's own closures: field 2 a stub from
+       the native convention into their kc code (`stubs.fx`, after
+       `stay-cellular`).
+     - Debt: sealed code never freed (Fixpt marks and sweeps its area).
+   - **Lowering parametric over a convention** (the user, 2026-12-12):
+     each runtime supplies the convention it expects, as data, and the
+     code generators are parametric over it. kc's own convention (C451)
+     is written only as code in `kc/x64.kfx`: first write it as a
+     declaration in `define-convention`'s clauses, then have the emitter's
+     entry, stack check, fuel and state register read it; C814's boundary
+     stubs likewise.
    - Found on the way, the engine's (`kayak-fx26`), not kc's: a
      `bloblet-byte` past the suffix answers 0, and a `bloblet-set-byte!`
      of a value past 255 takes it, where the pinned Fixpt fails (`bloblet

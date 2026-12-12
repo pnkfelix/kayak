@@ -390,6 +390,18 @@
                             (string-append "movq %rax, " (string-append (i64->string (i64+ x64-state-args (i64* 8 (i64- k 6)))) "(%r15)")))
                   si (i64+ k 1) n)))))
 
+      (define-rec
+        (x64-native-words (subr kfx (x64-code i64 i64 i64) x64-code)
+          (lambda (c si k n)
+            "The slots from `si`, `k` to `n` - 1, into the state's words from
+             `x64-state-args` (C814, a native call's)."
+            (if (i64>= k n)
+                c
+                (x64-native-words
+                  (x64-emit (x64-emit c (string-append "movq " (string-append (x64-slot (i64+ si k)) ", %rax")))
+                            (string-append "movq %rax, " (string-append (i64->string (i64+ x64-state-args (i64* 8 k))) "(%r15)")))
+                  si (i64+ k 1) n)))))
+
       (define x64-args-passed (subr kfx (x64-code i64 i64) x64-code)
         (lambda (c si n)
           "The `n` arguments in the slots from `si` where the callee takes them:
@@ -760,7 +772,7 @@
             "Code that leaves `t`'s value in `%rax`, using the frame's slots from
              `si`, its variables where `env` says."
             (let ((h (term-head t)))
-              (cond ((and (string=? h "prim") (i64< (size (prim-args t)) 3) (not (string=? (prim-name t) "new")))
+              (cond ((and (string=? h "prim") (i64< (size (prim-args t)) 3) (not (string=? (prim-name t) "new")) (not (string=? (prim-name t) "%native-call")))
                      (let ((args (prim-args t)))
                        (if (null? (cdr args))
                            (x64-emit-unary (x64-emit-expr c (car args) si env) (prim-name t))
@@ -841,6 +853,14 @@
                             (c (x64-emit c "subq %rcx, %rax")))
                        (x64-emit (x64-emit (x64-barrier c "%rax" "%rdx") "movq %rdx, -20(%rax)")
                                  (string-append "movq $" (string-append (i64->string (x64-constant-of (car (read-all "(unit)" "l0" 1)))) ", %rax")))))
+                    ((and (string=? h "prim") (string=? (prim-name t) "%native-call"))
+                     ;; A native procedure's call (C814): its code and arguments
+                     ;; into the state's words from `x64-state-args`, their count
+                     ;; to kcrt's `made.rs`, which calls the code.
+                     (let* ((n (size (prim-args t)))
+                            (c (x64-emit-args c (prim-args t) si env))
+                            (c (x64-native-words c si 0 n)))
+                       (x64-emits c (list (string-append "movl $" (string-append (i64->string (i64* 8 (i64- n 1))) ", %edi")) "call kc_native_call"))))
                     ((and (string=? h "prim") (string=? (prim-name t) "%fixed"))
                      ;; A fixed-width integer's operation (C747): kcrt's, by its
                      ;; code, which may make a bignum (a `u64`'s).
@@ -1163,6 +1183,10 @@
                                       "movq %rax, %rsi" "call kc_datum_made")))
                   ;; The native convention's clauses (C624), kcrt's.
                   ((string=? n "%native-convention") (x64-emit (x64-emit c "movq %rax, %rdi") "call kc_native_convention"))
+                  ;; Code a program makes (C814), kcrt's `made.rs`: whether this
+                  ;; machine runs it; a bloblet sealed.
+                  ((string=? n "%native-code?") (x64-emit c "call kc_native_code"))
+                  ((string=? n "seal-code") (x64-emit (x64-emit c "movq %rax, %rdi") "call kc_seal_code"))
                   ;; FX-26's floats of one operand (C623): kcrt's `kc_float_op`.
                   ((i64>= (x64-float-op n) 0)
                    (x64-emits c (list (string-append "movl $" (string-append (i64->string (i64* 8 (x64-float-op n))) ", %edi"))
@@ -1384,6 +1408,10 @@
                   ;; checker's, a field it has; at -20 from the value less `8i`,
                   ;; as an array's element is.
                   ((string=? n "%bloblet-ref") (x64-emits c (list "subq %rcx, %rax" "movq -20(%rax), %rax")))
+                  ;; A native procedure's closure (C814), new, its field 2 (its
+                  ;; stub's, -20) the code's reference, which is no object of the
+                  ;; heap's: no barrier.
+                  ((string=? n "%native-entry") (x64-emit c "movq %rcx, -20(%rax)"))
                   ;; Made by kcrt (the suffix's bytes checked), its fields after.
                   ((string=? n "%make-bloblet") (x64-calling c "kc_make_bloblet"))
                   ;; A byte, kcrt's, plus one (as `bytevector-u8-ref`'s).
@@ -1831,6 +1859,8 @@
                   (x64-heap-routine "kc_int_op" "kcrt_int_op" 3)
                   (x64-heap-routine "kc_float_op" "kcrt_float_op" 3)
                   (x64-heap-routine "kc_native_convention" "kcrt_native_convention" 1)
+                  (x64-heap-routine "kc_seal_code" "kcrt_seal_code" 1)
+                  (x64-heap-routine "kc_native_call" "kcrt_native_call" 1)
                   (x64-heap-routine "kc_datum_made" "kcrt_datum_made" 2)
                   (x64-heap-routine "kc_utf8_to_string" "kcrt_utf8_to_string" 1)
                   (x64-heap-routine "kc_char_to_string" "kcrt_char_to_string" 1)
@@ -1875,7 +1905,9 @@
             "kc_blobref_length" "kcrt_blobref_index" "kcrt_flat_tag" "kcrt_flat_variant" "kcrt_flat_no_arm"
             "kcrt_make_flatarray" "kc_flatarray_length" "kcrt_flatarray_ref" "kcrt_flatarray_set"
             ;; Fixed-width integers (C747).
-            "kcrt_fixed_op"))
+            "kcrt_fixed_op"
+            ;; Code a program makes (C814).
+            "kc_native_code" "kcrt_seal_code" "kcrt_native_call"))
 
     (hide
       "Routines that always fail, and those that may (C452): each called,
@@ -1886,10 +1918,11 @@
                                          "kcrt_native_convention" "kcrt_datum_made"
                                          "kcrt_make_bloblet" "kcrt_bloblet_byte" "kcrt_bloblet_set_byte" "kcrt_bloblet_settable" "kcrt_bloblet_freeze"
                                          "kcrt_suffix_ref" "kcrt_suffix_fits" "kcrt_suffix_ref_add" "kcrt_blobref_set"
-                                         "kcrt_blobref_index" "kcrt_flat_variant" "kcrt_flat_no_arm" "kcrt_make_flatarray" "kcrt_flatarray_set"))
+                                         "kcrt_blobref_index" "kcrt_flat_variant" "kcrt_flat_no_arm" "kcrt_make_flatarray" "kcrt_flatarray_set"
+                                         "kcrt_seal_code"))
 
       ;; Of these a value may be 0, a fixnum's (`%sched`'s; an `int`'s, C572).
-      (define x64-may-fail-in-rdx strings (list "kcrt_sched" "kcrt_int_op" "kcrt_float_op" "kcrt_blobref_get" "kcrt_fixed_op" "kcrt_flat_tag" "kcrt_flatarray_ref"))
+      (define x64-may-fail-in-rdx strings (list "kcrt_sched" "kcrt_int_op" "kcrt_float_op" "kcrt_blobref_get" "kcrt_fixed_op" "kcrt_flat_tag" "kcrt_flatarray_ref" "kcrt_native_call"))
 
       (define-rec
         (x64-routine-stubs (subr kfx (strings i64 (listof string acyclic)) string)

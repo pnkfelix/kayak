@@ -611,4 +611,6 @@ def main():
     sys.exit(1 if differ or engine_failed or beyond_failed else 0)
 
 
-main()
+# Run as a script; kc-parity imports its readings of Fixpt (C814).
+if __name__ == "__main__":
+    main()
