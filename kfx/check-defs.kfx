@@ -369,14 +369,16 @@
   (lambda (v xs)
     "`(define-convention name clause ...)` (C116, Fixpt's TODO §97): its
      name, if its clauses, each printed as Fixpt prints it, are in any
-     order those of the native convention of the machine this runs on
-     (`(native-convention)`: Fixpt's for that machine, which kayak-jit
-     keeps, as Fixpt's checkers compare with its own machine's); else
-     refused. The convention it names is then `native`."
+     order those of a convention the implementation supports on the
+     machine this runs on (`(native-conventions)`, C819: Fixpt's for that
+     machine, which kayak-jit keeps, as Fixpt's checkers compare with
+     their own; in kc, kcrt's own, whose barrier is kc's, then that one);
+     else refused. The convention it names is then `native`."
     (cond ((or (i64< (size xs) 3) (not (tagcase (second xs) (sym (n f p) #t) (else other #f))))
            (refuse v "(define-convention name clause ...)"))
-          ((not (strings=? (sorted-strings (map (lambda ((c string)) (newer-clause c)) (map show-sexp (cdr (cdr xs)))))
-                           (sorted-strings (the strings (native-convention)))))
+          ((let ((mine (sorted-strings (map (lambda ((c string)) (newer-clause c)) (map show-sexp (cdr (cdr xs)))))))
+             (not (any? (lambda ((cv strings)) (strings=? mine (sorted-strings cv)))
+                        (the (listof strings acyclic) (native-conventions)))))
            (refuse v (string-append "a convention not the native one, which alone this implementation supports: "
                                     (sym-name (second xs)))))
           (else (sym-name (second xs))))))

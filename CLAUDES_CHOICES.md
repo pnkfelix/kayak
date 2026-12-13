@@ -25894,3 +25894,76 @@ kc-expanded 328 agree, 0 differ; kc-parity blessed (598 alike; 5 new
 programs: x86_64 `barrier.fx` refused, `failed-definition` not-yet, three
 both-refused); corpus blessed (the two `made-allocated` copies remade;
 `made-generated`, `made-linked`'s Rust anew for the convention module's).
+
+## C819. kc's barrier declared: made code stores with kc's own barrier (2026-12-12)
+
+The user, after C818: "Go ahead" (TODO 6a.4's next step: kc's barrier in
+Fixpt's `before-store` form, its routine kcrt's).
+
+- **kcrt declares its own convention** (`crates/kayak-kcrt-core/src/
+  native-x86_64.conv`): kayak-jit's, but its barrier kc's, and the state
+  words that barrier reads:
+  ```
+  (barrier (before-store (entry state remember) (in (slot r11) (value r9)) (keeps general))
+    (skip (eq (low new 3) (tag fixnum)) (eq (low old 3) (tag fixnum)))
+    (skip <new no pointer> (eq (byte (state marking) 0 0) 0))
+    (skip <new no pointer> <old no pointer>))
+  ```
+  kc's code's own fast path (`x64-barrier`, C579, C590, C591), as tests in
+  line: a fixnum over a fixnum; a non-pointer while no cycle marks (the
+  marking word read through its address, the state's word 1216,
+  `(byte (state marking) 0 0)`: the table term at 0, the word's low byte,
+  1 while a cycle marks); a non-pointer over a non-pointer. Else the
+  routine, `remember` at the state's word 584 (free in kayak-jit's layout,
+  in kc's and in Fixpt's), `made.rs`'s `kcrt_made_remember`: every
+  general register kept, the stack aligned whatever it was (a leaf's store
+  makes no frame), the heap's `before_store` (what `kc_remember` does).
+  Each native call lends it, and makes the marking word's address known
+  first (`know_marking`), so no skip reads a 0 address. No `check` routine
+  yet (the checking mode refused for it, as Fixpt refuses one undeclared).
+- **kc supports two conventions, its own first**: `(native-convention)` on
+  kc is kcrt's; `(native-conventions)` kcrt's then kayak-jit's (Fixpt's,
+  cards), kept so that the programs declaring that one in their text run
+  as they did (`leaves`, `frames`, `generated`, `linked`: they store
+  nothing); made code under it is still lent no card table, so a card mark
+  faults rather than corrupting (C815). The engine keeps kayak-jit's alone.
+- **kc's checker compares a declared convention with every one supported**
+  (`check-defs.kfx`'s `declared-convention`, over `native-conventions`):
+  kayak-rt's `native_convention`/`native_conventions` are kcrt's
+  declarations in kc's process (`use_kc_conventions`, `kayak-kc`'s `main`),
+  kayak-jit's elsewhere.
+
+- **A bug of C624's, found by the stress mode on the way**: kcrt's
+  `native_convention_list` made a declaration's strings and pairs (some
+  14 KB) in one room, past `LARGE_BYTES` (8 KB), so the room was a large
+  object of its own, which the collector takes for one object, the strings
+  and pairs in it none: a collection that traced such a list while it
+  lived (stressed, verified: "a field's word … points into the allocation
+  …, at no object") found them so. Each string now its own room
+  (`points_in`), those made so far exact roots meanwhile (`made.rs`'s
+  `HELD`, `holding`), then the pairs at once. `tests/kc/heap/
+  conventions-listed.fx` (`;; => (10 2 10)`, Fixpt's too), both lists
+  made a hundred times: it failed in process under the stress, and passes,
+  in process and built under each major.
+
+So `allocated.fx`, made from `cv-native`, now runs on kc with kc's barrier
+(its answers Fixpt's; kc-parity still `both-refused`, as its last form
+fails by design on both). `tests/kc/made/made-barrier.fx` (`;; => 2000`,
+Fixpt's too; not in `tests/kc/heap`, which the stress mode runs in process:
+stressed, kc's own assembling of a program of the convention's modules
+took it past forty minutes): `barrier.fx`'s generator, its first convention's `put!`,
+twice 1000 stores of new strings and fixnums into bloblets made old by
+100000 strings of garbage, 400 after each (within Fixpt's step limit,
+which kc-steps asks it under); made with every skip holding (no routine
+called) it gave 998 of 1000, three runs alike, so it sees a store
+forgotten; with kcrt's barrier, every one held, three runs of three.
+
+Not yet (TODO 6a.4): the `check` routine; the marking skip seen to matter
+(a store while a cycle marks, the old value's snapshot); arm64's (kc is
+x86_64's); the stress mode does not see a store forgotten (a light
+`made-barrier`, every skip holding, built and stressed, still 300 of 300).
+Tests: pre-check; kc-parity, none moved; corpus; the full check (twice
+failed on the way: the stress mode's bug above, kc-steps asking Fixpt
+under its step limit of the first, heavier `made-barrier`). Its kc-bench
+verdicts said `plain`'s edits run bodies beyond the need: not this
+change's, recorded so since C761 (TODO §75, a bullet "Found (C819)").

@@ -18,6 +18,9 @@ fn main() {
     // little, and serve's next edits paid a third.
     kayak_rt::set_min_heap(256 << 20);
     kayak_rt::set_args(std::env::args().skip(1).collect());
+    // Its programs' code runs on kcrt, whose conventions its checker
+    // compares a declared one with (C819).
+    kayak_rt::use_kc_conventions();
     // Its programs run in process on a thread of their own (K8 step 1e3).
     kayak_rt::run_native_apart();
     let status = with_big_stack(|| int_to_i64(kc::main()));

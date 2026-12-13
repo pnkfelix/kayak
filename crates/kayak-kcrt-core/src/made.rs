@@ -107,7 +107,7 @@ fn room(state: usize, n: usize, held: &[usize], inputs: &mut [u64]) -> Result<u6
 
 /// `f` run with the words at `slots` exact roots too, as well as those
 /// held already (a call nested in another's).
-fn holding<R>(slots: impl Iterator<Item = usize>, f: impl FnOnce() -> R) -> R {
+pub(crate) fn holding<R>(slots: impl Iterator<Item = usize>, f: impl FnOnce() -> R) -> R {
     let mark = HELD.with(|h| {
         let mut h = h.borrow_mut();
         let mark = h.len();
@@ -224,6 +224,65 @@ std::arch::global_asm!(
     "pop rbp",
     "ret",
 );
+
+/// The barrier's routine (C819; the convention's `(barrier (before-store
+/// (entry state remember) (in (slot r11) (value r9)) (keeps general))
+/// …)`, kcrt's `native-x86_64.conv`): what kc's code's `kc_remember` does,
+/// the heap told of `new` about to be stored in the slot at `slot`, which
+/// still holds the old value. Called by [`kcrt_made_remember`].
+extern "C" fn made_remember(slot: u64, new: u64) {
+    crate::heap::before_store(slot, new);
+}
+
+// `kcrt_made_remember`, the routine made code calls through the state's
+// word 584 (`remember`) where none of its skips held: every general
+// register kept (`keeps general`), the stack aligned for the call whatever
+// it was (a leaf's store, no frame made), the slot in `r11`, the value in
+// `r9`.
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+std::arch::global_asm!(
+    ".globl kcrt_made_remember",
+    ".p2align 4",
+    "kcrt_made_remember:",
+    "push rax",
+    "push rcx",
+    "push rdx",
+    "push rsi",
+    "push rdi",
+    "push r8",
+    "push r9",
+    "push r10",
+    "push r11",
+    "push rbx",
+    "mov rbx, rsp",
+    "and rsp, -16",
+    "mov rdi, r11",
+    "mov rsi, r9",
+    "call {remember}",
+    "mov rsp, rbx",
+    "pop rbx",
+    "pop r11",
+    "pop r10",
+    "pop r9",
+    "pop r8",
+    "pop rdi",
+    "pop rsi",
+    "pop rdx",
+    "pop rcx",
+    "pop rax",
+    "ret",
+    remember = sym made_remember,
+);
+
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+unsafe extern "C" {
+    fn kcrt_made_remember();
+}
+
+/// The state's word the convention names `remember` (kcrt's
+/// `native-x86_64.conv`): the barrier routine's entry. `marking`, 1216,
+/// is kc's own (`heap::know_marking`).
+const REMEMBER: usize = 584;
 
 /// The `cons` routine (the convention's `(cons (in (car rdi) (cdr rsi))
 /// (out rax) (may-collect))`): a pair in kc's heap.
@@ -357,9 +416,18 @@ pub(crate) fn call(n: u64, block: *mut u64) -> Result<u64, String> {
     // No card table (`docs/requests/fixpt-runtime-chosen-barrier.md`,
     // C815): kc's heap remembers slots before a store, with the value
     // overwritten while a cycle marks, which a card marked after it cannot
-    // give back. So the cards' base is no address: a card mark faults
-    // rather than writing anywhere.
+    // give back. So the cards' base is no address: a card mark (code made
+    // under kayak-jit's convention, the second kc supports) faults rather
+    // than writing anywhere.
     crate::set((state + kayak_jit::state::CARDS) as u64, NO_CARDS);
+    // kc's barrier (C819), for code made under kcrt's own convention: its
+    // routine's entry, and the marking word's address its skips read.
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    crate::set(
+        (state + REMEMBER) as u64,
+        kcrt_made_remember as unsafe extern "C" fn() as usize as u64,
+    );
+    crate::heap::know_marking(state as *mut u64);
     let delta = word((state + kayak_jit::state::DELTA) as u64);
     let entry = code.wrapping_add(delta) as usize;
     let r = kayak_jit::call_on(state, closure, entry, &args);

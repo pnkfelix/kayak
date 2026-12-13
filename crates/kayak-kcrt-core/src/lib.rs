@@ -1909,52 +1909,96 @@ extern "C" fn here_datum_made(args: *const u64, block: *mut u64) -> u64 {
 
 // ------------------------------------------------------------ conventions (C624)
 
-/// The native convention kayak keeps on this machine, declared, one clause
-/// a line: kayak-jit's file, Fixpt's at the pin (kayak-rt's
-/// `native_convention` reads the same).
+/// The native convention kc's runtime keeps on this machine, declared,
+/// one clause a line (C819): on x86_64 its own, kayak-jit's but for its
+/// barrier, kc's (`before-store`, Fixpt's 8d6c8a65: kc's code's tests in
+/// line, the routine `made.rs`'s `kcrt_made_remember`) and the state's
+/// words that barrier reads; elsewhere kayak-jit's file, Fixpt's at the pin.
 #[cfg(target_arch = "x86_64")]
-const DECLARATION: &str = include_str!("../../kayak-jit/src/native-x86_64.conv");
+pub const DECLARATION: &str = include_str!("native-x86_64.conv");
 #[cfg(not(target_arch = "x86_64"))]
-const DECLARATION: &str = include_str!("../../kayak-jit/src/native-arm64.conv");
+pub const DECLARATION: &str = include_str!("../../kayak-jit/src/native-arm64.conv");
+
+/// Every convention kc's runtime supports, its own first (`native-
+/// conventions`, C819): and kayak-jit's, Fixpt's whose barrier marks cards,
+/// whose made code is lent no card table (`made.rs`), so that a program
+/// written for it runs as long as it stores nothing.
+#[cfg(target_arch = "x86_64")]
+pub const DECLARATIONS: &[&str] = &[
+    DECLARATION,
+    include_str!("../../kayak-jit/src/native-x86_64.conv"),
+];
+#[cfg(not(target_arch = "x86_64"))]
+pub const DECLARATIONS: &[&str] = &[DECLARATION];
 
 /// `(native-convention)`: its clauses, each a string, a list, in order
-/// (kayak-rt's `native_convention`). Its room had at once, the strings
-/// then the pairs, so that no collection moves one made before another.
-/// `(native-conventions)` (Fixpt's 8d6c8a65; C818), its argument the
-/// fixnum 1: every convention kayak supports, that one alone, in a list.
+/// (kayak-rt's `native_convention`). `(native-conventions)` (Fixpt's
+/// 8d6c8a65; C818, C819), its argument the fixnum 1: every convention kc's
+/// runtime supports ([`DECLARATIONS`]), each a list so, in a list.
+///
+/// Each string its own room (C819): made in one room, as since C624, the
+/// strings and pairs of a declaration (some 14 KB) were past
+/// `LARGE_BYTES`, so the room was a large object of its own, which the
+/// collector takes for one object, the strings and pairs in it none (the
+/// stress mode's verification: "a field's word … points into the
+/// allocation …, at no object"). The strings made so far held as exact
+/// roots (`made::holding`) while the next is made; then the pairs, room
+/// had at once (a few dozen), filled from what is held, as a collection
+/// may have moved it.
 fn native_convention_list(args: *const u64, block: *mut u64) -> Result<u64, String> {
     let every = arg(args, 0) == fixnum(1);
-    let strings: Vec<Vec<u64>> = DECLARATION
-        .lines()
-        .filter(|l| !l.is_empty())
-        .map(|l| string_words(&points_of(l)))
+    let decls: &[&str] = if every { DECLARATIONS } else { &[DECLARATION] };
+    let each: Vec<Vec<Vec<u32>>> = decls
+        .iter()
+        .map(|d| d.lines().filter(|l| !l.is_empty()).map(points_of).collect())
         .collect();
-    let total: usize = strings.iter().map(|w| w.len()).sum::<usize>()
-        + 2 * strings.len()
-        + if every { 2 } else { 0 };
-    let at = heap::words(block, total as u64)?;
-    let mut p = at;
-    let mut values = Vec::with_capacity(strings.len());
-    for ws in &strings {
-        for (k, &x) in ws.iter().enumerate() {
-            set(p + 8 * k as u64, x);
+    let strings: usize = each.iter().map(|ss| ss.len()).sum();
+    let lists = if every { decls.len() } else { 0 };
+    // The strings' values, exact roots while the others are made: a fixnum
+    // till its string is.
+    let mut made = vec![fixnum(0); strings].into_boxed_slice();
+    let slots: Vec<usize> = made.iter_mut().map(|w| w as *mut u64 as usize).collect();
+    kayak_heap::roots::runtime_slots(Some(made::roots));
+    made::holding(slots.into_iter(), || {
+        let mut k = 0;
+        for ss in &each {
+            for ps in ss {
+                let v = points_in(block, ps)?;
+                // SAFETY: `made`'s word `k`, this thread's, which no
+                // collection reads but through its slot.
+                unsafe { std::ptr::write_volatile(&mut made[k], v) };
+                k += 1;
+            }
         }
-        values.push(p + 8 + TAG_BLOBLET);
-        p += 8 * ws.len() as u64;
-    }
-    let mut head = null();
-    for &v in values.iter().rev() {
-        set(p, v);
-        set(p + 8, head);
-        head = p + TAG_PAIR;
-        p += 16;
-    }
-    if every {
-        set(p, head);
-        set(p + 8, null());
-        head = p + TAG_PAIR;
-    }
-    Ok(head)
+        let at = heap::words(block, 2 * (strings + lists) as u64)?;
+        let mut p = at;
+        let mut k = 0;
+        let mut heads = Vec::with_capacity(each.len());
+        for ss in &each {
+            let first = k;
+            k += ss.len();
+            let mut head = null();
+            for j in (first..k).rev() {
+                // SAFETY: as above; read after the room, which may have moved it.
+                set(p, unsafe { std::ptr::read_volatile(&made[j]) });
+                set(p + 8, head);
+                head = p + TAG_PAIR;
+                p += 16;
+            }
+            heads.push(head);
+        }
+        if !every {
+            return Ok(heads[0]);
+        }
+        let mut all = null();
+        for &h in heads.iter().rev() {
+            set(p, h);
+            set(p + 8, all);
+            all = p + TAG_PAIR;
+            p += 16;
+        }
+        Ok(all)
+    })
 }
 
 // ------------------------------------------------------------ made code (C814)

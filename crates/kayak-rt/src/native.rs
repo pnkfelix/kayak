@@ -289,12 +289,29 @@ given!(Proc1 Proc1s; A 0);
 given!(Proc2 Proc2s; A 0, B 1);
 given!(Proc3 Proc3s; A 0, B 1, C 2);
 
-/// `(native-convention)`: the clauses of the convention made code keeps
-/// here, one a string, as Fixpt gives its own (kayak-jit's, which is
-/// Fixpt's at the pin, C116).
-pub fn native_convention() -> crate::List<crate::Str> {
-    kayak_jit::DECLARATION
-        .lines()
+/// Whether this process is kc's (C819, `kayak-kc`'s `main`): its programs'
+/// code runs on kc's runtime, whose conventions are kcrt's
+/// (`kayak_kcrt_core::DECLARATIONS`), so its checker compares a declared
+/// convention with those; else (the engine, tier 1) kayak-jit's alone.
+static KC_CONVENTIONS: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// This process compiles for kc's runtime (C819): its conventions kcrt's.
+pub fn use_kc_conventions() {
+    KC_CONVENTIONS.store(true, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// The declarations this process's code is made for, its own first.
+fn declarations() -> &'static [&'static str] {
+    if KC_CONVENTIONS.load(std::sync::atomic::Ordering::Relaxed) {
+        kayak_kcrt_core::DECLARATIONS
+    } else {
+        &[kayak_jit::DECLARATION]
+    }
+}
+
+/// A declaration's clauses, one a string.
+fn clauses(d: &str) -> crate::List<crate::Str> {
+    d.lines()
         .filter(|l| !l.is_empty())
         .collect::<Vec<_>>()
         .into_iter()
@@ -304,10 +321,20 @@ pub fn native_convention() -> crate::List<crate::Str> {
         })
 }
 
-/// `(native-conventions)` (Fixpt's 8d6c8a65; C818): every convention
-/// this implementation supports, that one alone.
+/// `(native-convention)`: the clauses of the convention made code keeps
+/// here, one a string, as Fixpt gives its own (kayak-jit's, which is
+/// Fixpt's at the pin, C116; kcrt's in kc, C819).
+pub fn native_convention() -> crate::List<crate::Str> {
+    clauses(declarations()[0])
+}
+
+/// `(native-conventions)` (Fixpt's 8d6c8a65; C818, C819): every
+/// convention this implementation supports, its own first.
 pub fn native_conventions() -> crate::List<crate::List<crate::Str>> {
-    crate::heap_cons(native_convention(), crate::nil())
+    declarations()
+        .iter()
+        .rev()
+        .fold(crate::nil(), |acc, d| crate::heap_cons(clauses(d), acc))
 }
 
 /// `(native-code?)`.

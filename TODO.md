@@ -2918,10 +2918,14 @@ times are. In order:
        made code is lent no card table till then. Fixpt has it since
        8d6c8a65 (its §347; the pin since C818): the `barrier` clause's
        `before-store` form, tests in line (`skip`) and a `check` mode.
-       Next: declare kc's barrier in that form (a `native-conventions`
-       of two, kayak-jit's and kcrt's), its `remember` routine kcrt's,
-       `fx26:convention-x86_64.fx`/`-arm64.fx` built in, so that
-       `allocated`, `barrier`, `modules/barrier-read` run.
+       ~~Declare kc's barrier in that form~~ (C819): kcrt's own
+       convention, its skips kc's code's, its `remember` routine
+       `kcrt_made_remember`; kc supports it first, kayak-jit's second;
+       `allocated` runs on kc, `tests/kc/made/made-barrier.fx`. Still:
+       the `check` routine (checking mode); a test where the marking skip
+       matters (a store while a cycle marks); `barrier.fx` and
+       `modules/barrier-read.fx` read Fixpt's own second convention's
+       shape (its `gens` table), known (kayak-checks' cells `KNOWN`).
      - Debt (C816): a failure or abort inside a callback (`foreign`'s
        kc closure) goes to a prompt outside the native frames, past
        kcrt's and kayak-jit's Rust frames, the state still lent. A
@@ -3495,6 +3499,15 @@ and C5, in that order."
   Was: its root (`forms-checked`, ~51% of kc's own time at 5000 forms,
   every form's two values read) a root over a query a chunk, as
   `objects` is (C727).
+
+- **Found (C819): bodies beyond the need on `plain`'s edits.** kc-bench's
+  `plain` 100 and 1000, the `error`, `undo`, `error2` and `fix-forward`
+  edits: `checked` run twice, `ffiles` and `interface` too where the edit
+  needs them not (18 bodies at `error` where it was 1). Recorded so in
+  bench/kc.tsv at every check since C761's (`bb47a4187`); the rows before
+  it (C669's, `b9322cf86`) say none, and none were recorded between. Not
+  `modules`, `macros` nor `variadic`. To find: which commit of C670-C761,
+  and what the second `checked` reads.
 
 ## 76. The models' checking: traces kept, and exhaustive (low priority; the user, 2026-12-05)
 

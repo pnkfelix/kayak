@@ -169,10 +169,11 @@ pub fn newer_clause(c: Str) -> Str {
 
 /// `(define-convention name clause ...)` (C116, Fixpt's TODO §97): its
 /// name, if its clauses, each printed as Fixpt prints it, are in any
-/// order those of the native convention of the machine this runs on
-/// (`(native-convention)`: Fixpt's for that machine, which kayak-jit
-/// keeps, as Fixpt's checkers compare with its own machine's); else
-/// refused. The convention it names is then `native`.
+/// order those of a convention the implementation supports on the
+/// machine this runs on (`(native-conventions)`, C819: Fixpt's for that
+/// machine, which kayak-jit keeps, as Fixpt's checkers compare with
+/// their own; in kc, kcrt's own, whose barrier is kc's, then that one);
+/// else refused. The convention it names is then `native`.
 pub fn declared_convention(v: kayak_rt::data::DataAt<'static, Cv>, xs: Sexps) -> Str {
     if (i64_lt(size(xs), 3i64) || not({
         let tagcase_ = second(xs);
@@ -185,9 +186,14 @@ pub fn declared_convention(v: kayak_rt::data::DataAt<'static, Cv>, xs: Sexps) ->
         }
     })) {
         match refuse(v, str_lit!("(define-convention name clause ...)")) {}
-    } else if not(strings_eq_p(sorted_strings(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), c: Str| {
-        newer_clause(c)
-    })), map(kayak_rt::as_proc(show_sexp), cdr(cdr(xs))))), sorted_strings(the::<Strings>(native_convention())))) {
+    } else if {
+        let mine = sorted_strings(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), c: Str| {
+            newer_clause(c)
+        })), map(kayak_rt::as_proc(show_sexp), cdr(cdr(xs)))));
+        not(any_p(kayak_rt::as_proc(kayak_rt::closure1s((mine,), |(mine,), cv: Strings| {
+            strings_eq_p(mine, sorted_strings(cv))
+        })), the::<List<Strings>>(native_conventions())))
+    } {
         match refuse(v, string_append(str_lit!("a convention not the native one, which alone this implementation supports: "), sym_name(second(xs)))) {}
     } else {
         sym_name(second(xs))
