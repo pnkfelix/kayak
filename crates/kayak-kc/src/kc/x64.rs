@@ -969,6 +969,104 @@ pub mod kc_x64 {
         })), limbs), kayak_rt::heap_cons(str_lit!("    .text\n"), kayak_rt::nil()))))
     }
 
+    // A `utf8` constant's or a bytevector's bytes (C821), eight to a word,
+    // the first the least (kc's assembler has `.quad`, no `.byte`), the
+    // last word's rest 0.
+    pub fn x64_word_of_bytes(mut bs: List<i64>, mut k: i64, mut acc: i64) -> i64 {
+        loop {
+            if (null_p(bs) || i64_eq(k, 8i64)) {
+                return acc;
+            } else {
+                (bs, k, acc) = (cdr(bs), i64_plus(k, 1i64), i64_or(acc, i64_shl(car(bs), i64_to_int(i64_star(8i64, k)))));
+                continue;
+            }
+        }
+    }
+
+    pub fn x64_drop_8(mut bs: List<i64>, mut k: i64) -> List<i64> {
+        loop {
+            if (null_p(bs) || i64_eq(k, 8i64)) {
+                return bs;
+            } else {
+                (bs, k) = (cdr(bs), i64_plus(k, 1i64));
+                continue;
+            }
+        }
+    }
+
+    pub fn x64_bytes_quads(mut bs: List<i64>, mut acc: List<Str>) -> List<Str> {
+        loop {
+            if null_p(bs) {
+                return reverse(acc);
+            } else {
+                (bs, acc) = (x64_drop_8(bs, 0i64), kayak_rt::heap_cons(kayak_rt::strings_appended(&[str_lit!("    .quad "), i64_to_string(x64_word_of_bytes(bs, 0i64, 0i64)), str_lit!("\n")]), acc));
+                continue;
+            }
+        }
+    }
+
+    #[inline]
+    pub fn x64_bytes_lines(bs: List<i64>) -> Str {
+        string_list_append(x64_bytes_quads(bs, nil::<Str>()))
+    }
+
+    // A character's UTF-8 bytes, prepended in reverse onto `acc`.
+    pub fn x64_utf8_of_char(c: i64, acc: List<i64>) -> List<i64> {
+        if i64_lt(c, 128i64) {
+            kayak_rt::heap_cons(c, acc)
+        } else if i64_lt(c, 2048i64) {
+            kayak_rt::heap_cons(i64_or(128i64, i64_and(c, 63i64)), kayak_rt::heap_cons(i64_or(192i64, i64_shr(c, int_lit(6))), acc))
+        } else if i64_lt(c, 65536i64) {
+            kayak_rt::heap_cons(i64_or(128i64, i64_and(c, 63i64)), kayak_rt::heap_cons(i64_or(128i64, i64_and(i64_shr(c, int_lit(6)), 63i64)), kayak_rt::heap_cons(i64_or(224i64, i64_shr(c, int_lit(12))), acc)))
+        } else {
+            kayak_rt::heap_cons(i64_or(128i64, i64_and(c, 63i64)), kayak_rt::heap_cons(i64_or(128i64, i64_and(i64_shr(c, int_lit(6)), 63i64)), kayak_rt::heap_cons(i64_or(128i64, i64_and(i64_shr(c, int_lit(12)), 63i64)), kayak_rt::heap_cons(i64_or(240i64, i64_shr(c, int_lit(18))), acc))))
+        }
+    }
+
+    pub fn x64_utf8_bytes(mut cs: List<char>, mut acc: List<i64>) -> List<i64> {
+        loop {
+            if null_p(cs) {
+                return reverse(acc);
+            } else {
+                (cs, acc) = (cdr(cs), x64_utf8_of_char(char_to_i64(car(cs)), acc));
+                continue;
+            }
+        }
+    }
+
+    // A `utf8` constant (C821), as kcrt's `datum_made` makes one: a header
+    // of kind 50 (`utf8-ascii`) if every character is ASCII, else 49
+    // (`utf8`), fields and suffix frozen, no fields, its suffix the text's
+    // UTF-8 bytes. In `.rodata`, from `label`, its value `label` + 4.
+    pub fn x64_utf8_data(label: Str, text: Str) -> Str {
+        let cs = string_chars(text);
+        let bs = x64_utf8_bytes(cs, nil::<i64>());
+        let n = size(bs);
+        let kind = if i64_eq(n, size(cs)) {
+            the::<i64>(50i64)
+        } else {
+            the::<i64>(49i64)
+        };
+        string_list_append(kayak_rt::heap_cons(str_lit!("    .section .rodata\n    .p2align 3\n    .quad "), kayak_rt::heap_cons(i64_to_string(i64_plus(i64_plus(6i64, i64_star(kind, 8i64)), i64_plus(12288i64, i64_star(n, 4294967296i64)))), kayak_rt::heap_cons(str_lit!("\n"), kayak_rt::heap_cons(label, kayak_rt::heap_cons(str_lit!(":\n"), kayak_rt::heap_cons(x64_bytes_lines(bs), kayak_rt::heap_cons(str_lit!("    .text\n"), kayak_rt::nil()))))))))
+    }
+
+    // A bytevector constant (C821), as kcrt's `datum_made` makes one: a
+    // header of kind 4, its fields frozen, its suffix the count, then the
+    // bytes. In `.rodata`, from `label`, its value `label` + 4.
+    pub fn x64_bytevector_data(label: Str, bs: List<i64>) -> Str {
+        let n = size(bs);
+        let words = i64_plus(1i64, i64_quotient(i64_plus(n, 7i64), 8i64));
+        string_list_append(kayak_rt::heap_cons(str_lit!("    .section .rodata\n    .p2align 3\n    .quad "), kayak_rt::heap_cons(i64_to_string(i64_plus(i64_plus(6i64, 32i64), i64_plus(4096i64, i64_star(i64_star(8i64, words), 4294967296i64)))), kayak_rt::heap_cons(str_lit!("\n"), kayak_rt::heap_cons(label, kayak_rt::heap_cons(str_lit!(":\n    .quad "), kayak_rt::heap_cons(i64_to_string(n), kayak_rt::heap_cons(str_lit!("\n"), kayak_rt::heap_cons(x64_bytes_lines(bs), kayak_rt::heap_cons(str_lit!("    .text\n"), kayak_rt::nil()))))))))))
+    }
+
+    // A `(bytes (int B) …)`'s bytes.
+    #[inline]
+    pub fn x64_term_bytes(t: kayak_rt::data::DataAt<'static, Sexp>) -> List<i64> {
+        map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), x: kayak_rt::data::DataAt<'static, Sexp>| {
+            term_number().call(x)
+        })), cdr(items(t)))
+    }
+
     // A literal's data, out of the line with the failures' calls, and its
     // label.
     #[inline]
@@ -1057,7 +1155,37 @@ pub mod kc_x64 {
 
     #[inline]
     pub fn x64_quote_set_p(x: kayak_rt::data::DataAt<'static, Sexp>) -> bool {
-        string_member_p(term_head().call(x), kayak_rt::heap_cons(str_lit!("string"), kayak_rt::heap_cons(str_lit!("bigint"), kayak_rt::heap_cons(str_lit!("symbol"), kayak_rt::heap_cons(str_lit!("quoted"), kayak_rt::nil())))))
+        string_member_p(term_head().call(x), kayak_rt::heap_cons(str_lit!("string"), kayak_rt::heap_cons(str_lit!("bigint"), kayak_rt::heap_cons(str_lit!("symbol"), kayak_rt::heap_cons(str_lit!("quoted"), kayak_rt::heap_cons(str_lit!("utf8"), kayak_rt::heap_cons(str_lit!("bytes"), kayak_rt::heap_cons(str_lit!("qvector"), kayak_rt::nil()))))))))
+    }
+
+    // A quoted vector's (C821, `(qvector ITEM …)`): made once, in `.data`,
+    // named by its term's fingerprint as a quote's pair is, interned with
+    // it; its label its header, its fields from `label` + 8, a trailer, its
+    // value `label` + 8 (n + 2) + 4 (its suffix, tag 4), as kcrt's
+    // `list_vector` makes one (no fields: the header alone, + 12).
+    pub fn x64_qvector_value(t: kayak_rt::data::DataAt<'static, Sexp>) -> i64 {
+        let n = i64_minus(size(items(t)), 1i64);
+        if i64_eq(n, 0i64) {
+            12i64
+        } else {
+            i64_plus(4i64, i64_star(8i64, i64_plus(n, 2i64)))
+        }
+    }
+
+    // A constant quote's value: its label, plus its tag (a pair's 1, a
+    // vector's suffix and tag).
+    #[inline]
+    pub fn x64_quote_value(t: kayak_rt::data::DataAt<'static, Sexp>) -> Str {
+        kayak_rt::strings_appended(&[x64_quote_label(t), str_lit!("+"), i64_to_string(if string_eq_p(term_head().call(t), str_lit!("qvector")) {
+            x64_qvector_value(t)
+        } else {
+            1i64
+        })])
+    }
+
+    #[inline]
+    pub fn x64_quote_nested_p(x: kayak_rt::data::DataAt<'static, Sexp>) -> bool {
+        string_member_p(term_head().call(x), kayak_rt::heap_cons(str_lit!("quoted"), kayak_rt::heap_cons(str_lit!("qvector"), kayak_rt::nil())))
     }
 
     /// Field `x`'s word as written, a constant's; 0 for one set at first use.
@@ -1072,12 +1200,21 @@ pub mod kc_x64 {
 
     pub fn x64_quote_extra(x: kayak_rt::data::DataAt<'static, Sexp>, lab: Str) -> Str {
         let h = term_head().call(x);
-        if string_eq_p(h, str_lit!("string")) {
+        let d = if string_eq_p(h, str_lit!("string")) {
             x64_string_data(lab, term_text().call(x))
         } else if string_eq_p(h, str_lit!("bigint")) {
             x64_bignum_data(lab, term_text().call(x))
+        } else if string_eq_p(h, str_lit!("utf8")) {
+            x64_utf8_data(lab, term_text().call(x))
+        } else if string_eq_p(h, str_lit!("bytes")) {
+            x64_bytevector_data(lab, x64_term_bytes(x))
         } else {
             str_lit!("")
+        };
+        if string_eq_p(d, str_lit!("")) {
+            str_lit!("")
+        } else {
+            kayak_rt::strings_appended(&[str_lit!("    .globl "), lab, str_lit!("\n"), d])
         }
     }
 
@@ -1094,39 +1231,111 @@ pub mod kc_x64 {
     /// The data of quote `t` and of each pair it holds, each a block of
     /// its own, marked, for `asm` to write once (`x64-quotes-of`).
     pub fn x64_quote_blocks(t: kayak_rt::data::DataAt<'static, Sexp>, acc: List<Str>) -> List<Str> {
-        let l = x64_quote_label(t);
-        let a = second(items(t));
-        let b = third(items(t));
-        let blk = string_list_append(kayak_rt::heap_cons(x64_quote_marker(), kayak_rt::heap_cons(str_lit!("    .data\n    .p2align 3\n    .globl "), kayak_rt::heap_cons(l, kayak_rt::heap_cons(str_lit!("\n"), kayak_rt::heap_cons(l, kayak_rt::heap_cons(str_lit!(":\n    .quad "), kayak_rt::heap_cons(x64_quote_field(a, string_append(l, str_lit!("_a"))), kayak_rt::heap_cons(str_lit!("\n    .quad "), kayak_rt::heap_cons(x64_quote_field(b, string_append(l, str_lit!("_d"))), kayak_rt::heap_cons(str_lit!("\n    .text\n"), kayak_rt::heap_cons(x64_quote_extra(a, string_append(l, str_lit!("_a"))), kayak_rt::heap_cons(x64_quote_extra(b, string_append(l, str_lit!("_d"))), kayak_rt::nil())))))))))))));
-        let acc = kayak_rt::heap_cons(blk, acc);
-        let acc = if string_eq_p(term_head().call(a), str_lit!("quoted")) {
-            x64_quote_blocks(a, acc)
+        if string_eq_p(term_head().call(t), str_lit!("qvector")) {
+            x64_qvector_blocks(t, acc)
         } else {
-            acc
-        };
-        if string_eq_p(term_head().call(b), str_lit!("quoted")) {
-            x64_quote_blocks(b, acc)
-        } else {
-            acc
+            let l = x64_quote_label(t);
+            let a = second(items(t));
+            let b = third(items(t));
+            let blk = string_list_append(kayak_rt::heap_cons(x64_quote_marker(), kayak_rt::heap_cons(str_lit!("    .data\n    .p2align 3\n    .globl "), kayak_rt::heap_cons(l, kayak_rt::heap_cons(str_lit!("\n"), kayak_rt::heap_cons(l, kayak_rt::heap_cons(str_lit!(":\n    .quad "), kayak_rt::heap_cons(x64_quote_field(a, string_append(l, str_lit!("_a"))), kayak_rt::heap_cons(str_lit!("\n    .quad "), kayak_rt::heap_cons(x64_quote_field(b, string_append(l, str_lit!("_d"))), kayak_rt::heap_cons(str_lit!("\n    .text\n"), kayak_rt::heap_cons(x64_quote_extra(a, string_append(l, str_lit!("_a"))), kayak_rt::heap_cons(x64_quote_extra(b, string_append(l, str_lit!("_d"))), kayak_rt::nil())))))))))))));
+            let acc = kayak_rt::heap_cons(blk, acc);
+            let acc = if x64_quote_nested_p(a) {
+                x64_quote_blocks(a, acc)
+            } else {
+                acc
+            };
+            if x64_quote_nested_p(b) {
+                x64_quote_blocks(b, acc)
+            } else {
+                acc
+            }
         }
     }
 
-    /// Each symbol field of quote `t`, and of the pairs it holds, set.
+    /// A quoted vector's block (`x64-qvector-value`), and those of what it
+    /// holds; item `k`'s data, a field's set at first use, `L_vK`.
+    pub fn x64_qvector_blocks(t: kayak_rt::data::DataAt<'static, Sexp>, acc: List<Str>) -> List<Str> {
+        let l = x64_quote_label(t);
+        let xs = cdr(items(t));
+        let n = size(xs);
+        let ks = x64_range(0i64, n);
+        let blk = string_list_append(append(kayak_rt::heap_cons(x64_quote_marker(), kayak_rt::heap_cons(str_lit!("    .data\n    .p2align 3\n    .globl "), kayak_rt::heap_cons(l, kayak_rt::heap_cons(str_lit!("\n"), kayak_rt::heap_cons(l, kayak_rt::heap_cons(str_lit!(":\n    .quad "), kayak_rt::heap_cons(i64_to_string(i64_plus(i64_plus(6i64, 24i64), if i64_eq(n, 0i64) {
+            0i64
+        } else {
+            i64_star(i64_plus(n, 1i64), 16384i64)
+        })), kayak_rt::heap_cons(str_lit!("\n"), kayak_rt::nil())))))))), append(map2(kayak_rt::as_proc(kayak_rt::closure2s((l,), |(l,), x: kayak_rt::data::DataAt<'static, Sexp>, k: i64| {
+            kayak_rt::strings_appended(&[str_lit!("    .quad "), x64_quote_field(x, x64_qvector_item(l, k)), str_lit!("\n")])
+        })), xs, ks), append(if i64_eq(n, 0i64) {
+            nil::<Str>()
+        } else {
+            kayak_rt::heap_cons(str_lit!("    .quad "), kayak_rt::heap_cons(i64_to_string(i64_plus(5i64, i64_star(i64_plus(n, 1i64), 8i64))), kayak_rt::heap_cons(str_lit!("\n"), kayak_rt::nil())))
+        }, append(kayak_rt::heap_cons(str_lit!("    .text\n"), kayak_rt::nil()), map2(kayak_rt::as_proc(kayak_rt::closure2s((l,), |(l,), x: kayak_rt::data::DataAt<'static, Sexp>, k: i64| {
+            x64_quote_extra(x, x64_qvector_item(l, k))
+        })), xs, ks))))));
+        let acc = kayak_rt::heap_cons(blk, acc);
+        x64_qvector_nested(xs, acc)
+    }
+
+    pub fn x64_qvector_nested(mut xs: List<kayak_rt::data::DataAt<'static, Sexp>>, mut acc: List<Str>) -> List<Str> {
+        loop {
+            if null_p(xs) {
+                return acc;
+            } else if x64_quote_nested_p(car(xs)) {
+                (xs, acc) = (cdr(xs), x64_quote_blocks(car(xs), acc));
+                continue;
+            } else {
+                xs = cdr(xs);
+                continue;
+            }
+        }
+    }
+
+    #[inline]
+    pub fn x64_qvector_item(l: Str, k: i64) -> Str {
+        kayak_rt::strings_appended(&[l, str_lit!("_v"), i64_to_string(k)])
+    }
+
+    #[inline]
+    pub fn x64_range(i: i64, n: i64) -> List<i64> {
+        if i64_gt_eq(i, n) {
+            nil::<i64>()
+        } else {
+            kayak_rt::heap_cons(i, x64_range(i64_plus(i, 1i64), n))
+        }
+    }
+
+    /// Each symbol field of quote `t`, and of the pairs and vectors it
+    /// holds, set (a vector's item `k` at `label` + 8 (k + 1), C821).
     pub fn x64_quote_init(c: kayak_rt::data::DataAt<'static, X64Code>, t: kayak_rt::data::DataAt<'static, Sexp>) -> kayak_rt::data::DataAt<'static, X64Code> {
         let l = x64_quote_label(t);
-        let c = x64_quote_init_field(c, second(items(t)), l, string_append(l, str_lit!("_a")));
-        let c = x64_quote_init_field(c, third(items(t)), string_append(l, str_lit!("+8")), string_append(l, str_lit!("_d")));
-        c
+        if string_eq_p(term_head().call(t), str_lit!("qvector")) {
+            x64_qvector_init(c, cdr(items(t)), l, 0i64)
+        } else {
+            let c = x64_quote_init_field(c, second(items(t)), l, string_append(l, str_lit!("_a")));
+            let c = x64_quote_init_field(c, third(items(t)), string_append(l, str_lit!("+8")), string_append(l, str_lit!("_d")));
+            c
+        }
+    }
+
+    pub fn x64_qvector_init(mut c: kayak_rt::data::DataAt<'static, X64Code>, mut xs: List<kayak_rt::data::DataAt<'static, Sexp>>, mut l: Str, mut k: i64) -> kayak_rt::data::DataAt<'static, X64Code> {
+        loop {
+            if null_p(xs) {
+                return c;
+            } else {
+                (c, xs, k) = (x64_quote_init_field(c, car(xs), kayak_rt::strings_appended(&[l, str_lit!("+"), i64_to_string(i64_star(8i64, i64_plus(k, 1i64)))]), x64_qvector_item(l, k)), cdr(xs), i64_plus(k, 1i64));
+                continue;
+            }
+        }
     }
 
     pub fn x64_quote_init_field(c: kayak_rt::data::DataAt<'static, X64Code>, x: kayak_rt::data::DataAt<'static, Sexp>, slot: Str, data: Str) -> kayak_rt::data::DataAt<'static, X64Code> {
         let h = term_head().call(x);
         if string_eq_p(h, str_lit!("symbol")) {
             x64_emit_lines(x64_emit_symbol(c, term_text().call(x)), x64_cell_stored(str_lit!("%rax"), slot))
-        } else if (string_eq_p(h, str_lit!("string")) || string_eq_p(h, str_lit!("bigint"))) {
+        } else if (string_eq_p(h, str_lit!("string")) || string_eq_p(h, str_lit!("bigint")) || string_eq_p(h, str_lit!("utf8")) || string_eq_p(h, str_lit!("bytes"))) {
             x64_emit_lines(x64_emit(c, string_list_append(kayak_rt::heap_cons(str_lit!("leaq "), kayak_rt::heap_cons(data, kayak_rt::heap_cons(str_lit!("+4(%rip), %rax"), kayak_rt::nil()))))), x64_cell_stored(str_lit!("%rax"), slot))
-        } else if string_eq_p(h, str_lit!("quoted")) {
-            x64_emit_lines(x64_emit(x64_quote_init(c, x), string_list_append(kayak_rt::heap_cons(str_lit!("leaq "), kayak_rt::heap_cons(x64_quote_label(x), kayak_rt::heap_cons(str_lit!("+1(%rip), %rax"), kayak_rt::nil()))))), x64_cell_stored(str_lit!("%rax"), slot))
+        } else if x64_quote_nested_p(x) {
+            x64_emit_lines(x64_emit(x64_quote_init(c, x), string_list_append(kayak_rt::heap_cons(str_lit!("leaq "), kayak_rt::heap_cons(x64_quote_value(x), kayak_rt::heap_cons(str_lit!("(%rip), %rax"), kayak_rt::nil()))))), x64_cell_stored(str_lit!("%rax"), slot))
         } else {
             c
         }
@@ -1151,7 +1360,7 @@ pub mod kc_x64 {
         } else {
             c
         };
-        x64_emit(c, kayak_rt::strings_appended(&[str_lit!("leaq "), l, str_lit!("+1(%rip), %rax")]))
+        x64_emit(c, kayak_rt::strings_appended(&[str_lit!("leaq "), x64_quote_value(t), str_lit!("(%rip), %rax")]))
     }
 
     // A bloblet of kind `kind` of the `n` values in the slots from `si`, in
@@ -1451,9 +1660,23 @@ pub mod kc_x64 {
             let c = x64_labelled(c);
             let c = x64_data(c, x64_bignum_data(l, term_text().call(t)));
             x64_emit(c, kayak_rt::strings_appended(&[str_lit!("leaq "), l, str_lit!("+4(%rip), %rax")]))
+        } else if (string_eq_p(h, str_lit!("utf8")) || string_eq_p(h, str_lit!("bytes"))) {
+            let k = x64_fresh_label(c);
+            let l = x64_label(c, if string_eq_p(h, str_lit!("utf8")) {
+                str_lit!("utf")
+            } else {
+                str_lit!("byv")
+            }, k);
+            let c = x64_labelled(c);
+            let c = x64_data(c, if string_eq_p(h, str_lit!("utf8")) {
+                x64_utf8_data(l, term_text().call(t))
+            } else {
+                x64_bytevector_data(l, x64_term_bytes(t))
+            });
+            x64_emit(c, kayak_rt::strings_appended(&[str_lit!("leaq "), l, str_lit!("+4(%rip), %rax")]))
         } else if string_eq_p(h, str_lit!("symbol")) {
             x64_emit_symbol(c, term_text().call(t))
-        } else if string_eq_p(h, str_lit!("quoted")) {
+        } else if (string_eq_p(h, str_lit!("quoted")) || string_eq_p(h, str_lit!("qvector"))) {
             x64_emit_quoted(c, t)
         } else if string_eq_p(h, str_lit!("product")) {
             let args = cdr(items(t));

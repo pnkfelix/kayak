@@ -1624,21 +1624,16 @@ bits).
 
 Done so far: DONE.md §58.
 
-- **kc makes a literal anew each time it is evaluated, where Fixpt makes
-  it once** (found 2026-12-12, reopening the survey's C820 verdict): a
-  `#u8(…)`, a `#utf8"…"`, a vector `'#(…)` and a quoted list that holds
-  any of them are made where met (C622, C625, `kc_datum_made` at each
-  evaluation), so the same literal evaluated twice is two objects. A
-  program that compares them by identity gets another answer: of a
-  procedure returning each literal, `(eq? (f) (f))` is `#t` on Fixpt and
-  the engine for all six kinds tried, `#f` on kc for those four (strings
-  and plain quoted lists are constants on kc too). Mutation is no
-  difference: a literal is frozen, its write refused by the checker on
-  each. To do: each made once, a constant of the image as kc's strings
-  and plain quoted lists are (made at the image's start, or the first
-  time met, then kept: a global cell's or a constant's slot, rooted), and
-  a kc-parity program of the identities (`(list (eq? (fb) (fb)) …)`).
-  Also an allocation at every evaluation of a literal in a loop.
+- **An `f64` in a quote is made anew at each evaluation** (C623, left by
+  C821): `'(1 2.5)` and `'#(2.5)`, so `(eq? (f) (f))` of a procedure
+  returning one is `#f` on kc, `#t` on Fixpt and the engine; the quote
+  holding one takes the old way (`l0-has-real?`: its pairs `cons`es, its
+  vector `datum-list->vector`). To make it a constant, as C821 made the
+  rest, kc needs the literal's bits at compile time (a flonum, kind 5,
+  in `.rodata`, its suffix `f64->bits`), and KFX reads an `f64` literal
+  as text with no parser of its own: FX-26 has `string->f64` (`(subr
+  (alloc r) (string) (listof f64 r))`), which KFX has not taken (TODO:
+  take it in KFX, then the constant).
 
 ## 59. kc's database: an open's cost by heads (C563)
 

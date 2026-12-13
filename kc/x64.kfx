@@ -528,6 +528,72 @@
                       (append (map (lambda ((x i64)) (string-append "    .quad " (string-append (i64->string x) "\n"))) limbs)
                               (list "    .text\n")))))))
 
+      "A `utf8` constant's or a bytevector's bytes (C821), eight to a word,
+       the first the least (kc's assembler has `.quad`, no `.byte`), the
+       last word's rest 0."
+      (define-rec
+        (x64-word-of-bytes (subr kfx ((listof i64 acyclic) i64 i64) i64)
+          (lambda (bs k acc)
+            (if (or (null? bs) (i64= k 8)) acc (x64-word-of-bytes (cdr bs) (i64+ k 1) (i64-or acc (i64-shl (car bs) (i64->int (i64* 8 k)))))))))
+      (define-rec
+        (x64-drop-8 (subr kfx ((listof i64 acyclic) i64) (listof i64 acyclic))
+          (lambda (bs k) (if (or (null? bs) (i64= k 8)) bs (x64-drop-8 (cdr bs) (i64+ k 1))))))
+      (define-rec
+        (x64-bytes-quads (subr kfx ((listof i64 acyclic) (listof string acyclic)) (listof string acyclic))
+          (lambda (bs acc)
+            (if (null? bs)
+                (reverse acc)
+                (x64-bytes-quads (x64-drop-8 bs 0)
+                                 (cons (string-append "    .quad " (string-append (i64->string (x64-word-of-bytes bs 0 0)) "\n")) acc))))))
+      (define x64-bytes-lines (subr kfx ((listof i64 acyclic)) string)
+        (lambda (bs) (string-list-append (x64-bytes-quads bs nil))))
+
+      "A character's UTF-8 bytes, prepended in reverse onto `acc`."
+      (define x64-utf8-of-char (subr kfx (i64 (listof i64 acyclic)) (listof i64 acyclic))
+        (lambda (c acc)
+          (cond ((i64< c 128) (cons c acc))
+                ((i64< c 2048)
+                 (cons (i64-or 128 (i64-and c 63)) (cons (i64-or 192 (i64-shr c 6)) acc)))
+                ((i64< c 65536)
+                 (cons (i64-or 128 (i64-and c 63))
+                       (cons (i64-or 128 (i64-and (i64-shr c 6) 63)) (cons (i64-or 224 (i64-shr c 12)) acc))))
+                (else
+                 (cons (i64-or 128 (i64-and c 63))
+                       (cons (i64-or 128 (i64-and (i64-shr c 6) 63))
+                             (cons (i64-or 128 (i64-and (i64-shr c 12) 63)) (cons (i64-or 240 (i64-shr c 18)) acc))))))))
+
+      (define-rec
+        (x64-utf8-bytes (subr kfx ((listof char acyclic) (listof i64 acyclic)) (listof i64 acyclic))
+          (lambda (cs acc) (if (null? cs) (reverse acc) (x64-utf8-bytes (cdr cs) (x64-utf8-of-char (char->i64 (car cs)) acc))))))
+
+      "A `utf8` constant (C821), as kcrt's `datum_made` makes one: a header
+       of kind 50 (`utf8-ascii`) if every character is ASCII, else 49
+       (`utf8`), fields and suffix frozen, no fields, its suffix the text's
+       UTF-8 bytes. In `.rodata`, from `label`, its value `label` + 4."
+      (define x64-utf8-data (subr kfx (string string) string)
+        (lambda (label text)
+          (let* ((cs (string-chars text)) (bs (x64-utf8-bytes cs nil)) (n (size bs))
+                 (kind (if (i64= n (size cs)) (the i64 50) (the i64 49))))
+            (string-list-append
+              (list "    .section .rodata\n    .p2align 3\n    .quad "
+                    (i64->string (i64+ (i64+ 6 (i64* kind 8)) (i64+ 12288 (i64* n 4294967296)))) "\n"
+                    label ":\n" (x64-bytes-lines bs) "    .text\n")))))
+
+      "A bytevector constant (C821), as kcrt's `datum_made` makes one: a
+       header of kind 4, its fields frozen, its suffix the count, then the
+       bytes. In `.rodata`, from `label`, its value `label` + 4."
+      (define x64-bytevector-data (subr kfx (string (listof i64 acyclic)) string)
+        (lambda (label bs)
+          (let* ((n (size bs)) (words (i64+ 1 (i64-quotient (i64+ n 7) 8))))
+            (string-list-append
+              (list "    .section .rodata\n    .p2align 3\n    .quad "
+                    (i64->string (i64+ (i64+ 6 32) (i64+ 4096 (i64* (i64* 8 words) 4294967296)))) "\n"
+                    label ":\n    .quad " (i64->string n) "\n" (x64-bytes-lines bs) "    .text\n")))))
+
+      "A `(bytes (int B) …)`'s bytes."
+      (define x64-term-bytes (subr kfx (sexp) (listof i64 acyclic))
+        (lambda (t) (map (lambda ((x sexp)) (term-number x)) (cdr (items t)))))
+
       "A literal's data, out of the line with the failures' calls, and its
        label."
       (define x64-data (subr kfx (x64-code string) x64-code)
@@ -594,7 +660,27 @@
           (string-append "kcq_" (kc-hex (i64-and ((with queries fnv-string) (kc-datum t) (with queries fnv-offset)) 9223372036854775807) ""))))
 
       (define x64-quote-set? (subr kfx (sexp) bool)
-        (lambda (x) (string-member? (term-head x) (list "string" "bigint" "symbol" "quoted"))))
+        (lambda (x) (string-member? (term-head x) (list "string" "bigint" "symbol" "quoted" "utf8" "bytes" "qvector"))))
+
+      "A quoted vector's (C821, `(qvector ITEM …)`): made once, in `.data`,
+       named by its term's fingerprint as a quote's pair is, interned with
+       it; its label its header, its fields from `label` + 8, a trailer, its
+       value `label` + 8 (n + 2) + 4 (its suffix, tag 4), as kcrt's
+       `list_vector` makes one (no fields: the header alone, + 12)."
+      (define x64-qvector-value (subr kfx (sexp) i64)
+        (lambda (t)
+          (let ((n (i64- (size (items t)) 1)))
+            (if (i64= n 0) 12 (i64+ 4 (i64* 8 (i64+ n 2)))))))
+
+      "A constant quote's value: its label, plus its tag (a pair's 1, a
+       vector's suffix and tag)."
+      (define x64-quote-value (subr kfx (sexp) string)
+        (lambda (t)
+          (string-append (x64-quote-label t)
+                         (string-append "+" (i64->string (if (string=? (term-head t) "qvector") (x64-qvector-value t) 1))))))
+
+      (define x64-quote-nested? (subr kfx (sexp) bool)
+        (lambda (x) (string-member? (term-head x) (list "quoted" "qvector"))))
 
       (define x64-quote-field (subr kfx (sexp string) string)
         (lambda (x lab)
@@ -603,10 +689,17 @@
 
       (define x64-quote-extra (subr kfx (sexp string) string)
         (lambda (x lab)
-          (let ((h (term-head x)))
-            (cond ((string=? h "string") (x64-string-data lab (term-text x)))
-                  ((string=? h "bigint") (x64-bignum-data lab (term-text x)))
-                  (else "")))))
+          ;; Global (C821): the quote's block is written once, in the
+          ;; object of the program's quotes, and the code that sets the field
+          ;; at first use is any item's (built, a string in a quote in a
+          ;; procedure was an undefined reference, since C611).
+          (let* ((h (term-head x))
+                 (d (cond ((string=? h "string") (x64-string-data lab (term-text x)))
+                          ((string=? h "bigint") (x64-bignum-data lab (term-text x)))
+                          ((string=? h "utf8") (x64-utf8-data lab (term-text x)))
+                          ((string=? h "bytes") (x64-bytevector-data lab (x64-term-bytes x)))
+                          (else ""))))
+            (if (string=? d "") "" (string-append "    .globl " (string-append lab (string-append "\n" d)))))))
 
       (define x64-quote-marker string "#kcq\n")
 
@@ -617,33 +710,72 @@
           (lambda (t acc)
             "The data of quote `t` and of each pair it holds, each a block of
              its own, marked, for `asm` to write once (`x64-quotes-of`)."
-            (let* ((l (x64-quote-label t)) (a (second (items t))) (b (third (items t)))
+            (if (string=? (term-head t) "qvector")
+                (x64-qvector-blocks t acc)
+                (let* ((l (x64-quote-label t)) (a (second (items t))) (b (third (items t)))
+                       (blk (string-list-append
+                              (list x64-quote-marker "    .data\n    .p2align 3\n    .globl " l "\n" l ":\n    .quad " (x64-quote-field a (string-append l "_a"))
+                                    "\n    .quad " (x64-quote-field b (string-append l "_d")) "\n    .text\n"
+                                    (x64-quote-extra a (string-append l "_a")) (x64-quote-extra b (string-append l "_d")))))
+                       (acc (cons blk acc))
+                       (acc (if (x64-quote-nested? a) (x64-quote-blocks a acc) acc)))
+                  (if (x64-quote-nested? b) (x64-quote-blocks b acc) acc)))))
+        (x64-qvector-blocks (subr kfx (sexp (listof string acyclic)) (listof string acyclic))
+          (lambda (t acc)
+            "A quoted vector's block (`x64-qvector-value`), and those of what it
+             holds; item `k`'s data, a field's set at first use, `L_vK`."
+            (let* ((l (x64-quote-label t)) (xs (cdr (items t))) (n (size xs))
+                   (ks (x64-range 0 n))
                    (blk (string-list-append
-                          (list x64-quote-marker "    .data\n    .p2align 3\n    .globl " l "\n" l ":\n    .quad " (x64-quote-field a (string-append l "_a"))
-                                "\n    .quad " (x64-quote-field b (string-append l "_d")) "\n    .text\n"
-                                (x64-quote-extra a (string-append l "_a")) (x64-quote-extra b (string-append l "_d")))))
-                   (acc (cons blk acc))
-                   (acc (if (string=? (term-head a) "quoted") (x64-quote-blocks a acc) acc)))
-              (if (string=? (term-head b) "quoted") (x64-quote-blocks b acc) acc)))))
+                          (append (list x64-quote-marker "    .data\n    .p2align 3\n    .globl " l "\n" l ":\n    .quad "
+                                        (i64->string (i64+ (i64+ 6 24) (if (i64= n 0) 0 (i64* (i64+ n 1) 16384)))) "\n")
+                                  (append (map2 (lambda ((x sexp) (k i64)) (string-append "    .quad " (string-append (x64-quote-field x (x64-qvector-item l k)) "\n"))) xs ks)
+                                          (append (if (i64= n 0) nil (list "    .quad " (i64->string (i64+ 5 (i64* (i64+ n 1) 8))) "\n"))
+                                                  (append (list "    .text\n")
+                                                          (map2 (lambda ((x sexp) (k i64)) (x64-quote-extra x (x64-qvector-item l k))) xs ks)))))))
+                   (acc (cons blk acc)))
+              (x64-qvector-nested xs acc))))
+        (x64-qvector-nested (subr kfx ((listof sexp acyclic) (listof string acyclic)) (listof string acyclic))
+          (lambda (xs acc)
+            (cond ((null? xs) acc)
+                  ((x64-quote-nested? (car xs)) (x64-qvector-nested (cdr xs) (x64-quote-blocks (car xs) acc)))
+                  (else (x64-qvector-nested (cdr xs) acc))))))
+
+      (define x64-qvector-item (subr kfx (string i64) string)
+        (lambda (l k) (string-append l (string-append "_v" (i64->string k)))))
+
+      (define-rec
+        (x64-range (subr kfx (i64 i64) (listof i64 acyclic))
+          (lambda (i n) (if (i64>= i n) nil (cons i (x64-range (i64+ i 1) n))))))
 
 
       (define-rec
         (x64-quote-init (subr kfx (x64-code sexp) x64-code)
           (lambda (c t)
-            "Each symbol field of quote `t`, and of the pairs it holds, set."
-            (let* ((l (x64-quote-label t))
-                   (c (x64-quote-init-field c (second (items t)) l (string-append l "_a")))
-                   (c (x64-quote-init-field c (third (items t)) (string-append l "+8") (string-append l "_d"))))
-              c)))
+            "Each symbol field of quote `t`, and of the pairs and vectors it
+             holds, set (a vector's item `k` at `label` + 8 (k + 1), C821)."
+            (let ((l (x64-quote-label t)))
+              (if (string=? (term-head t) "qvector")
+                  (x64-qvector-init c (cdr (items t)) l 0)
+                  (let* ((c (x64-quote-init-field c (second (items t)) l (string-append l "_a")))
+                         (c (x64-quote-init-field c (third (items t)) (string-append l "+8") (string-append l "_d"))))
+                    c)))))
+        (x64-qvector-init (subr kfx (x64-code (listof sexp acyclic) string i64) x64-code)
+          (lambda (c xs l k)
+            (if (null? xs)
+                c
+                (x64-qvector-init (x64-quote-init-field c (car xs) (string-append l (string-append "+" (i64->string (i64* 8 (i64+ k 1)))))
+                                                        (x64-qvector-item l k))
+                                  (cdr xs) l (i64+ k 1)))))
         (x64-quote-init-field (subr kfx (x64-code sexp string string) x64-code)
           (lambda (c x slot data)
             (let ((h (term-head x)))
               (cond ((string=? h "symbol") (x64-emit-lines (x64-emit-symbol c (term-text x)) (x64-cell-stored "%rax" slot)))
-                    ((or (string=? h "string") (string=? h "bigint"))
+                    ((or (string=? h "string") (string=? h "bigint") (string=? h "utf8") (string=? h "bytes"))
                      (x64-emit-lines (x64-emit c (string-list-append (list "leaq " data "+4(%rip), %rax")))
                                      (x64-cell-stored "%rax" slot)))
-                    ((string=? h "quoted")
-                     (x64-emit-lines (x64-emit (x64-quote-init c x) (string-list-append (list "leaq " (x64-quote-label x) "+1(%rip), %rax")))
+                    ((x64-quote-nested? x)
+                     (x64-emit-lines (x64-emit (x64-quote-init c x) (string-list-append (list "leaq " (x64-quote-value x) "(%rip), %rax")))
                                      (x64-cell-stored "%rax" slot)))
                     (else c))))))
 
@@ -663,7 +795,7 @@
                                (c (x64-emit-lines c (x64-cell-stored "%rax" flag))))
                           (x64-emit-label c done))
                         c)))
-            (x64-emit c (string-append "leaq " (string-append l "+1(%rip), %rax"))))))
+            (x64-emit c (string-append "leaq " (string-append (x64-quote-value t) "(%rip), %rax"))))))
 
       "A bloblet of kind `kind` of the `n` values in the slots from `si`, in
        order, and a trailer, from the heap, in `%rax` (C423; Fixpt's sums,
@@ -818,8 +950,19 @@
                      (let* ((k (x64-fresh-label c)) (l (x64-label c "bign" k)) (c (x64-labelled c))
                             (c (x64-data c (x64-bignum-data l (term-text t)))))
                        (x64-emit c (string-append "leaq " (string-append l "+4(%rip), %rax")))))
+                    ;; A `utf8` and a bytevector constant (C821): its data in
+                    ;; `.rodata`, as a string's, its own label, so that one
+                    ;; literal is one object each time it is met (Fixpt's "made
+                    ;; once"); two literals of the same bytes two (one or two
+                    ;; unspecified: no interning, they are no symbols).
+                    ((or (string=? h "utf8") (string=? h "bytes"))
+                     (let* ((k (x64-fresh-label c)) (l (x64-label c (if (string=? h "utf8") "utf" "byv") k)) (c (x64-labelled c))
+                            (c (x64-data c (if (string=? h "utf8")
+                                               (x64-utf8-data l (term-text t))
+                                               (x64-bytevector-data l (x64-term-bytes t))))))
+                       (x64-emit c (string-append "leaq " (string-append l "+4(%rip), %rax")))))
                     ((string=? h "symbol") (x64-emit-symbol c (term-text t)))
-                    ((string=? h "quoted") (x64-emit-quoted c t))
+                    ((or (string=? h "quoted") (string=? h "qvector")) (x64-emit-quoted c t))
                     ;; Products, sums, `extract`, `tagcase` (C423).
                     ((string=? h "product")
                      (let* ((args (cdr (items t))) (c (x64-emit-args c args si env)))

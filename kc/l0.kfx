@@ -261,14 +261,24 @@
                     ((string=? n "#u") "(unit)")
                     (else (string-append "(symbol " (string-append (kc-datum (str n "" 0)) ")")))))
             (lst (ys f l p)
-              (cond ;; A vector (C622): its items' list made one, as the reader's
-                    ;; `datum-list->vector` makes it.
-                    ((head-is? d "#vector") (string-list-append (list "(prim datum-list->vector " (l0-quoted-items (cdr ys)) ")")))
+              (cond ;; A vector holding an `f64` (C622, C623): its items' list made
+                    ;; one where it is met, as the reader's `datum-list->vector`
+                    ;; makes it, kc having no constant `f64` yet.
+                    ((and (head-is? d "#vector") (l0-has-real? d))
+                     (string-list-append (list "(prim datum-list->vector " (l0-quoted-items (cdr ys)) ")")))
+                    ;; Any other vector a constant (C821): `(qvector ITEM …)`, made
+                    ;; once, interned with the quote it is in, as Fixpt's is.
+                    ((head-is? d "#vector")
+                     (string-list-append (append (list "(qvector") (append (map (lambda ((y sexp)) (string-append " " (l0-quoted y))) (cdr ys)) (list ")")))))
                     ;; As read, `(#utf8 "…")` and `(#u8 BYTE …)` (kfx/read.kfx):
-                    ;; no list; each made where it is met (C625), kcrt's.
+                    ;; no list; each a constant (C821; made where it was met
+                    ;; since C625, so that one literal evaluated twice was two
+                    ;; objects, where Fixpt's is made once): `(utf8 TEXT)`,
+                    ;; `(bytes (int B) …)`, the back end's data.
                     ((and (head-is? d "#utf8") (i64= (size ys) 2))
-                     (string-list-append (list "(prim %utf8-of " (l0-quoted (second ys)) ")")))
-                    ((head-is? d "#u8") (string-list-append (list "(prim %bytes-of " (l0-quoted-items (cdr ys)) ")")))
+                     (string-list-append (list "(utf8 " (kc-datum (second ys)) ")")))
+                    ((head-is? d "#u8")
+                     (string-list-append (append (list "(bytes") (append (map (lambda ((y sexp)) (string-append " " (l0-quoted y))) (cdr ys)) (list ")")))))
                     (else (l0-quoted-items ys))))
             (else other (begin (error "kc: not yet: a quoted datum of this kind") "")))))
       (l0-quoted-items (subr kfx (sexps) string)
@@ -279,17 +289,17 @@
            quotes are interned, `datum/quote-identity.fx`): the back end's."
           (cond ((null? ys) "(nil)")
                 ((and (sym-is? (car ys) ".") (not (null? (cdr ys))) (null? (cdr (cdr ys)))) (l0-quoted (second ys)))
-                ;; A pair holding a vector (C622), which the back end makes no
+                ;; A pair holding an `f64` (C623), which the back end makes no
                 ;; constant of: made when met, as a `cons`.
-                ((l0-has-vector? (lst ys "" 0 0))
+                ((l0-has-real? (lst ys "" 0 0))
                  (string-list-append (list "(prim cons " (l0-quoted (car ys)) " " (l0-quoted-items (cdr ys)) ")")))
                 (else (string-list-append (list "(quoted " (l0-quoted (car ys)) " " (l0-quoted-items (cdr ys)) ")"))))))
-      (l0-has-vector? (subr kfx (sexp) bool)
+      (l0-has-real? (subr kfx (sexp) bool)
         (lambda (d)
-          "Whether `d` holds what kc makes no constant of: a vector, an `f64`
-           (C623)."
+          "Whether `d` holds what kc makes no constant of: an `f64` (C623;
+           vectors, `utf8`s and bytevectors constants since C821)."
           (tagcase d
-            (lst (ys f l p) (or (head-is? d "#vector") (head-is? d "#utf8") (head-is? d "#u8") (any? l0-has-vector? ys)))
+            (lst (ys f l p) (any? l0-has-real? ys))
             (real (t f p) #t)
             (else other #f)))))
 
@@ -297,14 +307,12 @@
       (l0-quasi-constant? (subr kfx (sexp) bool)
         (lambda (d)
           "Whether a quasiquoted datum is constant: no `unquote`,
-           `unquote-splicing` or `quasiquote` in it, and no vector nor
-           bytevector (which kc makes neither of as a constant: a vector a
-           fresh one each time, C622)."
+           `unquote-splicing` or `quasiquote` in it (a vector, a `utf8`, a
+           bytevector among it constants too since C821, as Fixpt's: a
+           quasiquote's constant part is the quote it reads as)."
           (tagcase d
             (sym (n f p) (not (or (string=? n "unquote") (string=? n "unquote-splicing") (string=? n "quasiquote"))))
-            (lst (ys f l p)
-              (and (not (head-is? d "#vector")) (not (head-is? d "#utf8")) (not (head-is? d "#u8"))
-                   (all? l0-quasi-constant? ys)))
+            (lst (ys f l p) (all? l0-quasi-constant? ys))
             (else other #t))))))
 
     (hide

@@ -343,12 +343,18 @@ pub mod kc_l0 {
             }
         } else if Sexp::__is_Lst(tagcase_) {
             let (ys, f, l, p,) = Sexp::__Lst(tagcase_);
-            if head_is_p(d, str_lit!("#vector")) {
+            if (head_is_p(d, str_lit!("#vector")) && l0_has_real_p(d)) {
                 string_list_append(kayak_rt::heap_cons(str_lit!("(prim datum-list->vector "), kayak_rt::heap_cons(l0_quoted_items(cdr(ys)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))
+            } else if head_is_p(d, str_lit!("#vector")) {
+                string_list_append(append(kayak_rt::heap_cons(str_lit!("(qvector"), kayak_rt::nil()), append(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), y: kayak_rt::data::DataAt<'static, Sexp>| {
+                    string_append(str_lit!(" "), l0_quoted(y))
+                })), cdr(ys)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))
             } else if (head_is_p(d, str_lit!("#utf8")) && i64_eq(size(ys), 2i64)) {
-                string_list_append(kayak_rt::heap_cons(str_lit!("(prim %utf8-of "), kayak_rt::heap_cons(l0_quoted(second(ys)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))
+                string_list_append(kayak_rt::heap_cons(str_lit!("(utf8 "), kayak_rt::heap_cons(kc_datum().call(second(ys)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))
             } else if head_is_p(d, str_lit!("#u8")) {
-                string_list_append(kayak_rt::heap_cons(str_lit!("(prim %bytes-of "), kayak_rt::heap_cons(l0_quoted_items(cdr(ys)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))
+                string_list_append(append(kayak_rt::heap_cons(str_lit!("(bytes"), kayak_rt::nil()), append(map(kayak_rt::as_proc(kayak_rt::closure1s((), |(), y: kayak_rt::data::DataAt<'static, Sexp>| {
+                    string_append(str_lit!(" "), l0_quoted(y))
+                })), cdr(ys)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))
             } else {
                 l0_quoted_items(ys)
             }
@@ -368,20 +374,20 @@ pub mod kc_l0 {
             str_lit!("(nil)")
         } else if (sym_is_p(car(ys), str_lit!(".")) && not(null_p(cdr(ys))) && null_p(cdr(cdr(ys)))) {
             l0_quoted(second(ys))
-        } else if l0_has_vector_p(lst(ys, str_lit!(""), 0i64, 0i64)) {
+        } else if l0_has_real_p(lst(ys, str_lit!(""), 0i64, 0i64)) {
             string_list_append(kayak_rt::heap_cons(str_lit!("(prim cons "), kayak_rt::heap_cons(l0_quoted(car(ys)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(l0_quoted_items(cdr(ys)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))))
         } else {
             string_list_append(kayak_rt::heap_cons(str_lit!("(quoted "), kayak_rt::heap_cons(l0_quoted(car(ys)), kayak_rt::heap_cons(str_lit!(" "), kayak_rt::heap_cons(l0_quoted_items(cdr(ys)), kayak_rt::heap_cons(str_lit!(")"), kayak_rt::nil()))))))
         }
     }
 
-    /// Whether `d` holds what kc makes no constant of: a vector, an `f64`
-    /// (C623).
-    pub fn l0_has_vector_p(d: kayak_rt::data::DataAt<'static, Sexp>) -> bool {
+    /// Whether `d` holds what kc makes no constant of: an `f64` (C623;
+    /// vectors, `utf8`s and bytevectors constants since C821).
+    pub fn l0_has_real_p(d: kayak_rt::data::DataAt<'static, Sexp>) -> bool {
         let tagcase_ = d;
         if Sexp::__is_Lst(tagcase_) {
             let (ys, f, l, p,) = Sexp::__Lst(tagcase_);
-            (head_is_p(d, str_lit!("#vector")) || head_is_p(d, str_lit!("#utf8")) || head_is_p(d, str_lit!("#u8")) || any_p(kayak_rt::as_proc(l0_has_vector_p), ys))
+            any_p(kayak_rt::as_proc(l0_has_real_p), ys)
         } else if Sexp::__is_Real(tagcase_) {
             let (t, f, p,) = Sexp::__Real(tagcase_);
             true
@@ -392,9 +398,9 @@ pub mod kc_l0 {
     }
 
     /// Whether a quasiquoted datum is constant: no `unquote`,
-    /// `unquote-splicing` or `quasiquote` in it, and no vector nor
-    /// bytevector (which kc makes neither of as a constant: a vector a
-    /// fresh one each time, C622).
+    /// `unquote-splicing` or `quasiquote` in it (a vector, a `utf8`, a
+    /// bytevector among it constants too since C821, as Fixpt's: a
+    /// quasiquote's constant part is the quote it reads as).
     pub fn l0_quasi_constant_p(d: kayak_rt::data::DataAt<'static, Sexp>) -> bool {
         let tagcase_ = d;
         if Sexp::__is_Sym(tagcase_) {
@@ -402,7 +408,7 @@ pub mod kc_l0 {
             not((string_eq_p(n, str_lit!("unquote")) || string_eq_p(n, str_lit!("unquote-splicing")) || string_eq_p(n, str_lit!("quasiquote"))))
         } else if Sexp::__is_Lst(tagcase_) {
             let (ys, f, l, p,) = Sexp::__Lst(tagcase_);
-            (not(head_is_p(d, str_lit!("#vector"))) && not(head_is_p(d, str_lit!("#utf8"))) && not(head_is_p(d, str_lit!("#u8"))) && all_p(kayak_rt::as_proc(l0_quasi_constant_p), ys))
+            all_p(kayak_rt::as_proc(l0_quasi_constant_p), ys)
         } else {
             let other = tagcase_;
             true

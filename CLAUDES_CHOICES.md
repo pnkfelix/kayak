@@ -26012,3 +26012,63 @@ replaced, kept in TODO as no entry drops them one by one; and a few
 agents' least certain calls (§55 item 5 read as one per worker; §75's S5 done by the per-form check
 rather than built on spines; C2–C4 dropped though `--whole-check` still
 replays memos).
+
+## C821. kc's literals made once: a bytevector, a `utf8`, a vector each a constant (2026-12-12)
+
+The user, of C820's reopened §58: "I would expect the way to handle this
+is that you map these things to an evaluated constant during the read
+phase, and then subsequent evaluation of that form returns that
+constant." kc made a `#u8(…)`, a `#utf8"…"`, a quoted vector `'#(…)` and a
+quoted list holding one anew each time it was evaluated (C622, C625:
+`kc_datum_made`, `datum-list->vector` where met), so `(eq? (f) (f))` of a
+procedure returning one was `#f` on kc, `#t` on Fixpt (every machine)
+and the engine. Fixpt's rule (`docs/fx26.md`): a `#u8` and a `#utf8` "a
+constant … made once and interned by its bytes" (two literals of the same
+bytes one object or not unspecified); a quoted datum interned, "equal
+quotes are one object … on every machine".
+
+kc already made strings and quoted pairs at compile time (C611: data of
+the image, a quote's named by its term's fingerprint so equal quotes are
+one); the four kinds now go that way:
+- **l0** (`l0-quoted`): `#utf8"…"` a `(utf8 TEXT)` term, `#u8(…)` a
+  `(bytes (int B) …)`, a vector a `(qvector ITEM …)`; only a quote holding
+  an `f64` keeps the old way (`l0-has-real?`, was `l0-has-vector?`). A
+  quasiquote's constant part with any of them is the quote it reads as
+  (`l0-quasi-constant?`), as Fixpt's.
+- **x64**: a `utf8` (kind 50 if all ASCII, else 49) and a bytevector
+  (kind 4) laid out as kcrt's `datum_made` makes them, in `.rodata`, a
+  label each, as a string's: one literal one object, two of the same
+  bytes two (`x64-utf8-data`, `x64-bytevector-data`; kc's assembler has
+  `.quad`, no `.byte`: the bytes eight to a word). Not interned (the
+  user: "We don't *have* to intern these. They aren't symbols"; a first
+  version named them by fingerprint, as Fixpt's main machines intern
+  them, which the spec leaves unspecified); a
+  `qvector` a block of `.data` as a quote's pair is (its header, its
+  fields, a trailer, as kcrt's `list_vector`; its label its header, its
+  value `label` + 8 (n + 2) + 4), each field a constant's word or set at
+  first use (`x64-qvector-init`), interned with its quote.
+- **Found on the way, a bug of C611's**: a string (or bignum) in a quote
+  in a procedure did not link when built (`kc build`: "undefined
+  reference to `kcq_…_a`"): the quote's block is written once, in the
+  quotes' object, its data's labels local, the code setting the field at
+  first use another item's. Those labels are global now.
+
+`(eq? (f) (f))` is `#t` for all six kinds tried (bytevector, `utf8`,
+string, quoted list, quoted list holding a bytevector, vector), in
+process and built; across two sites, equal quotes one (vectors, lists
+holding a bytevector), bare bytevectors, `utf8`s and strings apart
+(Fixpt's main machines intern the first two, unspecified). Written as Fixpt writes them (a vector
+holding a `utf8` of `é`, an empty bytevector, `#u8(255 0 128)`).
+`tests/kc/heap/literals-once.fx` (`;; => (#t … #t)`, ten, Fixpt's on
+three machines and the engine's too; the stress mode runs it): the
+identities Fixpt specifies (two `utf8`s of one text left out: Fixpt's
+`fx-ast-eval` keeps them apart), a list of 2000 holding a vector kept
+through collections, and a string in a quote in a procedure, built.
+Passes stressed in process and built under each major.
+
+Left (TODO §58): an `f64` in a quote, still made at each evaluation; kc
+would need the literal's bits at compile time, and KFX has no parser of
+`f64` text: FX-26's `string->f64` to take into KFX first.
+
+Tests: pre-check; kc-parity none moved (no program of Fixpt's tests these
+identities); kc-expanded 0 differ; corpus.

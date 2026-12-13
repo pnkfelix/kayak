@@ -2634,7 +2634,12 @@ quoted, quasiquoted or written, a quoted list holding one too (as a
 vector, C622, a fresh one each time, not a constant made once); kc
 writes them as Fixpt does (`kc_show`). kc-parity's `run/quoted-parts`
 and `run/bytevector-printed` alike (C625). Made anew at each evaluation,
-not once as Fixpt's: an identity differs (TODO §58, reopened).
+not once as Fixpt's, an identity differed (found by the survey, C820);
+since C821 each literal is a constant of the image: a `#utf8"…"` and a
+`#u8(…)` data in `.rodata`, a label each as a string's (one object each
+time it is met; not interned), a quoted vector a block of `.data`
+interned with its quote (`(qvector …)`), as Fixpt's equal quotes are one; `tests/kc/heap/literals-once.fx`. Left: an `f64` in a
+quote (TODO §58).
 
 ## 59. kc's database: an open's cost by heads (2026-11-28; C565–C568)
 
