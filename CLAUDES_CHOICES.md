@@ -25967,3 +25967,48 @@ failed on the way: the stress mode's bug above, kc-steps asking Fixpt
 under its step limit of the first, heavier `made-barrier`). Its kc-bench
 verdicts said `plain`'s edits run bodies beyond the need: not this
 change's, recorded so since C761 (TODO §75, a bullet "Found (C819)").
+
+## C820. TODO.md surveyed: what is done moved to DONE.md (2026-12-12)
+
+The user: "Do a full survey of everything in TODO. Stuff that is
+completely done, move it to a separate DONE.md and remove it entirely from
+todo. Stuff that is only partially done, update the done portion in
+DONE.md and rewrite the entry in todo." `DONE.md` had last been kept at
+C212; `TODO.md` was 3566 lines.
+
+Eight agents, each a part of `TODO.md` at section boundaries, read each
+item against this log, the commits and the code, and wrote the part's
+TODO text, its DONE text and a report of each item's verdict and evidence
+(kept in the session's scratchpad, not the tree); an item whose evidence
+was unclear stayed in TODO as it was. Of 458 items: 166 done, 97 partly
+done, 181 not done, 14 unclear (kept); §25 moved from done to partly on
+review.
+
+- **Gone from TODO** (done whole, now in DONE): §16 (escapes, then FX-26
+  at large), §28 (a quick check), §35 (the checker's bindings indexed),
+  §57 (folded into §51), §58 (kc's `#utf8"…"` and bytevector constants),
+  §64 (the flake seen, found and fixed in C616).
+- **Partly done**, in both files, each TODO section saying `Done so far:
+  DONE.md §N.`: most of the rest; what is left kept in its own words.
+- **Reviewed against the agents' verdicts**: §25 (FX-26 beyond KFX), which
+  one called done on C208's "none refused", stays partly open: the
+  engine's checker refuses 150 of Fixpt's programs beyond KFX at C819
+  (Fixpt's newer programs); TODO §25 says so. C784, which one verdict
+  rests on, checked to be on main (C793 is on `exp/lifetimes` alone and
+  was not counted).
+- **DONE.md**: its sections as they were, then the survey's 39, in number
+  order, after a note; §13 and §15 have parts in both.
+
+**Reopened after (the user: "§58 sounds like maybe it should be
+revisited")**: §58, called done (kc makes the literals, C625), is a
+difference: kc makes a `#u8(…)`, a `#utf8"…"`, a vector `'#(…)` and a
+quoted list holding one anew at each evaluation, so `(eq? (f) (f))` of a
+procedure returning one is `#f` on kc where Fixpt and the engine say `#t`
+(strings and plain quoted lists are constants on kc too). TODO §58 again.
+
+Left for the user to decide, not decided here: §31's tier-specific
+deferrals (tiers 1–6), which `docs/direction.md` §7 calls drift and kc
+replaced, kept in TODO as no entry drops them one by one; and a few
+agents' least certain calls (§55 item 5 read as one per worker; §75's S5 done by the per-form check
+rather than built on spines; C2–C4 dropped though `--whole-check` still
+replays memos).
